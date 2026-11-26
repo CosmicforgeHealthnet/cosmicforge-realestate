@@ -170,4 +170,6 @@ jobs:
           cache-dependency-path: "**/go.sum"
       - name: go test (tests/e2e)
         working-directory: tests/e2e
-        run: go test -race -count=1 -v ./...
+        # The real-process suite boots the whole platform per test; it
+        # exceeds go test's default 10m package timeout.
+        run: go test -race -count=1 -timeout=60m -v ./...
