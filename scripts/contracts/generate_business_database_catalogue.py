@@ -120,7 +120,7 @@ for entry in entries:
             ('sales',('due_diligence_items','closing_milestones','sale_allocations')),('development',('progress_certifications','project_variations')),
             ('maintenance',('vendor_quote_refs','provider_assignment_refs','warranties','service_contract_refs')),('delegation',('manager_performance_refs',)),
             ('professional',('professional_findings',)),('risk',('risk_signals','protection_case_refs','incident_cases')),('access',('access_events','device_health_snapshots')),
-            ('financing',('financing_consents',)),('finance',('fx_rate_refs',)),('organisation',('organisation_change_cases','closure_cases')),
+            ('financing',('financing_consents',)),('finance',('fx_rate_refs',)),('organisation',('organisation_change_cases','closure_cases','organisation_identity_history','migration_')),
             ('housekeeping',('housekeeping_checklists','lost_found_items','linen_stock_refs')),('shortlet',('shortlet_settings',)),('portfolio',('property_service_catalogue',)),
             ('workers',('branch_incidents',)),('content',('content_suggestions',)),('analytics',('experiments','market_benchmarks')),('analytics',('report_jobs','analytics_snapshots')),('events',('operations_history',)),
             ('auth',('business_auth_','business_external_','business_refresh_','business_registration_','business_accounts','business_credentials','business_sessions','business_devices','business_mfa','security_events','sso_','scim_','mfa_','refresh_','password_','authentication_','external_identity_')),

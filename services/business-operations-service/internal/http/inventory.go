@@ -59,6 +59,7 @@ func (h *Handler) registerInventory(r chi.Router) {
 	h.registerInventoryChanges(r)
 	h.registerInventoryReferences(r)
 	h.registerImports(r)
+	h.registerMigrations(r)
 }
 func (h *Handler) inventoryGet(w http.ResponseWriter, r *http.Request, kind portfolio.Kind) {
 	t, n, err := h.inventoryTarget(r, portfolio.Capability(kind, false), false)

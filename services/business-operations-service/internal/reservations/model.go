@@ -175,6 +175,12 @@ type Create struct {
 	ApprovalID            ids.ID         `json:"approval_id,omitempty"`
 	GuaranteeApprovalID   ids.ID         `json:"guarantee_approval_id,omitempty"`
 	Reason                string         `json:"reason"`
+	// MigrationJobID is set only in-process by the assisted-migration worker
+	// and is never decoded from or encoded to JSON. It names a RUNNING
+	// ACTIVE_RESERVATIONS job whose commit consumed an independent
+	// COMMERCIAL_MIGRATION_COMMIT approval; that approval stands in for the
+	// per-booking guarantee/create approvals. Every other gate still applies.
+	MigrationJobID *ids.ID `json:"-"`
 }
 
 func (c Create) Validate() error {

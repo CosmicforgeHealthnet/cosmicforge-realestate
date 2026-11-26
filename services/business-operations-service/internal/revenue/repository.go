@@ -339,4 +339,7 @@ type QuoteSnapshot struct {
 	ExpiresAt               time.Time           `json:"expires_at"`
 	CalculatedAt            time.Time           `json:"calculated_at"`
 	IsReservation           bool                `json:"is_reservation"`
+	// Optional D.37 display projection; never changes AmountMinor/Currency.
+	DisplayConversion *DisplayConversion `json:"display_conversion,omitempty"`
+	DisplayFallback   string             `json:"display_fallback,omitempty"`
 }

@@ -32,6 +32,10 @@ type CommercialQuoteCommand struct {
 	PromotionIDs []ids.ID                     `json:"promotion_ids,omitempty"`
 	AddOns       []CommercialPackageComponent `json:"add_ons,omitempty"`
 	PackageID    *ids.ID                      `json:"package_id,omitempty"`
+	// Optional D.37 inputs: the expected transaction currency (mismatch is
+	// rejected, never converted) and a policy-permitted display currency.
+	Currency        string `json:"currency,omitempty"`
+	DisplayCurrency string `json:"display_currency,omitempty"`
 }
 
 func (h *Handler) quoteCreate(w http.ResponseWriter, r *http.Request) {
@@ -124,6 +128,9 @@ func (h *Handler) calculateQuote(ctx context.Context, tx pgx.Tx, t tenant, in Co
 	var out revenue.QuoteSnapshot
 	if in.ProductID.ValidateV7() != nil || in.Quantity < 1 || in.Quantity > 100000 || len(in.PromotionIDs) > 20 || len(in.AddOns) > 20 || !inventory.ValidChannel(in.Channel) {
 		return out, apperrors.InvalidRequest("Valid product, quantity, channel and bounded offer selections required.")
+	}
+	if e := validQuoteCurrencies(in); e != nil {
+		return out, e
 	}
 	p, e := inventory.GetProduct(ctx, tx, t.Organisation, in.ProductID)
 	if e != nil {
@@ -449,6 +456,12 @@ func (h *Handler) calculateQuote(ctx context.Context, tx pgx.Tx, t tenant, in Co
 		}
 	}
 	out.AmountMinor = total.AmountMinor
+	if e = checkTransactionCurrency(in.Currency, out); e != nil {
+		return out, e
+	}
+	if e = h.applyDisplayConversion(ctx, tx, t, &out, in.DisplayCurrency); e != nil {
+		return out, e
+	}
 	return out, nil
 }
 func addMinor(a, b int64, currency string) (int64, error) {

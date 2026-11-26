@@ -44,6 +44,9 @@ type MarketplaceQuoteCommand struct {
 	Adults         int    `json:"adults"`
 	Children       int    `json:"children"`
 	Quantity       int    `json:"quantity"`
+	// Optional D.37 inputs, see CommercialQuoteCommand.
+	Currency        string `json:"currency,omitempty"`
+	DisplayCurrency string `json:"display_currency,omitempty"`
 }
 
 // MarketplaceCollectionCommand asks Business to collect a Marketplace-sourced
@@ -118,7 +121,7 @@ func (h *Handler) internalMarketplaceQuote(w http.ResponseWriter, r *http.Reques
 		if e = h.commercialGate(ctx, tx, t, p.PropertyID); e != nil {
 			return e
 		}
-		quote, e := h.calculateQuote(ctx, tx, t, CommercialQuoteCommand{ProductID: in.ProductID, DateFrom: in.DateFrom, DateTo: in.DateTo, Adults: in.Adults, Children: in.Children, Quantity: in.Quantity, Channel: distribution.Marketplace}, true)
+		quote, e := h.calculateQuote(ctx, tx, t, CommercialQuoteCommand{ProductID: in.ProductID, DateFrom: in.DateFrom, DateTo: in.DateTo, Adults: in.Adults, Children: in.Children, Quantity: in.Quantity, Channel: distribution.Marketplace, Currency: in.Currency, DisplayCurrency: in.DisplayCurrency}, true)
 		if e != nil {
 			return e
 		}

@@ -146,6 +146,13 @@ func (r *Runtime) Run(ctx context.Context) error {
 			if err != nil && ctx.Err() == nil {
 				r.log.Error("inventory import batch failed", "error", err.Error())
 			}
+			// Annex D.25 resumable legacy migration batches (leased, checkpointed).
+			call, cancel = context.WithTimeout(ctx, 30*time.Second)
+			err = r.Inventory.ProcessMigrationJobs(call, 25)
+			cancel()
+			if err != nil && ctx.Err() == nil {
+				r.log.Error("legacy migration batch failed", "error", err.Error())
+			}
 			call, cancel = context.WithTimeout(ctx, 20*time.Second)
 			err = r.Inventory.ProcessCommercialRates(call, 5)
 			cancel()

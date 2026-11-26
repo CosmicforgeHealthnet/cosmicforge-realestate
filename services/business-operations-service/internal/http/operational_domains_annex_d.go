@@ -1231,22 +1231,20 @@ func platformRules() {
 			if !opsText(attrString(m, required), 2, 300) {
 				return apperrors.InvalidRequest(required + " is required for " + rec.Kind + ".")
 			}
+			if rec.Kind == "REPRESENTATIVE_CHANGE" {
+				_, okA := attrID(m, "new_representative_account_id")
+				_, okV := attrID(m, "verification_case_id")
+				if !okA || !okV {
+					return apperrors.InvalidRequest("new_representative_account_id and verification_case_id (UUIDv7) are required so the change can be applied after verification.")
+				}
+			}
 		case "before:APPLY":
 			// Identity changes are applied only after Verification's
 			// reference and an independent approval are both recorded.
 			if !opsText(rec.ExternalReference, 3, 300) || rec.ApprovalID == nil {
 				return apperrors.Conflict("CHANGE_NOT_VERIFIED", "Verification and independent approval must precede applying a change.")
 			}
-			if rec.Kind == "NAME_CHANGE" {
-				var previous string
-				if e := tx.QueryRow(ctx, `SELECT registered_name FROM organisations WHERE id=$1 FOR UPDATE`, t.Organisation).Scan(&previous); e != nil {
-					return e
-				}
-				if _, e := tx.Exec(ctx, `UPDATE organisations SET registered_name=$2 WHERE id=$1`, t.Organisation, attrString(m, required)); e != nil {
-					return e
-				}
-				setCmdAttr(cmd, "previous_registered_name", previous)
-			}
+			return h.applyOrganisationChange(ctx, tx, t, rec, cmd, attrString(m, required))
 		}
 		return nil
 	}
@@ -1266,6 +1264,19 @@ func platformRules() {
 			}
 			if open.Tenancies+open.Deposits+open.Reservations+open.Obligations+open.Disputes > 0 {
 				return apperrors.Conflict("CLOSURE_BLOCKED", "Open tenancies, deposits, reservations, financial obligations or disputes must be resolved or transferred first.")
+			}
+			// Financial holds and unfinished migrations also block closure:
+			// open financial exceptions, unsettled channel remittances and
+			// running/paused legacy migrations.
+			var holds int
+			if e := tx.QueryRow(ctx, `SELECT
+			 (SELECT count(*) FROM financial_exception_cases WHERE organisation_id=$1 AND state IN ('OPEN','INVESTIGATING'))+
+			 (SELECT count(*) FROM channel_settlement_expectations WHERE organisation_id=$1 AND state IN ('EXPECTED','LATE','MISMATCH'))+
+			 (SELECT count(*) FROM migration_jobs WHERE organisation_id=$1 AND status IN ('RUNNING','PAUSED'))`, t.Organisation).Scan(&holds); e != nil {
+				return e
+			}
+			if holds > 0 {
+				return apperrors.Conflict("CLOSURE_BLOCKED_FINANCIAL_HOLD", "Open financial exceptions, unsettled channel remittances or unfinished migrations must be resolved first.")
 			}
 		case "before:ENTER_RETENTION":
 			until, e := time.Parse(time.RFC3339, attrString(cmd.Attributes, "retain_until"))
