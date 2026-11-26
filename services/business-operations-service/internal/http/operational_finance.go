@@ -260,6 +260,7 @@ func (h *Handler) registerFinance(r chi.Router) {
 	r.Get("/fiscal-periods", h.fiscalPeriods)
 	r.Post("/fiscal-periods", h.fiscalPeriodCreate)
 	r.Post("/fiscal-periods/{id}/close", h.fiscalPeriodClose)
+	r.Get("/fiscal-periods/{id}/currency-report", h.fiscalCurrencyReport)
 	r.Get("/budgets", h.budgetList)
 	r.Post("/budgets", h.budgetCreate)
 	r.Get("/budgets/{id}", h.budgetGet)
@@ -411,6 +412,14 @@ func (h *Handler) fiscalPeriodClose(w http.ResponseWriter, r *http.Request) {
 		}
 		if open > 0 {
 			return 0, nil, apperrors.Conflict("OPEN_FINANCIAL_EXCEPTIONS", "Resolve open financial exceptions before closing the period.")
+		}
+		// Imported legacy financial-history references are reconciled only
+		// once their migration job has finished (or been rolled back).
+		if e := tx.QueryRow(ctx, `SELECT count(*) FROM migration_jobs WHERE organisation_id=$1 AND family IN ('FOLIO_HISTORY_REFERENCES','OBLIGATION_REFERENCES') AND status IN ('RUNNING','PAUSED')`, t.Organisation).Scan(&open); e != nil {
+			return 0, nil, e
+		}
+		if open > 0 {
+			return 0, nil, apperrors.Conflict("MIGRATION_RECONCILIATION_PENDING", "Finish or roll back financial-history migrations before closing the period.")
 		}
 		if state == "OPEN" {
 			if _, e := tx.Exec(ctx, `UPDATE fiscal_periods SET state='CLOSING',version=version+1,updated_at=now() WHERE id=$1`, id); e != nil {
@@ -1442,4 +1451,54 @@ func (h *Handler) processSettlements(ctx context.Context, limit int) error {
 func (h *Handler) processExpenseExpiry(ctx context.Context, limit int) error {
 	_, e := h.Auth.Service.Pool.Exec(ctx, `UPDATE expense_requests SET state='EXPIRED',version=version+1,updated_at=now() WHERE id IN (SELECT id FROM expense_requests WHERE state='APPROVED' AND expires_at<now() LIMIT $1)`, limit)
 	return e
+}
+
+// fiscalCurrencyReport reconciles a fiscal period in transaction currency.
+// Display conversions are reported separately as snapshotted presentation
+// figures; imported legacy financial history is informational only. Neither
+// is a ledger balance: Payment Service owns ledger and settlement truth.
+func (h *Handler) fiscalCurrencyReport(w http.ResponseWriter, r *http.Request) {
+	id, e := pathCommercialID(r)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	t, _, e := h.authorize(r.Context(), h.Auth.Service.Pool, "finance:read", "COMPANY", ids.Nil, false)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	q := h.Auth.Service.Pool
+	var code, state string
+	var starts, ends time.Time
+	if e = q.QueryRow(r.Context(), `SELECT code,state,starts_on,ends_on FROM fiscal_periods WHERE organisation_id=$1 AND id=$2`, t.Organisation, id).Scan(&code, &state, &starts, &ends); e != nil {
+		reply(w, r, 0, nil, opsNotFound(e))
+		return
+	}
+	accepted, e := commercialJSONRows(r.Context(), q, `SELECT jsonb_build_object('transaction_currency',s.snapshot->>'currency','room_lines',count(*),'amount_minor',sum((s.snapshot->>'amount_minor')::bigint),'tax_and_fee_components_minor',coalesce(sum((SELECT sum((c->>'amount_minor')::bigint) FROM jsonb_array_elements(s.snapshot->'components') c)),0)) FROM reservation_price_snapshots s WHERE s.organisation_id=$1 AND s.accepted_at>=$2::date AND s.accepted_at<($3::date+1) GROUP BY s.snapshot->>'currency' ORDER BY s.snapshot->>'currency'`, t.Organisation, starts, ends)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	display, e := commercialJSONRows(r.Context(), q, `SELECT jsonb_build_object('transaction_currency',transaction_currency,'display_currency',display_currency,'fx_rate_ref_id',fx_rate_ref_id,'rate',rate,'source_reference',source_reference,'rounding',rounding,'room_lines',count(*),'transaction_amount_minor',sum(transaction_amount_minor),'display_amount_minor',sum(display_amount_minor)) FROM reservation_display_conversions WHERE organisation_id=$1 AND accepted_at>=$2::date AND accepted_at<($3::date+1) GROUP BY transaction_currency,display_currency,fx_rate_ref_id,rate,source_reference,rounding ORDER BY transaction_currency,display_currency,fx_rate_ref_id`, t.Organisation, starts, ends)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	legacy, e := commercialJSONRows(r.Context(), q, `SELECT jsonb_build_object('family',family,'kind',kind,'currency',currency,'records',count(*),'reference_amount_minor',sum(reference_amount_minor),'financial_authority','INFORMATIONAL_ONLY') FROM migration_history_records WHERE organisation_id=$1 AND currency IS NOT NULL AND coalesce(occurred_on,date_from)>=$2::date AND coalesce(occurred_on,date_from)<=$3::date GROUP BY family,kind,currency ORDER BY family,kind,currency`, t.Organisation, starts, ends)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	var openExceptions, pendingMigrations int
+	if e = q.QueryRow(r.Context(), `SELECT (SELECT count(*) FROM financial_exception_cases WHERE organisation_id=$1 AND state IN ('OPEN','INVESTIGATING') AND created_at<($2::date+1)),(SELECT count(*) FROM migration_jobs WHERE organisation_id=$1 AND family IN ('FOLIO_HISTORY_REFERENCES','OBLIGATION_REFERENCES') AND status IN ('RUNNING','PAUSED'))`, t.Organisation, ends).Scan(&openExceptions, &pendingMigrations); e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	reply(w, r, 200, map[string]any{"fiscal_period_id": id, "code": code, "state": state, "starts_on": starts.Format(time.DateOnly), "ends_on": ends.Format(time.DateOnly),
+		"accepted_by_transaction_currency": accepted, "display_conversions": display, "legacy_financial_history_references": legacy,
+		"unreconciled":     map[string]any{"open_financial_exceptions": openExceptions, "unfinished_financial_history_migrations": pendingMigrations},
+		"close_blocked":    openExceptions+pendingMigrations > 0,
+		"basis":            "TRANSACTION_CURRENCY_AUTHORITATIVE; DISPLAY_CONVERSIONS_SNAPSHOTTED_PRESENTATION_ONLY; LEGACY_REFERENCES_INFORMATIONAL",
+		"ledger_authority": "payment-service"}, nil)
 }

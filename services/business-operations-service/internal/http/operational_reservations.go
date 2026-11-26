@@ -244,12 +244,21 @@ func (h *Handler) createReservationTx(ctx context.Context, tx pgx.Tx, t tenant, 
 	if e != nil {
 		return out, e
 	}
-	if guarantee {
+	migrationAuthorized := false
+	if in.MigrationJobID != nil {
+		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM migration_jobs WHERE organisation_id=$1 AND id=$2 AND property_id=$3 AND family='ACTIVE_RESERVATIONS' AND status='RUNNING' AND approval_id IS NOT NULL)`, t.Organisation, *in.MigrationJobID, in.PropertyID).Scan(&migrationAuthorized); e != nil {
+			return out, e
+		}
+		if !migrationAuthorized || in.Source != "LEGACY" {
+			return out, apperrors.PermissionDenied("An independently approved running legacy migration job is required.")
+		}
+	}
+	if guarantee && !migrationAuthorized {
 		if e = h.requireCommercialApproval(ctx, tx, t, "COMMERCIAL_RESERVATION_GUARANTEE", target.Scope, in.GuaranteeApprovalID, map[string]any{"command": operation}, in.Channel, &amount, currency); e != nil {
 			return out, e
 		}
 	}
-	if policy.Definition.RequireApproval && in.State == "CONFIRMED" {
+	if policy.Definition.RequireApproval && in.State == "CONFIRMED" && !migrationAuthorized {
 		if e = h.requireCommercialApproval(ctx, tx, t, "COMMERCIAL_RESERVATION_CREATE", target.Scope, in.ApprovalID, map[string]any{"command": operation}, in.Channel, &amount, currency); e != nil {
 			return out, e
 		}
@@ -576,6 +585,9 @@ func (h *Handler) acceptReservationRoom(ctx context.Context, tx pgx.Tx, t tenant
 		return reservations.Room{}, e
 	}
 	if _, e = tx.Exec(ctx, `INSERT INTO reservation_price_snapshots(id,organisation_id,property_id,reservation_id,room_id,quote_id,snapshot,accepted_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, ids.New(), t.Organisation, q.PropertyID, id, roomID, q.QuoteID, marshalCommercial(q), now, t.Account); e != nil {
+		return reservations.Room{}, e
+	}
+	if e = recordDisplayConversion(ctx, tx, t, id, roomID, q, now); e != nil {
 		return reservations.Room{}, e
 	}
 	if hold != nil {

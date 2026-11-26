@@ -1,5 +1,5 @@
 {
-  "latest_migration": "00039_partner_api.sql",
+  "latest_migration": "00041_migration_currency_closure.sql",
   "specification": "CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0",
   "aliases": {
     "credentials": "business_credentials",
@@ -586,7 +586,9 @@
         "immutable": false,
         "unique_constraint_count": 2,
         "check_constraint_count": 4,
-        "altered_in": []
+        "altered_in": [
+          "00041_migration_currency_closure.sql"
+        ]
       },
       "repository": "internal/repositories/db (SQLC); internal/revenue owning command/query interfaces",
       "dependency": "Mapped to existing canonical table; no duplicate identity.",
@@ -827,66 +829,6 @@
       "isolation": "Local tenant-safe FK/API/event references only."
     },
     {
-      "specified_table": "migration_jobs",
-      "canonical_table": "inventory_import_jobs",
-      "specification": "D.25 Accessibility, Assisted Migration and Business Closure",
-      "category": "Annex supplement",
-      "owner_package": "internal/organisation",
-      "owning_section": "D.25 Accessibility, Assisted Migration and Business Closure",
-      "decision": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
-      "schema": {
-        "migration": "00005_enterprise_inventory_graph.sql",
-        "primary_key": [
-          ""
-        ],
-        "foreign_key_count": 5,
-        "organisation_column": true,
-        "versioned": true,
-        "lifecycle": true,
-        "indexes": [
-          "inventory_import_work_idx"
-        ],
-        "immutable": false,
-        "unique_constraint_count": 0,
-        "check_constraint_count": 3,
-        "altered_in": [
-          "00005_enterprise_inventory_graph.sql"
-        ]
-      },
-      "repository": "Planned internal/organisation repository with owning-section migration",
-      "dependency": "Assisted migration jobs are inventory_import_jobs: preview, validation, dedupe, leased resumable execution and checkpoints. Proven by: TestBusinessImportPreviewResumeDedupeAndSafeRecovery; TestBusinessImportStalePreviewPausesAndWorkersFenceConcurrentClaims.",
-      "isolation": "Local tenant-safe FK/API/event references only."
-    },
-    {
-      "specified_table": "migration_errors",
-      "canonical_table": "inventory_import_records",
-      "specification": "D.25 Accessibility, Assisted Migration and Business Closure",
-      "category": "Annex supplement",
-      "owner_package": "internal/organisation",
-      "owning_section": "D.25 Accessibility, Assisted Migration and Business Closure",
-      "decision": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
-      "schema": {
-        "migration": "00005_enterprise_inventory_graph.sql",
-        "primary_key": [
-          "(job_id,row_number)"
-        ],
-        "foreign_key_count": 1,
-        "organisation_column": false,
-        "versioned": false,
-        "lifecycle": true,
-        "indexes": [],
-        "immutable": false,
-        "unique_constraint_count": 1,
-        "check_constraint_count": 2,
-        "altered_in": [
-          "00005_enterprise_inventory_graph.sql"
-        ]
-      },
-      "repository": "Planned internal/organisation repository with owning-section migration",
-      "dependency": "Assisted-migration row errors are inventory_import_records (validation_errors, error_code, QUARANTINED) with inventory_import_reconciliation. Proven by: TestBusinessImportCSVGroupingValidationAndExplicitPartialExecution.",
-      "isolation": "Local tenant-safe FK/API/event references only."
-    },
-    {
       "specified_table": "loyalty_accounts",
       "canonical_table": "loyalty_accounts",
       "specification": "D.32 Guest CRM, Loyalty and Service Recovery",
@@ -937,6 +879,65 @@
         "altered_in": []
       },
       "repository": "internal/repositories/db (SQLC); internal/hospitality owning command/query interfaces",
+      "dependency": "Mapped to existing canonical table; no duplicate identity.",
+      "isolation": "Local tenant-safe FK/API/event references only."
+    },
+    {
+      "specified_table": "migration_errors",
+      "canonical_table": "migration_errors",
+      "specification": "D.25 Accessibility, Assisted Migration and Business Closure",
+      "category": "Annex supplement",
+      "owner_package": "internal/organisation",
+      "owning_section": "D.25 Accessibility, Assisted Migration and Business Closure",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00041_migration_currency_closure.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 2,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "migration_errors_job"
+        ],
+        "immutable": true,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 4,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/organisation owning command/query interfaces",
+      "dependency": "Mapped to existing canonical table; no duplicate identity.",
+      "isolation": "Local tenant-safe FK/API/event references only."
+    },
+    {
+      "specified_table": "migration_jobs",
+      "canonical_table": "migration_jobs",
+      "specification": "D.25 Accessibility, Assisted Migration and Business Closure",
+      "category": "Annex supplement",
+      "owner_package": "internal/organisation",
+      "owning_section": "D.25 Accessibility, Assisted Migration and Business Closure",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00041_migration_currency_closure.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 5,
+        "organisation_column": true,
+        "versioned": true,
+        "lifecycle": true,
+        "indexes": [
+          "migration_jobs_runnable",
+          "migration_jobs_scope"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 12,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/organisation owning command/query interfaces",
       "dependency": "Mapped to existing canonical table; no duplicate identity.",
       "isolation": "Local tenant-safe FK/API/event references only."
     },
@@ -9918,6 +9919,94 @@
     },
     {
       "specified_table": "(supporting table)",
+      "canonical_table": "migration_history_records",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/organisation",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00041_migration_currency_closure.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 6,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "migration_history_guest",
+          "migration_history_scope"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 2,
+        "check_constraint_count": 12,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/organisation owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "migration_records",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/organisation",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00041_migration_currency_closure.sql",
+        "primary_key": [
+          "(job_id,row_number)"
+        ],
+        "foreign_key_count": 1,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": true,
+        "indexes": [
+          "migration_records_status"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 8,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/organisation owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "migration_source_keys",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/organisation",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00041_migration_currency_closure.sql",
+        "primary_key": [
+          "(organisation_id,family,source_system,source_id)"
+        ],
+        "foreign_key_count": 3,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "migration_source_keys_target"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 0,
+        "check_constraint_count": 1,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/organisation owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
       "canonical_table": "night_audit_exceptions",
       "specification": "Supporting implementation",
       "category": "Supporting persistence",
@@ -10077,6 +10166,35 @@
         "altered_in": []
       },
       "repository": "internal/repositories/db (SQLC); internal/events owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "organisation_identity_history",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/organisation",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00041_migration_currency_closure.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 4,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "organisation_identity_history_scope"
+        ],
+        "immutable": true,
+        "unique_constraint_count": 2,
+        "check_constraint_count": 7,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/organisation owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
       "isolation": "Service-local; parent tenant keys and command authorization."
     },
@@ -10359,6 +10477,35 @@
         "immutable": false,
         "unique_constraint_count": 3,
         "check_constraint_count": 3,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/reservations owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "reservation_display_conversions",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/reservations",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00041_migration_currency_closure.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 3,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "reservation_display_conversions_accepted"
+        ],
+        "immutable": true,
+        "unique_constraint_count": 2,
+        "check_constraint_count": 10,
         "altered_in": []
       },
       "repository": "internal/repositories/db (SQLC); internal/reservations owning command/query interfaces",

@@ -34,7 +34,8 @@ GROUPS = [('/internal/', 'Internal (service-only)'), ('/webhooks/', 'Webhooks (p
           ('/integrations', 'Finance/insurance/access/integrations'), ('/fx-rates', 'Finance/insurance/access/integrations'),
           ('/business-changes', 'Auth/organisation/staff/roles/approvals'), ('/closure-cases', 'Auth/organisation/staff/roles/approvals'), ('/organisation', 'Auth/organisation/staff/roles/approvals'), ('/guest-source-projections', 'CRM/marketing'), ('/partner/v1/', 'Partner API (credential-authenticated)'), ('/reservations/', 'Reservations/front desk/folio/night audit'),
           ('/shortlet', 'Reservations/front desk/folio/night audit'), ('/hotel/', 'Inventory/rates'), ('/content-suggestions', 'Listings/content'),
-          ('/revenue/', 'Revenue'), ('/market-benchmarks', 'Analytics/AI/automation')]
+          ('/revenue/', 'Revenue'), ('/market-benchmarks', 'Analytics/AI/automation'),
+          ('/migrations', 'Portfolio/property/authority'), ('/fiscal-periods', 'Finance/insurance/access/integrations')]
 out = []
 for r in routes:
     key = (r['method'], r['path'])

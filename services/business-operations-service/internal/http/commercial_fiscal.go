@@ -104,6 +104,11 @@ type CommercialCurrencyPolicy struct {
 	Rounding        string `json:"rounding"`
 	SourceReference string `json:"source_reference"`
 	Version         int64  `json:"version"`
+	// D.37 display policy: permitted display currencies, the behaviour when
+	// no active source-backed DISPLAY rate exists, and display rounding.
+	DisplayCurrencies []string `json:"display_currencies"`
+	DisplayFallback   string   `json:"display_fallback"`
+	DisplayRounding   string   `json:"display_rounding"`
 }
 type CommercialCurrencyCommand struct {
 	PropertyID      ids.ID `json:"property_id"`
@@ -114,6 +119,33 @@ type CommercialCurrencyCommand struct {
 	Version         int64  `json:"version"`
 	Reason          string `json:"reason"`
 	ApprovalID      ids.ID `json:"approval_id"`
+	// Optional D.37 display policy (bound into the independent approval).
+	DisplayCurrencies []string `json:"display_currencies,omitempty"`
+	DisplayFallback   string   `json:"display_fallback,omitempty"`
+	DisplayRounding   string   `json:"display_rounding,omitempty"`
+}
+
+// validDisplayPolicy checks permitted display currencies (distinct ISO codes,
+// never the transaction currency itself) and normalises defaults.
+func validDisplayPolicy(in CommercialCurrencyCommand) (fallback, rounding string, ok bool) {
+	fallback, rounding = in.DisplayFallback, in.DisplayRounding
+	if fallback == "" {
+		fallback = "REJECT"
+	}
+	if rounding == "" {
+		rounding = revenue.RoundHalfEven
+	}
+	if fallback != "REJECT" && fallback != "TRANSACTION_CURRENCY" || rounding != revenue.RoundHalfEven && rounding != revenue.RoundHalfAwayFromZero || len(in.DisplayCurrencies) > 20 {
+		return "", "", false
+	}
+	seen := map[string]bool{}
+	for _, c := range in.DisplayCurrencies {
+		if _, e := money.ParseCurrency(c); e != nil || seen[c] || c == in.Currency {
+			return "", "", false
+		}
+		seen[c] = true
+	}
+	return fallback, rounding, true
 }
 
 func (h *Handler) currencyPolicyGet(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +160,7 @@ func (h *Handler) currencyPolicyGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, e := commercialJSONRows(r.Context(), h.Auth.Service.Pool, `SELECT to_jsonb(c)-'created_by' FROM currency_policies c WHERE organisation_id=$1 AND property_id=$2 ORDER BY currency`, t.Organisation, property)
-	reply(w, r, 200, map[string]any{"items": rows, "default_precision": "SHARED_ISO4217_MINOR_UNITS", "default_rounding": "HALF_AWAY_FROM_ZERO", "implicit_fx": false}, e)
+	reply(w, r, 200, map[string]any{"items": rows, "default_precision": "SHARED_ISO4217_MINOR_UNITS", "default_rounding": "HALF_AWAY_FROM_ZERO", "implicit_fx": false, "display_fx": "EXPLICIT_POLICY_PERMITTED_DISPLAY_ONLY", "settlement_fx_authority": "payment-service"}, e)
 }
 func (h *Handler) currencyPolicySet(w http.ResponseWriter, r *http.Request) {
 	var in CommercialCurrencyCommand
@@ -136,9 +168,14 @@ func (h *Handler) currencyPolicySet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	currency, e := money.ParseCurrency(in.Currency)
-	if e != nil || in.PropertyID.ValidateV7() != nil || in.PrecisionDigits != currency.MinorUnits() || in.Rounding != "HALF_AWAY_FROM_ZERO" || len(in.SourceReference) < 1 || len(in.SourceReference) > 500 || in.Version < 0 || !validStaffReason(in.Reason) {
-		reply(w, r, 0, nil, apperrors.InvalidRequest("Explicit ISO minor-unit precision, approved rounding/source, current version and reason required; FX is unsupported."))
+	fallback, rounding, displayOK := validDisplayPolicy(in)
+	if e != nil || in.PropertyID.ValidateV7() != nil || in.PrecisionDigits != currency.MinorUnits() || in.Rounding != "HALF_AWAY_FROM_ZERO" || len(in.SourceReference) < 1 || len(in.SourceReference) > 500 || in.Version < 0 || !validStaffReason(in.Reason) || !displayOK {
+		reply(w, r, 0, nil, apperrors.InvalidRequest("Explicit ISO minor-unit precision, approved rounding/source, current version, reason and a valid display policy are required; transaction amounts are never converted."))
 		return
+	}
+	display := in.DisplayCurrencies
+	if display == nil {
+		display = []string{}
 	}
 	h.execute(w, r, "commercial:currency:set", in, "tax:write", "PROPERTY", in.PropertyID, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		t, target, e := h.authorize(ctx, tx, "tax:write", "PROPERTY", in.PropertyID, true)
@@ -159,13 +196,13 @@ func (h *Handler) currencyPolicySet(w http.ResponseWriter, r *http.Request) {
 			}
 			id = ids.New()
 			version = 1
-			_, e = tx.Exec(ctx, `INSERT INTO currency_policies(id,organisation_id,property_id,currency,precision_digits,rounding,source_reference,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, id, t.Organisation, in.PropertyID, in.Currency, in.PrecisionDigits, in.Rounding, in.SourceReference, t.Account)
+			_, e = tx.Exec(ctx, `INSERT INTO currency_policies(id,organisation_id,property_id,currency,precision_digits,rounding,source_reference,created_by,display_currencies,display_fallback,display_rounding) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, id, t.Organisation, in.PropertyID, in.Currency, in.PrecisionDigits, in.Rounding, in.SourceReference, t.Account, display, fallback, rounding)
 		} else if e == nil {
 			if version != in.Version {
 				return 0, nil, apperrors.Conflict("VERSION_CONFLICT", "Currency policy changed.")
 			}
 			version++
-			_, e = tx.Exec(ctx, `UPDATE currency_policies SET precision_digits=$4,rounding=$5,source_reference=$6,version=version+1 WHERE organisation_id=$1 AND property_id=$2 AND currency=$3`, t.Organisation, in.PropertyID, in.Currency, in.PrecisionDigits, in.Rounding, in.SourceReference)
+			_, e = tx.Exec(ctx, `UPDATE currency_policies SET precision_digits=$4,rounding=$5,source_reference=$6,display_currencies=$7,display_fallback=$8,display_rounding=$9,version=version+1 WHERE organisation_id=$1 AND property_id=$2 AND currency=$3`, t.Organisation, in.PropertyID, in.Currency, in.PrecisionDigits, in.Rounding, in.SourceReference, display, fallback, rounding)
 		}
 		if e != nil {
 			return 0, nil, e

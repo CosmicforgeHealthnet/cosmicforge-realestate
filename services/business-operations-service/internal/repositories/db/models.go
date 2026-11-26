@@ -1562,16 +1562,19 @@ type CrmHistoryCursor struct {
 }
 
 type CurrencyPolicy struct {
-	ID              ids.ID
-	OrganisationID  ids.ID
-	PropertyID      ids.ID
-	Currency        string
-	PrecisionDigits int32
-	Rounding        string
-	Version         int64
-	SourceReference string
-	CreatedBy       ids.ID
-	CreatedAt       time.Time
+	ID                ids.ID
+	OrganisationID    ids.ID
+	PropertyID        ids.ID
+	Currency          string
+	PrecisionDigits   int32
+	Rounding          string
+	Version           int64
+	SourceReference   string
+	CreatedBy         ids.ID
+	CreatedAt         time.Time
+	DisplayCurrencies []string
+	DisplayFallback   string
+	DisplayRounding   string
 }
 
 type CustomerAccountsProjection struct {
@@ -4082,6 +4085,100 @@ type MessagingConnection struct {
 	SupportsReviewReplies    bool
 }
 
+type MigrationError struct {
+	ID             ids.ID
+	OrganisationID ids.ID
+	JobID          ids.ID
+	RowNumber      int32
+	Phase          string
+	Code           string
+	Field          string
+	CreatedAt      time.Time
+}
+
+type MigrationHistoryRecord struct {
+	ID                    ids.ID
+	OrganisationID        ids.ID
+	PropertyID            ids.ID
+	JobID                 ids.ID
+	RowNumber             int32
+	Family                string
+	SourceSystem          string
+	SourceID              string
+	Kind                  string
+	GuestID               *ids.ID
+	LinkedRecordID        *ids.ID
+	LinkedReservationID   *ids.ID
+	DateFrom              pgtype.Date
+	DateTo                pgtype.Date
+	OccurredOn            pgtype.Date
+	ReferenceAmountMinor  *int64
+	Currency              *string
+	ExternalReference     string
+	CounterpartyReference string
+	Attributes            []byte
+	FinancialAuthority    string
+	CreatedBy             ids.ID
+	CreatedAt             time.Time
+}
+
+type MigrationJob struct {
+	ID             ids.ID
+	OrganisationID ids.ID
+	PropertyID     ids.ID
+	Family         string
+	SourceSystem   string
+	Format         string
+	Status         string
+	RecordCount    int32
+	Checkpoint     int32
+	AllowPartial   bool
+	RecordsDigest  string
+	ApprovalID     *ids.ID
+	ActorID        ids.ID
+	MembershipID   ids.ID
+	SessionID      ids.ID
+	LeaseOwner     *ids.ID
+	LeaseExpiresAt *time.Time
+	Attempts       int32
+	LastError      string
+	Version        int64
+	CreatedBy      ids.ID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	CompletedAt    *time.Time
+}
+
+type MigrationRecord struct {
+	OrganisationID ids.ID
+	JobID          ids.ID
+	RowNumber      int32
+	SourceID       string
+	Payload        []byte
+	Status         string
+	TargetType     *string
+	TargetID       *ids.ID
+	TargetVersion  *int64
+	ErrorCode      string
+	Detail         []byte
+	UpdatedAt      time.Time
+}
+
+type MigrationSourceKey struct {
+	OrganisationID ids.ID
+	Family         string
+	SourceSystem   string
+	SourceID       string
+	PropertyID     ids.ID
+	JobID          ids.ID
+	RowNumber      int32
+	TargetType     string
+	TargetID       ids.ID
+	RolledBackAt   *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 type MoveOutCase struct {
 	ID                    ids.ID
 	OrganisationID        ids.ID
@@ -4307,6 +4404,21 @@ type OrganisationChangeCase struct {
 	CreatedByService      string
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
+}
+
+type OrganisationIdentityHistory struct {
+	ID                                ids.ID
+	OrganisationID                    ids.ID
+	ChangeCaseID                      ids.ID
+	Kind                              string
+	PreviousValue                     string
+	NewValue                          string
+	CounterpartyOrganisationReference string
+	Continuity                        []byte
+	VerificationReference             string
+	ApprovalID                        ids.ID
+	AppliedBy                         ids.ID
+	AppliedAt                         time.Time
 }
 
 type OutboxEvent struct {
@@ -5140,6 +5252,29 @@ type ReservationConflictDecision struct {
 	CreatedBy          *ids.ID
 	CreatedByService   string
 	CreatedAt          time.Time
+}
+
+type ReservationDisplayConversion struct {
+	ID                     ids.ID
+	OrganisationID         ids.ID
+	PropertyID             ids.ID
+	ReservationID          ids.ID
+	RoomID                 ids.ID
+	QuoteID                ids.ID
+	TransactionCurrency    string
+	TransactionAmountMinor int64
+	DisplayCurrency        string
+	DisplayAmountMinor     int64
+	Rate                   string
+	FxRateRefID            ids.ID
+	SourceReference        string
+	RateAsOf               time.Time
+	RateExpiresAt          time.Time
+	Rounding               string
+	Snapshot               []byte
+	AcceptedAt             time.Time
+	CreatedBy              *ids.ID
+	CreatedAt              time.Time
 }
 
 type ReservationFinancialCredit struct {

@@ -242,6 +242,7 @@ S['InventoryMapping']['required']=['provider','external_id','source_reference','
 S['InventoryVerification']['required']=['version']
 S['InventoryMedia']['required']=['version','media_id','purpose','reason']
 S['ImportControl']['required']=['version','reason']
+S['MigrationControl']['required']=['version','reason']
 S['Node']['properties']['kind']={'type':'string','enum':[x[0] for x in node_kinds.values()]}
 S['InventoryImportRow']['properties']['kind']=S['Node']['properties']['kind']
 S['InventoryHierarchy']=obj({'root_id':typ('ids.ID'),'items':arr(ref('Node')),'active_counts_on_page':{'type':'object','additionalProperties':{'type':'integer'}},'limit':{'type':'integer'},'offset':{'type':'integer'}},('root_id','items'))
@@ -288,6 +289,23 @@ route('GET','/imports/{id}/records','imports:read',res='List:ImportRecordResult'
 for action in ('commit','pause','resume','cancel'):route('POST','/imports/{id}/'+action,'imports:write','ImportControl','ImportJob',200,True,True,notes='Current job version and reason; rechecks current membership/session/scopes. Partial execution requires explicit acceptance of validation errors; unexpected execution failures pause until partial continuation is reviewed. Resume uses the current authenticated initiator and durable checkpoint.')
 route('GET','/imports/{id}/recovery-plan','imports:read',res='ImportRecovery')
 route('POST','/imports/{id}/rollback','imports:write','ImportControl','RecoveryResult',200,True,True,notes='At most 20 reverse-order recovery actions per command. Repeat with new key/current version for further batches. Only unchanged never-active draft identities are restored/soft-archived. Changed versions, authority loss or acquired dependencies produce reconciliation tasks; mappings retain traceability, never delete valid data.')
+# Annex D.25 assisted legacy migration (guest/customer history, historical stays, active/future reservations, folio/financial-history references, obligation references).
+S['MigrationJob']=obj({'migration_id':typ('ids.ID'),'property_id':typ('ids.ID'),'family':{'type':'string','enum':['GUEST_HISTORY','RESERVATION_HISTORY','ACTIVE_RESERVATIONS','FOLIO_HISTORY_REFERENCES','OBLIGATION_REFERENCES']},'source_system':{'type':'string'},'format':{'type':'string'},'status':{'type':'string','enum':['PREVIEW_READY','RUNNING','PAUSED','COMPLETED','COMPLETED_WITH_ERRORS','CANCELLED','ROLLED_BACK']},'record_count':{'type':'integer'},'checkpoint':{'type':'integer'},'allow_partial':{'type':'boolean'},'records_digest':{'type':'string'},'approval_id':{'type':['string','null']},'version':{'type':'integer'},'last_error':{'type':'string'},'outcomes':{'type':'object','additionalProperties':{'type':'integer'}},'created_at':typ('time.Time'),'updated_at':typ('time.Time'),'completed_at':{'type':['string','null'],'format':'date-time'}})
+S['MigrationCreated']=obj({'job':ref('MigrationJob'),'validation':ref('MigrationPreview')},['job','validation'],True)
+S['MigrationRecord']=obj({'row_number':{'type':'integer'},'source_id':{'type':'string'},'status':{'type':'string','enum':['VALID','INVALID','DUPLICATE','ACCEPTED','REJECTED','ROLLED_BACK','ROLLBACK_BLOCKED']},'target_type':{'type':['string','null']},'target_id':{'type':['string','null']},'target_version':{'type':['integer','null']},'error_code':{'type':'string'},'detail':{'type':'object'},'payload':{'type':'object'}})
+S['MigrationError']=obj({'id':typ('ids.ID'),'row_number':{'type':'integer'},'phase':{'type':'string','enum':['VALIDATION','EXECUTION','ROLLBACK']},'code':{'type':'string'},'field':{'type':'string'},'created_at':typ('time.Time')})
+S['MigrationReconciliation']=obj({'migration_id':typ('ids.ID'),'family':{'type':'string'},'status':{'type':'string'},'received':{'type':'integer'},'pending':{'type':'integer'},'invalid':{'type':'integer'},'accepted':{'type':'integer'},'rejected':{'type':'integer'},'duplicates':{'type':'integer'},'rolled_back':{'type':'integer'},'rollback_blocked':{'type':'integer'},'balanced':{'type':'boolean'},'informational_reference_totals':arr({'type':'object'}),'legacy_price_variances':arr({'type':'object'}),'financial_authority':{'const':'INFORMATIONAL_ONLY'},'ledger_postings_created':{'const':0},'collections_or_settlements_created':{'const':0},'ledger_authority':{'const':'payment-service'}})
+MIGRATION_NOTES='Families: GUEST_HISTORY (display name, language, lawful-basis reference, optional consents only), RESERVATION_HISTORY (past stays; read-only history, never inventory), ACTIVE_RESERVATIONS (future bookings created through the canonical quote/hold/commit reservation path as LEGACY, CONFIRMED under a guarantee responsibility, never paid; stock conflicts become rejected rows, never overbooking), FOLIO_HISTORY_REFERENCES and OBLIGATION_REFERENCES (informational references only, never ledger postings, collections or settlement outcomes; ledger import is Payment Service authority). Payment-card data and government ID numbers are rejected and never stored. (source_system, source_id) is unique per organisation and family: re-imports are idempotent duplicates. One MiB bounded JSON/CSV, maximum 1000 rows, no URL fetching.'
+route('POST','/migrations/preview','imports:write','MigrationInput','MigrationPreview',200,notes='Dry run: validation report, duplicate detection and rollback plan inside a transaction that is always rolled back; nothing is persisted. '+MIGRATION_NOTES)
+route('POST','/migrations','imports:write','MigrationInput','MigrationCreated',202,True,True,notes='Creates a validated PREVIEW_READY job with per-row migration_errors; nothing is imported until commit. Also requires the family capability (guests:write, reservations:write, folios:write or finance:write). '+MIGRATION_NOTES)
+route('GET','/migrations','imports:read',res='List:MigrationJob')
+route('GET','/migrations/{id}','imports:read',res='MigrationJob')
+route('GET','/migrations/{id}/records','imports:read',res='List:MigrationRecord')
+route('GET','/migrations/{id}/errors','imports:read',res='List:MigrationError')
+route('GET','/migrations/{id}/reconciliation','imports:read',res='MigrationReconciliation',notes='Counts received/accepted/rejected/duplicates/rolled back, informational reference totals by currency and legacy-vs-canonical price variances. Asserts no ledger postings, collections or settlements were created.')
+route('POST','/migrations/{id}/commit','imports:write','MigrationControl','MigrationJob',200,True,True,notes='Current version and reason. Invalid rows require allow_partial. ACTIVE_RESERVATIONS additionally requires an independent COMMERCIAL_MIGRATION_COMMIT approval (reservations:approve) bound to {migration_job_id, family, records_digest}. Execution is asynchronous, leased and checkpointed; each batch commits its rows and checkpoint atomically.')
+for action in ('pause','resume','cancel'):route('POST','/migrations/{id}/'+action,'imports:write','MigrationControl','MigrationJob',200,True,True,notes='Current version and reason; resume continues after the durable checkpoint with the current authenticated initiator. A row failure without allow_partial pauses the job for review.')
+route('POST','/migrations/{id}/rollback','imports:write','MigrationControl','MigrationReconciliation',200,True,True,notes='Compensating rollback in reverse row order, audited: imported future reservations are cancelled through the canonical cancellation path (reservations:cancel) only while unchanged and outside the cancellation-penalty window; guests are archived only while unchanged and unreferenced; history rows are removed only while unreferenced. Anything else becomes ROLLBACK_BLOCKED with a migration_errors entry.')
 # Request examples are syntactically representative, not seeded demo records.
 from business_commercial_routes import register_commercial, commercial_examples,commercial_queries
 register_commercial(ROOT,S,route,obj,arr,ref,typ)
@@ -354,6 +372,8 @@ EXAMPLES.update({
  'SpaceGraphCommand':{'version':1,'media_link_id':UID,'coordinate_system':'LOCAL_METRES','spaces':[{'node_id':UID,'label':'Confirmed physical room','points':[[0,0,0],[5,0,0],[5,4,0],[0,4,0]]}],'confirmed':True,'reason':'Operator confirms source-space correspondence'},
  'InventoryImportInput':{'branch_id':UID,'provider':'legacy-pms','format':'JSON','records':[{'source_key':'property-42','kind':'PROPERTY','create':{'code':'PROP-42','name':'Imported Property','attributes':{'classification':'HOTEL'}}}]},
  'ImportControl':{'version':1,'allow_partial':False,'reason':'Reviewed migration lifecycle operation'},
+ 'MigrationInput':{'property_id':UID,'family':'GUEST_HISTORY','source_system':'legacy-pms','format':'JSON','records':[{'source_id':'guest-1001','display_name':'Ada Legacy','language':'en','lawful_basis_reference':'contract:legacy-pms-terms-v3'}]},
+ 'MigrationControl':{'version':1,'allow_partial':False,'reason':'Reviewed assisted migration step'},
 })
 EXAMPLES.update({
  'CommercialPoolCreate':{'property_id':UID,'node_id':UID,'name':'Verified apartment nightly stock','member_ids':[UID]},
@@ -527,6 +547,7 @@ for r in R:
  if '/revenue/policies/{id}' in path:target='business_rms_policy_id'
  if '/revenue/recommendations/{id}' in path:target='business_recommendation_id'
  if '/imports/{id}' in path:target='business_import_id'
+ if '/migrations/{id}' in path:target='business_migration_id'
  if '/reservations/{id}' in path:target='business_reservation_id'
  if '/waitlist/{id}' in path:target='business_waitlist_id'
  if '/handover/{id}' in path:target='business_handover_id'
@@ -577,7 +598,7 @@ for r in R:
  examples=[]
  for code,res in responses.items():examples.append({'name':res['description'],'originalRequest':copy.deepcopy(request),'status':res['description'],'code':int(code),'header':[{'key':'Content-Type','value':'application/json'}],'body':json.dumps(res['content']['application/json']['example'],indent=2)})
  folder='00 Auth & Security' if any(path.startswith('/api/v1/business/'+p) for p in ('auth','account','sessions','devices','memberships')) else ('02 Roles, Permissions & Approvals' if any('/'+p in path for p in ('roles','permissions','approval','delegations','break-glass','audit-events')) else '01 Organisation & Staff')
- if any(path.startswith('/api/v1/business/'+p) for p in tuple(node_kinds)+('inventory-nodes','imports')):folder='03 Portfolio & Property Hierarchy'
+ if any(path.startswith('/api/v1/business/'+p) for p in tuple(node_kinds)+('inventory-nodes','imports','migrations')):folder='03 Portfolio & Property Hierarchy'
  if any(path.startswith('/api/v1/business/'+p) for p in ('listings','listing-templates')):folder='05 Listings & Content'
  if any(path.startswith('/api/v1/business/'+p) for p in ('inventory-pools','sellable-products','holds','allotments','calendar','availability','compliance-holds')) or path=='/api/v1/business/inventory':folder='06 Inventory & Availability'
  if any(path.startswith('/api/v1/business/'+p) for p in ('rate-plans','rate-plan-versions','rate-quotes','rates/','restrictions','promotions','packages','add-ons','tax-profiles','currency-policy')):folder='07 Rate Plans, Restrictions & Promotions'

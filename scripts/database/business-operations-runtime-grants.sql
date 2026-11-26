@@ -19,6 +19,9 @@ REVOKE DELETE,TRUNCATE ON channel_property_mappings,channel_product_mappings,cha
 -- Section 9: immutable accepted obligations and source/decision history.
 REVOKE UPDATE,DELETE,TRUNCATE ON reservation_versions,reservation_price_snapshots,reservation_source_refs,reservation_holds,reservation_modifications,reservation_lineage,reservation_financial_credits,reservation_cancellation_obligations,reservation_payment_bindings,reservation_payment_projections,reservation_conflict_decisions,reservation_overbooking_permits,reservation_overbooking_releases FROM cf_business_runtime;
 REVOKE DELETE,TRUNCATE ON reservation_policies,reservation_groups,reservations,reservation_financial_groups,reservation_rooms,reservation_inventory_days,reservation_financial_requests,reservation_risk_projection,reservation_conflicts,reservation_overbooking_policies,waitlist_entries,waitlist_offers FROM cf_business_runtime;
+-- Annex D.25/D.37: append-only migration errors, identity continuity and display-conversion snapshots; jobs/records are retained.
+REVOKE UPDATE,DELETE,TRUNCATE ON migration_errors,organisation_identity_history,reservation_display_conversions FROM cf_business_runtime;
+REVOKE DELETE,TRUNCATE ON migration_jobs,migration_records,migration_source_keys FROM cf_business_runtime;
 -- Assertions fail before an incorrectly privileged role can be certified.
 DO $$ BEGIN
  IF has_schema_privilege('cf_business_runtime','public','CREATE')
