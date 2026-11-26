@@ -64,6 +64,25 @@ var Areas = map[platform.Domain]string{
 	platform.DomainMarketplace:          "marketplace",
 }
 
+// ExtraSubjects are service-specific subject families a domain service owns
+// in addition to <area>.> (relative to the subject prefix). They exist for
+// event types whose canonical names were fixed by a consumer contract, e.g.
+// Individual Owner consumes manager.mandate.responded.v1 and
+// manager.activity.recorded.v1 from property-manager-service. Families must
+// never overlap another stream (the owner stream keeps manager.assignment.>).
+var ExtraSubjects = map[platform.Domain][]string{
+	platform.DomainPropertyManager: {"manager.mandate", "manager.activity"},
+}
+
+// StreamSubjects are the subjects of a domain service's own stream.
+func StreamSubjects(prefix, area string, domain platform.Domain) []string {
+	out := []string{prefix + "." + area + ".>"}
+	for _, f := range ExtraSubjects[domain] {
+		out = append(out, prefix+"."+f+".>")
+	}
+	return out
+}
+
 // Mode selects the process.
 type Mode string
 

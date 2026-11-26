@@ -108,26 +108,71 @@ func TestUpstreamFixturesMatchProducerSchemas(t *testing.T) {
 			t.Fatalf("payment lifecycle schema now exists: add consumer fixtures and compatibility mapping: %s", entry.Name())
 		}
 	}
-	// The manager, artisan, professional and marketplace producers now exist,
-	// but they publish their own Business-integration events, not the types
-	// this consumer accepts. Fail as soon as a consumed type is published so
-	// producer-schema fixtures and EVENT_COMPATIBILITY.md are added with it.
-	consumed := map[string][]string{
+	// Families 4-7: property-manager-service, artisan-service,
+	// professional-services-service and marketplace-service publish the
+	// consumed types. Each fixture is shaped exactly like the producer's
+	// payload, validated against the producer's own schema, and accepted by
+	// the consumer (unknown references are retried, never terminal).
+	now := time.Now().UTC()
+	for _, f := range upstreamFixtures(now) {
+		e := producerEvent(t, f.producer, f.typ, f.aggregate, ids.New(), f.payload)
+		testkit.ValidateJSONSchema(t, upstreamContracts+f.dir+"/"+f.typ+".schema.json", envelopeJSON(t, e))
+		if err := f.apply(svc)(ctx, e); err == nil || events.IsPermanent(err) {
+			t.Fatalf("%s: a conforming event must be accepted and retried for an unknown reference: %v", f.typ, err)
+		}
+		forged := e
+		forged.Producer = string(platform.AdminService)
+		if err := f.apply(svc)(ctx, forged); !events.IsPermanent(err) {
+			t.Fatalf("%s: forged producer must be rejected permanently: %v", f.typ, err)
+		}
+	}
+	for dir, types := range map[string][]string{
 		"property-managers": {"manager.mandate.responded.v1", "manager.activity.recorded.v1"},
 		"artisans":          {"artisan.quote.submitted.v1", "artisan.job.event_recorded.v1"},
 		"professionals":     {"professional.engagement.updated.v1"},
 		"marketplace":       {"marketplace.listing.reported.v1"},
-	}
-	for dir, types := range consumed {
+	} {
 		published := publishedSchemas(t, upstreamContracts+dir)
-		if len(published) == 0 {
-			t.Fatalf("%s publishes no schemas; EVENT_COMPATIBILITY.md says it does", dir)
-		}
 		for _, typ := range types {
-			if published[typ] {
-				t.Fatalf("%s now publishes consumed type %s: add producer-schema fixtures and update EVENT_COMPATIBILITY.md", dir, typ)
+			if !published[typ] {
+				t.Fatalf("%s no longer publishes consumed type %s", dir, typ)
 			}
 		}
+	}
+}
+
+type upstreamFixture struct {
+	dir, typ, aggregate string
+	producer            platform.Service
+	payload             map[string]any
+	apply               func(*usecases.Service) func(context.Context, events.Envelope) error
+}
+
+// upstreamFixtures are the consumed family 4-7 payloads exactly as the
+// producers build them (see each producer's internal/usecases owner.go).
+func upstreamFixtures(now time.Time) []upstreamFixture {
+	manager := func(s *usecases.Service) func(context.Context, events.Envelope) error { return s.ApplyManagerEvent }
+	artisan := func(s *usecases.Service) func(context.Context, events.Envelope) error { return s.ApplyArtisanEvent }
+	professional := func(s *usecases.Service) func(context.Context, events.Envelope) error {
+		return s.ApplyProfessionalEvent
+	}
+	marketplace := func(s *usecases.Service) func(context.Context, events.Envelope) error { return s.ApplyMarketplaceEvent }
+	return []upstreamFixture{
+		{"property-managers", "manager.mandate.responded.v1", "owner_mandate", platform.PropertyManagerService,
+			map[string]any{"assignment_id": ids.New(), "manager_ref_id": ids.New(), "decision": "ACCEPT"}, manager},
+		{"property-managers", "manager.activity.recorded.v1", "owner_mandate", platform.PropertyManagerService,
+			map[string]any{"assignment_id": ids.New(), "manager_ref_id": ids.New(), "activity_type": "INSPECTION_COMPLETED", "ref_type": "inspection", "ref_id": ids.New(), "summary": "Quarterly inspection"}, manager},
+		{"artisans", "artisan.quote.submitted.v1", "owner_work_request", platform.ArtisanService,
+			map[string]any{"request_id": ids.New(), "provider_ref": ids.New(), "external_quote_ref": ids.New().String(), "provider_display_name": "Ade Plumbing",
+				"scope": "Replace valve", "amount_minor": 1500000, "currency": "NGN", "earliest_start_at": now.Add(time.Hour), "valid_until": now.Add(72 * time.Hour), "warranty_days": 90}, artisan},
+		{"artisans", "artisan.job.event_recorded.v1", "owner_work_request", platform.ArtisanService,
+			map[string]any{"job_id": ids.New(), "provider_ref": ids.New(), "event_id": ids.New().String(), "event_type": "INVOICE", "note": "Invoice attached", "amount_minor": 1500000,
+				"occurred_at": now, "external_job_ref": "job-1"}, artisan},
+		{"professionals", "professional.engagement.updated.v1", "owner_engagement", platform.ProfessionalServicesService,
+			map[string]any{"appointment_id": ids.New(), "professional_ref": ids.New(), "type": "QUOTE", "external_ref": ids.New().String(), "quote_amount_minor": 25000000,
+				"quote_valid_until": now.Add(72 * time.Hour), "licence_ref": "verification-service:" + ids.New().String(), "conflict_declared": true, "conflict_note": "Previously valued the property"}, professional},
+		{"marketplace", "marketplace.listing.reported.v1", "listing_report", platform.MarketplaceService,
+			map[string]any{"listing_id": ids.New(), "report_type": "STALE", "report_ref": ids.New().String()}, marketplace},
 	}
 }
 

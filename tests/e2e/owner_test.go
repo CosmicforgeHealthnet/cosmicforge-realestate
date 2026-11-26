@@ -39,7 +39,16 @@ func startOwnerPlatform(t *testing.T, producers ...bool) *platformEnv {
 
 func startOwnerPlatformConfigured(t *testing.T, overrides map[string]string, producers ...bool) *platformEnv {
 	t.Helper()
-	withProducers := len(producers) > 0 && producers[0]
+	return startOwnerPlatformWith(t, overrides, len(producers) > 0 && producers[0], false)
+}
+
+// startOwnerPlatformWith optionally (withDomains, implies withProducers)
+// also runs the real property-manager, artisan, professional-services and
+// marketplace services (api + worker, own databases), routed by the gateway
+// with their own user-token issuers, before the owner starts.
+func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProducers, withDomains bool) *platformEnv {
+	t.Helper()
+	withProducers = withProducers || withDomains
 	testkit.PostgresAdminURL(t)
 	p := &platformEnv{t: t, internal: map[platform.Service]string{}, signers: map[platform.Service]*serviceauth.Signer{}}
 	keys := map[platform.Service]key{}
@@ -48,6 +57,10 @@ func startOwnerPlatformConfigured(t *testing.T, overrides map[string]string, pro
 	if withProducers {
 		// marketplace-service only signs test requests (it is not implemented).
 		services = append(services, platform.VerificationService, platform.MediaDocumentService, platform.MarketplaceService, platform.PropertyManagerService)
+	}
+	domainServices := []platform.Service{platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.MarketplaceService}
+	if withDomains {
+		services = append(services, platform.ArtisanService, platform.ProfessionalServicesService)
 	}
 	for _, s := range services {
 		k := newKey(string(s) + "-e2e")
@@ -73,7 +86,7 @@ func startOwnerPlatformConfigured(t *testing.T, overrides map[string]string, pro
 	}
 	dbs := map[platform.Service]string{}
 	for _, s := range services[1:] {
-		if s == platform.AdminService || s == platform.MarketplaceService || s == platform.PropertyManagerService {
+		if s == platform.AdminService || !withDomains && (s == platform.MarketplaceService || s == platform.PropertyManagerService) {
 			continue
 		}
 		db := testkit.NewDatabase(t, nil)
@@ -124,6 +137,19 @@ func startOwnerPlatformConfigured(t *testing.T, overrides map[string]string, pro
 			"DOMAIN_WORKER_INTERVAL", "1s"}
 		gatewayUpstreams["GATEWAY_UPSTREAM_MEDIA_DOCUMENT_SERVICE_URL"] = p.internal[platform.MediaDocumentService]
 	}
+	var domainIssuers []map[string]any
+	if withDomains {
+		// Producers start first: their streams exist when the owner worker
+		// attaches its consumers, and they wait for the owner stream.
+		for _, s := range domainServices {
+			d, _ := platform.DomainForService(s)
+			k := newKey(string(d) + "-users-e2e")
+			domainIssuers = append(domainIssuers, map[string]any{"issuer": s, "domain": d,
+				"keys": []map[string]string{{"kid": k.kid, "public_key": security.EncodeEd25519PublicKey(k.priv.Public().(ed25519.PublicKey))}}})
+			launch(s, "USER_TOKEN_KEY_ID", k.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv))
+			gatewayUpstreams["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]
+		}
+	}
 	userKey := newKey("io-at-e2e")
 	launch(platform.IndividualOwnerService, append([]string{
 		"NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
@@ -131,8 +157,8 @@ func startOwnerPlatformConfigured(t *testing.T, overrides map[string]string, pro
 		"OWNER_CODE_PEPPER", strings.Repeat("e2e-pepper-", 4), "OWNER_MFA_ENCRYPTION_KEY_ID", "mfa-e2e",
 		"OWNER_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)), "CLOSURE_POLL_INTERVAL", "1s"}, producerEnv...)...)
 
-	issuers, _ := json.Marshal([]map[string]any{{"issuer": platform.IndividualOwnerService, "domain": platform.DomainIndividualOwner,
-		"jwks_url": p.internal[platform.IndividualOwnerService] + "/.well-known/jwks.json"}})
+	issuers, _ := json.Marshal(append([]map[string]any{{"issuer": platform.IndividualOwnerService, "domain": platform.DomainIndividualOwner,
+		"jwks_url": p.internal[platform.IndividualOwnerService] + "/.well-known/jwks.json"}}, domainIssuers...))
 	gwAddr := freeAddr(t)
 	p.gateway = "http://" + gwAddr
 	gk := keys[platform.APIGateway]
@@ -146,6 +172,10 @@ func startOwnerPlatformConfigured(t *testing.T, overrides map[string]string, pro
 	}
 	for k, v := range gatewayUpstreams {
 		gwEnv[k] = v
+	}
+	if withDomains {
+		// The cross-service journey polls through the edge.
+		gwEnv["GATEWAY_RATE_LIMIT_AUTH_SENSITIVE"], gwEnv["GATEWAY_RATE_LIMIT_PUBLIC"], gwEnv["GATEWAY_RATE_LIMIT_AUTHENTICATED"] = "1000/1m", "5000/1m", "5000/1m"
 	}
 	p.start("api-gateway", "api-gateway-api", gwEnv)
 	waitReady(t, p.gateway)

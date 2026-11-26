@@ -34,6 +34,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -99,6 +100,11 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/checkouts/{id}/pay", s.pay)
 			r.Post("/checkouts/{id}/cancel", s.cancel)
 			r.Post("/checkouts/{id}/review", s.review)
+			r.Post("/listings/{id}/reports", s.reportListing)
+		},
+		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
+			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
+			return nil
 		},
 		Sweep:      s.sweep,
 		SweepEvery: 30 * time.Second,

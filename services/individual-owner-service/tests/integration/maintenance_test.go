@@ -359,7 +359,7 @@ func TestProfessionalAppointmentDueDiligence(t *testing.T) {
 	}
 	h.expect(h.do(call{method: "GET", path: rpath, as: platform.ProfessionalServicesService, delegate: pro}), 404, "")
 	h.expect(h.write(o, "PATCH", ap, a.Version, map[string]any{"action": "RATE", "rating": 5, "note": "Thorough"}), 200, "")
-	if h.outboxTypes(a.ID)["professional.appointment.updated.v1"] < 5 {
+	if h.outboxTypes(a.ID)["owner.professional_appointment.updated.v1"] < 5 {
 		t.Fatalf("appointment events %v", h.outboxTypes(a.ID))
 	}
 	h.validateEvents(a.ID)

@@ -3,7 +3,7 @@
   "info": {
     "title": "Professional Services API",
     "version": "1.0.0",
-    "description": "Professional credentials decided by the Verification Service, appointments and progress certifications projected from Business; findings, reports and certifications require a VERIFIED credential and are reported to Business. Document access is a live, purpose-limited Business decision."
+    "description": "Professional credentials decided by the Verification Service, appointments and progress certifications projected from Business; findings, reports and certifications require a VERIFIED credential and are reported to Business. Document access is a live, purpose-limited Business decision. Individual Owner appointments are projected from owner.professional_appointment.updated.v1; the professional's updates go back to the owner as professional.engagement.updated.v1."
   },
   "servers": [
     {
@@ -961,6 +961,205 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/api/v1/professional-services/owner-engagements": {
+      "get": {
+        "summary": "Individual Owner professional appointments naming this professional (owner.professional_appointment.updated.v1).",
+        "operationId": "professional_servicesGET_owner_engagements",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL."
+      }
+    },
+    "/api/v1/professional-services/owner-engagements/{id}": {
+      "get": {
+        "summary": "One owner engagement with the updates sent to the owner.",
+        "operationId": "professional_servicesGET_owner_engagements_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/professional-services/owner-engagements/{id}/updates": {
+      "post": {
+        "summary": "Quote, decline, start or submit the signed report (verified credential required for REPORT; the licence reference is the Verification credential); delivered as professional.engagement.updated.v1.",
+        "operationId": "professional_servicesPOST_owner_engagements_id_updates",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "quote_amount_minor": {
+                    "type": "integer"
+                  },
+                  "quote_valid_until": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "conflict_declared": {
+                    "type": "boolean"
+                  },
+                  "conflict_note": {
+                    "type": "string"
+                  },
+                  "report_media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "report_signed": {
+                    "type": "boolean"
+                  },
+                  "findings": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/professional-services/profile": {

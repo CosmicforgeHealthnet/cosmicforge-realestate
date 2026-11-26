@@ -2,6 +2,7 @@ package integration
 
 import (
 	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -195,6 +196,53 @@ func TestOwnerTemplatesSeeded(t *testing.T) {
 	for k := range seeded {
 		if !used[k] {
 			t.Errorf("template %s is seeded but never sent", k)
+		}
+	}
+}
+
+// TestOwnerStreamDisjointFromProducerStreams: the owner stream's subjects
+// must not overlap any other service's stream (JetStream rejects a stream
+// whose subjects overlap another's, so an overlap would stop a producer or
+// the owner from starting).
+func TestOwnerStreamDisjointFromProducerStreams(t *testing.T) {
+	const prefix = "realestate"
+	others := map[string][]string{
+		"business-operations": {prefix + ".business.>", prefix + ".business_operations.>"},
+		"payment":             {prefix + ".finance.>"},
+		"verification":        {prefix + ".verification.>"},
+		"media":               {prefix + ".media.>"},
+		"notification":        {prefix + ".notification.>"},
+	}
+	for d, area := range domainkit.Areas {
+		others[area] = domainkit.StreamSubjects(prefix, area, d)
+	}
+	overlap := func(a, b string) bool { // NATS subject filters with a trailing >
+		ta, tb := strings.Split(a, "."), strings.Split(b, ".")
+		for i := 0; i < len(ta) && i < len(tb); i++ {
+			if ta[i] == ">" || tb[i] == ">" {
+				return true
+			}
+			if ta[i] != tb[i] && ta[i] != "*" && tb[i] != "*" {
+				return false
+			}
+		}
+		return len(ta) == len(tb)
+	}
+	owned := usecases.StreamSubjects(prefix)
+	for i, a := range owned {
+		for _, b := range owned[i+1:] {
+			if overlap(a, b) {
+				t.Errorf("owner stream subjects %s and %s overlap (JetStream rejects the stream)", a, b)
+			}
+		}
+	}
+	for _, o := range owned {
+		for stream, subjects := range others {
+			for _, s := range subjects {
+				if overlap(o, s) {
+					t.Errorf("owner stream subject %s overlaps %s stream subject %s", o, stream, s)
+				}
+			}
 		}
 	}
 }

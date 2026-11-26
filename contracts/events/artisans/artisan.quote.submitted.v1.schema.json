@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.quote.submitted.v1.schema.json",
+  "title": "artisan.quote.submitted.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.quote.submitted.v1. Aggregate: owner_work_request.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.quote.submitted.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "owner_work_request"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "provider_ref": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "external_quote_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "provider_display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "earliest_start_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "warranty_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650
+        },
+        "evidence_media_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "request_id",
+        "provider_ref",
+        "external_quote_ref",
+        "provider_display_name",
+        "scope",
+        "amount_minor",
+        "currency"
+      ]
+    }
+  }
+}

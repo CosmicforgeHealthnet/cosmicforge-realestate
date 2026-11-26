@@ -105,7 +105,7 @@ Provision actual secrets through approved storage using
 
 ## Consumed events (consumer contract)
 
-Payloads this service accepts from producers that do not publish yet. Each delivery must carry the
+Payloads this service accepts from its upstream producers (families 4�7 are published by property-manager-service, artisan-service, professional-services-service and marketplace-service). Each delivery must carry the
 producer's service name in the envelope `producer`; handlers are idempotent per `event_id`. Only the
 listed `.v1` types are applied; other types or versions, and payloads with a `schema_version` other
 than 1, are terminated without effect. `payment.intent.updated.v1` requires `updated_at`: older or
@@ -116,15 +116,18 @@ equal updates per intent are ignored. Status per family:
 |---|---|---|
 | `payment.intent.updated.v1` (`payment`) | `intent_ref`, `status` (`REQUIRES_PAYMENT`, `PROCESSING`, `PARTIALLY_PAID`, `SUCCEEDED`, `HELD`, `FAILED`, `CANCELLED`, `REFUND_PENDING`, `REFUNDED`), `amount_minor`, `paid_minor`, `refunded_minor`, `updated_at` | projects rent, deposits, sale milestones, bookings, stay extensions, damage claims, maintenance jobs, professional fees |
 | `payment.refund.updated.v1` (`payment`) | `refund_ref`, `intent_ref`, `status` (`PENDING`, `COMPLETED`, `FAILED`), `refunded_minor` | short-let refunds |
-| `manager.mandate.responded.v1` (`property_manager`) | `assignment_id`, `manager_ref_id`, `decision` (`ACCEPT`/`DECLINE`) | mandate acceptance |
-| `manager.activity.recorded.v1` (`property_manager`) | `assignment_id`, `manager_ref_id`, `activity_type`, `ref_type?`, `ref_id?`, `summary` | owner-visible activity |
+| `manager.mandate.responded.v1` (`property_manager`, subjects `manager.mandate.>`) | `assignment_id`, `manager_ref_id`, `decision` (`ACCEPT`/`DECLINE`) | mandate acceptance |
+| `manager.activity.recorded.v1` (`property_manager`, subjects `manager.activity.>`) | `assignment_id`, `manager_ref_id`, `activity_type`, `ref_type?`, `ref_id?`, `summary` | owner-visible activity |
 | `artisan.quote.submitted.v1` (`artisan`) | `request_id`, `provider_ref` + the provider-quote body of `POST /internal/v1/owner/maintenance/{id}/provider-quotes` | quote on a platform request |
 | `artisan.job.event_recorded.v1` (`artisan`) | `job_id`, `provider_ref` + the job-event body of `…/maintenance-jobs/{id}/provider-events` | attendance/progress/completion/invoice/payment ack/withdrawal |
-| `professional.engagement.updated.v1` (`professional_services`) | `appointment_id`, `professional_ref` + the body of `…/professional-appointments/{id}/provider-updates` | quote/decline/start/signed report |
+| `professional.engagement.updated.v1` (`professional`) | `appointment_id`, `professional_ref` + the body of `…/professional-appointments/{id}/provider-updates` | quote/decline/start/signed report |
 | `marketplace.listing.reported.v1` (`marketplace`) | `listing_id`, `report_type`, `report_ref?` | freshness check / review |
 
 Consumed subjects must not fall inside the owner stream's subjects (one stream per subject); a test
-enforces it.
+enforces it, and `TestOwnerStreamDisjointFromProducerStreams` checks the owner stream against every
+other service's stream. The owner's professional appointment event is therefore published as
+`owner.professional_appointment.updated.v1` (owner namespace): professional-services-service owns
+`professional.>` and publishes its own `professional.appointment.updated.v1` for Business appointments.
 
 ## Non-negotiable boundaries
 

@@ -1859,6 +1859,50 @@
               }
             }
           }
+        },
+        {
+          "name": "POST /listings/{id}/reports",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/listings/{{id}}/reports",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "listings",
+                "{{id}}",
+                "reports"
+              ]
+            },
+            "description": "Report a live Individual Owner listing (projected from listing.* events); delivered to the owner as marketplace.listing.reported.v1. A repeat of the same report within 24 hours returns the original (duplicate: true).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_type\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -70436,7 +70480,7 @@
                     "professional-appointments"
                   ]
                 },
-                "description": "Request a professional.\n\nFor a property or a sale's due diligence; professional-services is told through professional.appointment.updated.v1.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "description": "Request a professional.\n\nFor a property or a sale's due diligence; professional-services is told through owner.professional_appointment.updated.v1.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"professional_label\": \"string\",\n  \"professional_ref\": \"019a2b3c-0000-7000-8000-000000000001\",\n  \"purpose\": \"VALUATION\",\n  \"scope\": \"string\"\n}",
@@ -639518,6 +639562,197 @@
               }
             }
           }
+        },
+        {
+          "name": "GET /owner-mandates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{property_manager_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "property-manager",
+                "owner-mandates"
+              ]
+            },
+            "description": "Owner mandates projected from Individual Owner manager.assignment.* events naming this manager."
+          }
+        },
+        {
+          "name": "GET /owner-mandates/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{property_manager_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "property-manager",
+                "owner-mandates",
+                "{{id}}"
+              ]
+            },
+            "description": "One owner mandate with the activity the manager recorded."
+          }
+        },
+        {
+          "name": "POST /owner-mandates/{id}/accept",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{property_manager_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/accept",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "property-manager",
+                "owner-mandates",
+                "{{id}}",
+                "accept"
+              ]
+            },
+            "description": "Accept a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /owner-mandates/{id}/decline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{property_manager_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/decline",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "property-manager",
+                "owner-mandates",
+                "{{id}}",
+                "decline"
+              ]
+            },
+            "description": "Decline a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /owner-mandates/{id}/activities",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{property_manager_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/activities",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "property-manager",
+                "owner-mandates",
+                "{{id}}",
+                "activities"
+              ]
+            },
+            "description": "Record activity on an ACTIVE/EXPIRING owner mandate within its term; delivered as manager.activity.recorded.v1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activity_type\": \"\",\n  \"ref_type\": \"\",\n  \"ref_id\": \"{{ref_id}}\",\n  \"summary\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -640084,6 +640319,153 @@
               ]
             },
             "description": "Warranties issued for completed work."
+          }
+        },
+        {
+          "name": "GET /owner-work-requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/artisan/owner-work-requests",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "artisan",
+                "owner-work-requests"
+              ]
+            },
+            "description": "Platform-sourced Individual Owner maintenance requests: open ones (quoting, no provider) for every artisan, assigned ones and warranty claims only for the named provider (query: status)."
+          }
+        },
+        {
+          "name": "GET /owner-work-requests/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/artisan/owner-work-requests/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "artisan",
+                "owner-work-requests",
+                "{{id}}"
+              ]
+            },
+            "description": "One owner work request with the artisan's quote and job records."
+          }
+        },
+        {
+          "name": "POST /owner-work-requests/{id}/quotes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/artisan/owner-work-requests/{{id}}/quotes",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "artisan",
+                "owner-work-requests",
+                "{{id}}",
+                "quotes"
+              ]
+            },
+            "description": "Quote on an open owner request (one per artisan); delivered to the owner as artisan.quote.submitted.v1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_display_name\": \"\",\n  \"scope\": \"\",\n  \"amount_minor\": 1,\n  \"currency\": \"\",\n  \"earliest_start_at\": \"\",\n  \"valid_until\": \"\",\n  \"warranty_days\": 1,\n  \"evidence_media_ids\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /owner-work-requests/{id}/job-events",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/artisan/owner-work-requests/{{id}}/job-events",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "artisan",
+                "owner-work-requests",
+                "{{id}}",
+                "job-events"
+              ]
+            },
+            "description": "Record a job event on an owner job assigned to this artisan; delivered as artisan.job.event_recorded.v1 with a unique event_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_type\": \"\",\n  \"note\": \"\",\n  \"evidence_media_ids\": [],\n  \"amount_minor\": 1,\n  \"occurred_at\": \"\",\n  \"external_job_ref\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
@@ -640785,6 +641167,109 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /owner-engagements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/owner-engagements",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "owner-engagements"
+              ]
+            },
+            "description": "Individual Owner professional appointments naming this professional (owner.professional_appointment.updated.v1)."
+          }
+        },
+        {
+          "name": "GET /owner-engagements/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/owner-engagements/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "owner-engagements",
+                "{{id}}"
+              ]
+            },
+            "description": "One owner engagement with the updates sent to the owner."
+          }
+        },
+        {
+          "name": "POST /owner-engagements/{id}/updates",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/owner-engagements/{{id}}/updates",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "owner-engagements",
+                "{{id}}",
+                "updates"
+              ]
+            },
+            "description": "Quote, decline, start or submit the signed report (verified credential required for REPORT; the licence reference is the Verification credential); delivered as professional.engagement.updated.v1.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"\",\n  \"quote_amount_minor\": 1,\n  \"quote_valid_until\": \"\",\n  \"conflict_declared\": true,\n  \"conflict_note\": \"\",\n  \"report_media_id\": \"{{report_media_id}}\",\n  \"report_signed\": true,\n  \"findings\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"

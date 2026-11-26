@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.engagement.updated.v1.schema.json",
+  "title": "professional.engagement.updated.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.engagement.updated.v1. Aggregate: owner_engagement.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.engagement.updated.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "owner_engagement"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "appointment_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "professional_ref": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "QUOTE",
+            "DECLINE",
+            "START",
+            "REPORT"
+          ]
+        },
+        "external_ref": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "quote_amount_minor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quote_valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "licence_ref": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "conflict_declared": {
+          "type": "boolean"
+        },
+        "conflict_note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "report_media_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_signed": {
+          "type": "boolean"
+        },
+        "findings": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "category": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "INFO",
+                  "LOW",
+                  "MEDIUM",
+                  "HIGH",
+                  "BLOCKING"
+                ]
+              },
+              "summary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "media_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "ref",
+              "category",
+              "severity",
+              "summary"
+            ]
+          }
+        }
+      },
+      "required": [
+        "appointment_id",
+        "professional_ref",
+        "type"
+      ]
+    }
+  }
+}

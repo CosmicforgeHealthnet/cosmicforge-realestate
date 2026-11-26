@@ -262,15 +262,20 @@ type Handler func(ctx context.Context, tx pgx.Tx, e events.Envelope) error
 // Consume subscribes durable to subjects on stream with exactly-once effects.
 func (rt *Runtime) Consume(ctx context.Context, conn *jetstream.Conn, stream, durable string, subjects []string, h Handler) (*jetstream.Consumer, error) {
 	return conn.Consume(ctx, jetstream.ConsumerConfig{Stream: stream, Durable: durable, FilterSubjects: subjects, AckWait: 30 * time.Second, HandlerTimeout: 20 * time.Second, MaxDeliver: 20},
-		func(ctx context.Context, d events.Delivery) error {
-			return database.WithTx(ctx, rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-				fresh, err := events.MarkProcessed(ctx, tx, durable, d.Envelope)
-				if err != nil || !fresh {
-					return err
-				}
-				return h(ctx, tx, d.Envelope)
-			})
-		})
+		func(ctx context.Context, d events.Delivery) error { return rt.ApplyOnce(ctx, durable, d.Envelope, h) })
+}
+
+// ApplyOnce applies one delivery for durable exactly once: the
+// processed_events record and the handler's effects commit together, and a
+// repeated event id is a no-op. A handler error commits nothing.
+func (rt *Runtime) ApplyOnce(ctx context.Context, durable string, e events.Envelope, h Handler) error {
+	return database.WithTx(ctx, rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		fresh, err := events.MarkProcessed(ctx, tx, durable, e)
+		if err != nil || !fresh {
+			return err
+		}
+		return h(ctx, tx, e)
+	})
 }
 
 // Relay runs the transactional outbox publisher until ctx ends.

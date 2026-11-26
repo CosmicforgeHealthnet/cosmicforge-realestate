@@ -84,6 +84,9 @@ func (s *svc) app() domainkit.App {
 			r.Post("/certifications/{id}/review", s.certificationAction("START_REVIEW"))
 			r.Post("/certifications/{id}/certify", s.certificationAction("CERTIFY"))
 			r.Post("/certifications/{id}/reject", s.certificationAction("REJECT"))
+			r.Get("/owner-engagements", s.listOwnerEngagements)
+			r.Get("/owner-engagements/{id}", s.getOwnerEngagement)
+			r.Post("/owner-engagements/{id}/updates", s.sendOwnerUpdate)
 		},
 		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService},
 		Internal: func(r chi.Router) {
@@ -92,6 +95,7 @@ func (s *svc) app() domainkit.App {
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			s.rt.ConsumeBusiness(ctx, conn, Consumer, []string{"professional.appointment.updated.v1", "development.progress.updated.v1"}, s.onBusiness)
+			s.rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(s.rt))
 			return nil
 		},
 		Sweep:      s.sweep,

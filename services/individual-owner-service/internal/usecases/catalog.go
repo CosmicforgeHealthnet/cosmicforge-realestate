@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
@@ -52,7 +53,11 @@ func StreamSubjects(prefix string) []string {
 	}
 	add(prefix + ".owner.>")
 	for _, e := range ProducedEvents() {
-		add(events.Subject(prefix, familyOf(e.Type)) + ".>")
+		// owner.* families are already covered by owner.>; JetStream rejects
+		// overlapping subjects even within one stream.
+		if f := familyOf(e.Type); !strings.HasPrefix(f, "owner.") {
+			add(events.Subject(prefix, f) + ".>")
+		}
 	}
 	return out
 }
@@ -89,7 +94,7 @@ func (s *Service) Consumers(prefix string) []ConsumerSpec {
 		{Name: ConsumerPayment, Stream: "payment", Filters: filters(prefix, ConsumerPayment), Handle: s.ApplyPaymentEvent},
 		{Name: ConsumerManager, Stream: "property_manager", Filters: filters(prefix, ConsumerManager), Handle: s.ApplyManagerEvent},
 		{Name: ConsumerArtisan, Stream: "artisan", Filters: filters(prefix, ConsumerArtisan), Handle: s.ApplyArtisanEvent},
-		{Name: ConsumerProfessional, Stream: "professional_services", Filters: filters(prefix, ConsumerProfessional), Handle: s.ApplyProfessionalEvent},
+		{Name: ConsumerProfessional, Stream: "professional", Filters: filters(prefix, ConsumerProfessional), Handle: s.ApplyProfessionalEvent},
 		{Name: ConsumerMarketplace, Stream: "marketplace", Filters: filters(prefix, ConsumerMarketplace), Handle: s.ApplyMarketplaceEvent},
 	}
 }
