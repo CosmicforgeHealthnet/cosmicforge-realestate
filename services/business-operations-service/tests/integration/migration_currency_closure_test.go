@@ -509,6 +509,15 @@ func TestDisplayCurrencyPolicyFXSnapshotStalenessMismatchAndFiscalReport(t *test
 	if saved.DisplayFallback != "REJECT" || saved.DisplayRounding != "HALF_EVEN" || len(saved.DisplayCurrencies) != 3 {
 		t.Fatalf("policy %+v", saved)
 	}
+	// Annex D.37: the committed policy version is announced as
+	// fiscal.policy.updated.v1 on the Business namespace, atomically.
+	var fiscalSubject, fiscalOperation string
+	if e := c.db.Pool.QueryRow(t.Context(), `SELECT subject,payload->>'operation' FROM outbox_events WHERE event_type='fiscal.policy.updated.v1' AND aggregate_id=$1 ORDER BY occurred_at DESC LIMIT 1`, saved.ID).Scan(&fiscalSubject, &fiscalOperation); e != nil {
+		t.Fatalf("fiscal.policy.updated.v1 not committed: %v", e)
+	}
+	if fiscalSubject != "realestate.business.fiscal.policy.updated.v1" || fiscalOperation != "CURRENCY_POLICY_SET" {
+		t.Fatalf("fiscal policy event %s %s", fiscalSubject, fiscalOperation)
+	}
 	expectCode(quote(businesshttp.CommercialQuoteCommand{DisplayCurrency: "USD"}, 422), "FX_RATE_UNAVAILABLE")
 	expectCode(quote(businesshttp.CommercialQuoteCommand{DisplayCurrency: "EUR"}, 422), "DISPLAY_CURRENCY_NOT_PERMITTED")
 	asOf := time.Now().UTC().Add(-time.Hour)

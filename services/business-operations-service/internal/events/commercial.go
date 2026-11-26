@@ -16,6 +16,7 @@ import (
 const (
 	InventoryChanged         = "inventory.changed.v1"
 	RatePlanChanged          = "rate_plan.changed.v1"
+	FiscalPolicyUpdated      = "fiscal.policy.updated.v1"
 	ListingPublished         = "listing.published.v1"
 	ListingUpdated           = "listing.updated.v1"
 	ListingWithdrawn         = "listing.withdrawn.v1"
@@ -44,6 +45,22 @@ func CommercialCommit(ctx context.Context, tx pgx.Tx, store *outbox.Store, org, 
 		return nil
 	}
 	return PublishCommercial(ctx, tx, store, org, property, target, kind, operation, eventType, version, snapshot)
+}
+
+// PublishFiscalPolicy emits the Annex D.37 fiscal.policy.updated.v1 event for
+// a committed tax-profile or currency-policy version, in the same transaction
+// as the change. It accompanies (does not replace) rate_plan.changed.v1, which
+// drives canonical price propagation.
+func PublishFiscalPolicy(ctx context.Context, tx pgx.Tx, store *outbox.Store, org, property, target ids.ID, kind, operation string, version int64, snapshot any) error {
+	envelope, err := shared.New(ctx, platform.BusinessOperationsService, FiscalPolicyUpdated, kind, target, map[string]any{"organisation_id": org, "property_id": property, "target_id": target, "operation": operation, "state": "ACTIVE", "version": version, "snapshot": snapshot})
+	if err != nil {
+		return err
+	}
+	if err = store.Add(ctx, tx, envelope); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE outbox_events SET subject=left(subject,length(subject)-length(event_type))||'business.'||event_type WHERE event_id=$1`, envelope.EventID)
+	return err
 }
 
 // PublishCommercial appends an additional canonical event in the same owning

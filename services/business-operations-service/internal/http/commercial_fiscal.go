@@ -90,7 +90,9 @@ func (h *Handler) taxCreate(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return 0, nil, e
 		}
-		e = h.commercialCommit(ctx, tx, t, in.PropertyID, id, "tax_profile", "FISCAL_POLICY_VERSION_CREATED", businessEvents.RatePlanChanged, version, value)
+		if e = h.commercialCommit(ctx, tx, t, in.PropertyID, id, "tax_profile", "FISCAL_POLICY_VERSION_CREATED", businessEvents.RatePlanChanged, version, value); e == nil {
+			e = businessEvents.PublishFiscalPolicy(ctx, tx, h.Auth.Service.Outbox, t.Organisation, in.PropertyID, id, "tax_profile", "FISCAL_POLICY_VERSION_CREATED", version, value)
+		}
 		return 201, value, e
 	})
 }
@@ -211,7 +213,9 @@ func (h *Handler) currencyPolicySet(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return 0, nil, e
 		}
-		e = h.commercialCommit(ctx, tx, t, in.PropertyID, id, "currency_policy", "CURRENCY_POLICY_SET", businessEvents.RatePlanChanged, version, value)
+		if e = h.commercialCommit(ctx, tx, t, in.PropertyID, id, "currency_policy", "CURRENCY_POLICY_SET", businessEvents.RatePlanChanged, version, value); e == nil {
+			e = businessEvents.PublishFiscalPolicy(ctx, tx, h.Auth.Service.Outbox, t.Organisation, in.PropertyID, id, "currency_policy", "CURRENCY_POLICY_SET", version, value)
+		}
 		return 200, value, e
 	})
 }
