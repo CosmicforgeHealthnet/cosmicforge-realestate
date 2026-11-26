@@ -2,7 +2,12 @@ package workers
 
 import (
 	"context"
+	"errors"
+	"os"
+
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/cfmeet"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/webhooks"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"log/slog"
 	"time"
 
@@ -38,8 +43,11 @@ type Runtime struct {
 	verificationConsumer *jetstream.Consumer
 	Verification         *Verification
 	conn                 *jetstream.Conn
-	prefix               string
-	log                  *slog.Logger
+	webhookConsumer      *jetstream.Consumer
+	// Webhooks dispatches Annex D.36 partner webhook deliveries.
+	Webhooks *webhooks.Dispatcher
+	prefix   string
+	log      *slog.Logger
 }
 
 func Start(ctx context.Context, pool *pgxpool.Pool, conn *jetstream.Conn, prefix string, l *config.Loader, log *slog.Logger) (*Runtime, error) {
@@ -121,9 +129,39 @@ func Start(ctx context.Context, pool *pgxpool.Pool, conn *jetstream.Conn, prefix
 		consumer.Stop()
 		return nil, err
 	}
-	return &Runtime{CRM: history, crmConsumer: historyConsumer, Inventory: inventory, InventoryReferences: refs, Notifications: worker, Lifecycle: &Lifecycle{Pool: pool, Outbox: outbox.NewStore(pool, prefix)}, consumer: consumer, log: log, conn: conn, prefix: prefix, Verification: &Verification{Inventory: projection, Projection: organisation.Projection{Sealer: sealer, Pool: pool, Outbox: outbox.NewStore(pool, prefix), Now: time.Now}, API: verify}}, nil
+	webhookSender, err := webhooks.LoadSender(l)
+	if err != nil {
+		consumer.Stop()
+		historyConsumer.Stop()
+		return nil, err
+	}
+	maxAttempts := l.Int("WEBHOOK_DELIVERY_MAX_ATTEMPTS", 8)
+	concurrency := l.Int("WEBHOOK_DELIVERY_CONCURRENCY", 8)
+	if err = l.Err(); err != nil {
+		consumer.Stop()
+		historyConsumer.Stop()
+		return nil, err
+	}
+	if maxAttempts < 1 || maxAttempts > 50 || concurrency < 1 || concurrency > 64 {
+		consumer.Stop()
+		historyConsumer.Stop()
+		return nil, errors.New("WEBHOOK_DELIVERY_MAX_ATTEMPTS must be 1-50 and WEBHOOK_DELIVERY_CONCURRENCY 1-64")
+	}
+	fanout := &webhooks.FanOut{Pool: pool, MaxAttempts: maxAttempts}
+	webhookConsumer, err := conn.Consume(ctx, jetstream.ConsumerConfig{Stream: businessEvents.StreamConfig(prefix).Name, Durable: webhooks.FanOutConsumer, FilterSubjects: webhooks.FilterSubjects(prefix), AckWait: 30 * time.Second, HandlerTimeout: 15 * time.Second, MaxDeliver: 12, OnFailure: worker.Quarantine}, fanout.Handle)
+	if err != nil {
+		consumer.Stop()
+		historyConsumer.Stop()
+		return nil, err
+	}
+	host, _ := os.Hostname()
+	dispatcher := &webhooks.Dispatcher{Pool: pool, Outbox: outbox.NewStore(pool, prefix), Sender: webhookSender, Owner: "webhooks-" + host + "-" + ids.New().String()[24:], Concurrency: concurrency, Log: log}
+	return &Runtime{Webhooks: dispatcher, webhookConsumer: webhookConsumer, CRM: history, crmConsumer: historyConsumer, Inventory: inventory, InventoryReferences: refs, Notifications: worker, Lifecycle: &Lifecycle{Pool: pool, Outbox: outbox.NewStore(pool, prefix)}, consumer: consumer, log: log, conn: conn, prefix: prefix, Verification: &Verification{Inventory: projection, Projection: organisation.Projection{Sealer: sealer, Pool: pool, Outbox: outbox.NewStore(pool, prefix), Now: time.Now}, API: verify}}, nil
 }
 func (r *Runtime) Stop() {
+	if r != nil && r.webhookConsumer != nil {
+		r.webhookConsumer.Stop()
+	}
 	if r != nil && r.crmConsumer != nil {
 		r.crmConsumer.Stop()
 	}
@@ -134,6 +172,16 @@ func (r *Runtime) Stop() {
 		}
 	}
 }
+
+// RunWebhooks runs the partner webhook dispatcher until ctx is cancelled;
+// in-flight attempts finish and are recorded before it returns.
+func (r *Runtime) RunWebhooks(ctx context.Context) error {
+	if r == nil || r.Webhooks == nil {
+		return nil
+	}
+	return r.Webhooks.Run(ctx)
+}
+
 func (r *Runtime) Run(ctx context.Context) error {
 	ticker := time.NewTicker(time.Second)
 	var nextMaintenance time.Time

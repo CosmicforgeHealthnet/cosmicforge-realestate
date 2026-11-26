@@ -94,3 +94,15 @@ REVOKE UPDATE,DELETE,TRUNCATE ON reservation_quantity_changes,reservation_quanti
 REVOKE DELETE,TRUNCATE ON inventory_release_signals,waitlist_automation_leases FROM cf_business_runtime;
 -- Section 10 in-house amendments: extension, early departure and unit-release history.
 REVOKE UPDATE,DELETE,TRUNCATE ON stay_extensions,stay_extension_payers,reservation_unit_releases,reservation_unit_release_days,stay_early_departures FROM cf_business_runtime;
+
+-- Annex D.36 partner webhook delivery: attempt and replay evidence is
+-- append-only; deliveries and derived health change only through versioned,
+-- fenced transitions and are never deleted.
+REVOKE UPDATE,DELETE,TRUNCATE ON partner_webhook_delivery_attempts,partner_webhook_replays FROM cf_business_runtime;
+REVOKE DELETE,TRUNCATE ON partner_webhook_deliveries,partner_webhook_health FROM cf_business_runtime;
+DO $$ BEGIN
+ IF has_table_privilege('cf_business_runtime','partner_webhook_delivery_attempts','UPDATE')
+ OR has_table_privilege('cf_business_runtime','partner_webhook_replays','DELETE')
+ OR has_table_privilege('cf_business_runtime','partner_webhook_deliveries','DELETE')
+ THEN RAISE EXCEPTION 'Partner webhook runtime evidence privileges are excessive';END IF;
+END $$;

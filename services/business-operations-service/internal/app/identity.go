@@ -10,6 +10,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/notification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/payment"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/verification"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/webhooks"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"time"
 )
@@ -73,6 +74,12 @@ func (a *App) EnableIdentity(loader *config.Loader) error {
 		return err
 	}
 	domain.CFMeet = meet
+	// Annex D.36: partner webhook endpoint ownership is verified through the
+	// SSRF-safe client; signing secrets resolve from the configured secret
+	// source and fail closed when it is absent.
+	if domain.Webhooks, err = webhooks.LoadSender(loader); err != nil {
+		return err
+	}
 	domain.Messaging = map[string]messaging.Adapter{"MARKETPLACE": messaging.Disabled{Name: "MARKETPLACE"}, "BOOKING_COM": messaging.Disabled{Name: "BOOKING_COM"}, "AIRBNB": messaging.Disabled{Name: "AIRBNB"}, "DIRECT_WEB": messaging.Disabled{Name: "DIRECT_WEB"}}
 	domain.ReviewAdapters = map[string]messaging.ReviewAdapter{"MARKETPLACE_VERIFIED_STAY": messaging.DisabledReviews{}, "BOOKING_COM": messaging.DisabledReviews{}, "AIRBNB": messaging.DisabledReviews{}}
 	a.Router = NewRouter(a.Health, handler.Router, domain.InternalDistributionRouter(identity.Verifier), domain.DistributionWebhookRouter(identity.Verifier))

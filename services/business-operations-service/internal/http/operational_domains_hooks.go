@@ -600,7 +600,27 @@ func (h *Handler) integrationHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	status := map[string]string{"ACTIVE": "HEALTHY", "SUSPENDED": "SUSPENDED", "REVOKED": "REVOKED", "DRAFT": "NOT_ACTIVATED"}[rec.State]
-	reply(w, r, 200, map[string]any{"integration_id": rec.ID, "state": rec.State, "status": status, "last_change_at": last, "database_access": false, "scopes": attr(&rec)["scopes"]}, nil)
+	// Annex D.36: an active integration reflects its outbound webhook
+	// delivery health (derived from attempt evidence by the worker).
+	delivery := map[string]any{"status": "HEALTHY", "reason": "no delivery attempts", "changed_at": nil}
+	var deliveryStatus, deliveryReason string
+	var changed time.Time
+	var backlog, quarantined int64
+	if e = h.Auth.Service.Pool.QueryRow(r.Context(), `SELECT coalesce(h.status,'HEALTHY'),coalesce(h.reason,''),coalesce(h.changed_at,'epoch'::timestamptz),
+ (SELECT count(*) FROM partner_webhook_deliveries WHERE organisation_id=$1 AND integration_client_id=$2 AND status IN ('PENDING','RETRY','IN_FLIGHT')),
+ (SELECT count(*) FROM partner_webhook_deliveries WHERE organisation_id=$1 AND integration_client_id=$2 AND status='QUARANTINED')
+ FROM (SELECT 1) one LEFT JOIN partner_webhook_health h ON h.organisation_id=$1 AND h.integration_client_id=$2`, t.Organisation, rec.ID).Scan(&deliveryStatus, &deliveryReason, &changed, &backlog, &quarantined); e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	delivery["status"], delivery["backlog"], delivery["quarantined"] = deliveryStatus, backlog, quarantined
+	if deliveryReason != "" {
+		delivery["reason"], delivery["changed_at"] = deliveryReason, changed
+	}
+	if rec.State == "ACTIVE" && deliveryStatus != "HEALTHY" {
+		status = deliveryStatus
+	}
+	reply(w, r, 200, map[string]any{"integration_id": rec.ID, "state": rec.State, "status": status, "last_change_at": last, "database_access": false, "scopes": attr(&rec)["scopes"], "webhook_delivery": delivery}, nil)
 }
 
 // internalManagerAuthorization lets the property-manager service check a
