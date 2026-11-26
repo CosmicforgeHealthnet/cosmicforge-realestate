@@ -232,9 +232,15 @@ func pdf(label string) []byte {
 // onboardBusiness registers the owner, invites the approver, and completes
 // KYB through the real Verification and Media services.
 func onboardBusiness(t *testing.T, p *crossEnv) *bizEnv {
+	return onboardBusinessAs(t, p, "Lekki Suites", "RC1234567")
+}
+
+// onboardBusinessAs registers, secures and KYB-verifies one organisation
+// (a distinct tenant per name and registration number).
+func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string) *bizEnv {
 	b := &bizEnv{p: p, t: t, policies: map[string]bool{}}
 	b.owner = &bizUser{email: "owner-" + ids.New().String()[24:] + "@biz.cross", password: "correct horse battery"}
-	r := b.call(nil, "POST", "/auth/register", map[string]any{"email": b.owner.email, "password": b.owner.password, "display_name": "Ada Owner", "organisation_name": "Lekki Suites Ltd"})
+	r := b.call(nil, "POST", "/auth/register", map[string]any{"email": b.owner.email, "password": b.owner.password, "display_name": "Ada Owner", "organisation_name": name + " Ltd"})
 	if r.status != 201 {
 		t.Fatalf("register %d %s", r.status, r.body)
 	}
@@ -280,7 +286,7 @@ func onboardBusiness(t *testing.T, p *crossEnv) *bizEnv {
 	b.secure(b.approver)
 
 	// KYB decided by the Verification Service.
-	b.must(b.owner, "PATCH", "/organisation", map[string]any{"version": 1, "registered_name": "Lekki Suites Limited", "registration_number": "RC1234567", "jurisdiction": "NG"}, 200)
+	b.must(b.owner, "PATCH", "/organisation", map[string]any{"version": 1, "registered_name": name + " Limited", "registration_number": registration, "jurisdiction": "NG"}, 200)
 	b.must(b.owner, "POST", "/organisation/verification", map[string]any{}, 202)
 	doc := p.upload(b.owner.access, "VERIFICATION_DOCUMENT", "cac-certificate.pdf", "application/pdf", pdf("certificate of incorporation"), map[string]any{"document_type": "CAC_CERTIFICATE"})
 	b.must(b.owner, "POST", "/organisation/verification/evidence", map[string]any{"media_id": doc, "evidence_type": "INCORPORATION_CERTIFICATE"}, 201)
