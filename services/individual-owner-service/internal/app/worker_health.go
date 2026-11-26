@@ -23,7 +23,7 @@ func (a *App) schemaReady(ctx context.Context) error {
 
 func (a *App) requiredConsumer(c usecases.ConsumerSpec) bool {
 	switch c.Stream {
-	case "payment":
+	case "finance":
 		return a.Cfg.PaymentWalletServiceURL != ""
 	case "verification":
 		return a.Cfg.VerificationServiceURL != ""

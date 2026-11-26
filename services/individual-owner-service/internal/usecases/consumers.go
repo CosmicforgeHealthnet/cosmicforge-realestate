@@ -52,6 +52,14 @@ var consumedEvents = map[string][]string{
 func filters(prefix, consumer string) []string {
 	var out []string
 	for _, t := range consumedEvents[consumer] {
+		// payment-service owns stream "finance" (subjects <prefix>.finance.>).
+		// The legacy payment.* types stay accepted by the handler for
+		// historical bindings, but they are never published, so they cannot
+		// be subscribed on the finance stream (a filter outside the stream's
+		// subjects would make the durable consumer fail to start).
+		if consumer == ConsumerPayment && !strings.HasPrefix(t, "finance.") {
+			continue
+		}
 		out = append(out, events.Subject(prefix, t))
 	}
 	return out

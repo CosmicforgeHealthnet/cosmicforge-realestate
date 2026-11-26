@@ -263,3 +263,41 @@ func TestConsumedSubjectsOutsideOwnerStream(t *testing.T) {
 		}
 	}
 }
+
+// TestConsumersBindToProducerOwnedStreams: every durable consumer names the
+// stream its producer actually creates, and each filter subject lies within
+// that stream's subjects (otherwise JetStream refuses the consumer and the
+// family silently never starts). payment-service owns stream "finance".
+func TestConsumersBindToProducerOwnedStreams(t *testing.T) {
+	const prefix = "realestate"
+	producerStreams := map[string][]string{
+		"verification": {prefix + ".verification.>"},
+		"media":        {prefix + ".media.>"},
+		"finance":      {prefix + ".finance.>"},
+	}
+	for d, area := range domainkit.Areas {
+		producerStreams[area] = domainkit.StreamSubjects(prefix, area, d)
+	}
+	within := func(subject, stream string) bool {
+		return strings.HasPrefix(subject, strings.TrimSuffix(stream, ">"))
+	}
+	for _, c := range (&usecases.Service{}).Consumers(prefix) {
+		subjects, ok := producerStreams[c.Stream]
+		if !ok {
+			t.Errorf("consumer %s binds to stream %q that no producer creates", c.Name, c.Stream)
+			continue
+		}
+		if len(c.Filters) == 0 {
+			t.Errorf("consumer %s has no filter subjects", c.Name)
+		}
+		for _, f := range c.Filters {
+			ok := false
+			for _, s := range subjects {
+				ok = ok || within(f, s)
+			}
+			if !ok {
+				t.Errorf("consumer %s filter %s is outside stream %s subjects %v", c.Name, f, c.Stream, subjects)
+			}
+		}
+	}
+}
