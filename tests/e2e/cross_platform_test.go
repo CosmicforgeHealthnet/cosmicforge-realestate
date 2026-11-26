@@ -136,6 +136,9 @@ type crossEnv struct {
 	// providerAccount is the Payment provider account the double serves.
 	providerAccount ids.ID
 	env             map[platform.Service]map[string]string
+	apiEnv          map[platform.Service]map[string]string
+	// policyOps are the bootstrapped Admin finance-policy identities.
+	policyOps *policyAdminSet
 }
 
 // business_operations_db is a fixed name (Business refuses any other).
@@ -169,7 +172,7 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 	t.Helper()
 	testkit.PostgresAdminURL(t)
 	p := &crossEnv{platformEnv: &platformEnv{t: t, internal: map[platform.Service]string{}, signers: map[platform.Service]*serviceauth.Signer{}},
-		keys: map[platform.Service]key{}, userKeys: map[platform.Domain]key{}, dbs: map[platform.Service]string{}, env: map[platform.Service]map[string]string{}}
+		keys: map[platform.Service]key{}, userKeys: map[platform.Domain]key{}, dbs: map[platform.Service]string{}, env: map[platform.Service]map[string]string{}, apiEnv: map[platform.Service]map[string]string{}}
 	services := []platform.Service{platform.APIGateway, platform.VerificationService, platform.MediaDocumentService, platform.NotificationService, platform.PaymentService,
 		platform.BusinessOperationsService, platform.MarketplaceService, platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.AdminService}
 	var registry []map[string]any
@@ -262,7 +265,11 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 		platform.ArtisanService:              userTokens(platform.ArtisanService),
 		platform.ProfessionalServicesService: append(userTokens(platform.ProfessionalServicesService), "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService]),
 		platform.AdminService: append(userTokens(platform.AdminService), "ADMIN_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(p.adminMFAKey), "ADMIN_MFA_ENCRYPTION_KEY_ID", "mfa-cross",
-			"BOOTSTRAP_ROLE_GRANTS", "supervisor@admin.cross=SUPERVISOR,reviewer@admin.cross=REVIEWER",
+			// Test bootstrap of admin identities only (roles granted at
+			// registration); every financial-policy action goes through the
+			// Admin API with maker-checker and MFA.
+			"BOOTSTRAP_ROLE_GRANTS", "supervisor@admin.cross=SUPERVISOR,reviewer@admin.cross=REVIEWER,policy-author@admin.cross=FINANCE_POLICY_AUTHOR,policy-approver@admin.cross=FINANCE_POLICY_APPROVER,policy-approver2@admin.cross=FINANCE_POLICY_APPROVER|FINANCE_POLICY_AUTHOR",
+			"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "FINANCIAL_POLICY_SWEEP_INTERVAL", "1s",
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]),
 	}
 	with := func(m map[string]string, kv ...string) map[string]string {
@@ -279,6 +286,7 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 		apiEnv := with(base(s), append(extra[s], "HTTP_ADDR", addrs[s][0])...)
 		workerEnv := with(base(s), append(extra[s], "HTTP_ADDR", addrs[s][1])...)
 		p.env[s] = workerEnv
+		p.apiEnv[s] = apiEnv
 		p.start(string(s)+" api", string(s)+"-api", apiEnv)
 		p.start(string(s)+" worker", string(s)+"-worker", workerEnv)
 	}
@@ -321,6 +329,29 @@ func (p *crossEnv) restartWorker(s platform.Service) {
 	name := string(s) + " worker"
 	p.start(name, string(s)+"-worker", p.env[s])
 	waitReady(p.t, "http://"+p.env[s]["HTTP_ADDR"])
+}
+
+// stopAPI crashes a service API process (simulates an outage).
+func (p *crossEnv) stopAPI(s platform.Service) {
+	p.t.Helper()
+	name := string(s) + " api"
+	for i, pr := range p.procs {
+		if pr.name != name {
+			continue
+		}
+		_ = pr.cmd.Process.Kill()
+		_ = pr.cmd.Wait()
+		p.procs = append(p.procs[:i], p.procs[i+1:]...)
+		return
+	}
+}
+
+// startAPI starts a stopped service API process on its original address.
+func (p *crossEnv) startAPI(s platform.Service) {
+	p.t.Helper()
+	p.stopAPI(s)
+	p.start(string(s)+" api", string(s)+"-api", p.apiEnv[s])
+	waitReady(p.t, p.internal[s])
 }
 
 // signedCall calls an internal API as caller with an explicit delegation.

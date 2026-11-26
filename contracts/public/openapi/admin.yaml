@@ -3,7 +3,7 @@
   "info": {
     "title": "Admin governance API",
     "version": "1.0.0",
-    "description": "Review cases (Business disputes, moderation, financial remedy approvals, high-risk reviews, appeals) under reviewer/supervisor maker-checker. Supervisor decisions require a fresh TOTP code in X-MFA-Code. Dispute decisions are recorded on the Business dispute first; restrictions suspend the account in the owning service; remedy approvals authorise only (execution belongs to the Payment Service)."
+    "description": "Review cases (Business disputes, moderation, financial remedy approvals, high-risk reviews, appeals) under reviewer/supervisor maker-checker. Supervisor decisions require a fresh TOTP code in X-MFA-Code. Dispute decisions are recorded on the Business dispute first; restrictions suspend the account in the owning service; remedy approvals authorise only (execution belongs to the Payment Service). Financial-policy authoring for the Payment Service: FINANCE_POLICY_AUTHOR drafts, edits (version-checked), previews and submits immutable versions; a different FINANCE_POLICY_APPROVER approves the exact version with a fresh X-MFA-Code; activation calls Payment PutPolicy with approval_ref = the Admin approval id and marks ACTIVE only after Payment readback (unknown outcome = ACTIVATION_PENDING_READBACK, reconciled by the worker); supersession and revocation are recorded by Payment and confirmed by readback. The Payment Service remains the sole authority applying financial policy."
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
   "paths": {
     "/api/v1/admin/accounts/{id}/roles": {
       "post": {
-        "summary": "Supervisor grants REVIEWER/SUPERVISOR to another account (X-MFA-Code).",
+        "summary": "Supervisor grants REVIEWER/SUPERVISOR/FINANCE_POLICY_AUTHOR/FINANCE_POLICY_APPROVER to another account (X-MFA-Code).",
         "operationId": "adminPOST_accounts_id_roles",
         "responses": {
           "200": {
@@ -55,7 +55,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -395,7 +395,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
       }
     },
     "/api/v1/admin/cases/{id}": {
@@ -437,7 +437,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -490,7 +490,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -567,7 +567,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -655,7 +655,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -740,7 +740,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -823,7 +823,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -859,6 +859,1153 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/admin/financial-policies": {
+      "get": {
+        "summary": "Authored financial-policy versions (query: state, policy_key, jurisdiction).",
+        "operationId": "adminGET_financial_policies",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+      },
+      "post": {
+        "summary": "Author creates a draft version (validated against Payment families).",
+        "operationId": "adminPOST_financial_policies",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "policy_key": {
+                    "type": "string"
+                  },
+                  "jurisdiction": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "contract_type": {
+                    "type": "string"
+                  },
+                  "product": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "effective_from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "effective_until": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "cancellation_policy_ref": {
+                    "type": "string"
+                  },
+                  "refund_policy_ref": {
+                    "type": "string"
+                  },
+                  "dispute_policy_ref": {
+                    "type": "string"
+                  },
+                  "adjustment_policy_ref": {
+                    "type": "string"
+                  },
+                  "release_conditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "evidence_services": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "schedules": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "requires_custody": {
+                    "type": "boolean"
+                  },
+                  "human_review": {
+                    "type": "boolean"
+                  },
+                  "partner_approval_ref": {
+                    "type": "string"
+                  },
+                  "owner_commission_bps": {
+                    "type": "integer"
+                  },
+                  "commission_contract_ref": {
+                    "type": "string"
+                  },
+                  "withdrawal_limit_minor": {
+                    "type": "integer"
+                  },
+                  "dual_approval_above_minor": {
+                    "type": "integer"
+                  },
+                  "allow_self_certification": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/financial-policies/effective": {
+      "get": {
+        "summary": "Payment readback of the policy effective now for a scope (query: policy_key, jurisdiction, currency, contract_type, product) with its Admin version.",
+        "operationId": "adminGET_financial_policies_effective",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}": {
+      "get": {
+        "summary": "Version with its maker-checker decisions and the Payment readback of the recorded policy.",
+        "operationId": "adminGET_financial_policies_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Author edits a draft (expected_version required; submitted content is immutable).",
+        "operationId": "adminPUT_financial_policies_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "policy_key": {
+                    "type": "string"
+                  },
+                  "jurisdiction": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string"
+                  },
+                  "contract_type": {
+                    "type": "string"
+                  },
+                  "product": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "effective_from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "effective_until": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "cancellation_policy_ref": {
+                    "type": "string"
+                  },
+                  "refund_policy_ref": {
+                    "type": "string"
+                  },
+                  "dispute_policy_ref": {
+                    "type": "string"
+                  },
+                  "adjustment_policy_ref": {
+                    "type": "string"
+                  },
+                  "release_conditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "evidence_services": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "schedules": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "requires_custody": {
+                    "type": "boolean"
+                  },
+                  "human_review": {
+                    "type": "boolean"
+                  },
+                  "partner_approval_ref": {
+                    "type": "string"
+                  },
+                  "owner_commission_bps": {
+                    "type": "integer"
+                  },
+                  "commission_contract_ref": {
+                    "type": "string"
+                  },
+                  "withdrawal_limit_minor": {
+                    "type": "integer"
+                  },
+                  "dual_approval_above_minor": {
+                    "type": "integer"
+                  },
+                  "allow_self_certification": {
+                    "type": "boolean"
+                  },
+                  "expected_version": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/activate": {
+      "post": {
+        "summary": "Activate an APPROVED version exactly once: Payment PutPolicy (approval_ref = Admin approval id, supersedes the live version of the scope) then readback; 200 ACTIVE/ACTIVATION_FAILED, 202 ACTIVATION_PENDING_READBACK.",
+        "operationId": "adminPOST_financial_policies_id_activate",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/approve": {
+      "post": {
+        "summary": "Distinct approver approves the exact version and content digest (X-MFA-Code).",
+        "operationId": "adminPOST_financial_policies_id_approve",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "content_digest": {
+                    "type": "string"
+                  },
+                  "rationale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/history": {
+      "get": {
+        "summary": "Immutable, trigger-captured history of every version change.",
+        "operationId": "adminGET_financial_policies_id_history",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/preview": {
+      "get": {
+        "summary": "Read-only validation (against Payment families) and field diff versus the Payment-effective policy; returns the content digest to approve.",
+        "operationId": "adminGET_financial_policies_id_preview",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/reject": {
+      "post": {
+        "summary": "Distinct approver rejects a pending version.",
+        "operationId": "adminPOST_financial_policies_id_reject",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "content_digest": {
+                    "type": "string"
+                  },
+                  "rationale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/revocation": {
+      "post": {
+        "summary": "Author requests revocation of an ACTIVE version (Payment deactivation after approval).",
+        "operationId": "adminPOST_financial_policies_id_revocation",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "effective_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/revocation/approve": {
+      "post": {
+        "summary": "Distinct approver approves the revocation (X-MFA-Code); Payment records the deactivation and Admin marks REVOKED on readback (202 while pending).",
+        "operationId": "adminPOST_financial_policies_id_revocation_approve",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "rationale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/revocation/reject": {
+      "post": {
+        "summary": "Distinct approver rejects the revocation; the version stays ACTIVE.",
+        "operationId": "adminPOST_financial_policies_id_revocation_reject",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "rationale": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/financial-policies/{id}/submit": {
+      "post": {
+        "summary": "Author submits the exact draft version for approval (content frozen).",
+        "operationId": "adminPOST_financial_policies_id_submit",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/financial-policy-families": {
+      "get": {
+        "summary": "Payment Service policy-family readback (scope validation source).",
+        "operationId": "adminGET_financial_policy_families",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
       }
     },
     "/api/v1/admin/me": {
@@ -1059,7 +2206,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
       },
       "post": {
         "summary": "Reviewer proposes a restriction grounded in a decided case.",
@@ -1099,7 +2246,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -1178,7 +2325,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -1263,7 +2410,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",
@@ -1348,7 +2495,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR.",
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
         "parameters": [
           {
             "name": "id",

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/admin/admin.financial_policy.updated.v1.schema.json",
+  "title": "admin.financial_policy.updated.v1",
+  "description": "Producer: admin-service. Subject: realestate.admin.financial_policy.updated.v1. Aggregate: financial_policy.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "admin.financial_policy.updated.v1"
+    },
+    "producer": {
+      "const": "admin-service"
+    },
+    "aggregate_type": {
+      "const": "financial_policy"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "policy_version_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "payment_policy_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "policy_key": {
+          "type": "string"
+        },
+        "jurisdiction": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "contract_type": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "version_label": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "content_digest": {
+          "type": "string"
+        },
+        "approval_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "supersedes_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "superseded_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "policy_version_id",
+        "payment_policy_id",
+        "policy_key",
+        "state",
+        "operation",
+        "version"
+      ]
+    }
+  }
+}

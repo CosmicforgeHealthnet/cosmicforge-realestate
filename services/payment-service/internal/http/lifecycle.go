@@ -24,6 +24,12 @@ func (h handler) registerLifecycle(r chi.Router) {
 		e := h.l.DeactivatePolicy(r.Context(), in)
 		respond(w, r, map[string]bool{"recorded": e == nil}, e)
 	}))
+	r.Get("/financial-policy-deactivations/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.Deactivation(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
 	r.Get("/financial-policy-families", func(w http.ResponseWriter, r *http.Request) { respond(w, r, lifecycle.Families(), nil) })
 	r.Post("/financial-policies", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.Policy) {
 		v, e := h.l.PutPolicy(r.Context(), in)

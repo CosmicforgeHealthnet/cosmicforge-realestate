@@ -85,8 +85,9 @@ Test: `tests/e2e/cross_flows_test.go::TestCrossServiceCertificationFlows`. All 8
 
 Activation facts seeded in the E2E, not engineered behaviour:
 
-* channel-provider certification rows;
-* the Payment financial policy, created with the admin-service signing identity because Admin has no policy-authoring API (operator configuration).
+* channel-provider certification rows.
+
+The Payment financial policy is no longer seeded with the admin-service signing identity: flow 1 authors it through the Admin financial-policy workflow (maker drafts and submits, a distinct approver approves with TOTP step-up, activation calls Payment and is confirmed by readback). See `admin-payment-financial-policy-certification.md`.
 
 ## 5. Real-process gaps found and fixed in this mission
 
@@ -126,7 +127,7 @@ Remaining **CosmicForge-owned** (internal) item:
   * This was outside this mission's listed connections (Business and Marketplace) but is a real internal gap.
   * `docs/product/individual-owner/EVENT_COMPATIBILITY.md` records it, and the tripwire fails as soon as a consumed type is published.
 * **Partner webhook delivery (D.36).** Subscriptions are configuration and verification only; outbound delivery is not implemented. It is not in the D.36 acceptance focus, but it is recorded.
-* **Admin financial-policy authoring API** for the Payment Service (currently operator configuration).
+* ~~Admin financial-policy authoring API for the Payment Service~~ — implemented (see `admin-payment-financial-policy-certification.md`).
 
 **External activation and deployment** (separate future tasks):
 

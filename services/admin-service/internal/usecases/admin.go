@@ -72,6 +72,12 @@ type Deps struct {
 	// Sealer protects TOTP seeds at rest; nil disables privileged actions
 	// (fail closed).
 	Sealer *totp.Sealer
+	// Payment is the signed Payment Service client used for financial
+	// policy activation, revocation and readback; nil disables financial
+	// policy authoring (fail closed).
+	Payment *httpx.Client
+	// SweepEvery is the worker reconciliation interval (default 1 minute).
+	SweepEvery time.Duration
 }
 
 type svc struct {
@@ -90,6 +96,12 @@ func New(rt *domainkit.Runtime) domainkit.App {
 				}
 			}
 		}
+		if url := l.String("PAYMENT_SERVICE_URL", ""); url != "" {
+			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.PaymentService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3, MaxResponseBytes: 1 << 20}); err == nil {
+				d.Payment = c
+			}
+		}
+		d.SweepEvery = l.Duration("FINANCIAL_POLICY_SWEEP_INTERVAL", time.Minute)
 		if raw := l.Secret("ADMIN_MFA_ENCRYPTION_KEY", false); !raw.IsEmpty() {
 			if key, err := base64.StdEncoding.DecodeString(raw.Reveal()); err == nil {
 				if s, err := totp.NewSealer(l.String("ADMIN_MFA_ENCRYPTION_KEY_ID", "mfa-1"), key); err == nil {
@@ -138,6 +150,30 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Post("/restrictions/{id}/lift", s.liftRestriction)
 				r.Post("/accounts/{id}/roles", s.grantRoles)
 			})
+			r.Group(func(r chi.Router) {
+				r.Use(domainkit.RequireRole(RoleFinancePolicyAuthor, RoleFinancePolicyApprover))
+				r.Get("/financial-policy-families", s.financialPolicyFamilies)
+				r.Get("/financial-policies", s.listFinancialPolicies)
+				r.Get("/financial-policies/effective", s.effectiveFinancialPolicy)
+				r.Get("/financial-policies/{id}", s.getFinancialPolicy)
+				r.Get("/financial-policies/{id}/preview", s.previewFinancialPolicy)
+				r.Get("/financial-policies/{id}/history", s.financialPolicyHistory)
+				r.Post("/financial-policies/{id}/activate", s.activateFinancialPolicy)
+			})
+			r.Group(func(r chi.Router) {
+				r.Use(domainkit.RequireRole(RoleFinancePolicyAuthor))
+				r.Post("/financial-policies", s.createFinancialPolicy)
+				r.Put("/financial-policies/{id}", s.editFinancialPolicy)
+				r.Post("/financial-policies/{id}/submit", s.submitFinancialPolicy)
+				r.Post("/financial-policies/{id}/revocation", s.requestRevocation)
+			})
+			r.Group(func(r chi.Router) {
+				r.Use(domainkit.RequireRole(RoleFinancePolicyApprover))
+				r.Post("/financial-policies/{id}/approve", s.approveFinancialPolicy)
+				r.Post("/financial-policies/{id}/reject", s.rejectFinancialPolicy)
+				r.Post("/financial-policies/{id}/revocation/approve", s.approveRevocation)
+				r.Post("/financial-policies/{id}/revocation/reject", s.rejectRevocation)
+			})
 		},
 		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.MarketplaceService, platform.PaymentService, platform.ArtisanService, platform.PropertyManagerService, platform.ProfessionalServicesService},
 		Internal: func(r chi.Router) {
@@ -149,6 +185,10 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			rt.ConsumeBusiness(ctx, conn, Consumer, []string{"dispute.updated.v1"}, s.onDispute)
 			return nil
 		},
+		// The sweep reconciles financial-policy activations and revocations
+		// whose Payment outcome is unknown, by Payment readback only.
+		Sweep:      s.SweepFinancialPolicies,
+		SweepEvery: d.SweepEvery,
 	}
 }
 

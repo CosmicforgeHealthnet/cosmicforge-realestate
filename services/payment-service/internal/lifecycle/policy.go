@@ -217,6 +217,12 @@ type Policy struct {
 	CommissionContractRef  string     `json:"commission_contract_ref"`
 	WithdrawalLimitMinor   int64      `json:"withdrawal_limit_minor"`
 	DualApprovalAboveMinor int64      `json:"dual_approval_above_minor"`
+	// SupersedesPolicyID (optional) names the active version of the same
+	// scope that this version replaces: its deactivation, effective at this
+	// version's effective_from, is recorded atomically with this version
+	// (decision_id = this policy_id), so a governed replacement never leaves
+	// two overlapping or zero recorded versions half-applied.
+	SupersedesPolicyID *ids.ID `json:"supersedes_policy_id,omitempty"`
 }
 
 func (s *Service) PutPolicy(ctx context.Context, p Policy) (Policy, error) {
@@ -268,6 +274,11 @@ func (s *Service) PutPolicy(ctx context.Context, p Policy) (Policy, error) {
 		}
 		return prev, nil
 	}
+	if p.SupersedesPolicyID != nil {
+		if e = s.supersede(ctx, tx, p); e != nil {
+			return p, e
+		}
+	}
 	if p.Active {
 		var overlap bool
 		e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM financial_policies WHERE active AND policy_key=$1 AND jurisdiction=$2 AND currency=$3 AND contract_type=$4 AND product=$5 AND effective_from<COALESCE($7,'infinity'::timestamptz) AND LEAST(COALESCE(effective_until,'infinity'::timestamptz),COALESCE((SELECT min(d.effective_at) FROM policy_deactivations d WHERE d.policy_id=financial_policies.policy_id),'infinity'::timestamptz))>$6)`, p.Key, p.Jurisdiction, p.Currency, p.ContractType, p.Product, p.EffectiveFrom, p.EffectiveUntil).Scan(&overlap)
@@ -286,6 +297,34 @@ func (s *Service) PutPolicy(ctx context.Context, p Policy) (Policy, error) {
 		return p, e
 	}
 	return p, tx.Commit(ctx)
+}
+
+// supersede records, inside the version's transaction, the deactivation of
+// the active predecessor of the same scope effective at p.EffectiveFrom.
+func (s *Service) supersede(ctx context.Context, tx pgx.Tx, p Policy) error {
+	old := *p.SupersedesPolicyID
+	if !p.Active || old.ValidateV7() != nil || old == p.ID {
+		return fail("POLICY_SUPERSESSION_INVALID")
+	}
+	var prev Policy
+	if e := load(ctx, tx, `SELECT snapshot FROM financial_policies WHERE policy_id=$1`, old, &prev); e != nil {
+		return e
+	}
+	if !prev.Active || prev.Key != p.Key || prev.Jurisdiction != p.Jurisdiction || prev.Currency != p.Currency || prev.ContractType != p.ContractType || prev.Product != p.Product || !p.EffectiveFrom.After(prev.EffectiveFrom) {
+		return fail("POLICY_SUPERSESSION_INVALID")
+	}
+	var deactivated bool
+	if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM policy_deactivations WHERE policy_id=$1)`, old).Scan(&deactivated); e != nil {
+		return e
+	}
+	if deactivated {
+		return core.Fail(409, "POLICY_ALREADY_DEACTIVATED")
+	}
+	d := PolicyDeactivation{ID: p.ID, PolicyID: old, EffectiveAt: p.EffectiveFrom, EvidenceRef: "superseded-by:" + p.ID.String() + ":" + p.ApprovalRef}
+	if _, e := tx.Exec(ctx, `INSERT INTO policy_deactivations(decision_id,policy_id,effective_at,evidence_ref,snapshot) VALUES($1,$2,$3,$4,$5)`, d.ID, d.PolicyID, d.EffectiveAt, d.EvidenceRef, raw(d)); e != nil {
+		return e
+	}
+	return s.Audit(ctx, tx, "policy.superseded", old.String(), d)
 }
 func (s *Service) Policy(ctx context.Context, id ids.ID) (Policy, error) {
 	if _, e := core.Caller(ctx); e != nil {
