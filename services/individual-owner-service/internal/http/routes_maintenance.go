@@ -111,7 +111,7 @@ func professionalRoutes() []Route {
 		Command("POST", "/professional-appointments", "createProfessionalAppointment", tagProfessionals, "Request a professional", http.StatusCreated,
 			func(c *Call, in *usecases.AppointmentInput) (usecases.AppointmentView, error) {
 				return c.S.CreateAppointment(c.Ctx, c.Subj, *in)
-			}).Describe("For a property or a sale's due diligence; professional-services is told through professional.appointment.updated.v1.").
+			}).Describe("For a property or a sale's due diligence; professional-services is told through owner.professional_appointment.updated.v1.").
 			Capture("appointment_id", "data.id").Capture("appointment_version", "data.version").Errs(404),
 		Get("/professional-appointments/{appointment_id}", "getProfessionalAppointment", tagProfessionals, "Appointment with report findings",
 			func(c *Call) (usecases.AppointmentView, error) { return c.S.GetAppointment(c.Ctx, c.Subj, aid(c)) }),

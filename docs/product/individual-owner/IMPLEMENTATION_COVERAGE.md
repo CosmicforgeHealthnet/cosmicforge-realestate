@@ -376,7 +376,7 @@ against real outbox envelopes), relayed by the outbox worker to JetStream (`REAL
 | S10-08 | `sale.transaction.updated.v1` | PASS | LOCAL |
 | S10-09 | `shortlet.availability.updated.v1`, `shortlet.booking.updated.v1` | PASS | LOCAL |
 | S10-10 | `access.grant.revoked.v1` | PASS | LOCAL |
-| S10-11 | Engineering additions: `professional.appointment.updated.v1`, `dispute.case.updated.v1` | PASS | LOCAL |
+| S10-11 | Engineering additions: `owner.professional_appointment.updated.v1` (renamed from `professional.appointment.updated.v1`: that subject belongs to professional-services-service's stream), `dispute.case.updated.v1` | PASS | LOCAL |
 
 Consumers (Â§10.1): exactly-once via `processed_events` in the handler transaction; producer identity,
 v1-only type allowlists and payload `schema_version` enforced (violations terminated, never applied);

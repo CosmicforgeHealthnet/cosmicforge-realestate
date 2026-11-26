@@ -51,6 +51,11 @@ func New(rt *domainkit.Runtime) domainkit.App {
 			r.Post("/mandates/{id}/decline", s.decline)
 			r.Get("/mandates/{id}/authorization", s.authorization)
 			r.Post("/mandates/{id}/maintenance-requests", s.maintenanceRequest)
+			r.Get("/owner-mandates", s.listOwnerMandates)
+			r.Get("/owner-mandates/{id}", s.getOwnerMandate)
+			r.Post("/owner-mandates/{id}/accept", s.respondOwner("ACCEPT"))
+			r.Post("/owner-mandates/{id}/decline", s.respondOwner("DECLINE"))
+			r.Post("/owner-mandates/{id}/activities", s.recordOwnerActivity)
 		},
 		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService},
 		Internal: func(r chi.Router) {
@@ -59,6 +64,7 @@ func New(rt *domainkit.Runtime) domainkit.App {
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			rt.ConsumeBusiness(ctx, conn, Consumer, []string{"manager.assignment.updated.v1"}, s.onBusiness)
+			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
 			return nil
 		},
 		Sweep:      s.sweep,

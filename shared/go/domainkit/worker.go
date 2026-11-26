@@ -15,9 +15,10 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 )
 
-// StreamConfig is the service's own event stream (subjects <prefix>.<area>.>).
+// StreamConfig is the service's own event stream (subjects <prefix>.<area>.>
+// plus the domain's ExtraSubjects families).
 func (rt *Runtime) StreamConfig() jetstream.StreamConfig {
-	return jetstream.StreamConfig{Name: jetstream.StreamName(rt.Cfg.SubjectPrefix, rt.Cfg.Area), Subjects: []string{rt.Cfg.SubjectPrefix + "." + rt.Cfg.Area + ".>"}}
+	return jetstream.StreamConfig{Name: jetstream.StreamName(rt.Cfg.SubjectPrefix, rt.Cfg.Area), Subjects: StreamSubjects(rt.Cfg.SubjectPrefix, rt.Cfg.Area, rt.Cfg.Domain)}
 }
 
 // RunWorker connects JetStream, ensures the service's own stream, starts the

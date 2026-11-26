@@ -107,8 +107,12 @@ func (s *Service) appointmentView(ctx context.Context, a db.ProfessionalAppointm
 	return v, err
 }
 
-// AppointmentEvent is professional.appointment.updated.v1 (engineering
-// addition: professional-services learns of requests and decisions).
+// AppointmentEvent is owner.professional_appointment.updated.v1 (engineering
+// addition: professional-services learns of requests and decisions). It is
+// published in the owner namespace because professional-services-service
+// owns the professional.> subjects (and publishes its own
+// professional.appointment.updated.v1 for Business appointments); a JetStream
+// subject can belong to one stream only.
 type AppointmentEvent struct {
 	SchemaVersion      int       `json:"schema_version"`
 	AppointmentID      ids.ID    `json:"appointment_id"`
@@ -134,7 +138,7 @@ func (s *Service) appointmentTo(ctx context.Context, id ids.ID, to, cmd, reason 
 	if err != nil {
 		return err
 	}
-	return s.publish(ctx, "professional.appointment.updated.v1", AggAppointment, id, AppointmentEvent{SchemaVersion: 1, AppointmentID: a.ID,
+	return s.publish(ctx, "owner.professional_appointment.updated.v1", AggAppointment, id, AppointmentEvent{SchemaVersion: 1, AppointmentID: a.ID,
 		ProfessionalRef: a.ProfessionalRef, PropertyID: a.PropertyID, SaleID: a.SaleID, Purpose: a.Purpose, Scope: a.Scope, Status: a.Status,
 		DataRoomGrantID: a.DataRoomGrantID, DueBy: dateStr(a.DueBy), AppointmentVersion: a.Version, OccurredAt: s.now()})
 }
@@ -676,5 +680,5 @@ func (s *Service) projectFeeIntent(ctx context.Context, id ids.ID, in payment.In
 }
 
 func init() {
-	produces("professional.appointment.updated.v1", AggAppointment, "Professional appointment requested/decided/ended, with any data-room grant (engineering addition).", "Professional services", AppointmentEvent{})
+	produces("owner.professional_appointment.updated.v1", AggAppointment, "Professional appointment requested/decided/ended, with any data-room grant (engineering addition; owner namespace: professional-services-service owns professional.>).", "professional-services-service", AppointmentEvent{})
 }

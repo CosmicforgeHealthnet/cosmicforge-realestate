@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.job.event_recorded.v1.schema.json",
+  "title": "artisan.job.event_recorded.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.job.event_recorded.v1. Aggregate: owner_work_request.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.job.event_recorded.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "owner_work_request"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "provider_ref": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "ATTENDED",
+            "PROGRESS",
+            "COMPLETION_SUBMITTED",
+            "INVOICE",
+            "PAYMENT_ACKNOWLEDGED",
+            "WITHDRAWN"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "evidence_media_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 20
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "external_job_ref": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "job_id",
+        "provider_ref",
+        "event_id",
+        "event_type"
+      ]
+    }
+  }
+}

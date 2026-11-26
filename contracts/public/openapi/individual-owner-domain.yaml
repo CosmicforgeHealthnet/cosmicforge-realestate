@@ -20334,7 +20334,7 @@ paths:
       tags:
         - Professionals
     post:
-      description: For a property or a sale's due diligence; professional-services is told through professional.appointment.updated.v1.
+      description: For a property or a sale's due diligence; professional-services is told through owner.professional_appointment.updated.v1.
       operationId: createProfessionalAppointment
       parameters:
         - in: header

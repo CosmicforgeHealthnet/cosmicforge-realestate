@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/marketplace/marketplace.listing.reported.v1.schema.json",
+  "title": "marketplace.listing.reported.v1",
+  "description": "Producer: marketplace-service. Subject: realestate.marketplace.listing.reported.v1. Aggregate: listing_report.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "marketplace.listing.reported.v1"
+    },
+    "producer": {
+      "const": "marketplace-service"
+    },
+    "aggregate_type": {
+      "const": "listing_report"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "listing_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_type": {
+          "type": "string",
+          "enum": [
+            "STALE",
+            "UNAVAILABLE",
+            "DUPLICATE",
+            "MISLEADING",
+            "PRICE_MISMATCH",
+            "FRAUD_SUSPECTED"
+          ]
+        },
+        "report_ref": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "listing_id",
+        "report_type"
+      ]
+    }
+  }
+}

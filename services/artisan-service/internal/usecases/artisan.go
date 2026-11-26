@@ -54,6 +54,10 @@ func New(rt *domainkit.Runtime) domainkit.App {
 			r.Get("/quote-requests", s.listQuotes)
 			r.Post("/quote-requests/{id}/submit", s.submitQuote)
 			r.Get("/warranties", s.listWarranties)
+			r.Get("/owner-work-requests", s.listOwnerWork)
+			r.Get("/owner-work-requests/{id}", s.getOwnerWork)
+			r.Post("/owner-work-requests/{id}/quotes", s.submitOwnerQuote)
+			r.Post("/owner-work-requests/{id}/job-events", s.recordOwnerJobEvent)
 		},
 		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService},
 		Internal: func(r chi.Router) {
@@ -62,6 +66,7 @@ func New(rt *domainkit.Runtime) domainkit.App {
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			rt.ConsumeBusiness(ctx, conn, Consumer, []string{"maintenance.assignment.updated.v1", "maintenance.quote.updated.v1"}, s.onBusiness)
+			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
 			return nil
 		},
 		Sweep:      s.sweep,
