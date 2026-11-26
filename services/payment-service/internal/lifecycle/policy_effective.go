@@ -75,3 +75,14 @@ func (s *Service) DeactivatePolicy(ctx context.Context, in PolicyDeactivation) e
 	}
 	return tx.Commit(ctx)
 }
+
+// Deactivation is the recorded deactivation readback by decision id (a
+// supersession is recorded under the superseding policy id).
+func (s *Service) Deactivation(ctx context.Context, id ids.ID) (PolicyDeactivation, error) {
+	var d PolicyDeactivation
+	if _, e := core.Caller(ctx); e != nil {
+		return d, e
+	}
+	e := load(ctx, s.DB, `SELECT snapshot FROM policy_deactivations WHERE decision_id=$1`, id, &d)
+	return d, e
+}

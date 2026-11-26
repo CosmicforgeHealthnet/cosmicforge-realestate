@@ -13,7 +13,6 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
 // certifyProviderActivation records the Marketplace provider certification
@@ -37,16 +36,27 @@ func (p *crossEnv) certifyProviderActivation() {
 	}
 }
 
-// paymentPolicy creates the HOTEL collection policy in the Payment Service
-// with the Admin Service identity (policy authoring is an Admin authority).
+// paymentPolicy authors the HOTEL collection policy through the real Admin
+// product workflow (gateway -> admin-service -> Payment): a finance-policy
+// author drafts and submits, a different approver approves with a fresh
+// TOTP step-up bound to the exact version, activation calls Payment
+// PutPolicy with approval_ref = the Admin approval id, and the result is
+// confirmed by Payment readback. Admin identities are test bootstrap only.
 func (p *crossEnv) paymentPolicy() ids.ID {
 	p.t.Helper()
-	id := ids.New()
-	body := map[string]any{"policy_id": id, "policy_key": "HOTEL", "version": "e2e-hotel-v1", "jurisdiction": "NG", "currency": "NGN", "contract_type": "HOTEL_STAY", "product": "ROOM",
-		"effective_from": time.Now().UTC().Add(-time.Hour), "active": true, "approval_ref": "e2e-policy-approval", "cancellation_policy_ref": "FLEXIBLE-24H:v1", "refund_policy_ref": "REFUND:v1",
-		"dispute_policy_ref": "DISPUTE:v1", "adjustment_policy_ref": "ADJUST:v1", "release_conditions": []string{"CHECK_IN"}, "evidence_services": []string{string(platform.BusinessOperationsService)}, "schedules": []string{"ONE_TIME"}}
-	if r := p.signedCall(platform.AdminService, platform.PaymentService, serviceauth.Delegation{}, "POST", "/internal/v1/financial-policies", body, "e2e-policy-"+id.String()); r.status != 200 {
-		p.t.Fatalf("payment policy %d %s", r.status, r.body)
+	a := p.policyAdmins()
+	body := hotelPolicyDraft("e2e-hotel-v1", time.Now().UTC().Add(-time.Hour))
+	id, version := a.draftAndSubmit(p, body)
+	approval := a.approve(p, a.approver, a.approverMFA, id, version)
+	r := mustStatus(p.t, a.call(p, a.author, "POST", "/financial-policies/"+id.String()+"/activate", map[string]any{}, ""), 200)
+	var v policyVersion
+	r.data(p.t, &v)
+	if v.State != "ACTIVE" {
+		p.t.Fatalf("policy activation %s", r.body)
+	}
+	pp := p.paymentReadback(id)
+	if !pp.Active || pp.ApprovalRef != approval || pp.Key != "HOTEL" {
+		p.t.Fatalf("payment readback %+v", pp)
 	}
 	return id
 }

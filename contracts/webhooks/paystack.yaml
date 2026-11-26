@@ -3058,6 +3058,10 @@
               "null"
             ]
           },
+          "supersedes_policy_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "version": {
             "type": "string"
           },
@@ -5633,10 +5637,12 @@
     "PAYOUT_REFERENCE_CONFLICT",
     "PAYOUT_REVERSAL_CONTEXT_MISMATCH",
     "PLATFORM_FEE_AUTHORITY_REQUIRED",
+    "POLICY_ALREADY_DEACTIVATED",
     "POLICY_DEACTIVATION_EVIDENCE_REQUIRED",
     "POLICY_DISABLED_OR_NOT_EFFECTIVE",
     "POLICY_EFFECTIVE_WINDOW_OVERLAP",
     "POLICY_SELECTOR_REQUIRED",
+    "POLICY_SUPERSESSION_INVALID",
     "POLICY_VERSION_IMMUTABLE",
     "POOL_CONTEXT_IMMUTABLE",
     "POOL_RECONCILIATION_REQUIRED",

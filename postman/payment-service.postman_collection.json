@@ -434,7 +434,7 @@
           }
         ],
         "url": "{{payment_base_url}}/internal/v1/financial-policies",
-        "description": "Admin only; immutable approved jurisdiction/contract/product/effective version. Deactivated versions remain historical.",
+        "description": "Admin only; immutable approved jurisdiction/contract/product/effective version, idempotent per policy_id (identical replay returns the recorded version; a different payload is POLICY_VERSION_IMMUTABLE). Optional supersedes_policy_id atomically deactivates the active predecessor of the same scope at effective_from. Deactivated versions remain historical.",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"active\": false,\n  \"adjustment_policy_ref\": \"{{adjustment_policy_ref}}\",\n  \"allow_self_certification\": false,\n  \"approval_ref\": \"{{approval_ref}}\",\n  \"cancellation_policy_ref\": \"{{cancellation_policy_ref}}\",\n  \"commission_contract_ref\": \"{{commission_contract_ref}}\",\n  \"contract_type\": \"{{contract_type}}\",\n  \"currency\": \"NGN\",\n  \"dispute_policy_ref\": \"{{dispute_policy_ref}}\",\n  \"dual_approval_above_minor\": 10000,\n  \"effective_from\": \"{{effective_from}}\",\n  \"evidence_services\": [],\n  \"human_review\": false,\n  \"jurisdiction\": \"NG\",\n  \"owner_commission_bps\": 10000,\n  \"partner_approval_ref\": \"{{partner_approval_ref}}\",\n  \"policy_id\": \"{{policy_id}}\",\n  \"policy_key\": \"{{policy_key}}\",\n  \"product\": \"{{product}}\",\n  \"refund_policy_ref\": \"{{refund_policy_ref}}\",\n  \"release_conditions\": [],\n  \"requires_custody\": false,\n  \"schedules\": [],\n  \"version\": \"{{version}}\",\n  \"withdrawal_limit_minor\": 10000\n}",
@@ -512,6 +512,20 @@
         ],
         "url": "{{payment_base_url}}/internal/v1/financial-policies/{{entity_id}}",
         "description": "Signed caller; historical policy version."
+      }
+    },
+    {
+      "name": "GET /internal/v1/financial-policy-deactivations/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/financial-policy-deactivations/{{entity_id}}",
+        "description": "Signed caller; recorded deactivation readback by decision id. A supersession (Policy.supersedes_policy_id) is recorded atomically with the superseding version under decision_id = its policy_id."
       }
     },
     {

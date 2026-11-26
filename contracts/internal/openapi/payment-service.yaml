@@ -3159,7 +3159,7 @@
       "post": {
         "summary": "POST /financial-policies",
         "operationId": "POST_internal_v1_financial_policies",
-        "description": "Admin only; immutable approved jurisdiction/contract/product/effective version. Deactivated versions remain historical.",
+        "description": "Admin only; immutable approved jurisdiction/contract/product/effective version, idempotent per policy_id (identical replay returns the recorded version; a different payload is POLICY_VERSION_IMMUTABLE). Optional supersedes_policy_id atomically deactivates the active predecessor of the same scope at effective_from. Deactivated versions remain historical.",
         "security": [
           {
             "ServiceJWT": []
@@ -3616,6 +3616,150 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/Policy"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/financial-policy-deactivations/{id}": {
+      "get": {
+        "summary": "GET /financial-policy-deactivations/{id}",
+        "operationId": "GET_internal_v1_financial_policy_deactivations_id",
+        "description": "Signed caller; recorded deactivation readback by decision id. A supersession (Policy.supersedes_policy_id) is recorded atomically with the superseding version under decision_id = its policy_id.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PolicyDeactivation"
                     }
                   },
                   "required": [
@@ -16263,6 +16407,10 @@
               "null"
             ]
           },
+          "supersedes_policy_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "version": {
             "type": "string"
           },
@@ -18837,10 +18985,12 @@
     "PAYOUT_REFERENCE_CONFLICT",
     "PAYOUT_REVERSAL_CONTEXT_MISMATCH",
     "PLATFORM_FEE_AUTHORITY_REQUIRED",
+    "POLICY_ALREADY_DEACTIVATED",
     "POLICY_DEACTIVATION_EVIDENCE_REQUIRED",
     "POLICY_DISABLED_OR_NOT_EFFECTIVE",
     "POLICY_EFFECTIVE_WINDOW_OVERLAP",
     "POLICY_SELECTOR_REQUIRED",
+    "POLICY_SUPERSESSION_INVALID",
     "POLICY_VERSION_IMMUTABLE",
     "POOL_CONTEXT_IMMUTABLE",
     "POOL_RECONCILIATION_REQUIRED",

@@ -641586,10 +641586,584 @@
                 "roles"
               ]
             },
-            "description": "Supervisor grants REVIEWER/SUPERVISOR to another account (X-MFA-Code).",
+            "description": "Supervisor grants REVIEWER/SUPERVISOR/FINANCE_POLICY_AUTHOR/FINANCE_POLICY_APPROVER to another account (X-MFA-Code).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"roles\": [],\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /financial-policy-families",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policy-families",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policy-families"
+              ]
+            },
+            "description": "Payment Service policy-family readback (scope validation source)."
+          }
+        },
+        {
+          "name": "GET /financial-policies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies"
+              ]
+            },
+            "description": "Authored financial-policy versions (query: state, policy_key, jurisdiction)."
+          }
+        },
+        {
+          "name": "GET /financial-policies/effective",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/effective",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "effective"
+              ]
+            },
+            "description": "Payment readback of the policy effective now for a scope (query: policy_key, jurisdiction, currency, contract_type, product) with its Admin version."
+          }
+        },
+        {
+          "name": "GET /financial-policies/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}"
+              ]
+            },
+            "description": "Version with its maker-checker decisions and the Payment readback of the recorded policy."
+          }
+        },
+        {
+          "name": "GET /financial-policies/{id}/preview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/preview",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "preview"
+              ]
+            },
+            "description": "Read-only validation (against Payment families) and field diff versus the Payment-effective policy; returns the content digest to approve."
+          }
+        },
+        {
+          "name": "GET /financial-policies/{id}/history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/history",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "history"
+              ]
+            },
+            "description": "Immutable, trigger-captured history of every version change."
+          }
+        },
+        {
+          "name": "POST /financial-policies/{id}/activate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/activate",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "activate"
+              ]
+            },
+            "description": "Activate an APPROVED version exactly once: Payment PutPolicy (approval_ref = Admin approval id, supersedes the live version of the scope) then readback; 200 ACTIVE/ACTIVATION_FAILED, 202 ACTIVATION_PENDING_READBACK."
+          }
+        },
+        {
+          "name": "POST /financial-policies",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies"
+              ]
+            },
+            "description": "Author creates a draft version (validated against Payment families).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policy_key\": \"\",\n  \"jurisdiction\": \"\",\n  \"currency\": \"\",\n  \"contract_type\": \"\",\n  \"product\": \"\",\n  \"version\": \"\",\n  \"effective_from\": \"\",\n  \"effective_until\": \"\",\n  \"cancellation_policy_ref\": \"\",\n  \"refund_policy_ref\": \"\",\n  \"dispute_policy_ref\": \"\",\n  \"adjustment_policy_ref\": \"\",\n  \"release_conditions\": [],\n  \"evidence_services\": [],\n  \"schedules\": [],\n  \"requires_custody\": true,\n  \"human_review\": true,\n  \"partner_approval_ref\": \"\",\n  \"owner_commission_bps\": 1,\n  \"commission_contract_ref\": \"\",\n  \"withdrawal_limit_minor\": 1,\n  \"dual_approval_above_minor\": 1,\n  \"allow_self_certification\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /financial-policies/{id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}"
+              ]
+            },
+            "description": "Author edits a draft (expected_version required; submitted content is immutable).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policy_key\": \"\",\n  \"jurisdiction\": \"\",\n  \"currency\": \"\",\n  \"contract_type\": \"\",\n  \"product\": \"\",\n  \"version\": \"\",\n  \"effective_from\": \"\",\n  \"effective_until\": \"\",\n  \"cancellation_policy_ref\": \"\",\n  \"refund_policy_ref\": \"\",\n  \"dispute_policy_ref\": \"\",\n  \"adjustment_policy_ref\": \"\",\n  \"release_conditions\": [],\n  \"evidence_services\": [],\n  \"schedules\": [],\n  \"requires_custody\": true,\n  \"human_review\": true,\n  \"partner_approval_ref\": \"\",\n  \"owner_commission_bps\": 1,\n  \"commission_contract_ref\": \"\",\n  \"withdrawal_limit_minor\": 1,\n  \"dual_approval_above_minor\": 1,\n  \"allow_self_certification\": true,\n  \"expected_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /financial-policies/{id}/submit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/submit",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "submit"
+              ]
+            },
+            "description": "Author submits the exact draft version for approval (content frozen).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /financial-policies/{id}/revocation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/revocation",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "revocation"
+              ]
+            },
+            "description": "Author requests revocation of an ACTIVE version (Payment deactivation after approval).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"reason\": \"\",\n  \"effective_at\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /financial-policies/{id}/approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/approve",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "approve"
+              ]
+            },
+            "description": "Distinct approver approves the exact version and content digest (X-MFA-Code).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"content_digest\": \"\",\n  \"rationale\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /financial-policies/{id}/reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/reject",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "reject"
+              ]
+            },
+            "description": "Distinct approver rejects a pending version.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"content_digest\": \"\",\n  \"rationale\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /financial-policies/{id}/revocation/approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/revocation/approve",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "revocation",
+                "approve"
+              ]
+            },
+            "description": "Distinct approver approves the revocation (X-MFA-Code); Payment records the deactivation and Admin marks REVOKED on readback (202 while pending).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"rationale\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /financial-policies/{id}/revocation/reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/financial-policies/{{id}}/revocation/reject",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "financial-policies",
+                "{{id}}",
+                "revocation",
+                "reject"
+              ]
+            },
+            "description": "Distinct approver rejects the revocation; the version stays ACTIVE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"rationale\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -10,10 +10,11 @@ def extend(root, schemas, routes, obj, ref, array, text, uuid):
     recorded=obj(dict(recorded={"type":"boolean"}))
     definitions=[
         ("GET","/financial-policy-families",None,array(ref("Family")),"All 18 disabled blueprint templates; no tariff or legal deadline is supplied."),
-        ("POST","/financial-policies","Policy",ref("Policy"),"Admin only; immutable approved jurisdiction/contract/product/effective version. Deactivated versions remain historical."),
+        ("POST","/financial-policies","Policy",ref("Policy"),"Admin only; immutable approved jurisdiction/contract/product/effective version, idempotent per policy_id (identical replay returns the recorded version; a different payload is POLICY_VERSION_IMMUTABLE). Optional supersedes_policy_id atomically deactivates the active predecessor of the same scope at effective_from. Deactivated versions remain historical."),
         ("POST","/financial-policies/resolve","PolicySelector",ref("Policy"),"Signed caller; resolve an approved effective policy for exact jurisdiction, currency, contract and product."),
         ("POST","/financial-policy-deactivations","PolicyDeactivation",recorded,"Admin only; append an evidenced effective deactivation without editing accepted policy history."),
         ("GET","/financial-policies/{id}",None,ref("Policy"),"Signed caller; historical policy version."),
+        ("GET","/financial-policy-deactivations/{id}",None,ref("PolicyDeactivation"),"Signed caller; recorded deactivation readback by decision id. A supersession (Policy.supersedes_policy_id) is recorded atomically with the superseding version under decision_id = its policy_id."),
         ("POST","/beneficiary-authorities","Authority",ref("Authority"),"Authoritative domain; ownership percentages verified by owner/business; manager fee mandates issued by owner/business only; platform requires Admin."),
         ("GET","/beneficiary-authorities/{id}",None,ref("AuthorityStatus"),"Original issuer, Admin/Core or the authenticated service owning a locked quote for the exact business reference; read-only existing entitlement and expiry/revocation state."),
         ("POST","/beneficiary-authorities/{id}/revoke","Evidence",recorded,"Original issuer or Admin; irreversible evidenced revocation."),

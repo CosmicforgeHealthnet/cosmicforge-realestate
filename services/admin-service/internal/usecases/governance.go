@@ -130,13 +130,26 @@ func (s *svc) verifyCode(ctx context.Context, tx pgx.Tx, account ids.ID, code st
 // stepUp verifies the X-MFA-Code of the acting supervisor in its own
 // transaction, before any authoritative call to another service.
 func (s *svc) stepUp(ctx context.Context, r *http.Request) error {
-	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		_, err := s.verifyCode(ctx, tx, domainkit.ActorID(ctx), r.Header.Get(HeaderMFA), true)
+	_, err := s.stepUpStep(ctx, r)
+	return err
+}
+
+// stepUpStep is stepUp returning the consumed TOTP step (recorded with the
+// decision it authorised).
+func (s *svc) stepUpStep(ctx context.Context, r *http.Request) (int64, error) {
+	var step int64
+	err := database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		var err error
+		step, err = s.verifyCode(ctx, tx, domainkit.ActorID(ctx), r.Header.Get(HeaderMFA), true)
 		return err
 	})
+	return step, err
 }
 
 // --- Role grants ------------------------------------------------------------
+
+// grantableRoles are the admin roles a supervisor may grant (with MFA).
+var grantableRoles = []string{RoleReviewer, RoleSupervisor, RoleFinancePolicyAuthor, RoleFinancePolicyApprover}
 
 type rolesInput struct {
 	Roles  []string `json:"roles"`
@@ -152,8 +165,8 @@ func (s *svc) grantRoles(w http.ResponseWriter, r *http.Request) {
 	var in rolesInput
 	pre := func(ctx context.Context) error {
 		for _, role := range in.Roles {
-			if role != RoleReviewer && role != RoleSupervisor {
-				return apperrors.InvalidRequest("Only REVIEWER and SUPERVISOR can be granted.")
+			if !slices.Contains(grantableRoles, role) {
+				return apperrors.InvalidRequest("Only REVIEWER, SUPERVISOR, FINANCE_POLICY_AUTHOR and FINANCE_POLICY_APPROVER can be granted.")
 			}
 		}
 		if len(strings.TrimSpace(in.Reason)) < 5 {
