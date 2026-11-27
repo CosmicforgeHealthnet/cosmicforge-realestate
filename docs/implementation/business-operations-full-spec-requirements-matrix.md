@@ -1,5 +1,8 @@
 # Business Operations — full specification requirements matrix
 
+> **Superseded (2026-11-27):** current status is in `REAL_ESTATE_FINAL_INTERNAL_BACKEND_CERTIFICATION.md`, `real-estate-final-specification-closure-matrix.md` and `real-estate-final-cross-service-certification.md`. Statements below are historical evidence; where they say BLOCKED, PARTIAL, contract-only or not implemented, check the new reports.
+
+
 Specification: `docs/specifications/CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0.md`
 (Sections 1–27, Appendix A/B, Annex D.1–D.42, Annexes E–J). Baseline `52592e8`.
 Detailed per-feature evidence: `business-operations-annex-d-01-42-closure.md`

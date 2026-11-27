@@ -1,5 +1,8 @@
 # Business Operations — cross-domain journey certification
 
+> **Superseded (2026-11-27):** current status is in `REAL_ESTATE_FINAL_INTERNAL_BACKEND_CERTIFICATION.md`, `real-estate-final-specification-closure-matrix.md` and `real-estate-final-cross-service-certification.md`. Statements below are historical evidence; where they say BLOCKED, PARTIAL, contract-only or not implemented, check the new reports.
+
+
 "Real DB" = disposable PostgreSQL 16 database created per test and migrated with
 the production migrations. "Process" = real service binaries started as OS
 processes. A journey whose other services are represented by a signed contract

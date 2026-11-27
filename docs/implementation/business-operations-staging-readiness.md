@@ -1,5 +1,8 @@
 # Business Operations staging readiness
 
+> **Superseded (2026-11-27):** current status is in `REAL_ESTATE_FINAL_INTERNAL_BACKEND_CERTIFICATION.md`, `real-estate-final-specification-closure-matrix.md` and `real-estate-final-cross-service-certification.md`. Statements below are historical evidence; where they say BLOCKED, PARTIAL, contract-only or not implemented, check the new reports.
+
+
 This runbook prepares staging only. It is not evidence that a deployment happened. Never apply these commands to production or use a production DSN.
 
 ## Current schema23 repository preparation — November6

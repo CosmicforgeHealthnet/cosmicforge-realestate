@@ -71,3 +71,20 @@ No statement here says CosmicForge is *better* than Booking.com or Airbnb in mar
 | S14 | Booking.com Payments API | https://developers.booking.com/connectivity/docs/payments-api/understanding-the-payments-api |
 
 S8 was cited from Appendix A and not re-read in this pass. All other sources were fetched on the access date above.
+
+## 2026-11-27 reconciliation
+
+The ten criteria were re-checked against the final implementation. No criterion changes
+status. Additions that strengthen existing evidence without changing any claim:
+
+* Criterion 1 (multi-channel sync without external source of truth): concurrent
+  Marketplace holds for the last unit produce exactly one reservation across real
+  processes (`TestCrossServiceTenantIsolationAndConcurrentInventory`).
+* Criterion 5 (enterprise RBAC/approvals): cross-tenant and cross-domain rejection is
+  now certified through the real gateway; Admin financial policy uses maker-checker with
+  step-up MFA (`TestAdminFinancialPolicyAuthoringAcrossServices`).
+* Partner platform: outbound signed webhook delivery is implemented and integration-tested;
+  live partner endpoints are external activation.
+
+Booking.com and Airbnb remain optional, contract-only channels; first-party Marketplace
+readiness does not depend on them. No commercial-performance superiority is claimed.

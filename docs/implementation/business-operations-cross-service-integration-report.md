@@ -1,5 +1,8 @@
 # Business Operations — cross-service integration report
 
+> **Superseded (2026-11-27):** current status is in `REAL_ESTATE_FINAL_INTERNAL_BACKEND_CERTIFICATION.md`, `real-estate-final-specification-closure-matrix.md` and `real-estate-final-cross-service-certification.md`. Statements below are historical evidence; where they say BLOCKED, PARTIAL, contract-only or not implemented, check the new reports.
+
+
 Repository state inspected at baseline `52592e8`. Service implementation maturity
 (Go files at baseline): business-operations 344, individual-owner 203, payment 84,
 notification 38, verification 32, media-document 26; **marketplace, property-manager,

@@ -1,5 +1,8 @@
 # CosmicForge Real Estate — final cross-service backend closure
 
+> **Superseded (2026-11-27):** current status is in `REAL_ESTATE_FINAL_INTERNAL_BACKEND_CERTIFICATION.md`, `real-estate-final-specification-closure-matrix.md` and `real-estate-final-cross-service-certification.md`. Statements below are historical evidence; where they say BLOCKED, PARTIAL, contract-only or not implemented, check the new reports.
+
+
 * **Branch:** `staging`. **Start SHA:** `43e1edd`. The final SHA and its CI evidence are in the "CI on the final SHA" section.
 * **Scope rules:**
   * Untouched: frontend, `main`, production, VPS, and any deployment.

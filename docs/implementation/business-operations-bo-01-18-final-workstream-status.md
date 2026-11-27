@@ -1,5 +1,8 @@
 # Business Operations — BO-1 to BO-18 workstream status
 
+> **Superseded (2026-11-27):** current status is in `REAL_ESTATE_FINAL_INTERNAL_BACKEND_CERTIFICATION.md`, `real-estate-final-specification-closure-matrix.md` and `real-estate-final-cross-service-certification.md`. Statements below are historical evidence; where they say BLOCKED, PARTIAL, contract-only or not implemented, check the new reports.
+
+
 Historical section reports are cited as evidence; verdicts reflect code and tests
 present at the end of this pass.
 

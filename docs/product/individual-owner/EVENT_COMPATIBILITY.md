@@ -68,8 +68,16 @@ producers' schemas and delivers them to the consumer.
   `manager.activity.>`, `artisan.>`, `professional.>`, `admin.>`,
   `marketplace.>`). The real-JetStream producer tests create both streams on
   one broker.
-- Known, out of scope here: the payment consumer reads stream `payment`
-  while payment-service owns stream `finance`.
+- Fixed (2026-11-27, commit `b02697a`): the payment consumer named stream
+  `payment`, which no service creates (payment-service owns `finance`), so
+  with a Payment URL configured the owner worker never became ready and
+  family 3 could not start in a real deployment. It now binds to `finance`
+  and subscribes only to the published `finance.*` subjects; legacy
+  `payment.*` types stay accepted by the handler for historical bindings but
+  are never published, so they are not subscribed.
+  `TestConsumersBindToProducerOwnedStreams` (fails on the old binding) checks
+  every owner consumer's stream and filter subjects against the producer's
+  real stream.
 
 ### Evidence
 

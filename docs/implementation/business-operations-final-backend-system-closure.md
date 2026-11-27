@@ -1,5 +1,8 @@
 # Business Operations — final backend system closure (earlier pass, superseded)
 
+> **Superseded (2026-11-27):** current status is in `REAL_ESTATE_FINAL_INTERNAL_BACKEND_CERTIFICATION.md`, `real-estate-final-specification-closure-matrix.md` and `real-estate-final-cross-service-certification.md`. Statements below are historical evidence; where they say BLOCKED, PARTIAL, contract-only or not implemented, check the new reports.
+
+
 > **Superseded.** This document records an earlier pass. Its verdict
 > (`BACKEND_ENGINEERING_PARTIAL — INTERNAL_BLOCKERS_REMAIN`) and the
 > cross-service blockers listed below were addressed by the cross-service
