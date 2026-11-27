@@ -78,6 +78,13 @@ func run() error {
 	wg.Add(1)
 	wg.Add(1)
 	go func() { defer wg.Done(); _ = jobs.Run(ctx) }()
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if err := jobs.RunWebhooks(ctx); err != nil && ctx.Err() == nil {
+			log.Error("partner webhook dispatcher stopped", "error", err)
+		}
+	}()
 	go func() {
 		defer wg.Done()
 		if err := relay.Run(ctx); err != nil && ctx.Err() == nil {

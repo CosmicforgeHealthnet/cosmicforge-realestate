@@ -4479,6 +4479,79 @@ type PartnerApiRateWindow struct {
 	RequestCount   int32
 }
 
+type PartnerWebhookDelivery struct {
+	ID                  ids.ID
+	OrganisationID      ids.ID
+	SubscriptionID      ids.ID
+	IntegrationClientID ids.ID
+	SubscriptionVersion int64
+	SourceEventID       ids.ID
+	SourceEventType     string
+	SchemaVersion       int32
+	OccurredAt          time.Time
+	Payload             []byte
+	Status              string
+	AttemptCount        int32
+	MaxAttempts         int32
+	NextAttemptAt       time.Time
+	LeaseOwner          *string
+	LeaseExpiresAt      *time.Time
+	FencingToken        int64
+	ReplayChain         int32
+	AckStatus           *int32
+	AckAt               *time.Time
+	AckMetadata         []byte
+	FailureClass        string
+	FailureDetail       string
+	DeliveredAt         *time.Time
+	QuarantinedAt       *time.Time
+	CancelledAt         *time.Time
+	Version             int64
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+type PartnerWebhookDeliveryAttempt struct {
+	ID                  ids.ID
+	OrganisationID      ids.ID
+	DeliveryID          ids.ID
+	SubscriptionID      ids.ID
+	IntegrationClientID ids.ID
+	ReplayChain         int32
+	AttemptNo           int32
+	FencingToken        int64
+	LeaseOwner          string
+	Outcome             string
+	HttpStatus          *int32
+	FailureClass        string
+	FailureDetail       string
+	SignatureCount      int16
+	DurationMs          int32
+	StartedAt           time.Time
+	FinishedAt          time.Time
+}
+
+type PartnerWebhookHealth struct {
+	OrganisationID      ids.ID
+	IntegrationClientID ids.ID
+	Status              string
+	Version             int64
+	Reason              string
+	ChangedAt           time.Time
+}
+
+type PartnerWebhookReplay struct {
+	ID             ids.ID
+	OrganisationID ids.ID
+	DeliveryID     ids.ID
+	ReplayChain    int32
+	PriorStatus    string
+	RequestedBy    ids.ID
+	Reason         string
+	CorrelationID  string
+	CreatedAt      time.Time
+}
+
 type PayoutChangeRequest struct {
 	ID                ids.ID
 	OrganisationID    ids.ID

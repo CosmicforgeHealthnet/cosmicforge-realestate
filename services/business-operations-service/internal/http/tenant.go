@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/webhooks"
 	"net/http"
 	"strings"
 	"time"
@@ -46,6 +47,9 @@ type Handler struct {
 	RepresentativeAuthority verification.RepresentativeAuthority
 	ClosureReadiness        verification.ClosureReadiness
 	InventoryDependencies   portfolio.DependencyGuard
+	// Webhooks verifies partner endpoint ownership (Annex D.36) through the
+	// SSRF-safe client; nil fails webhook verification closed.
+	Webhooks *webhooks.Sender
 }
 type tenant struct {
 	Account, Organisation, Member, Role ids.ID

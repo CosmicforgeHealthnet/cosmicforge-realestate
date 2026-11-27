@@ -1,5 +1,5 @@
 {
- "total": 1019,
+ "total": 1024,
  "annex_e_required": 213,
  "annex_e_registered": 213,
  "routes": [
@@ -13233,6 +13233,71 @@
    "idempotent": false,
    "handler": "rmsSimulationList",
    "source": "internal\\http\\operational_revenue_recommendations.go:68",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/integrations/{id}/webhooks/{record_id}/health",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "integrations:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "webhookSubscriptionHealth",
+   "source": "internal\\http\\operational_webhook_delivery.go:60",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/integrations/{id}/webhooks/{record_id}/deliveries",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "integrations:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "webhookDeliveries",
+   "source": "internal\\http\\operational_webhook_delivery.go:61",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/integrations/{id}/webhooks/{record_id}/deliveries/{delivery_id}",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "integrations:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "webhookDeliveryGet",
+   "source": "internal\\http\\operational_webhook_delivery.go:62",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/integrations/{id}/webhooks/{record_id}/deliveries/{delivery_id}/replay",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "integrations:replay",
+   "step_up": true,
+   "idempotent": true,
+   "handler": "webhookDeliveryReplay",
+   "source": "internal\\http\\operational_webhook_delivery.go:63",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/integrations/{id}/webhooks/{record_id}/signing-secret-rotation",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "integrations:write",
+   "step_up": true,
+   "idempotent": true,
+   "handler": "webhookSigningSecretRotation",
+   "source": "internal\\http\\operational_webhook_delivery.go:64",
    "annex_e": false,
    "openapi": true,
    "postman": true

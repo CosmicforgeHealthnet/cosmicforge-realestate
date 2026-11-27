@@ -10256,6 +10256,125 @@
     },
     {
       "specified_table": "(supporting table)",
+      "canonical_table": "partner_webhook_deliveries",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/integrations",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00040_partner_webhook_delivery.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 3,
+        "organisation_column": true,
+        "versioned": true,
+        "lifecycle": true,
+        "indexes": [
+          "partner_webhook_deliveries_due",
+          "partner_webhook_deliveries_integration",
+          "partner_webhook_deliveries_leases",
+          "partner_webhook_deliveries_subscription"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 2,
+        "check_constraint_count": 20,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/integrations owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "partner_webhook_delivery_attempts",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/integrations",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00040_partner_webhook_delivery.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 2,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "partner_webhook_delivery_attempts_delivery",
+          "partner_webhook_delivery_attempts_health",
+          "partner_webhook_delivery_attempts_subscription"
+        ],
+        "immutable": true,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 12,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/integrations owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "partner_webhook_health",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/integrations",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00040_partner_webhook_delivery.sql",
+        "primary_key": [
+          "(organisation_id,integration_client_id)"
+        ],
+        "foreign_key_count": 2,
+        "organisation_column": true,
+        "versioned": true,
+        "lifecycle": true,
+        "indexes": [],
+        "immutable": false,
+        "unique_constraint_count": 0,
+        "check_constraint_count": 3,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/integrations owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "partner_webhook_replays",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/integrations",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00040_partner_webhook_delivery.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 3,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "partner_webhook_replays_delivery"
+        ],
+        "immutable": true,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 5,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/integrations owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
       "canonical_table": "price_quotes",
       "specification": "Supporting implementation",
       "category": "Supporting persistence",

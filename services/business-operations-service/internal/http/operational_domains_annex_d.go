@@ -5,15 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"math/big"
-	"net"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/webhooks"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/go-chi/chi/v5"
@@ -1159,44 +1157,25 @@ func platformRules() {
 		}
 		return nil
 	}
-	opsHooks["webhook_subscription"] = func(ctx context.Context, tx pgx.Tx, h *Handler, t tenant, d *opsDomain, rec *OpsRecord, stage string, cmd *OpsRecordTransition) error {
-		m := mergedAttrs(rec, cmd)
-		if e := noSecrets(m); e != nil {
-			return e
-		}
-		if stage != "create" && stage != "before:VERIFY" && stage != "before:RESUME" {
-			return nil
-		}
-		state, e := opsState(ctx, tx, "integration_clients", t.Organisation, *rec.ParentID)
-		if e != nil {
-			return e
-		}
-		if state == "REVOKED" || stage != "create" && state != "ACTIVE" {
-			return apperrors.Conflict("INTEGRATION_NOT_ACTIVE", "Webhook delivery requires an active integration.")
-		}
-		if stage != "create" {
-			return nil
-		}
-		if e = safeWebhookURL(attrString(m, "url")); e != nil {
-			return e
-		}
-		if ref := attrString(m, "signing_secret_reference"); ref == "" || !credentialRef.MatchString(ref) {
-			return apperrors.InvalidRequest("A signing secret-manager reference is required (HMAC-SHA256 signatures, replay window enforced).")
-		}
-		if _, ok := stringList(m, "event_types", 1, 50, nil); !ok {
-			return apperrors.InvalidRequest("At least one event type is required.")
-		}
-		return nil
-	}
+	opsHooks["webhook_subscription"] = webhookSubscriptionRule
+	opsPreflight["webhook_subscription"] = webhookSubscriptionPreflight
 	chainOpsHook("integration_client", func(ctx context.Context, tx pgx.Tx, h *Handler, t tenant, d *opsDomain, rec *OpsRecord, stage string, cmd *OpsRecordTransition) error {
 		switch stage {
 		case "after:REVOKE":
 			if e := h.supersedeLive(ctx, tx, t, "api_credential", `parent_id=$3 AND state IN ('ACTIVE','ROTATING')`, "REVOKED", "INTEGRATION_REVOKED", rec.ID, rec.ID); e != nil {
 				return e
 			}
-			return h.supersedeLive(ctx, tx, t, "webhook_subscription", `parent_id=$3 AND state IN ('PENDING_VERIFICATION','ACTIVE','PAUSED')`, "REVOKED", "INTEGRATION_REVOKED", rec.ID, rec.ID)
+			if e := h.supersedeLive(ctx, tx, t, "webhook_subscription", `parent_id=$3 AND state IN ('PENDING_VERIFICATION','ACTIVE','PAUSED')`, "REVOKED", "INTEGRATION_REVOKED", rec.ID, rec.ID); e != nil {
+				return e
+			}
+			_, e := webhooks.CancelPending(ctx, tx, t.Organisation, nil, &rec.ID, "integration revoked")
+			return e
 		case "after:SUSPEND":
-			return h.supersedeLive(ctx, tx, t, "webhook_subscription", `parent_id=$3 AND state='ACTIVE'`, "PAUSED", "INTEGRATION_SUSPENDED", rec.ID, rec.ID)
+			if e := h.supersedeLive(ctx, tx, t, "webhook_subscription", `parent_id=$3 AND state='ACTIVE'`, "PAUSED", "INTEGRATION_SUSPENDED", rec.ID, rec.ID); e != nil {
+				return e
+			}
+			_, e := webhooks.CancelPending(ctx, tx, t.Organisation, nil, &rec.ID, "integration suspended")
+			return e
 		}
 		return nil
 	})
@@ -1294,24 +1273,15 @@ func platformRules() {
 	}
 }
 
-// safeWebhookURL accepts only public HTTPS endpoints (no loopback, private
-// or link-local literals, no credentials in the URL).
+// safeWebhookURL accepts only public HTTPS endpoints: no credentials,
+// loopback, private, link-local, CGNAT, metadata or other reserved literals,
+// and port 443 or an unprivileged port (webhooks.CheckURL).
 func safeWebhookURL(raw string) error {
-	u, e := url.Parse(raw)
-	if e != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || len(raw) > 500 {
-		return apperrors.InvalidRequest("Webhook URLs must be absolute https URLs without credentials.")
-	}
-	host := strings.ToLower(u.Hostname())
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".internal") || strings.HasSuffix(host, ".local") {
-		return apperrors.InvalidRequest("Webhook URLs must be public endpoints.")
-	}
-	if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || ip.IsMulticast()) {
-		return apperrors.InvalidRequest("Webhook URLs must be public endpoints.")
-	}
-	if p := u.Port(); p != "" {
-		if n, e := strconv.Atoi(p); e != nil || n != 443 && n < 1024 {
-			return apperrors.InvalidRequest("Unsupported webhook port.")
+	if _, e := webhooks.CheckURL(raw); e != nil {
+		if errors.Is(e, webhooks.ErrUnsafeDestination) {
+			return apperrors.InvalidRequest("Webhook URLs must be public endpoints.")
 		}
+		return apperrors.InvalidRequest("Webhook URLs must be absolute https URLs without credentials on port 443 or an unprivileged port.")
 	}
 	return nil
 }

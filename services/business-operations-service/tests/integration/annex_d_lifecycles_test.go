@@ -10,6 +10,7 @@ import (
 
 	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/payment"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/webhooks"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/reservations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
@@ -699,11 +700,13 @@ func TestAnnexDPartnerCredentialsWebhooksRotationAndRevocation(t *testing.T) {
 	if m := attrMap(t, cred); m["credential_reference"] != smRef("ledgerco/key2") || m["fingerprint_sha256"] != next {
 		t.Fatalf("rotation %v", m)
 	}
+	// VERIFY proves endpoint ownership with a signed challenge (Annex D.36).
+	receiver := attachVerifyingReceiver(t, c, webhooks.StaticSecrets{smRef("ledgerco/hmac"): webhookSecret("l")})
 	whPath := "/integrations/" + ic.ID.String() + "/webhooks"
 	for _, bad := range []string{"http://partner.example.com/hook", "https://127.0.0.1/hook", "https://10.0.0.5/hook", "https://localhost/hook", "https://user:pw@partner.example.com/hook"} {
 		c.must(c.owner, "POST", whPath, businesshttp.OpsRecordCreate{Kind: "RESERVATION_EVENTS", Title: "Bad webhook", Attributes: map[string]any{"url": bad, "signing_secret_reference": smRef("ledgerco/hmac"), "event_types": []string{"reservation.created.v1"}}, Reason: "Unsafe URL"}, 400)
 	}
-	wh := opsRec(c, c.owner, "POST", whPath, businesshttp.OpsRecordCreate{Kind: "RESERVATION_EVENTS", Title: "Reservation webhook", Attributes: map[string]any{"url": "https://hooks.partner.example.com/cf", "signing_secret_reference": smRef("ledgerco/hmac"), "event_types": []string{"reservation.created.v1"}}, Reason: "Subscribe"}, 201)
+	wh := opsRec(c, c.owner, "POST", whPath, businesshttp.OpsRecordCreate{Kind: "RESERVATION_EVENTS", Title: "Reservation webhook", Attributes: map[string]any{"url": receiver.url("/cf"), "signing_secret_reference": smRef("ledgerco/hmac"), "event_types": []string{"reservation.created.v1"}}, Reason: "Subscribe"}, 201)
 	wh = opsMove(c, c.owner, whPath, wh, businesshttp.OpsRecordTransition{Action: "VERIFY", ExternalReference: "challenge-ok-1"}, 200)
 	ic = opsMove(c, c.owner, "/integrations", ic, businesshttp.OpsRecordTransition{Action: "SUSPEND"}, 200)
 	if opsState(c, "webhook_subscriptions", wh.ID) != "PAUSED" {

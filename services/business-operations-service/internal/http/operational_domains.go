@@ -135,6 +135,15 @@ type opsHook func(ctx context.Context, tx pgx.Tx, h *Handler, t tenant, d *opsDo
 
 var opsHooks = map[string]opsHook{}
 
+// opsPreflight runs after authorization and before the owning transaction
+// for checks that need external IO (DNS, endpoint challenges). Nothing may be
+// written here; the returned context carries non-secret evidence that the
+// in-transaction hook must re-validate against the locked record. stage is
+// "create" or "before:<ACTION>"; rec is the current record (nil on create).
+type opsPreflightFunc func(ctx context.Context, h *Handler, d *opsDomain, rec *OpsRecord, stage string, create *OpsRecordCreate, cmd *OpsRecordTransition) (context.Context, error)
+
+var opsPreflight = map[string]opsPreflightFunc{}
+
 // opsScope resolves the authorization scope kind/id for a domain request.
 func (h *Handler) opsScope(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -368,6 +377,18 @@ func (h *Handler) opsDomainCreate(w http.ResponseWriter, r *http.Request, d *ops
 		return
 	}
 	mfa := d.CreateMFA || d.CreateApproval != nil
+	if pf := opsPreflight[d.Key]; pf != nil {
+		if _, _, e = h.authorize(r.Context(), h.Auth.Service.Pool, d.Write, kind, scope, mfa); e != nil {
+			reply(w, r, 0, nil, e)
+			return
+		}
+		ctx, e := pf(r.Context(), h, d, nil, "create", &in, nil)
+		if e != nil {
+			reply(w, r, 0, nil, e)
+			return
+		}
+		r = r.WithContext(ctx)
+	}
 	h.execute(w, r, "ops:"+d.Key+":create:"+scope.String(), in, d.Write, kind, scope, mfa, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		t, target, e := h.authorize(ctx, tx, d.Write, kind, scope, mfa)
 		if e != nil {
@@ -516,6 +537,14 @@ func (h *Handler) opsDomainTransition(w http.ResponseWriter, r *http.Request, d 
 	if e != nil {
 		reply(w, r, 0, nil, e)
 		return
+	}
+	if pf := opsPreflight[d.Key]; pf != nil {
+		ctx, e := pf(r.Context(), h, d, &pre, "before:"+in.Action, nil, &in)
+		if e != nil {
+			reply(w, r, 0, nil, e)
+			return
+		}
+		r = r.WithContext(ctx)
 	}
 	h.execute(w, r, "ops:"+d.Key+":"+in.Action+":"+pre.ID.String(), in, capability, pre.ScopeKind, pre.ScopeID, mfa, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		t, target, e := h.authorize(ctx, tx, capability, pre.ScopeKind, pre.ScopeID, mfa)

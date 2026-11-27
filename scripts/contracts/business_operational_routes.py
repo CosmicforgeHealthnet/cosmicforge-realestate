@@ -188,6 +188,7 @@ def operational_queries(handler):
  if quantity is not None:return quantity
  crm=crm_queries(handler)
  if crm is not None:return crm
+ if handler=='webhookDeliveries':return [('status','string',False),('event_type','string',False),('limit','integer',False),('offset','integer',False)]
  if handler=='rmsMetricsGet':return [('snapshot_id','uuid',True)]
  if handler=='reservationConflicts':return [('state','string',False)]
  if handler=='internalReservationStatus':return [('connection_id','uuid',True)]

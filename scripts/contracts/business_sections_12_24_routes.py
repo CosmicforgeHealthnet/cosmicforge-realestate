@@ -10,7 +10,7 @@ from pathlib import Path
 
 from business_ops_domains import contract_entries, domain_notes
 
-FILES = ['operational_comms.go', 'operational_comms_ai.go', 'operational_reputation.go', 'operational_marketing.go', 'operational_finance.go', 'operational_domains_hooks.go', 'operational_analytics.go', 'operational_domains_annex_d.go']
+FILES = ['operational_comms.go', 'operational_comms_ai.go', 'operational_reputation.go', 'operational_marketing.go', 'operational_finance.go', 'operational_domains_hooks.go', 'operational_analytics.go', 'operational_domains_annex_d.go', 'operational_webhook_delivery.go']
 
 # Reviewed overrides: compatibility aliases reuse owning schemas exactly.
 OVERRIDES = {
@@ -37,7 +37,21 @@ OVERRIDES = {
  'integrationHealth': ('integrations:read', None, 'S1224Object', 200, False),
  'residentialArrears': ('residential:read', None, 'S1224List', 200, False),
  'assetServiceHistory': ('maintenance:read', None, 'S1224List', 200, False),
+ # Annex D.36 outbound partner webhook delivery.
+ 'webhookSubscriptionHealth': ('integrations:read', None, 'S1224Object', 200, False),
+ 'webhookDeliveries': ('integrations:read', None, 'S1224List', 200, False),
+ 'webhookDeliveryGet': ('integrations:read', None, 'S1224Object', 200, False),
+ 'webhookDeliveryReplay': ('integrations:replay', 'WebhookReplayCommand', 'S1224Object', 200, True),
+ 'webhookSigningSecretRotation': ('integrations:write', 'WebhookSecretRotationCommand', 'OpsRecord', 200, True),
  'internalReviewReceipt': None, 'internalFunnelObservation': None, 'internalManagerAuthorization': None, 'internalDataRoomAuthorization': None,
+}
+
+WEBHOOK_NOTES = {
+ 'webhookSubscriptionHealth': 'Annex D.36 delivery health of one webhook subscription: 24-hour attempt success rate (basis points), last success and failure with failure class, backlog (PENDING/RETRY/IN_FLIGHT), quarantined, delivered and cancelled counts. No secret or payload is returned.',
+ 'webhookDeliveries': 'Annex D.36 deliveries of one subscription, newest first. Filters: status (PENDING, IN_FLIGHT, DELIVERED, RETRY, QUARANTINED, CANCELLED) and event_type; limit 1-100, offset. Each delivery is one stable logical id per (subscription, source event); payloads are omitted from the list.',
+ 'webhookDeliveryGet': 'Annex D.36 delivery detail: the authorized payload snapshot exactly as signed and sent, every append-only attempt across replay chains (HTTP status, failure class, fencing token, signature count; never secrets or response bodies) and replay records.',
+ 'webhookDeliveryReplay': 'Annex D.36 authorized replay of a DELIVERED or QUARANTINED delivery to an ACTIVE subscription. Requires the elevated integrations:replay capability, recent MFA, the delivery version, a reason and Idempotency-Key. The same logical delivery id (X-CF-Webhook-Id) is resent under a new attempt chain; the request is recorded in partner_webhook_replays, operations history and audit.',
+ 'webhookSigningSecretRotation': 'Annex D.36 signing-secret rotation by secret-manager reference only (secret values are never accepted, stored or returned). START requires a resolvable next_signing_secret_reference; deliveries then carry two v1 signatures. COMPLETE promotes it and keeps signing with the predecessor for previous_valid_hours (1-168, default 24). CANCEL withdraws an unfinished rotation. Current version, recent MFA and Idempotency-Key required.',
 }
 
 NOTES = {
@@ -112,6 +126,8 @@ def register_sections_12_24(root, s, obj, arr, ref, typ):
 
 
 def notes(handler):
+    if handler in WEBHOOK_NOTES:
+        return WEBHOOK_NOTES[handler]
     n = domain_notes().get(handler)
     if n:
         return n
