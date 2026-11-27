@@ -194,7 +194,13 @@ func TestResidentialLeaseLifecycle(t *testing.T) {
 	ctx := context.Background()
 	o, l := h.liveListing("60 Tenancy Crescent")
 	c := customer()
-	start := day(h.clock.now(), 0)
+	// The lease starts on the property's civil date (Africa/Lagos), the date
+	// the obligation jobs use; between 23:00 and 00:00 UTC the UTC date lags it.
+	lagos, err := time.LoadLocation("Africa/Lagos")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := day(h.clock.now().In(lagos), 0)
 	off := h.acceptedOffer(o, l, c, start)
 
 	// Acceptance prepared the agreement from the frozen price snapshot.
