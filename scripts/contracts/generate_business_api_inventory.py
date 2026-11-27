@@ -19,7 +19,7 @@ for go in sorted(SERVICE.joinpath('internal').rglob('*.go')):
         continue
     for n, line in enumerate(go.read_text(encoding='utf-8').splitlines(), 1):
         for m in re.finditer(r'r\.(Get|Post|Put|Patch|Delete)\("([^"]+)",\s*h\.(\w+)\)', line):
-            registrations.setdefault((m[1].upper(), m[2]), (m[3], f'{go.relative_to(SERVICE)}:{n}'))
+            registrations.setdefault((m[1].upper(), m[2]), (m[3], f'{go.relative_to(SERVICE).as_posix()}:{n}'))
 GROUPS = [('/internal/', 'Internal (service-only)'), ('/webhooks/', 'Webhooks (provider callbacks)'),
           ('/rental-applications', 'Residential/commercial/land/sales'), ('/agreements', 'Residential/commercial/land/sales'), ('/rent-obligations', 'Residential/commercial/land/sales'),
           ('/deposits', 'Residential/commercial/land/sales'), ('/notices', 'Residential/commercial/land/sales'), ('/renewals', 'Residential/commercial/land/sales'), ('/move-outs', 'Residential/commercial/land/sales'),
