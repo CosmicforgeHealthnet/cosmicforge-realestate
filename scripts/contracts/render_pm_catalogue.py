@@ -304,6 +304,17 @@ WORKERS = [
 ]
 
 
+# Tables whose primary key is not a CHECKed UUIDv7, with the reason. Any
+# other table must declare `id uuid PRIMARY KEY CHECK (... = '7')`.
+NOT_V7 = {
+    "auth_sessions": "platform baseline (domainkit)", "auth_refresh_tokens": "platform baseline (domainkit)",
+    "idempotency_records": "platform baseline (domainkit)", "outbox_events": "platform baseline: event_id from the envelope",
+    "processed_events": "platform baseline: keyed by consumer + event", "audit_events": "platform baseline (domainkit)",
+    "account_profiles": "keyed by the account id", "account_preferences": "keyed by the account id",
+    "auth_rate_events": "short-lived rate counters, pruned by the sweep",
+}
+
+
 def paths(spec_file, prefix):
     doc = yaml.safe_load(open(spec_file, encoding="utf-8"))
     out = set()
@@ -319,10 +330,17 @@ def main():
     errors = []
     routes = paths(PUBLIC, "/api/v1/property-manager")
     internal = paths(INTERNAL, "")
-    tables = set()
+    tables, v7 = set(), set()
     for f in sorted(glob.glob(os.path.join(MIGRATIONS, "*.sql"))):
         up = open(f, encoding="utf-8").read().split("-- +goose Down")[0]
         tables |= set(re.findall(r"CREATE TABLE ([a-z_]+)", up))
+        for m in re.finditer(r"CREATE TABLE ([a-z_]+) \((.*?)\n\);", up, re.S):
+            pk = re.search(r"^\s*id\s+uuid PRIMARY KEY(.*)$", m.group(2), re.M)
+            if pk and "'7'" in pk.group(1):
+                v7.add(m.group(1))
+    for t in sorted(tables - v7):
+        if t not in NOT_V7:
+            errors.append(f"table {t} has no CHECKed UUIDv7 primary key and no recorded reason")
     events = {os.path.basename(f)[:-len(".schema.json")] for f in glob.glob(os.path.join(EVENTS, "*.schema.json"))}
     app = open(APP, encoding="utf-8").read()
 
@@ -373,6 +391,8 @@ def main():
           + ", ".join(f"`{t}`" for t in unmapped) + ".", ""]
     for name, rows in fams:
         md += [f"### {name} ({tally(rows)})", ""] + table(rows, "Spec family") + [""]
+    md += ["### Identifiers", "", f"{len(v7)} tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:", ""]
+    md += [f"- `{t}`: {NOT_V7[t]}" for t in sorted(tables - v7)] + [""]
     md += ["## Section 20: API catalogue A (paths under `/api/v1/property-manager`)", "", f"Tally: {tally(a)}.", ""] + table(a, "Spec route") + [""]
     md += ["## Section 21: API catalogue B", "", f"Tally: {tally(b)}.", ""] + table(b, "Spec route") + [""]
     md += ["### Internal routes (section 22, PM side)", "", f"{len(internal)} operations: " + ", ".join(f"`{r}`" for r in sorted(internal)) + ".", ""]

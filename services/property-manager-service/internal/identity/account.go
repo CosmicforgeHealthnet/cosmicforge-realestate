@@ -15,6 +15,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
 // Me is the signed-in account.
@@ -160,6 +161,9 @@ func (m *Module) internalAccountStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	var in statusInput
 	m.rt.Command(w, r, "accounts.status", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if _, err := domainkit.RequireCaller(ctx, platform.BusinessOperationsService, platform.AdminService); err != nil {
+			return domainkit.Change{}, err
+		}
 		if len(strings.TrimSpace(in.Reason)) < 5 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A reason is required.")
 		}

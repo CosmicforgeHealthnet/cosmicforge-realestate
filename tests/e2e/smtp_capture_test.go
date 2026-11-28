@@ -17,8 +17,7 @@ import (
 // Local SMTP recipient fixture only. The REAL Notification SMTP adapter
 // renders and sends messages; no real email delivery is certified here.
 type smtpCapture struct {
-	mu       sync.Mutex
-	messages map[string]string
+	mu sync.Mutex
 	// history keeps every message per recipient, oldest first.
 	history map[string][]string
 	addr    string
@@ -29,7 +28,7 @@ func startSMTPCapture(t *testing.T) *smtpCapture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := &smtpCapture{messages: map[string]string{}, history: map[string][]string{}, addr: l.Addr().String()}
+	c := &smtpCapture{history: map[string][]string{}, addr: l.Addr().String()}
 	t.Cleanup(func() { _ = l.Close() })
 	go func() {
 		for {
@@ -92,7 +91,6 @@ func (c *smtpCapture) receive(conn net.Conn) {
 				return
 			}
 			c.mu.Lock()
-			c.messages[recipient] = string(body)
 			c.history[recipient] = append(c.history[recipient], string(body))
 			c.mu.Unlock()
 			_ = p.PrintfLine("250 TEST accepted")
@@ -103,12 +101,6 @@ func (c *smtpCapture) receive(conn net.Conn) {
 			_ = p.PrintfLine("250 OK")
 		}
 	}
-}
-
-func (c *smtpCapture) message(destination string) string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.messages[destination]
 }
 
 // latestMatch is the newest message to destination that matches re (other

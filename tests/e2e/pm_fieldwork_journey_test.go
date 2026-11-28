@@ -37,7 +37,7 @@ func TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess(t *testing.T) {
 	task := dataMap(t, pm("POST", "/field-tasks", map[string]any{"mandate_source": "OWNER", "mandate_id": m.mandateID, "kind": "INSPECTION", "title": "Quarterly inspection",
 		"template_version_id": tpl["version_id"], "assignee_id": dataMap(t, pm("GET", "/me", nil), 200)["id"]}), 201)
 	path := "/field-tasks/" + task["id"].(string)
-	task = dataMap(t, pm("POST", path+"/start", map[string]any{"version": task["version"]}), 200)
+	dataMap(t, pm("POST", path+"/start", map[string]any{"version": task["version"]}), 200)
 	dataMap(t, pm("POST", path+"/inspection", map[string]any{"location_consented": false}), 201)
 
 	// Evidence is checked with Media: the owner's private file is refused.

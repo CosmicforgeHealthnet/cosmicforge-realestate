@@ -6,7 +6,9 @@
 #   - shared/go imports any service or gateway module;
 #   - Paystack is referenced outside payment-service;
 #   - Firestore / Realtime Database clients are imported anywhere;
-#   - a central identity service is reintroduced.
+#   - a central identity service is reintroduced;
+#   - service or gateway code reads another database than its own
+#     (any *_DATABASE_URL besides DATABASE_URL).
 #
 # Usage: scripts/ci/check-architecture.sh [repo-root]
 #        scripts/ci/check-architecture.sh --self-test
@@ -69,6 +71,14 @@ check() {
     echo "$hits" >&2
     fail=1
   fi
+  # Each service reads only its own database (DATABASE_URL); another
+  # service's data is reached through its signed API, never its database.
+  hits="$(grep -rIlE '"[A-Z][A-Z0-9_]*_DATABASE_URL"' --include='*.go' "$root/services" "$root/gateway" 2>/dev/null     | grep -v '_test\.go$' | grep -v '/testdata/' || true)"
+  if [[ -n "$hits" ]]; then
+    echo "VIOLATION: a second database connection is read (cross-service database access):" >&2
+    echo "$hits" >&2
+    fail=1
+  fi
   if [[ -e "$root/services/identity-service" ]]; then
     echo "VIOLATION: services/identity-service must not exist (no central identity service)" >&2
     fail=1
@@ -88,6 +98,7 @@ if [[ "${1:-}" == "--self-test" ]]; then
   fi
   grep -q "svc-a imports $PREFIX/services/svc-b" "$tmp/out.txt" || { cat "$tmp/out.txt" >&2; echo "self-test FAILED: wrong diagnostics" >&2; exit 1; }
   grep -q "svc-a requires in-repo module" "$tmp/out.txt" || { cat "$tmp/out.txt" >&2; exit 1; }
+  grep -q "cross-service database access" "$tmp/out.txt" || { cat "$tmp/out.txt" >&2; echo "self-test FAILED: second database not detected" >&2; exit 1; }
   echo "architecture check self-test passed"
   exit 0
 fi

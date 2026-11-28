@@ -20,6 +20,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
 // Mandate is the manager's view of a Business management assignment.
@@ -358,12 +359,21 @@ func (s *svc) emit(ctx context.Context, tx pgx.Tx, id ids.ID, b domainkit.Busine
 }
 
 func (s *svc) internalMandate(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
+	p, err := domainkit.RequireCaller(r.Context(), platform.BusinessOperationsService, platform.AdminService)
+	var id ids.ID
+	if err == nil {
+		id, err = pathID(r)
+	}
 	if err == nil {
 		var m Mandate
 		if m, err = scanMandate(s.rt.Pool.QueryRow(r.Context(), `SELECT `+mandateColumns+` FROM mandates WHERE business_assignment_id=$1`, id)); err == nil {
-			domainkit.Data(w, http.StatusOK, m)
-			return
+			// Business reads only its own organisation's mandates.
+			if p.Service == platform.BusinessOperationsService && p.Delegation.OrganizationID != m.OrganisationID {
+				err = apperrors.NotFound("MANDATE_NOT_FOUND", "Mandate not found.")
+			} else {
+				domainkit.Data(w, http.StatusOK, m)
+				return
+			}
 		}
 	}
 	domainkit.Fail(w, r, err)

@@ -167,6 +167,20 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 | `retention_jobs` | MISSING | - |  |
 | `legal_hold_refs` | EQUIVALENT | `legal_holds` | placed and released by admin-service only |
 
+### Identifiers
+
+61 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
+
+- `account_preferences`: keyed by the account id
+- `account_profiles`: keyed by the account id
+- `audit_events`: platform baseline (domainkit)
+- `auth_rate_events`: short-lived rate counters, pruned by the sweep
+- `auth_refresh_tokens`: platform baseline (domainkit)
+- `auth_sessions`: platform baseline (domainkit)
+- `idempotency_records`: platform baseline (domainkit)
+- `outbox_events`: platform baseline: event_id from the envelope
+- `processed_events`: platform baseline: keyed by consumer + event
+
 ## Section 20: API catalogue A (paths under `/api/v1/property-manager`)
 
 Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.

@@ -15,6 +15,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
 // Grant is a per-mandate scope grant.
@@ -340,6 +341,10 @@ func (m *Module) createShift(w http.ResponseWriter, r *http.Request) {
 // ---- internal effective-scope readback ----
 
 func (m *Module) internalAuthorization(w http.ResponseWriter, r *http.Request) {
+	if _, err := domainkit.RequireCaller(r.Context(), platform.BusinessOperationsService, platform.IndividualOwnerService, platform.AdminService); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	account, err := param(r, "account_id")
 	q := r.URL.Query()
 	var firm ids.ID
