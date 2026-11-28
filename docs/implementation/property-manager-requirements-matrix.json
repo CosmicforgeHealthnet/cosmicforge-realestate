@@ -1279,10 +1279,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestDelegatedListingViewingAndTenancyCommands (owner), TestDelegatedCommandsReAuthorizedAtTheOwnerSource (owner)",
+   "named_test": "TestDelegatedListingViewingAndTenancyCommands (owner), TestDelegatedCommandsReAuthorizedAtTheOwnerSource (owner), TestPMJ07DelegatedListingViewingApplicationRealProcess (real-process e2e: LISTING_PAUSE then LISTING_PUBLISH committed by the owner; Marketplace follows PAUSED and PUBLISHED)",
    "test_level": "integration (real PostgreSQL; signed PM service tokens against the real source handlers)",
    "status": "IN_PROGRESS",
-   "dependency": "Business listing commands (channel distribution) and J07 real-process e2e"
+   "dependency": "Business listing commands (channel distribution)"
   },
   {
    "id": "S10-VIEW",
@@ -1296,7 +1296,7 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestDelegatedListingViewingAndTenancyCommands (owner)",
+   "named_test": "TestDelegatedListingViewingAndTenancyCommands (owner), TestPMJ07DelegatedListingViewingApplicationRealProcess (real-process e2e: slot created by the manager, Marketplace customer request, manager confirm, check-in with the access code the owner issued to the customer, COMPLETED outcome)",
    "test_level": "integration (real PostgreSQL; signed PM service tokens against the real source handlers)",
    "status": "IN_PROGRESS",
    "dependency": "CF Meet virtual viewing (PM-12); Business viewings (no Business viewing domain yet)"
@@ -1307,13 +1307,13 @@
    "workstream": "PM-07",
    "owning_service": "individual-owner-service + business-operations-service",
    "behavior": "Application queue/review/recommend/decide if authorised",
-   "code": "Owner: StartReview/RecordScreening/DecideApplication (decision approval-gated); Business: SCREEN transition, recorded recommendation, APPROVE/REJECT with an organisation approval of the exact digest consumed once",
+   "code": "Owner: StartReview/RecordScreening/DecideApplication (decision approval-gated); Business: SCREEN transition, recorded recommendation, APPROVE/REJECT with an organisation approval of the exact digest consumed once; Owner receiver accepts the registry's single-criterion recommendation ({criterion, outcome[, source, note]}) as one screening result (source defaults to OWNER_ASSESSED) - gap found by J07, previously the registry shape reached the owner with no results",
    "table": "",
    "api": "PM POST /delegated-commands; Owner and Business receivers",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestDelegatedListingViewingAndTenancyCommands (owner); TestBusinessDelegatedResidentialCommands (business)",
+   "named_test": "TestDelegatedListingViewingAndTenancyCommands (owner); TestBusinessDelegatedResidentialCommands (business); TestRecommendationResults (owner unit); TestPMJ07DelegatedListingViewingApplicationRealProcess (real-process e2e: review, recommendation, owner approval of the exact decision, manager step-up, decision committed and visible on the owner's record)",
    "test_level": "integration (real PostgreSQL; signed PM service tokens against the real source handlers)",
    "status": "DONE",
    "dependency": ""
@@ -2225,16 +2225,16 @@
    "workstream": "PM-07",
    "owning_service": "tests/e2e",
    "behavior": "Journey J07 real-process certification",
-   "code": "Partial: delegated listing pause -> Marketplace projection proven in TestPMJ20DelegatedCommandsAndRevocationRealProcess; viewing slot/attendance and application recommendation are covered at integration level (TestDelegatedListingViewingAndTenancyCommands, TestBusinessDelegatedResidentialCommands) but not yet in one real-process journey",
+   "code": "Owner source certified in TestPMJ07DelegatedListingViewingApplicationRealProcess: gateway, owner, property-manager, marketplace, verification, media and notification services as real processes; delegated listing pause/resume with the Marketplace projection following owner events only; viewing slot, customer request, confirmation, access-code check-in and outcome; application review and recommendation; the decision needs the owner's approval of the exact digest (via PM approval-requests and the owner's decision) and a passwordless step-up (refused by PM without it), then commits and shows APPROVED on the owner's record. Not certified: the Business half - business-operations-service has no listing or viewing domain to drive (S10-LIST/S10-VIEW dependency); Business application commands are integration-tested (TestBusinessDelegatedResidentialCommands)",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ07",
-   "test_level": "real-process e2e (partial)",
+   "named_test": "TestPMJ07DelegatedListingViewingApplicationRealProcess",
+   "test_level": "real-process e2e (Owner source; local non-race run, CI runs with -race)",
    "status": "IN_PROGRESS",
-   "dependency": ""
+   "dependency": "Business listing/viewing source domain"
   },
   {
    "id": "J08",

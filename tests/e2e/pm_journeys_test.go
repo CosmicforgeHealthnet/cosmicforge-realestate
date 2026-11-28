@@ -11,18 +11,21 @@ import (
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 )
 
-// TestPMJ20DelegatedCommandsAndRevocationRealProcess certifies the core of
-// J20 with real processes (gateway, owner, property-manager, verification,
-// media and notification services, one JetStream broker): a manager's typed
-// commands are committed by the real owner receiver under the owner's own
-// policy; after the owner revokes the assignment the owner refuses the next
-// command at commit, before or regardless of PM's projection, and PM then
-// refuses locally once the revocation event arrives.
-func TestPMJ20DelegatedCommandsAndRevocationRealProcess(t *testing.T) {
-	p := startOwnerPlatformWith(t, nil, true, true)
+// managedListing is an owner's published listing under an ACTIVE manager
+// mandate, set up through the real gateway, owner, verification, media and
+// property-manager processes.
+type managedListing struct {
+	tok, mgrTok, mgrEmail   string
+	propertyID, listingID   ids.ID
+	assignmentID, mandateID string
+}
+
+func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []string) managedListing {
+	t.Helper()
 	tok, _ := p.activeOwner(t)
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
-	mgrTok, mgrID := p.domainAccount(platform.DomainPropertyManager, "j20-"+ids.New().String()[24:]+"@pm.e2e")
+	mgrEmail := tag + "-" + ids.New().String()[24:] + "@pm.e2e"
+	mgrTok, mgrID := p.domainAccount(platform.DomainPropertyManager, mgrEmail)
 
 	idDoc := p.upload(t, tok, "VERIFICATION_DOCUMENT", "application/pdf", "NATIONAL_ID", pdf("identity "))
 	dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/verification", map[string]any{"evidence": []map[string]any{{"media_id": idDoc, "evidence_type": "ID_DOCUMENT_FRONT"}}}, ids.New().String()), 201)
@@ -35,10 +38,9 @@ func TestPMJ20DelegatedCommandsAndRevocationRealProcess(t *testing.T) {
 		map[string]any{"currency": "NGN", "base_amount_minor": 360000000, "base_period": "YEAR", "payment_cycle": "ANNUAL", "deposit_amount_minor": 50000000}, 3, deed)
 	p.secureOwnerFixture(tok)
 
-	// Owner appoints the manager (pause listings, report maintenance).
 	prop := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-proposals", map[string]any{"property_id": propertyID, "manager_domain": "property-manager",
-		"manager_ref_id": mgrID, "manager_display_name": "J20 Managers", "role_type": "FULL_MANAGEMENT", "fee_type": "NONE",
-		"capabilities": []string{"property.view", "listing.manage", "listing.pause", "maintenance.request"}}, ids.New().String()), 201)
+		"manager_ref_id": mgrID, "manager_display_name": "E2E Managers", "role_type": "FULL_MANAGEMENT", "fee_type": "NONE",
+		"capabilities": capabilities}, ids.New().String()), 201)
 	now := time.Now().UTC()
 	assignment := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-assignments", map[string]any{"proposal_id": prop["id"], "starts_at": now,
 		"ends_at": now.Add(60 * 24 * time.Hour), "currency": "NGN", "spend_limit_minor": 0}, ids.New().String()), 201)
@@ -54,16 +56,61 @@ func TestPMJ20DelegatedCommandsAndRevocationRealProcess(t *testing.T) {
 		m := dataMap(t, p.asUser(mgrTok, "GET", "/api/v1/property-manager/owner-mandates/"+mid, nil, ""), 200)["mandate"].(map[string]any)
 		return m["owner_status"] == "ACTIVE"
 	}, "ACTIVE never projected to the manager")
+	return managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID, assignmentID: assignmentID, mandateID: mid}
+}
 
+// managerStepUp confirms the manager's session with a fresh emailed step-up
+// code (passwordless): sensitive commands are then allowed for 10 minutes.
+func (p *platformEnv) managerStepUp(t *testing.T, m managedListing) {
+	t.Helper()
+	previous := p.capturedCode(m.mgrEmail)
+	r := p.asUser(m.mgrTok, "POST", "/api/v1/property-manager/auth/step-up/challenge", nil, "")
+	if r.status != 202 {
+		t.Fatalf("step-up challenge %d %s", r.status, r.body)
+	}
+	var ch struct {
+		ChallengeID ids.ID `json:"challenge_id"`
+	}
+	r.data(t, &ch)
+	var code string
+	testkit.Eventually(t, 20*time.Second, func() bool { code = p.capturedCode(m.mgrEmail); return code != previous }, "step-up code never delivered")
+	if v := p.asUser(m.mgrTok, "POST", "/api/v1/property-manager/auth/step-up/verify", map[string]any{"challenge_id": ch.ChallengeID, "code": code}, ""); v.status != 200 {
+		t.Fatalf("step-up verify %d %s", v.status, v.body)
+	}
+}
+
+// pmCommand sends a typed delegated command through PM (201/200 with the
+// receipt, or {"local_denial": true} when PM refuses before the source).
+func (p *platformEnv) pmCommand(t *testing.T, m managedListing, action string, payload map[string]any, approvalID string) map[string]any {
+	t.Helper()
+	body := map[string]any{"mandate_source": "OWNER", "mandate_id": m.mandateID, "action": action, "payload": payload}
+	if approvalID != "" {
+		body["approval_request_id"] = approvalID
+	}
+	r := p.asUser(m.mgrTok, "POST", "/api/v1/property-manager/delegated-commands", body, ids.New().String())
+	if r.status != 201 && r.status != 403 && r.status != 200 {
+		t.Fatalf("%s: %d %s", action, r.status, r.body)
+	}
+	if r.status == 403 {
+		t.Logf("%s refused by property-manager-service: %s", action, r.body)
+		return map[string]any{"local_denial": true}
+	}
+	return dataMap(t, r, r.status)
+}
+
+// TestPMJ20DelegatedCommandsAndRevocationRealProcess certifies the core of
+// J20 with real processes (gateway, owner, property-manager, verification,
+// media and notification services, one JetStream broker): a manager's typed
+// commands are committed by the real owner receiver under the owner's own
+// policy; after the owner revokes the assignment the owner refuses the next
+// command at commit, before or regardless of PM's projection, and PM then
+// refuses locally once the revocation event arrives.
+func TestPMJ20DelegatedCommandsAndRevocationRealProcess(t *testing.T) {
+	p := startOwnerPlatformWith(t, nil, true, true)
+	m := p.managedListing(t, "j20", []string{"property.view", "listing.manage", "listing.pause", "maintenance.request"})
+	tok, propertyID, listingID, assignmentID := m.tok, m.propertyID, m.listingID, m.assignmentID
 	command := func(action string, payload map[string]any) map[string]any {
-		r := p.asUser(mgrTok, "POST", "/api/v1/property-manager/delegated-commands", map[string]any{"mandate_source": "OWNER", "mandate_id": mid, "action": action, "payload": payload}, ids.New().String())
-		if r.status != 201 && r.status != 403 && r.status != 200 {
-			t.Fatalf("%s: %d %s", action, r.status, r.body)
-		}
-		if r.status == 403 {
-			return map[string]any{"local_denial": true}
-		}
-		return dataMap(t, r, r.status)
+		return p.pmCommand(t, m, action, payload, "")
 	}
 	// The published listing is projected into Marketplace from owner events.
 	testkit.Eventually(t, 45*time.Second, func() bool { return p.marketListingStatus(listingID) == "PUBLISHED" },

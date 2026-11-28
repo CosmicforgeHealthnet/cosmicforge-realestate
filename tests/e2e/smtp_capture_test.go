@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/mail"
 	"net/textproto"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -18,7 +19,9 @@ import (
 type smtpCapture struct {
 	mu       sync.Mutex
 	messages map[string]string
-	addr     string
+	// history keeps every message per recipient, oldest first.
+	history map[string][]string
+	addr    string
 }
 
 func startSMTPCapture(t *testing.T) *smtpCapture {
@@ -26,7 +29,7 @@ func startSMTPCapture(t *testing.T) *smtpCapture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := &smtpCapture{messages: map[string]string{}, addr: l.Addr().String()}
+	c := &smtpCapture{messages: map[string]string{}, history: map[string][]string{}, addr: l.Addr().String()}
 	t.Cleanup(func() { _ = l.Close() })
 	go func() {
 		for {
@@ -90,6 +93,7 @@ func (c *smtpCapture) receive(conn net.Conn) {
 			}
 			c.mu.Lock()
 			c.messages[recipient] = string(body)
+			c.history[recipient] = append(c.history[recipient], string(body))
 			c.mu.Unlock()
 			_ = p.PrintfLine("250 TEST accepted")
 		case upper == "QUIT":
@@ -105,4 +109,18 @@ func (c *smtpCapture) message(destination string) string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.messages[destination]
+}
+
+// latestMatch is the newest message to destination that matches re (other
+// notifications to the same address do not hide an earlier code).
+func (c *smtpCapture) latestMatch(destination string, re *regexp.Regexp) []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	h := c.history[destination]
+	for i := len(h) - 1; i >= 0; i-- {
+		if m := re.FindStringSubmatch(h[i]); m != nil {
+			return m
+		}
+	}
+	return nil
 }

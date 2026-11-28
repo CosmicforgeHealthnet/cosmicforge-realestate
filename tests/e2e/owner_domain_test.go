@@ -29,7 +29,7 @@ func (p *platformEnv) capturedCode(destination string) string {
 	var code string
 	testkit.Eventually(p.t, 20*time.Second, func() bool {
 		if p.smtp != nil {
-			if c := re.FindStringSubmatch(p.smtp.message(destination)); c != nil {
+			if c := p.smtp.latestMatch(destination, re); c != nil {
 				code = c[1]
 			}
 			return code != ""

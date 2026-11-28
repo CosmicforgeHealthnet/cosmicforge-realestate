@@ -260,6 +260,34 @@ func decodePayload(payload map[string]any, dst any) error {
 	return nil
 }
 
+// recommendationResults accepts the delegated single-criterion form
+// ({criterion, outcome[, source, note]}, as the PM registry and Business use)
+// as one screening result; the manager assesses on the owner's behalf, so
+// the source defaults to OWNER_ASSESSED. An explicit results list wins.
+func recommendationResults(payload map[string]any, in *ScreeningInput) {
+	if len(in.Results) > 0 {
+		return
+	}
+	criterion, _ := payload["criterion"].(string)
+	outcome, _ := payload["outcome"].(string)
+	if criterion == "" && outcome == "" {
+		return
+	}
+	source, _ := payload["source"].(string)
+	if source == "" {
+		source = "OWNER_ASSESSED"
+	}
+	in.Results = append(in.Results, struct {
+		Criterion string  `json:"criterion" v:"required,enum=MIN_INCOME_MULTIPLE|MAX_OCCUPANTS|PETS_ALLOWED|REFERENCES_REQUIRED|GUARANTOR_REQUIRED|INCOME_EVIDENCE_REQUIRED|IDENTITY_VERIFICATION_REQUIRED"`
+		Outcome   string  `json:"outcome" v:"required,enum=MET|NOT_MET|UNKNOWN|WAIVED"`
+		Source    string  `json:"source" v:"required,enum=APPLICANT_DECLARED|EVIDENCE_REVIEWED|OWNER_ASSESSED"`
+		Note      *string `json:"note,omitempty" v:"max=500"`
+	}{Criterion: criterion, Outcome: outcome, Source: source})
+	if note, ok := payload["note"].(string); ok && note != "" {
+		in.Results[0].Note = &note
+	}
+}
+
 func payloadID(payload map[string]any, key string) (ids.ID, error) {
 	s, _ := payload[key].(string)
 	id, err := ids.ParseV7(s)
@@ -464,6 +492,7 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 			if err != nil {
 				return nil, err
 			}
+			recommendationResults(p, &v)
 			return s.RecordScreening(ctx, subj, id, v)
 		})
 	case "APPLICATION_DECIDE":
