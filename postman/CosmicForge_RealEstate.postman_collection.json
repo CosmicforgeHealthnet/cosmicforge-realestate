@@ -670864,6 +670864,90 @@
               }
             },
             {
+              "name": "POST /legal-holds",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/legal-holds",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "legal-holds"
+                  ]
+                },
+                "description": "Place a legal hold on a manager account (admin-service only): erasure and closure are blocked while it is active.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"account_id\": \"{{account_id}}\",\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /legal-holds/{hold_id}/release",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/legal-holds/{{hold_id}}/release",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "legal-holds",
+                    "{{hold_id}}",
+                    "release"
+                  ]
+                },
+                "description": "Release a legal hold (admin-service only).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /manager-agreements/{agreement_id}",
               "request": {
                 "method": "GET",

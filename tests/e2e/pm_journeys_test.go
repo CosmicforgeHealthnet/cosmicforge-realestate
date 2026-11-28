@@ -8,6 +8,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 )
 
@@ -77,6 +78,17 @@ func (p *platformEnv) managerStepUp(t *testing.T, m managedListing) {
 	if v := p.asUser(m.mgrTok, "POST", "/api/v1/property-manager/auth/step-up/verify", map[string]any{"challenge_id": ch.ChallengeID, "code": code}, ""); v.status != 200 {
 		t.Fatalf("step-up verify %d %s", v.status, v.body)
 	}
+}
+
+// asServiceActor calls target's internal API signed as caller on behalf of
+// a delegated actor.
+func (p *platformEnv) asServiceActor(caller, target platform.Service, actor serviceauth.Delegation, method, path string, body any) response {
+	p.t.Helper()
+	tok, err := p.signers[caller].TokenFor(string(target), actor)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return send(p.t, method, p.internal[target]+path, tok, "", body, ids.New().String())
 }
 
 // pmCommand sends a typed delegated command through PM (201/200 with the

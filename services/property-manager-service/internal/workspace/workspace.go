@@ -27,6 +27,8 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
 const tag = "11 Handover, Keys & Privacy"
@@ -42,8 +44,13 @@ func (m *Module) Routes() []api.Route {
 	a := func(method, path string, status int, req any, h http.HandlerFunc, summary string) api.Route {
 		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary}
 	}
+	in := func(path string, status int, req any, h http.HandlerFunc, summary string) api.Route {
+		return api.Route{Method: http.MethodPost, Path: path, Audience: api.Internal, Tag: "_Internal", Status: status, Req: req, Handler: h, Summary: summary, Callers: "admin-service"}
+	}
 	g, p, put := http.MethodGet, http.MethodPost, http.MethodPut
 	return []api.Route{
+		in("/legal-holds", 201, legalHoldInput{}, m.placeHold, "Place a legal hold on a manager account (admin-service only): erasure and closure are blocked while it is active."),
+		in("/legal-holds/{hold_id}/release", 200, releaseInput{}, m.releaseHold, "Release a legal hold (admin-service only)."),
 		a(g, "/handover-cases", 200, nil, m.listHandovers, "Handover cases of the manager or their firms."),
 		a(g, "/handover-cases/{case_id}", 200, nil, m.getHandover, "One handover case with its items and events."),
 		a(p, "/handover-cases/{case_id}/items", 200, itemInput{}, m.resolveItem, "Mark a handover item (KEYS, DOCUMENTS, OPEN_TASKS, BALANCES) done or not applicable, with evidence."),
@@ -225,6 +232,9 @@ func (m *Module) resolveItem(w http.ResponseWriter, r *http.Request) {
 		if !found {
 			return domainkit.Change{}, apperrors.InvalidRequest("The handover has no " + in.Item + " item.")
 		}
+		if err = m.handoverItemReady(ctx, tx, h.AgreementID, in.Item); err != nil {
+			return domainkit.Change{}, err
+		}
 		// Open tasks are done only when none remains open on the agreement.
 		if in.Item == "OPEN_TASKS" && in.State == "DONE" {
 			var open int
@@ -255,6 +265,35 @@ func (m *Module) resolveItem(w http.ResponseWriter, r *http.Request) {
 		h, err = m.loadHandover(ctx, tx, id, false)
 		return domainkit.Change{Body: h, Audit: &audit.Event{Action: "handover.item_" + strings.ToLower(in.State), TargetType: "handover_case", TargetID: id, Metadata: map[string]any{"item": in.Item}}}, err
 	})
+}
+
+// agreementMandates selects the source mandates of an agreement as
+// (mandate_source, mandate_id) pairs; $1 is the agreement.
+const agreementMandates = `SELECT 'OWNER', id FROM owner_mandates WHERE agreement_id=$1 UNION ALL SELECT 'BUSINESS', id FROM mandates WHERE agreement_id=$1`
+
+// handoverItemReady refuses to resolve (done or not applicable) KEYS while a
+// key of the agreement is still held, and BALANCES while one of its fees is
+// unsettled: Payment settles, PM never waves a balance through.
+func (m *Module) handoverItemReady(ctx context.Context, tx pgx.Tx, agreementID ids.ID, item string) error {
+	switch item {
+	case "KEYS":
+		var held int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM key_references WHERE state='IN_CUSTODY' AND (mandate_source, mandate_id) IN (`+agreementMandates+`)`, agreementID).Scan(&held); err != nil {
+			return err
+		}
+		if held > 0 {
+			return apperrors.Conflict("KEYS_IN_CUSTODY", "Return, or report lost or compromised, every key held for this agreement first.")
+		}
+	case "BALANCES":
+		var open int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM fee_obligations WHERE agreement_id=$1 AND state IN ('DUE','COLLECTION_PENDING','PENDING_READBACK','DISPUTED','VERIFIED')`, agreementID).Scan(&open); err != nil {
+			return err
+		}
+		if open > 0 {
+			return apperrors.Conflict("BALANCES_OPEN", "Fees on this agreement are not settled yet; Payment settles them.")
+		}
+	}
+	return nil
 }
 
 type residualInput struct {
@@ -642,6 +681,80 @@ func (m *Module) requestClosure(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("CLOSURE_BLOCKED", "The account cannot close yet: "+strings.Join(blockers, ", ")+".")
 		}
 		return domainkit.Change{Status: status, Body: body, Audit: &audit.Event{Action: "account.closed", TargetType: "account", TargetID: actor}}, nil
+	})
+}
+
+// ---- legal holds (Admin / Compliance) ----
+
+type legalHoldInput struct {
+	AccountID ids.ID `json:"account_id" schema:"required"`
+	Reason    string `json:"reason" schema:"required,min=3,max=500"`
+}
+
+type releaseInput struct {
+	Reason string `json:"reason" schema:"required,min=3,max=500"`
+}
+
+// adminCaller admits only admin-service; it returns the placing reference.
+func adminCaller(ctx context.Context) (string, error) {
+	p, ok := serviceauth.PrincipalFrom(ctx)
+	if !ok {
+		return "", apperrors.AuthenticationRequired()
+	}
+	if p.Service != platform.AdminService {
+		return "", apperrors.PermissionDenied("Only admin-service places or releases legal holds.")
+	}
+	ref := string(p.Service)
+	if !p.Delegation.ActorID.IsZero() {
+		ref += ":" + p.Delegation.ActorID.String()
+	}
+	return ref, nil
+}
+
+func (m *Module) placeHold(w http.ResponseWriter, r *http.Request) {
+	var in legalHoldInput
+	m.rt.Command(w, r, "workspace.legal_hold.place", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		by, err := adminCaller(ctx)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		var exists bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM domain_accounts WHERE id=$1)`, in.AccountID).Scan(&exists); err != nil {
+			return domainkit.Change{}, err
+		}
+		if !exists {
+			return domainkit.Change{}, apperrors.NotFound("ACCOUNT_NOT_FOUND", "Account not found.")
+		}
+		id := ids.New()
+		if _, err = tx.Exec(ctx, `INSERT INTO legal_holds(id,account_id,reason,placed_by) VALUES($1,$2,$3,$4)`, id, in.AccountID, strings.TrimSpace(in.Reason), by); err != nil {
+			return domainkit.Change{}, err
+		}
+		return domainkit.Change{Status: http.StatusCreated, Body: map[string]any{"id": id, "account_id": in.AccountID, "active": true, "placed_by": by},
+			Audit: &audit.Event{Action: "legal_hold.placed", TargetType: "account", TargetID: in.AccountID, Metadata: map[string]any{"hold_id": id, "reason": in.Reason}}}, nil
+	})
+}
+
+func (m *Module) releaseHold(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "hold_id")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var in releaseInput
+	m.rt.Command(w, r, "workspace.legal_hold.release", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if _, err := adminCaller(ctx); err != nil {
+			return domainkit.Change{}, err
+		}
+		var account ids.ID
+		err := tx.QueryRow(ctx, `UPDATE legal_holds SET active=false,released_at=now() WHERE id=$1 AND active RETURNING account_id`, id).Scan(&account)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domainkit.Change{}, apperrors.NotFound("LEGAL_HOLD_NOT_FOUND", "No active legal hold with this id.")
+		}
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		return domainkit.Change{Body: map[string]any{"id": id, "account_id": account, "active": false},
+			Audit: &audit.Event{Action: "legal_hold.released", TargetType: "account", TargetID: account, Metadata: map[string]any{"hold_id": id, "reason": in.Reason}}}, nil
 	})
 }
 

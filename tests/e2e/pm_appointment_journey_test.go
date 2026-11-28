@@ -8,23 +8,29 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 )
 
-// TestPMJ03J05J06AppointmentAgreementAmendmentRealProcess certifies J03,
-// J05 and J06 (and the start of J15) with real processes: a manager
+// TestPMJ03J05J06J21AppointmentToHandoverRealProcess certifies J03, J05,
+// J06 and J21 (and the start of J15) with real processes: a manager
 // verified by the real verification-service publishes a price book; the
 // owner finds the manager and appoints at the locked quoted price through
 // the owner app; both parties accept the exact agreement; the owner service
 // creates and binds its canonical assignment and the agreement becomes
 // ACTIVE in property-manager-service; an amendment accepted by both parties
 // is applied by the owner worker and becomes EFFECTIVE; the first fee
-// obligation is billed and stays DUE while Payment is not configured.
-func TestPMJ03J05J06AppointmentAgreementAmendmentRealProcess(t *testing.T) {
+// obligation is billed and stays DUE while Payment is not configured. J21:
+// the owner terminates; the owner revokes access at once and PM opens the
+// handover; keys must be returned before the KEYS item resolves, balances
+// stay open while Payment has not settled the fee, so the handover and the
+// account closure stay blocked; an admin-service legal hold blocks erasure
+// and is released by admin-service only, with the history retained.
+func TestPMJ03J05J06J21AppointmentToHandoverRealProcess(t *testing.T) {
 	p := startOwnerPlatformWith(t, nil, true, true)
 	tok, _ := p.activeOwner(t)
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
-	mgrTok, _ := p.domainAccount(platform.DomainPropertyManager, "j06-"+ids.New().String()[24:]+"@pm.e2e")
+	mgrTok, mgrID := p.domainAccount(platform.DomainPropertyManager, "j06-"+ids.New().String()[24:]+"@pm.e2e")
 	pm := func(method, path string, body any) response {
 		return p.asUser(mgrTok, method, "/api/v1/property-manager"+path, body, ids.New().String())
 	}
@@ -107,4 +113,61 @@ func TestPMJ03J05J06AppointmentAgreementAmendmentRealProcess(t *testing.T) {
 		fee := firstItem(t, pm("GET", "/fees", nil))
 		return fee != nil && fee["state"] == "DUE" && fee["reason_code"] == "PAYMENT_NOT_CONFIGURED"
 	}, "no fee obligation was billed")
+
+	// J21: the manager holds a key under the live mandate the agreement created.
+	var mandate map[string]any
+	testkit.Eventually(t, 45*time.Second, func() bool {
+		mandate = firstItem(t, pm("GET", "/owner-mandates", nil))
+		return mandate != nil && mandate["agreement_id"] == agreementID
+	}, "the agreement's owner mandate never reached the manager")
+	key := dataMap(t, pm("POST", "/keys", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate["id"], "kind": "PHYSICAL_KEY", "label": "Front door set"}), 201)
+
+	// The owner terminates: access ends at the owner now; PM opens the handover.
+	ended := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-agreements/"+agreementID+"/terminate", map[string]any{"reason": "Moving to another manager"}, ids.New().String()), 200)
+	if len(ended["revoked_assignment_ids"].([]any)) != 1 {
+		t.Fatalf("termination revokes the assignment: %v", ended)
+	}
+	var handover map[string]any
+	testkit.Eventually(t, 60*time.Second, func() bool {
+		handover = firstItem(t, pm("GET", "/handover-cases", nil))
+		return handover != nil && handover["agreement_id"] == agreementID && handover["state"] == "OPEN"
+	}, "PM never opened the handover after the owner terminated")
+	hid := handover["id"].(string)
+	item := func(kind, state string) response {
+		return pm("POST", "/handover-cases/"+hid+"/items", map[string]any{"item": kind, "state": state})
+	}
+	if r := item("KEYS", "DONE"); r.status != 409 || !strings.Contains(string(r.body), "KEYS_IN_CUSTODY") {
+		t.Fatalf("KEYS resolved while the key is held: %d %s", r.status, r.body)
+	}
+	dataMap(t, pm("POST", "/keys/"+key["id"].(string)+"/return", map[string]any{"version": key["version"], "note": "Handed to the owner"}), 200)
+	dataMap(t, item("KEYS", "DONE"), 200)
+	dataMap(t, item("DOCUMENTS", "DONE"), 200)
+	dataMap(t, item("OPEN_TASKS", "DONE"), 200)
+	if r := item("BALANCES", "NOT_APPLICABLE"); r.status != 409 || !strings.Contains(string(r.body), "BALANCES_OPEN") {
+		t.Fatalf("BALANCES waved through while Payment has not settled the fee: %d %s", r.status, r.body)
+	}
+	if r := pm("POST", "/handover-cases/"+hid+"/complete", nil); r.status != 409 {
+		t.Fatalf("handover completed with balances open: %d %s", r.status, r.body)
+	}
+	if r := pm("POST", "/account/closure", map[string]any{"reason": "Leaving"}); r.status != 409 ||
+		!strings.Contains(string(r.body), "OPEN_FEES") || !strings.Contains(string(r.body), "OPEN_HANDOVERS") {
+		t.Fatalf("closure must wait for fees and the handover: %d %s", r.status, r.body)
+	}
+
+	// Legal hold by admin-service: erasure is blocked until admin-service releases it.
+	admin := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
+	hold := map[string]any{"account_id": mgrID, "reason": "Regulator inquiry (TEST)"}
+	if r := p.asServiceActor(platform.IndividualOwnerService, platform.PropertyManagerService, serviceauth.Delegation{ActorDomain: platform.DomainIndividualOwner, ActorID: ids.New()},
+		"POST", "/internal/v1/legal-holds", hold); r.status != 403 {
+		t.Fatalf("only admin-service places legal holds: %d %s", r.status, r.body)
+	}
+	placed := dataMap(t, p.asServiceActor(platform.AdminService, platform.PropertyManagerService, admin, "POST", "/internal/v1/legal-holds", hold), 201)
+	if r := dataMap(t, pm("POST", "/privacy-requests", map[string]any{"kind": "ERASURE"}), 201); r["state"] != "BLOCKED_LEGAL_HOLD" {
+		t.Fatalf("erasure under a legal hold: %v", r)
+	}
+	dataMap(t, p.asServiceActor(platform.AdminService, platform.PropertyManagerService, admin, "POST", "/internal/v1/legal-holds/"+placed["id"].(string)+"/release",
+		map[string]any{"reason": "Inquiry closed (TEST)"}), 200)
+	if r := dataMap(t, pm("POST", "/privacy-requests", map[string]any{"kind": "ERASURE"}), 201); r["state"] != "BLOCKED_OBLIGATIONS" {
+		t.Fatalf("after the release the open fee and handover still block erasure: %v", r)
+	}
 }
