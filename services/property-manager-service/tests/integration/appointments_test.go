@@ -189,6 +189,37 @@ func TestPricedAppointmentAgreementAndSourceBinding(t *testing.T) {
 	if n := k.scalar(`SELECT count(*) FROM outbox_events WHERE event_type IN ('property_manager.quote.locked.v1','property_manager.appointment.updated.v1','property_manager.agreement.updated.v1')`).(int64); n < 7 {
 		t.Fatalf("events %d", n)
 	}
+
+	// The source is authoritative for authority: suspension pauses the
+	// agreement and appointment, resumption restores them, and revocation
+	// ends both and releases the manager's capacity.
+	state := func() (string, string) {
+		return k.scalar(`SELECT state FROM management_agreements WHERE id=$1`, agID).(string), k.scalar(`SELECT state FROM appointment_requests WHERE id=$1`, apID).(string)
+	}
+	for _, step := range []struct {
+		typ, status     string
+		version         int64
+		agreement, appt string
+	}{
+		{"manager.assignment.updated.v1", "SUSPENDED", 2, "SUSPENDED", "SUSPENDED"},
+		{"manager.assignment.updated.v1", "SUSPENDED", 2, "SUSPENDED", "SUSPENDED"}, // duplicate delivery
+		{"manager.assignment.updated.v1", "ACTIVE", 3, "ACTIVE", "ACTIVE"},
+		{"manager.assignment.revoked.v1", "REVOKED", 4, "TERMINATED", "REVOKED"},
+		{"manager.assignment.updated.v1", "ACTIVE", 5, "TERMINATED", "REVOKED"}, // ended is final
+	} {
+		if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, step.typ, assignment, assignmentPayload(assignment, property, mgr, step.status, step.version, ends))); err != nil {
+			t.Fatal(err)
+		}
+		if g, a := state(); g != step.agreement || a != step.appt {
+			t.Fatalf("after source %s v%d: agreement %s appointment %s", step.status, step.version, g, a)
+		}
+	}
+	if s := k.scalar(`SELECT state FROM capacity_reservations`); s != "RELEASED" {
+		t.Fatalf("capacity after revocation %v", s)
+	}
+	if n := k.scalar(`SELECT count(*) FROM appointment_status_history WHERE appointment_id=$1 AND reason LIKE 'SOURCE_ASSIGNMENT_%'`, apID).(int64); n != 3 {
+		t.Fatalf("source-driven history %d", n)
+	}
 	_ = appointments.LinkProjection
 }
 

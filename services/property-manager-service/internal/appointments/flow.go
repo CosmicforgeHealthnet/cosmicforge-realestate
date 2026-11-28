@@ -768,7 +768,7 @@ func (m *Module) bindAssignment(w http.ResponseWriter, r *http.Request) {
 		// links it otherwise when the source event arrives).
 		table := map[string]string{"OWNER": "owner_mandates", "BUSINESS": "mandates"}[pty.Source]
 		col := map[string]string{"OWNER": "owner_assignment_id", "BUSINESS": "business_assignment_id"}[pty.Source]
-		if _, err = tx.Exec(ctx, `UPDATE `+table+` SET agreement_id=$2, firm_id=$3 WHERE `+col+`=$1`, in.SourceAssignmentID, g.ID, g.FirmID); err != nil {
+		if _, err = tx.Exec(ctx, `UPDATE `+table+` SET agreement_id=$2, firm_id=$3, version=version+1, updated_at=now() WHERE `+col+`=$1`, in.SourceAssignmentID, g.ID, g.FirmID); err != nil {
 			return domainkit.Change{}, err
 		}
 		var bound int
@@ -813,7 +813,7 @@ func (m *Module) bindAssignment(w http.ResponseWriter, r *http.Request) {
 func LinkProjection(ctx context.Context, tx pgx.Tx, source string, assignment ids.ID) error {
 	table := map[string]string{"OWNER": "owner_mandates", "BUSINESS": "mandates"}[source]
 	col := map[string]string{"OWNER": "owner_assignment_id", "BUSINESS": "business_assignment_id"}[source]
-	_, err := tx.Exec(ctx, `UPDATE `+table+` t SET agreement_id=b.agreement_id, firm_id=CASE WHEN g.manager_owner_type='FIRM' THEN g.manager_owner_id END
+	_, err := tx.Exec(ctx, `UPDATE `+table+` t SET agreement_id=b.agreement_id, firm_id=CASE WHEN g.manager_owner_type='FIRM' THEN g.manager_owner_id END, version=t.version+1, updated_at=now()
 		FROM source_assignment_bindings b JOIN management_agreements g ON g.id=b.agreement_id
 		WHERE b.source=$1 AND b.source_assignment_id=$2 AND t.`+col+`=$2`, source, assignment)
 	return err

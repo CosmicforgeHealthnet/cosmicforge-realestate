@@ -321,6 +321,11 @@ func (s *svc) onBusiness(ctx context.Context, tx pgx.Tx, e events.Envelope, b do
 	if _, err = tx.Exec(ctx, `UPDATE mandates SET business_state=$2,business_version=greatest(business_version,$3),capabilities=$4,ends_at=coalesce($5,ends_at),version=version+1,updated_at=now() WHERE id=$1`, m.ID, b.State, b.Version, caps, b.Snapshot.EndsAt); err != nil {
 		return err
 	}
+	// The source is authoritative: suspension, revocation, termination and
+	// expiry flow to the agreement and appointment it is bound to.
+	if err = appointments.SourceStateChanged(ctx, tx, s.rt, "BUSINESS", b.TargetID, b.State); err != nil {
+		return err
+	}
 	return s.emit(ctx, tx, m.ID, b, "BUSINESS_"+b.Operation)
 }
 

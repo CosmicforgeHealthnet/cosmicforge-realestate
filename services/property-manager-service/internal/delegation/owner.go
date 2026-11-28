@@ -128,7 +128,12 @@ func (s *svc) onOwner(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 		report_schedule=$10,owner_status=$11,owner_reason_code=$12,owner_version=$13,starts_at=$14,ends_at=$15,version=version+1,updated_at=now() WHERE id=$1`,
 		id, a.PropertyID, a.RoleType, a.Capabilities, a.SpendLimitMinor, a.EmergencyLimitMinor, a.Currency, a.EmergencyRule, a.PermissionVersion,
 		a.ReportSchedule, a.Status, a.ReasonCode, a.AssignmentVersion, a.StartsAt, a.EndsAt)
-	return err
+	if err != nil {
+		return err
+	}
+	// The owner is authoritative: suspension, revocation, termination and
+	// expiry flow to the agreement and appointment it is bound to.
+	return appointments.SourceStateChanged(ctx, tx, s.rt, "OWNER", a.AssignmentID, a.Status)
 }
 
 func hasRole(roles []string, role string) bool {

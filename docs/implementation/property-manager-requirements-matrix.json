@@ -959,7 +959,7 @@
    "named_test": "TestManagerDiscoveryQuoteAppointmentAgreementAndAssignment (owner), TestPricedAppointmentAgreementAndSourceBinding (PM)",
    "test_level": "integration (real PostgreSQL; property-manager-service client double)",
    "status": "DONE",
-   "dependency": "Owner creates the canonical assignment from a signed agreement: next commit"
+   "dependency": ""
   },
   {
    "id": "S07-09",
@@ -984,16 +984,16 @@
    "workstream": "PM-04",
    "owning_service": "property-manager-service",
    "behavior": "Appointment FSM incl. DECLINED/EXPIRED/CANCELLED releasing capacity and SUSPENDED/REVOKED/TERMINATED",
-   "code": "REQUESTED→PENDING_SIGNATURE→PENDING_AUTHORITY→ACTIVE; DECLINED/EXPIRED/CANCELLED/REQUOTE_REQUIRED release capacity",
-   "table": "",
+   "code": "REQUESTED->PENDING_SIGNATURE->PENDING_AUTHORITY->ACTIVE; DECLINED/EXPIRED/CANCELLED/REQUOTE_REQUIRED release capacity; appointments.SourceStateChanged applies source lifecycle from Owner/Business events: any bound property SUSPENDED suspends agreement+appointment, resume restores, all bound properties REVOKED/TERMINATED/EXPIRED end the agreement (TERMINATED/EXPIRED) and appointment (REVOKED/TERMINATED) and release confirmed capacity; partial end keeps ACTIVE",
+   "table": "appointment_requests, appointment_status_history, management_agreements, source_assignment_bindings.status",
    "api": "",
-   "event": "",
-   "worker": "",
+   "event": "property_manager.appointment.updated.v1, property_manager.agreement.updated.v1",
+   "worker": "owner and business delegation consumers",
    "security": "",
-   "named_test": "TestPricedAppointmentAgreementAndSourceBinding, TestAppointmentDeclineExpiryAndBusinessSource",
+   "named_test": "TestPricedAppointmentAgreementAndSourceBinding, TestAppointmentDeclineExpiryAndBusinessSource, TestBusinessSourceSuspensionPartialAndFullEnd",
    "test_level": "integration (real PostgreSQL; source calls signed as owner/business services)",
-   "status": "IN_PROGRESS",
-   "dependency": "SUSPENDED/REVOKED/TERMINATED from source events: PM-04 part 2"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S07-11",
