@@ -5,9 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/app"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/delegation"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
@@ -48,7 +46,7 @@ func outboxPayloads(t *testing.T, k *domaintest.Kit, typ string) []map[string]an
 }
 
 func TestOwnerMandateProjectionResponseActivityAndRevocation(t *testing.T) {
-	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, app.New)
+	k := newKit(t)
 	h := delegation.OwnerHandler(k.RT)
 	deliver := func(e events.Envelope) error { return k.Deliver(delegation.OwnerConsumer, h, e) }
 	mgr, other := k.Account("owner-mgr@pm.test"), k.Account("owner-other@pm.test")
@@ -111,7 +109,7 @@ func TestOwnerMandateProjectionResponseActivityAndRevocation(t *testing.T) {
 	if r := k.Actor(mgr, "POST", "/owner-mandates/"+mid+"/decline", "dec-1", map[string]any{"version": version + 1}); r.Status != 409 {
 		t.Fatalf("second response %d %s", r.Status, r.Raw)
 	}
-	resp := outboxPayloads(t, k, "manager.mandate.responded.v1")
+	resp := outboxPayloads(t, k.Kit, "manager.mandate.responded.v1")
 	if len(resp) != 1 || resp[0]["assignment_id"] != assignment.String() || resp[0]["manager_ref_id"] != mgr.String() || resp[0]["decision"] != "ACCEPT" {
 		t.Fatalf("responded events %v", resp)
 	}
@@ -135,7 +133,7 @@ func TestOwnerMandateProjectionResponseActivityAndRevocation(t *testing.T) {
 	if a1.Status != 201 || string(a1.Raw) != string(a2.Raw) {
 		t.Fatalf("activity %d %s / %s", a1.Status, a1.Raw, a2.Raw)
 	}
-	acts := outboxPayloads(t, k, "manager.activity.recorded.v1")
+	acts := outboxPayloads(t, k.Kit, "manager.activity.recorded.v1")
 	if len(acts) != 1 || acts[0]["activity_type"] != "INSPECTION_COMPLETED" || acts[0]["manager_ref_id"] != mgr.String() || acts[0]["ref_type"] != "inspection" {
 		t.Fatalf("activity events %v", acts)
 	}
@@ -178,7 +176,7 @@ func TestOwnerMandateProjectionResponseActivityAndRevocation(t *testing.T) {
 // consumer waits for the owner stream, rejects a forged producer, applies a
 // duplicate publish once and resumes after a broker restart.
 func TestOwnerMandatesOverRealJetStream(t *testing.T) {
-	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, app.New)
+	k := newKit(t)
 	b := k.Broker()
 	prefix := k.RT.Cfg.SubjectPrefix
 	ctx := t.Context()

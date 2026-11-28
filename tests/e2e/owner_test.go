@@ -146,7 +146,12 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 			k := newKey(string(d) + "-users-e2e")
 			domainIssuers = append(domainIssuers, map[string]any{"issuer": s, "domain": d,
 				"keys": []map[string]string{{"kid": k.kid, "public_key": security.EncodeEd25519PublicKey(k.priv.Public().(ed25519.PublicKey))}}})
-			launch(s, "USER_TOKEN_KEY_ID", k.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv))
+			extra := []string{"USER_TOKEN_KEY_ID", k.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv)}
+			if s == platform.PropertyManagerService {
+				// Passwordless sign-in codes go through the real notification-service.
+				extra = append(extra, "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService])
+			}
+			launch(s, extra...)
 			gatewayUpstreams["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]
 		}
 	}

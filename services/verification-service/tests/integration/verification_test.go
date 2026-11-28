@@ -644,3 +644,48 @@ func TestOperatingCapacityTypeBoundToCapacityCode(t *testing.T) {
 		t.Fatalf("readback %d %s", got.status, got.body)
 	}
 }
+
+// Property managers verify their licence (PROFESSIONAL_CREDENTIAL) and
+// insurance cover (INSURANCE_COVER, bound to one cover kind by the caller
+// reference); no other domain may initiate insurance cover.
+func TestPropertyManagerLicenceAndInsuranceCover(t *testing.T) {
+	h := newHarness(t)
+	manager := ids.New()
+	create := func(as platform.Service, typ, subjectType, domain, ref string) result {
+		return h.do(call{method: "POST", path: "/internal/v1/verifications", as: as, key: ids.New().String(),
+			body: map[string]any{"verification_type": typ, "caller_reference": ref, "subject": map[string]any{"subject_type": subjectType, "subject_domain": domain, "subject_id": manager}}})
+	}
+	if r := create(platform.PropertyManagerService, "PROFESSIONAL_CREDENTIAL", "USER", "property-manager", "licence:ESVARBON"); r.status != 201 {
+		t.Fatalf("manager licence %d %s", r.status, r.body)
+	}
+	if r := create(platform.PropertyManagerService, "INSURANCE_COVER", "USER", "property-manager", ""); r.status != 400 {
+		t.Fatalf("insurance without kind %d", r.status)
+	}
+	if r := create(platform.PropertyManagerService, "INSURANCE_COVER", "USER", "property-manager", "insurance:indemnity"); r.status != 400 {
+		t.Fatalf("malformed insurance kind %d", r.status)
+	}
+	if r := create(platform.ArtisanService, "INSURANCE_COVER", "USER", "artisan", "insurance:PUBLIC_LIABILITY"); r.status != 403 {
+		t.Fatalf("non-manager initiator %d", r.status)
+	}
+	if r := create(platform.PropertyManagerService, "INSURANCE_COVER", "PROPERTY", "property-manager", "insurance:PROFESSIONAL_INDEMNITY"); r.status != 422 {
+		t.Fatalf("unsupported subject %d", r.status)
+	}
+	r := create(platform.PropertyManagerService, "INSURANCE_COVER", "USER", "property-manager", "insurance:PROFESSIONAL_INDEMNITY")
+	if r.status != 201 {
+		t.Fatalf("manager insurance %d %s", r.status, r.body)
+	}
+	var c struct {
+		ID        ids.ID `json:"verification_id"`
+		Type      string `json:"verification_type"`
+		Reference string `json:"caller_reference"`
+	}
+	r.data(t, &c)
+	if got := h.do(call{method: "GET", path: "/internal/v1/verifications/" + c.ID.String(), as: platform.ArtisanService}); got.status != 404 {
+		t.Fatalf("another domain cannot read the case: %d", got.status)
+	}
+	got := h.do(call{method: "GET", path: "/internal/v1/verifications/" + c.ID.String(), as: platform.PropertyManagerService})
+	got.data(t, &c)
+	if got.status != 200 || c.Type != "INSURANCE_COVER" || c.Reference != "insurance:PROFESSIONAL_INDEMNITY" {
+		t.Fatalf("readback %d %s", got.status, got.body)
+	}
+}

@@ -38,6 +38,10 @@ type Accounts struct {
 	DefaultRoles []string
 	// SelfRegistration disables /auth/register when false.
 	SelfRegistration bool
+	// ExternalRoutes means the domain serves its own account routes
+	// (register, sign-in, refresh, /me, logout); the shared password-based
+	// routes are then not mounted. The zero value keeps the shared routes.
+	ExternalRoutes bool
 }
 
 // NewAccounts wires the account authority.

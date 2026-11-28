@@ -84,9 +84,16 @@ func TestMain(m *testing.M) {
 		for _, c := range components {
 			for _, cmd := range c.cmds {
 				out := binaryPath(dir, c.name+"-"+cmd)
-				b := exec.Command("go", "build", "-race", "-o", out, "./cmd/"+cmd)
+				// Race-instrumented binaries need cgo and a C compiler; CI always
+				// builds them. CF_E2E_NO_RACE=1 allows a local run without a C
+				// toolchain (never set in CI).
+				args, cgo := []string{"build", "-race", "-o", out, "./cmd/" + cmd}, "CGO_ENABLED=1"
+				if os.Getenv("CF_E2E_NO_RACE") == "1" {
+					args, cgo = []string{"build", "-o", out, "./cmd/" + cmd}, "CGO_ENABLED=0"
+				}
+				b := exec.Command("go", args...)
 				b.Dir = c.dir
-				b.Env = append(os.Environ(), "CGO_ENABLED=1")
+				b.Env = append(os.Environ(), cgo)
 				if msg, err := b.CombinedOutput(); err != nil {
 					fmt.Fprintf(os.Stderr, "build %s/%s: %v\n%s", c.name, cmd, err, msg)
 					return 1

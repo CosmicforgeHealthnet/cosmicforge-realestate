@@ -21,6 +21,24 @@ Reusable cryptographic/auth/session primitives live under `shared/go/`, but pers
 - Service-to-service calls carry calling service identity, request ID, trace ID, and actor/domain context where applicable.
 - Deployment packaging uses Docker; Docker is not required for local development.
 
+## Sign-in (passwordless)
+
+Property managers register and sign in with an email address and an emailed
+one-time code; there are no passwords (spec Amendment A1).
+
+| Step | Route |
+|---|---|
+| Register (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE; STAFF only via firm invitation) | `POST /auth/register` → 202 `challenge_id` |
+| Request a sign-in code | `POST /auth/otp/request` → 202 `challenge_id` |
+| Exchange the code for tokens | `POST /auth/otp/verify` |
+| Step-up before sensitive actions (valid 10 minutes) | `POST /auth/step-up/challenge`, `/auth/step-up/verify` |
+| Sessions and devices | `GET/DELETE /sessions`, `GET/DELETE /devices`, `/auth/logout`, `/auth/logout-all`, `/auth/refresh` |
+
+- Responses to register and code requests are identical whether or not the address has an account; codes are sent in the background.
+- Codes: 6 digits, stored as an HMAC keyed from the user-token signing key, single use, 10-minute expiry, 5 attempts, 60 s resend cooldown, 5 per 15 minutes per account, unauthenticated requests rate-limited per IP.
+- Codes are delivered by notification-service (`NOTIFICATION_SERVICE_URL`, template `account.verification_code`, EMAIL). Without it, sign-in answers `503 FEATURE_UNAVAILABLE`; a failed delivery stays `PENDING_CHANNEL` and the worker sweep retries with a fresh code. No tokens are issued without a delivered code.
+- Actor routes require this service's own access token (forwarded by the gateway), re-verified against the live session and device on every request, so logout and revocation take effect immediately.
+
 ## Code layout
 
 | Package | Responsibility |

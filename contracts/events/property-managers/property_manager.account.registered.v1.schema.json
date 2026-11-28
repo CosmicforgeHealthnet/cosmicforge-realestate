@@ -20,6 +20,14 @@
           "format": "uuid",
           "type": "string"
         },
+        "account_type": {
+          "enum": [
+            "INDEPENDENT_MANAGER",
+            "COMPANY_REPRESENTATIVE",
+            "STAFF"
+          ],
+          "type": "string"
+        },
         "roles": {
           "items": {
             "type": "string"

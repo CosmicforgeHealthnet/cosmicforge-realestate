@@ -1,0 +1,75 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.verification.changed.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.verification.changed.v1. Aggregate: verification_ref.",
+  "properties": {
+    "aggregate_type": {
+      "const": "verification_ref"
+    },
+    "event_type": {
+      "const": "property_manager.verification.changed.v1"
+    },
+    "payload": {
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reference": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "DRAFT",
+            "SUBMITTED",
+            "PROCESSING",
+            "MANUAL_REVIEW",
+            "VERIFIED",
+            "REJECTED",
+            "EXPIRED"
+          ],
+          "type": "string"
+        },
+        "verification_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "verification_ref_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "verification_type": {
+          "enum": [
+            "IDENTITY",
+            "PROFESSIONAL_CREDENTIAL",
+            "INSURANCE_COVER"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "verification_ref_id",
+        "verification_type",
+        "status"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.verification.changed.v1"
+}

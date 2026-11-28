@@ -36,13 +36,15 @@ const (
 	title   = "Property Manager API"
 )
 
-const description = "Mandates projected from Business manager assignments. Acceptance, capability decisions and delegated actions are re-validated live by Business; " +
+const description = "Passwordless accounts (email + emailed one-time code; no passwords), sessions, devices and step-up. " +
+	"Actor routes require this service's access token, re-verified against the live session on every request. " +
+	"Mandates projected from Business manager assignments. Acceptance, capability decisions and delegated actions are re-validated live by Business; " +
 	"revocation, suspension and expiry follow Business events. Owner mandates are projected from Individual Owner manager.assignment.* events; " +
 	"the manager's response and activity go back to the owner as events and are re-authorized there."
 
 var paramRE = regexp.MustCompile(`\{(\w+)\}`)
 
-func registry() *app.Service { return app.Compose(nil) }
+func registry() *app.Service { return app.Compose(nil, app.Deps{}) }
 
 func envelope() map[string]any {
 	return map[string]any{"type": "object", "properties": map[string]any{"data": map[string]any{"type": "object"}}, "required": []any{"data"}}
@@ -64,7 +66,7 @@ func params(rt api.Route, idempotencyRequired bool) []any {
 		}
 		out = append(out, p)
 	}
-	if rt.Mutating() {
+	if rt.Mutating() && !rt.NoIdempotencyKey {
 		out = append(out, map[string]any{"name": "Idempotency-Key", "in": "header", "required": idempotencyRequired, "schema": api.Str})
 	}
 	return out
@@ -98,8 +100,7 @@ func PublicOpenAPI() map[string]any {
 			op["security"] = []any{map[string]any{"bearerAuth": []any{}}}
 			op["description"] = "Requires an ACTIVE account with role " + delegation.Role + "."
 		}
-		required := (rt.Method == "POST" || rt.Method == "PUT") && !rt.NoIdempotencyKey
-		if ps := params(rt, required); len(ps) > 0 {
+		if ps := params(rt, !rt.NoIdempotencyKey); len(ps) > 0 {
 			op["parameters"] = ps
 		}
 		if b := body(rt); b != nil {
@@ -143,7 +144,7 @@ func InternalOpenAPI() map[string]any {
 		if rt.Callers != "" {
 			op["description"] = "Caller allow-list: " + rt.Callers + "."
 		}
-		if ps := params(rt, rt.Method == "POST"); len(ps) > 0 {
+		if ps := params(rt, !rt.NoIdempotencyKey); len(ps) > 0 {
 			op["parameters"] = ps
 		}
 		if b := body(rt); b != nil {

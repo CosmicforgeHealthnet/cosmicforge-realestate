@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/app"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/delegation"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
@@ -34,7 +33,7 @@ func deliver(t *testing.T, k *domaintest.Kit, b domainkit.BusinessEvent) {
 }
 
 func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testing.T) {
-	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, app.New)
+	k := newKit(t)
 	if raw, _ := fs.ReadFile(migrations.FS, "00001_platform.sql"); string(raw) != domainkit.BaseMigration {
 		t.Fatal("00001 platform migration drifted")
 	}
@@ -43,8 +42,8 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 	ends := time.Now().UTC().Add(30 * 24 * time.Hour)
 	ev := domainkit.BusinessEvent{OrganisationID: org, TargetID: assignment, PropertyID: &property, Operation: "CREATED", State: "PROPOSED", Version: 1,
 		Snapshot: domainkit.BusinessDetail{Domain: "manager_assignment", Kind: "PROPERTY_MANAGER", Title: "Managed letting", CounterpartyReference: k.RT.PartnerReference(mgr), EndsAt: &ends, Attributes: map[string]any{"capabilities": []any{"maintenance:write"}}}}
-	deliver(t, k, ev)
-	deliver(t, k, ev) // duplicate projection is harmless
+	deliver(t, k.Kit, ev)
+	deliver(t, k.Kit, ev) // duplicate projection is harmless
 	items := k.Actor(mgr, "GET", "/mandates", "", nil).Items()
 	if len(items) != 1 || len(k.Actor(other, "GET", "/mandates", "", nil).Items()) != 0 {
 		t.Fatalf("mandates %v", items)
@@ -91,7 +90,7 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 		t.Fatalf("action after revocation %d %s", r.Status, r.Raw)
 	}
 	ev.Operation, ev.State, ev.Version = "REVOKE", "REVOKED", 3
-	deliver(t, k, ev)
+	deliver(t, k.Kit, ev)
 	got := k.Actor(mgr, "GET", "/mandates/"+mid, "", nil).Data()
 	if got["mandate"].(map[string]any)["state"] != "REVOKED" || len(got["actions"].([]any)) != 1 {
 		t.Fatalf("after revocation %v", got)
@@ -103,7 +102,7 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 	past := time.Now().UTC().Add(-time.Hour)
 	ev2 := domainkit.BusinessEvent{OrganisationID: org, TargetID: ids.New(), PropertyID: &property, Operation: "CREATED", State: "PROPOSED", Version: 1,
 		Snapshot: domainkit.BusinessDetail{Domain: "manager_assignment", Kind: "FACILITY_MANAGER", Title: "Facility", CounterpartyReference: k.RT.PartnerReference(mgr), EndsAt: &past}}
-	deliver(t, k, ev2)
+	deliver(t, k.Kit, ev2)
 	if err := delegation.Sweep(k.RT)(t.Context()); err != nil {
 		t.Fatal(err)
 	}

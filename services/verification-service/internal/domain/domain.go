@@ -25,11 +25,15 @@ const (
 	// in a named capacity (e.g. HOSPITALITY). The capacity code is bound by
 	// the caller reference "capacity:<CODE>" and returned on readback.
 	TypeOperatingCapacity Type = "OPERATING_CAPACITY"
+	// TypeInsuranceCover verifies an insurance cover (e.g. professional
+	// indemnity). The cover kind is bound by the caller reference
+	// "insurance:<KIND>" and returned on readback.
+	TypeInsuranceCover Type = "INSURANCE_COVER"
 )
 
 // Types lists the supported verification types.
 func Types() []Type {
-	return []Type{TypeIdentity, TypeBusiness, TypePropertyAuthority, TypeProfessionalCredential, TypeOperatingCapacity}
+	return []Type{TypeIdentity, TypeBusiness, TypePropertyAuthority, TypeProfessionalCredential, TypeOperatingCapacity, TypeInsuranceCover}
 }
 
 // SubjectType classifies what is verified.
@@ -122,6 +126,7 @@ var typeSubjects = map[Type][]SubjectType{
 	TypePropertyAuthority:      {SubjectProperty},
 	TypeProfessionalCredential: {SubjectProfessional, SubjectUser},
 	TypeOperatingCapacity:      {SubjectBusiness},
+	TypeInsuranceCover:         {SubjectUser, SubjectBusiness},
 }
 
 // typeDomains defines which user domains may initiate each type. A domain
@@ -138,10 +143,13 @@ var typeDomains = map[Type][]platform.Domain{
 		platform.DomainIndividualOwner, platform.DomainBusinessOperations, platform.DomainPropertyManager,
 	},
 	TypeProfessionalCredential: {
-		platform.DomainProfessionalServices, platform.DomainArtisan,
+		platform.DomainProfessionalServices, platform.DomainArtisan, platform.DomainPropertyManager,
 	},
 	TypeOperatingCapacity: {
 		platform.DomainBusinessOperations,
+	},
+	TypeInsuranceCover: {
+		platform.DomainPropertyManager,
 	},
 }
 
@@ -196,6 +204,7 @@ var DefaultValidity = Validity{
 	TypePropertyAuthority:      730 * 24 * time.Hour,
 	TypeProfessionalCredential: 365 * 24 * time.Hour,
 	TypeOperatingCapacity:      365 * 24 * time.Hour,
+	TypeInsuranceCover:         365 * 24 * time.Hour,
 }
 
 // Error codes owned by verification-service.

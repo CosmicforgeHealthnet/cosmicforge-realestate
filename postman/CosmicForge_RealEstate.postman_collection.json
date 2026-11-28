@@ -649259,17 +649259,21 @@
           "name": "00 Auth & Security",
           "item": [
             {
-              "name": "POST /auth/login",
+              "name": "POST /auth/email-change/confirm",
               "request": {
                 "method": "POST",
                 "header": [
                   {
                     "key": "Content-Type",
                     "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/login",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/email-change/confirm",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -649278,13 +649282,54 @@
                     "v1",
                     "property-manager",
                     "auth",
-                    "login"
+                    "email-change",
+                    "confirm"
                   ]
                 },
-                "description": "Log in; returns access and refresh tokens.",
+                "description": "Confirm the new address with its code; other sessions are revoked and the old address is notified.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+                  "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/email-change/request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/email-change/request",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "email-change",
+                    "request"
+                  ]
+                },
+                "description": "Requires a recent step-up. Email a confirmation code to the new address.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"new_email\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -649305,10 +649350,6 @@
                   {
                     "key": "Authorization",
                     "value": "Bearer {{property_manager_access_token}}"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "{{$guid}}"
                   }
                 ],
                 "url": {
@@ -649325,6 +649366,108 @@
                   ]
                 },
                 "description": "Revoke the current session."
+              }
+            },
+            {
+              "name": "POST /auth/logout-all",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/logout-all",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "logout-all"
+                  ]
+                },
+                "description": "Revoke every session of the account."
+              }
+            },
+            {
+              "name": "POST /auth/otp/request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/otp/request",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "otp",
+                    "request"
+                  ]
+                },
+                "description": "Request a sign-in code by email. The response is identical whether or not the address has an account.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/otp/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/otp/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "otp",
+                    "verify"
+                  ]
+                },
+                "description": "Exchange a registration or sign-in code for access and refresh tokens. Codes are single-use, expire after 10 minutes and lock after 5 wrong attempts.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {
@@ -649350,7 +649493,7 @@
                     "refresh"
                   ]
                 },
-                "description": "Rotate the refresh token (reuse revokes the session).",
+                "description": "Rotate the refresh token (reuse of a consumed token revokes the session).",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"refresh_token\": \"\"\n}",
@@ -649370,10 +649513,6 @@
                   {
                     "key": "Content-Type",
                     "value": "application/json"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "{{$guid}}"
                   }
                 ],
                 "url": {
@@ -649389,16 +649528,146 @@
                     "register"
                   ]
                 },
-                "description": "Register an account of this domain (no privileged role is self-granted).",
+                "description": "Start passwordless registration: email, display name and account type (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE). A one-time code is emailed; the response is identical whether or not the address is already registered.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"display_name\": \"\",\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+                  "raw": "{\n  \"account_type\": \"INDEPENDENT_MANAGER\",\n  \"display_name\": \"\",\n  \"email\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "POST /auth/step-up/challenge",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/step-up/challenge",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "step-up",
+                    "challenge"
+                  ]
+                },
+                "description": "Email a step-up code for the current session (required before sensitive actions)."
+              }
+            },
+            {
+              "name": "POST /auth/step-up/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/step-up/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "step-up",
+                    "verify"
+                  ]
+                },
+                "description": "Verify a step-up code; sensitive actions are allowed on this session for 10 minutes.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /devices",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/devices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "devices"
+                  ]
+                },
+                "description": "Devices the account has signed in from."
+              }
+            },
+            {
+              "name": "DELETE /devices/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/devices/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "devices",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Revoke a device and every session on it."
               }
             },
             {
@@ -649427,7 +649696,331 @@
                     "me"
                   ]
                 },
-                "description": "The authenticated account of this domain."
+                "description": "The signed-in account with its type and onboarding state."
+              }
+            },
+            {
+              "name": "PATCH /me",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/me",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "me"
+                  ]
+                },
+                "description": "Update display name, locale or timezone.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"display_name\": \"\",\n  \"locale\": \"\",\n  \"timezone\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /security-events",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/security-events",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "security-events"
+                  ]
+                },
+                "description": "The account's security log, newest first (query: before, limit)."
+              }
+            },
+            {
+              "name": "GET /sessions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/sessions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "sessions"
+                  ]
+                },
+                "description": "Active sessions of the account (current one flagged)."
+              }
+            },
+            {
+              "name": "DELETE /sessions/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/sessions/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "sessions",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Revoke one session; it is denied immediately."
+              }
+            }
+          ]
+        },
+        {
+          "name": "01 Profile & Verification",
+          "item": [
+            {
+              "name": "GET /verification-cases",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/verification-cases",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "verification-cases"
+                  ]
+                },
+                "description": "The manager's verification references (status as last read back from verification-service)."
+              }
+            },
+            {
+              "name": "POST /verification-cases",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/verification-cases",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "verification-cases"
+                  ]
+                },
+                "description": "Open a verification case at verification-service for the signed-in manager: IDENTITY, PROFESSIONAL_CREDENTIAL (reference licence:<SCHEME>) or INSURANCE_COVER (reference insurance:<KIND>).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reference\": \"\",\n  \"verification_type\": \"IDENTITY\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /verification-cases/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/verification-cases/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "verification-cases",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One verification reference, refreshed live from verification-service."
+              }
+            },
+            {
+              "name": "POST /verification-cases/{id}/evidence",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/verification-cases/{{id}}/evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "verification-cases",
+                    "{{id}}",
+                    "evidence"
+                  ]
+                },
+                "description": "Attach an uploaded Media document as evidence (verification-service validates the media and its ownership).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"evidence_type\": \"\",\n  \"media_id\": \"{{media_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /verification-cases/{id}/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/verification-cases/{{id}}/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "verification-cases",
+                    "{{id}}",
+                    "submit"
+                  ]
+                },
+                "description": "Submit the case and request processing; the decision is verification-service's and is read back.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             }
           ]

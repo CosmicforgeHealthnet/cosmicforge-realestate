@@ -29,6 +29,9 @@ const (
 // through the gateway (its own issuer) and returns token and account id.
 func (p *platformEnv) domainAccount(domain platform.Domain, email string) (string, ids.ID) {
 	p.t.Helper()
+	if domain == platform.DomainPropertyManager {
+		return p.managerSignUp(email)
+	}
 	base := p.gateway + "/api/v1/" + string(domain)
 	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "password": "correct horse battery", "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
 	if r.status != 201 {
@@ -43,6 +46,32 @@ func (p *platformEnv) domainAccount(domain platform.Domain, email string) (strin
 		AccessToken string `json:"access_token"`
 	}
 	l.data(p.t, &tok)
+	return tok.AccessToken, tok.AccountID
+}
+
+// managerSignUp registers a property manager through the gateway with the
+// passwordless flow: the one-time code is read from the real
+// notification-service delivery capture.
+func (p *platformEnv) managerSignUp(email string) (string, ids.ID) {
+	p.t.Helper()
+	base := p.gateway + "/api/v1/property-manager"
+	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "display_name": "E2E " + strings.Split(email, "@")[0], "account_type": "INDEPENDENT_MANAGER"}, "")
+	if r.status != 202 {
+		p.t.Fatalf("register %s %d %s", email, r.status, r.body)
+	}
+	var ch struct {
+		ChallengeID ids.ID `json:"challenge_id"`
+	}
+	r.data(p.t, &ch)
+	v := send(p.t, "POST", base+"/auth/otp/verify", "", "", map[string]any{"challenge_id": ch.ChallengeID, "code": p.capturedCode(email)}, "")
+	if v.status != 200 {
+		p.t.Fatalf("verify %s %d %s", email, v.status, v.body)
+	}
+	var tok struct {
+		AccountID   ids.ID `json:"account_id"`
+		AccessToken string `json:"access_token"`
+	}
+	v.data(p.t, &tok)
 	return tok.AccessToken, tok.AccountID
 }
 

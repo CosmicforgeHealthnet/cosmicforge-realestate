@@ -34,6 +34,9 @@ var metaKey = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 // capacityReference binds an OPERATING_CAPACITY case to one capacity code.
 var capacityReference = regexp.MustCompile(`^capacity:[A-Z][A-Z0-9_]{1,63}$`)
 
+// insuranceReference binds an INSURANCE_COVER case to one cover kind.
+var insuranceReference = regexp.MustCompile(`^insurance:[A-Z][A-Z0-9_]{1,63}$`)
+
 // ValidateCreate checks input shape and the caller allow-list.
 func (s *Service) ValidateCreate(caller platform.Service, in CreateInput) error {
 	if !domain.ValidType(in.Type) {
@@ -44,6 +47,9 @@ func (s *Service) ValidateCreate(caller platform.Service, in CreateInput) error 
 	}
 	if in.Type == domain.TypeOperatingCapacity && !capacityReference.MatchString(in.CallerReference) {
 		return apperrors.InvalidRequest("An operating-capacity verification needs caller_reference capacity:<CODE>.")
+	}
+	if in.Type == domain.TypeInsuranceCover && !insuranceReference.MatchString(in.CallerReference) {
+		return apperrors.InvalidRequest("An insurance-cover verification needs caller_reference insurance:<KIND>.")
 	}
 	if len(in.ProviderMetadata) > 16 {
 		return apperrors.InvalidRequest("provider_metadata has too many entries.")

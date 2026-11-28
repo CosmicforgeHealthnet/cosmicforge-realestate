@@ -42,10 +42,8 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 }
 
 // TestRoutesAreUniqueAndServed checks method+path uniqueness per audience
-// and that every route has a handler, except the account routes still
-// served by the shared domainkit account authority.
+// and that every route has a handler.
 func TestRoutesAreUniqueAndServed(t *testing.T) {
-	sharedAccount := map[string]bool{"POST /auth/register": true, "POST /auth/login": true, "POST /auth/refresh": true, "GET /me": true, "POST /auth/logout": true}
 	seen := map[string]bool{}
 	for _, rt := range registry().Routes() {
 		prefix := "api "
@@ -60,7 +58,7 @@ func TestRoutesAreUniqueAndServed(t *testing.T) {
 		if rt.Summary == "" || rt.Tag == "" || rt.Status == 0 {
 			t.Errorf("%s lacks summary, tag or status", key)
 		}
-		if rt.Handler == nil && !(rt.Audience != api.Internal && sharedAccount[key]) {
+		if rt.Handler == nil {
 			t.Errorf("%s has no handler", key)
 		}
 	}
@@ -69,9 +67,9 @@ func TestRoutesAreUniqueAndServed(t *testing.T) {
 var emittedRE = regexp.MustCompile(`"((?:property_manager\.[a-z_]+\.[a-z_]+|manager\.(?:mandate|activity)\.[a-z_]+)\.v\d+)"`)
 
 // TestEmittedEventsAreCatalogued compares event types named in the service
-// source with the catalogue (the shared runtime emits account.registered).
+// source with the catalogue.
 func TestEmittedEventsAreCatalogued(t *testing.T) {
-	emitted := map[string]bool{"property_manager.account.registered.v1": true}
+	emitted := map[string]bool{}
 	err := filepath.WalkDir(filepath.Join("..", ".."), func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") || strings.Contains(filepath.ToSlash(p), "internal/apidoc/") || strings.Contains(filepath.ToSlash(p), "/tests/") {
 			return err

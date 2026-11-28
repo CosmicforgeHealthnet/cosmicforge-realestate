@@ -106,7 +106,7 @@ func (rt *Runtime) actorRoutes(r chi.Router, public, mount func(r chi.Router)) {
 	r.Route("/api/v1/"+string(rt.Cfg.Domain), func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization),
 			serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(MaxBody))
-		if rt.Accounts != nil {
+		if rt.Accounts != nil && !rt.Accounts.ExternalRoutes {
 			r.Post("/auth/register", rt.Accounts.register)
 			r.Post("/auth/login", rt.Accounts.login)
 			r.Post("/auth/refresh", rt.Accounts.refresh)
@@ -116,7 +116,7 @@ func (rt *Runtime) actorRoutes(r chi.Router, public, mount func(r chi.Router)) {
 		}
 		r.Group(func(r chi.Router) {
 			r.Use(rt.requireAccount)
-			if rt.Accounts != nil {
+			if rt.Accounts != nil && !rt.Accounts.ExternalRoutes {
 				r.Get("/me", rt.Accounts.me)
 				r.Post("/auth/logout", rt.Accounts.logout)
 			}
