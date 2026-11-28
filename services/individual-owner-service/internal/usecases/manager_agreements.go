@@ -337,7 +337,7 @@ type AgreementAcceptInput struct {
 // AcceptedAgreement is the result of the owner's acceptance.
 type AcceptedAgreement struct {
 	Agreement   PMView   `json:"agreement"`
-	Assignments []ids.ID        `json:"assignment_ids"`
+	Assignments []ids.ID `json:"assignment_ids"`
 }
 
 // AcceptManagerAgreementPre authorizes the owner (with co-owner consent on

@@ -3943,6 +3943,23 @@ type MaintenanceRequest struct {
 	UpdatedAt             time.Time
 }
 
+type ManagerAgreementLink struct {
+	ID              ids.ID
+	OrganisationID  ids.ID
+	PmAgreementID   ids.ID
+	PmAppointmentID ids.ID
+	PmQuoteID       ids.ID
+	PropertyID      ids.ID
+	AssignmentID    ids.ID
+	BoundState      *string
+	BindAttempts    int32
+	NextAttemptAt   time.Time
+	LastError       string
+	CreatedBy       ids.ID
+	CreatedAt       time.Time
+	BoundAt         *time.Time
+}
+
 type ManagerAssignmentRef struct {
 	ID                    ids.ID
 	OrganisationID        ids.ID

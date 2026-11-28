@@ -1107,6 +1107,21 @@ type ManagerActivityRef struct {
 	OccurredAt   time.Time
 }
 
+type ManagerAgreementLink struct {
+	ID              ids.ID
+	PmAgreementID   ids.ID
+	PmAppointmentID ids.ID
+	PmQuoteID       ids.ID
+	PropertyID      ids.ID
+	AssignmentID    ids.ID
+	FirmID          *ids.ID
+	BindState       string
+	BindAttempts    int32
+	LastError       *string
+	CreatedAt       time.Time
+	BoundAt         *time.Time
+}
+
 type ManagerAssignment struct {
 	ID                       ids.ID
 	PropertyID               ids.ID
