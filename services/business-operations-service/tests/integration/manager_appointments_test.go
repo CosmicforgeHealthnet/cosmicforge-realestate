@@ -6,9 +6,11 @@ import (
 	"net/url"
 	"sync"
 	"testing"
+	"time"
 
 	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/manager"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/verification"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -28,10 +30,18 @@ type pmFake struct {
 	orgs      map[ids.ID]ids.ID
 	binds     []manager.Binding
 	failBind  bool
+	// amendments and termination
+	amendReq      []manager.AmendmentRequest
+	amendments    map[ids.ID]manager.Amendment
+	amendAccepted map[ids.ID]map[string]bool
+	scope         []manager.ScopeItem
+	effective     []ids.ID
+	terminated    []string
 }
 
 func newPMFake() *pmFake {
-	return &pmFake{manager: ids.New(), quotes: map[ids.ID]manager.Quote{}, appts: map[ids.ID]manager.Appointment{}, orgs: map[ids.ID]ids.ID{}}
+	return &pmFake{manager: ids.New(), quotes: map[ids.ID]manager.Quote{}, appts: map[ids.ID]manager.Appointment{}, orgs: map[ids.ID]ids.ID{},
+		amendments: map[ids.ID]manager.Amendment{}, amendAccepted: map[ids.ID]map[string]bool{}}
 }
 
 func pmOrg(ctx context.Context) ids.ID { return requestcontext.From(ctx).OrganizationID }
@@ -131,6 +141,132 @@ func (f *pmFake) Bind(ctx context.Context, agreement ids.ID, b manager.Binding, 
 		return manager.Agreement{}, apperrors.NotFound("AGREEMENT_NOT_FOUND", "Agreement not found.")
 	}
 	f.binds = append(f.binds, b)
+	return f.agreement, nil
+}
+
+func (f *pmFake) currentScope() []manager.ScopeItem {
+	if f.scope != nil {
+		return f.scope
+	}
+	return f.appts[f.agreement.AppointmentID].Quote.Scope
+}
+func (f *pmFake) ProposeAmendment(ctx context.Context, agreement ids.ID, in manager.AmendmentRequest, _ string) (manager.Amendment, error) {
+	if _, err := f.GetAgreement(ctx, agreement); err != nil {
+		return manager.Amendment{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.amendReq = append(f.amendReq, in)
+	before, after := map[ids.ID]bool{}, map[ids.ID]bool{}
+	for _, it := range f.currentScope() {
+		before[it.PropertyID] = true
+	}
+	x := manager.Amendment{ID: ids.New(), AgreementID: agreement, State: "QUOTED", Digest: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2", EffectiveOn: in.EffectiveOn,
+		AddedPropertyIDs: []ids.ID{}, RemovedPropertyIDs: []ids.ID{}, Quote: &manager.Quote{Scope: in.Scope}}
+	for _, it := range in.Scope {
+		after[it.PropertyID] = true
+		if !before[it.PropertyID] {
+			x.AddedPropertyIDs = append(x.AddedPropertyIDs, it.PropertyID)
+		}
+	}
+	for _, it := range f.currentScope() {
+		if !after[it.PropertyID] {
+			x.RemovedPropertyIDs = append(x.RemovedPropertyIDs, it.PropertyID)
+		}
+	}
+	starts, _ := time.Parse(time.DateOnly, f.agreement.StartsOn)
+	x.Terms = pmRaw(map[string]any{"service": map[string]any{"name": "Long-let", "service_code": "LONG_LET_MANAGEMENT"}, "scope": map[string]any{"items": in.Scope},
+		"term": map[string]any{"ends_on": starts.AddDate(0, in.TermMonths, 0).Format(time.DateOnly)}})
+	f.amendments[x.ID], f.amendAccepted[x.ID] = x, map[string]bool{}
+	x.Raw = pmRaw(x)
+	return x, nil
+}
+func (f *pmFake) GetAmendment(ctx context.Context, agreement, amendment ids.ID) (manager.Amendment, error) {
+	if _, err := f.GetAgreement(ctx, agreement); err != nil {
+		return manager.Amendment{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	x, ok := f.amendments[amendment]
+	if !ok || x.AgreementID != agreement {
+		return x, apperrors.NotFound("AMENDMENT_NOT_FOUND", "Amendment not found.")
+	}
+	x.Raw = pmRaw(x)
+	return x, nil
+}
+func (f *pmFake) acceptAmendment(id ids.ID, party string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.amendAccepted[id][party] = true
+	if len(f.amendAccepted[id]) == 2 {
+		x := f.amendments[id]
+		x.State = "PENDING_SOURCE"
+		f.amendments[id] = x
+	}
+}
+func (f *pmFake) AcceptAmendment(ctx context.Context, agreement, amendment ids.ID, digest, _ string) (manager.Amendment, error) {
+	x, err := f.GetAmendment(ctx, agreement, amendment)
+	if err != nil {
+		return x, err
+	}
+	if digest != x.Digest || x.State != "QUOTED" {
+		return x, apperrors.Conflict("AGREEMENT_VERSION_MISMATCH", "digest mismatch")
+	}
+	f.acceptAmendment(amendment, "OWNER")
+	return f.GetAmendment(ctx, agreement, amendment)
+}
+func (f *pmFake) RejectAmendment(ctx context.Context, agreement, amendment ids.ID, _, _ string) (manager.Amendment, error) {
+	if _, err := f.GetAmendment(ctx, agreement, amendment); err != nil {
+		return manager.Amendment{}, err
+	}
+	f.mu.Lock()
+	x := f.amendments[amendment]
+	x.State = "REJECTED"
+	f.amendments[amendment] = x
+	f.mu.Unlock()
+	return f.GetAmendment(ctx, agreement, amendment)
+}
+
+// AmendmentEffective reads the bindings back like PM: every added property
+// must be bound ACTIVE.
+func (f *pmFake) AmendmentEffective(ctx context.Context, agreement, amendment ids.ID, _ string) (manager.Amendment, error) {
+	x, err := f.GetAmendment(ctx, agreement, amendment)
+	if err != nil {
+		return x, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if x.State != "PENDING_SOURCE" {
+		return x, apperrors.Conflict("INVALID_TRANSITION", "not pending")
+	}
+	for _, p := range x.AddedPropertyIDs {
+		bound := false
+		for _, b := range f.binds {
+			bound = bound || b.PropertyID == p && b.Status == "ACTIVE"
+		}
+		if !bound {
+			return x, apperrors.Conflict("AMENDMENT_SOURCE_PENDING", "not yet bound and active: "+p.String())
+		}
+	}
+	x.State = "EFFECTIVE"
+	f.amendments[amendment] = x
+	f.effective = append(f.effective, amendment)
+	f.scope = x.Quote.Scope
+	f.agreement.Terms = x.Terms
+	return x, nil
+}
+func (f *pmFake) Terminate(ctx context.Context, agreement ids.ID, reason, _ string) (manager.Agreement, error) {
+	g, err := f.GetAgreement(ctx, agreement)
+	if err != nil {
+		return g, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.agreement.State == "TERMINATED" {
+		return g, apperrors.Conflict("INVALID_TRANSITION", "The agreement is TERMINATED.")
+	}
+	f.agreement.State = "TERMINATED"
+	f.terminated = append(f.terminated, reason)
 	return f.agreement, nil
 }
 
@@ -252,4 +388,128 @@ func pmCount(c *commercialHarness, query string, args ...any) int {
 		c.t.Fatal(err)
 	}
 	return n
+}
+
+// TestBusinessManagerAmendmentAddRemoveAndTermination covers the Business
+// side of J06 and termination: adding a verified property re-scopes the
+// agreement through PM; after both parties accept, the organisation applies
+// it (PROPOSED assignment for the added property, governed ACTIVATE, term
+// moved on the existing one) and the worker reports it effective only once
+// PM reads the new binding back; removing a property revokes its assignment;
+// termination revokes the rest at once and is recorded at PM.
+func TestBusinessManagerAmendmentAddRemoveAndTermination(t *testing.T) {
+	a := newAnnexD(t)
+	c := a.commercialHarness
+	pm := newPMFake()
+	c.domain.Managers = pm
+	activate := func(id ids.ID) {
+		t.Helper()
+		rec := commercialData[businesshttp.OpsRecordDetail](t, c.must(c.owner, "GET", "/manager-assignments/"+id.String(), nil, 200)).Record
+		approval := c.approvalAt("EXTERNAL_MANAGER_ACCESS", "approvals:decide", "", nil, "", map[string]any{"domain": "manager_assignment", "record_id": rec.ID, "action": "ACTIVATE", "version": rec.Version}, "PROPERTY", *rec.PropertyID)
+		if rec = opsMove(c, c.owner, "/manager-assignments", rec, businesshttp.OpsRecordTransition{Action: "ACTIVATE", ApprovalID: approval, EvidenceRefs: evidence()}, 200); rec.State != "ACTIVE" {
+			t.Fatal(rec.State)
+		}
+		if err := c.domain.ProcessManagerBindings(t.Context(), 10); err != nil {
+			t.Fatal(err)
+		}
+	}
+	work := func() {
+		t.Helper()
+		if _, err := c.db.Pool.Exec(t.Context(), `UPDATE manager_agreement_tasks SET next_attempt_at=now() WHERE state='OPEN'`); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.domain.ProcessManagerAgreementTasks(t.Context(), 10); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first := businesshttp.ManagerQuoteProperty{PropertyID: c.property.ID, PropertyCategory: "HOSPITALITY", RegionCode: "NG-LA"}
+	quote := commercialData[manager.Quote](t, c.must(c.owner, "POST", "/manager-quotes", businesshttp.ManagerQuoteCommand{ProfileID: ids.New(), PriceBookID: ids.New(), BillingStart: "2026-12-01", TermMonths: 12,
+		Properties: []businesshttp.ManagerQuoteProperty{first}}, 201))
+	appt := commercialData[manager.Appointment](t, c.must(c.owner, "POST", "/manager-appointments", businesshttp.ManagerAppointmentCommand{QuoteID: quote.ID}, 201))
+	agreement := pm.managerSigns(appt.ID)
+	base := "/manager-agreements/" + agreement.String()
+	accepted := commercialData[businesshttp.ManagerAgreementAccepted](t, c.must(c.owner, "POST", base+"/accept", businesshttp.ManagerAgreementAccept{Digest: pm.agreement.Digest}, 200))
+	original := accepted.Assignments[0]
+	activate(original)
+	pm.agreement.State = "ACTIVE"
+
+	// A second active, authority-verified property.
+	other := c.inventoryNode(c.owner, "/properties", map[string]any{"branch_id": c.property.BranchID, "code": "MANAGED-ANNEX", "name": "Managed annex", "capacity_code": "MANAGEMENT", "attributes": map[string]any{"classification": "HOTEL"}})
+	provider := c.domain.Verification.(*businessVerificationFake)
+	proof, err := provider.Create(t.Context(), verification.TypePropertyAuthority, verification.Subject{Type: verification.SubjectProperty, Domain: string(platform.DomainBusinessOperations), ID: other.ID}, "annex-authority", "annex-authority")
+	if err != nil {
+		t.Fatal(err)
+	}
+	expiry := time.Now().Add(time.Hour)
+	provider.set(proof.VerificationID, "VERIFIED", &expiry)
+	c.must(c.owner, "POST", "/inventory-nodes/"+other.ID.String()+"/verification", map[string]any{"version": other.Version, "verification_id": proof.VerificationID}, 200)
+	other = c.activateNode(other)
+	second := businesshttp.ManagerQuoteProperty{PropertyID: other.ID, PropertyCategory: "HOSPITALITY", RegionCode: "NG-LA"}
+	today := time.Now().UTC().Format(time.DateOnly)
+
+	c.must(c.owner, "POST", base+"/amend", businesshttp.ManagerAmendmentCommand{Properties: []businesshttp.ManagerQuoteProperty{first, second}, TermMonths: 24, EffectiveOn: today, Reason: "x"}, 400)
+	add := commercialData[manager.Amendment](t, c.must(c.owner, "POST", base+"/amend", businesshttp.ManagerAmendmentCommand{Properties: []businesshttp.ManagerQuoteProperty{first, second}, TermMonths: 24, EffectiveOn: today, Reason: "Add the annex"}, 201))
+	if len(pm.amendReq) != 1 || len(pm.amendReq[0].Scope) != 2 || len(add.AddedPropertyIDs) != 1 || add.AddedPropertyIDs[0] != other.ID {
+		t.Fatalf("attested amendment %+v %+v", pm.amendReq, add)
+	}
+	path := base + "/amendments/" + add.ID.String()
+	c.must(c.owner, "GET", path, nil, 200)
+	res := commercialData[businesshttp.ManagerAmendmentApplied](t, c.must(c.owner, "POST", path+"/accept", businesshttp.ManagerAmendmentAccept{Digest: add.Digest}, 200))
+	if len(res.Created) != 0 {
+		t.Fatal("nothing changes before the manager accepts")
+	}
+	work()
+	pm.acceptAmendment(add.ID, "MANAGER")
+	work()
+	if len(pm.effective) != 0 || pmCount(c, `SELECT count(*) FROM manager_agreement_tasks WHERE state='OPEN' AND applied_at IS NULL`) != 1 {
+		t.Fatal("the organisation applies an accepted amendment itself")
+	}
+	applied := commercialData[businesshttp.ManagerAmendmentApplied](t, c.must(c.owner, "POST", path+"/apply", businesshttp.ManagerAmendmentApply{}, 200))
+	if len(applied.Created) != 1 || len(applied.Revoked) != 0 {
+		t.Fatalf("applied %+v", applied)
+	}
+	if n := pmCount(c, `SELECT count(*) FROM manager_assignment_refs WHERE id=$1 AND property_id=$2 AND state='PROPOSED' AND attributes->>'pm_agreement_digest'=$3`, applied.Created[0], other.ID, add.Digest); n != 1 {
+		t.Fatal("the added property gets a PROPOSED assignment under the amended version")
+	}
+	if n := pmCount(c, `SELECT count(*) FROM manager_assignment_refs WHERE id=$1 AND ends_at::date='2028-01-01'`, original); n != 1 {
+		t.Fatal("the existing assignment follows the amended term")
+	}
+	if err := c.domain.ProcessManagerBindings(t.Context(), 10); err != nil {
+		t.Fatal(err)
+	}
+	work()
+	if len(pm.effective) != 0 || pmCount(c, `SELECT count(*) FROM manager_agreement_tasks WHERE state='OPEN' AND last_error LIKE '%AMENDMENT_SOURCE_PENDING%'`) != 1 {
+		t.Fatal("not effective until the added assignment is activated and bound")
+	}
+	activate(applied.Created[0])
+	work()
+	if len(pm.effective) != 1 || pmCount(c, `SELECT count(*) FROM manager_agreement_tasks WHERE state='DONE' AND outcome='EFFECTIVE'`) != 1 {
+		t.Fatalf("effective after readback: %v", pm.effective)
+	}
+
+	// Removing the first property revokes its assignment when the
+	// organisation's acceptance completes the pair.
+	drop := commercialData[manager.Amendment](t, c.must(c.owner, "POST", base+"/amend", businesshttp.ManagerAmendmentCommand{Properties: []businesshttp.ManagerQuoteProperty{second}, TermMonths: 24, EffectiveOn: today, Reason: "Hotel sold"}, 201))
+	pm.acceptAmendment(drop.ID, "MANAGER")
+	removed := commercialData[businesshttp.ManagerAmendmentApplied](t, c.must(c.owner, "POST", base+"/amendments/"+drop.ID.String()+"/accept", businesshttp.ManagerAmendmentAccept{Digest: drop.Digest}, 200))
+	if len(removed.Revoked) != 1 || removed.Revoked[0] != original || pmCount(c, `SELECT count(*) FROM manager_assignment_refs WHERE id=$1 AND state='REVOKED'`, original) != 1 {
+		t.Fatalf("removal %+v", removed)
+	}
+	work()
+	if len(pm.effective) != 2 {
+		t.Fatalf("removal effective %v", pm.effective)
+	}
+
+	// Termination: access ends here at once; PM records it via the worker.
+	ended := commercialData[businesshttp.ManagerAgreementTerminated](t, c.must(c.owner, "POST", base+"/terminate", businesshttp.ManagerAgreementReason{Reason: "Portfolio handed to in-house team"}, 200))
+	if len(ended.Revoked) != 1 || ended.Revoked[0] != applied.Created[0] || ended.PMTermination != "PENDING" {
+		t.Fatalf("termination %+v", ended)
+	}
+	if n := pmCount(c, `SELECT count(*) FROM manager_assignment_refs WHERE id=$1 AND state='REVOKED'`, applied.Created[0]); n != 1 {
+		t.Fatal("revoked at once")
+	}
+	work()
+	if len(pm.terminated) != 1 || pmCount(c, `SELECT count(*) FROM manager_agreement_tasks WHERE kind='TERMINATION' AND state='DONE' AND outcome='TERMINATED'`) != 1 {
+		t.Fatalf("PM termination %v", pm.terminated)
+	}
 }

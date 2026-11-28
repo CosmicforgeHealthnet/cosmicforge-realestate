@@ -3960,6 +3960,24 @@ type ManagerAgreementLink struct {
 	BoundAt         *time.Time
 }
 
+type ManagerAgreementTask struct {
+	ID             ids.ID
+	OrganisationID ids.ID
+	PmAgreementID  ids.ID
+	Kind           string
+	PmAmendmentID  *ids.ID
+	Reason         string
+	CreatedBy      ids.ID
+	State          string
+	Outcome        string
+	AppliedAt      *time.Time
+	Attempts       int32
+	NextAttemptAt  time.Time
+	LastError      string
+	CreatedAt      time.Time
+	DoneAt         *time.Time
+}
+
 type ManagerAssignmentRef struct {
 	ID                    ids.ID
 	OrganisationID        ids.ID

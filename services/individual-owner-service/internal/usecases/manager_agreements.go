@@ -164,52 +164,63 @@ func (s *Service) QuoteManager(ctx context.Context, subj authz.Subject, in Manag
 	if _, err = s.authorize(ctx, subj, authz.Do(authz.CapManagerAssign), in.PropertyID); err != nil {
 		return nil, err
 	}
-	var category, country, state string
-	err = s.dbq(ctx).QueryRow(ctx, `SELECT p.category,a.country_code,a.state_region FROM properties p JOIN property_addresses a ON a.property_id=p.id WHERE p.id=$1`, in.PropertyID).Scan(&category, &country, &state)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, apperrors.Unprocessable("PROPERTY_ADDRESS_REQUIRED", "The property needs an address before a manager can be quoted.")
-	}
+	item, err := s.attestScope(ctx, in.PropertyID, in.UnitIDs)
 	if err != nil {
 		return nil, err
+	}
+	q, err := pm.CreateQuote(ctx, manager.QuoteRequest{ProfileID: in.ProfileID, PriceBookID: in.PriceBookID, ExpectedPriceBookVersionID: in.ExpectedPriceBookVersionID,
+		Scope: []manager.ScopeItem{item}, Addons: in.Addons, BillingStart: in.BillingStart, TermMonths: in.TermMonths}, "owner-quote:"+key)
+	return view(q.Raw), pmError(err)
+}
+
+// attestScope is this service's attestation of a property for a manager
+// quote or amendment: its category, ISO 3166-2 region (from the address,
+// never guessed) and canonical manageable units (a subset when unitIDs is
+// given; a property without units counts as one).
+func (s *Service) attestScope(ctx context.Context, propertyID ids.ID, unitIDs []ids.ID) (manager.ScopeItem, error) {
+	var category, country, state string
+	err := s.dbq(ctx).QueryRow(ctx, `SELECT p.category,a.country_code,a.state_region FROM properties p JOIN property_addresses a ON a.property_id=p.id WHERE p.id=$1`, propertyID).Scan(&category, &country, &state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return manager.ScopeItem{}, apperrors.Unprocessable("PROPERTY_ADDRESS_REQUIRED", "The property needs an address before a manager can be quoted.")
+	}
+	if err != nil {
+		return manager.ScopeItem{}, err
 	}
 	region, err := regionCode(country, state)
 	if err != nil {
-		return nil, err
+		return manager.ScopeItem{}, err
 	}
-	rows, err := s.dbq(ctx).Query(ctx, `SELECT id FROM property_units WHERE property_id=$1 AND status='ACTIVE' AND unit_type = ANY($2) ORDER BY id`, in.PropertyID, manageableUnits)
+	rows, err := s.dbq(ctx).Query(ctx, `SELECT id FROM property_units WHERE property_id=$1 AND status='ACTIVE' AND unit_type = ANY($2) ORDER BY id`, propertyID, manageableUnits)
 	if err != nil {
-		return nil, err
+		return manager.ScopeItem{}, err
 	}
 	var all []ids.ID
 	for rows.Next() {
 		var u ids.ID
 		if err = rows.Scan(&u); err != nil {
 			rows.Close()
-			return nil, err
+			return manager.ScopeItem{}, err
 		}
 		all = append(all, u)
 	}
 	rows.Close()
 	units := all
 	if len(all) == 0 {
-		units = []ids.ID{in.PropertyID} // a single dwelling is one manageable unit
+		units = []ids.ID{propertyID} // a single dwelling is one manageable unit
 	}
-	if len(in.UnitIDs) > 0 {
+	if len(unitIDs) > 0 {
 		have := map[ids.ID]bool{}
 		for _, u := range units {
 			have[u] = true
 		}
-		for _, u := range in.UnitIDs {
+		for _, u := range unitIDs {
 			if !have[u] {
-				return nil, apperrors.InvalidRequest("Unit " + u.String() + " is not an active unit of the property.")
+				return manager.ScopeItem{}, apperrors.InvalidRequest("Unit " + u.String() + " is not an active unit of the property.")
 			}
 		}
-		units = in.UnitIDs
+		units = unitIDs
 	}
-	q, err := pm.CreateQuote(ctx, manager.QuoteRequest{ProfileID: in.ProfileID, PriceBookID: in.PriceBookID, ExpectedPriceBookVersionID: in.ExpectedPriceBookVersionID,
-		Scope: []manager.ScopeItem{{PropertyID: in.PropertyID, PropertyCategory: pmCategory(category), RegionCode: region, UnitIDs: units}}, Addons: in.Addons,
-		BillingStart: in.BillingStart, TermMonths: in.TermMonths}, "owner-quote:"+key)
-	return view(q.Raw), pmError(err)
+	return manager.ScopeItem{PropertyID: propertyID, PropertyCategory: pmCategory(category), RegionCode: region, UnitIDs: units}, nil
 }
 
 // authorizeScope requires manager.assign on every property of a PM scope.

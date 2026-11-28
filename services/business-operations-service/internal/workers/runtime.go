@@ -252,6 +252,14 @@ func (r *Runtime) Run(ctx context.Context) error {
 			if err != nil && ctx.Err() == nil {
 				r.log.Error("manager binding batch failed", "error", err.Error())
 			}
+			// PM-04/J06: report accepted amendments and terminations to
+			// property-manager-service (retried with backoff).
+			call, cancel = context.WithTimeout(ctx, 30*time.Second)
+			err = r.Inventory.ProcessManagerAgreementTasks(call, 20)
+			cancel()
+			if err != nil && ctx.Err() == nil {
+				r.log.Error("manager agreement task batch failed", "error", err.Error())
+			}
 		}
 		if !time.Now().Before(nextMaintenance) {
 			nextMaintenance = time.Now().Add(time.Minute)

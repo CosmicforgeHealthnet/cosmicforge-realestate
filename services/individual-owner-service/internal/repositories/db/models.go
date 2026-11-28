@@ -1122,6 +1122,22 @@ type ManagerAgreementLink struct {
 	BoundAt         *time.Time
 }
 
+type ManagerAgreementTask struct {
+	ID             ids.ID
+	PmAgreementID  ids.ID
+	Kind           string
+	PmAmendmentID  *ids.ID
+	Reason         *string
+	OwnerAccountID ids.ID
+	State          string
+	Outcome        *string
+	Attempts       int32
+	NextAttemptAt  time.Time
+	LastError      *string
+	CreatedAt      time.Time
+	DoneAt         *time.Time
+}
+
 type ManagerAssignment struct {
 	ID                       ids.ID
 	PropertyID               ids.ID

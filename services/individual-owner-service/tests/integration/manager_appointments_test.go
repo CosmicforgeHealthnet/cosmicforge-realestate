@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -26,10 +27,18 @@ type fakeManagers struct {
 	owners    map[ids.ID]ids.ID // quote/appointment/agreement id -> owner actor
 	binds     []manager.Binding
 	failBind  bool
+	// amendments
+	amendReq      []manager.AmendmentRequest
+	amendments    map[ids.ID]manager.Amendment
+	amendAccepted map[ids.ID]map[string]bool
+	effective     []ids.ID
+	terminated    []string
+	failTerminate bool
 }
 
 func newFakeManagers() *fakeManagers {
-	return &fakeManagers{manager: ids.New(), quotes: map[ids.ID]manager.Quote{}, appts: map[ids.ID]manager.Appointment{}, owners: map[ids.ID]ids.ID{}}
+	return &fakeManagers{manager: ids.New(), quotes: map[ids.ID]manager.Quote{}, appts: map[ids.ID]manager.Appointment{}, owners: map[ids.ID]ids.ID{},
+		amendments: map[ids.ID]manager.Amendment{}, amendAccepted: map[ids.ID]map[string]bool{}}
 }
 
 func actorOf(ctx context.Context) ids.ID { a, _ := requestcontext.ActorFrom(ctx); return a.ID }
@@ -132,6 +141,101 @@ func (f *fakeManagers) Bind(ctx context.Context, agreement ids.ID, b manager.Bin
 	return f.agreement, nil
 }
 
+func (f *fakeManagers) ProposeAmendment(ctx context.Context, agreement ids.ID, in manager.AmendmentRequest, _ string) (manager.Amendment, error) {
+	if _, err := f.GetAgreement(ctx, agreement); err != nil {
+		return manager.Amendment{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.amendReq = append(f.amendReq, in)
+	starts, _ := time.Parse("2006-01-02", f.agreement.StartsOn)
+	terms := map[string]any{"term": map[string]any{"starts_on": f.agreement.StartsOn, "ends_on": starts.AddDate(0, in.TermMonths, 0).Format("2006-01-02"), "months": in.TermMonths}}
+	x := manager.Amendment{ID: ids.New(), AgreementID: agreement, State: "QUOTED", Digest: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2", Changes: []string{"TERM"},
+		EffectiveOn: in.EffectiveOn, Terms: raw(terms)}
+	f.amendments[x.ID], f.amendAccepted[x.ID] = x, map[string]bool{}
+	x.Raw = raw(x)
+	return x, nil
+}
+func (f *fakeManagers) GetAmendment(ctx context.Context, agreement, amendment ids.ID) (manager.Amendment, error) {
+	if _, err := f.GetAgreement(ctx, agreement); err != nil {
+		return manager.Amendment{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	x, ok := f.amendments[amendment]
+	if !ok || x.AgreementID != agreement {
+		return x, apperrors.NotFound("AMENDMENT_NOT_FOUND", "Amendment not found.")
+	}
+	x.Raw = raw(x)
+	return x, nil
+}
+
+// acceptAmendment records a party's acceptance (both = PENDING_SOURCE).
+func (f *fakeManagers) acceptAmendment(id ids.ID, party string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.amendAccepted[id][party] = true
+	if len(f.amendAccepted[id]) == 2 {
+		x := f.amendments[id]
+		x.State = "PENDING_SOURCE"
+		f.amendments[id] = x
+	}
+}
+func (f *fakeManagers) AcceptAmendment(ctx context.Context, agreement, amendment ids.ID, digest, _ string) (manager.Amendment, error) {
+	x, err := f.GetAmendment(ctx, agreement, amendment)
+	if err != nil {
+		return x, err
+	}
+	if digest != x.Digest || x.State != "QUOTED" {
+		return x, apperrors.Conflict("AGREEMENT_VERSION_MISMATCH", "digest mismatch")
+	}
+	f.acceptAmendment(amendment, "OWNER")
+	return f.GetAmendment(ctx, agreement, amendment)
+}
+func (f *fakeManagers) RejectAmendment(ctx context.Context, agreement, amendment ids.ID, _, _ string) (manager.Amendment, error) {
+	if _, err := f.GetAmendment(ctx, agreement, amendment); err != nil {
+		return manager.Amendment{}, err
+	}
+	f.mu.Lock()
+	x := f.amendments[amendment]
+	x.State = "REJECTED"
+	f.amendments[amendment] = x
+	f.mu.Unlock()
+	return f.GetAmendment(ctx, agreement, amendment)
+}
+func (f *fakeManagers) AmendmentEffective(ctx context.Context, agreement, amendment ids.ID, _ string) (manager.Amendment, error) {
+	x, err := f.GetAmendment(ctx, agreement, amendment)
+	if err != nil {
+		return x, err
+	}
+	if x.State != "PENDING_SOURCE" {
+		return x, apperrors.Conflict("INVALID_TRANSITION", "not pending")
+	}
+	f.mu.Lock()
+	x.State = "EFFECTIVE"
+	f.amendments[amendment] = x
+	f.effective = append(f.effective, amendment)
+	f.mu.Unlock()
+	return f.GetAmendment(ctx, agreement, amendment)
+}
+func (f *fakeManagers) Terminate(ctx context.Context, agreement ids.ID, reason, _ string) (manager.Agreement, error) {
+	g, err := f.GetAgreement(ctx, agreement)
+	if err != nil {
+		return g, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	switch {
+	case f.failTerminate:
+		return g, apperrors.Unavailable("down")
+	case f.agreement.State == "TERMINATED":
+		return g, apperrors.Conflict("INVALID_TRANSITION", "The agreement is TERMINATED.")
+	}
+	f.agreement.State = "TERMINATED"
+	f.terminated = append(f.terminated, reason)
+	return f.agreement, nil
+}
+
 // TestManagerDiscoveryQuoteAppointmentAgreementAndAssignment covers the
 // owner side of J03: verified search, attested scope (canonical unit,
 // category, ISO region), owner authority on every step, acceptance of the
@@ -230,5 +334,130 @@ func TestManagerAppointmentsUnavailableWithoutPM(t *testing.T) {
 	o := h.register(true)
 	if r := h.get(o, "/managers/search"); r.status != 503 {
 		t.Fatalf("search without property-manager-service: %d", r.status)
+	}
+}
+
+// appointedManager runs quote, appointment, signatures and binding for p and
+// returns the agreement and the owner's assignment.
+func appointedManager(t *testing.T, h *harness, pm *fakeManagers, o *owner, p ids.ID) (ids.ID, ids.ID) {
+	t.Helper()
+	q := h.post(o, "/manager-quotes", map[string]any{"profile_id": ids.New(), "price_book_id": ids.New(), "property_id": p, "billing_start": "2026-12-01", "term_months": 12})
+	h.expect(q, 201, "")
+	var quote, appt struct {
+		ID ids.ID `json:"id"`
+	}
+	q.data(t, &quote)
+	ap := h.post(o, "/manager-appointments", map[string]any{"quote_id": quote.ID})
+	h.expect(ap, 201, "")
+	ap.data(t, &appt)
+	agreement := pm.managerSigns(appt.ID)
+	acc := h.post(o, "/manager-agreements/"+agreement.String()+"/accept", map[string]any{"digest": pm.agreement.Digest})
+	h.expect(acc, 200, "")
+	var res struct {
+		Assignments []ids.ID `json:"assignment_ids"`
+	}
+	acc.data(t, &res)
+	if err := h.app.Service.BindManagerAgreements(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+	return agreement, res.Assignments[0]
+}
+
+// TestManagerAgreementAmendmentAndTermination covers the owner side of J06
+// and of termination: the owner service attests the amended scope, the
+// owner explicitly accepts the exact version, the accepted change is applied
+// to the canonical assignment and reported (retried until both parties
+// accepted), and termination revokes the assignment at once and records the
+// termination at PM, retried until recorded.
+func TestManagerAgreementAmendmentAndTermination(t *testing.T) {
+	pm := newFakeManagers()
+	h := newHarness(t, func(h *harness) { h.managers = pm })
+	o, other := h.register(true), h.register(true)
+	p := h.createProperty(o, "3 Bourdillon Road")
+	agreement, assignment := appointedManager(t, h, pm, o, p.ID)
+	base := "/manager-agreements/" + agreement.String()
+	today := time.Now().UTC().Format("2006-01-02")
+
+	if r := h.post(other, base+"/amend", map[string]any{"term_months": 18, "effective_on": today, "reason": "Longer term"}); r.status != 404 && r.status != 403 {
+		t.Fatalf("another owner amends: %d", r.status)
+	}
+	am := h.post(o, base+"/amend", map[string]any{"term_months": 18, "effective_on": today, "reason": "Longer term"})
+	h.expect(am, 201, "")
+	if len(pm.amendReq) != 1 || len(pm.amendReq[0].Scope) != 1 || pm.amendReq[0].Scope[0].PropertyID != p.ID || pm.amendReq[0].Scope[0].RegionCode != "NG-LA" || pm.amendReq[0].TermMonths != 18 {
+		t.Fatalf("attested amendment %+v", pm.amendReq)
+	}
+	var x struct {
+		ID     ids.ID `json:"id"`
+		Digest string `json:"digest"`
+	}
+	am.data(t, &x)
+	path := base + "/amendments/" + x.ID.String()
+	if r := h.get(o, path); r.status != 200 {
+		t.Fatalf("amendment readback %d", r.status)
+	}
+	if r := h.post(o, path+"/accept", map[string]any{"digest": "0000000000000000000000000000000000000000000000000000000000000000"}); r.status != 409 {
+		t.Fatalf("wrong digest: %d", r.status)
+	}
+	h.expect(h.post(o, path+"/accept", map[string]any{"digest": x.Digest}), 200, "")
+	work := func() {
+		t.Helper()
+		if _, err := h.app.Pool.Exec(context.Background(), `UPDATE manager_agreement_tasks SET next_attempt_at=now() WHERE state='OPEN'`); err != nil {
+			t.Fatal(err)
+		}
+		if err := h.app.Service.ProcessManagerAgreementTasks(context.Background(), 10); err != nil {
+			t.Fatal(err)
+		}
+	}
+	work()
+	if n := h.count(`SELECT count(*) FROM manager_agreement_tasks WHERE kind='AMENDMENT' AND state='OPEN' AND attempts=1`); n != 1 || len(pm.effective) != 0 {
+		t.Fatal("nothing is applied before the manager accepts")
+	}
+	pm.acceptAmendment(x.ID, "MANAGER")
+	work()
+	if len(pm.effective) != 1 || pm.effective[0] != x.ID {
+		t.Fatalf("effective reported %v", pm.effective)
+	}
+	if n := h.count(`SELECT count(*) FROM manager_agreement_tasks WHERE kind='AMENDMENT' AND state='DONE' AND outcome='EFFECTIVE'`); n != 1 {
+		t.Fatal("amendment task done")
+	}
+	if n := h.count(`SELECT count(*) FROM manager_assignments WHERE id=$1 AND ends_at::date='2027-07-01'`, assignment); n != 1 {
+		t.Fatal("the assignment follows the amended term (agreement start + 18 months)")
+	}
+	if n := h.count(`SELECT count(*) FROM outbox_events WHERE event_type='manager.assignment.updated.v1' AND aggregate_id=$1`, assignment); n < 1 {
+		t.Fatal("updated.v1 for the amended assignment")
+	}
+
+	// Termination: access ends here at once; PM is told until it records it.
+	pm.failTerminate = true
+	tr := h.post(o, base+"/terminate", map[string]any{"reason": "Selling the property"})
+	h.expect(tr, 200, "")
+	var ended struct {
+		Revoked []ids.ID `json:"revoked_assignment_ids"`
+		PM      string   `json:"pm_termination"`
+	}
+	tr.data(t, &ended)
+	if len(ended.Revoked) != 1 || ended.Revoked[0] != assignment || ended.PM != "PENDING" {
+		t.Fatalf("termination %s", tr.body)
+	}
+	if n := h.count(`SELECT count(*) FROM manager_assignments WHERE id=$1 AND status='REVOKED'`, assignment); n != 1 {
+		t.Fatal("assignment revoked at once")
+	}
+	if n := h.count(`SELECT count(*) FROM outbox_events WHERE event_type='manager.assignment.revoked.v1' AND aggregate_id=$1`, assignment); n != 1 {
+		t.Fatal("revoked.v1 published")
+	}
+	work()
+	if n := h.count(`SELECT count(*) FROM manager_agreement_tasks WHERE kind='TERMINATION' AND state='OPEN' AND attempts=1`); n != 1 {
+		t.Fatal("termination retried while PM is down")
+	}
+	pm.failTerminate = false
+	work()
+	if len(pm.terminated) != 1 || pm.terminated[0] != "Selling the property" {
+		t.Fatalf("PM termination %v", pm.terminated)
+	}
+	if n := h.count(`SELECT count(*) FROM manager_agreement_tasks WHERE kind='TERMINATION' AND state='DONE' AND outcome='TERMINATED'`); n != 1 {
+		t.Fatal("termination task done")
+	}
+	if r := h.post(o, base+"/terminate", map[string]any{"reason": "Again"}); r.status != 200 {
+		t.Fatalf("repeated termination is harmless: %d %s", r.status, r.body)
 	}
 }

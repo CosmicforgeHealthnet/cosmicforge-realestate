@@ -141,6 +141,7 @@ func (s *Service) DomainJobs(cfg JobConfig) []Job {
 		{Name: "consent-and-mandate-expiry", Run: s.ExpireConsentsAndMandates},
 		{Name: "manager-mandates", Run: func(ctx context.Context) error { return s.AdvanceAssignments(ctx, cfg.Batch) }},
 		{Name: "manager-agreement-bindings", Run: func(ctx context.Context) error { return s.BindManagerAgreements(ctx, cfg.Batch) }},
+		{Name: "manager-agreement-tasks", Run: func(ctx context.Context) error { return s.ProcessManagerAgreementTasks(ctx, cfg.Batch) }},
 		{Name: "lead-follow-ups", Run: func(ctx context.Context) error {
 			_, err := s.RunLeadFollowUps(ctx, cfg.Batch)
 			return err

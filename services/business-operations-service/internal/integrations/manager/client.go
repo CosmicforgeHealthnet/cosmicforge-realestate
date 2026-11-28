@@ -82,6 +82,33 @@ type Binding struct {
 	Status             string `json:"status"`
 }
 
+// AmendmentRequest is the organisation's amendment: the full new scope this
+// service attests to, add-ons, term (months from the agreement start),
+// price book (same manager and service) and effective date.
+type AmendmentRequest struct {
+	PriceBookID *ids.ID     `json:"price_book_id,omitempty"`
+	Scope       []ScopeItem `json:"scope"`
+	Addons      []string    `json:"addons,omitempty"`
+	TermMonths  int         `json:"term_months"`
+	EffectiveOn string      `json:"effective_on"`
+	Reason      string      `json:"reason"`
+}
+
+// Amendment is the PM amendment readback.
+type Amendment struct {
+	ID                 ids.ID          `json:"id"`
+	AgreementID        ids.ID          `json:"agreement_id"`
+	State              string          `json:"state"`
+	Digest             string          `json:"digest"`
+	Changes            []string        `json:"changes"`
+	EffectiveOn        string          `json:"effective_on"`
+	AddedPropertyIDs   []ids.ID        `json:"added_property_ids"`
+	RemovedPropertyIDs []ids.ID        `json:"removed_property_ids"`
+	Terms              json.RawMessage `json:"terms"`
+	Quote              *Quote          `json:"quote"`
+	Raw                json.RawMessage `json:"-"`
+}
+
 // API is the appointment API used by this service.
 type API interface {
 	Directory(ctx context.Context, q url.Values) (json.RawMessage, error)
@@ -94,6 +121,12 @@ type API interface {
 	GetAgreement(ctx context.Context, id ids.ID) (Agreement, error)
 	AcceptAgreement(ctx context.Context, id ids.ID, digest, key string) (Agreement, error)
 	Bind(ctx context.Context, agreement ids.ID, b Binding, key string) (Agreement, error)
+	ProposeAmendment(ctx context.Context, agreement ids.ID, in AmendmentRequest, key string) (Amendment, error)
+	GetAmendment(ctx context.Context, agreement, amendment ids.ID) (Amendment, error)
+	AcceptAmendment(ctx context.Context, agreement, amendment ids.ID, digest, key string) (Amendment, error)
+	RejectAmendment(ctx context.Context, agreement, amendment ids.ID, reason, key string) (Amendment, error)
+	AmendmentEffective(ctx context.Context, agreement, amendment ids.ID, key string) (Amendment, error)
+	Terminate(ctx context.Context, agreement ids.ID, reason, key string) (Agreement, error)
 }
 
 // Client implements API over HTTP.
@@ -184,6 +217,52 @@ func (c *Client) AcceptAgreement(ctx context.Context, id ids.ID, digest, key str
 // Bind implements API.
 func (c *Client) Bind(ctx context.Context, agreement ids.ID, b Binding, key string) (Agreement, error) {
 	g, raw, err := call[Agreement](ctx, c, http.MethodPost, "/internal/v1/manager-agreements/"+agreement.String()+"/bindings", nil, b, key)
+	g.Raw = raw
+	return g, err
+}
+
+func amendmentPath(agreement, amendment ids.ID) string {
+	return "/internal/v1/manager-agreements/" + agreement.String() + "/amendments/" + amendment.String()
+}
+
+// ProposeAmendment implements API.
+func (c *Client) ProposeAmendment(ctx context.Context, agreement ids.ID, in AmendmentRequest, key string) (Amendment, error) {
+	x, raw, err := call[Amendment](ctx, c, http.MethodPost, "/internal/v1/manager-agreements/"+agreement.String()+"/amendments", nil, in, key)
+	x.Raw = raw
+	return x, err
+}
+
+// GetAmendment implements API.
+func (c *Client) GetAmendment(ctx context.Context, agreement, amendment ids.ID) (Amendment, error) {
+	x, raw, err := call[Amendment](ctx, c, http.MethodGet, amendmentPath(agreement, amendment), nil, nil, "")
+	x.Raw = raw
+	return x, err
+}
+
+// AcceptAmendment implements API.
+func (c *Client) AcceptAmendment(ctx context.Context, agreement, amendment ids.ID, digest, key string) (Amendment, error) {
+	x, raw, err := call[Amendment](ctx, c, http.MethodPost, amendmentPath(agreement, amendment)+"/accept", nil, map[string]any{"digest": digest}, key)
+	x.Raw = raw
+	return x, err
+}
+
+// RejectAmendment implements API.
+func (c *Client) RejectAmendment(ctx context.Context, agreement, amendment ids.ID, reason, key string) (Amendment, error) {
+	x, raw, err := call[Amendment](ctx, c, http.MethodPost, amendmentPath(agreement, amendment)+"/reject", nil, map[string]any{"reason": reason}, key)
+	x.Raw = raw
+	return x, err
+}
+
+// AmendmentEffective implements API.
+func (c *Client) AmendmentEffective(ctx context.Context, agreement, amendment ids.ID, key string) (Amendment, error) {
+	x, raw, err := call[Amendment](ctx, c, http.MethodPost, amendmentPath(agreement, amendment)+"/effective", nil, nil, key)
+	x.Raw = raw
+	return x, err
+}
+
+// Terminate implements API.
+func (c *Client) Terminate(ctx context.Context, agreement ids.ID, reason, key string) (Agreement, error) {
+	g, raw, err := call[Agreement](ctx, c, http.MethodPost, "/internal/v1/manager-agreements/"+agreement.String()+"/terminate", nil, map[string]any{"reason": reason}, key)
 	g.Raw = raw
 	return g, err
 }

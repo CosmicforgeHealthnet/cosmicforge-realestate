@@ -78,6 +78,41 @@ func delegationRoutes() []Route {
 			}).
 			Describe("Requires manager.assign and co-owner consent (MANAGER_ASSIGNMENT, target = agreement). In-app acceptance of the digest, not a qualified electronic signature. "+
 				"When both parties have accepted, the canonical manager assignment is created (ACCEPTED, ACTIVE once started) and bound back to the agreement.").Errs(409, 503),
+		CommandPre("POST", "/manager-agreements/{manager_agreement_id}/amend", "amendManagerAgreement", tagDelegation, "Propose an amendment: units, add-on coverage, term or price book", http.StatusCreated,
+			func(c *Call, in *usecases.ManagerAmendmentInput) (manager.Amendment, error) {
+				return c.S.ProposeManagerAmendmentPre(c.Ctx, c.Subj, c.ID("manager_agreement_id"), *in, c.DownstreamKey("manager-amend"))
+			},
+			func(c *Call, _ *usecases.ManagerAmendmentInput, x manager.Amendment) (usecases.PMView, error) {
+				return c.S.TrackManagerAmendment(c.Ctx, c.Subj, x)
+			}).
+			Describe("Requires manager.assign on the property. The owner service attests the new scope; property-manager-service prices it on an amendment quote with the effective date and disclosed proration. "+
+				"Nothing changes until both parties accept the exact proposed version; then this service applies it to the assignment and the new version takes effect.").Errs(409, 422, 503),
+		Get("/manager-agreements/{manager_agreement_id}/amendments/{manager_amendment_id}", "getManagerAmendment", tagDelegation, "One amendment of my manager agreement (quote, proposed terms, proration, acceptances)",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.GetManagerAmendment(c.Ctx, c.Subj, c.ID("manager_agreement_id"), c.ID("manager_amendment_id"))
+			}).Errs(404, 503),
+		CommandPre("POST", "/manager-agreements/{manager_agreement_id}/amendments/{manager_amendment_id}/accept", "acceptManagerAmendment", tagDelegation, "Accept the exact proposed agreement version", http.StatusOK,
+			func(c *Call, in *usecases.AmendmentAcceptInput) (manager.Amendment, error) {
+				return c.S.AcceptManagerAmendmentPre(c.Ctx, c.Subj, c.ID("manager_agreement_id"), c.ID("manager_amendment_id"), *in, c.DownstreamKey("manager-amend-accept"))
+			},
+			func(c *Call, _ *usecases.AmendmentAcceptInput, x manager.Amendment) (usecases.PMView, error) {
+				return c.S.TrackManagerAmendment(c.Ctx, c.Subj, x)
+			}).
+			Describe("Requires manager.assign and co-owner consent (MANAGER_ASSIGNMENT, target = amendment). Works for amendments proposed by either party.").Errs(409, 503),
+		CommandPre("POST", "/manager-agreements/{manager_agreement_id}/amendments/{manager_amendment_id}/reject", "rejectManagerAmendment", tagDelegation, "Reject a proposed amendment", http.StatusOK,
+			func(c *Call, in *usecases.TerminationInput) (usecases.PMView, error) {
+				return c.S.RejectManagerAmendment(c.Ctx, c.Subj, c.ID("manager_agreement_id"), c.ID("manager_amendment_id"), *in, c.DownstreamKey("manager-amend-reject"))
+			},
+			func(c *Call, _ *usecases.TerminationInput, x usecases.PMView) (usecases.PMView, error) { return x, nil }).Errs(409, 503),
+		CommandPre("POST", "/manager-agreements/{manager_agreement_id}/terminate", "terminateManagerAgreement", tagDelegation, "End a manager agreement", http.StatusOK,
+			func(c *Call, in *usecases.TerminationInput) (manager.Agreement, error) {
+				return c.S.TerminateManagerAgreementPre(c.Ctx, c.Subj, c.ID("manager_agreement_id"), *in)
+			},
+			func(c *Call, in *usecases.TerminationInput, g manager.Agreement) (usecases.TerminatedAgreement, error) {
+				return c.S.TerminateManagerAgreementTx(c.Ctx, c.Subj, g, *in)
+			}).
+			Describe("Requires manager.assign. The assignments made under the agreement are revoked at once (the manager's access ends now); property-manager-service records the termination "+
+				"(retried until recorded) and opens the handover of keys, documents, open tasks and balances.").Errs(409, 503),
 		List("/manager-proposals", "listManagerProposals", tagDelegation, "List a property's management proposals",
 			func(c *Call, _ Page) (pagination.Response[usecases.ProposalView], error) {
 				pid, err := c.QueryID("property_id")

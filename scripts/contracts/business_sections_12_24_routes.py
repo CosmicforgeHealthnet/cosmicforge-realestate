@@ -10,7 +10,7 @@ from pathlib import Path
 
 from business_ops_domains import contract_entries, domain_notes
 
-FILES = ['operational_comms.go', 'operational_comms_ai.go', 'operational_reputation.go', 'operational_marketing.go', 'operational_finance.go', 'operational_domains_hooks.go', 'operational_analytics.go', 'operational_domains_annex_d.go', 'operational_webhook_delivery.go', 'operational_manager_appointments.go']
+FILES = ['operational_comms.go', 'operational_comms_ai.go', 'operational_reputation.go', 'operational_marketing.go', 'operational_finance.go', 'operational_domains_hooks.go', 'operational_analytics.go', 'operational_domains_annex_d.go', 'operational_webhook_delivery.go', 'operational_manager_appointments.go', 'operational_manager_amendments.go']
 
 # Reviewed overrides: compatibility aliases reuse owning schemas exactly.
 OVERRIDES = {
@@ -63,6 +63,12 @@ MANAGER_NOTES = {
  'managerAppointmentGet': 'PM-04 appointment readback with its quote after managers:read on every quoted property.',
  'managerAppointmentCancel': 'PM-04 cancels before activation; held capacity is released. managers:write on every quoted property, a reason and Idempotency-Key.',
  'managerAgreementGet': 'PM-04 agreement readback: terms, digest, acceptances and the manager account named in the assignment.',
+ 'managerAmendmentCreate': 'PM-04/J06 proposes an amendment: the full new scope of 1-50 properties this organisation attests (each ACTIVE and authority-VERIFIED, region in its jurisdiction, canonical units from the inventory graph), add-ons, term_months (from the agreement start), optional price_book_id of the same manager and service, effective_on and a reason. property-manager-service prices it on an amendment quote with the disclosed proration and a new agreement version (QUOTED). managers:write on every current and proposed property. Nothing changes until both parties accept. Idempotency-Key required.',
+ 'managerAmendmentGet': 'PM-04/J06 amendment readback (quote, proposed terms and digest, proration, added/removed properties, acceptances) after managers:read on every affected property.',
+ 'managerAmendmentAccept': 'PM-04/J06 accepts the exact proposed version (digest) with managers:write and recent MFA on every affected property. When this completes both acceptances the change is applied at once: PROPOSED manager_assignments for added properties (capabilities optionally narrowed), revocation of removed properties, and the amended term on the rest. Idempotency-Key required.',
+ 'managerAmendmentApply': 'PM-04/J06 applies an amendment both parties accepted when the manager accepted last (same effects as acceptance completing the pair). managers:write and recent MFA; 409 AMENDMENT_NOT_ACCEPTED otherwise. The worker then reports it; property-manager-service makes the version effective only after reading back the bindings (added assignments must be ACTIVE through the governed ACTIVATE).',
+ 'managerAmendmentReject': 'PM-04/J06 rejects a quoted amendment, or declines to apply an accepted one, with a reason. managers:write on every affected property. Idempotency-Key required.',
+ 'managerAgreementTerminate': 'PM-04 ends a manager agreement: every live manager_assignment made under it is revoked at once (access ends here; manager.assignment.updated.v1 is published) with managers:write and recent MFA on every property; the worker records the termination at property-manager-service (retried; PM then opens the handover of keys, documents, open tasks and balances). Idempotency-Key required.',
  'managerAgreementAccept': 'PM-04 accepts the exact agreement version (digest) with managers:write and recent MFA on every property. Once both parties have accepted, one PROPOSED manager_assignment per property is created naming property-manager-service:account:<manager>, with mandate_reference = the PM agreement id and the delegable capabilities implied by the agreed service (optionally narrowed, never widened). Activation remains the governed ACTIVATE transition (recent MFA, evidence, EXTERNAL_MANAGER_ACCESS approval). The worker binds each assignment back to property-manager-service as PROPOSED, then ACTIVE once activated, retrying with backoff. Replays create nothing new.',
 }
 
