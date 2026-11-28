@@ -49,7 +49,7 @@ type Runtime struct {
 	Business *httpx.Client
 	// Owner is individual-owner-service (nil when not configured).
 	Owner *httpx.Client
-	Now      func() time.Time
+	Now   func() time.Time
 }
 
 // Open connects the database and wires shared components.
