@@ -1,0 +1,73 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.agreement.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.agreement.updated.v1. Aggregate: agreement.",
+  "properties": {
+    "aggregate_type": {
+      "const": "agreement"
+    },
+    "event_type": {
+      "const": "property_manager.agreement.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "agreement_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "agreement_version_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "appointment_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "firm_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "manager_account_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "source_party_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "agreement_id",
+        "source",
+        "source_party_id",
+        "state"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.agreement.updated.v1"
+}

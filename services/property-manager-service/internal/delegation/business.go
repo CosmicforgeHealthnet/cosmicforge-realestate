@@ -12,6 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/appointments"
+
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -286,6 +288,9 @@ func (s *svc) onBusiness(ctx context.Context, tx pgx.Tx, e events.Envelope, b do
 		id := ids.New()
 		if _, err = tx.Exec(ctx, `INSERT INTO mandates(id,business_assignment_id,organisation_id,property_id,manager_account_id,kind,title,capabilities,state,business_state,business_version,ends_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'OFFERED',$9,$10,$11)`,
 			id, b.TargetID, b.OrganisationID, *b.PropertyID, account, b.Snapshot.Kind, truncate(b.Snapshot.Title, 200), caps, b.State, b.Version, b.Snapshot.EndsAt); err != nil {
+			return err
+		}
+		if err = appointments.LinkProjection(ctx, tx, "BUSINESS", b.TargetID); err != nil {
 			return err
 		}
 		return s.emit(ctx, tx, id, b, "OFFERED")

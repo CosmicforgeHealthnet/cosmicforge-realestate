@@ -23,6 +23,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/appointments"
+
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -108,7 +110,11 @@ func (s *svc) onOwner(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
 			ids.New(), a.AssignmentID, a.PropertyID, a.ManagerRefID, a.RoleType, a.Capabilities, a.SpendLimitMinor, a.EmergencyLimitMinor, a.Currency, a.EmergencyRule,
 			a.PermissionVersion, a.ReportSchedule, a.Status, a.ReasonCode, a.AssignmentVersion, a.StartsAt, a.EndsAt)
-		return err
+		if err != nil {
+			return err
+		}
+		// An assignment made from a PM agreement is linked to it (and its firm).
+		return appointments.LinkProjection(ctx, tx, "OWNER", a.AssignmentID)
 	case err != nil:
 		return err
 	}

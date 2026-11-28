@@ -652022,6 +652022,397 @@
           ]
         },
         {
+          "name": "05 Appointments & Agreements",
+          "item": [
+            {
+              "name": "GET /agreements",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements"
+                  ]
+                },
+                "description": "Management agreements of the manager or their firms."
+              }
+            },
+            {
+              "name": "GET /agreements/{agreement_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}"
+                  ]
+                },
+                "description": "One agreement with its current version and acceptances."
+              }
+            },
+            {
+              "name": "POST /agreements/{agreement_id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept the exact current agreement version (digest); in-app acceptance, not a qualified electronic signature.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /agreements/{agreement_id}/versions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}/versions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}",
+                    "versions"
+                  ]
+                },
+                "description": "All versions of an agreement (immutable)."
+              }
+            },
+            {
+              "name": "GET /appointment-requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "appointment-requests"
+                  ]
+                },
+                "description": "Appointment requests addressed to the manager or their firms (mandate.respond)."
+              }
+            },
+            {
+              "name": "GET /appointment-requests/{appointment_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests/{{appointment_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "appointment-requests",
+                    "{{appointment_id}}"
+                  ]
+                },
+                "description": "One appointment request with its locked quote."
+              }
+            },
+            {
+              "name": "POST /appointment-requests/{appointment_id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests/{{appointment_id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "appointment-requests",
+                    "{{appointment_id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept at the quoted price (no counter-offer): the agreement is drafted for both parties to accept.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /appointment-requests/{appointment_id}/decline",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests/{{appointment_id}}/decline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "appointment-requests",
+                    "{{appointment_id}}",
+                    "decline"
+                  ]
+                },
+                "description": "Decline; held capacity is released.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /appointment-requests/{appointment_id}/request-scope-change",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests/{{appointment_id}}/request-scope-change",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "appointment-requests",
+                    "{{appointment_id}}",
+                    "request-scope-change"
+                  ]
+                },
+                "description": "Report that the scope does not match: REQUOTE_REQUIRED, capacity released; the owner must take a fresh quote.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /price-quotes/{quote_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-quotes/{{quote_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-quotes",
+                    "{{quote_id}}"
+                  ]
+                },
+                "description": "A quote addressed to the manager (parties only)."
+              }
+            },
+            {
+              "name": "GET /price-quotes/{quote_id}/breakdown",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-quotes/{{quote_id}}/breakdown",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-quotes",
+                    "{{quote_id}}",
+                    "breakdown"
+                  ]
+                },
+                "description": "The quote's itemised calculation, taxes and formula."
+              }
+            }
+          ]
+        },
+        {
           "name": "06 Mandates & Permissions",
           "item": [
             {
@@ -652492,6 +652883,304 @@
               }
             },
             {
+              "name": "GET /manager-agreements/{agreement_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}"
+                  ]
+                },
+                "description": "Agreement readback for the requesting party (terms, digest, acceptances, manager account to name in the assignment)."
+              }
+            },
+            {
+              "name": "POST /manager-agreements/{agreement_id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/accept",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Owner-party acceptance of the exact agreement version (digest), relayed by the source after its own owner authorization.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /manager-agreements/{agreement_id}/bindings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/bindings",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "bindings"
+                  ]
+                },
+                "description": "Record the source's canonical assignment for a property in scope; when every property is bound the appointment is ACTIVE and capacity confirmed.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"permission_version\": 1,\n  \"property_id\": \"{{property_id}}\",\n  \"source_assignment_id\": \"{{source_assignment_id}}\",\n  \"status\": \"ACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /manager-appointments",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-appointments",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-appointments"
+                  ]
+                },
+                "description": "Request the appointment at a locked quote (the owner consents to the price); manager capacity is held.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quote_id\": \"{{quote_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /manager-appointments/{appointment_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-appointments/{{appointment_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-appointments",
+                    "{{appointment_id}}"
+                  ]
+                },
+                "description": "Appointment readback for the requesting party."
+              }
+            },
+            {
+              "name": "POST /manager-appointments/{appointment_id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-appointments/{{appointment_id}}/cancel",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-appointments",
+                    "{{appointment_id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Cancel before activation; held capacity is released.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /manager-directory",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-directory?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-directory"
+                  ],
+                  "query": [
+                    {
+                      "key": "region_code",
+                      "value": "{{region_code}}"
+                    },
+                    {
+                      "key": "service_code",
+                      "value": "{{service_code}}"
+                    },
+                    {
+                      "key": "property_category",
+                      "value": "{{property_category}}"
+                    },
+                    {
+                      "key": "language",
+                      "value": "{{language}}"
+                    },
+                    {
+                      "key": "emergency",
+                      "value": "{{emergency}}"
+                    },
+                    {
+                      "key": "currency",
+                      "value": "{{currency}}"
+                    },
+                    {
+                      "key": "max_from_price_minor",
+                      "value": "{{max_from_price_minor}}"
+                    },
+                    {
+                      "key": "capacity_available",
+                      "value": "{{capacity_available}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    }
+                  ]
+                },
+                "description": "Manager search for owner and business apps (same verified, public-safe results as the public directory)."
+              }
+            },
+            {
               "name": "GET /manager-profiles/{profile_id}",
               "request": {
                 "method": "GET",
@@ -652518,6 +653207,76 @@
                   ]
                 },
                 "description": "Live readback of a published, verified manager profile with current offers and badges (the same public-safe view as the directory)."
+              }
+            },
+            {
+              "name": "POST /manager-quotes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-quotes",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-quotes"
+                  ]
+                },
+                "description": "Lock a quote on the manager's published price book for a scope the source attests to (canonical property and unit ids, category, region). The published version must match; prices are never substituted.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"addons\": [],\n  \"billing_start\": \"\",\n  \"expected_price_book_version_id\": \"{{expected_price_book_version_id}}\",\n  \"price_book_id\": \"{{price_book_id}}\",\n  \"profile_id\": \"{{profile_id}}\",\n  \"scope\": [],\n  \"term_months\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /manager-quotes/{quote_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-quotes/{{quote_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-quotes",
+                    "{{quote_id}}"
+                  ]
+                },
+                "description": "Quote readback for the requesting party."
               }
             },
             {

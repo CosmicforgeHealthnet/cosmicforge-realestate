@@ -1,0 +1,61 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.appointment.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.appointment.updated.v1. Aggregate: appointment.",
+  "properties": {
+    "aggregate_type": {
+      "const": "appointment"
+    },
+    "event_type": {
+      "const": "property_manager.appointment.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "appointment_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "quote_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "source_party_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "appointment_id",
+        "source",
+        "source_party_id",
+        "state"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.appointment.updated.v1"
+}

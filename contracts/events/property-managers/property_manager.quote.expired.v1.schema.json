@@ -1,0 +1,45 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.quote.expired.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.quote.expired.v1. Aggregate: fee_quote.",
+  "properties": {
+    "aggregate_type": {
+      "const": "fee_quote"
+    },
+    "event_type": {
+      "const": "property_manager.quote.expired.v1"
+    },
+    "payload": {
+      "properties": {
+        "quote_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "source_party_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "quote_id"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.quote.expired.v1"
+}

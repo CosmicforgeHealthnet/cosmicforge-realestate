@@ -1,0 +1,67 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.quote.locked.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.quote.locked.v1. Aggregate: fee_quote.",
+  "properties": {
+    "aggregate_type": {
+      "const": "fee_quote"
+    },
+    "event_type": {
+      "const": "property_manager.quote.locked.v1"
+    },
+    "payload": {
+      "properties": {
+        "currency": {
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "price_book_version_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "profile_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "quote_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "source_party_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "total_minor": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "quote_id",
+        "source",
+        "source_party_id",
+        "total_minor",
+        "currency"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.quote.locked.v1"
+}

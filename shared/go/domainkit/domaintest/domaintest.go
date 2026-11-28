@@ -44,7 +44,7 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	db := testkit.NewDatabase(t, migrations)
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
-	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, svc} {
+	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.IndividualOwnerService, svc} {
 		if signers[s] != nil {
 			continue
 		}
@@ -161,6 +161,21 @@ func (k *Kit) Service(caller platform.Service, org ids.ID, method, path, key str
 		k.T.Fatalf("no signer for %s", caller)
 	}
 	tok, err := signer.TokenFor(string(k.RT.Cfg.Service), serviceauth.Delegation{OrganizationID: org})
+	if err != nil {
+		k.T.Fatal(err)
+	}
+	return k.do(method, "/internal/v1"+path, serviceauth.HeaderAuthorization, tok, key, body, nil)
+}
+
+// ServiceAs calls an internal route as caller with an explicit delegation
+// (e.g. an owner actor relayed by individual-owner-service).
+func (k *Kit) ServiceAs(caller platform.Service, d serviceauth.Delegation, method, path, key string, body any) Response {
+	k.T.Helper()
+	signer := k.signers[caller]
+	if signer == nil {
+		k.T.Fatalf("no signer for %s", caller)
+	}
+	tok, err := signer.TokenFor(string(k.RT.Cfg.Service), d)
 	if err != nil {
 		k.T.Fatal(err)
 	}
