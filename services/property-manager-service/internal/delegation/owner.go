@@ -18,6 +18,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,7 +26,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/appointments"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands"
-
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/notify"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -114,6 +115,10 @@ func (s *svc) onOwner(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 		if err != nil {
 			return err
 		}
+		if err = notify.Enqueue(ctx, tx, a.ManagerRefID, notify.TemplateMandateUpdated, map[string]string{"property_ref": a.PropertyID.String(), "status": a.Status},
+			"owner-mandate:"+a.AssignmentID.String()+":"+strconv.FormatInt(a.AssignmentVersion, 10)); err != nil {
+			return err
+		}
 		// An assignment made from a PM agreement is linked to it (and its firm).
 		return appointments.LinkProjection(ctx, tx, "OWNER", a.AssignmentID)
 	case err != nil:
@@ -136,6 +141,10 @@ func (s *svc) onOwner(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 	// expiry flow to PM-held approvals and staff grants and to the agreement
 	// and appointment the assignment is bound to.
 	if err = commands.MandateChanged(ctx, tx, "OWNER", id, a.Status); err != nil {
+		return err
+	}
+	if err = notify.Enqueue(ctx, tx, manager, notify.TemplateMandateUpdated, map[string]string{"property_ref": a.PropertyID.String(), "status": a.Status},
+		"owner-mandate:"+a.AssignmentID.String()+":"+strconv.FormatInt(a.AssignmentVersion, 10)); err != nil {
 		return err
 	}
 	return appointments.SourceStateChanged(ctx, tx, s.rt, "OWNER", a.AssignmentID, a.Status)

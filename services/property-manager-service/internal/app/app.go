@@ -20,6 +20,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/fieldwork"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/notify"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/reports"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/verification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/workspace"
@@ -57,6 +58,7 @@ type Service struct {
 	Fees          *fees.Module
 	Workspace     *workspace.Module
 	Communication *communication.Module
+	Notify        *notify.Module
 	Delegation    *delegation.Module
 }
 
@@ -74,12 +76,12 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 	if deps.Firms.Mailer == nil {
 		deps.Firms.Mailer = deps.Identity.Mailer
 	}
-	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fees.New(rt, deps.Payment), Workspace: workspace.New(rt), Communication: communication.New(rt)}
+	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fees.New(rt, deps.Payment), Workspace: workspace.New(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer)}
 }
 
 // Routes is the full route registry.
 func (s *Service) Routes() []api.Route {
-	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Appointments.Routes(), s.Delegation.Routes(), s.Commands.Routes(), s.Fieldwork.Routes(), s.Reports.Routes(), s.Fees.Routes(), s.Workspace.Routes(), s.Communication.Routes())
+	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Appointments.Routes(), s.Delegation.Routes(), s.Commands.Routes(), s.Fieldwork.Routes(), s.Reports.Routes(), s.Fees.Routes(), s.Workspace.Routes(), s.Communication.Routes(), s.Notify.Routes())
 }
 
 // Events is the full produced-event catalogue.
@@ -137,7 +139,7 @@ func NewWith(rt *domainkit.Runtime, deps Deps) domainkit.App {
 			return nil
 		},
 		Sweep: func(ctx context.Context) error {
-			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx))
+			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx), s.Notify.Sweep(ctx))
 		},
 		SweepEvery: sweepEvery(rt),
 	}

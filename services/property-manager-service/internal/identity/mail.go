@@ -83,3 +83,32 @@ func (n *NotificationMailer) Send(ctx context.Context, m Mail) (ids.ID, error) {
 	}
 	return out.Data.NotificationID, err
 }
+
+// Status reads a notification back from notification-service: DELIVERED
+// once a delivery was sent, FAILED when every delivery failed for good,
+// otherwise PENDING.
+func (n *NotificationMailer) Status(ctx context.Context, id ids.ID) (string, error) {
+	var out struct {
+		Data struct {
+			Deliveries []struct {
+				Status string `json:"status"`
+			} `json:"deliveries"`
+		} `json:"data"`
+	}
+	if err := n.c.Do(ctx, httpx.Request{Method: http.MethodGet, Path: "/internal/v1/notifications/" + id.String()}, &out); err != nil {
+		return "", err
+	}
+	failed := 0
+	for _, d := range out.Data.Deliveries {
+		switch d.Status {
+		case "SENT":
+			return "DELIVERED", nil
+		case "FAILED_FINAL":
+			failed++
+		}
+	}
+	if len(out.Data.Deliveries) > 0 && failed == len(out.Data.Deliveries) {
+		return "FAILED", nil
+	}
+	return "PENDING", nil
+}

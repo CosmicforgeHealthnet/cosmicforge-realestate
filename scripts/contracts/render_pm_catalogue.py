@@ -170,7 +170,7 @@ CATALOGUE_B = [
     ("GET/POST /communication-contexts", I, ["GET /communication-contexts", "POST /communication-contexts"], "CF Meet references; PENDING_EXTERNAL and no join link until CF Meet is activated"),
     ("GET /communication-contexts/{id}", I, ["GET /communication-contexts/{context_id}"], "participant grant/revoke and close routes too"),
     ("GET/PATCH /preferences", E, ["GET /preferences", "PUT /preferences"], "full replace, version-checked"),
-    ("GET /notification-status", M, [], "S16-02"),
+    ("GET /notification-status", I, ["GET /notification-status"], "queued/sent/delivered/suppressed (with reason)/failed, read back from notification-service"),
     ("GET/POST /access-requests", M, [], "smart-access provider activation deferred"),
     ("GET/POST /key-custody", E, ["GET /keys", "POST /keys"], "transfer, return and compromised routes too"),
     ("GET/POST /incidents", E, ["GET /insurance-incidents", "POST /insurance-incidents"], ""),
@@ -266,7 +266,7 @@ TABLES = [
         ("owner_comments", E, ["report_comments"], ""),
     ]),
     ("Communications / privacy", [
-        ("communication_context_refs", E, ["communication_contexts", "context_participants"], "references only; no message content"), ("notification_refs", M, [], "S16-02"),
+        ("communication_context_refs", E, ["communication_contexts", "context_participants"], "references only; no message content"), ("notification_refs", E, ["notification_requests"], "one per reference; preference outcome and delivery state"),
         ("preferences", E, ["account_preferences"], ""), ("consent_refs", M, [], ""),
         ("offline_operation_receipts", I, ["offline_operation_receipts"], ""), ("reconciliation_tasks", I, ["reconciliation_tasks"], ""),
         ("handover_cases", I, ["handover_cases"], ""), ("handover_items", E, ["handover_cases", "handover_events"], "items column, append-only events"),

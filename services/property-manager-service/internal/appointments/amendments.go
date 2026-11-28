@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/notify"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -751,6 +752,12 @@ func (m *Module) endAgreement(ctx context.Context, tx pgx.Tx, g Agreement, final
 		handoverID, g.ID, g.AppointmentID, g.Source, g.SourcePartyID, g.ManagerOwnerType, g.ManagerOwnerID, by, reason, items, m.rt.Now().Add(handoverDue))
 	if err != nil {
 		return nil, err
+	}
+	if tag.RowsAffected() == 1 && g.ManagerOwnerType == "ACCOUNT" {
+		if err = notify.Enqueue(ctx, tx, g.ManagerOwnerID, notify.TemplateHandoverOpened, map[string]string{"agreement_ref": g.ID.String(),
+			"due_at": m.rt.Now().Add(handoverDue).Format("2 January 2006")}, "handover:"+g.ID.String()); err != nil {
+			return nil, err
+		}
 	}
 	if tag.RowsAffected() == 1 {
 		ev, err := m.rt.Event(ctx, "property_manager.handover.opened.v1", "handover_case", handoverID, map[string]any{"handover_case_id": handoverID, "agreement_id": g.ID,

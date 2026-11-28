@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-72 tables across 16 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `staff_invitations`.
+73 tables across 17 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -152,12 +152,12 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 | `corrective_actions` | MISSING | - |  |
 | `owner_comments` | EQUIVALENT | `report_comments` |  |
 
-### Communications / privacy (IMPLEMENTED 3, EQUIVALENT 4, MISSING 3)
+### Communications / privacy (IMPLEMENTED 3, EQUIVALENT 5, MISSING 2)
 
 | Spec family | Decision | Implemented as | Note |
 |---|---|---|---|
 | `communication_context_refs` | EQUIVALENT | `communication_contexts`, `context_participants` | references only; no message content |
-| `notification_refs` | MISSING | - | S16-02 |
+| `notification_refs` | EQUIVALENT | `notification_requests` | one per reference; preference outcome and delivery state |
 | `preferences` | EQUIVALENT | `account_preferences` |  |
 | `consent_refs` | MISSING | - |  |
 | `offline_operation_receipts` | IMPLEMENTED | `offline_operation_receipts` |  |
@@ -169,7 +169,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ### Identifiers
 
-63 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
+64 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
 
 - `account_preferences`: keyed by the account id
 - `account_profiles`: keyed by the account id
@@ -248,7 +248,7 @@ Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.
 
 ## Section 21: API catalogue B
 
-Tally: IMPLEMENTED 46, EQUIVALENT 25, MISSING 17.
+Tally: IMPLEMENTED 47, EQUIVALENT 25, MISSING 16.
 
 | Spec route | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -326,7 +326,7 @@ Tally: IMPLEMENTED 46, EQUIVALENT 25, MISSING 17.
 | `GET/POST /communication-contexts` | IMPLEMENTED | `GET /communication-contexts`, `POST /communication-contexts` | CF Meet references; PENDING_EXTERNAL and no join link until CF Meet is activated |
 | `GET /communication-contexts/{id}` | IMPLEMENTED | `GET /communication-contexts/{context_id}` | participant grant/revoke and close routes too |
 | `GET/PATCH /preferences` | EQUIVALENT | `GET /preferences`, `PUT /preferences` | full replace, version-checked |
-| `GET /notification-status` | MISSING | - | S16-02 |
+| `GET /notification-status` | IMPLEMENTED | `GET /notification-status` | queued/sent/delivered/suppressed (with reason)/failed, read back from notification-service |
 | `GET/POST /access-requests` | MISSING | - | smart-access provider activation deferred |
 | `GET/POST /key-custody` | EQUIVALENT | `GET /keys`, `POST /keys` | transfer, return and compromised routes too |
 | `GET/POST /incidents` | EQUIVALENT | `GET /insurance-incidents`, `POST /insurance-incidents` |  |

@@ -8202,6 +8202,48 @@
         "summary": "The signed-in manager's live firm memberships."
       }
     },
+    "/api/v1/property-manager/notification-status": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_notification_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The actor's operational notifications: queued, sent, delivered, suppressed by preference (with reason) or failed."
+      }
+    },
     "/api/v1/property-manager/offline-sync": {
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
