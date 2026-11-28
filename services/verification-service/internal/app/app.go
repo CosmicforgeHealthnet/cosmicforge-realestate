@@ -15,6 +15,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/config"
 	vhttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/integrations/media"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/integrations/payment"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/integrations/providers"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/workers"
@@ -45,6 +46,7 @@ type App struct {
 type Overrides struct {
 	Providers []providers.Provider
 	Media     usecases.MediaClient
+	Payment   usecases.PaymentClient
 	Now       func() time.Time
 }
 
@@ -83,6 +85,16 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 		Validity: cfg.Validity, ProviderTimeout: cfg.ProviderTimeout, MaxSubmitTries: cfg.MaxSubmitTries,
 		MaxPollTries: cfg.MaxPollTries, PollInterval: cfg.PollInterval, Now: ov.Now,
 	}, log)
+	if ov.Payment != nil {
+		a.Service.SetPayment(ov.Payment)
+	} else if cfg.PaymentServiceURL != "" {
+		pc, err := payment.New(cfg.PaymentServiceURL, cfg.Identity.Signer, cfg.PaymentTimeout)
+		if err != nil {
+			pool.Close()
+			return nil, err
+		}
+		a.Service.SetPayment(pc)
+	}
 	a.Health = health.New(string(platform.VerificationService), cfg.Environment, 2*time.Second,
 		health.Check{Name: "postgres", Fn: database.Ping(pool)})
 	a.Router = vhttp.NewRouter(vhttp.Config{Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})

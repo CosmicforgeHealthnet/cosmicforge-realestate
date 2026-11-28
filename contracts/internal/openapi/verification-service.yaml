@@ -188,6 +188,49 @@ paths:
         "200": {$ref: "#/components/responses/Case"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /internal/v1/financial-attestations:
+    post:
+      operationId: attestFinancialIdentity
+      summary: Attest to payment-service that a financial identity (and optional payout account reference) belongs to a VERIFIED subject
+      description: Only the service that requested the IDENTITY or BUSINESS verification, for a subject of its own domain, may ask. payment-service is told first; the attestation is withdrawn there when the verification expires. Idempotent per verification and financial identity.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verification_id, financial_identity_id]
+              properties:
+                verification_id: {type: string, format: uuid}
+                financial_identity_id: {type: string, format: uuid}
+                wallet_id: {type: string, format: uuid}
+                beneficiary_ref: {type: string, minLength: 1, maxLength: 128}
+                jurisdiction: {type: string, pattern: "^[A-Z]{2}$"}
+      responses:
+        "200":
+          description: Attestation recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      attestation_id: {type: string, format: uuid}
+                      verification_id: {type: string, format: uuid}
+                      financial_identity_id: {type: string, format: uuid}
+                      wallet_id: {type: [string, "null"], format: uuid}
+                      payout_account_id: {type: [string, "null"], format: uuid}
+                      state: {enum: [ATTESTED, WITHDRAWAL_PENDING, WITHDRAWN]}
+                      expires_at: {type: string, format: date-time}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /internal/v1/manual-reviews:
     get:
       operationId: listManualReviews

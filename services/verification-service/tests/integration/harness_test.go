@@ -117,6 +117,7 @@ type harness struct {
 	media   *fakeMedia
 	sandbox *providers.Sandbox
 	fake    *fakeProvider
+	payment *fakePayment
 	signers map[platform.Service]*serviceauth.Signer
 	clock   *clock
 }
@@ -175,8 +176,9 @@ func newHarness(t *testing.T) *harness {
 	}
 	mc, _ := media.New(mediaSrv.URL, selfSigner, 2*time.Second)
 	var err error
+	h.payment = &fakePayment{verifications: map[ids.ID]fakeVerification{}}
 	h.app, err = app.Build(context.Background(), cfg, logging.Discard(), app.Overrides{
-		Providers: []providers.Provider{h.sandbox, h.fake}, Media: mc, Now: h.clock.now,
+		Providers: []providers.Provider{h.sandbox, h.fake}, Media: mc, Payment: h.payment, Now: h.clock.now,
 	})
 	if err != nil {
 		t.Fatal(err)

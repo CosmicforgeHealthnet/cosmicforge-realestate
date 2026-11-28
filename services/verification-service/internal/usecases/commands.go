@@ -306,6 +306,9 @@ func (s *Service) ExpireTx(ctx context.Context, tx pgx.Tx, id ids.ID, reasonCode
 	now := s.now()
 	updated, err := s.apply(ctx, tx, c, transition{to: domain.StatusExpired, expiredAt: &now, reasonCode: reasonCode,
 		decisionSource: domain.SourceAdmin, event: EventExpired})
+	if err == nil {
+		err = markAttestationsForWithdrawal(ctx, tx, id, now)
+	}
 	return toView(updated), err
 }
 
@@ -324,6 +327,9 @@ func (s *Service) ExpireDue(ctx context.Context, batch int) (int, error) {
 			now := s.now()
 			if _, err := s.apply(ctx, tx, c, transition{to: domain.StatusExpired, expiredAt: &now, reasonCode: "VALIDITY_ELAPSED",
 				decisionSource: domain.SourceSystemExpiry, event: EventExpired, actorType: audit.ActorSystem}); err != nil {
+				return err
+			}
+			if err := markAttestationsForWithdrawal(ctx, tx, c.VerificationID, now); err != nil {
 				return err
 			}
 			n++

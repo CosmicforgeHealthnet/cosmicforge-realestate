@@ -34,15 +34,20 @@ var roleCapabilities = map[string][]authz.Capability{
 		authz.CapViewingsManage, authz.CapApplicationReview, authz.CapApplicationDecide, authz.CapOffersManage, authz.CapAgreementsManage,
 		authz.CapTenancyManage, authz.CapNoticesIssue, authz.CapRentView, authz.CapUtilitiesManage, authz.CapServiceCharges,
 		authz.CapMaintenanceReq, authz.CapMaintenanceApprove, authz.CapProfessionals, authz.CapReportsView, authz.CapDisputesManage,
-		authz.CapShortletManage, authz.CapShortletBookings, authz.CapAccessGrant},
+		authz.CapShortletManage, authz.CapShortletBookings, authz.CapAccessGrant, authz.CapAccessRevoke},
 	"LETTING_ONLY": {authz.CapPropertyView, authz.CapPropertyMedia, authz.CapListingManage, authz.CapListingPublish, authz.CapListingPause,
-		authz.CapAvailability, authz.CapLeadsManage, authz.CapViewingsManage, authz.CapApplicationReview, authz.CapOffersManage, authz.CapReportsView},
+		authz.CapAvailability, authz.CapLeadsManage, authz.CapViewingsManage, authz.CapApplicationReview, authz.CapOffersManage, authz.CapReportsView, authz.CapAccessRevoke},
 	"MAINTENANCE_ONLY": {authz.CapPropertyView, authz.CapAssetsManage, authz.CapMaintenanceReq, authz.CapMaintenanceApprove,
-		authz.CapProfessionals, authz.CapReportsView},
+		authz.CapProfessionals, authz.CapReportsView, authz.CapAccessRevoke},
 	"SHORTLET_OPERATIONS": {authz.CapPropertyView, authz.CapPropertyMedia, authz.CapListingManage, authz.CapListingPause, authz.CapAvailability,
-		authz.CapShortletManage, authz.CapShortletBookings, authz.CapLeadsManage, authz.CapMaintenanceReq, authz.CapReportsView},
-	"INSPECTION_ONLY": {authz.CapPropertyView, authz.CapAssetsManage, authz.CapReportsView},
+		authz.CapShortletManage, authz.CapShortletBookings, authz.CapLeadsManage, authz.CapMaintenanceReq, authz.CapReportsView, authz.CapAccessRevoke},
+	"INSPECTION_ONLY": {authz.CapPropertyView, authz.CapAssetsManage, authz.CapReportsView, authz.CapAccessRevoke},
 }
+
+// optInCapabilities are inside a role's ceiling but never part of its
+// defaults: the owner grants them explicitly (access revocation by a manager
+// must be authorized by the mandate itself).
+var optInCapabilities = []authz.Capability{authz.CapAccessRevoke}
 
 // RoleCapabilities exposes the matrix (documentation and tests).
 func RoleCapabilities() map[string][]authz.Capability { return roleCapabilities }
@@ -52,6 +57,9 @@ func capsFor(role string, requested []string) ([]string, error) {
 	if len(requested) == 0 {
 		out := make([]string, 0, len(allowed))
 		for _, c := range allowed {
+			if slices.Contains(optInCapabilities, c) {
+				continue
+			}
 			out = append(out, string(c))
 		}
 		return out, nil

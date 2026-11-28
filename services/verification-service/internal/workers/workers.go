@@ -72,7 +72,10 @@ func (r *Runner) Run(ctx context.Context) {
 		return err
 	})
 	loop("expiry", r.cfg.ExpiryInterval, func(ctx context.Context) error {
-		_, err := r.svc.ExpireDue(ctx, r.cfg.BatchSize)
+		if _, err := r.svc.ExpireDue(ctx, r.cfg.BatchSize); err != nil {
+			return err
+		}
+		_, err := r.svc.WithdrawExpiredAttestations(ctx, r.cfg.BatchSize)
 		return err
 	})
 	loop("housekeeping", r.cfg.HousekeepingInterval, func(ctx context.Context) error {

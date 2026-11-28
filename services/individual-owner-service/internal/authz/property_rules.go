@@ -36,6 +36,10 @@ const (
 	CapMaintenanceApprove Capability = "maintenance.approve"
 	CapProfessionals      Capability = "professionals.appoint"
 	CapAccessGrant        Capability = "access.grant"
+	// CapAccessRevoke lets a manager revoke access it may lawfully end
+	// (viewing, guest, provider, inspection access, compromised
+	// credentials). It is granted explicitly, never implied by access.grant.
+	CapAccessRevoke Capability = "access.revoke"
 	CapReportsView        Capability = "reports.view"
 	CapDisputesManage     Capability = "disputes.manage"
 )
@@ -58,7 +62,7 @@ func DelegableCapabilities() []Capability {
 		CapListingPublish, CapListingPause, CapPricingManage, CapAvailability, CapLeadsManage, CapViewingsManage,
 		CapApplicationReview, CapApplicationDecide, CapOffersManage, CapAgreementsManage, CapTenancyManage, CapNoticesIssue,
 		CapRentView, CapUtilitiesManage, CapServiceCharges, CapShortletManage, CapShortletBookings, CapMaintenanceReq,
-		CapMaintenanceApprove, CapProfessionals, CapAccessGrant, CapReportsView, CapDisputesManage}
+		CapMaintenanceApprove, CapProfessionals, CapAccessGrant, CapAccessRevoke, CapReportsView, CapDisputesManage}
 }
 
 // IsDelegable reports whether c may be granted to a delegate.
@@ -97,6 +101,8 @@ const (
 	ActStatutoryWrite     Action = "owner.statutory.write"  // tax/statutory calendar entries (§13.25)
 	ActAssistanceGrant    Action = "owner.assistance.grant" // authorize support staff (§13.27), step-up
 	ActAssistanceRead     Action = "owner.assistance.read"
+	// ActManagerAccessRevoke is a delegated manager's access revocation.
+	ActManagerAccessRevoke Action = "access.manager_revoke"
 )
 
 // Internal (service principal) actions.
@@ -145,7 +151,7 @@ func PropertyRules() []Rule {
 			// Price changes on published listings and leases need co-owner
 			// consent (§13.4); the use case decides when it applies.
 			r.CoOwnerConsent = true
-		case CapAccessGrant:
+		case CapAccessGrant, CapAccessRevoke:
 			r.StepUp = true
 			r.RequireMFA = true
 		}
@@ -158,6 +164,10 @@ func PropertyRules() []Rule {
 	rules = append(rules,
 		// A manager can request access; only an MFA-verified owner can approve.
 		Rule{Action: "access.request", PropertyScoped: true, Roles: []Role{RoleManager}, Capability: CapAccessGrant, Services: managerSvc},
+		// A manager revokes access only when the mandate explicitly grants
+		// access.revoke; the use case keeps owner, other-mandate and
+		// occupant access out of its reach.
+		Rule{Action: ActManagerAccessRevoke, PropertyScoped: true, Roles: []Role{RoleManager}, Capability: CapAccessRevoke, AccountStatuses: activeOnly, Services: managerSvc},
 		// Ownership evidence/parties: owners and co-owners; representatives
 		// only when explicitly granted (probate executors, attorneys).
 		ownerOnly(CapOwnershipManage, ownerSide, false, false, false),

@@ -8,6 +8,7 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -37,6 +38,9 @@ const (
 	CapProcess serviceauth.Capability = "verification.process"
 	CapReview  serviceauth.Capability = "verification.review"
 	CapExpire  serviceauth.Capability = "verification.expire"
+	// CapAttest: a domain service asks for a financial attestation of a
+	// verification it requested (payment-service identity / payout reference).
+	CapAttest serviceauth.Capability = "verification.financial_attest"
 )
 
 var domainServices = []platform.Service{
@@ -52,7 +56,9 @@ func Policy() *serviceauth.Policy {
 		Allow(CapRead, domainServices...).
 		Allow(CapProcess, domainServices...).
 		Allow(CapReview, platform.AdminService).
-		Allow(CapExpire, platform.AdminService)
+		Allow(CapExpire, platform.AdminService).
+		Allow(CapAttest, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyManagerService,
+			platform.ArtisanService, platform.ProfessionalServicesService)
 }
 
 const maxCommandBody = 64 << 10
@@ -94,6 +100,7 @@ func NewRouter(cfg Config) http.Handler {
 		r.With(serviceauth.Require(h.policy, CapProcess)).Post("/verifications/{verification_id}/process", h.process)
 		r.With(serviceauth.Require(h.policy, CapCreate)).Post("/verifications/{verification_id}/reverify", h.reverify)
 		r.With(serviceauth.Require(h.policy, CapExpire)).Post("/verifications/{verification_id}/expire", h.expire)
+		r.With(serviceauth.Require(h.policy, CapAttest)).Post("/financial-attestations", h.attest)
 		r.With(serviceauth.Require(h.policy, CapReview)).Get("/manual-reviews", h.listReviews)
 		r.With(serviceauth.Require(h.policy, CapReview)).Post("/verifications/{verification_id}/manual-review/assign", h.assignReview)
 		r.With(serviceauth.Require(h.policy, CapReview)).Post("/verifications/{verification_id}/manual-review/decision", h.decideReview)
@@ -394,6 +401,23 @@ func (h *Handler) expire(w http.ResponseWriter, r *http.Request) {
 		}
 		return ok(http.StatusOK, v, id)
 	})
+}
+
+// attest records a financial attestation at payment-service. It is
+// idempotent per verification and financial identity (no local transaction:
+// payment-service is called first, the record follows).
+func (h *Handler) attest(w http.ResponseWriter, r *http.Request) {
+	var in usecases.AttestInput
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxCommandBody)).Decode(&in); err != nil {
+		httpx.WriteError(w, r, apperrors.InvalidRequest("Malformed JSON body."))
+		return
+	}
+	v, err := h.svc.Attest(r.Context(), caller(r), in)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.WriteData(w, http.StatusOK, v)
 }
 
 func (h *Handler) listReviews(w http.ResponseWriter, r *http.Request) {

@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"slices"
 	"encoding/json"
 	"testing"
 	"time"
@@ -139,60 +140,154 @@ func TestDelegatedMaintenanceSaleAndShortletCommands(t *testing.T) {
 }
 
 // TestDelegatedAccessIssueAndRevoke covers the access part of J18 at the
-// owner: a manager cannot grant access to itself (not even by command); the
-// owner grants the manager time-limited access for the assignment and
-// issues it; acting on a grant needs an MFA-verified owner session, so the
-// manager's ACCESS_REVOKE is refused explicitly (OWNER_SESSION_REQUIRED) and
-// the owner records the compromise.
+// owner. A manager cannot grant access to itself. Revocation by a manager
+// needs access.revoke granted explicitly by the mandate (a role's defaults
+// never include it). Within that authority it may withdraw a guest's access
+// before the stay, with a reason, and the owner is told; it can never revoke
+// access held under another mandate, an occupant's access during the stay
+// (unless the credential is compromised), or anything on another owner's
+// property, and its authority ends with the mandate. Approving, issuing and
+// granting stay with the MFA-verified owner.
 func TestDelegatedAccessIssueAndRevoke(t *testing.T) {
 	h := newHarness(t)
-	o := h.register(true)
-	h.verifyIdentity(o)
-	p, _ := h.publishableListing(o, "40 Lockbox Road")
-	mgrID := ids.New()
-	mgr := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: mgrID}
-	r := h.post(o, "/manager-proposals", map[string]any{"property_id": p.ID, "manager_domain": "property-manager", "manager_ref_id": mgrID, "manager_display_name": "Access Managers",
-		"role_type": "FULL_MANAGEMENT", "fee_type": "NONE", "capabilities": []string{"property.view", "access.grant"}})
-	h.expect(r, 201, "")
-	var pr usecases.ProposalView
-	r.data(t, &pr)
+	o, l := h.shortletListing("40 Lockbox Road")
+	h.expect(h.write(o, "PUT", "/listings/"+l.ID.String()+"/shortlet/settings", 0, shortletSettings("OFF_PLATFORM", true, false)), 200, "")
 	now := h.clock.now()
-	r = h.post(o, "/manager-assignments", map[string]any{"proposal_id": pr.ID, "starts_at": now, "ends_at": now.Add(30 * 24 * time.Hour), "spend_limit_minor": 0, "emergency_limit_minor": 0, "currency": "NGN"})
+	booking := h.requestBooking(customer(), bookingBody(l, dayN(now, 2), dayN(now, 4), "Ada Guest"))
+	checkIn, _ := time.Parse(time.DateOnly, dayN(now, 2))
+	checkOut, _ := time.Parse(time.DateOnly, dayN(now, 4))
+
+	appoint := func(role string, caps []string) (*serviceauth.Delegation, usecases.AssignmentView) {
+		t.Helper()
+		mgr := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: ids.New()}
+		r := h.post(o, "/manager-proposals", map[string]any{"property_id": l.PropertyID, "manager_domain": "property-manager", "manager_ref_id": mgr.ActorID,
+			"manager_display_name": "Access Managers", "role_type": role, "fee_type": "NONE", "capabilities": caps})
+		h.expect(r, 201, "")
+		var pr usecases.ProposalView
+		r.data(t, &pr)
+		r = h.post(o, "/manager-assignments", map[string]any{"proposal_id": pr.ID, "starts_at": h.clock.now(), "ends_at": h.clock.now().Add(30 * 24 * time.Hour),
+			"spend_limit_minor": 0, "emergency_limit_minor": 0, "currency": "NGN"})
+		h.expect(r, 201, "")
+		var as usecases.AssignmentView
+		r.data(t, &as)
+		h.expect(h.do(call{method: "POST", path: "/internal/v1/owner/manager-assignments/" + as.ID.String() + "/respond", as: platform.PropertyManagerService,
+			delegate: mgr, key: key(), body: map[string]any{"decision": "ACCEPT"}}), 200, "")
+		return mgr, as
+	}
+	// A role's defaults never include access.revoke.
+	r := h.post(o, "/manager-proposals", map[string]any{"property_id": l.PropertyID, "manager_domain": "property-manager", "manager_ref_id": ids.New(),
+		"manager_display_name": "Defaults", "role_type": "SHORTLET_OPERATIONS", "fee_type": "NONE"})
 	h.expect(r, 201, "")
-	var as usecases.AssignmentView
-	r.data(t, &as)
-	h.expect(h.do(call{method: "POST", path: "/internal/v1/owner/manager-assignments/" + as.ID.String() + "/respond", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{"decision": "ACCEPT"}}), 200, "")
+	var defaults usecases.ProposalView
+	r.data(t, &defaults)
+	if slices.Contains(defaults.Capabilities, "access.revoke") {
+		t.Fatalf("access.revoke granted by default: %v", defaults.Capabilities)
+	}
+	keeper, keeperAs := appoint("FULL_MANAGEMENT", []string{"property.view", "access.grant"})
+	ops, opsAs := appoint("SHORTLET_OPERATIONS", []string{"property.view", "access.revoke"})
+
 	h.secure(o) // access devices need the owner's MFA
-	r = h.post(o, "/access/devices", map[string]any{"property_id": p.ID, "device_type": "LOCKBOX", "label": "Side gate lockbox"})
+	r = h.post(o, "/access/devices", map[string]any{"property_id": l.PropertyID, "device_type": "LOCKBOX", "label": "Side gate lockbox"})
 	h.expect(r, 201, "")
 	var box usecases.AccessDeviceView
 	r.data(t, &box)
-	send := func(action string, payload map[string]any) result {
+	send := func(mgr *serviceauth.Delegation, as usecases.AssignmentView, action, capability string, payload map[string]any) result {
 		return h.do(call{method: "POST", path: "/internal/v1/owner/delegated-commands", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{
-			"command_id": ids.New(), "assignment_id": as.ID, "property_id": p.ID, "action": action, "capability": "access.grant", "payload": payload,
-			"digest": digestOf(action, as.ID, payload), "account_id": mgrID}})
+			"command_id": ids.New(), "assignment_id": as.ID, "property_id": l.PropertyID, "action": action, "capability": capability, "payload": payload,
+			"digest": digestOf(action, as.ID, payload), "account_id": mgr.ActorID}})
 	}
-	window := map[string]any{"device_id": box.ID.String(), "relation_type": "manager_assignment", "relation_id": as.ID.String(),
+	ownerGrant := func(body map[string]any, issue bool) usecases.GrantView {
+		t.Helper()
+		r := h.post(o, "/access/grants", body)
+		h.expect(r, 201, "")
+		var g usecases.GrantView
+		r.data(t, &g)
+		gp := "/access/grants/" + g.ID.String() + "/actions"
+		if g.Status == "REQUESTED" {
+			h.expect(h.post(o, gp, map[string]any{"action": "APPROVE"}), 200, "")
+		}
+		if issue {
+			r = h.post(o, gp, map[string]any{"action": "ISSUE", "note": "Lockbox code given in person"})
+			h.expect(r, 200, "")
+			r.data(t, &g)
+		}
+		return g
+	}
+	revoke := func(mgr *serviceauth.Delegation, as usecases.AssignmentView, g usecases.GrantView, extra map[string]any) result {
+		payload := map[string]any{"grant_id": g.ID.String(), "reason_code": "BOOKING_CHANGED"}
+		for k, v := range extra {
+			payload[k] = v
+		}
+		return send(mgr, as, "ACCESS_REVOKE", "access.revoke", payload)
+	}
+
+	window := map[string]any{"device_id": box.ID.String(), "relation_type": "manager_assignment", "relation_id": keeperAs.ID.String(),
 		"starts_at": now.Add(24 * time.Hour), "ends_at": now.Add(72 * time.Hour)}
 	// A manager cannot grant access to itself through a command either.
-	h.expect(send("ACCESS_ISSUE", window), 403, "")
-	// The owner grants the manager time-limited access and issues it.
-	r = h.post(o, "/access/grants", window)
+	h.expect(send(keeper, keeperAs, "ACCESS_ISSUE", "access.grant", window), 403, "")
+	keeperGrant := ownerGrant(window, true)
+	guest := map[string]any{"device_id": box.ID.String(), "relation_type": "shortlet_booking", "relation_id": booking.ID.String(),
+		"starts_at": checkIn.Add(14 * time.Hour), "ends_at": checkOut}
+	guestGrant := ownerGrant(guest, false)
+
+	// Without access.revoke in the mandate the manager is refused.
+	h.expect(revoke(keeper, keeperAs, guestGrant, nil), 403, "")
+	// Never access held under another mandate.
+	h.expect(revoke(ops, opsAs, keeperGrant, map[string]any{"compromised": true}), 403, "OTHER_MANDATE_PROTECTED")
+	// Before the stay, temporary guest access may be withdrawn, and the owner is told.
+	r = revoke(ops, opsAs, guestGrant, nil)
 	h.expect(r, 201, "")
-	var grant usecases.GrantView
-	r.data(t, &grant)
-	gp := "/access/grants/" + grant.ID.String() + "/actions"
-	if grant.Status == "REQUESTED" {
-		h.expect(h.post(o, gp, map[string]any{"action": "APPROVE"}), 200, "")
+	if st := h.count(`SELECT count(*) FROM access_grants WHERE id=$1 AND status='REVOKED'`, guestGrant.ID); st != 1 {
+		t.Fatalf("guest grant not revoked")
 	}
-	h.expect(h.post(o, gp, map[string]any{"action": "ISSUE", "note": "Lockbox code given in person"}), 200, "")
-	// Acting on a grant needs an MFA-verified owner session: the manager's
-	// revocation is refused explicitly and the owner revokes.
-	h.expect(send("ACCESS_REVOKE", map[string]any{"grant_id": grant.ID.String(), "compromised": true, "reason_code": "CODE_SHARED"}), 403, "OWNER_SESSION_REQUIRED")
-	r = h.post(o, gp, map[string]any{"action": "REVOKE", "compromised": true, "reason_code": "CODE_SHARED"})
-	h.expect(r, 200, "")
-	r.data(t, &grant)
-	if grant.Status != "COMPROMISED" {
-		t.Fatalf("compromised by the owner: %s", grant.Status)
+	if n := h.count(`SELECT count(*) FROM notification_dispatches WHERE account_id=$1 AND template_key='owner.access_revoked_by_manager'`, o.id); n != 1 {
+		t.Fatalf("owner told of the manager's revocation: %d", n)
 	}
+
+	// During the stay the guest is an occupant: only a compromised
+	// credential may be replaced.
+	stay := ownerGrant(guest, true)
+	h.clock.advance(checkIn.Add(15 * time.Hour).Sub(h.clock.now()))
+	h.relogin(o)
+	h.expect(revoke(ops, opsAs, stay, nil), 409, "OCCUPANT_ACCESS_PROTECTED")
+	r = revoke(ops, opsAs, stay, map[string]any{"compromised": true, "reason_code": "CODE_SHARED"})
+	h.expect(r, 201, "")
+	if st := h.count(`SELECT count(*) FROM access_grants WHERE id=$1 AND status='COMPROMISED'`, stay.ID); st != 1 {
+		t.Fatalf("compromised credential not replaced")
+	}
+
+	// Another owner's property is out of reach (not even disclosed).
+	other, ol := h.shortletListing("41 Other Road")
+	h.secure(other)
+	r = h.post(other, "/access/devices", map[string]any{"property_id": ol.PropertyID, "device_type": "LOCKBOX", "label": "Their lockbox"})
+	h.expect(r, 201, "")
+	var theirs usecases.AccessDeviceView
+	r.data(t, &theirs)
+	h.expect(h.write(other, "PUT", "/listings/"+ol.ID.String()+"/shortlet/settings", 0, shortletSettings("OFF_PLATFORM", true, false)), 200, "")
+	theirBooking := h.requestBooking(customer(), bookingBody(ol, dayN(h.clock.now(), 5), dayN(h.clock.now(), 7), "Their Guest"))
+	theirIn, _ := time.Parse(time.DateOnly, dayN(h.clock.now(), 5))
+	theirOut, _ := time.Parse(time.DateOnly, dayN(h.clock.now(), 7))
+	r = h.post(other, "/access/grants", map[string]any{"device_id": theirs.ID, "relation_type": "shortlet_booking", "relation_id": theirBooking.ID,
+		"starts_at": theirIn.Add(14 * time.Hour), "ends_at": theirOut})
+	h.expect(r, 201, "")
+	var theirGrant usecases.GrantView
+	r.data(t, &theirGrant)
+	if res := revoke(ops, opsAs, theirGrant, nil); res.status < 400 {
+		t.Fatalf("a manager revoked access on another owner's property: %d %s", res.status, res.body)
+	}
+	if st := h.count(`SELECT count(*) FROM access_grants WHERE id=$1 AND status IN ('APPROVED','REQUESTED')`, theirGrant.ID); st != 1 {
+		t.Fatalf("another owner's grant changed")
+	}
+
+	// Approving and issuing stay with the owner.
+	h.expect(send(ops, opsAs, "ACCESS_ISSUE", "access.grant", guest), 403, "")
+	// Authority ends with the mandate.
+	late := ownerGrant(map[string]any{"device_id": box.ID.String(), "relation_type": "manager_assignment", "relation_id": opsAs.ID.String(),
+		"starts_at": h.clock.now().Add(time.Hour), "ends_at": h.clock.now().Add(24 * time.Hour)}, false)
+	h.expect(h.post(o, "/manager-assignments/"+opsAs.ID.String()+"/revoke", map[string]any{"reason_code": "OWNER_DECISION"}), 200, "")
+	if res := revoke(ops, opsAs, late, nil); res.status < 300 {
+		t.Fatalf("a revoked manager kept revoking access")
+	}
+	// The owner still acts on grants with MFA.
+	h.expect(h.post(o, "/access/grants/"+keeperGrant.ID.String()+"/actions", map[string]any{"action": "REVOKE", "compromised": true, "reason_code": "CODE_SHARED"}), 200, "")
 }

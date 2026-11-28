@@ -41,7 +41,7 @@ var ownerActions = map[string]ownerAction{
 	"MAINTENANCE_CREATE":           {Capability: authz.CapMaintenanceReq},
 	"MAINTENANCE_APPROVE":          {Capability: authz.CapMaintenanceApprove},
 	"ACCESS_ISSUE":                 {Capability: authz.CapAccessGrant},
-	"ACCESS_REVOKE":                {Capability: authz.CapAccessGrant},
+	"ACCESS_REVOKE":                {Capability: authz.CapAccessRevoke},
 	"OWNER_APPROVAL_REQUEST":       {Capability: authz.CapPropertyView},
 	"TENANCY_NOTICE":               {Capability: authz.CapNoticesIssue, Approval: true},
 	// PM-07 listing, viewing and tenant lifecycle.

@@ -32,6 +32,9 @@ const AggAccessGrant = "access_grant"
 const (
 	TemplateAccessRequested   = "owner.access_requested"   // principal_label
 	TemplateAccessCompromised = "owner.access_compromised" // device_label
+	// TemplateAccessRevokedByManager tells the owner a delegated manager
+	// revoked access: principal_label, device_label, reason_code.
+	TemplateAccessRevokedByManager = "owner.access_revoked_by_manager"
 )
 
 const maxProviderGrant = 14 * 24 * time.Hour
@@ -407,7 +410,11 @@ func (s *Service) ActOnGrant(ctx context.Context, subj authz.Subject, id ids.ID,
 	}
 	var out GrantView
 	err := s.InTx(ctx, func(ctx context.Context) error {
-		g, d, err := s.grantFor(ctx, subj, id, authz.Do(authz.CapAccessGrant))
+		action := authz.Do(authz.CapAccessGrant)
+		if subj.Kind == authz.KindService && in.Action == "REVOKE" {
+			action = authz.ActManagerAccessRevoke
+		}
+		g, d, err := s.grantFor(ctx, subj, id, action)
 		if err != nil {
 			return err
 		}
@@ -415,6 +422,11 @@ func (s *Service) ActOnGrant(ctx context.Context, subj authz.Subject, id ids.ID,
 			return apperrors.PermissionDenied("Only the owner approves access requests.")
 		}
 		tx := mustTx(ctx)
+		if d.Via != nil && d.Via.Role == authz.RoleManager {
+			if err := s.managerMayRevoke(ctx, d.Via.ReferenceID, g, in); err != nil {
+				return err
+			}
+		}
 		dev, err := s.q.GetAccessDevice(ctx, tx, g.DeviceID)
 		if err != nil {
 			return err
@@ -451,7 +463,15 @@ func (s *Service) ActOnGrant(ctx context.Context, subj authz.Subject, id ids.ID,
 				}
 				to = "COMPROMISED"
 			}
-			if g, err = s.grantTo(ctx, id, to, lower(to), *in.ReasonCode, actor); err == nil && in.Compromised {
+			if g, err = s.grantTo(ctx, id, to, lower(to), *in.ReasonCode, actor); err == nil && d.Via != nil && d.Via.Role == authz.RoleManager {
+				// The owner always learns that their manager ended access.
+				p, perr := s.q.GetProperty(ctx, tx, g.PropertyID)
+				if perr != nil {
+					return perr
+				}
+				err = s.notifyOwner(ctx, p.OwnerAccountID, TemplateAccessRevokedByManager, map[string]string{"principal_label": g.PrincipalLabel, "device_label": dev.Label, "reason_code": *in.ReasonCode})
+			}
+			if err == nil && in.Compromised {
 				p, perr := s.q.GetProperty(ctx, tx, g.PropertyID)
 				if perr != nil {
 					return perr
@@ -479,6 +499,35 @@ func (s *Service) ActOnGrant(ctx context.Context, subj authz.Subject, id ids.ID,
 		s.revokeCredential(ctx, id)
 	}
 	return out, err
+}
+
+// managerMayRevoke keeps a manager's revocation inside its delegated
+// responsibility: the owner's own access, another mandate's access and an
+// occupant's access during their stay are out of reach. An occupant's
+// credential may still be replaced when it is compromised (the occupant keeps
+// the right to access; the owner is told and re-issues).
+func (s *Service) managerMayRevoke(ctx context.Context, assignmentID ids.ID, g db.AccessGrant, in GrantAction) error {
+	if in.Action != "REVOKE" {
+		return nil
+	}
+	switch {
+	case g.PrincipalDomain == string(platform.DomainIndividualOwner):
+		return apperrors.New(403, "OWNER_ACCESS_PROTECTED", "A manager cannot revoke the owner's own access.")
+	case g.RelationType == "manager_assignment" && g.RelationID != assignmentID:
+		return apperrors.New(403, "OTHER_MANDATE_PROTECTED", "A manager cannot revoke access held under another mandate.")
+	case (g.RelationType == "tenancy" || g.RelationType == "shortlet_booking") && !in.Compromised:
+		rel, err := s.loadRelation(ctx, g.RelationType, g.RelationID)
+		if err != nil {
+			return err
+		}
+		// A tenant's right is continuous for the tenancy; a guest is an
+		// occupant once the stay's access window has begun (before it a
+		// manager may still withdraw temporary guest access).
+		if rel.open && (g.RelationType == "tenancy" || !g.StartsAt.After(s.now())) {
+			return conflict("OCCUPANT_ACCESS_PROTECTED", "An occupant's access during a current tenancy or stay can only be replaced when compromised; the owner decides any other change.")
+		}
+	}
+	return nil
 }
 
 // revokeCredential revokes a provider credential (best effort; the worker retries).

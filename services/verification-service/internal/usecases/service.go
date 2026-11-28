@@ -90,6 +90,7 @@ type Service struct {
 	audit     *audit.Recorder
 	providers *providers.Registry
 	media     MediaClient
+	payment   PaymentClient
 	opts      Options
 	log       *slog.Logger
 }

@@ -39,6 +39,10 @@ type Config struct {
 	MediaServiceURL string
 	MediaTimeout    time.Duration
 
+	// PaymentServiceURL enables financial attestations (optional).
+	PaymentServiceURL string
+	PaymentTimeout    time.Duration
+
 	NATSURL       string
 	SubjectPrefix string
 	EnsureStream  bool
@@ -77,6 +81,8 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	c.DBMaxConns = int32(l.Int("DB_MAX_CONNS", 10))
 	c.MediaServiceURL = l.String("MEDIA_SERVICE_URL", "")
 	c.MediaTimeout = l.Duration("MEDIA_SERVICE_TIMEOUT", 5*time.Second)
+	c.PaymentServiceURL = l.String("PAYMENT_SERVICE_URL", "")
+	c.PaymentTimeout = l.Duration("PAYMENT_SERVICE_TIMEOUT", 10*time.Second)
 	c.SubjectPrefix = l.String("NATS_SUBJECT_PREFIX", events.DefaultSubjectPrefix)
 	c.EnsureStream = l.Bool("NATS_ENSURE_STREAM", true)
 	c.Providers = l.List("VERIFICATION_PROVIDERS", []string{providers.SandboxName})
