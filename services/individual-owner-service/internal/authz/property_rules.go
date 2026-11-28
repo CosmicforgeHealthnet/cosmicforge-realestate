@@ -39,9 +39,9 @@ const (
 	// CapAccessRevoke lets a manager revoke access it may lawfully end
 	// (viewing, guest, provider, inspection access, compromised
 	// credentials). It is granted explicitly, never implied by access.grant.
-	CapAccessRevoke Capability = "access.revoke"
-	CapReportsView        Capability = "reports.view"
-	CapDisputesManage     Capability = "disputes.manage"
+	CapAccessRevoke   Capability = "access.revoke"
+	CapReportsView    Capability = "reports.view"
+	CapDisputesManage Capability = "disputes.manage"
 )
 
 // Owner-only authorities: never delegable to managers or representatives.

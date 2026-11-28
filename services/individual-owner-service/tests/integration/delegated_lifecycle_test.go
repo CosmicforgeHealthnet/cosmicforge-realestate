@@ -1,8 +1,8 @@
 package integration
 
 import (
-	"slices"
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
