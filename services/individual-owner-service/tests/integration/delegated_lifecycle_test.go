@@ -127,6 +127,71 @@ func TestDelegatedMaintenanceSaleAndShortletCommands(t *testing.T) {
 	if s := h.maintenance(o, created.ID).Status; s == "OPEN" {
 		t.Fatalf("quotes requested through the command, status %s", s)
 	}
+	// Rework is the owner's completion review with a reason; before a
+	// completion is submitted the owner's state rules refuse it.
+	h.expect(send("MAINTENANCE_REWORK", "maintenance.request", map[string]any{"request_id": created.ID.String()}), 400, "")
+	if r := send("MAINTENANCE_REWORK", "maintenance.request", map[string]any{"request_id": created.ID.String(), "reason": "Still leaking"}); r.status != 409 && r.status != 422 {
+		t.Fatalf("rework before completion: %d %s", r.status, r.body)
+	}
 	h.expect(send("SALE_OFFER", "offers.manage", map[string]any{"sale_id": ids.New().String(), "offer_id": ids.New().String(), "decision": "ACCEPT"}), 403, "")
 	h.expect(send("SHORTLET_CHECK_IN", "shortlet.manage", map[string]any{"booking_id": ids.New().String(), "version": 1}), 403, "")
+}
+
+// TestDelegatedAccessIssueAndRevoke covers the access part of J18 at the
+// owner: a manager cannot grant access to itself (not even by command); the
+// owner grants the manager time-limited access for the assignment and
+// issues it; acting on a grant needs an MFA-verified owner session, so the
+// manager's ACCESS_REVOKE is refused explicitly (OWNER_SESSION_REQUIRED) and
+// the owner records the compromise.
+func TestDelegatedAccessIssueAndRevoke(t *testing.T) {
+	h := newHarness(t)
+	o := h.register(true)
+	h.verifyIdentity(o)
+	p, _ := h.publishableListing(o, "40 Lockbox Road")
+	mgrID := ids.New()
+	mgr := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: mgrID}
+	r := h.post(o, "/manager-proposals", map[string]any{"property_id": p.ID, "manager_domain": "property-manager", "manager_ref_id": mgrID, "manager_display_name": "Access Managers",
+		"role_type": "FULL_MANAGEMENT", "fee_type": "NONE", "capabilities": []string{"property.view", "access.grant"}})
+	h.expect(r, 201, "")
+	var pr usecases.ProposalView
+	r.data(t, &pr)
+	now := h.clock.now()
+	r = h.post(o, "/manager-assignments", map[string]any{"proposal_id": pr.ID, "starts_at": now, "ends_at": now.Add(30 * 24 * time.Hour), "spend_limit_minor": 0, "emergency_limit_minor": 0, "currency": "NGN"})
+	h.expect(r, 201, "")
+	var as usecases.AssignmentView
+	r.data(t, &as)
+	h.expect(h.do(call{method: "POST", path: "/internal/v1/owner/manager-assignments/" + as.ID.String() + "/respond", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{"decision": "ACCEPT"}}), 200, "")
+	h.secure(o) // access devices need the owner's MFA
+	r = h.post(o, "/access/devices", map[string]any{"property_id": p.ID, "device_type": "LOCKBOX", "label": "Side gate lockbox"})
+	h.expect(r, 201, "")
+	var box usecases.AccessDeviceView
+	r.data(t, &box)
+	send := func(action string, payload map[string]any) result {
+		return h.do(call{method: "POST", path: "/internal/v1/owner/delegated-commands", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{
+			"command_id": ids.New(), "assignment_id": as.ID, "property_id": p.ID, "action": action, "capability": "access.grant", "payload": payload,
+			"digest": digestOf(action, as.ID, payload), "account_id": mgrID}})
+	}
+	window := map[string]any{"device_id": box.ID.String(), "relation_type": "manager_assignment", "relation_id": as.ID.String(),
+		"starts_at": now.Add(24 * time.Hour), "ends_at": now.Add(72 * time.Hour)}
+	// A manager cannot grant access to itself through a command either.
+	h.expect(send("ACCESS_ISSUE", window), 403, "")
+	// The owner grants the manager time-limited access and issues it.
+	r = h.post(o, "/access/grants", window)
+	h.expect(r, 201, "")
+	var grant usecases.GrantView
+	r.data(t, &grant)
+	gp := "/access/grants/" + grant.ID.String() + "/actions"
+	if grant.Status == "REQUESTED" {
+		h.expect(h.post(o, gp, map[string]any{"action": "APPROVE"}), 200, "")
+	}
+	h.expect(h.post(o, gp, map[string]any{"action": "ISSUE", "note": "Lockbox code given in person"}), 200, "")
+	// Acting on a grant needs an MFA-verified owner session: the manager's
+	// revocation is refused explicitly and the owner revokes.
+	h.expect(send("ACCESS_REVOKE", map[string]any{"grant_id": grant.ID.String(), "compromised": true, "reason_code": "CODE_SHARED"}), 403, "OWNER_SESSION_REQUIRED")
+	r = h.post(o, gp, map[string]any{"action": "REVOKE", "compromised": true, "reason_code": "CODE_SHARED"})
+	h.expect(r, 200, "")
+	r.data(t, &grant)
+	if grant.Status != "COMPROMISED" {
+		t.Fatalf("compromised by the owner: %s", grant.Status)
+	}
 }

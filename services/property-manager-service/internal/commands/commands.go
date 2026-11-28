@@ -32,6 +32,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
 const tag = "07 Delegated Commands"
@@ -330,6 +331,9 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 				err = apperrors.Conflict("APPROVAL_DIGEST_MISMATCH", "The approval covers a different action or payload.")
 			}
 		}
+	}
+	if err == nil {
+		err = m.shareEvidence(ctx, md.Source, in.Payload)
 	}
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -742,6 +746,53 @@ func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
 
 // ownerAuthorization is the live Individual Owner decision for an owner
 // mandate (Business has its equivalent on /mandates/{id}/authorization).
+// evidenceKeys are the payload fields that cite Media files.
+var evidenceKeys = []string{"evidence_media_ids", "evidence_refs", "document_media_id"}
+
+// shareEvidence checks every file the payload cites (the acting account's
+// own READY upload in the PM domain) and shares it with the source service,
+// which checks the file itself at Media before it accepts it.
+func (m *Module) shareEvidence(ctx context.Context, source string, payload map[string]any) error {
+	var media []ids.ID
+	for _, k := range evidenceKeys {
+		var raw []any
+		switch v := payload[k].(type) {
+		case nil:
+			continue
+		case string:
+			raw = []any{v}
+		case []any:
+			raw = v
+		default:
+			return apperrors.InvalidRequest("payload." + k + " must be Media ids.")
+		}
+		for _, x := range raw {
+			s, _ := x.(string)
+			id, err := ids.ParseV7(s)
+			if err != nil {
+				return apperrors.InvalidRequest("payload." + k + " must be Media ids.")
+			}
+			media = append(media, id)
+		}
+	}
+	if len(media) == 0 {
+		return nil
+	}
+	if err := m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), media); err != nil {
+		return err
+	}
+	to := platform.IndividualOwnerService
+	if source == "BUSINESS" {
+		to = platform.BusinessOperationsService
+	}
+	for _, id := range media {
+		if err := m.rt.ShareMediaWith(ctx, id, to); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // sourceList reads one kind of source record for a managed property live
 // from the source (the source applies its own capability check on the
 // property; PM keeps no copy). Business has no such read API yet and is

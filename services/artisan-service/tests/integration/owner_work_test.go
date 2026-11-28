@@ -2,6 +2,7 @@ package integration
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -127,6 +128,35 @@ func TestOwnerWorkOpenQuotingAssignmentAndJobEvents(t *testing.T) {
 	js := outbox(t, k, "artisan.job.event_recorded.v1")
 	if len(js) != 2 || js[0]["job_id"] != job.String() || js[0]["provider_ref"] != ade.String() || js[0]["event_type"] != "ATTENDED" || js[0]["event_id"] != e1.Data()["event_id"] || js[0]["note"] != "On site" {
 		t.Fatalf("job event payloads %v", js)
+	}
+	// Completion photos: only the artisan's own scanned files, each shared
+	// with individual-owner-service at Media so the owner can check it.
+	foreign := ids.New()
+	k.Media.Reply = func(c domaintest.Call) (int, any) {
+		if c.Method == "GET" && strings.HasSuffix(c.Path, "/"+foreign.String()) {
+			return 200, map[string]any{"media_id": foreign, "owner_domain": "artisan", "owner_id": ids.New(), "status": "READY", "access_classification": "PRIVATE"}
+		}
+		return domaintest.MediaOwnedBy(platform.DomainArtisan)(c)
+	}
+	if r := k.Actor(ade, "POST", "/owner-work-requests/"+wid+"/job-events", "j-foreign", map[string]any{"event_type": "COMPLETION_SUBMITTED", "evidence_media_ids": []ids.ID{foreign}}); r.Status != 422 {
+		t.Fatalf("another artisan's photo cited: %d %s", r.Status, r.Raw)
+	}
+	photo := ids.New()
+	if r := k.Actor(ade, "POST", "/owner-work-requests/"+wid+"/job-events", "j-photo", map[string]any{"event_type": "COMPLETION_SUBMITTED", "evidence_media_ids": []ids.ID{photo}}); r.Status != 201 {
+		t.Fatalf("completion with the artisan's photo: %d %s", r.Status, r.Raw)
+	}
+	shared := false
+	for _, c := range k.Media.Calls() {
+		if c.Method == "PUT" && c.Path == "/internal/v1/media/"+photo.String()+"/access-policy" {
+			grants, _ := c.Body["grants"].([]any)
+			shared = len(grants) == 1 && grants[0].(map[string]any)["service"] == "individual-owner-service"
+		}
+		if c.Method == "PUT" && strings.Contains(c.Path, foreign.String()) {
+			t.Fatal("a refused photo was shared")
+		}
+	}
+	if !shared {
+		t.Fatalf("the photo was not shared with the owner service: %+v", k.Media.Calls())
 	}
 	// The owner cancels: no more job events.
 	if err := deliver(ownerMaintenance(t, "maintenance.request.updated.v1", request, maintenancePayload(request, property, "CANCELLED", 8, &job, &ade))); err != nil {

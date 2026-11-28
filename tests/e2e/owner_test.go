@@ -169,6 +169,12 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 					extra = append(extra, "MEDIA_SERVICE_URL", v)
 				}
 			}
+			if s == platform.ArtisanService {
+				// Completion photos are checked and shared with the owner at Media.
+				if v := p.internal[platform.MediaDocumentService]; v != "" {
+					extra = append(extra, "MEDIA_SERVICE_URL", v)
+				}
+			}
 			launch(s, extra...)
 			gatewayUpstreams["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]
 		}

@@ -21,7 +21,8 @@ type managedListing struct {
 	assignmentID, mandateID string
 }
 
-func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []string) managedListing {
+// spendLimit (optional) is the owner's spend limit for the manager, in kobo.
+func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []string, spendLimit ...int64) managedListing {
 	t.Helper()
 	tok, _ := p.activeOwner(t)
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
@@ -44,7 +45,7 @@ func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []st
 		"capabilities": capabilities}, ids.New().String()), 201)
 	now := time.Now().UTC()
 	assignment := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-assignments", map[string]any{"proposal_id": prop["id"], "starts_at": now,
-		"ends_at": now.Add(60 * 24 * time.Hour), "currency": "NGN", "spend_limit_minor": 0}, ids.New().String()), 201)
+		"ends_at": now.Add(60 * 24 * time.Hour), "currency": "NGN", "spend_limit_minor": append(spendLimit, 0)[0]}, ids.New().String()), 201)
 	assignmentID := assignment["id"].(string)
 	var mandate map[string]any
 	testkit.Eventually(t, 45*time.Second, func() bool {

@@ -9,6 +9,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
 // MediaRef is the Media & Document metadata a domain service checks before
@@ -19,8 +20,10 @@ type MediaRef struct {
 	OwnerType   string `json:"owner_type"`
 	OwnerID     ids.ID `json:"owner_id"`
 	Class       string `json:"media_class"`
-	Status      string `json:"status"`
-	ScanStatus  string `json:"scan_status"`
+	// Classification is the access classification (PUBLIC, PRIVATE, ...).
+	Classification string `json:"access_classification"`
+	Status         string `json:"status"`
+	ScanStatus     string `json:"scan_status"`
 }
 
 // MediaMetadata reads one file's metadata from media-document-service.
@@ -63,6 +66,31 @@ func (rt *Runtime) VerifyEvidence(ctx context.Context, actor ids.ID, media []ids
 		if m.Status != "READY" {
 			return apperrors.Conflict("EVIDENCE_NOT_READY", "Evidence "+id.String()+" is "+m.Status+"; wait until Media has scanned it.")
 		}
+	}
+	return nil
+}
+
+// ShareMediaWith lets the named services read a file this service's domain
+// owns (a SERVICE grant at Media), keeping its access classification, so the
+// file stays private to everyone else. Media replaces the file's grants with
+// the given set. Used when evidence is handed to the service that must check
+// it (an artisan's completion photo to Individual Owner, a manager's
+// evidence to the property source).
+func (rt *Runtime) ShareMediaWith(ctx context.Context, id ids.ID, services ...platform.Service) error {
+	m, err := rt.MediaMetadata(ctx, id)
+	if err != nil {
+		return err
+	}
+	grants := make([]map[string]any, 0, len(services))
+	key := "share:" + id.String()
+	for _, s := range services {
+		grants = append(grants, map[string]any{"grantee_type": "SERVICE", "service": string(s)})
+		key += ":" + string(s)
+	}
+	body := map[string]any{"access_classification": m.Classification, "grants": grants}
+	if err := rt.Media.Do(ctx, httpx.Request{Method: http.MethodPut, Path: "/internal/v1/media/" + url.PathEscape(id.String()) + "/access-policy", Body: body,
+		IdempotencyKey: key}, nil); err != nil {
+		return httpx.ToAppError(err)
 	}
 	return nil
 }

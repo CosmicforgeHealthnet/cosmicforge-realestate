@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -103,5 +104,59 @@ func TestEvidenceIsCheckedWithMedia(t *testing.T) {
 	}
 	if n := k.scalar(`SELECT count(*) FROM task_evidence`).(int64); n != 2 {
 		t.Fatalf("only checked evidence is stored: %d", n)
+	}
+}
+
+// TestCommandEvidenceIsSharedWithTheSource covers the cross-client part of
+// S18-01: a delegated command that cites the manager's evidence has each file
+// checked (the manager's own READY upload) and shared with the source service
+// at Media before it is sent, so the source's own Media check succeeds; a
+// command citing another party's file is refused and never reaches the
+// source.
+func TestCommandEvidenceIsSharedWithTheSource(t *testing.T) {
+	k, _ := firmKit(t)
+	src := newSourceDouble()
+	k.Owner.Reply = src.reply
+	src.answer["MAINTENANCE_CREATE"] = committed(map[string]any{"id": ids.New().String()})
+	mgr := k.Account("share@pm.test")
+	assignment, property := ids.New(), ids.New()
+	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.created.v1", assignment,
+		assignmentPayload(assignment, property, mgr, "ACTIVE", 1, time.Now().UTC().Add(60*24*time.Hour)))); err != nil {
+		t.Fatal(err)
+	}
+	mandate := k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, assignment).(string)
+	foreign, photo := ids.New(), ids.New()
+	k.Media.Reply = func(c domaintest.Call) (int, any) {
+		if c.Method == "GET" && c.Path == "/internal/v1/media/"+foreign.String() {
+			return 200, map[string]any{"media_id": foreign, "owner_domain": "property-manager", "owner_id": ids.New(), "status": "READY", "access_classification": "PRIVATE"}
+		}
+		return domaintest.MediaOwnedBy(platform.DomainPropertyManager)(c)
+	}
+	send := func(key string, media ids.ID) domaintest.Response {
+		return k.Actor(mgr, "POST", "/delegated-commands", key, map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "MAINTENANCE_CREATE",
+			"payload": map[string]any{"title": "Burst pipe", "description": "Water on the floor", "category": "PLUMBING", "priority": "HIGH", "evidence_media_ids": []any{media.String()}}})
+	}
+	before := len(k.Owner.Calls())
+	if r := send("sh-foreign", foreign); r.Status != 422 || errCode(r) != "EVIDENCE_NOT_FOUND" {
+		t.Fatalf("another party's file: %d %s", r.Status, r.Raw)
+	}
+	if len(k.Owner.Calls()) != before {
+		t.Fatal("a refused command reached the source")
+	}
+	if r := send("sh-own", photo); r.Status != 201 || r.Data()["state"] != "COMMITTED" {
+		t.Fatalf("command with the manager's photo: %d %s", r.Status, r.Raw)
+	}
+	shared := false
+	for _, c := range k.Media.Calls() {
+		if c.Method == "PUT" && strings.Contains(c.Path, foreign.String()) {
+			t.Fatal("a refused file was shared")
+		}
+		if c.Method == "PUT" && c.Path == "/internal/v1/media/"+photo.String()+"/access-policy" {
+			g, _ := c.Body["grants"].([]any)
+			shared = len(g) == 1 && g[0].(map[string]any)["service"] == "individual-owner-service" && c.Body["access_classification"] == "PRIVATE"
+		}
+	}
+	if !shared {
+		t.Fatalf("the photo was not shared with the owner service: %+v", k.Media.Calls())
 	}
 }

@@ -416,6 +416,17 @@ func (s *svc) recordOwnerJobEvent(w http.ResponseWriter, r *http.Request) {
 		if in.EvidenceMediaIDs == nil {
 			in.EvidenceMediaIDs = []ids.ID{}
 		}
+		// The owner checks each photo at Media: only the artisan's own scanned
+		// files are cited, and each is shared with individual-owner-service
+		// (a service grant; the file stays private to everyone else).
+		if err = s.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMediaIDs); err != nil {
+			return domainkit.Change{}, err
+		}
+		for _, m := range in.EvidenceMediaIDs {
+			if err = s.rt.ShareMediaWith(ctx, m, platform.IndividualOwnerService); err != nil {
+				return domainkit.Change{}, err
+			}
+		}
 		actor, eid := domainkit.ActorID(ctx), ids.New()
 		e := OwnerJobEvent{ID: eid, EventID: eid.String(), EventType: in.EventType, Note: in.Note, EvidenceMediaIDs: in.EvidenceMediaIDs, AmountMinor: in.AmountMinor, OccurredAt: in.OccurredAt}
 		if err = tx.QueryRow(ctx, `INSERT INTO owner_job_events(id,work_request_id,job_id,artisan_account_id,event_type,note,evidence_media_ids,amount_minor,occurred_at,external_job_ref)

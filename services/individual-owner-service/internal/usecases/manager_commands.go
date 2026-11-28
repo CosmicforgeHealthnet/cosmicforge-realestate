@@ -41,6 +41,7 @@ var ownerActions = map[string]ownerAction{
 	"MAINTENANCE_CREATE":           {Capability: authz.CapMaintenanceReq},
 	"MAINTENANCE_APPROVE":          {Capability: authz.CapMaintenanceApprove},
 	"ACCESS_ISSUE":                 {Capability: authz.CapAccessGrant},
+	"ACCESS_REVOKE":                {Capability: authz.CapAccessGrant},
 	"OWNER_APPROVAL_REQUEST":       {Capability: authz.CapPropertyView},
 	"TENANCY_NOTICE":               {Capability: authz.CapNoticesIssue, Approval: true},
 	// PM-07 listing, viewing and tenant lifecycle.
@@ -64,6 +65,7 @@ var ownerActions = map[string]ownerAction{
 	// PM-08 maintenance, commercial and sale coordination; PM-09 short-let.
 	"MAINTENANCE_QUOTE_REQUEST": {Capability: authz.CapMaintenanceReq},
 	"MAINTENANCE_COMPLETE":      {Capability: authz.CapMaintenanceReq},
+	"MAINTENANCE_REWORK":        {Capability: authz.CapMaintenanceReq},
 	"COMMERCIAL_SERVICE_CHARGE": {Capability: authz.CapServiceCharges, Approval: true},
 	"COMMERCIAL_RENEWAL":        {Capability: authz.CapAgreementsManage, Approval: true},
 	"SALE_OFFER":                {Capability: authz.CapOffersManage, Approval: true},
@@ -352,6 +354,19 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 			return nil, err
 		}
 		return s.CreateGrant(ctx, subj, v)
+	case "ACCESS_REVOKE":
+		// The owner's grant rules apply: a reason is required and only issued
+		// access can be reported compromised.
+		grant, err := payloadID(p, "grant_id")
+		if err != nil {
+			return nil, err
+		}
+		v := GrantAction{Action: "REVOKE"}
+		if err = decodePayload(p, &v); err != nil {
+			return nil, err
+		}
+		v.Action = "REVOKE"
+		return s.ActOnGrant(ctx, subj, grant, v)
 	case "OWNER_APPROVAL_REQUEST":
 		summary, _ := p["summary"].(string)
 		requested, _ := p["requested_action"].(string)
@@ -570,6 +585,19 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 			}
 			return s.ReviewCompletion(ctx, subj, id, v, Evidence{})
 		})
+	case "MAINTENANCE_REWORK":
+		// The owner's completion review with a rework decision; the reason
+		// becomes the review note.
+		id, err := target("request_id")
+		if err != nil {
+			return nil, true, err
+		}
+		reason, _ := p["reason"].(string)
+		if len(strings.TrimSpace(reason)) < 3 {
+			return nil, true, apperrors.InvalidRequest("payload.reason is required.")
+		}
+		out, err := s.ReviewCompletion(ctx, subj, id, CompletionReview{Decision: "REWORK", Note: &reason}, Evidence{})
+		return out, true, err
 	case "COMMERCIAL_SERVICE_CHARGE":
 		var v ServiceChargeItemInput
 		return run(&v, func() (any, error) {
