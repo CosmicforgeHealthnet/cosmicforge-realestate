@@ -1,0 +1,47 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.complaint.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.complaint.updated.v1. Aggregate: manager_complaint.",
+  "properties": {
+    "aggregate_type": {
+      "const": "manager_complaint"
+    },
+    "event_type": {
+      "const": "property_manager.complaint.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "complaint_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "manager_account_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "restricted": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "complaint_id",
+        "manager_account_id",
+        "state",
+        "restricted"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.complaint.updated.v1"
+}

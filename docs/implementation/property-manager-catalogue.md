@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-73 tables across 17 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `staff_invitations`.
+76 tables across 18 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -139,17 +139,17 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 | `financial_readback_jobs` | EQUIVALENT | `fee_obligations`, `fee_obligation_history` | attempts / next_attempt_at, swept by the worker |
 | `fee_dispute_refs` | EQUIVALENT | `fee_obligations`, `fee_obligation_history` | DISPUTED state with history |
 
-### Reports / trust (EQUIVALENT 4, MISSING 4)
+### Reports / trust (EQUIVALENT 8)
 
 | Spec family | Decision | Implemented as | Note |
 |---|---|---|---|
 | `report_jobs` | EQUIVALENT | `manager_reports` |  |
 | `report_snapshots` | EQUIVALENT | `manager_reports` | immutable content and digest |
 | `performance_observations` | EQUIVALENT | `manager_reports` | metrics computed on read with denominators |
-| `verified_rating_refs` | MISSING | - |  |
-| `complaint_refs` | MISSING | - |  |
-| `dispute_refs` | MISSING | - |  |
-| `corrective_actions` | MISSING | - |  |
+| `verified_rating_refs` | EQUIVALENT | `manager_ratings` | one per relationship and rater; never self-review |
+| `complaint_refs` | EQUIVALENT | `manager_complaints` |  |
+| `dispute_refs` | EQUIVALENT | `manager_complaints`, `fee_obligations` | complaints and fee disputes |
+| `corrective_actions` | EQUIVALENT | `complaint_history`, `manager_profiles` | Admin decision trail; profile restriction as the corrective action |
 | `owner_comments` | EQUIVALENT | `report_comments` |  |
 
 ### Communications / privacy (IMPLEMENTED 3, EQUIVALENT 5, MISSING 2)
@@ -169,7 +169,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ### Identifiers
 
-64 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
+67 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
 
 - `account_preferences`: keyed by the account id
 - `account_profiles`: keyed by the account id
@@ -248,7 +248,7 @@ Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.
 
 ## Section 21: API catalogue B
 
-Tally: IMPLEMENTED 47, EQUIVALENT 25, MISSING 16.
+Tally: IMPLEMENTED 49, EQUIVALENT 27, MISSING 12.
 
 | Spec route | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -319,10 +319,10 @@ Tally: IMPLEMENTED 47, EQUIVALENT 25, MISSING 16.
 | `GET /report-jobs/{id}` | EQUIVALENT | `GET /reports/{report_id}` |  |
 | `GET /reports/{id}` | IMPLEMENTED | `GET /reports/{report_id}` | submit, regenerate and comments routes too |
 | `GET /performance` | IMPLEMENTED | `GET /performance` |  |
-| `GET /ratings` | MISSING | - | trust: not built |
-| `GET /complaints` | MISSING | - | trust: not built |
-| `GET/POST /disputes` | MISSING | - | trust: not built (fee disputes are raised by the source party) |
-| `POST /disputes/{id}/appeal` | MISSING | - | trust: not built |
+| `GET /ratings` | IMPLEMENTED | `GET /ratings` | verified source relationships only; Admin can hide |
+| `GET /complaints` | IMPLEMENTED | `GET /complaints` | decided by admin-service |
+| `GET/POST /disputes` | EQUIVALENT | `GET /complaints` | complaints are filed by the source party (internal POST /manager-complaints); fee disputes by the source party |
+| `POST /disputes/{id}/appeal` | EQUIVALENT | `POST /complaints/{complaint_id}/appeal` | one appeal, decided by admin-service |
 | `GET/POST /communication-contexts` | IMPLEMENTED | `GET /communication-contexts`, `POST /communication-contexts` | CF Meet references; PENDING_EXTERNAL and no join link until CF Meet is activated |
 | `GET /communication-contexts/{id}` | IMPLEMENTED | `GET /communication-contexts/{context_id}` | participant grant/revoke and close routes too |
 | `GET/PATCH /preferences` | EQUIVALENT | `GET /preferences`, `PUT /preferences` | full replace, version-checked |
@@ -343,13 +343,13 @@ Tally: IMPLEMENTED 47, EQUIVALENT 25, MISSING 16.
 
 ### Internal routes (section 22, PM side)
 
-27 operations: `GET /internal/v1/manager-agreements/{agreement_id}`, `GET /internal/v1/manager-agreements/{agreement_id}/amendments`, `GET /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}`, `GET /internal/v1/manager-appointments/{appointment_id}`, `GET /internal/v1/manager-directory`, `GET /internal/v1/manager-fees`, `GET /internal/v1/manager-profiles/{profile_id}`, `GET /internal/v1/manager-quotes/{quote_id}`, `GET /internal/v1/manager-reports`, `GET /internal/v1/manager-reports/{report_id}`, `GET /internal/v1/manager-staff-authorizations/{account_id}`, `GET /internal/v1/mandates/by-assignment/{id}`, `POST /internal/v1/accounts/{id}/status`, `POST /internal/v1/legal-holds`, `POST /internal/v1/legal-holds/{hold_id}/release`, `POST /internal/v1/manager-agreements/{agreement_id}/accept`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/accept`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/effective`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/reject`, `POST /internal/v1/manager-agreements/{agreement_id}/bindings`, `POST /internal/v1/manager-agreements/{agreement_id}/terminate`, `POST /internal/v1/manager-appointments`, `POST /internal/v1/manager-appointments/{appointment_id}/cancel`, `POST /internal/v1/manager-fees/{obligation_id}/dispute`, `POST /internal/v1/manager-quotes`, `POST /internal/v1/manager-reports/{report_id}/comments`.
+33 operations: `GET /internal/v1/admin/manager-complaints`, `GET /internal/v1/manager-agreements/{agreement_id}`, `GET /internal/v1/manager-agreements/{agreement_id}/amendments`, `GET /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}`, `GET /internal/v1/manager-appointments/{appointment_id}`, `GET /internal/v1/manager-directory`, `GET /internal/v1/manager-fees`, `GET /internal/v1/manager-profiles/{profile_id}`, `GET /internal/v1/manager-quotes/{quote_id}`, `GET /internal/v1/manager-reports`, `GET /internal/v1/manager-reports/{report_id}`, `GET /internal/v1/manager-staff-authorizations/{account_id}`, `GET /internal/v1/mandates/by-assignment/{id}`, `POST /internal/v1/accounts/{id}/status`, `POST /internal/v1/admin/manager-complaints/{complaint_id}/appeal-decision`, `POST /internal/v1/admin/manager-complaints/{complaint_id}/decision`, `POST /internal/v1/admin/manager-ratings/{rating_id}/hide`, `POST /internal/v1/legal-holds`, `POST /internal/v1/legal-holds/{hold_id}/release`, `POST /internal/v1/manager-agreements/{agreement_id}/accept`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/accept`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/effective`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/reject`, `POST /internal/v1/manager-agreements/{agreement_id}/bindings`, `POST /internal/v1/manager-agreements/{agreement_id}/terminate`, `POST /internal/v1/manager-appointments`, `POST /internal/v1/manager-appointments/{appointment_id}/cancel`, `POST /internal/v1/manager-complaints`, `POST /internal/v1/manager-fees/{obligation_id}/dispute`, `POST /internal/v1/manager-quotes`, `POST /internal/v1/manager-ratings`, `POST /internal/v1/manager-reports/{report_id}/comments`.
 
 ## Section 23: events
 
 Preserved: `property_manager.account.registered.v1`, `property_manager.mandate.updated.v1`, `property_manager.action.recorded.v1`, `manager.mandate.responded.v1`, `manager.activity.recorded.v1`.
 
-New families, tally: IMPLEMENTED 4, EQUIVALENT 5, MISSING 1.
+New families, tally: IMPLEMENTED 4, EQUIVALENT 6.
 
 | Spec family | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -362,7 +362,7 @@ New families, tally: IMPLEMENTED 4, EQUIVALENT 5, MISSING 1.
 | `property_manager.approval.requested / report.ready / handover.updated` | EQUIVALENT | `property_manager.command.updated.v1`, `property_manager.report.updated.v1`, `property_manager.handover.opened.v1`, `property_manager.handover.updated.v1` | approval requests go to the source directly |
 | `property_manager.fee.obligation.created / fee.status.changed` | EQUIVALENT | `property_manager.fee.updated.v1` | one event carries creation and status |
 | `property_manager.access.custody.changed / context.updated` | EQUIVALENT | `property_manager.key.compromised.v1`, `property_manager.context.updated.v1` | key compromise and context changes are published; custody transfers are not |
-| `property_manager.performance.updated / complaint.updated / account.restricted` | MISSING | - | trust events not built |
+| `property_manager.performance.updated / complaint.updated / account.restricted` | EQUIVALENT | `property_manager.performance.updated.v1`, `property_manager.complaint.updated.v1`, `property_manager.profile.withdrawn.v1` | restriction is published as the profile change |
 
 ## Section 23: workers
 

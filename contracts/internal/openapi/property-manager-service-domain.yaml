@@ -94,6 +94,273 @@
         "summary": "Suspend or reactivate a manager account (business-operations-service, admin-service)."
       }
     },
+    "/internal/v1/admin/manager-complaints": {
+      "get": {
+        "description": "Caller allow-list: admin-service.",
+        "operationId": "internalproperty_managerGET_admin_manager_complaints",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Complaints awaiting an Admin decision or appeal decision (admin-service only)."
+      }
+    },
+    "/internal/v1/admin/manager-complaints/{complaint_id}/appeal-decision": {
+      "post": {
+        "description": "Caller allow-list: admin-service.",
+        "operationId": "internalproperty_managerPOST_admin_manager_complaints_complaint_id_appeal_decision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "complaint_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "UPHELD",
+                      "OVERTURNED"
+                    ],
+                    "type": "string"
+                  },
+                  "note": {
+                    "maxLength": 2000,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "note"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Uphold or overturn an appealed complaint; overturning lifts the restriction (admin-service only)."
+      }
+    },
+    "/internal/v1/admin/manager-complaints/{complaint_id}/decision": {
+      "post": {
+        "description": "Caller allow-list: admin-service.",
+        "operationId": "internalproperty_managerPOST_admin_manager_complaints_complaint_id_decision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "complaint_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "UPHELD",
+                      "DISMISSED"
+                    ],
+                    "type": "string"
+                  },
+                  "note": {
+                    "maxLength": 2000,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "restrict": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "note"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Uphold (optionally restricting the profile) or dismiss a complaint (admin-service only)."
+      }
+    },
+    "/internal/v1/admin/manager-ratings/{rating_id}/hide": {
+      "post": {
+        "description": "Caller allow-list: admin-service.",
+        "operationId": "internalproperty_managerPOST_admin_manager_ratings_rating_id_hide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rating_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "note": {
+                    "maxLength": 2000,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "note"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Hide a rating that breaks the rules (admin-service only)."
+      }
+    },
     "/internal/v1/legal-holds": {
       "post": {
         "description": "Caller allow-list: admin-service.",
@@ -1141,6 +1408,86 @@
         "summary": "Cancel before activation; held capacity is released."
       }
     },
+    "/internal/v1/manager-complaints": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_complaints",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "assignment_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "category": {
+                    "enum": [
+                      "SERVICE_QUALITY",
+                      "CONDUCT",
+                      "FINANCIAL",
+                      "SAFETY",
+                      "DATA_PRIVACY",
+                      "OTHER"
+                    ],
+                    "type": "string"
+                  },
+                  "description": {
+                    "maxLength": 4000,
+                    "minLength": 10,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "assignment_id",
+                  "category",
+                  "description"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "File a complaint about the manager of a mandate (the source party only); Admin decides it."
+      }
+    },
     "/internal/v1/manager-directory": {
       "get": {
         "description": "Caller allow-list: individual-owner-service, business-operations-service, marketplace-service.",
@@ -1585,6 +1932,78 @@
           }
         ],
         "summary": "Quote readback for the requesting party."
+      }
+    },
+    "/internal/v1/manager-ratings": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_ratings",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "assignment_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "comment": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "score": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "assignment_id",
+                  "score"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Rate the manager of a real mandate (the source party only; one rating per relationship)."
       }
     },
     "/internal/v1/manager-reports": {

@@ -671727,6 +671727,113 @@
           ]
         },
         {
+          "name": "10 Reports & Performance",
+          "item": [
+            {
+              "name": "GET /complaints",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/complaints",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "complaints"
+                  ]
+                },
+                "description": "Complaints about the manager with their Admin decisions."
+              }
+            },
+            {
+              "name": "POST /complaints/{complaint_id}/appeal",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/complaints/{{complaint_id}}/appeal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "complaints",
+                    "{{complaint_id}}",
+                    "appeal"
+                  ]
+                },
+                "description": "Appeal an upheld complaint once; Admin decides the appeal.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /ratings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/ratings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "ratings"
+                  ]
+                },
+                "description": "The manager's verified relationship ratings (published ones count) with count and average."
+              }
+            }
+          ]
+        },
+        {
           "name": "11 Handover, Keys & Privacy",
           "item": [
             {
@@ -672742,6 +672849,167 @@
               }
             },
             {
+              "name": "GET /admin/manager-complaints",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/admin/manager-complaints",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "admin",
+                    "manager-complaints"
+                  ]
+                },
+                "description": "Complaints awaiting an Admin decision or appeal decision (admin-service only)."
+              }
+            },
+            {
+              "name": "POST /admin/manager-complaints/{complaint_id}/appeal-decision",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/admin/manager-complaints/{{complaint_id}}/appeal-decision",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "admin",
+                    "manager-complaints",
+                    "{{complaint_id}}",
+                    "appeal-decision"
+                  ]
+                },
+                "description": "Uphold or overturn an appealed complaint; overturning lifts the restriction (admin-service only).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"UPHELD\",\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /admin/manager-complaints/{complaint_id}/decision",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/admin/manager-complaints/{{complaint_id}}/decision",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "admin",
+                    "manager-complaints",
+                    "{{complaint_id}}",
+                    "decision"
+                  ]
+                },
+                "description": "Uphold (optionally restricting the profile) or dismiss a complaint (admin-service only).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"UPHELD\",\n  \"note\": \"\",\n  \"restrict\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /admin/manager-ratings/{rating_id}/hide",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/admin/manager-ratings/{{rating_id}}/hide",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "admin",
+                    "manager-ratings",
+                    "{{rating_id}}",
+                    "hide"
+                  ]
+                },
+                "description": "Hide a rating that breaks the rules (admin-service only).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /legal-holds",
               "request": {
                 "method": "POST",
@@ -673327,6 +673595,47 @@
               }
             },
             {
+              "name": "POST /manager-complaints",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-complaints",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-complaints"
+                  ]
+                },
+                "description": "File a complaint about the manager of a mandate (the source party only); Admin decides it.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assignment_id\": \"{{assignment_id}}\",\n  \"category\": \"SERVICE_QUALITY\",\n  \"description\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /manager-directory",
               "request": {
                 "method": "GET",
@@ -673570,6 +673879,47 @@
                   ]
                 },
                 "description": "Quote readback for the requesting party."
+              }
+            },
+            {
+              "name": "POST /manager-ratings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-ratings",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-ratings"
+                  ]
+                },
+                "description": "Rate the manager of a real mandate (the source party only; one rating per relationship).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assignment_id\": \"{{assignment_id}}\",\n  \"comment\": \"\",\n  \"score\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {

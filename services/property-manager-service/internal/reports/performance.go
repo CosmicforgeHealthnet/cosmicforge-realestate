@@ -150,11 +150,26 @@ func (m *Module) metrics(ctx context.Context, ownerType string, ownerID ids.ID, 
 	cp := ratio("capacity", "Active and reserved units ÷ published capacity", used, capacity, "PM capacity rules")
 	cp.Note = "Point in time (now), not the period."
 	out = append(out, cp)
+	// Satisfaction: published ratings from verified source relationships.
+	var rated int64
+	var avg *float64
+	if err := q.QueryRow(ctx, `SELECT count(*),avg(r.score)::float8 FROM manager_ratings r WHERE r.state='PUBLISHED' AND r.created_at BETWEEN $3 AND $4
+		AND (($1='ACCOUNT' AND r.manager_account_id=$2) OR ($1='FIRM' AND r.mandate_id IN (SELECT id FROM owner_mandates WHERE firm_id=$2 UNION ALL SELECT id FROM mandates WHERE firm_id=$2)))`,
+		ownerType, ownerID, from, to).Scan(&rated, &avg); err != nil {
+		return nil, err
+	}
+	sat := Metric{Key: "satisfaction", Definition: "Average score (1-5) of published ratings from verified source relationships in the period", Unit: "score", SampleSize: rated,
+		Source: "verified source relationship ratings (Admin-hidden ratings excluded)", Status: "UNKNOWN"}
+	if rated > 0 && avg != nil {
+		sat.Value, sat.Status = avg, "MEASURED"
+	} else {
+		sat.Note = "No published ratings in the period."
+	}
+	out = append(out, sat)
 	out = append(out,
 		unknown("maintenance_resolution", "Time from source maintenance request to verified closure, by severity", "source maintenance records", "Not yet linked from the source; reported UNKNOWN rather than estimated."),
 		unknown("budget_compliance", "Approved spend within the authorised cap (Payment/source confirmed amounts)", "Payment and source approvals", "Needs Payment-confirmed amounts (PM-11)."),
 		unknown("listing_accuracy", "Confirmed valid source listings ÷ applicable reviewed listings (sampling disclosed)", "source listing reviews", "No listing review sample recorded."),
-		unknown("satisfaction", "Verified relationship ratings: count, period, moderation state", "Marketplace verified ratings", "Ratings come from verified relationships in Marketplace (S14-04)."),
 	)
 	return out, nil
 }

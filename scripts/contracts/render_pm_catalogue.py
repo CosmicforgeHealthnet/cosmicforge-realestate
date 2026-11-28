@@ -163,10 +163,10 @@ CATALOGUE_B = [
     ("GET /report-jobs/{id}", E, ["GET /reports/{report_id}"], ""),
     ("GET /reports/{id}", I, ["GET /reports/{report_id}"], "submit, regenerate and comments routes too"),
     ("GET /performance", I, ["GET /performance"], ""),
-    ("GET /ratings", M, [], "trust: not built"),
-    ("GET /complaints", M, [], "trust: not built"),
-    ("GET/POST /disputes", M, [], "trust: not built (fee disputes are raised by the source party)"),
-    ("POST /disputes/{id}/appeal", M, [], "trust: not built"),
+    ("GET /ratings", I, ["GET /ratings"], "verified source relationships only; Admin can hide"),
+    ("GET /complaints", I, ["GET /complaints"], "decided by admin-service"),
+    ("GET/POST /disputes", E, ["GET /complaints"], "complaints are filed by the source party (internal POST /manager-complaints); fee disputes by the source party"),
+    ("POST /disputes/{id}/appeal", E, ["POST /complaints/{complaint_id}/appeal"], "one appeal, decided by admin-service"),
     ("GET/POST /communication-contexts", I, ["GET /communication-contexts", "POST /communication-contexts"], "CF Meet references; PENDING_EXTERNAL and no join link until CF Meet is activated"),
     ("GET /communication-contexts/{id}", I, ["GET /communication-contexts/{context_id}"], "participant grant/revoke and close routes too"),
     ("GET/PATCH /preferences", E, ["GET /preferences", "PUT /preferences"], "full replace, version-checked"),
@@ -262,7 +262,7 @@ TABLES = [
     ("Reports / trust", [
         ("report_jobs", E, ["manager_reports"], ""), ("report_snapshots", E, ["manager_reports"], "immutable content and digest"),
         ("performance_observations", E, ["manager_reports"], "metrics computed on read with denominators"),
-        ("verified_rating_refs", M, [], ""), ("complaint_refs", M, [], ""), ("dispute_refs", M, [], ""), ("corrective_actions", M, [], ""),
+        ("verified_rating_refs", E, ["manager_ratings"], "one per relationship and rater; never self-review"), ("complaint_refs", E, ["manager_complaints"], ""), ("dispute_refs", E, ["manager_complaints", "fee_obligations"], "complaints and fee disputes"), ("corrective_actions", E, ["complaint_history", "manager_profiles"], "Admin decision trail; profile restriction as the corrective action"),
         ("owner_comments", E, ["report_comments"], ""),
     ]),
     ("Communications / privacy", [
@@ -286,7 +286,7 @@ EVENTS_MAP = [
     ("property_manager.approval.requested / report.ready / handover.updated", E, ["property_manager.command.updated.v1", "property_manager.report.updated.v1", "property_manager.handover.opened.v1", "property_manager.handover.updated.v1"], "approval requests go to the source directly"),
     ("property_manager.fee.obligation.created / fee.status.changed", E, ["property_manager.fee.updated.v1"], "one event carries creation and status"),
     ("property_manager.access.custody.changed / context.updated", E, ["property_manager.key.compromised.v1", "property_manager.context.updated.v1"], "key compromise and context changes are published; custody transfers are not"),
-    ("property_manager.performance.updated / complaint.updated / account.restricted", M, [], "trust events not built"),
+    ("property_manager.performance.updated / complaint.updated / account.restricted", E, ["property_manager.performance.updated.v1", "property_manager.complaint.updated.v1", "property_manager.profile.withdrawn.v1"], "restriction is published as the profile change"),
 ]
 PRESERVED = ["property_manager.account.registered.v1", "property_manager.mandate.updated.v1", "property_manager.action.recorded.v1",
              "manager.mandate.responded.v1", "manager.activity.recorded.v1"]
