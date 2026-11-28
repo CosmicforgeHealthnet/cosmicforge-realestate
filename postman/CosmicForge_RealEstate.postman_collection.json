@@ -669750,6 +669750,293 @@
           ]
         },
         {
+          "name": "09 Reports & Performance",
+          "item": [
+            {
+              "name": "GET /performance",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/performance?firm_id={{firm_id}}&from={{from}}&to={{to}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "performance"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{from}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{to}}"
+                    }
+                  ]
+                },
+                "description": "Performance metrics with denominator, period, sample size and freshness (own account, or a firm with finance.view)."
+              }
+            },
+            {
+              "name": "GET /reports",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reports?mandate_id={{mandate_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "reports"
+                  ],
+                  "query": [
+                    {
+                      "key": "mandate_id",
+                      "value": "{{mandate_id}}"
+                    }
+                  ]
+                },
+                "description": "Reports the actor can see."
+              }
+            },
+            {
+              "name": "POST /reports",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reports",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "reports"
+                  ]
+                },
+                "description": "Generate a report draft for a mandate and window: a snapshot of tasks, inspections, evidence, commands and approvals with the mandate's source version and freshness.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currency\": \"\",\n  \"due_at\": \"2026-12-01T09:00:00Z\",\n  \"kind\": \"DAILY\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"OWNER\",\n  \"summary\": \"\",\n  \"window_end\": \"2026-12-01T09:00:00Z\",\n  \"window_start\": \"2026-12-01T09:00:00Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /reports/{report_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reports/{{report_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "reports",
+                    "{{report_id}}"
+                  ]
+                },
+                "description": "One report with its comments."
+              }
+            },
+            {
+              "name": "POST /reports/{report_id}/comments",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reports/{{report_id}}/comments",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "reports",
+                    "{{report_id}}",
+                    "comments"
+                  ]
+                },
+                "description": "Manager reply on a submitted report.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /reports/{report_id}/regenerate",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reports/{{report_id}}/regenerate",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "reports",
+                    "{{report_id}}",
+                    "regenerate"
+                  ]
+                },
+                "description": "Rebuild a draft's snapshot from current records.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /reports/{report_id}/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reports/{{report_id}}/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "reports",
+                    "{{report_id}}",
+                    "submit"
+                  ]
+                },
+                "description": "Submit: the snapshot becomes immutable (digest) and visible to the owner; optional Media document reference.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"document_media_id\": \"{{document_media_id}}\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "_Internal",
           "item": [
             {
@@ -670463,6 +670750,112 @@
                   ]
                 },
                 "description": "Quote readback for the requesting party."
+              }
+            },
+            {
+              "name": "GET /manager-reports",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-reports?property_id={{property_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-reports"
+                  ],
+                  "query": [
+                    {
+                      "key": "property_id",
+                      "value": "{{property_id}}"
+                    }
+                  ]
+                },
+                "description": "Submitted reports on a property for the requesting source party."
+              }
+            },
+            {
+              "name": "GET /manager-reports/{report_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-reports/{{report_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-reports",
+                    "{{report_id}}"
+                  ]
+                },
+                "description": "One submitted report for the requesting source party."
+              }
+            },
+            {
+              "name": "POST /manager-reports/{report_id}/comments",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-reports/{{report_id}}/comments",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-reports",
+                    "{{report_id}}",
+                    "comments"
+                  ]
+                },
+                "description": "Owner comment, acknowledgement or escalation, relayed by the source after its own authorization.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\",\n  \"kind\": \"COMMENT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {

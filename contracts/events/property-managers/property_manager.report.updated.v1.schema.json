@@ -1,0 +1,66 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.report.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.report.updated.v1. Aggregate: manager_report.",
+  "properties": {
+    "aggregate_type": {
+      "const": "manager_report"
+    },
+    "event_type": {
+      "const": "property_manager.report.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "content_digest": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "mandate_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "mandate_source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "property_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "report_id",
+        "mandate_source",
+        "mandate_id",
+        "property_id",
+        "kind",
+        "state"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.report.updated.v1"
+}
