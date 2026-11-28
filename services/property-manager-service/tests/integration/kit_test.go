@@ -50,6 +50,9 @@ func newKitWithVerification(t *testing.T, client func(rt *domainkit.Runtime) ver
 
 func build(t *testing.T, deps app.Deps, mail *identitytest.Capture, verify func(rt *domainkit.Runtime) verification.Client) *kit {
 	k := &kit{Mail: mail, Tokens: map[ids.ID]map[string]any{}}
+	if deps.Firms.InvitationURL == "" {
+		deps.Firms.InvitationURL = "https://manager.cosmicforge.test/invitations/accept"
+	}
 	k.Kit = domaintest.New(t, platform.PropertyManagerService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 		if verify != nil {
 			deps.Verification = verify(rt)

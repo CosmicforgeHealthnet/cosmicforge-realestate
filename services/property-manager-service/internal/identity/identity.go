@@ -6,6 +6,7 @@
 package identity
 
 import (
+	"context"
 	"crypto/sha256"
 	"net/http"
 	"sync"
@@ -13,6 +14,8 @@ import (
 
 	// Timezone validation must not depend on the image's tzdata.
 	_ "time/tzdata"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
@@ -51,6 +54,14 @@ type Deps struct {
 	Mailer Mailer
 	// Policy overrides DefaultPolicy when non-zero.
 	Policy Policy
+	// StaffInvitation reports whether token is a pending invitation for
+	// email; it is the only way to register a STAFF account.
+	StaffInvitation func(ctx context.Context, q Querier, email, token string) (bool, error)
+}
+
+// Querier is a pool or transaction.
+type Querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
 // Module is the identity bounded context.
@@ -62,13 +73,14 @@ type Module struct {
 	verifier *auth.Verifier
 	sessions *sessions.Manager
 	codeKey  []byte
+	staff    func(ctx context.Context, q Querier, email, token string) (bool, error)
 	bg       sync.WaitGroup
 }
 
 // New builds the module. rt may be nil when only the route documentation is
 // needed.
 func New(rt *domainkit.Runtime, deps Deps) *Module {
-	m := &Module{rt: rt, mailer: deps.Mailer, policy: deps.Policy}
+	m := &Module{rt: rt, mailer: deps.Mailer, policy: deps.Policy, staff: deps.StaffInvitation}
 	if m.policy.CodeTTL == 0 {
 		m.policy = DefaultPolicy
 	}
@@ -101,7 +113,7 @@ func (m *Module) Wait() { m.bg.Wait() }
 func (m *Module) Routes() []api.Route {
 	return []api.Route{
 		{Method: http.MethodPost, Path: "/auth/register", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 202, Req: registerInput{}, Handler: m.register,
-			Summary: "Start passwordless registration: email, display name and account type (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE). A one-time code is emailed; the response is identical whether or not the address is already registered."},
+			Summary: "Start passwordless registration: email, display name and account type (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE; STAFF only with the invitation_token emailed by a firm). A one-time code is emailed; the response is identical whether or not the address is already registered."},
 		{Method: http.MethodPost, Path: "/auth/otp/request", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 202, Req: otpRequestInput{}, Handler: m.requestCode,
 			Summary: "Request a sign-in code by email. The response is identical whether or not the address has an account."},
 		{Method: http.MethodPost, Path: "/auth/otp/verify", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 200, Req: codeInput{}, Handler: m.verifyCode,

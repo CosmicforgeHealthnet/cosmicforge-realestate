@@ -1,0 +1,66 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.capacity.changed.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.capacity.changed.v1. Aggregate: capacity_rule.",
+  "properties": {
+    "aggregate_type": {
+      "const": "capacity_rule"
+    },
+    "event_type": {
+      "const": "property_manager.capacity.changed.v1"
+    },
+    "payload": {
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "max_units": {
+          "type": "integer"
+        },
+        "owner_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "owner_type": {
+          "enum": [
+            "ACCOUNT",
+            "FIRM"
+          ],
+          "type": "string"
+        },
+        "property_category": {
+          "type": "string"
+        },
+        "region_code": {
+          "type": "string"
+        },
+        "rule_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "service_code": {
+          "type": "string"
+        },
+        "units_in_use": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rule_id",
+        "owner_type",
+        "owner_id",
+        "max_units"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.capacity.changed.v1"
+}

@@ -649528,10 +649528,10 @@
                     "register"
                   ]
                 },
-                "description": "Start passwordless registration: email, display name and account type (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE). A one-time code is emailed; the response is identical whether or not the address is already registered.",
+                "description": "Start passwordless registration: email, display name and account type (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE; STAFF only with the invitation_token emailed by a firm). A one-time code is emailed; the response is identical whether or not the address is already registered.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"account_type\": \"INDEPENDENT_MANAGER\",\n  \"display_name\": \"\",\n  \"email\": \"\"\n}",
+                  "raw": "{\n  \"account_type\": \"INDEPENDENT_MANAGER\",\n  \"display_name\": \"\",\n  \"email\": \"\",\n  \"invitation_token\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -649893,10 +649893,10 @@
                     "verification-cases"
                   ]
                 },
-                "description": "Open a verification case at verification-service for the signed-in manager: IDENTITY, PROFESSIONAL_CREDENTIAL (reference licence:<SCHEME>) or INSURANCE_COVER (reference insurance:<KIND>).",
+                "description": "Open a verification case at verification-service: for the signed-in manager IDENTITY, PROFESSIONAL_CREDENTIAL (reference licence:<SCHEME>) or INSURANCE_COVER (reference insurance:<KIND>); for a firm, BUSINESS (KYB) with firm_id (firm.manage). A firm becomes ACTIVE only when its KYB is VERIFIED.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"reference\": \"\",\n  \"verification_type\": \"IDENTITY\"\n}",
+                  "raw": "{\n  \"firm_id\": \"{{firm_id}}\",\n  \"reference\": \"\",\n  \"verification_type\": \"IDENTITY\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -650015,6 +650015,982 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Firms & Staff",
+          "item": [
+            {
+              "name": "GET /capacity-rules",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/capacity-rules",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "capacity-rules"
+                  ]
+                },
+                "description": "Capacity rules of the signed-in manager (query firm_id for a firm's), with units in use."
+              }
+            },
+            {
+              "name": "POST /capacity-rules",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/capacity-rules",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "capacity-rules"
+                  ]
+                },
+                "description": "Publish capacity for a service, property category and region: own (independent) or a firm's (capacity.manage).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firm_id\": \"{{firm_id}}\",\n  \"max_units\": 1,\n  \"property_category\": \"RESIDENTIAL\",\n  \"region_code\": \"\",\n  \"service_code\": \"LONG_LET_MANAGEMENT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PATCH /capacity-rules/{rule_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/capacity-rules/{{rule_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "capacity-rules",
+                    "{{rule_id}}"
+                  ]
+                },
+                "description": "Change max units or deactivate; never below units already in use.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"active\": true,\n  \"max_units\": 1,\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firms",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms"
+                  ]
+                },
+                "description": "Firms the signed-in manager is a live member of, with the member's role."
+              }
+            },
+            {
+              "name": "POST /firms",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms"
+                  ]
+                },
+                "description": "Create a firm (company representatives only). The creator becomes its FIRM_ADMIN and signatory; the firm is DRAFT until its KYB is VERIFIED.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"country_code\": \"\",\n  \"legal_name\": \"\",\n  \"registration_number\": \"\",\n  \"trading_name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firms/{firm_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}"
+                  ]
+                },
+                "description": "One firm (members only)."
+              }
+            },
+            {
+              "name": "PATCH /firms/{firm_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}"
+                  ]
+                },
+                "description": "Update trading name (firm.manage).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"trading_name\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firms/{firm_id}/branches",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/branches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "branches"
+                  ]
+                },
+                "description": "Branches of the firm."
+              }
+            },
+            {
+              "name": "POST /firms/{firm_id}/branches",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/branches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "branches"
+                  ]
+                },
+                "description": "Create a branch (firm.manage).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"city\": \"\",\n  \"name\": \"\",\n  \"region_code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firms/{firm_id}/members",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/members",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "members"
+                  ]
+                },
+                "description": "Live members of the firm."
+              }
+            },
+            {
+              "name": "PATCH /firms/{firm_id}/members/{member_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/members/{{member_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "members",
+                    "{{member_id}}"
+                  ]
+                },
+                "description": "Change a member's role, branch, team or term (staff.manage, recent step-up; never one's own role).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"branch_id\": \"{{branch_id}}\",\n  \"effective_to\": \"2026-12-01T09:00:00Z\",\n  \"role_id\": \"{{role_id}}\",\n  \"team_id\": \"{{team_id}}\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firms/{firm_id}/members/{member_id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/members/{{member_id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "members",
+                    "{{member_id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "Remove a member: their firm access and grants end immediately (staff.manage; the last admin cannot be removed).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firms/{firm_id}/roles",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/roles",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "roles"
+                  ]
+                },
+                "description": "System and custom roles with their capabilities."
+              }
+            },
+            {
+              "name": "POST /firms/{firm_id}/roles",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/roles",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "roles"
+                  ]
+                },
+                "description": "Create a custom role (roles.manage, recent step-up). Its capabilities must all be held by the actor.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approval_limit_minor\": 1,\n  \"capabilities\": [],\n  \"currency\": \"\",\n  \"key\": \"\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firms/{firm_id}/scope-grants",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/scope-grants",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "scope-grants"
+                  ]
+                },
+                "description": "Active per-mandate scope grants."
+              }
+            },
+            {
+              "name": "POST /firms/{firm_id}/scope-grants",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/scope-grants",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "scope-grants"
+                  ]
+                },
+                "description": "Grant a member operational capabilities on one firm-held mandate (staff.manage, recent step-up; only capabilities the member's role and the actor hold).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"capabilities\": [],\n  \"effective_to\": \"2026-12-01T09:00:00Z\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"BUSINESS\",\n  \"membership_id\": \"{{membership_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firms/{firm_id}/staff-invitations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/staff-invitations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "staff-invitations"
+                  ]
+                },
+                "description": "Pending and past invitations (staff.manage)."
+              }
+            },
+            {
+              "name": "POST /firms/{firm_id}/staff-invitations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/staff-invitations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "staff-invitations"
+                  ]
+                },
+                "description": "Invite a person by email to a role (staff.manage, recent step-up, firm ACTIVE). The secret link is emailed, never returned.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"branch_id\": \"{{branch_id}}\",\n  \"email\": \"\",\n  \"role_id\": \"{{role_id}}\",\n  \"team_id\": \"{{team_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firms/{firm_id}/staff-invitations/{invitation_id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/staff-invitations/{{invitation_id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "staff-invitations",
+                    "{{invitation_id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "Revoke a pending invitation (staff.manage)."
+              }
+            },
+            {
+              "name": "GET /firms/{firm_id}/teams",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/teams",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "teams"
+                  ]
+                },
+                "description": "Teams of the firm."
+              }
+            },
+            {
+              "name": "POST /firms/{firm_id}/teams",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/firms/{{firm_id}}/teams",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "firms",
+                    "{{firm_id}}",
+                    "teams"
+                  ]
+                },
+                "description": "Create a team, optionally in a branch (firm.manage).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"branch_id\": \"{{branch_id}}\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /memberships",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/memberships",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "memberships"
+                  ]
+                },
+                "description": "The signed-in manager's live firm memberships."
+              }
+            },
+            {
+              "name": "POST /scope-grants/{grant_id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/scope-grants/{{grant_id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "scope-grants",
+                    "{{grant_id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "Revoke a scope grant immediately (staff.manage in its firm)."
+              }
+            },
+            {
+              "name": "GET /shifts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/shifts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "shifts"
+                  ]
+                },
+                "description": "Shifts (query: firm_id required; from, to)."
+              }
+            },
+            {
+              "name": "POST /shifts",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/shifts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "shifts"
+                  ]
+                },
+                "description": "Schedule a member's shift (shifts.manage); overlapping shifts of the same member are refused.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ends_at\": \"2026-12-01T09:00:00Z\",\n  \"firm_id\": \"{{firm_id}}\",\n  \"kind\": \"REGULAR\",\n  \"membership_id\": \"{{membership_id}}\",\n  \"starts_at\": \"2026-12-01T09:00:00Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /staff-invitations/{invitation_id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/staff-invitations/{{invitation_id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "staff-invitations",
+                    "{{invitation_id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept an invitation with its emailed token; the signed-in account's verified email must match.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -650493,6 +651469,53 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "GET /manager-staff-authorizations/{account_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-staff-authorizations/{{account_id}}?firm_id={{firm_id}}&capability={{capability}}&mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-staff-authorizations",
+                    "{{account_id}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "capability",
+                      "value": "{{capability}}"
+                    },
+                    {
+                      "key": "mandate_source",
+                      "value": "{{mandate_source}}"
+                    },
+                    {
+                      "key": "mandate_id",
+                      "value": "{{mandate_id}}"
+                    }
+                  ]
+                },
+                "description": "Effective-scope decision for a firm member (advisory: the source re-checks its own mandate at commit)."
               }
             },
             {

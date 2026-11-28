@@ -27,9 +27,10 @@ const (
 )
 
 type registerInput struct {
-	Email       string `json:"email" schema:"required,max=254"`
-	DisplayName string `json:"display_name" schema:"required,min=2,max=120"`
-	AccountType string `json:"account_type" schema:"required,enum=INDEPENDENT_MANAGER|COMPANY_REPRESENTATIVE"`
+	Email           string `json:"email" schema:"required,max=254"`
+	DisplayName     string `json:"display_name" schema:"required,min=2,max=120"`
+	AccountType     string `json:"account_type" schema:"required,enum=INDEPENDENT_MANAGER|COMPANY_REPRESENTATIVE|STAFF"`
+	InvitationToken string `json:"invitation_token,omitempty" schema:"max=128"`
 }
 
 type otpRequestInput struct {
@@ -78,12 +79,27 @@ func (m *Module) register(w http.ResponseWriter, r *http.Request) {
 	case !ok || len(name) < 2 || len(name) > 120:
 		httpx.WriteError(w, r, apperrors.InvalidRequest("A valid email and a display name of 2-120 characters are required."))
 		return
-	case in.AccountType == TypeStaff:
+	case in.AccountType == TypeStaff && in.InvitationToken == "":
 		httpx.WriteError(w, r, apperrors.InvalidRequest("Staff accounts are created by accepting a firm invitation."))
 		return
-	case in.AccountType != TypeIndependent && in.AccountType != TypeCompanyRep:
+	case in.AccountType != TypeIndependent && in.AccountType != TypeCompanyRep && in.AccountType != TypeStaff:
 		httpx.WriteError(w, r, apperrors.InvalidRequest("account_type must be INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE."))
 		return
+	}
+	if in.AccountType == TypeStaff {
+		ok := false
+		var err error
+		if m.staff != nil && len(in.InvitationToken) <= 128 {
+			ok, err = m.staff(r.Context(), m.rt.Pool, email, in.InvitationToken)
+		}
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		if !ok {
+			httpx.WriteError(w, r, apperrors.New(http.StatusBadRequest, "INVALID_INVITATION", "The invitation is invalid, expired or for another email address."))
+			return
+		}
 	}
 	if err := m.ready(); err != nil {
 		httpx.WriteError(w, r, err)

@@ -372,3 +372,8 @@ func (m *Module) revokeDevice(w http.ResponseWriter, r *http.Request) {
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"device_id": id, "revoked": true})
 }
+
+// StepUp returns nil when the request's session has a step-up within
+// StepUpTTL, and STEP_UP_REQUIRED otherwise (for other modules' sensitive
+// actions).
+func (m *Module) StepUp(ctx context.Context) error { return m.stepUpCurrent(ctx) }

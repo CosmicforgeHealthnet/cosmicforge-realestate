@@ -94,6 +94,82 @@
         "summary": "Suspend or reactivate a manager account (business-operations-service, admin-service)."
       }
     },
+    "/internal/v1/manager-staff-authorizations/{account_id}": {
+      "get": {
+        "description": "Caller allow-list: business-operations-service, individual-owner-service, admin-service.",
+        "operationId": "internalproperty_managerGET_manager_staff_authorizations_account_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "firm_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "capability",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "BUSINESS or OWNER (operational capabilities)",
+            "in": "query",
+            "name": "mandate_source",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Effective-scope decision for a firm member (advisory: the source re-checks its own mandate at commit)."
+      }
+    },
     "/internal/v1/mandates/by-assignment/{id}": {
       "get": {
         "description": "Caller allow-list: business-operations-service, admin-service.",

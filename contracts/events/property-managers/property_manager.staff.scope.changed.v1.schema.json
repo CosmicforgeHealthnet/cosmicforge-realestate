@@ -1,0 +1,64 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.staff.scope.changed.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.staff.scope.changed.v1. Aggregate: staff_membership.",
+  "properties": {
+    "aggregate_type": {
+      "const": "staff_membership"
+    },
+    "event_type": {
+      "const": "property_manager.staff.scope.changed.v1"
+    },
+    "payload": {
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "change": {
+          "type": "string"
+        },
+        "firm_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "mandate_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "mandate_source": {
+          "type": "string"
+        },
+        "membership_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "membership_version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "firm_id",
+        "membership_id",
+        "account_id",
+        "change"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.staff.scope.changed.v1"
+}

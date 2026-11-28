@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -49,7 +50,7 @@ func (m *Module) Routes() []api.Route {
 		{Method: http.MethodGet, Path: "/verification-cases", Audience: api.Actor, Tag: tag, Status: 200, Handler: m.list,
 			Summary: "The manager's verification references (status as last read back from verification-service)."},
 		{Method: http.MethodPost, Path: "/verification-cases", Audience: api.Actor, Tag: tag, Status: 201, Req: createInput{}, Handler: m.create,
-			Summary: "Open a verification case at verification-service for the signed-in manager: IDENTITY, PROFESSIONAL_CREDENTIAL (reference licence:<SCHEME>) or INSURANCE_COVER (reference insurance:<KIND>)."},
+			Summary: "Open a verification case at verification-service: for the signed-in manager IDENTITY, PROFESSIONAL_CREDENTIAL (reference licence:<SCHEME>) or INSURANCE_COVER (reference insurance:<KIND>); for a firm, BUSINESS (KYB) with firm_id (firm.manage). A firm becomes ACTIVE only when its KYB is VERIFIED."},
 		{Method: http.MethodGet, Path: "/verification-cases/{id}", Audience: api.Actor, Tag: tag, Status: 200, Handler: m.get,
 			Summary: "One verification reference, refreshed live from verification-service."},
 		{Method: http.MethodPost, Path: "/verification-cases/{id}/evidence", Audience: api.Actor, Tag: tag, Status: 201, Req: evidenceInput{}, Handler: m.evidence,
@@ -63,7 +64,7 @@ func (m *Module) Routes() []api.Route {
 func (m *Module) Events() []api.Event {
 	return []api.Event{{Type: "property_manager.verification.changed.v1", Aggregate: "verification_ref",
 		Payload: map[string]any{"account_id": api.UUID, "verification_ref_id": api.UUID, "verification_id": api.UUID,
-			"verification_type": api.Enum("IDENTITY", "PROFESSIONAL_CREDENTIAL", "INSURANCE_COVER"), "reference": api.Str,
+			"verification_type": api.Enum("IDENTITY", "PROFESSIONAL_CREDENTIAL", "INSURANCE_COVER", "BUSINESS"), "reference": api.Str, "firm_id": map[string]any{"type": []any{"string", "null"}, "format": "uuid"},
 			"status":     api.Enum("DRAFT", "SUBMITTED", "PROCESSING", "MANUAL_REVIEW", "VERIFIED", "REJECTED", "EXPIRED"),
 			"expires_at": map[string]any{"type": []any{"string", "null"}, "format": "date-time"}},
 		Required: []string{"account_id", "verification_ref_id", "verification_type", "status"}}}
@@ -74,6 +75,7 @@ type Ref struct {
 	ID               ids.ID     `json:"id"`
 	VerificationType string     `json:"verification_type"`
 	Reference        string     `json:"reference"`
+	FirmID           *ids.ID    `json:"firm_id"`
 	VerificationID   ids.ID     `json:"verification_id"`
 	Status           string     `json:"status"`
 	ReasonCode       *string    `json:"reason_code"`
@@ -84,11 +86,11 @@ type Ref struct {
 	CreatedAt        time.Time  `json:"created_at"`
 }
 
-const cols = `id,verification_type,reference,verification_id,status,reason_code,decided_at,expires_at,last_synced_at,version,created_at`
+const cols = `id,verification_type,reference,firm_id,verification_id,status,reason_code,decided_at,expires_at,last_synced_at,version,created_at`
 
 func scan(row pgx.Row) (Ref, error) {
 	var r Ref
-	err := row.Scan(&r.ID, &r.VerificationType, &r.Reference, &r.VerificationID, &r.Status, &r.ReasonCode, &r.DecidedAt, &r.ExpiresAt, &r.LastSyncedAt, &r.Version, &r.CreatedAt)
+	err := row.Scan(&r.ID, &r.VerificationType, &r.Reference, &r.FirmID, &r.VerificationID, &r.Status, &r.ReasonCode, &r.DecidedAt, &r.ExpiresAt, &r.LastSyncedAt, &r.Version, &r.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return r, apperrors.NotFound("VERIFICATION_REF_NOT_FOUND", "Verification case not found.")
 	}
@@ -163,11 +165,13 @@ var references = map[string]*regexp.Regexp{
 	"IDENTITY":                regexp.MustCompile(`^$`),
 	"PROFESSIONAL_CREDENTIAL": regexp.MustCompile(`^licence:[A-Z][A-Z0-9_]{1,63}$`),
 	"INSURANCE_COVER":         regexp.MustCompile(`^insurance:[A-Z][A-Z0-9_]{1,63}$`),
+	"BUSINESS":                regexp.MustCompile(`^$`),
 }
 
 type createInput struct {
-	VerificationType string `json:"verification_type" schema:"required,enum=IDENTITY|PROFESSIONAL_CREDENTIAL|INSURANCE_COVER"`
-	Reference        string `json:"reference" schema:"pattern=^((licence|insurance):[A-Z][A-Z0-9_]{1,63})?$"`
+	VerificationType string  `json:"verification_type" schema:"required,enum=IDENTITY|PROFESSIONAL_CREDENTIAL|INSURANCE_COVER|BUSINESS"`
+	Reference        string  `json:"reference" schema:"pattern=^((licence|insurance):[A-Z][A-Z0-9_]{1,63})?$"`
+	FirmID           *ids.ID `json:"firm_id,omitempty"`
 }
 
 func (m *Module) create(w http.ResponseWriter, r *http.Request) {
@@ -180,8 +184,21 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 			return apperrors.InvalidRequest("verification_type must be IDENTITY, PROFESSIONAL_CREDENTIAL (reference licence:<SCHEME>) or INSURANCE_COVER (reference insurance:<KIND>).")
 		}
 		account := domainkit.ActorID(ctx)
-		body := map[string]any{"verification_type": in.VerificationType,
-			"subject": map[string]any{"subject_type": "USER", "subject_domain": platform.DomainPropertyManager, "subject_id": account}}
+		subject := map[string]any{"subject_type": "USER", "subject_domain": platform.DomainPropertyManager, "subject_id": account}
+		if (in.VerificationType == "BUSINESS") != (in.FirmID != nil) {
+			return apperrors.InvalidRequest("firm_id is required for BUSINESS (KYB) and only for it.")
+		}
+		if in.FirmID != nil {
+			mem, err := firms.LiveMember(ctx, m.rt.Pool, *in.FirmID, account, m.rt.Now())
+			if err != nil {
+				return apperrors.NotFound("FIRM_NOT_FOUND", "Firm not found.")
+			}
+			if !mem.Has(firms.CapFirmManage) {
+				return apperrors.PermissionDenied("Your firm role does not include " + firms.CapFirmManage + ".")
+			}
+			subject = map[string]any{"subject_type": "BUSINESS", "subject_domain": platform.DomainPropertyManager, "subject_id": *in.FirmID}
+		}
+		body := map[string]any{"verification_type": in.VerificationType, "subject": subject}
 		if in.Reference != "" {
 			body["caller_reference"] = in.Reference
 		}
@@ -193,9 +210,9 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Unavailable("verification-service returned an unexpected case.")
 		}
 		ref := Ref{ID: ids.New(), VerificationType: in.VerificationType, Reference: in.Reference, VerificationID: rc.VerificationID, Status: rc.Status}
-		err := tx.QueryRow(ctx, `INSERT INTO verification_refs(id,account_id,verification_type,reference,verification_id,status,reason_code,decided_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
-			ON CONFLICT (verification_id) DO UPDATE SET updated_at=now() RETURNING `+cols, ref.ID, account, ref.VerificationType, ref.Reference, rc.VerificationID, rc.Status, rc.ReasonCode, rc.DecidedAt, rc.ExpiresAt).
-			Scan(&ref.ID, &ref.VerificationType, &ref.Reference, &ref.VerificationID, &ref.Status, &ref.ReasonCode, &ref.DecidedAt, &ref.ExpiresAt, &ref.LastSyncedAt, &ref.Version, &ref.CreatedAt)
+		err := tx.QueryRow(ctx, `INSERT INTO verification_refs(id,account_id,verification_type,reference,firm_id,verification_id,status,reason_code,decided_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+			ON CONFLICT (verification_id) DO UPDATE SET updated_at=now() RETURNING `+cols, ref.ID, account, ref.VerificationType, ref.Reference, in.FirmID, rc.VerificationID, rc.Status, rc.ReasonCode, rc.DecidedAt, rc.ExpiresAt).
+			Scan(&ref.ID, &ref.VerificationType, &ref.Reference, &ref.FirmID, &ref.VerificationID, &ref.Status, &ref.ReasonCode, &ref.DecidedAt, &ref.ExpiresAt, &ref.LastSyncedAt, &ref.Version, &ref.CreatedAt)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -367,11 +384,21 @@ func (m *Module) changed(ctx context.Context, tx pgx.Tx, account ids.ID, ref Ref
 		return domainkit.Change{}, err
 	}
 	ev, err := m.rt.Event(ctx, "property_manager.verification.changed.v1", "verification_ref", ref.ID, map[string]any{"account_id": account, "verification_ref_id": ref.ID,
-		"verification_id": ref.VerificationID, "verification_type": ref.VerificationType, "reference": ref.Reference, "status": ref.Status, "expires_at": ref.ExpiresAt})
+		"verification_id": ref.VerificationID, "verification_type": ref.VerificationType, "reference": ref.Reference, "firm_id": ref.FirmID, "status": ref.Status, "expires_at": ref.ExpiresAt})
 	if err != nil {
 		return domainkit.Change{}, err
 	}
-	return domainkit.Change{Status: status, Body: ref, Events: []events.Envelope{ev},
+	evs := []events.Envelope{ev}
+	if ref.FirmID != nil {
+		fe, err := firms.ApplyKYB(ctx, m.rt, tx, *ref.FirmID, ref.Status)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if fe != nil {
+			evs = append(evs, *fe)
+		}
+	}
+	return domainkit.Change{Status: status, Body: ref, Events: evs,
 		Audit: &audit.Event{Action: action, TargetType: "verification_ref", TargetID: ref.ID, Changes: map[string]any{"status": ref.Status}, Metadata: map[string]any{"verification_id": ref.VerificationID}}}, nil
 }
 

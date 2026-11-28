@@ -1,0 +1,52 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.firm.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.firm.updated.v1. Aggregate: firm.",
+  "properties": {
+    "aggregate_type": {
+      "const": "firm"
+    },
+    "event_type": {
+      "const": "property_manager.firm.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "firm_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "DRAFT",
+            "KYB_PENDING",
+            "ACTIVE",
+            "SUSPENDED",
+            "CLOSED"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "firm_id",
+        "state",
+        "action"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.firm.updated.v1"
+}

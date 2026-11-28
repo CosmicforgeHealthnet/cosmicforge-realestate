@@ -64,7 +64,7 @@ func TestRoutesAreUniqueAndServed(t *testing.T) {
 	}
 }
 
-var emittedRE = regexp.MustCompile(`"((?:property_manager\.[a-z_]+\.[a-z_]+|manager\.(?:mandate|activity)\.[a-z_]+)\.v\d+)"`)
+var emittedRE = regexp.MustCompile(`"((?:property_manager(?:\.[a-z_]+){2,3}|manager\.(?:mandate|activity)\.[a-z_]+)\.v\d+)"`)
 
 // TestEmittedEventsAreCatalogued compares event types named in the service
 // source with the catalogue.
