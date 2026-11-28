@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-70 tables across 15 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `staff_invitations`.
+72 tables across 16 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -152,11 +152,11 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 | `corrective_actions` | MISSING | - |  |
 | `owner_comments` | EQUIVALENT | `report_comments` |  |
 
-### Communications / privacy (IMPLEMENTED 3, EQUIVALENT 3, MISSING 4)
+### Communications / privacy (IMPLEMENTED 3, EQUIVALENT 4, MISSING 3)
 
 | Spec family | Decision | Implemented as | Note |
 |---|---|---|---|
-| `communication_context_refs` | MISSING | - | CF Meet (S16-01) |
+| `communication_context_refs` | EQUIVALENT | `communication_contexts`, `context_participants` | references only; no message content |
 | `notification_refs` | MISSING | - | S16-02 |
 | `preferences` | EQUIVALENT | `account_preferences` |  |
 | `consent_refs` | MISSING | - |  |
@@ -169,7 +169,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ### Identifiers
 
-61 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
+63 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
 
 - `account_preferences`: keyed by the account id
 - `account_profiles`: keyed by the account id
@@ -248,7 +248,7 @@ Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.
 
 ## Section 21: API catalogue B
 
-Tally: IMPLEMENTED 44, EQUIVALENT 25, MISSING 19.
+Tally: IMPLEMENTED 46, EQUIVALENT 25, MISSING 17.
 
 | Spec route | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -323,8 +323,8 @@ Tally: IMPLEMENTED 44, EQUIVALENT 25, MISSING 19.
 | `GET /complaints` | MISSING | - | trust: not built |
 | `GET/POST /disputes` | MISSING | - | trust: not built (fee disputes are raised by the source party) |
 | `POST /disputes/{id}/appeal` | MISSING | - | trust: not built |
-| `GET/POST /communication-contexts` | MISSING | - | CF Meet (S16-01) |
-| `GET /communication-contexts/{id}` | MISSING | - | CF Meet (S16-01) |
+| `GET/POST /communication-contexts` | IMPLEMENTED | `GET /communication-contexts`, `POST /communication-contexts` | CF Meet references; PENDING_EXTERNAL and no join link until CF Meet is activated |
+| `GET /communication-contexts/{id}` | IMPLEMENTED | `GET /communication-contexts/{context_id}` | participant grant/revoke and close routes too |
 | `GET/PATCH /preferences` | EQUIVALENT | `GET /preferences`, `PUT /preferences` | full replace, version-checked |
 | `GET /notification-status` | MISSING | - | S16-02 |
 | `GET/POST /access-requests` | MISSING | - | smart-access provider activation deferred |
@@ -361,7 +361,7 @@ New families, tally: IMPLEMENTED 4, EQUIVALENT 5, MISSING 1.
 | `property_manager.task.updated / inspection.completed / incident.reported` | EQUIVALENT | `property_manager.task.updated.v1` | inspection completion and incidents are task/workspace state; no separate events yet |
 | `property_manager.approval.requested / report.ready / handover.updated` | EQUIVALENT | `property_manager.command.updated.v1`, `property_manager.report.updated.v1`, `property_manager.handover.opened.v1`, `property_manager.handover.updated.v1` | approval requests go to the source directly |
 | `property_manager.fee.obligation.created / fee.status.changed` | EQUIVALENT | `property_manager.fee.updated.v1` | one event carries creation and status |
-| `property_manager.access.custody.changed / context.updated` | EQUIVALENT | `property_manager.key.compromised.v1` | compromise is published; custody transfers and CF Meet contexts are not |
+| `property_manager.access.custody.changed / context.updated` | EQUIVALENT | `property_manager.key.compromised.v1`, `property_manager.context.updated.v1` | key compromise and context changes are published; custody transfers are not |
 | `property_manager.performance.updated / complaint.updated / account.restricted` | MISSING | - | trust events not built |
 
 ## Section 23: workers

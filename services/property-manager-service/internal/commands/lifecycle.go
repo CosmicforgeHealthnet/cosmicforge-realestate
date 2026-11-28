@@ -25,6 +25,14 @@ func MandateChanged(ctx context.Context, tx pgx.Tx, source string, mandate ids.I
 	if _, err := tx.Exec(ctx, `UPDATE source_approval_refs SET state='EXPIRED',updated_at=now() WHERE mandate_source=$1 AND mandate_id=$2 AND state IN ('REQUESTED','PENDING','UNKNOWN_PENDING_READBACK')`, source, mandate); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `UPDATE staff_scope_grants SET state='REVOKED',revoked_at=now(),ended_reason=$3 WHERE mandate_source=$1 AND mandate_id=$2 AND state='ACTIVE'`, source, mandate, "MANDATE_"+state)
+	if _, err := tx.Exec(ctx, `UPDATE staff_scope_grants SET state='REVOKED',revoked_at=now(),ended_reason=$3 WHERE mandate_source=$1 AND mandate_id=$2 AND state='ACTIVE'`, source, mandate, "MANDATE_"+state); err != nil {
+		return err
+	}
+	// Communication contexts close with the mandate; every participant loses access.
+	if _, err := tx.Exec(ctx, `UPDATE context_participants SET revoked_at=now(),revoked_reason=$3 WHERE revoked_at IS NULL AND context_id IN
+		(SELECT id FROM communication_contexts WHERE mandate_source=$1 AND mandate_id=$2)`, source, mandate, "MANDATE_"+state); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE communication_contexts SET state='CLOSED',closed_at=now(),version=version+1,updated_at=now() WHERE mandate_source=$1 AND mandate_id=$2 AND state<>'CLOSED'`, source, mandate)
 	return err
 }

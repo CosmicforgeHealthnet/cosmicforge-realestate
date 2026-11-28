@@ -672417,6 +672417,256 @@
           ]
         },
         {
+          "name": "12 Communication contexts",
+          "item": [
+            {
+              "name": "GET /communication-contexts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/communication-contexts?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "communication-contexts"
+                  ],
+                  "query": [
+                    {
+                      "key": "mandate_source",
+                      "value": "{{mandate_source}}"
+                    },
+                    {
+                      "key": "mandate_id",
+                      "value": "{{mandate_id}}"
+                    }
+                  ]
+                },
+                "description": "Communication contexts of a mandate the actor may act on."
+              }
+            },
+            {
+              "name": "POST /communication-contexts",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/communication-contexts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "communication-contexts"
+                  ]
+                },
+                "description": "Open a CF Meet context for a live mandate (PENDING_EXTERNAL until CF Meet is activated; no join link before).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"OWNER\",\n  \"purpose\": \"GENERAL\",\n  \"subject_ref\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /communication-contexts/{context_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/communication-contexts/{{context_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "communication-contexts",
+                    "{{context_id}}"
+                  ]
+                },
+                "description": "One context with its participants and join availability."
+              }
+            },
+            {
+              "name": "POST /communication-contexts/{context_id}/close",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/communication-contexts/{{context_id}}/close",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "communication-contexts",
+                    "{{context_id}}",
+                    "close"
+                  ]
+                },
+                "description": "Close the context; every participant is revoked.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /communication-contexts/{context_id}/participants",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/communication-contexts/{{context_id}}/participants",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "communication-contexts",
+                    "{{context_id}}",
+                    "participants"
+                  ]
+                },
+                "description": "Grant a participant (live mandate only); one active grant per participant.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"participant_domain\": \"\",\n  \"participant_ref\": \"{{participant_ref}}\",\n  \"role\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /communication-contexts/{context_id}/participants/{participant_id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/communication-contexts/{{context_id}}/participants/{{participant_id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "communication-contexts",
+                    "{{context_id}}",
+                    "participants",
+                    "{{participant_id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "Revoke a participant now.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "_Internal",
           "item": [
             {

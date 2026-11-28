@@ -167,8 +167,8 @@ CATALOGUE_B = [
     ("GET /complaints", M, [], "trust: not built"),
     ("GET/POST /disputes", M, [], "trust: not built (fee disputes are raised by the source party)"),
     ("POST /disputes/{id}/appeal", M, [], "trust: not built"),
-    ("GET/POST /communication-contexts", M, [], "CF Meet (S16-01)"),
-    ("GET /communication-contexts/{id}", M, [], "CF Meet (S16-01)"),
+    ("GET/POST /communication-contexts", I, ["GET /communication-contexts", "POST /communication-contexts"], "CF Meet references; PENDING_EXTERNAL and no join link until CF Meet is activated"),
+    ("GET /communication-contexts/{id}", I, ["GET /communication-contexts/{context_id}"], "participant grant/revoke and close routes too"),
     ("GET/PATCH /preferences", E, ["GET /preferences", "PUT /preferences"], "full replace, version-checked"),
     ("GET /notification-status", M, [], "S16-02"),
     ("GET/POST /access-requests", M, [], "smart-access provider activation deferred"),
@@ -266,7 +266,7 @@ TABLES = [
         ("owner_comments", E, ["report_comments"], ""),
     ]),
     ("Communications / privacy", [
-        ("communication_context_refs", M, [], "CF Meet (S16-01)"), ("notification_refs", M, [], "S16-02"),
+        ("communication_context_refs", E, ["communication_contexts", "context_participants"], "references only; no message content"), ("notification_refs", M, [], "S16-02"),
         ("preferences", E, ["account_preferences"], ""), ("consent_refs", M, [], ""),
         ("offline_operation_receipts", I, ["offline_operation_receipts"], ""), ("reconciliation_tasks", I, ["reconciliation_tasks"], ""),
         ("handover_cases", I, ["handover_cases"], ""), ("handover_items", E, ["handover_cases", "handover_events"], "items column, append-only events"),
@@ -285,7 +285,7 @@ EVENTS_MAP = [
     ("property_manager.task.updated / inspection.completed / incident.reported", E, ["property_manager.task.updated.v1"], "inspection completion and incidents are task/workspace state; no separate events yet"),
     ("property_manager.approval.requested / report.ready / handover.updated", E, ["property_manager.command.updated.v1", "property_manager.report.updated.v1", "property_manager.handover.opened.v1", "property_manager.handover.updated.v1"], "approval requests go to the source directly"),
     ("property_manager.fee.obligation.created / fee.status.changed", E, ["property_manager.fee.updated.v1"], "one event carries creation and status"),
-    ("property_manager.access.custody.changed / context.updated", E, ["property_manager.key.compromised.v1"], "compromise is published; custody transfers and CF Meet contexts are not"),
+    ("property_manager.access.custody.changed / context.updated", E, ["property_manager.key.compromised.v1", "property_manager.context.updated.v1"], "key compromise and context changes are published; custody transfers are not"),
     ("property_manager.performance.updated / complaint.updated / account.restricted", M, [], "trust events not built"),
 ]
 PRESERVED = ["property_manager.account.registered.v1", "property_manager.mandate.updated.v1", "property_manager.action.recorded.v1",
