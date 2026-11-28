@@ -57,8 +57,8 @@ func TestOutboxMigrationFromEmptyDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if version != 43 {
-		t.Fatalf("version=%d want=43", version)
+	if version != 44 {
+		t.Fatalf("version=%d want=44", version)
 	}
 	var exists bool
 	if err := testDB.QueryRowContext(ctx, "SELECT to_regclass('public.outbox_events') IS NOT NULL").Scan(&exists); err != nil {

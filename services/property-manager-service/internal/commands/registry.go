@@ -101,7 +101,7 @@ var Registry = []Action{
 	act("HOTEL_GUEST_REQUEST", "HOTEL", firms.CapShortlet, "", "inbox:reply", f("reservation_id", "request"), "reservation_id", false, none, false),
 	act("HOTEL_FOLIO_RECOMMEND", "HOTEL", firms.CapShortlet, "", "pms:read", f("folio_id", "recommendation"), "folio_id", false, none, false),
 	act("HOTEL_NIGHT_AUDIT_ACTION", "HOTEL", firms.CapShortlet, "", "pms:write", f("business_date", "step"), "", true, always, false),
-	act("ACCESS_ISSUE", "ACCESS", firms.CapInspection, "access.grant", "", f("property_id", "grantee_type", "window_start", "window_end"), "", false, none, false),
+	act("ACCESS_ISSUE", "ACCESS", firms.CapInspection, "access.grant", "", f("device_id", "relation_type", "relation_id", "starts_at", "ends_at"), "device_id", false, none, false),
 	act("ACCESS_REVOKE", "ACCESS", firms.CapInspection, "access.grant", "", f("grant_id"), "grant_id", false, none, false),
 	act("ACCESS_KEY_TRANSFER", "ACCESS", firms.CapInspection, "access.grant", "", f("key_id", "to"), "key_id", true, always, false),
 	act("INSURANCE_INCIDENT", "INSURANCE", firms.CapInspection, "disputes.manage", "", f("incident_type", "occurred_at"), "", false, none, false),

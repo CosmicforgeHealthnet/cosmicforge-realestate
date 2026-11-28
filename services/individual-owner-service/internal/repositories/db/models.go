@@ -558,6 +558,23 @@ type DataSubjectRequest struct {
 	UpdatedAt          time.Time
 }
 
+type DelegatedCommandReceipt struct {
+	CommandID    ids.ID
+	AssignmentID ids.ID
+	PropertyID   ids.ID
+	ManagerRefID ids.ID
+	PerformedBy  *ids.ID
+	Action       string
+	Capability   string
+	Digest       string
+	ApprovalID   *ids.ID
+	State        string
+	ReasonCode   *string
+	Message      *string
+	Result       []byte
+	CreatedAt    time.Time
+}
+
 type DepositObligation struct {
 	ID                   ids.ID
 	TenancyID            ids.ID
@@ -1136,6 +1153,27 @@ type ManagerAgreementTask struct {
 	LastError      *string
 	CreatedAt      time.Time
 	DoneAt         *time.Time
+}
+
+type ManagerApprovalRequest struct {
+	ID           ids.ID
+	AssignmentID ids.ID
+	PropertyID   ids.ID
+	ManagerRefID ids.ID
+	PerformedBy  *ids.ID
+	Action       string
+	Payload      []byte
+	Digest       string
+	AmountMinor  *int64
+	Currency     *string
+	Summary      string
+	State        string
+	DecidedBy    *ids.ID
+	DecidedAt    *time.Time
+	DecisionNote *string
+	ExpiresAt    time.Time
+	CreatedAt    time.Time
+	Version      int64
 }
 
 type ManagerAssignment struct {

@@ -1675,6 +1675,24 @@ type DataRoomGrant struct {
 	UpdatedAt             time.Time
 }
 
+type DelegatedCommandReceipt struct {
+	OrganisationID   ids.ID
+	CommandID        ids.ID
+	AssignmentID     ids.ID
+	PropertyID       ids.ID
+	ManagerAccountID ids.ID
+	PerformedBy      *ids.ID
+	Action           string
+	Capability       string
+	Digest           string
+	ApprovalID       *ids.ID
+	State            string
+	ReasonCode       string
+	Message          string
+	Result           []byte
+	CreatedAt        time.Time
+}
+
 type DelegationGrant struct {
 	ID                    ids.ID
 	OrganisationID        ids.ID
@@ -3976,6 +3994,28 @@ type ManagerAgreementTask struct {
 	LastError      string
 	CreatedAt      time.Time
 	DoneAt         *time.Time
+}
+
+type ManagerApprovalRequest struct {
+	ID               ids.ID
+	OrganisationID   ids.ID
+	AssignmentID     ids.ID
+	PropertyID       ids.ID
+	ManagerAccountID ids.ID
+	PerformedBy      *ids.ID
+	Action           string
+	Payload          []byte
+	Digest           string
+	AmountMinor      *int64
+	Currency         *string
+	Summary          string
+	State            string
+	DecidedBy        *ids.ID
+	DecidedAt        *time.Time
+	DecisionNote     string
+	ExpiresAt        time.Time
+	Version          int64
+	CreatedAt        time.Time
 }
 
 type ManagerAssignmentRef struct {

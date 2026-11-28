@@ -1,5 +1,5 @@
 {
- "total": 1039,
+ "total": 1045,
  "annex_e_required": 213,
  "annex_e_registered": 213,
  "routes": [
@@ -3007,6 +3007,58 @@
    "postman": true
   },
   {
+   "method": "POST",
+   "path": "/internal/v1/business-supply/delegated-commands",
+   "group": "Internal (service-only)",
+   "capability": "signed:property-manager-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalManagerCommand",
+   "source": "internal/http/commercial_channel_intake.go:43",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/internal/v1/business-supply/delegated-commands/{id}",
+   "group": "Internal (service-only)",
+   "capability": "signed:property-manager-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalManagerCommandGet",
+   "source": "internal/http/commercial_channel_intake.go:44",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/internal/v1/business-supply/manager-approval-requests",
+   "group": "Internal (service-only)",
+   "capability": "signed:property-manager-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalManagerApprovalCreate",
+   "source": "internal/http/commercial_channel_intake.go:45",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/internal/v1/business-supply/manager-approval-requests/{id}",
+   "group": "Internal (service-only)",
+   "capability": "signed:property-manager-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalManagerApprovalGet",
+   "source": "internal/http/commercial_channel_intake.go:46",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
    "method": "GET",
    "path": "/internal/v1/business-supply/data-room-grants/{id}/authorization",
    "group": "Internal (service-only)",
@@ -3014,7 +3066,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalDataRoomAuthorization",
-   "source": "internal/http/commercial_channel_intake.go:46",
+   "source": "internal/http/commercial_channel_intake.go:50",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3027,7 +3079,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalChannelFinancialInput",
-   "source": "internal/http/commercial_channel_intake.go:51",
+   "source": "internal/http/commercial_channel_intake.go:55",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3040,7 +3092,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalPMSCashAttestation",
-   "source": "internal/http/commercial_channel_intake.go:52",
+   "source": "internal/http/commercial_channel_intake.go:56",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10282,6 +10334,32 @@
    "idempotent": true,
    "handler": "managerAgreementTerminate",
    "source": "internal/http/operational_manager_amendments.go:85",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/manager-approval-requests",
+   "group": "Managers/professionals",
+   "capability": "managers:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "managerApprovalList",
+   "source": "internal/http/operational_manager_amendments.go:86",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/manager-approval-requests/{id}/decision",
+   "group": "Managers/professionals",
+   "capability": "managers:write",
+   "step_up": true,
+   "idempotent": true,
+   "handler": "managerApprovalDecide",
+   "source": "internal/http/operational_manager_amendments.go:87",
    "annex_e": false,
    "openapi": true,
    "postman": true

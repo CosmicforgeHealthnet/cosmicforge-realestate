@@ -110,7 +110,7 @@ for entry in entries:
             ('crm',('lead_','leads','segments','campaigns','campaign_','attribution_touchpoints','funnel_observations','conversion_projection_cursors')),
             ('content',('brand_profiles','storefront_','upsell_')),
             ('finance',('financial_','fiscal_periods','cost_centres','budgets','budget_lines','obligation_adjustments','expense_requests','payout_','revenue_split_rules','channel_settlement_expectations')),
-            ('housekeeping',('housekeeping_tasks',)),('maintenance',('maintenance_requests','work_orders','preventive_schedules')),('delegation',('manager_assignment_refs','manager_agreement_links','manager_agreement_tasks')),
+            ('housekeeping',('housekeeping_tasks',)),('maintenance',('maintenance_requests','work_orders','preventive_schedules')),('delegation',('manager_assignment_refs','manager_agreement_links','manager_agreement_tasks','delegated_command_receipts','manager_approval_requests')),
             ('professional',('data_rooms','data_room_grants','professional_appointments')),('residential',('rental_applications','tenancies')),('commercial',('commercial_deals',)),
             ('land',('land_transactions',)),('sales',('sale_transactions','sale_offers')),('development',('construction_milestones','development_allocations','snag_items','warranty_cases')),
             ('risk',('risk_cases','disputes')),('financing',('finance_offer_refs',)),('insurance',('insurance_',)),('access',('access_devices','access_grants')),

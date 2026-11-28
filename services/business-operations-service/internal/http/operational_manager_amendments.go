@@ -83,6 +83,91 @@ func (h *Handler) registerManagerAmendments(r chi.Router) {
 	r.Post("/manager-agreements/{id}/amendments/{amendment_id}/apply", h.managerAmendmentApply)
 	r.Post("/manager-agreements/{id}/amendments/{amendment_id}/reject", h.managerAmendmentReject)
 	r.Post("/manager-agreements/{id}/terminate", h.managerAgreementTerminate)
+	r.Get("/manager-approval-requests", h.managerApprovalList)
+	r.Post("/manager-approval-requests/{id}/decision", h.managerApprovalDecide)
+}
+
+// ManagerApprovalDecision decides a manager's approval request.
+type ManagerApprovalDecision struct {
+	Decision string `json:"decision"`
+	Version  int64  `json:"version"`
+	Note     string `json:"note,omitempty"`
+}
+
+// managerApprovalList lists managers' approval requests on a property.
+func (h *Handler) managerApprovalList(w http.ResponseWriter, r *http.Request) {
+	property, e := ids.ParseV7(r.URL.Query().Get("property_id"))
+	if e != nil {
+		reply(w, r, 0, nil, apperrors.InvalidRequest("A canonical property_id is required."))
+		return
+	}
+	t, _, e := h.authorize(r.Context(), h.Auth.Service.Pool, "managers:read", "PROPERTY", property, false)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	rows, e := h.Auth.Service.Pool.Query(r.Context(), `SELECT `+managerApprovalCols+` FROM manager_approval_requests WHERE organisation_id=$1 AND property_id=$2 ORDER BY created_at DESC LIMIT 200`, t.Organisation, property)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	defer rows.Close()
+	out := []ManagerApprovalRequest{}
+	for rows.Next() {
+		v, e := scanManagerApproval(rows)
+		if e != nil {
+			reply(w, r, 0, nil, e)
+			return
+		}
+		out = append(out, v)
+	}
+	reply(w, r, 200, map[string]any{"items": out}, rows.Err())
+}
+
+// managerApprovalDecide is the organisation's decision (managers:write with
+// recent MFA on the property). The approval covers exactly the action and
+// payload digest the manager asked for, for one command.
+func (h *Handler) managerApprovalDecide(w http.ResponseWriter, r *http.Request) {
+	var in ManagerApprovalDecision
+	if !decode(w, r, &in) {
+		return
+	}
+	id, e := managerPathID(r)
+	if e == nil && (in.Decision != "APPROVE" && in.Decision != "REJECT" || in.Version < 1 || len(in.Note) > 1000) {
+		e = apperrors.InvalidRequest("decision APPROVE or REJECT and the current version are required.")
+	}
+	var property ids.ID
+	if e == nil {
+		e = h.Auth.Service.Pool.QueryRow(r.Context(), `SELECT property_id FROM manager_approval_requests WHERE id=$1`, id).Scan(&property)
+		if errors.Is(e, pgx.ErrNoRows) {
+			e = apperrors.NotFound("APPROVAL_NOT_FOUND", "Approval request not found.")
+		}
+	}
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	h.execute(w, r, "managers:approval:"+id.String(), in, "managers:write", "PROPERTY", property, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
+		t, _, e := h.authorize(ctx, tx, "managers:write", "PROPERTY", property, true)
+		if e != nil {
+			return 0, nil, e
+		}
+		v, e := scanManagerApproval(tx.QueryRow(ctx, `SELECT `+managerApprovalCols+` FROM manager_approval_requests WHERE organisation_id=$1 AND id=$2 FOR UPDATE`, t.Organisation, id))
+		switch {
+		case e != nil:
+			return 0, nil, e
+		case v.Version != in.Version:
+			return 0, nil, apperrors.Conflict("VERSION_CONFLICT", "The approval request has changed; reload it.")
+		case v.State != "PENDING":
+			return 0, nil, apperrors.Conflict("APPROVAL_DECIDED", "The approval request is "+v.State+".")
+		}
+		to := map[string]string{"APPROVE": "APPROVED", "REJECT": "REJECTED"}[in.Decision]
+		if _, e = tx.Exec(ctx, `UPDATE manager_approval_requests SET state=$3,decided_by=$4,decided_at=now(),decision_note=$5,version=version+1 WHERE organisation_id=$1 AND id=$2`, t.Organisation, id, to, t.Account, in.Note); e != nil {
+			return 0, nil, e
+		}
+		v, e = scanManagerApproval(tx.QueryRow(ctx, `SELECT `+managerApprovalCols+` FROM manager_approval_requests WHERE organisation_id=$1 AND id=$2`, t.Organisation, id))
+		return 200, v, e
+	})
 }
 
 type managerAgreementScope struct {

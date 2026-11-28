@@ -113,6 +113,19 @@ func delegationRoutes() []Route {
 			}).
 			Describe("Requires manager.assign. The assignments made under the agreement are revoked at once (the manager's access ends now); property-manager-service records the termination "+
 				"(retried until recorded) and opens the handover of keys, documents, open tasks and balances.").Errs(409, 503),
+		Get("/manager-approval-requests", "listManagerApprovalRequests", tagDelegation, "Approval requests from managers on a property",
+			func(c *Call) ([]usecases.ManagerApprovalView, error) {
+				pid, err := c.QueryID("property_id")
+				if err != nil {
+					return nil, err
+				}
+				return c.S.ListManagerApprovalRequests(c.Ctx, c.Subj, pid)
+			}).Q(Param{Name: "property_id", Required: true}),
+		Command("POST", "/manager-approval-requests/{approval_request_id}/decision", "decideManagerApprovalRequest", tagDelegation, "Approve or reject a manager's approval request", http.StatusOK,
+			func(c *Call, in *usecases.ApprovalDecisionInput) (usecases.ManagerApprovalView, error) {
+				return c.S.DecideManagerApprovalRequest(c.Ctx, c.Subj, c.ID("approval_request_id"), *in)
+			}).Describe("Requires manager.assign on the property; approving needs co-owner consent (MANAGER_ASSIGNMENT, target = approval request) when the property has other principals. " +
+			"The approval covers exactly the action and payload digest the manager asked for, for one command.").Errs(409),
 		List("/manager-proposals", "listManagerProposals", tagDelegation, "List a property's management proposals",
 			func(c *Call, _ Page) (pagination.Response[usecases.ProposalView], error) {
 				pid, err := c.QueryID("property_id")
@@ -283,6 +296,33 @@ func listingInternalRoutes() []Route {
 			func(c *Call, in *usecases.ActivityInput) (usecases.ActivityView, error) {
 				return c.S.ManagerRecordActivity(c.Ctx, c.Subj, c.ID("manager_assignment_id"), *in)
 			}).Internal().Errs(409),
+		Command("POST", "/delegated-commands", "receiveDelegatedCommand", tagInternal, "Typed delegated command from property-manager-service (PM-05)", http.StatusCreated,
+			func(c *Call, in *usecases.DelegatedCommandInput) (usecases.CommandReceipt, error) {
+				return c.S.ReceiveDelegatedCommand(c.Ctx, c.Subj, *in)
+			}).Internal().
+			Describe("Caller: property-manager-service delegating the manager named on the assignment. Re-authorized here against the live assignment (state, term, property), "+
+				"its current permission version and capability, an APPROVED owner approval for the exact digest when the action needs one, and the owner policy of the domain handler, "+
+				"in the transaction that applies it. One receipt per command id (a resend replays it). Unimplemented actions: 422 ACTION_NOT_SUPPORTED_BY_SOURCE.").Errs(403, 404, 409, 422),
+		Get("/delegated-commands/{command_id}", "getDelegatedCommand", tagInternal, "Readback of a delegated command's receipt",
+			func(c *Call) (usecases.CommandReceipt, error) {
+				return c.S.GetDelegatedCommand(c.Ctx, c.Subj, c.ID("command_id"))
+			}).Internal().Errs(404),
+		Get("/manager-authorizations/{manager_assignment_id}", "managerAuthorization", tagInternal, "Live capability decision for a manager assignment (advisory; commands are re-checked)",
+			func(c *Call) (usecases.ManagerAuthorizationView, error) {
+				pid, err := c.QueryID("property_id")
+				if err != nil {
+					return usecases.ManagerAuthorizationView{}, err
+				}
+				return c.S.ManagerAuthorization(c.Ctx, c.Subj, c.ID("manager_assignment_id"), pid, c.Query("capability"))
+			}).Internal().Q(Param{Name: "property_id", Required: true}, Param{Name: "capability", Required: true}).Errs(404),
+		Command("POST", "/manager-approval-requests", "createManagerApprovalRequest", tagInternal, "A manager asks the owner to approve one exact action", http.StatusCreated,
+			func(c *Call, in *usecases.ManagerApprovalRequestInput) (usecases.ManagerApprovalView, error) {
+				return c.S.CreateManagerApprovalRequest(c.Ctx, c.Subj, *in)
+			}).Internal().Describe("Bound to the action digest (and amount). Only the owner side decides it; a command can cite it once APPROVED, once.").Errs(403, 404, 409),
+		Get("/manager-approval-requests/{approval_request_id}", "getManagerApprovalRequest", tagInternal, "The manager's readback of an approval request",
+			func(c *Call) (usecases.ManagerApprovalView, error) {
+				return c.S.GetManagerApprovalRequest(c.Ctx, c.Subj, c.ID("approval_request_id"))
+			}).Internal().Errs(404),
 		Get("/managed/properties/{property_id}", "managerGetProperty", tagInternal, "Delegated manager reads a property (property.view)",
 			func(c *Call) (usecases.PropertyView, error) {
 				return c.S.GetProperty(c.Ctx, c.Subj, c.ID("property_id"))

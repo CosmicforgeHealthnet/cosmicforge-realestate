@@ -1405,6 +1405,24 @@ components:
         - version
         - created_at
       type: object
+    ApprovalDecisionInputInput:
+      additionalProperties: false
+      properties:
+        decision:
+          enum:
+            - APPROVE
+            - REJECT
+          type: string
+        note:
+          maxLength: 1000
+          type: string
+        version:
+          minimum: 1
+          type: integer
+      required:
+        - decision
+        - version
+      type: object
     ApprovalInputInput:
       additionalProperties: false
       properties:
@@ -7677,6 +7695,65 @@ components:
           type: string
       required:
         - quote_id
+      type: object
+    ManagerApprovalView:
+      properties:
+        action:
+          type: string
+        amount_minor:
+          type:
+            - integer
+            - "null"
+        assignment_id:
+          format: uuid
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        currency:
+          type:
+            - string
+            - "null"
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        digest:
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        manager_ref_id:
+          format: uuid
+          type: string
+        payload:
+          description: Embedded JSON document
+        property_id:
+          format: uuid
+          type: string
+        state:
+          type: string
+        summary:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - assignment_id
+        - property_id
+        - manager_ref_id
+        - action
+        - payload
+        - digest
+        - summary
+        - state
+        - expires_at
+        - created_at
+        - version
       type: object
     ManagerQuoteInputInput:
       additionalProperties: false
@@ -19227,6 +19304,93 @@ paths:
       security:
         - OwnerBearer: []
       summary: Cancel an appointment before it is active
+      tags:
+        - Delegation
+  /api/v1/owner/manager-approval-requests:
+    get:
+      operationId: listManagerApprovalRequests
+      parameters:
+        - in: query
+          name: property_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/ManagerApprovalView'
+                    type: array
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Approval requests from managers on a property
+      tags:
+        - Delegation
+  /api/v1/owner/manager-approval-requests/{approval_request_id}/decision:
+    post:
+      description: Requires manager.assign on the property; approving needs co-owner consent (MANAGER_ASSIGNMENT, target = approval request) when the property has other principals. The approval covers exactly the action and payload digest the manager asked for, for one command.
+      operationId: decideManagerApprovalRequest
+      parameters:
+        - in: path
+          name: approval_request_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionInputInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManagerApprovalView'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Approve or reject a manager's approval request
       tags:
         - Delegation
   /api/v1/owner/manager-assignments:

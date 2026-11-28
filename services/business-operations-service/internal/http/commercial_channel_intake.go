@@ -40,6 +40,10 @@ func (h *Handler) InternalDistributionRouter(verifier *serviceauth.Verifier) htt
 	r.Group(func(r chi.Router) {
 		r.Use(serviceauth.RequireCaller(platform.PropertyManagerService))
 		r.Get("/manager-authorizations/{id}", h.internalManagerAuthorization)
+		r.Post("/delegated-commands", h.internalManagerCommand)
+		r.Get("/delegated-commands/{id}", h.internalManagerCommandGet)
+		r.Post("/manager-approval-requests", h.internalManagerApprovalCreate)
+		r.Get("/manager-approval-requests/{id}", h.internalManagerApprovalGet)
 	})
 	r.Group(func(r chi.Router) {
 		r.Use(serviceauth.RequireCaller(platform.MediaDocumentService, platform.ProfessionalServicesService))

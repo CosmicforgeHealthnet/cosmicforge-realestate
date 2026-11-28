@@ -139,6 +139,10 @@ def register_commercial(root, schemas, route, obj, arr, ref, typ):
       'internalPartnerRecord':('signed:artisan-service|professional-services-service|admin-service|property-manager-service',None,'PartnerRecord',200,False),
       'internalPartnerTransition':('signed:artisan-service|professional-services-service|admin-service','PartnerTransition','PartnerRecord',200,False),
       'internalManagerMaintenanceRequest':('signed:property-manager-service','ManagerActionRequest','OpsRecord',201,False),
+      'internalManagerCommand':('signed:property-manager-service','ManagerCommandEnvelope','ManagerCommandReceipt',201,False),
+      'internalManagerCommandGet':('signed:property-manager-service',None,'ManagerCommandReceipt',200,False),
+      'internalManagerApprovalCreate':('signed:property-manager-service','ManagerApprovalRequestCreate','ManagerApprovalRequest',201,False),
+      'internalManagerApprovalGet':('signed:property-manager-service',None,'ManagerApprovalRequest',200,False),
       'internalProfessionalFinding':('signed:professional-services-service','ProfessionalFindingCreate','OpsRecord',201,False),
       'internalChannelReceipt':('signed:marketplace-service','CommercialReceiptCommand','CommercialReceiptResult',202,False),
       'guestSourceProjection':('guests:read',None,'S1224Object',200,False),
@@ -170,6 +174,10 @@ def register_commercial(root, schemas, route, obj, arr, ref, typ):
             if handler=='channelWebhookKeySet':note+='32-byte callback secret is encrypted with connection/tenant AAD and is never echoed, audited or cached. Approval operation uses secret_fingerprint SHA-256 instead of key_base64. '
             if handler=='guestSourceProjection':note+='Front desk lookup (query: property_id, source_kind, source_reference) of the owning source service\'s current authenticated identity assertion, used to approve an identity link. '
             if handler=='reservationGuestRegistration':note+='Binds an individual reservation\'s source-typed guest to a canonical guest only through an ACTIVE approved identity link backed by the owning source\'s current assertion (groups use rooming). '
+            if handler=='internalManagerCommand':note+='PM-05 typed delegated command from property-manager-service: re-authorized against the live manager_assignment naming account_id (state, term, property, delegated capability) in the transaction that applies it; digest = SHA-256 of canonical {action, assignment_id, payload}. One receipt per command id: a resend replays it, a reused id with another digest is 409 COMMAND_ID_REUSED, refusals are recorded for readback. Implemented: MAINTENANCE_CREATE (maintenance:write), OWNER_APPROVAL_REQUEST (listings:read); any other action is 422 ACTION_NOT_SUPPORTED_BY_SOURCE. '
+            if handler=='internalManagerCommandGet':note+='Receipt readback by command id for the manager (query: account_id). 404 when never received. '
+            if handler=='internalManagerApprovalCreate':note+='A manager asks the organisation to approve one exact action (digest, optional amount); idempotent on approval_request_id. Decided only by organisation staff. '
+            if handler=='internalManagerApprovalGet':note+='Approval request readback for the manager (query: account_id). '
             if handler=='internalMarketplaceQuote':note+='Canonical Business price for a product published on the signed Marketplace connection with confirmed mappings; the quote is an offer, not a reservation. '
             if handler=='internalMarketplaceCollection':note+='Queues a Payment Service collection from the Marketplace customer wallet for a reservation accepted from this connection; re-validated by the worker; a verified collection may auto-confirm only when the accepted policy needs no approval. '
             if handler in ('internalChannelReceipt','channelProviderWebhook'):note+='Durable replay/object-version dedupe; eligible complete reservation events create canonical pending bookings atomically; unresolved mappings, changed contracts, source authority or missing details remain durably quarantined. Canonical acceptance is distinct from confirmation.'

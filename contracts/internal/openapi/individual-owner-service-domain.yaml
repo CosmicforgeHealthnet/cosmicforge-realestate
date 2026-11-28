@@ -1428,6 +1428,32 @@ components:
         - items
         - version
       type: object
+    CommandReceipt:
+      properties:
+        command_id:
+          format: uuid
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        message:
+          type:
+            - string
+            - "null"
+        reason_code:
+          type:
+            - string
+            - "null"
+        result:
+          description: Embedded JSON document
+        state:
+          type: string
+      required:
+        - command_id
+        - state
+        - result
+        - created_at
+      type: object
     CommercialLeaseExtras:
       properties:
         break_after_months:
@@ -2593,6 +2619,56 @@ components:
         - description
         - amount_minor
         - media_ids
+      type: object
+    DelegatedCommandInputInput:
+      additionalProperties: false
+      properties:
+        account_id:
+          description: The manager account named on the assignment (must equal the delegated actor)
+          format: uuid
+          type: string
+        action:
+          maxLength: 64
+          type: string
+        approval_request_id:
+          format: uuid
+          type: string
+        assignment_id:
+          format: uuid
+          type: string
+        capability:
+          maxLength: 64
+          type: string
+        command_id:
+          format: uuid
+          type: string
+        digest:
+          maxLength: 64
+          type: string
+        firm_id:
+          format: uuid
+          type: string
+        membership_version:
+          type: integer
+        payload:
+          additionalProperties: {}
+          type: object
+        performed_by:
+          description: The PM account that acted (firm staff), recorded for audit
+          format: uuid
+          type: string
+        permission_version:
+          type: integer
+        property_id:
+          format: uuid
+          type: string
+      required:
+        - command_id
+        - assignment_id
+        - property_id
+        - action
+        - capability
+        - digest
       type: object
     DepositResolutionInputInput:
       additionalProperties: false
@@ -4404,6 +4480,131 @@ components:
         - approvals
         - version
         - created_at
+      type: object
+    ManagerApprovalRequestInputInput:
+      additionalProperties: false
+      properties:
+        account_id:
+          format: uuid
+          type: string
+        action:
+          maxLength: 64
+          type: string
+        amount_minor:
+          minimum: 0
+          type: integer
+        approval_request_id:
+          format: uuid
+          type: string
+        assignment_id:
+          format: uuid
+          type: string
+        currency:
+          type: string
+        digest:
+          maxLength: 64
+          type: string
+        payload:
+          additionalProperties: {}
+          type: object
+        performed_by:
+          format: uuid
+          type: string
+        property_id:
+          format: uuid
+          type: string
+        summary:
+          maxLength: 500
+          type: string
+      required:
+        - approval_request_id
+        - assignment_id
+        - action
+        - digest
+        - summary
+      type: object
+    ManagerApprovalView:
+      properties:
+        action:
+          type: string
+        amount_minor:
+          type:
+            - integer
+            - "null"
+        assignment_id:
+          format: uuid
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        currency:
+          type:
+            - string
+            - "null"
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        digest:
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        manager_ref_id:
+          format: uuid
+          type: string
+        payload:
+          description: Embedded JSON document
+        property_id:
+          format: uuid
+          type: string
+        state:
+          type: string
+        summary:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - assignment_id
+        - property_id
+        - manager_ref_id
+        - action
+        - payload
+        - digest
+        - summary
+        - state
+        - expires_at
+        - created_at
+        - version
+      type: object
+    ManagerAuthorizationView:
+      properties:
+        allowed:
+          type: boolean
+        assignment_id:
+          format: uuid
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        permission_version:
+          type: integer
+        reason:
+          type: string
+        state:
+          type: string
+      required:
+        - assignment_id
+        - allowed
+        - reason
+        - state
+        - permission_version
+        - expires_at
       type: object
     ManagerResponseInputInput:
       additionalProperties: false
@@ -8240,6 +8441,88 @@ paths:
       summary: Short-lived, audited download URL
       tags:
         - _Internal
+  /internal/v1/owner/delegated-commands:
+    post:
+      description: 'Caller: property-manager-service delegating the manager named on the assignment. Re-authorized here against the live assignment (state, term, property), its current permission version and capability, an APPROVED owner approval for the exact digest when the action needs one, and the owner policy of the domain handler, in the transaction that applies it. One receipt per command id (a resend replays it). Unimplemented actions: 422 ACTION_NOT_SUPPORTED_BY_SOURCE.'
+      operationId: receiveDelegatedCommand
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegatedCommandInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CommandReceipt'
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "422":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Typed delegated command from property-manager-service (PM-05)
+      tags:
+        - _Internal
+  /internal/v1/owner/delegated-commands/{command_id}:
+    get:
+      operationId: getDelegatedCommand
+      parameters:
+        - in: path
+          name: command_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CommandReceipt'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Readback of a delegated command's receipt
+      tags:
+        - _Internal
   /internal/v1/owner/inquiries:
     post:
       description: 'Caller: marketplace-service with a delegated marketplace customer actor. Message content stays in CF Meet.'
@@ -8964,6 +9247,86 @@ paths:
       summary: Delegated manager reads a property (property.view)
       tags:
         - _Internal
+  /internal/v1/owner/manager-approval-requests:
+    post:
+      description: Bound to the action digest (and amount). Only the owner side decides it; a command can cite it once APPROVED, once.
+      operationId: createManagerApprovalRequest
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerApprovalRequestInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManagerApprovalView'
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: A manager asks the owner to approve one exact action
+      tags:
+        - _Internal
+  /internal/v1/owner/manager-approval-requests/{approval_request_id}:
+    get:
+      operationId: getManagerApprovalRequest
+      parameters:
+        - in: path
+          name: approval_request_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManagerApprovalView'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: The manager's readback of an approval request
+      tags:
+        - _Internal
   /internal/v1/owner/manager-assignments/{manager_assignment_id}:
     get:
       operationId: managerGetAssignment
@@ -9097,6 +9460,51 @@ paths:
       security:
         - ServiceBearer: []
       summary: Manager accepts or declines a proposed assignment
+      tags:
+        - _Internal
+  /internal/v1/owner/manager-authorizations/{manager_assignment_id}:
+    get:
+      operationId: managerAuthorization
+      parameters:
+        - in: path
+          name: manager_assignment_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: property_id
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: capability
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManagerAuthorizationView'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Live capability decision for a manager assignment (advisory; commands are re-checked)
       tags:
         - _Internal
   /internal/v1/owner/notices/{notice_id}/customer-action:

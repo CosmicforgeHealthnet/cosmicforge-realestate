@@ -335,6 +335,11 @@ func (m *Module) callSource(ctx context.Context, c Command, method, path, key st
 	if c.MandateSource == "OWNER" {
 		return m.rt.CallOwner(ctx, c.ManagerAccountID, method, path, key, body, out)
 	}
+	if method == http.MethodGet {
+		// Business partner calls carry the organisation only; readbacks name
+		// the manager account they are scoped to.
+		path += "?account_id=" + c.ManagerAccountID.String()
+	}
 	return m.rt.CallBusiness(ctx, *c.organisation, method, path, key, body, out)
 }
 
