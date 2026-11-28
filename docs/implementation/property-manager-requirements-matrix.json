@@ -2480,16 +2480,16 @@
    "workstream": "PM-12",
    "owning_service": "tests/e2e",
    "behavior": "Journey J22 real-process certification",
-   "code": "",
+   "code": "TestPMJ22EventResilienceAndWorkerRestartRealProcess: Owner -> PM event path over one real JetStream broker: duplicate redelivery of the assignment event has one effect (one processed_events row); a forged producer and a stale (older version) event never change the mandate; poison bytes on the subject do not block the consumer; a revocation published while the PM worker restarts is applied after it returns (durable consumer, exactly once) and PM then refuses locally. Not certified here: broker outage and Payment/source outage (source unknown outcomes are integration-tested: UNKNOWN_PENDING_READBACK and readback in TestDelegatedCommandsAgainstOwnerSource)",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ22",
-   "test_level": "",
-   "status": "OPEN",
-   "dependency": ""
+   "named_test": "TestPMJ22EventResilienceAndWorkerRestartRealProcess",
+   "test_level": "real-process e2e (local non-race run)",
+   "status": "IN_PROGRESS",
+   "dependency": "broker outage and source/Payment outage in a real process"
   },
   {
    "id": "REG-01",

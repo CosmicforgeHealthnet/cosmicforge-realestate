@@ -132,7 +132,9 @@ type platformEnv struct {
 	ownerDB *testkit.Database
 	// marketDB is marketplace-service's database (owner platform with domains).
 	marketDB *testkit.Database
-	smtp     *smtpCapture
+	// pmDB is property-manager-service's database (owner platform with domains).
+	pmDB *testkit.Database
+	smtp *smtpCapture
 }
 
 type proc struct {
