@@ -1,4 +1,4 @@
-package usecases
+package delegation
 
 // Owner mandates. The Individual Owner service is the authority for a
 // manager assignment on an owner's property: it publishes

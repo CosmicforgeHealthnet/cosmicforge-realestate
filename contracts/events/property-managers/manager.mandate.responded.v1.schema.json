@@ -1,47 +1,47 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://contracts.cosmicforge.realestate/events/property-managers/manager.mandate.responded.v1.schema.json",
-  "title": "manager.mandate.responded.v1",
-  "description": "Producer: property-manager-service. Subject: realestate.manager.mandate.responded.v1. Aggregate: owner_mandate.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "allOf": [
     {
       "$ref": "../../schemas/event-envelope.schema.json"
     }
   ],
+  "description": "Producer: property-manager-service. Subject: realestate.manager.mandate.responded.v1. Aggregate: owner_mandate.",
   "properties": {
-    "event_type": {
-      "const": "manager.mandate.responded.v1"
-    },
-    "producer": {
-      "const": "property-manager-service"
-    },
     "aggregate_type": {
       "const": "owner_mandate"
     },
+    "event_type": {
+      "const": "manager.mandate.responded.v1"
+    },
     "payload": {
-      "type": "object",
       "properties": {
         "assignment_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "manager_ref_id": {
-          "type": "string",
-          "format": "uuid"
+          "format": "uuid",
+          "type": "string"
         },
         "decision": {
-          "type": "string",
           "enum": [
             "ACCEPT",
             "DECLINE"
-          ]
+          ],
+          "type": "string"
+        },
+        "manager_ref_id": {
+          "format": "uuid",
+          "type": "string"
         }
       },
       "required": [
         "assignment_id",
         "manager_ref_id",
         "decision"
-      ]
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
     }
-  }
+  },
+  "title": "manager.mandate.responded.v1"
 }

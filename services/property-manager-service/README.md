@@ -20,3 +20,21 @@ Reusable cryptographic/auth/session primitives live under `shared/go/`, but pers
 - Public/client routes and internal service routes remain separate.
 - Service-to-service calls carry calling service identity, request ID, trace ID, and actor/domain context where applicable.
 - Deployment packaging uses Docker; Docker is not required for local development.
+
+## Code layout
+
+| Package | Responsibility |
+|---|---|
+| `internal/app` | Composes the modules for the shared `domainkit` runtime; mounts every route from the registry |
+| `internal/api` | Route registry (`Route`, `Audience`, `Mount`), JSON Schema from request types, event catalogue types |
+| `internal/identity` | Manager accounts, sign-in and account status |
+| `internal/delegation` | Business and Individual Owner mandate projections, acceptance and delegated actions |
+| `internal/apidoc`, `cmd/apidocgen` | Generate the public/internal OpenAPI, event schemas and the `04 Property Manager` Postman folder from the registry |
+
+Each module declares its routes (handler and documentation together) and the
+events it produces. After changing a route or event, run from this directory:
+
+    go run ./cmd/apidocgen
+
+`internal/apidoc` tests fail when committed contracts drift from the registry,
+when a route lacks a handler, or when the code emits an uncatalogued event.

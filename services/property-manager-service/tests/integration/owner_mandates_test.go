@@ -5,7 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/app"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/delegation"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
@@ -47,9 +48,9 @@ func outboxPayloads(t *testing.T, k *domaintest.Kit, typ string) []map[string]an
 }
 
 func TestOwnerMandateProjectionResponseActivityAndRevocation(t *testing.T) {
-	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, usecases.New)
-	h := usecases.OwnerHandler(k.RT)
-	deliver := func(e events.Envelope) error { return k.Deliver(usecases.OwnerConsumer, h, e) }
+	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, app.New)
+	h := delegation.OwnerHandler(k.RT)
+	deliver := func(e events.Envelope) error { return k.Deliver(delegation.OwnerConsumer, h, e) }
 	mgr, other := k.Account("owner-mgr@pm.test"), k.Account("owner-other@pm.test")
 	assignment, property := ids.New(), ids.New()
 	ends := time.Now().UTC().Add(90 * 24 * time.Hour)
@@ -177,7 +178,7 @@ func TestOwnerMandateProjectionResponseActivityAndRevocation(t *testing.T) {
 // consumer waits for the owner stream, rejects a forged producer, applies a
 // duplicate publish once and resumes after a broker restart.
 func TestOwnerMandatesOverRealJetStream(t *testing.T) {
-	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, usecases.New)
+	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, app.New)
 	b := k.Broker()
 	prefix := k.RT.Cfg.SubjectPrefix
 	ctx := t.Context()
@@ -208,7 +209,7 @@ func TestOwnerMandatesOverRealJetStream(t *testing.T) {
 		return n
 	}
 	testkit.Eventually(t, 30*time.Second, func() bool {
-		return count(`SELECT count(*) FROM processed_events WHERE consumer=$1`, usecases.OwnerConsumer) == 1
+		return count(`SELECT count(*) FROM processed_events WHERE consumer=$1`, delegation.OwnerConsumer) == 1
 	}, "owner assignment never consumed")
 	if s := k.Actor(mgr, "GET", "/owner-mandates", "", nil).Items()[0].(map[string]any)["owner_status"]; s != "PROPOSED" {
 		t.Fatalf("forged producer applied: %v", s)
@@ -226,7 +227,7 @@ func TestOwnerMandatesOverRealJetStream(t *testing.T) {
 	testkit.Eventually(t, 60*time.Second, func() bool {
 		return count(`SELECT count(*) FROM owner_mandates WHERE owner_status='ACTIVE'`) == 1
 	}, "update after broker restart never applied")
-	if n := count(`SELECT count(*) FROM processed_events WHERE consumer=$1`, usecases.OwnerConsumer); n != 2 {
+	if n := count(`SELECT count(*) FROM processed_events WHERE consumer=$1`, delegation.OwnerConsumer); n != 2 {
 		t.Fatalf("processed %d, want 2", n)
 	}
 	// The manager's response is published on the property-manager stream.

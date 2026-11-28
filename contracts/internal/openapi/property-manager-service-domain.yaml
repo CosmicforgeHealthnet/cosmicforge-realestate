@@ -1,87 +1,76 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "property-manager-service internal API",
-    "version": "1.0.0",
-    "description": "Signed service-to-service routes (EdDSA service JWT in Authorization, explicit caller allow-list). Never routed by the public gateway."
+  "components": {
+    "securitySchemes": {
+      "serviceToken": {
+        "bearerFormat": "service JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
   },
+  "info": {
+    "description": "Signed service-to-service routes (EdDSA service JWT in Authorization, explicit caller allow-list). Never routed by the public gateway.",
+    "title": "property-manager-service internal API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
   "paths": {
     "/internal/v1/accounts/{id}/status": {
       "post": {
-        "summary": "Suspend or reactivate a manager account (business-operations-service, admin-service).",
+        "description": "Caller allow-list: business-operations-service, admin-service.",
         "operationId": "internalproperty_managerPOST_accounts_id_status",
-        "security": [
-          {
-            "serviceToken": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
         "parameters": [
           {
-            "name": "id",
             "in": "path",
+            "name": "id",
             "required": true,
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "type": "string"
             }
           },
           {
-            "name": "Idempotency-Key",
             "in": "header",
+            "name": "Idempotency-Key",
             "required": true,
             "schema": {
               "type": "string"
             }
           }
-        ]
-      }
-    },
-    "/internal/v1/mandates/by-assignment/{id}": {
-      "get": {
-        "summary": "Mandate projection for a Business assignment (business-operations-service, admin-service).",
-        "operationId": "internalproperty_managerGET_mandates_by_assignment_id",
-        "security": [
-          {
-            "serviceToken": []
-          }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "ACTIVE",
+                      "SUSPENDED"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
-            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
                   "properties": {
                     "data": {
                       "type": "object"
@@ -89,32 +78,63 @@
                   },
                   "required": [
                     "data"
-                  ]
+                  ],
+                  "type": "object"
                 }
               }
-            }
+            },
+            "description": "Success"
           }
         },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Suspend or reactivate a manager account (business-operations-service, admin-service)."
+      }
+    },
+    "/internal/v1/mandates/by-assignment/{id}": {
+      "get": {
+        "description": "Caller allow-list: business-operations-service, admin-service.",
+        "operationId": "internalproperty_managerGET_mandates_by_assignment_id",
         "parameters": [
           {
-            "name": "id",
             "in": "path",
+            "name": "id",
             "required": true,
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "type": "string"
             }
           }
-        ]
-      }
-    }
-  },
-  "components": {
-    "securitySchemes": {
-      "serviceToken": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "service JWT"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Mandate projection for a Business assignment (business-operations-service, admin-service)."
       }
     }
   }

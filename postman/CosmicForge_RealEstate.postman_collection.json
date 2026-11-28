@@ -1070,6 +1070,11 @@
       "key": "business_partner_key",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "property_manager_service_url",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -649248,582 +649253,686 @@
     },
     {
       "name": "04 Property Manager",
-      "description": "Frontend-facing Property Manager APIs.",
+      "description": "Property Manager (property-manager-service). Generated from the service route registry (go run ./cmd/apidocgen); do not edit by hand. Gateway requests use {{property_manager_access_token}}; _Internal requests call the service directly with a service JWT ({{service_token}}).",
       "item": [
         {
-          "name": "POST /auth/register",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
+          "name": "00 Auth & Security",
+          "item": [
+            {
+              "name": "POST /auth/login",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/login",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Log in; returns access and refresh tokens.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/auth/register",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "auth",
-                "register"
-              ]
             },
-            "description": "Register an account of this domain (no privileged role is self-granted).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"\",\n  \"password\": \"\",\n  \"display_name\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            {
+              "name": "POST /auth/logout",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/logout",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "logout"
+                  ]
+                },
+                "description": "Revoke the current session."
+              }
+            },
+            {
+              "name": "POST /auth/refresh",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/refresh",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "refresh"
+                  ]
+                },
+                "description": "Rotate the refresh token (reuse revokes the session).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/register",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/register",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Register an account of this domain (no privileged role is self-granted).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"display_name\": \"\",\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /me",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/me",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "me"
+                  ]
+                },
+                "description": "The authenticated account of this domain."
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Mandates & Permissions",
+          "item": [
+            {
+              "name": "GET /mandates",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "mandates"
+                  ]
+                },
+                "description": "The manager's mandates."
+              }
+            },
+            {
+              "name": "GET /mandates/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "mandates",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One mandate."
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "mandates",
+                    "{{id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept an offered mandate (Business readback must be ACTIVE and unexpired).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /mandates/{id}/authorization",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/authorization?capability={{capability}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "mandates",
+                    "{{id}}",
+                    "authorization"
+                  ],
+                  "query": [
+                    {
+                      "key": "capability",
+                      "value": "{{capability}}"
+                    }
+                  ]
+                },
+                "description": "Live Business capability decision (query: capability)."
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/decline",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/decline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "mandates",
+                    "{{id}}",
+                    "decline"
+                  ]
+                },
+                "description": "Decline an offered mandate.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/maintenance-requests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/maintenance-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "mandates",
+                    "{{id}}",
+                    "maintenance-requests"
+                  ]
+                },
+                "description": "Delegated maintenance request, re-validated by Business against the live delegation.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"\",\n  \"reason\": \"\",\n  \"subject_id\": \"{{subject_id}}\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /owner-mandates",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "owner-mandates"
+                  ]
+                },
+                "description": "Owner mandates projected from Individual Owner manager.assignment.* events naming this manager."
+              }
+            },
+            {
+              "name": "GET /owner-mandates/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "owner-mandates",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One owner mandate with the activity the manager recorded."
+              }
+            },
+            {
+              "name": "POST /owner-mandates/{id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "owner-mandates",
+                    "{{id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /owner-mandates/{id}/activities",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/activities",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "owner-mandates",
+                    "{{id}}",
+                    "activities"
+                  ]
+                },
+                "description": "Record activity on an ACTIVE/EXPIRING owner mandate within its term; delivered as manager.activity.recorded.v1.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"activity_type\": \"\",\n  \"ref_id\": \"{{ref_id}}\",\n  \"ref_type\": \"\",\n  \"summary\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /owner-mandates/{id}/decline",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/decline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "owner-mandates",
+                    "{{id}}",
+                    "decline"
+                  ]
+                },
+                "description": "Decline a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
               }
             }
-          }
+          ]
         },
         {
-          "name": "POST /auth/login",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/auth/login",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "auth",
-                "login"
-              ]
-            },
-            "description": "Log in; returns access and refresh tokens.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+          "name": "_Internal",
+          "item": [
+            {
+              "name": "POST /accounts/{id}/status",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/accounts/{{id}}/status",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "accounts",
+                    "{{id}}",
+                    "status"
+                  ]
+                },
+                "description": "Suspend or reactivate a manager account (business-operations-service, admin-service).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"status\": \"ACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
               }
-            }
-          }
-        },
-        {
-          "name": "POST /auth/refresh",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/auth/refresh",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "auth",
-                "refresh"
-              ]
             },
-            "description": "Rotate the refresh token (reuse revokes the session).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refresh_token\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
+            {
+              "name": "GET /mandates/by-assignment/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/mandates/by-assignment/{{id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "mandates",
+                    "by-assignment",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Mandate projection for a Business assignment (business-operations-service, admin-service)."
               }
             }
-          }
-        },
-        {
-          "name": "GET /me",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/me",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "me"
-              ]
-            },
-            "description": "The authenticated account of this domain."
-          }
-        },
-        {
-          "name": "POST /auth/logout",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/auth/logout",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "auth",
-                "logout"
-              ]
-            },
-            "description": "Revoke the current session."
-          }
-        },
-        {
-          "name": "GET /mandates",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/mandates",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "mandates"
-              ]
-            },
-            "description": "The manager's mandates."
-          }
-        },
-        {
-          "name": "GET /mandates/{id}",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "mandates",
-                "{{id}}"
-              ]
-            },
-            "description": "One mandate."
-          }
-        },
-        {
-          "name": "POST /mandates/{id}/accept",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/accept",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "mandates",
-                "{{id}}",
-                "accept"
-              ]
-            },
-            "description": "Accept an offered mandate (Business readback must be ACTIVE and unexpired)."
-          }
-        },
-        {
-          "name": "POST /mandates/{id}/decline",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/decline",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "mandates",
-                "{{id}}",
-                "decline"
-              ]
-            },
-            "description": "Decline an offered mandate."
-          }
-        },
-        {
-          "name": "GET /mandates/{id}/authorization",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/authorization",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "mandates",
-                "{{id}}",
-                "authorization"
-              ]
-            },
-            "description": "Live Business capability decision (query: capability)."
-          }
-        },
-        {
-          "name": "POST /mandates/{id}/maintenance-requests",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/maintenance-requests",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "mandates",
-                "{{id}}",
-                "maintenance-requests"
-              ]
-            },
-            "description": "Delegated maintenance request, re-validated by Business against the live delegation.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"kind\": \"\",\n  \"title\": \"\",\n  \"subject_id\": \"{{subject_id}}\",\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "GET /owner-mandates",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "owner-mandates"
-              ]
-            },
-            "description": "Owner mandates projected from Individual Owner manager.assignment.* events naming this manager."
-          }
-        },
-        {
-          "name": "GET /owner-mandates/{id}",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "owner-mandates",
-                "{{id}}"
-              ]
-            },
-            "description": "One owner mandate with the activity the manager recorded."
-          }
-        },
-        {
-          "name": "POST /owner-mandates/{id}/accept",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/accept",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "owner-mandates",
-                "{{id}}",
-                "accept"
-              ]
-            },
-            "description": "Accept a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /owner-mandates/{id}/decline",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/decline",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "owner-mandates",
-                "{{id}}",
-                "decline"
-              ]
-            },
-            "description": "Decline a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /owner-mandates/{id}/activities",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{property_manager_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/activities",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "property-manager",
-                "owner-mandates",
-                "{{id}}",
-                "activities"
-              ]
-            },
-            "description": "Record activity on an ACTIVE/EXPIRING owner mandate within its term; delivered as manager.activity.recorded.v1.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"activity_type\": \"\",\n  \"ref_type\": \"\",\n  \"ref_id\": \"{{ref_id}}\",\n  \"summary\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
+          ]
         }
       ]
     },

@@ -1,41 +1,41 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.account.registered.v1.schema.json",
-  "title": "property_manager.account.registered.v1",
-  "description": "Producer: property-manager-service. Subject: realestate.property_manager.account.registered.v1. Aggregate: account.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "allOf": [
     {
       "$ref": "../../schemas/event-envelope.schema.json"
     }
   ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.account.registered.v1. Aggregate: account.",
   "properties": {
-    "event_type": {
-      "const": "property_manager.account.registered.v1"
-    },
-    "producer": {
-      "const": "property-manager-service"
-    },
     "aggregate_type": {
       "const": "account"
     },
+    "event_type": {
+      "const": "property_manager.account.registered.v1"
+    },
     "payload": {
-      "type": "object",
       "properties": {
         "account_id": {
-          "type": "string",
-          "format": "uuid"
+          "format": "uuid",
+          "type": "string"
         },
         "roles": {
-          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "type": "array"
         }
       },
       "required": [
         "account_id",
         "roles"
-      ]
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
     }
-  }
+  },
+  "title": "property_manager.account.registered.v1"
 }

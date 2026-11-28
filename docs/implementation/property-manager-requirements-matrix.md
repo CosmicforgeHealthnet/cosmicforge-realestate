@@ -8,10 +8,10 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 
 | Status | Meaning | Rows |
 |---|---|---|
-| OPEN | not implemented | 147 |
-| IN_PROGRESS | work started | 0 |
+| OPEN | not implemented | 145 |
+| IN_PROGRESS | work started | 1 |
 | BASELINE_PRESENT | existed before this programme; re-verify | 6 |
-| DONE | implemented and tested at stated level | 1 |
+| DONE | implemented and tested at stated level | 2 |
 | EXTERNAL_PENDING | internal code done; provider activation deferred | 0 |
 | **Total** | | **154** |
 
@@ -20,13 +20,13 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 | id | section | workstream | owning_service | behavior | code | table | api | event | worker | security | named_test | test_level | status | dependency |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | S01-01 | §1 | PM-01 | property-manager-service | Preserve migrations 00001–00003 unchanged; new migrations from 00004 |  |  |  |  |  |  | migration up/down from empty and from 00003 |  | BASELINE_PRESENT |  |
-| S01-02 | §1 | PM-01 | property-manager-service | Preserve Business mandate projection, accept/decline, live authorization, maintenance request (mandates.go) |  |  |  |  |  |  | tests/integration/mandates_test.go |  | BASELINE_PRESENT |  |
-| S01-03 | §1 | PM-01 | property-manager-service | Preserve Owner assignment consumer, accept/decline, activity (owner.go) |  |  |  |  |  |  | tests/integration/owner_mandates_test.go |  | BASELINE_PRESENT |  |
+| S01-02 | §1 | PM-01 | property-manager-service | Preserve Business mandate projection, accept/decline, live authorization, maintenance request (mandates.go) | internal/delegation/business.go |  |  |  |  |  | TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation | integration (real PostgreSQL) | BASELINE_PRESENT |  |
+| S01-03 | §1 | PM-01 | property-manager-service | Preserve Owner assignment consumer, accept/decline, activity (owner.go) | internal/delegation/owner.go |  |  |  |  |  | tests/integration/owner_mandates_test.go | integration (real PostgreSQL) | BASELINE_PRESENT |  |
 | S01-04 | §1 | PM-01 | property-manager-service | Do not change shared domainkit semantics used by Admin/Artisan/Marketplace/Professional |  |  |  |  |  |  | domainkit_test + those services' suites |  | OPEN |  |
-| S01-05 | §1,§3,§26 | PM-01/PM-13 | scripts | Contract generator covers PM routes after package restructure; OpenAPI/Postman parity |  |  |  |  |  |  | contracts workflow |  | OPEN |  |
+| S01-05 | §1,§3,§26 | PM-01/PM-13 | scripts | Contract generator covers PM routes after package restructure; OpenAPI/Postman parity | internal/api (registry), internal/apidoc, cmd/apidocgen |  |  |  |  |  | TestGeneratedFilesAreCurrent, TestRoutesAreUniqueAndServed, TestEmittedEventsAreCatalogued | unit + contract | DONE |  |
 | S02-01 | §2 | all | all | No cross-service DB access; each service only its own DB |  |  |  |  |  |  | check-architecture.sh |  | OPEN |  |
 | S02-02 | §2 | all | property-manager-service | Every property reference carries source domain/service, property ID, owner/org; UUIDv7 for new records |  |  |  |  |  |  |  |  | OPEN |  |
-| S03-01 | §3 | PM-01 | property-manager-service | Bounded-context package layout; API/worker/migrator binaries retained |  |  |  |  |  |  |  |  | OPEN |  |
+| S03-01 | §3 | PM-01 | property-manager-service | Bounded-context package layout; API/worker/migrator binaries retained | internal/{app,api,identity,delegation,apidoc} |  |  |  |  |  |  |  | IN_PROGRESS | further modules added per workstream |
 | S03-02 | §3 | PM-03 | api-gateway | Discovery routes explicitly classified at Gateway; foreign tokens not accepted on PM account routes |  |  |  |  |  |  | gateway negative tests |  | OPEN |  |
 | S04-01 | §4,A1 | PM-01 | property-manager-service | Account types INDEPENDENT_MANAGER, COMPANY_REPRESENTATIVE, STAFF (staff only via invitation) |  |  |  |  |  |  |  |  | OPEN |  |
 | S04-02 | §4,A1 | PM-01 | property-manager-service | Passwordless registration: email + display name + account type → emailed one-time code |  |  |  |  |  |  |  |  | OPEN |  |

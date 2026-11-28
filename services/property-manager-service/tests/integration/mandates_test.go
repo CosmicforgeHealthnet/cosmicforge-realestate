@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/app"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/delegation"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -26,14 +27,14 @@ func deliver(t *testing.T, k *domaintest.Kit, b domainkit.BusinessEvent) {
 		t.Fatal(err)
 	}
 	if err = database.WithTx(t.Context(), k.RT.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		return usecases.BusinessHandler(k.RT)(ctx, tx, env, b)
+		return delegation.BusinessHandler(k.RT)(ctx, tx, env, b)
 	}); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testing.T) {
-	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, usecases.New)
+	k := domaintest.New(t, platform.PropertyManagerService, migrations.FS, app.New)
 	if raw, _ := fs.ReadFile(migrations.FS, "00001_platform.sql"); string(raw) != domainkit.BaseMigration {
 		t.Fatal("00001 platform migration drifted")
 	}
@@ -103,7 +104,7 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 	ev2 := domainkit.BusinessEvent{OrganisationID: org, TargetID: ids.New(), PropertyID: &property, Operation: "CREATED", State: "PROPOSED", Version: 1,
 		Snapshot: domainkit.BusinessDetail{Domain: "manager_assignment", Kind: "FACILITY_MANAGER", Title: "Facility", CounterpartyReference: k.RT.PartnerReference(mgr), EndsAt: &past}}
 	deliver(t, k, ev2)
-	if err := usecases.Sweep(k.RT)(t.Context()); err != nil {
+	if err := delegation.Sweep(k.RT)(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	var expired int

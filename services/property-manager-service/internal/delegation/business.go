@@ -1,12 +1,6 @@
-// Package usecases implements property-manager-service: the owning service
-// for external property managers and management companies. Business
-// Operations is the authority for a management delegation (scope,
-// capabilities, expiry, revocation). This service owns the manager's
-// account, mandate acceptance, the record of delegated actions and the
-// manager-facing authorization readback; every delegated action is
-// re-validated live by Business, so a revocation or expiry denies the next
-// action immediately even before the revocation event arrives here.
-package usecases
+// Business Operations mandates: projection of manager_assignment records,
+// acceptance, live authorization readback and delegated maintenance requests.
+package delegation
 
 import (
 	"context"
@@ -16,69 +10,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
-
-// Role held by manager accounts.
-const Role = "PROPERTY_MANAGER"
-
-// Consumer is the durable Business event consumer name.
-const Consumer = "property-manager-service-business-mandates"
-
-type svc struct{ rt *domainkit.Runtime }
-
-// New composes the property-manager service.
-func New(rt *domainkit.Runtime) domainkit.App {
-	s := &svc{rt: rt}
-	if rt.Accounts != nil {
-		rt.Accounts.DefaultRoles = []string{Role}
-	}
-	return domainkit.App{
-		Actor: func(r chi.Router) {
-			r.Use(domainkit.RequireRole(Role))
-			r.Get("/mandates", s.list)
-			r.Get("/mandates/{id}", s.get)
-			r.Post("/mandates/{id}/accept", s.accept)
-			r.Post("/mandates/{id}/decline", s.decline)
-			r.Get("/mandates/{id}/authorization", s.authorization)
-			r.Post("/mandates/{id}/maintenance-requests", s.maintenanceRequest)
-			r.Get("/owner-mandates", s.listOwnerMandates)
-			r.Get("/owner-mandates/{id}", s.getOwnerMandate)
-			r.Post("/owner-mandates/{id}/accept", s.respondOwner("ACCEPT"))
-			r.Post("/owner-mandates/{id}/decline", s.respondOwner("DECLINE"))
-			r.Post("/owner-mandates/{id}/activities", s.recordOwnerActivity)
-		},
-		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService},
-		Internal: func(r chi.Router) {
-			r.Get("/mandates/by-assignment/{id}", s.internalMandate)
-			r.Post("/accounts/{id}/status", s.internalAccountStatus)
-		},
-		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
-			rt.ConsumeBusiness(ctx, conn, Consumer, []string{"manager.assignment.updated.v1"}, s.onBusiness)
-			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
-			return nil
-		},
-		Sweep:      s.sweep,
-		SweepEvery: time.Minute,
-	}
-}
-
-// BusinessHandler exposes the Business event projection (worker and tests).
-func BusinessHandler(rt *domainkit.Runtime) domainkit.BusinessHandler {
-	return (&svc{rt: rt}).onBusiness
-}
-
-// Sweep exposes the expiry sweep (worker and tests).
-func Sweep(rt *domainkit.Runtime) func(context.Context) error { return (&svc{rt: rt}).sweep }
 
 // Mandate is the manager's view of a Business management assignment.
 type Mandate struct {
@@ -105,14 +44,6 @@ func scanMandate(row pgx.Row) (Mandate, error) {
 		return m, apperrors.NotFound("MANDATE_NOT_FOUND", "Mandate not found.")
 	}
 	return m, err
-}
-
-func pathID(r *http.Request) (ids.ID, error) {
-	id, err := ids.ParseV7(chi.URLParam(r, "id"))
-	if err != nil {
-		return ids.Nil, apperrors.InvalidRequest("A canonical identifier is required.")
-	}
-	return id, nil
 }
 
 func (s *svc) owned(ctx context.Context, id ids.ID) (Mandate, error) {
@@ -408,38 +339,8 @@ func (s *svc) internalMandate(w http.ResponseWriter, r *http.Request) {
 	domainkit.Fail(w, r, err)
 }
 
-type statusInput struct {
-	Status string `json:"status"`
-	Reason string `json:"reason"`
-}
-
-func (s *svc) internalAccountStatus(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	var in statusInput
-	s.rt.Command(w, r, "accounts.status", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		if len(strings.TrimSpace(in.Reason)) < 5 {
-			return domainkit.Change{}, apperrors.InvalidRequest("A reason is required.")
-		}
-		if err := s.rt.Accounts.SetStatus(ctx, tx, id, in.Status); err != nil {
-			return domainkit.Change{}, err
-		}
-		return domainkit.Change{Body: map[string]any{"account_id": id, "status": in.Status}, Audit: &audit.Event{Action: "account.status_changed", TargetType: "account", TargetID: id, Changes: map[string]any{"status": in.Status}, Metadata: map[string]any{"reason": in.Reason}}}, nil
-	})
-}
-
 // sweep expires mandates whose delegation window has ended.
 func (s *svc) sweep(ctx context.Context) error {
 	_, err := s.rt.Pool.Exec(ctx, `UPDATE mandates SET state='EXPIRED',version=version+1,updated_at=now() WHERE state IN ('OFFERED','ACTIVE','SUSPENDED') AND ends_at IS NOT NULL AND ends_at<=now()`)
 	return err
-}
-
-func truncate(v string, n int) string {
-	if len(v) > n {
-		return v[:n]
-	}
-	return v
 }

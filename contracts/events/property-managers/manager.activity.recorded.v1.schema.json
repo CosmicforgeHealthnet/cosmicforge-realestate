@@ -1,50 +1,45 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://contracts.cosmicforge.realestate/events/property-managers/manager.activity.recorded.v1.schema.json",
-  "title": "manager.activity.recorded.v1",
-  "description": "Producer: property-manager-service. Subject: realestate.manager.activity.recorded.v1. Aggregate: owner_mandate.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "allOf": [
     {
       "$ref": "../../schemas/event-envelope.schema.json"
     }
   ],
+  "description": "Producer: property-manager-service. Subject: realestate.manager.activity.recorded.v1. Aggregate: owner_mandate.",
   "properties": {
-    "event_type": {
-      "const": "manager.activity.recorded.v1"
-    },
-    "producer": {
-      "const": "property-manager-service"
-    },
     "aggregate_type": {
       "const": "owner_mandate"
     },
+    "event_type": {
+      "const": "manager.activity.recorded.v1"
+    },
     "payload": {
-      "type": "object",
       "properties": {
+        "activity_type": {
+          "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+          "type": "string"
+        },
         "assignment_id": {
-          "type": "string",
-          "format": "uuid"
+          "format": "uuid",
+          "type": "string"
         },
         "manager_ref_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "activity_type": {
-          "type": "string",
-          "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
-        },
-        "ref_type": {
-          "type": "string",
-          "maxLength": 60
+          "format": "uuid",
+          "type": "string"
         },
         "ref_id": {
-          "type": "string",
-          "format": "uuid"
+          "format": "uuid",
+          "type": "string"
+        },
+        "ref_type": {
+          "maxLength": 60,
+          "type": "string"
         },
         "summary": {
-          "type": "string",
+          "maxLength": 1000,
           "minLength": 1,
-          "maxLength": 1000
+          "type": "string"
         }
       },
       "required": [
@@ -52,7 +47,12 @@
         "manager_ref_id",
         "activity_type",
         "summary"
-      ]
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
     }
-  }
+  },
+  "title": "manager.activity.recorded.v1"
 }

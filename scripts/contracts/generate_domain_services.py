@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Contracts for the domainkit services (marketplace customer side,
-property-manager, artisan, professional-services, admin).
+artisan, professional-services, admin). property-manager-service generates
+its own contracts from its Go route registry (go run ./cmd/apidocgen).
 
 Generates, from one reviewed description per route and per event:
   contracts/public/openapi/<domain>.yaml          gateway actor/public API
   contracts/internal/openapi/<service>-domain.yaml signed internal API
   contracts/events/<dir>/<type>.schema.json       produced event schemas
-  postman folders 01, 04, 05, 06, 07
+  postman folders 01, 05, 06, 07
 
 The route lists are verified against the Go registrations (App.Public,
 App.Actor, App.Internal closures plus the shared domainkit account routes):
@@ -57,35 +58,6 @@ SERVICES = {
             "marketplace.review.submitted.v1": ("stay_review", {"review_id": UUID, "checkout_id": UUID, "organisation_id": UUID, "property_id": UUID, "rating": I}, ["review_id", "checkout_id", "rating"]),
             # Consumed by individual-owner-service (owner consumer contract, event family 7).
             "marketplace.listing.reported.v1": ("listing_report", {"listing_id": UUID, "report_type": {"type": "string", "enum": ["STALE", "UNAVAILABLE", "DUPLICATE", "MISLEADING", "PRICE_MISMATCH", "FRAUD_SUSPECTED"]}, "report_ref": {"type": "string", "maxLength": 128}}, ["listing_id", "report_type"]),
-        },
-    },
-    "property-manager": {
-        "service": "property-manager-service", "folder": "04 Property Manager", "role": "PROPERTY_MANAGER", "glob": "services/property-manager-service/internal/usecases/*.go",
-        "title": "Property Manager API",
-        "description": "Mandates projected from Business manager assignments. Acceptance, capability decisions and delegated actions are re-validated live by Business; revocation, suspension and expiry follow Business events. Owner mandates are projected from Individual Owner manager.assignment.* events; the manager's response and activity go back to the owner as events and are re-authorized there.",
-        "routes": [
-            ("GET", "/mandates", "actor", "The manager's mandates.", None, 200),
-            ("GET", "/mandates/{id}", "actor", "One mandate.", None, 200),
-            ("POST", "/mandates/{id}/accept", "actor", "Accept an offered mandate (Business readback must be ACTIVE and unexpired).", None, 200),
-            ("POST", "/mandates/{id}/decline", "actor", "Decline an offered mandate.", None, 200),
-            ("GET", "/mandates/{id}/authorization", "actor", "Live Business capability decision (query: capability).", None, 200),
-            ("POST", "/mandates/{id}/maintenance-requests", "actor", "Delegated maintenance request, re-validated by Business against the live delegation.", {"kind": S, "title": S, "subject_id": UUID, "reason": S}, 201),
-            ("GET", "/owner-mandates", "actor", "Owner mandates projected from Individual Owner manager.assignment.* events naming this manager.", None, 200),
-            ("GET", "/owner-mandates/{id}", "actor", "One owner mandate with the activity the manager recorded.", None, 200),
-            ("POST", "/owner-mandates/{id}/accept", "actor", "Accept a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.", {"version": I, "reason": S}, 200),
-            ("POST", "/owner-mandates/{id}/decline", "actor", "Decline a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.", {"version": I, "reason": S}, 200),
-            ("POST", "/owner-mandates/{id}/activities", "actor", "Record activity on an ACTIVE/EXPIRING owner mandate within its term; delivered as manager.activity.recorded.v1.", {"activity_type": S, "ref_type": S, "ref_id": UUID, "summary": S}, 201),
-        ],
-        "internal": [
-            ("GET", "/mandates/by-assignment/{id}", "Mandate projection for a Business assignment (business-operations-service, admin-service)."),
-            ("POST", "/accounts/{id}/status", "Suspend or reactivate a manager account (business-operations-service, admin-service)."),
-        ],
-        "events": {
-            "property_manager.mandate.updated.v1": ("mandate", {"mandate_id": UUID, "business_assignment_id": UUID, "organisation_id": UUID, "state": S, "business_state": S, "action": S, "version": I}, ["mandate_id", "action"]),
-            "property_manager.action.recorded.v1": ("mandate", {"mandate_id": UUID, "business_assignment_id": UUID, "organisation_id": UUID, "action": S, "business_record_id": UUID}, ["mandate_id", "action"]),
-            # Consumed by individual-owner-service (owner consumer contract, event family 4).
-            "manager.mandate.responded.v1": ("owner_mandate", {"assignment_id": UUID, "manager_ref_id": UUID, "decision": {"type": "string", "enum": ["ACCEPT", "DECLINE"]}}, ["assignment_id", "manager_ref_id", "decision"]),
-            "manager.activity.recorded.v1": ("owner_mandate", {"assignment_id": UUID, "manager_ref_id": UUID, "activity_type": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"}, "ref_type": {"type": "string", "maxLength": 60}, "ref_id": UUID, "summary": {"type": "string", "minLength": 1, "maxLength": 1000}}, ["assignment_id", "manager_ref_id", "activity_type", "summary"]),
         },
     },
     "artisan": {
@@ -204,10 +176,10 @@ SERVICES = {
         },
     },
 }
-EVENT_DIRS = {"marketplace": "marketplace", "property-manager": "property-managers", "artisan": "artisans", "professional-services": "professionals", "admin": "admin"}
-AREAS = {"marketplace": "marketplace", "property-manager": "property_manager", "artisan": "artisan", "professional-services": "professional", "admin": "admin"}
+EVENT_DIRS = {"marketplace": "marketplace", "artisan": "artisans", "professional-services": "professionals", "admin": "admin"}
+AREAS = {"marketplace": "marketplace", "artisan": "artisan", "professional-services": "professional", "admin": "admin"}
 # Service-specific subject families beyond <area>.> (shared/go/domainkit ExtraSubjects).
-EXTRA_FAMILIES = {"property-manager": ["manager.mandate", "manager.activity"]}
+EXTRA_FAMILIES = {}
 
 
 def emitted_pattern(domain):

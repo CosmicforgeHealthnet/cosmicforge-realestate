@@ -11,7 +11,7 @@ Start SHA: `b79a7d8` (local `staging` == `origin/staging`, clean tree, verified 
 | PM boots via `domainkit.Main`; `domainkit` is also used by Admin, Artisan, Marketplace and Professional Services | **Never change domainkit semantics.** PM-specific auth (passwordless email codes, step-up, devices, account type) lives in PM packages; only extract purely additive helpers into `shared/go` |
 | `domainkit` accounts provide register/login/refresh/logout/me only | Passwordless email-code sign-in, step-up, verification and sessions/devices are PM-local work, reusing `shared/go/{sessions,security,idempotency}` |
 | Owner service already has full package layout (`internal/{app,http,authz,...}`) and 23 migrations including `00004_manager_delegation` | Use Owner as the layout template; Owner-side manager routes extend existing delegation code |
-| Contract generator scans `services/property-manager-service/internal/usecases/*.go` | PM-01 changes the glob to `internal/**` (or a route manifest) before routes move |
+| Contract generator scans `services/property-manager-service/internal/usecases/*.go` | **Resolved in PM-01:** PM now has a Go route registry (`internal/api`) and its own generator (`cmd/apidocgen`, as Owner does); PM was removed from `generate_domain_services.py` |
 | Gateway maps `/api/v1/property-manager/` in `gateway/api-gateway/internal/routing/routes.go` | Public directory routes need explicit anonymous allowlist; Owner/Business discovery stays under their own prefixes |
 | E2E harness in `tests/e2e/` already boots real binaries (Owner, platform, cross-flows) | New PM suites go in `tests/e2e/pm_*_test.go`, reusing the existing harness |
 
