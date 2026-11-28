@@ -310,31 +310,10 @@ func (m *Module) acceptAppointment(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, err
 		}
 		q := a.Quote
-		var pkg struct {
-			Name, Description, ServiceCode, Category, Terms string
-			Inclusions, Exclusions                          []string
-		}
-		if err = tx.QueryRow(ctx, `SELECT name,description,service_code,property_category,terms,inclusions,exclusions FROM package_versions WHERE id=$1`, q.PackageVersionID).
-			Scan(&pkg.Name, &pkg.Description, &pkg.ServiceCode, &pkg.Category, &pkg.Terms, &pkg.Inclusions, &pkg.Exclusions); err != nil {
-			return domainkit.Change{}, err
-		}
 		start, _ := time.Parse("2006-01-02", q.BillingStart)
-		end := start.AddDate(0, q.TermMonths, 0)
-		terms := map[string]any{
-			"schema": "pm-management-agreement-v1",
-			"parties": map[string]any{"source": q.Source, "source_party_id": q.SourcePartyID,
-				"manager": map[string]any{"owner_type": q.ManagerOwnerType, "owner_id": q.ManagerOwnerID, "profile_id": q.ProfileID}},
-			"service":      map[string]any{"package_id": q.PackageID, "package_version_id": q.PackageVersionID, "name": pkg.Name, "description": pkg.Description, "service_code": pkg.ServiceCode, "property_category": pkg.Category, "inclusions": pkg.Inclusions, "exclusions": pkg.Exclusions, "terms": pkg.Terms},
-			"scope":        map[string]any{"items": q.Scope, "digest": q.ScopeDigest, "unit_count": q.UnitCount, "property_count": q.PropertyCount},
-			"price":        map[string]any{"quote_id": q.ID, "price_book_version_id": q.PriceBookVersionID, "currency": q.Currency, "interval": q.Interval, "lines": q.Lines, "formula": q.Formula, "estimated": q.Estimated, "gross_minor": q.GrossMinor, "tax_minor": q.TaxMinor, "total_minor": q.TotalMinor, "addons": q.Addons},
-			"term":         map[string]any{"starts_on": q.BillingStart, "ends_on": end.Format("2006-01-02"), "months": q.TermMonths, "renewal": "BY_NEW_AGREEMENT_OR_DISCLOSED_VERSION_WITH_CONSENT"},
-			"permissions":  map[string]any{"requested_capabilities": roleCapabilities[pkg.ServiceCode], "granted_by": "source assignment and its permission versions"},
-			"obligations":  map[string]any{"manager": "Operate only within the source's current mandate; no personal rent collection; report " + "MONTHLY" + ".", "owner": "Keep the property and approvals current in the source app."},
-			"reporting":    "MONTHLY",
-			"termination":  map[string]any{"notice_days": 30, "handover": "keys, documents, open tasks and balances are handed over; operational access ends at termination"},
-			"cancellation": "Fees follow the accepted price; proration and refunds use these terms and Payment authority.",
-			"fees":         "No fee other than the itemised price above; no private negotiation.",
-			"signature":    "In-app acceptance of this exact version (digest). Not a qualified electronic signature.",
+		terms, end, err := m.buildTerms(ctx, tx, *q, start)
+		if err != nil {
+			return domainkit.Change{}, err
 		}
 		digest, _ := digestOf(terms)
 		agreementID, versionID := ids.New(), ids.New()
@@ -360,6 +339,37 @@ func (m *Module) acceptAppointment(w http.ResponseWriter, r *http.Request) {
 		}
 		return domainkit.Change{Body: a, Events: []events.Envelope{ev}, Audit: &audit.Event{Action: "appointment.accepted", TargetType: "appointment", TargetID: a.ID, Metadata: map[string]any{"agreement_id": agreementID, "digest": digest}}}, nil
 	})
+}
+
+// buildTerms assembles the agreement terms for a quote: the parties, the
+// exact package version, scope and itemised price, and a term running
+// term_months from startsOn. It returns the term's end as well.
+func (m *Module) buildTerms(ctx context.Context, tx pgx.Tx, q Quote, startsOn time.Time) (map[string]any, time.Time, error) {
+	var pkg struct {
+		Name, Description, ServiceCode, Category, Terms string
+		Inclusions, Exclusions                          []string
+	}
+	if err := tx.QueryRow(ctx, `SELECT name,description,service_code,property_category,terms,inclusions,exclusions FROM package_versions WHERE id=$1`, q.PackageVersionID).
+		Scan(&pkg.Name, &pkg.Description, &pkg.ServiceCode, &pkg.Category, &pkg.Terms, &pkg.Inclusions, &pkg.Exclusions); err != nil {
+		return nil, time.Time{}, err
+	}
+	end := startsOn.AddDate(0, q.TermMonths, 0)
+	return map[string]any{
+		"schema": "pm-management-agreement-v1",
+		"parties": map[string]any{"source": q.Source, "source_party_id": q.SourcePartyID,
+			"manager": map[string]any{"owner_type": q.ManagerOwnerType, "owner_id": q.ManagerOwnerID, "profile_id": q.ProfileID}},
+		"service":      map[string]any{"package_id": q.PackageID, "package_version_id": q.PackageVersionID, "name": pkg.Name, "description": pkg.Description, "service_code": pkg.ServiceCode, "property_category": pkg.Category, "inclusions": pkg.Inclusions, "exclusions": pkg.Exclusions, "terms": pkg.Terms},
+		"scope":        map[string]any{"items": q.Scope, "digest": q.ScopeDigest, "unit_count": q.UnitCount, "property_count": q.PropertyCount},
+		"price":        map[string]any{"quote_id": q.ID, "price_book_version_id": q.PriceBookVersionID, "currency": q.Currency, "interval": q.Interval, "lines": q.Lines, "formula": q.Formula, "estimated": q.Estimated, "gross_minor": q.GrossMinor, "tax_minor": q.TaxMinor, "total_minor": q.TotalMinor, "addons": q.Addons},
+		"term":         map[string]any{"starts_on": startsOn.Format("2006-01-02"), "ends_on": end.Format("2006-01-02"), "months": q.TermMonths, "renewal": "BY_NEW_AGREEMENT_OR_DISCLOSED_VERSION_WITH_CONSENT"},
+		"permissions":  map[string]any{"requested_capabilities": roleCapabilities[pkg.ServiceCode], "granted_by": "source assignment and its permission versions"},
+		"obligations":  map[string]any{"manager": "Operate only within the source's current mandate; no personal rent collection; report " + "MONTHLY" + ".", "owner": "Keep the property and approvals current in the source app."},
+		"reporting":    "MONTHLY",
+		"termination":  map[string]any{"notice_days": terminationNoticeDays, "handover": "keys, documents, open tasks and balances are handed over; operational access ends at termination"},
+		"cancellation": "Fees follow the accepted price; proration and refunds use these terms and Payment authority.",
+		"fees":         "No fee other than the itemised price above; no private negotiation.",
+		"signature":    "In-app acceptance of this exact version (digest). Not a qualified electronic signature.",
+	}, end, nil
 }
 
 func (m *Module) declineAppointment(w http.ResponseWriter, r *http.Request) {
@@ -439,6 +449,15 @@ type Agreement struct {
 	ManagerAccountID *ids.ID   `json:"manager_account_id"`
 	FirmID           *ids.ID   `json:"firm_id"`
 	Bindings         []Binding `json:"bindings"`
+	// Termination: who asked (OWNER, MANAGER or SOURCE_LIFECYCLE), why,
+	// when a manager's notice takes effect, and when it ended.
+	TerminationRequestedBy *string    `json:"termination_requested_by"`
+	TerminationReason      *string    `json:"termination_reason"`
+	TerminationEffectiveOn *string    `json:"termination_effective_on"`
+	TerminatedAt           *time.Time `json:"terminated_at"`
+	HandoverCaseID         *ids.ID    `json:"handover_case_id"`
+	// OpenAmendmentID is the amendment in flight, if any.
+	OpenAmendmentID *ids.ID `json:"open_amendment_id"`
 }
 
 // Binding is a source assignment bound to the agreement.
@@ -456,13 +475,16 @@ func (m *Module) loadAgreement(ctx context.Context, q interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }, id ids.ID, lock bool) (Agreement, error) {
 	var g Agreement
-	sql := `SELECT g.id,g.appointment_id,g.source,g.source_party_id,g.manager_owner_type,g.manager_owner_id,g.state,g.starts_on::text,g.ends_on::text,g.version,v.id,v.number,v.digest,v.terms
+	sql := `SELECT g.id,g.appointment_id,g.source,g.source_party_id,g.manager_owner_type,g.manager_owner_id,g.state,g.starts_on::text,g.ends_on::text,g.version,v.id,v.number,v.digest,v.terms,
+			g.termination_requested_by,g.termination_reason,g.termination_effective_on::text,g.terminated_at,
+			(SELECT h.id FROM handover_cases h WHERE h.agreement_id=g.id),
+			(SELECT x.id FROM agreement_amendments x WHERE x.agreement_id=g.id AND x.state IN ('DRAFT','QUOTED','ACCEPTED_BY_PARTIES','PENDING_SOURCE') AND x.expires_at>now())
 		FROM management_agreements g JOIN agreement_versions v ON v.id=g.current_version_id WHERE g.id=$1`
 	if lock {
 		sql += ` FOR UPDATE OF g`
 	}
 	err := q.QueryRow(ctx, sql, id).Scan(&g.ID, &g.AppointmentID, &g.Source, &g.SourcePartyID, &g.ManagerOwnerType, &g.ManagerOwnerID, &g.State, &g.StartsOn, &g.EndsOn, &g.Version,
-		&g.CurrentVersionID, &g.VersionNumber, &g.Digest, &g.Terms)
+		&g.CurrentVersionID, &g.VersionNumber, &g.Digest, &g.Terms, &g.TerminationRequestedBy, &g.TerminationReason, &g.TerminationEffectiveOn, &g.TerminatedAt, &g.HandoverCaseID, &g.OpenAmendmentID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return g, apperrors.NotFound("AGREEMENT_NOT_FOUND", "Agreement not found.")
 	}
@@ -512,7 +534,8 @@ func (m *Module) loadAgreement(ctx context.Context, q interface {
 
 func (m *Module) agreementEvent(ctx context.Context, g Agreement) (events.Envelope, error) {
 	return m.rt.Event(ctx, "property_manager.agreement.updated.v1", "agreement", g.ID, map[string]any{"agreement_id": g.ID, "appointment_id": g.AppointmentID, "source": g.Source,
-		"source_party_id": g.SourcePartyID, "state": g.State, "agreement_version_id": g.CurrentVersionID, "digest": g.Digest, "manager_account_id": g.ManagerAccountID, "firm_id": g.FirmID})
+		"source_party_id": g.SourcePartyID, "state": g.State, "agreement_version_id": g.CurrentVersionID, "digest": g.Digest, "manager_account_id": g.ManagerAccountID, "firm_id": g.FirmID,
+		"termination_effective_on": g.TerminationEffectiveOn})
 }
 
 // accept records one party's acceptance of the exact current version; when
@@ -752,9 +775,21 @@ func (m *Module) bindAssignment(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
+		// The scope is the current version's, plus the properties an accepted
+		// amendment adds while it waits for the source (PENDING_SOURCE).
+		cur, err := m.versionQuote(ctx, tx, g.CurrentVersionID)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
 		inScope := false
-		for _, it := range a.Quote.Scope {
+		for _, it := range cur.Scope {
 			inScope = inScope || it.PropertyID == in.PropertyID
+		}
+		if !inScope {
+			if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM agreement_amendments WHERE agreement_id=$1 AND state='PENDING_SOURCE' AND expires_at>now() AND $2=ANY(added_property_ids))`,
+				g.ID, in.PropertyID).Scan(&inScope); err != nil {
+				return domainkit.Change{}, err
+			}
 		}
 		if !inScope {
 			return domainkit.Change{}, apperrors.Unprocessable("PROPERTY_NOT_IN_SCOPE", "The property is not in the agreement's scope.")
@@ -778,7 +813,7 @@ func (m *Module) bindAssignment(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, err
 		}
 		evs := []events.Envelope{}
-		if bound == a.Quote.PropertyCount && a.State == "PENDING_AUTHORITY" {
+		if bound >= cur.PropertyCount && a.State == "PENDING_AUTHORITY" {
 			if a.reservation != nil {
 				if err = firms.Confirm(ctx, tx, *a.reservation); err != nil {
 					return domainkit.Change{}, err
@@ -819,8 +854,12 @@ func LinkProjection(ctx context.Context, tx pgx.Tx, source string, assignment id
 	return err
 }
 
-// Sweep expires lapsed quotes and appointments, releasing held capacity.
+// Sweep expires lapsed quotes, appointments and amendments, releasing held
+// capacity, and ends agreements whose manager notice has run.
 func (m *Module) Sweep(ctx context.Context) error {
+	if err := m.sweepAmendmentsAndNotices(ctx); err != nil {
+		return err
+	}
 	if err := database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `UPDATE fee_quotes SET state='EXPIRED' WHERE id IN (SELECT id FROM fee_quotes WHERE state='LOCKED' AND expires_at<=now() LIMIT 200) RETURNING id,source,source_party_id`)
 		if err != nil {

@@ -65,6 +65,12 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/agreements/{agreement_id}", 200, nil, m.getAgreementManager, "One agreement with its current version and acceptances."),
 		a(g, "/agreements/{agreement_id}/versions", 200, nil, m.listVersionsManager, "All versions of an agreement (immutable)."),
 		a(p, "/agreements/{agreement_id}/accept", 200, digestInput{}, m.acceptAgreementManager, "Accept the exact current agreement version (digest); in-app acceptance, not a qualified electronic signature."),
+		a(p, "/agreements/{agreement_id}/amendment-request", 201, amendmentRequestInput{}, m.proposeManager, "Propose an amendment (remove properties, change add-on coverage, term or package within the same service): re-priced on an amendment quote with effective date and disclosed proration. Both parties then accept the exact version; adding properties is proposed by the owner."),
+		a(g, "/agreements/{agreement_id}/amendments", 200, nil, m.listAmendmentsManager, "Amendments of an agreement."),
+		a(g, "/agreements/{agreement_id}/amendments/{amendment_id}", 200, nil, m.getAmendmentManager, "One amendment with its quote, proposed terms, proration and acceptances."),
+		a(p, "/agreements/{agreement_id}/amendments/{amendment_id}/accept", 200, digestInput{}, m.acceptAmendmentManager, "Accept the exact proposed version (digest)."),
+		a(p, "/agreements/{agreement_id}/amendments/{amendment_id}/reject", 200, terminateInput{}, m.rejectAmendmentManager, "Reject a quoted amendment; held capacity and the amendment quote are released."),
+		a(p, "/agreements/{agreement_id}/terminate", 200, terminateInput{}, m.terminateManager, "Give notice of termination under the agreed notice period; at its end the agreement and appointment end, capacity is released and handover opens."),
 		a(g, "/price-quotes/{quote_id}", 200, nil, m.getQuoteManager, "A quote addressed to the manager (parties only)."),
 		a(g, "/price-quotes/{quote_id}/breakdown", 200, nil, m.getBreakdownManager, "The quote's itemised calculation, taxes and formula."),
 		in(p, "/manager-quotes", 201, quoteInput{}, m.createQuote, "Lock a quote on the manager's published price book for a scope the source attests to (canonical property and unit ids, category, region). The published version must match; prices are never substituted."),
@@ -74,6 +80,13 @@ func (m *Module) Routes() []api.Route {
 		in(p, "/manager-appointments/{appointment_id}/cancel", 200, reasonInput{}, m.cancelAppointment, "Cancel before activation; held capacity is released."),
 		in(g, "/manager-agreements/{agreement_id}", 200, nil, m.getAgreementSource, "Agreement readback for the requesting party (terms, digest, acceptances, manager account to name in the assignment)."),
 		in(p, "/manager-agreements/{agreement_id}/accept", 200, digestInput{}, m.acceptAgreementSource, "Owner-party acceptance of the exact agreement version (digest), relayed by the source after its own owner authorization."),
+		in(p, "/manager-agreements/{agreement_id}/amendments", 201, amendmentInput{}, m.proposeSource, "Owner-party amendment: the full new scope the source attests to (canonical property and unit ids), add-ons, term and package within the same service, effective date. Priced on an amendment quote; both parties then accept."),
+		in(g, "/manager-agreements/{agreement_id}/amendments", 200, nil, m.listAmendmentsSource, "Amendments of an agreement, for the requesting party."),
+		in(g, "/manager-agreements/{agreement_id}/amendments/{amendment_id}", 200, nil, m.getAmendmentSource, "Amendment readback for the requesting party."),
+		in(p, "/manager-agreements/{agreement_id}/amendments/{amendment_id}/accept", 200, digestInput{}, m.acceptAmendmentSource, "Owner-party acceptance of the exact proposed version (digest), relayed after the source's own owner authorization."),
+		in(p, "/manager-agreements/{agreement_id}/amendments/{amendment_id}/reject", 200, terminateInput{}, m.rejectAmendmentSource, "Reject a quoted amendment, or decline to apply an accepted one (CANCELLED)."),
+		in(p, "/manager-agreements/{agreement_id}/amendments/{amendment_id}/effective", 200, nil, m.effectiveAmendmentSource, "The source has changed its assignments: PM reads the bindings back (every property in the new scope bound and live, removed ones ended) and makes the version current. 409 AMENDMENT_SOURCE_PENDING otherwise."),
+		in(p, "/manager-agreements/{agreement_id}/terminate", 200, terminateInput{}, m.terminateSource, "Owner-party termination, after the source revoked its assignments: the agreement and appointment end at once, capacity is released and handover opens."),
 		in(p, "/manager-agreements/{agreement_id}/bindings", 201, bindingInput{}, m.bindAssignment, "Record the source's canonical assignment for a property in scope; when every property is bound the appointment is ACTIVE and capacity confirmed."),
 	}
 }
@@ -91,7 +104,15 @@ func (m *Module) Events() []api.Event {
 			"source_party_id": api.UUID, "state": api.Str, "reason": api.Str, "version": api.Int}, Required: []string{"appointment_id", "source", "source_party_id", "state"}},
 		{Type: "property_manager.agreement.updated.v1", Aggregate: "agreement", Payload: map[string]any{"agreement_id": api.UUID, "appointment_id": api.UUID, "source": src,
 			"source_party_id": api.UUID, "state": api.Str, "agreement_version_id": api.UUID, "digest": api.Str, "manager_account_id": api.UUID,
-			"firm_id": map[string]any{"type": []any{"string", "null"}, "format": "uuid"}}, Required: []string{"agreement_id", "source", "source_party_id", "state"}},
+			"firm_id": map[string]any{"type": []any{"string", "null"}, "format": "uuid"}, "termination_effective_on": map[string]any{"type": []any{"string", "null"}, "format": "date"}},
+			Required: []string{"agreement_id", "source", "source_party_id", "state"}},
+		{Type: "property_manager.amendment.updated.v1", Aggregate: "agreement_amendment", Payload: map[string]any{"amendment_id": api.UUID, "agreement_id": api.UUID, "source": src,
+			"source_party_id": api.UUID, "number": api.Int, "state": api.Enum("DRAFT", "QUOTED", "ACCEPTED_BY_PARTIES", "PENDING_SOURCE", "EFFECTIVE", "REJECTED", "EXPIRED", "CANCELLED"),
+			"quote_id": api.UUID, "agreement_version_id": api.UUID, "digest": api.Str, "effective_on": map[string]any{"type": "string", "format": "date"}, "version": api.Int},
+			Required: []string{"amendment_id", "agreement_id", "source", "source_party_id", "state"}},
+		{Type: "property_manager.handover.opened.v1", Aggregate: "handover_case", Payload: map[string]any{"handover_case_id": api.UUID, "agreement_id": api.UUID, "source": src,
+			"source_party_id": api.UUID, "opened_by": api.Enum("OWNER", "MANAGER", "SOURCE_LIFECYCLE"), "reason": api.Str, "due_at": map[string]any{"type": "string", "format": "date-time"}},
+			Required: []string{"handover_case_id", "agreement_id", "source", "source_party_id"}},
 	}
 }
 

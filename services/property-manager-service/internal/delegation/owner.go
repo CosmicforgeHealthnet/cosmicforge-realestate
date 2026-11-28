@@ -169,14 +169,21 @@ type OwnerMandate struct {
 	CanRecordActivity   bool       `json:"can_record_activity"`
 	Version             int64      `json:"version"`
 	CreatedAt           time.Time  `json:"created_at"`
+	// AgreementID is the priced management agreement the mandate is bound
+	// to; without one the mandate is LEGACY_TERMS_UNCONFIRMED: it keeps
+	// only its historical permissions and carries no fee.
+	AgreementID *ids.ID `json:"agreement_id"`
+	TermsStatus string  `json:"terms_status"`
+	FeeEligible bool    `json:"fee_eligible"`
 }
 
-const ownerMandateColumns = `id,owner_assignment_id,property_id,role_type,capabilities,spend_limit_minor,emergency_limit_minor,currency,emergency_rule,permission_version,report_schedule,owner_status,owner_reason_code,owner_version,starts_at,ends_at,response,responded_at,version,created_at`
+const ownerMandateColumns = `id,owner_assignment_id,property_id,role_type,capabilities,spend_limit_minor,emergency_limit_minor,currency,emergency_rule,permission_version,report_schedule,owner_status,owner_reason_code,owner_version,starts_at,ends_at,response,responded_at,version,created_at,agreement_id`
 
 func (s *svc) scanOwnerMandate(row pgx.Row) (OwnerMandate, error) {
 	var m OwnerMandate
 	err := row.Scan(&m.ID, &m.OwnerAssignmentID, &m.PropertyID, &m.RoleType, &m.Capabilities, &m.SpendLimitMinor, &m.EmergencyLimitMinor, &m.Currency, &m.EmergencyRule,
-		&m.PermissionVersion, &m.ReportSchedule, &m.OwnerStatus, &m.OwnerReasonCode, &m.OwnerVersion, &m.StartsAt, &m.EndsAt, &m.Response, &m.RespondedAt, &m.Version, &m.CreatedAt)
+		&m.PermissionVersion, &m.ReportSchedule, &m.OwnerStatus, &m.OwnerReasonCode, &m.OwnerVersion, &m.StartsAt, &m.EndsAt, &m.Response, &m.RespondedAt, &m.Version, &m.CreatedAt, &m.AgreementID)
+	m.TermsStatus, m.FeeEligible = TermsStatus(m.AgreementID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, apperrors.NotFound("OWNER_MANDATE_NOT_FOUND", "Owner mandate not found.")
 	}

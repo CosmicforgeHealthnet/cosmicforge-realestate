@@ -208,6 +208,457 @@
         "summary": "Owner-party acceptance of the exact agreement version (digest), relayed by the source after its own owner authorization."
       }
     },
+    "/internal/v1/manager-agreements/{agreement_id}/amendments": {
+      "get": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerGET_manager_agreements_agreement_id_amendments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Amendments of an agreement, for the requesting party."
+      },
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_agreements_agreement_id_amendments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "addons": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "effective_on": {
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "type": "string"
+                  },
+                  "price_book_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "scope": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "property_category": {
+                          "enum": [
+                            "RESIDENTIAL",
+                            "COMMERCIAL",
+                            "LAND",
+                            "HOSPITALITY",
+                            "MIXED"
+                          ],
+                          "type": "string"
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "region_code": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1",
+                          "type": "string"
+                        },
+                        "unit_ids": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "maxItems": 1000,
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "property_id",
+                        "property_category",
+                        "region_code",
+                        "unit_ids"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  },
+                  "term_months": {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "scope",
+                  "term_months",
+                  "effective_on",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Owner-party amendment: the full new scope the source attests to (canonical property and unit ids), add-ons, term and package within the same service, effective date. Priced on an amendment quote; both parties then accept."
+      }
+    },
+    "/internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}": {
+      "get": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerGET_manager_agreements_agreement_id_amendments_amendment_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "amendment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Amendment readback for the requesting party."
+      }
+    },
+    "/internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/accept": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_agreements_agreement_id_amendments_amendment_id_accept",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "amendment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "digest": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "digest"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Owner-party acceptance of the exact proposed version (digest), relayed after the source's own owner authorization."
+      }
+    },
+    "/internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/effective": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_agreements_agreement_id_amendments_amendment_id_effective",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "amendment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "The source has changed its assignments: PM reads the bindings back (every property in the new scope bound and live, removed ones ended) and makes the version current. 409 AMENDMENT_SOURCE_PENDING otherwise."
+      }
+    },
+    "/internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/reject": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_agreements_agreement_id_amendments_amendment_id_reject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "amendment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Reject a quoted amendment, or decline to apply an accepted one (CANCELLED)."
+      }
+    },
     "/internal/v1/manager-agreements/{agreement_id}/bindings": {
       "post": {
         "description": "Caller allow-list: individual-owner-service, business-operations-service.",
@@ -296,6 +747,78 @@
           }
         ],
         "summary": "Record the source's canonical assignment for a property in scope; when every property is bound the appointment is ACTIVE and capacity confirmed."
+      }
+    },
+    "/internal/v1/manager-agreements/{agreement_id}/terminate": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_agreements_agreement_id_terminate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Owner-party termination, after the source revoked its assignments: the agreement and appointment end at once, capacity is released and handover opens."
       }
     },
     "/internal/v1/manager-appointments": {

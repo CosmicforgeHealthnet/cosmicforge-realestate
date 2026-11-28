@@ -658809,6 +658809,249 @@
               }
             },
             {
+              "name": "POST /agreements/{agreement_id}/amendment-request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}/amendment-request",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}",
+                    "amendment-request"
+                  ]
+                },
+                "description": "Propose an amendment (remove properties, change add-on coverage, term or package within the same service): re-priced on an amendment quote with effective date and disclosed proration. Both parties then accept the exact version; adding properties is proposed by the owner.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"addons\": [],\n  \"effective_on\": \"\",\n  \"price_book_id\": \"{{price_book_id}}\",\n  \"reason\": \"\",\n  \"remove_property_ids\": [],\n  \"term_months\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /agreements/{agreement_id}/amendments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}/amendments",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}",
+                    "amendments"
+                  ]
+                },
+                "description": "Amendments of an agreement."
+              }
+            },
+            {
+              "name": "GET /agreements/{agreement_id}/amendments/{amendment_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}/amendments/{{amendment_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}",
+                    "amendments",
+                    "{{amendment_id}}"
+                  ]
+                },
+                "description": "One amendment with its quote, proposed terms, proration and acceptances."
+              }
+            },
+            {
+              "name": "POST /agreements/{agreement_id}/amendments/{amendment_id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}/amendments/{{amendment_id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}",
+                    "amendments",
+                    "{{amendment_id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept the exact proposed version (digest).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /agreements/{agreement_id}/amendments/{amendment_id}/reject",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}/amendments/{{amendment_id}}/reject",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}",
+                    "amendments",
+                    "{{amendment_id}}",
+                    "reject"
+                  ]
+                },
+                "description": "Reject a quoted amendment; held capacity and the amendment quote are released.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /agreements/{agreement_id}/terminate",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements/{{agreement_id}}/terminate",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "agreements",
+                    "{{agreement_id}}",
+                    "terminate"
+                  ]
+                },
+                "description": "Give notice of termination under the agreed notice period; at its end the agreement and appointment end, capacity is released and handover opens.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /agreements/{agreement_id}/versions",
               "request": {
                 "method": "GET",
@@ -659636,6 +659879,236 @@
               }
             },
             {
+              "name": "GET /manager-agreements/{agreement_id}/amendments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/amendments",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "amendments"
+                  ]
+                },
+                "description": "Amendments of an agreement, for the requesting party."
+              }
+            },
+            {
+              "name": "POST /manager-agreements/{agreement_id}/amendments",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/amendments",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "amendments"
+                  ]
+                },
+                "description": "Owner-party amendment: the full new scope the source attests to (canonical property and unit ids), add-ons, term and package within the same service, effective date. Priced on an amendment quote; both parties then accept.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"addons\": [],\n  \"effective_on\": \"\",\n  \"price_book_id\": \"{{price_book_id}}\",\n  \"reason\": \"\",\n  \"scope\": [],\n  \"term_months\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /manager-agreements/{agreement_id}/amendments/{amendment_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/amendments/{{amendment_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "amendments",
+                    "{{amendment_id}}"
+                  ]
+                },
+                "description": "Amendment readback for the requesting party."
+              }
+            },
+            {
+              "name": "POST /manager-agreements/{agreement_id}/amendments/{amendment_id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/amendments/{{amendment_id}}/accept",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "amendments",
+                    "{{amendment_id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Owner-party acceptance of the exact proposed version (digest), relayed after the source's own owner authorization.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /manager-agreements/{agreement_id}/amendments/{amendment_id}/effective",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/amendments/{{amendment_id}}/effective",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "amendments",
+                    "{{amendment_id}}",
+                    "effective"
+                  ]
+                },
+                "description": "The source has changed its assignments: PM reads the bindings back (every property in the new scope bound and live, removed ones ended) and makes the version current. 409 AMENDMENT_SOURCE_PENDING otherwise."
+              }
+            },
+            {
+              "name": "POST /manager-agreements/{agreement_id}/amendments/{amendment_id}/reject",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/amendments/{{amendment_id}}/reject",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "amendments",
+                    "{{amendment_id}}",
+                    "reject"
+                  ]
+                },
+                "description": "Reject a quoted amendment, or decline to apply an accepted one (CANCELLED).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /manager-agreements/{agreement_id}/bindings",
               "request": {
                 "method": "POST",
@@ -659670,6 +660143,49 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"permission_version\": 1,\n  \"property_id\": \"{{property_id}}\",\n  \"source_assignment_id\": \"{{source_assignment_id}}\",\n  \"status\": \"ACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /manager-agreements/{agreement_id}/terminate",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-agreements/{{agreement_id}}/terminate",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-agreements",
+                    "{{agreement_id}}",
+                    "terminate"
+                  ]
+                },
+                "description": "Owner-party termination, after the source revoked its assignments: the agreement and appointment end at once, capacity is released and handover opens.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

@@ -1,0 +1,87 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.amendment.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.amendment.updated.v1. Aggregate: agreement_amendment.",
+  "properties": {
+    "aggregate_type": {
+      "const": "agreement_amendment"
+    },
+    "event_type": {
+      "const": "property_manager.amendment.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "agreement_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "agreement_version_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "amendment_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "effective_on": {
+          "format": "date",
+          "type": "string"
+        },
+        "number": {
+          "type": "integer"
+        },
+        "quote_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "source_party_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "DRAFT",
+            "QUOTED",
+            "ACCEPTED_BY_PARTIES",
+            "PENDING_SOURCE",
+            "EFFECTIVE",
+            "REJECTED",
+            "EXPIRED",
+            "CANCELLED"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amendment_id",
+        "agreement_id",
+        "source",
+        "source_party_id",
+        "state"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.amendment.updated.v1"
+}

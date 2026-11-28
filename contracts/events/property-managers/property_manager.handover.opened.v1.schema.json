@@ -1,0 +1,67 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.handover.opened.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.handover.opened.v1. Aggregate: handover_case.",
+  "properties": {
+    "aggregate_type": {
+      "const": "handover_case"
+    },
+    "event_type": {
+      "const": "property_manager.handover.opened.v1"
+    },
+    "payload": {
+      "properties": {
+        "agreement_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "due_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "handover_case_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "opened_by": {
+          "enum": [
+            "OWNER",
+            "MANAGER",
+            "SOURCE_LIFECYCLE"
+          ],
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "source_party_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "handover_case_id",
+        "agreement_id",
+        "source",
+        "source_party_id"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.handover.opened.v1"
+}

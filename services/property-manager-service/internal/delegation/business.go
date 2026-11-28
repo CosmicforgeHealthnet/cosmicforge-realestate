@@ -35,13 +35,29 @@ type Mandate struct {
 	EndsAt               *time.Time `json:"ends_at"`
 	AcceptedAt           *time.Time `json:"accepted_at"`
 	Version              int64      `json:"version"`
+	// AgreementID, TermsStatus and FeeEligible: see OwnerMandate.
+	AgreementID *ids.ID `json:"agreement_id"`
+	TermsStatus string  `json:"terms_status"`
+	FeeEligible bool    `json:"fee_eligible"`
 }
 
-const mandateColumns = `id,business_assignment_id,organisation_id,property_id,kind,title,capabilities,state,business_state,ends_at,accepted_at,version`
+const mandateColumns = `id,business_assignment_id,organisation_id,property_id,kind,title,capabilities,state,business_state,ends_at,accepted_at,version,agreement_id`
+
+// TermsStatus classifies a mandate's commercial terms (spec §6): bound to a
+// priced agreement, or a legacy mandate made before priced agreements, which
+// continues only within its historical permissions with no fee deduction
+// until the owner accepts a valid agreement.
+func TermsStatus(agreement *ids.ID) (string, bool) {
+	if agreement == nil {
+		return "LEGACY_TERMS_UNCONFIRMED", false
+	}
+	return "AGREEMENT", true
+}
 
 func scanMandate(row pgx.Row) (Mandate, error) {
 	var m Mandate
-	err := row.Scan(&m.ID, &m.BusinessAssignmentID, &m.OrganisationID, &m.PropertyID, &m.Kind, &m.Title, &m.Capabilities, &m.State, &m.BusinessState, &m.EndsAt, &m.AcceptedAt, &m.Version)
+	err := row.Scan(&m.ID, &m.BusinessAssignmentID, &m.OrganisationID, &m.PropertyID, &m.Kind, &m.Title, &m.Capabilities, &m.State, &m.BusinessState, &m.EndsAt, &m.AcceptedAt, &m.Version, &m.AgreementID)
+	m.TermsStatus, m.FeeEligible = TermsStatus(m.AgreementID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, apperrors.NotFound("MANDATE_NOT_FOUND", "Mandate not found.")
 	}

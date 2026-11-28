@@ -55,6 +55,13 @@
         },
         "state": {
           "type": "string"
+        },
+        "termination_effective_on": {
+          "format": "date",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

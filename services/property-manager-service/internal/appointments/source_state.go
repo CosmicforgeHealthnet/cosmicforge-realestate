@@ -6,7 +6,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -25,9 +24,9 @@ var sourceEnded = map[string]bool{"REVOKED": true, "TERMINATED": true, "EXPIRED"
 //   - REVOKED, TERMINATED or EXPIRED on every bound property ends the
 //     agreement (TERMINATED, or EXPIRED when every property expired) and the
 //     appointment (REVOKED when any source revoked, otherwise TERMINATED),
-//     and releases the confirmed manager capacity.
+//     releases the confirmed manager capacity and opens the handover.
 //   - Ending only some properties of a multi-property agreement leaves it
-//     ACTIVE for the rest (fees follow the amendment flow).
+//     ACTIVE for the rest (the scope and fee change through an amendment).
 //
 // An assignment that is not bound to a PM agreement changes nothing.
 func SourceStateChanged(ctx context.Context, tx pgx.Tx, rt *domainkit.Runtime, source string, assignment ids.ID, state string) error {
@@ -64,9 +63,10 @@ func SourceStateChanged(ctx context.Context, tx pgx.Tx, rt *domainkit.Runtime, s
 		return nil // not yet active: activation counts only live bindings
 	}
 	a, err := scanAppt(tx.QueryRow(ctx, `SELECT `+apptCols+apptFrom+`WHERE a.id=$1 FOR UPDATE OF a`, g.AppointmentID))
-	if err == nil {
-		a, err = m.withQuote(ctx, tx, a)
+	if err != nil {
+		return err
 	}
+	cur, err := m.versionQuote(ctx, tx, g.CurrentVersionID)
 	if err != nil {
 		return err
 	}
@@ -79,51 +79,46 @@ func SourceStateChanged(ctx context.Context, tx pgx.Tx, rt *domainkit.Runtime, s
 		FROM source_assignment_bindings WHERE agreement_id=$1`, g.ID).Scan(&total, &ended, &expired, &revoked, &suspended); err != nil {
 		return err
 	}
-	var agreementTo, apptTo, reason string
-	switch {
-	case total > 0 && ended == total && total >= a.Quote.PropertyCount:
-		agreementTo, apptTo, reason = "TERMINATED", "TERMINATED", "SOURCE_ASSIGNMENT_ENDED"
+	var evs []events.Envelope
+	if total > 0 && ended == total && total >= cur.PropertyCount {
+		final, apptTo, reason := "TERMINATED", "TERMINATED", "SOURCE_ASSIGNMENT_ENDED"
 		if expired == total {
-			agreementTo = "EXPIRED"
+			final = "EXPIRED"
 		}
 		if revoked > 0 {
 			apptTo, reason = "REVOKED", "SOURCE_ASSIGNMENT_REVOKED"
 		}
-	case suspended > 0:
-		agreementTo, apptTo, reason = "SUSPENDED", "SUSPENDED", "SOURCE_ASSIGNMENT_SUSPENDED"
-	default:
-		agreementTo, apptTo, reason = "ACTIVE", "ACTIVE", "SOURCE_ASSIGNMENT_RESUMED"
-	}
-	var evs []events.Envelope
-	if agreementTo != g.State {
-		if _, err = tx.Exec(ctx, `UPDATE management_agreements SET state=$2,version=version+1,updated_at=now() WHERE id=$1`, g.ID, agreementTo); err != nil {
+		if evs, err = m.endAgreement(ctx, tx, g, final, apptTo, "SOURCE_LIFECYCLE", reason, "", ids.Nil); err != nil {
 			return err
 		}
-		if g, err = m.loadAgreement(ctx, tx, g.ID, false); err != nil {
-			return err
+	} else {
+		to, reason := "ACTIVE", "SOURCE_ASSIGNMENT_RESUMED"
+		if suspended > 0 {
+			to, reason = "SUSPENDED", "SOURCE_ASSIGNMENT_SUSPENDED"
 		}
-		ev, err := m.agreementEvent(ctx, g)
-		if err != nil {
-			return err
-		}
-		evs = append(evs, ev)
-	}
-	if apptTo != a.State && (a.State == "ACTIVE" || a.State == "SUSPENDED") {
-		if apptTo == "TERMINATED" || apptTo == "REVOKED" {
-			if a.reservation != nil {
-				if err = firms.Release(ctx, tx, *a.reservation); err != nil {
-					return err
-				}
+		if to != g.State {
+			if _, err = tx.Exec(ctx, `UPDATE management_agreements SET state=$2,version=version+1,updated_at=now() WHERE id=$1`, g.ID, to); err != nil {
+				return err
 			}
+			if g, err = m.loadAgreement(ctx, tx, g.ID, false); err != nil {
+				return err
+			}
+			ev, err := m.agreementEvent(ctx, g)
+			if err != nil {
+				return err
+			}
+			evs = append(evs, ev)
 		}
-		if err = m.move(ctx, tx, &a, apptTo, reason, "", ids.Nil); err != nil {
-			return err
+		if to != a.State && (a.State == "ACTIVE" || a.State == "SUSPENDED") {
+			if err = m.move(ctx, tx, &a, to, reason, "", ids.Nil); err != nil {
+				return err
+			}
+			ev, err := m.apptEvent(ctx, a)
+			if err != nil {
+				return err
+			}
+			evs = append(evs, ev)
 		}
-		ev, err := m.apptEvent(ctx, a)
-		if err != nil {
-			return err
-		}
-		evs = append(evs, ev)
 	}
 	for _, ev := range evs {
 		if err = rt.Outbox.Add(ctx, tx, ev); err != nil {
