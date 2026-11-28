@@ -134,3 +134,65 @@ func commercialErrorCode(raw []byte) string {
 	_ = json.Unmarshal(raw, &body)
 	return body.Error.Code
 }
+
+// TestBusinessDelegatedResidentialCommands covers the Business side of
+// PM-07: residential commands run the governed transitions with the same
+// rules as staff (allowed states, references), a recommendation is recorded
+// without deciding, and the decision needs an organisation approval of the
+// exact digest, consumed by one command.
+func TestBusinessDelegatedResidentialCommands(t *testing.T) {
+	c := newCommercialHTTP(t)
+	mgr := ids.New()
+	ends := time.Now().UTC().Add(72 * time.Hour)
+	a := opsRec(c, c.owner, "POST", "/manager-assignments", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, Kind: "PROPERTY_MANAGER", Title: "Managed letting",
+		CounterpartyReference: businesshttp.PartnerReference(platform.PropertyManagerService, mgr), EndsAt: &ends,
+		Attributes: map[string]any{"capabilities": []string{"residential:write"}, "mandate_reference": "pm-agreement-7"}, Reason: "Appoint the manager"}, 201)
+	approval := c.approval(approvals.ActionExternalManagerAccess, "approvals:decide", "", nil, "", map[string]any{"domain": "manager_assignment", "record_id": a.ID, "action": "ACTIVATE", "version": a.Version})
+	a = opsMove(c, c.owner, "/manager-assignments", a, businesshttp.OpsRecordTransition{Action: "ACTIVATE", ApprovalID: approval, EvidenceRefs: []ids.ID{ids.New()}}, 200)
+	token, err := c.supplySigner(platform.PropertyManagerService).TokenFor(string(platform.BusinessOperationsService), serviceauth.Delegation{OrganizationID: c.owner.registered.OrganisationID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth := map[string]string{"Authorization": "Bearer " + token}
+	app := opsRec(c, c.owner, "POST", "/rental-applications", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, SubjectID: &c.unit.ID, Kind: "RESIDENTIAL_LONG_TERM", Title: "Applicant Ade",
+		CounterpartyReference: "applicant:ade", Reason: "Application received"}, 201)
+	send := func(action string, payload map[string]any, approval *ids.ID) (int, []byte) {
+		body := map[string]any{"command_id": ids.New(), "account_id": mgr, "assignment_id": a.ID, "property_id": c.property.ID, "action": action, "capability": "residential:write",
+			"payload": payload, "digest": commandDigest(action, a.ID, payload)}
+		if approval != nil {
+			body["approval_request_id"] = *approval
+		}
+		return c.rootCall("/internal/v1/business-supply/delegated-commands", body, auth)
+	}
+	state := func() string {
+		var s string
+		if err := c.db.Pool.QueryRow(t.Context(), `SELECT state FROM rental_applications WHERE id=$1`, app.ID).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	if st, raw := send("APPLICATION_REVIEW", map[string]any{"application_id": app.ID.String()}, nil); st != 201 || state() != "SCREENING" {
+		t.Fatalf("review %d %s", st, raw)
+	}
+	if st, raw := send("APPLICATION_RECOMMEND", map[string]any{"application_id": app.ID.String(), "criterion": "income", "outcome": "MEETS"}, nil); st != 201 ||
+		pmCount(c, `SELECT count(*) FROM rental_applications WHERE id=$1 AND attributes->'manager_recommendation'->>'outcome'='MEETS' AND state='SCREENING'`, app.ID) != 1 {
+		t.Fatalf("recommendation %d %s", st, raw)
+	}
+	decide := map[string]any{"application_id": app.ID.String(), "decision": "APPROVE"}
+	if st, raw := send("APPLICATION_DECIDE", decide, nil); st != 409 || commercialErrorCode(raw) != "APPROVAL_REQUIRED" {
+		t.Fatalf("approval required %d %s", st, raw)
+	}
+	approvalID := ids.New()
+	st, raw := c.rootCall("/internal/v1/business-supply/manager-approval-requests", map[string]any{"approval_request_id": approvalID, "account_id": mgr, "assignment_id": a.ID,
+		"property_id": c.property.ID, "action": "APPLICATION_DECIDE", "payload": decide, "digest": commandDigest("APPLICATION_DECIDE", a.ID, decide), "summary": "Approve applicant Ade"}, auth)
+	if st != 201 {
+		t.Fatalf("approval request %d %s", st, raw)
+	}
+	c.must(c.owner, "POST", "/manager-approval-requests/"+approvalID.String()+"/decision", businesshttp.ManagerApprovalDecision{Decision: "APPROVE", Version: 1}, 200)
+	if st, raw := send("APPLICATION_DECIDE", decide, &approvalID); st != 201 || state() != "APPROVED" {
+		t.Fatalf("approved decision %d %s", st, raw)
+	}
+	if st, raw := send("APPLICATION_DECIDE", map[string]any{"application_id": app.ID.String(), "decision": "APPROVE"}, &approvalID); st != 409 || commercialErrorCode(raw) != "APPROVAL_NOT_APPROVED" {
+		t.Fatalf("an approval is used once: %d %s", st, raw)
+	}
+}

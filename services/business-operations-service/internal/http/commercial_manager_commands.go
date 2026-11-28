@@ -34,6 +34,24 @@ import (
 var managerCommandActions = map[string]string{
 	"MAINTENANCE_CREATE":     "maintenance:write",
 	"OWNER_APPROVAL_REQUEST": "listings:read",
+	// PM-07 residential lifecycle (governed transitions, same rules as staff).
+	"APPLICATION_REVIEW":    "residential:write",
+	"APPLICATION_RECOMMEND": "residential:write",
+	"APPLICATION_DECIDE":    "residential:write",
+	"AGREEMENT_SIGN":        "residential:write",
+	"TENANCY_NOTICE":        "residential:write",
+	"TENANCY_MOVE_OUT":      "residential:write",
+}
+
+// managerApprovalActions need an organisation approval of the exact digest.
+var managerApprovalActions = map[string]bool{"APPLICATION_DECIDE": true, "AGREEMENT_SIGN": true, "TENANCY_NOTICE": true}
+
+// managerResidential maps a residential action to a governed transition.
+var managerResidential = map[string]struct{ domain, target, action string }{
+	"APPLICATION_REVIEW": {"rental_application", "application_id", "SCREEN"},
+	"AGREEMENT_SIGN":     {"tenancy", "tenancy_id", "SEND_FOR_SIGNATURE"},
+	"TENANCY_NOTICE":     {"tenancy", "tenancy_id", "GIVE_NOTICE"},
+	"TENANCY_MOVE_OUT":   {"tenancy", "tenancy_id", "END"},
 }
 
 // ManagerCommandEnvelope is the signed delegated command.
@@ -168,6 +186,11 @@ func (h *Handler) internalManagerCommand(w http.ResponseWriter, r *http.Request)
 		if err != nil {
 			return err
 		}
+		if managerApprovalActions[in.Action] {
+			if err = h.useManagerApproval(ctx, tx, org, a, in); err != nil {
+				return err
+			}
+		}
 		result, err := h.dispatchManagerCommand(ctx, tx, org, a, in)
 		if err != nil {
 			return err
@@ -244,7 +267,150 @@ func (h *Handler) dispatchManagerCommand(ctx context.Context, tx pgx.Tx, org ids
 		return h.insertManagerApproval(ctx, tx, org, a, ManagerApprovalRequestCreate{ApprovalRequestID: in.CommandID, AccountID: in.AccountID, AssignmentID: a.ID, PropertyID: a.ScopeID,
 			Action: requested, Payload: p, Digest: in.Digest, Summary: summary, PerformedBy: in.PerformedBy})
 	}
+	if t, ok := managerResidential[in.Action]; ok {
+		raw, _ := p[t.target].(string)
+		id, err := ids.ParseV7(raw)
+		if err != nil {
+			return nil, apperrors.InvalidRequest("payload." + t.target + " must be a canonical id.")
+		}
+		return h.managerTransition(ctx, tx, org, a, in, t.domain, id, t.action)
+	}
+	switch in.Action {
+	case "APPLICATION_RECOMMEND", "APPLICATION_DECIDE":
+		raw, _ := p["application_id"].(string)
+		id, err := ids.ParseV7(raw)
+		if err != nil {
+			return nil, apperrors.InvalidRequest("payload.application_id must be a canonical id.")
+		}
+		if in.Action == "APPLICATION_DECIDE" {
+			decision, _ := p["decision"].(string)
+			action := map[string]string{"APPROVE": "APPROVE", "REJECT": "REJECT"}[decision]
+			if action == "" {
+				return nil, apperrors.InvalidRequest("payload.decision must be APPROVE or REJECT.")
+			}
+			return h.managerTransition(ctx, tx, org, a, in, "rental_application", id, action)
+		}
+		return h.managerRecommendation(ctx, tx, org, a, in, id)
+	}
 	return nil, apperrors.Unprocessable("ACTION_NOT_SUPPORTED_BY_SOURCE", in.Action+" is not available for Business properties yet.")
+}
+
+// managerTransition applies a governed transition for a delegated manager
+// with the same rules as staff (allowed states, evidence, reference,
+// separation of duties); transitions bound to a staff approval or recent MFA
+// stay with organisation staff.
+func (h *Handler) managerTransition(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, in ManagerCommandEnvelope, domain string, id ids.ID, action string) (any, error) {
+	d := opsDomains[domain]
+	rule := d.Transitions[action]
+	if rule.Approval != nil || rule.MFA {
+		return nil, apperrors.Unprocessable("ACTION_RESERVED_TO_ORGANISATION", action+" needs organisation staff approval and stays with the organisation.")
+	}
+	rec, err := opsLock[OpsRecord](ctx, tx, d.Table, org, id)
+	if err != nil {
+		return nil, opsNotFound(err)
+	}
+	if rec.PropertyID == nil || *rec.PropertyID != a.ScopeID {
+		return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
+	}
+	if !slices.Contains(rule.From, rec.State) {
+		return nil, apperrors.Conflict("INVALID_TRANSITION", action+" is not allowed from "+rec.State+".")
+	}
+	var evidence []ids.ID
+	_ = json.Unmarshal(rec.EvidenceRefs, &evidence)
+	if raw, ok := in.Payload["evidence_refs"].([]any); ok {
+		for _, v := range raw {
+			s, _ := v.(string)
+			e, err := ids.ParseV7(s)
+			if err != nil {
+				return nil, apperrors.InvalidRequest("payload.evidence_refs must be canonical Media ids.")
+			}
+			evidence = append(evidence, e)
+		}
+	}
+	if rule.Evidence && len(evidence) == len(evidenceOf(rec)) {
+		return nil, apperrors.InvalidRequest(action + " requires Media evidence references (payload.evidence_refs).")
+	}
+	reference := rec.ExternalReference
+	if rule.Reference {
+		reference = "pm-command:" + in.CommandID.String()
+	}
+	reason, _ := in.Payload["reason"].(string)
+	if !validStaffReason(reason) {
+		reason = "Delegated property manager action " + in.Action
+	}
+	terminal := !slices.ContainsFunc(d.Edges, func(e string) bool { return strings.HasPrefix(e, rule.To+">") })
+	attrs := map[string]any{}
+	_ = json.Unmarshal(rec.Attributes, &attrs)
+	attrs["last_manager_command"] = in.CommandID.String()
+	if _, err = tx.Exec(ctx, `UPDATE `+d.Table+` SET state=$3,external_reference=$4,attributes=$5,evidence_refs=$6,last_action=$7,closed_at=CASE WHEN $8 THEN now() ELSE closed_at END,version=version+1,updated_at=now() WHERE organisation_id=$1 AND id=$2`,
+		org, id, rule.To, reference, marshalCommercial(attrs), marshalCommercial(evidence), action, terminal); err != nil {
+		return nil, err
+	}
+	out, err := opsGet[OpsRecord](ctx, tx, d.Table, org, id)
+	if err != nil {
+		return nil, err
+	}
+	if hook := opsHooks[d.Key]; hook != nil {
+		if err = hook(ctx, tx, h, workerTenant(org), d, &out, "after:"+action, &OpsRecordTransition{Action: action, Reason: reason, EvidenceRefs: evidence}); err != nil {
+			return nil, err
+		}
+	}
+	return out, h.opsDomainCommit(ctx, tx, workerTenant(org), d, out, action, rec.State, reason+" (manager "+in.AccountID.String()+")")
+}
+
+func evidenceOf(rec OpsRecord) []ids.ID {
+	var out []ids.ID
+	_ = json.Unmarshal(rec.EvidenceRefs, &out)
+	return out
+}
+
+// managerRecommendation records the manager's recommendation on an
+// application (no state change; the decision stays a separate action).
+func (h *Handler) managerRecommendation(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, in ManagerCommandEnvelope, id ids.ID) (any, error) {
+	d := opsDomains["rental_application"]
+	rec, err := opsLock[OpsRecord](ctx, tx, d.Table, org, id)
+	if err != nil {
+		return nil, opsNotFound(err)
+	}
+	if rec.PropertyID == nil || *rec.PropertyID != a.ScopeID {
+		return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
+	}
+	outcome, _ := in.Payload["outcome"].(string)
+	criterion, _ := in.Payload["criterion"].(string)
+	if !opsText(outcome, 2, 60) || !opsText(criterion, 2, 120) {
+		return nil, apperrors.InvalidRequest("payload.criterion and payload.outcome are required.")
+	}
+	attrs := map[string]any{}
+	_ = json.Unmarshal(rec.Attributes, &attrs)
+	attrs["manager_recommendation"] = map[string]any{"criterion": criterion, "outcome": outcome, "note": in.Payload["note"], "command_id": in.CommandID.String(), "manager": in.AccountID.String()}
+	if _, err = tx.Exec(ctx, `UPDATE `+d.Table+` SET attributes=$3,version=version+1,updated_at=now() WHERE organisation_id=$1 AND id=$2`, org, id, marshalCommercial(attrs)); err != nil {
+		return nil, err
+	}
+	out, err := opsGet[OpsRecord](ctx, tx, d.Table, org, id)
+	if err != nil {
+		return nil, err
+	}
+	return out, h.opsDomainCommit(ctx, tx, workerTenant(org), d, out, "MANAGER_RECOMMENDATION", rec.State, "Delegated manager recommendation")
+}
+
+// useManagerApproval checks the cited organisation approval is APPROVED for
+// this exact command and consumes it (one approval, one command).
+func (h *Handler) useManagerApproval(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, in ManagerCommandEnvelope) error {
+	if in.ApprovalRequestID == nil {
+		return apperrors.Conflict("APPROVAL_REQUIRED", in.Action+" needs the organisation's approval of this exact action.")
+	}
+	v, err := scanManagerApproval(tx.QueryRow(ctx, `SELECT `+managerApprovalCols+` FROM manager_approval_requests WHERE organisation_id=$1 AND id=$2 AND assignment_id=$3 FOR UPDATE`, org, *in.ApprovalRequestID, a.ID))
+	if err != nil {
+		return err
+	}
+	switch {
+	case v.State != "APPROVED":
+		return apperrors.Conflict("APPROVAL_NOT_APPROVED", "The approval request is "+v.State+".")
+	case v.Digest != in.Digest || v.Action != in.Action:
+		return apperrors.Conflict("APPROVAL_DIGEST_MISMATCH", "The approval covers a different action or payload.")
+	}
+	_, err = tx.Exec(ctx, `UPDATE manager_approval_requests SET state='USED',version=version+1 WHERE organisation_id=$1 AND id=$2`, org, v.ID)
+	return err
 }
 
 func (h *Handler) internalManagerCommandGet(w http.ResponseWriter, r *http.Request) {
@@ -351,7 +517,12 @@ func (h *Handler) internalManagerApprovalCreate(w http.ResponseWriter, r *http.R
 	}
 	var out ManagerApprovalRequest
 	e = withServiceTx(r.Context(), h, func(ctx context.Context, tx pgx.Tx) error {
-		a, err := h.liveManagerAssignment(ctx, tx, org, in.AssignmentID, in.AccountID, in.PropertyID, "listings:read")
+		// The manager must hold the capability of the action to be approved.
+		capability := managerCommandActions[in.Action]
+		if capability == "" {
+			capability = "listings:read"
+		}
+		a, err := h.liveManagerAssignment(ctx, tx, org, in.AssignmentID, in.AccountID, in.PropertyID, capability)
 		if err != nil {
 			return err
 		}
