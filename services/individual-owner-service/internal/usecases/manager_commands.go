@@ -61,6 +61,17 @@ var ownerActions = map[string]ownerAction{
 	"TENANCY_MOVE_IN":       {Capability: authz.CapTenancyManage},
 	"TENANCY_RENEW":         {Capability: authz.CapTenancyManage, Approval: true},
 	"TENANCY_MOVE_OUT":      {Capability: authz.CapTenancyManage},
+	// PM-08 maintenance, commercial and sale coordination; PM-09 short-let.
+	"MAINTENANCE_QUOTE_REQUEST": {Capability: authz.CapMaintenanceReq},
+	"MAINTENANCE_COMPLETE":      {Capability: authz.CapMaintenanceReq},
+	"COMMERCIAL_SERVICE_CHARGE": {Capability: authz.CapServiceCharges, Approval: true},
+	"COMMERCIAL_RENEWAL":        {Capability: authz.CapAgreementsManage, Approval: true},
+	"SALE_OFFER":                {Capability: authz.CapOffersManage, Approval: true},
+	"SALE_CONDITION":            {Capability: authz.CapOffersManage},
+	"SALE_HANDOVER":             {Capability: authz.CapOffersManage, Approval: true},
+	"SHORTLET_BOOKING_CHANGE":   {Capability: authz.CapShortletBookings},
+	"SHORTLET_CHECK_IN":         {Capability: authz.CapShortletManage},
+	"SHORTLET_CHECK_OUT":        {Capability: authz.CapShortletManage},
 }
 
 // commandDigest is the SHA-256 of the canonical JSON of the action, the
@@ -508,6 +519,91 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 				return nil, err
 			}
 			return s.MoveOut(ctx, subj, id, v)
+		})
+	case "MAINTENANCE_QUOTE_REQUEST":
+		var v QuoteRequestInput
+		return run(&v, func() (any, error) {
+			id, err := target("request_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.RequestQuotes(ctx, subj, id, v)
+		})
+	case "MAINTENANCE_COMPLETE":
+		var v CompletionReview
+		return run(&v, func() (any, error) {
+			if len(v.EvidenceMediaIDs) > 0 {
+				return nil, apperrors.InvalidRequest("Attach completion evidence to the request first.")
+			}
+			id, err := target("request_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.ReviewCompletion(ctx, subj, id, v, Evidence{})
+		})
+	case "COMMERCIAL_SERVICE_CHARGE":
+		var v ServiceChargeItemInput
+		return run(&v, func() (any, error) {
+			if len(v.EvidenceMediaIDs) > 0 {
+				return nil, apperrors.InvalidRequest("Attach evidence to the service-charge item after it is recorded.")
+			}
+			id, err := target("budget_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.AddServiceChargeItem(ctx, subj, id, v, Evidence{})
+		})
+	case "COMMERCIAL_RENEWAL":
+		var v RenewalTermsInput
+		return run(&v, func() (any, error) {
+			id, err := target("tenancy_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.ProposeRenewal(ctx, subj, id, v)
+		})
+	case "SALE_OFFER":
+		var v OfferDecisionInput
+		return run(&v, func() (any, error) {
+			sale, err := target("sale_id")
+			if err != nil {
+				return nil, err
+			}
+			offer, err := target("offer_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.DecideSaleOffer(ctx, subj, sale, offer, v)
+		})
+	case "SALE_CONDITION", "SALE_HANDOVER":
+		var v AdvanceSaleInput
+		return run(&v, func() (any, error) {
+			id, err := target("sale_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.AdvanceSale(ctx, subj, id, v)
+		})
+	case "SHORTLET_BOOKING_CHANGE", "SHORTLET_CHECK_IN", "SHORTLET_CHECK_OUT":
+		var v BookingCommand
+		return run(&v, func() (any, error) {
+			switch {
+			case in.Action == "SHORTLET_CHECK_IN":
+				v.Action = "CHECK_IN"
+			case in.Action == "SHORTLET_CHECK_OUT":
+				v.Action = "CHECK_OUT"
+			case v.Action == "CHECK_IN" || v.Action == "CHECK_OUT":
+				return nil, apperrors.InvalidRequest("Use SHORTLET_CHECK_IN or SHORTLET_CHECK_OUT for arrivals and departures.")
+			}
+			id, err := target("booking_id")
+			if err != nil {
+				return nil, err
+			}
+			ver, err := version()
+			if err != nil {
+				return nil, err
+			}
+			return s.ActOnBooking(ctx, subj, id, ver, v)
 		})
 	}
 	return nil, false, nil

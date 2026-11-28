@@ -68,3 +68,47 @@ func TestDelegatedListingViewingAndTenancyCommands(t *testing.T) {
 	h.expect(send("TENANCY_MOVE_IN", "tenancy.manage", map[string]any{"tenancy_id": ids.New().String(), "move_in_at": now}), 404, "")
 	h.expect(send("AGREEMENT_PREPARE", "agreements.manage", map[string]any{"agreement_kind": "TENANCY"}), 403, "")
 }
+
+// TestDelegatedMaintenanceSaleAndShortletCommands covers Owner PM-08/09
+// dispatch: a manager-reported maintenance request moves to quoting through
+// a command; sale decisions are approval-gated (and sale authority stays
+// the owner's); short-let booking actions reach the booking handler.
+func TestDelegatedMaintenanceSaleAndShortletCommands(t *testing.T) {
+	h := newHarness(t, withPayment)
+	o := h.register(true)
+	p := h.createProperty(o, "30 Repair Street")
+	mgr := h.activeManager(o, p.ID, 5000000, 1000000, "NOTIFY_OWNER")
+	var as usecases.AssignmentView
+	rr := h.get(o, "/manager-assignments?status=ACTIVE")
+	var list []usecases.AssignmentView
+	rr.data(t, &list)
+	for _, a := range list {
+		if a.PropertyID == p.ID {
+			as = a
+		}
+	}
+	if as.ID.IsZero() {
+		t.Fatalf("assignment not found: %s", rr.body)
+	}
+	send := func(action, capability string, payload map[string]any) result {
+		return h.do(call{method: "POST", path: "/internal/v1/owner/delegated-commands", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{
+			"command_id": ids.New(), "assignment_id": as.ID, "property_id": p.ID, "action": action, "capability": capability, "payload": payload,
+			"digest": digestOf(action, as.ID, payload), "account_id": mgr.ActorID}})
+	}
+	r := send("MAINTENANCE_CREATE", "maintenance.request", map[string]any{"title": "Leaking roof", "description": "Water through the ceiling", "category": "ROOFING", "priority": "HIGH"})
+	h.expect(r, 201, "")
+	var rc usecases.CommandReceipt
+	r.data(t, &rc)
+	var created struct {
+		ID ids.ID `json:"id"`
+	}
+	_ = json.Unmarshal(rc.Result, &created)
+	m := h.maintenance(o, created.ID)
+	h.expect(h.write(o, "PATCH", "/maintenance/"+created.ID.String(), m.Version, map[string]any{"priority": "HIGH", "responsibility": "OWNER"}), 200, "")
+	h.expect(send("MAINTENANCE_QUOTE_REQUEST", "maintenance.request", map[string]any{"request_id": created.ID.String(), "sourcing": "PLATFORM"}), 201, "")
+	if s := h.maintenance(o, created.ID).Status; s == "OPEN" {
+		t.Fatalf("quotes requested through the command, status %s", s)
+	}
+	h.expect(send("SALE_OFFER", "offers.manage", map[string]any{"sale_id": ids.New().String(), "offer_id": ids.New().String(), "decision": "ACCEPT"}), 403, "")
+	h.expect(send("SHORTLET_CHECK_IN", "shortlet.manage", map[string]any{"booking_id": ids.New().String(), "version": 1}), 403, "")
+}
