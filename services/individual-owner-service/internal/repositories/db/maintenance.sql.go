@@ -1122,7 +1122,7 @@ func (q *Queries) JobsToReconcile(ctx context.Context, db DBTX, arg JobsToReconc
 }
 
 const latestManagerPermission = `-- name: LatestManagerPermission :one
-SELECT id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency, emergency_rule, created_by_account, created_at FROM manager_permissions WHERE assignment_id = $1 ORDER BY version_no DESC LIMIT 1
+SELECT id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency, emergency_rule, created_by_account, created_at, period_limit_minor FROM manager_permissions WHERE assignment_id = $1 ORDER BY version_no DESC LIMIT 1
 `
 
 func (q *Queries) LatestManagerPermission(ctx context.Context, db DBTX, assignmentID ids.ID) (ManagerPermission, error) {
@@ -1139,6 +1139,7 @@ func (q *Queries) LatestManagerPermission(ctx context.Context, db DBTX, assignme
 		&i.EmergencyRule,
 		&i.CreatedByAccount,
 		&i.CreatedAt,
+		&i.PeriodLimitMinor,
 	)
 	return i, err
 }

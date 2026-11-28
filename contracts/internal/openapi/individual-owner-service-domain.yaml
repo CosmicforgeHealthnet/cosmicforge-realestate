@@ -5127,6 +5127,10 @@ components:
           type: integer
         emergency_rule:
           type: string
+        period_limit_minor:
+          type:
+            - integer
+            - "null"
         spend_limit_minor:
           type: integer
         version_no:

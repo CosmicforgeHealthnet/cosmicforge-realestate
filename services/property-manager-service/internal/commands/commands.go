@@ -36,10 +36,28 @@ import (
 const tag = "07 Delegated Commands"
 
 // Module is the delegated-command bounded context.
-type Module struct{ rt *domainkit.Runtime }
+type Module struct {
+	rt *domainkit.Runtime
+	// stepUp checks a recent step-up on the actor's session (high-risk
+	// actions carry mfa=true in the registry).
+	stepUp func(context.Context) error
+}
 
-// New builds the module.
-func New(rt *domainkit.Runtime) *Module { return &Module{rt: rt} }
+// New builds the module; stepUp is identity's step-up check.
+func New(rt *domainkit.Runtime, stepUp func(context.Context) error) *Module {
+	return &Module{rt: rt, stepUp: stepUp}
+}
+
+// requireStepUp enforces a recent step-up for high-risk actions.
+func (m *Module) requireStepUp(ctx context.Context, a Action) error {
+	if !a.MFA {
+		return nil
+	}
+	if m.stepUp == nil {
+		return apperrors.Unavailable("Step-up is not configured.")
+	}
+	return m.stepUp(ctx)
+}
 
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
@@ -265,6 +283,9 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 		err = check(a, md, in.Payload)
 	}
 	digest := Digest(a.Key, md.AssignmentID, in.Payload)
+	if err == nil {
+		err = m.requireStepUp(ctx, a)
+	}
 	if err == nil && a.Approval == always {
 		if in.ApprovalRequestID == nil {
 			err = apperrors.Conflict("APPROVAL_REQUIRED", a.Key+" needs an approval request approved by the source for this exact action.")

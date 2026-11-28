@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
@@ -789,6 +790,25 @@ func (s *Service) ApproveMaintenance(ctx context.Context, subj authz.Subject, id
 				}
 				if perm.Currency != q.Currency || q.AmountMinor > l {
 					return apperrors.New(http.StatusForbidden, "APPROVAL_LIMIT_EXCEEDED", "The quote exceeds the manager's approval limit; the owner must approve.")
+				}
+				// No blanket emergency escalation: an emergency approval by a
+				// manager is explained (audited with the approval).
+				if emergency && (in.Note == nil || len(strings.TrimSpace(*in.Note)) < 3) {
+					return apperrors.InvalidRequest("A manager's emergency approval needs a reason (note).")
+				}
+				// Cumulative cap per calendar month, serialised on the assignment.
+				if perm.PeriodLimitMinor != nil {
+					if _, err := tx.Exec(ctx, `SELECT id FROM manager_assignments WHERE id=$1 FOR UPDATE`, *assignment); err != nil {
+						return err
+					}
+					var used int64
+					if err := tx.QueryRow(ctx, `SELECT coalesce(sum(amount_minor),0) FROM maintenance_approvals WHERE assignment_id=$1 AND approved_via='MANAGER' AND decision='APPROVED'
+						AND currency=$2 AND created_at>=date_trunc('month',$3::timestamptz)`, *assignment, q.Currency, now).Scan(&used); err != nil {
+						return err
+					}
+					if used+q.AmountMinor > *perm.PeriodLimitMinor {
+						return apperrors.New(http.StatusForbidden, "PERIOD_LIMIT_EXCEEDED", fmt.Sprintf("This approval would take the manager's approvals this month to %d, above the monthly cap of %d; the owner must approve.", used+q.AmountMinor, *perm.PeriodLimitMinor))
+					}
 				}
 				limit = &l
 			}

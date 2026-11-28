@@ -172,7 +172,7 @@ func (q *Queries) GetManagerAssignmentForUpdate(ctx context.Context, db DBTX, id
 }
 
 const getManagerPermission = `-- name: GetManagerPermission :one
-SELECT id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency, emergency_rule, created_by_account, created_at FROM manager_permissions WHERE assignment_id = $1 AND version_no = $2
+SELECT id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency, emergency_rule, created_by_account, created_at, period_limit_minor FROM manager_permissions WHERE assignment_id = $1 AND version_no = $2
 `
 
 type GetManagerPermissionParams struct {
@@ -194,6 +194,7 @@ func (q *Queries) GetManagerPermission(ctx context.Context, db DBTX, arg GetMana
 		&i.EmergencyRule,
 		&i.CreatedByAccount,
 		&i.CreatedAt,
+		&i.PeriodLimitMinor,
 	)
 	return i, err
 }
@@ -373,9 +374,9 @@ func (q *Queries) InsertManagerAssignment(ctx context.Context, db DBTX, arg Inse
 
 const insertManagerPermission = `-- name: InsertManagerPermission :one
 INSERT INTO manager_permissions (id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency,
-    emergency_rule, created_by_account, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency, emergency_rule, created_by_account, created_at
+    emergency_rule, created_by_account, created_at, period_limit_minor)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+RETURNING id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency, emergency_rule, created_by_account, created_at, period_limit_minor
 `
 
 type InsertManagerPermissionParams struct {
@@ -389,6 +390,7 @@ type InsertManagerPermissionParams struct {
 	EmergencyRule       string
 	CreatedByAccount    ids.ID
 	CreatedAt           time.Time
+	PeriodLimitMinor    *int64
 }
 
 func (q *Queries) InsertManagerPermission(ctx context.Context, db DBTX, arg InsertManagerPermissionParams) (ManagerPermission, error) {
@@ -403,6 +405,7 @@ func (q *Queries) InsertManagerPermission(ctx context.Context, db DBTX, arg Inse
 		arg.EmergencyRule,
 		arg.CreatedByAccount,
 		arg.CreatedAt,
+		arg.PeriodLimitMinor,
 	)
 	var i ManagerPermission
 	err := row.Scan(
@@ -416,6 +419,7 @@ func (q *Queries) InsertManagerPermission(ctx context.Context, db DBTX, arg Inse
 		&i.EmergencyRule,
 		&i.CreatedByAccount,
 		&i.CreatedAt,
+		&i.PeriodLimitMinor,
 	)
 	return i, err
 }
@@ -646,7 +650,7 @@ func (q *Queries) ListManagerActivity(ctx context.Context, db DBTX, arg ListMana
 }
 
 const listManagerPermissions = `-- name: ListManagerPermissions :many
-SELECT id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency, emergency_rule, created_by_account, created_at FROM manager_permissions WHERE assignment_id = $1 ORDER BY version_no DESC
+SELECT id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency, emergency_rule, created_by_account, created_at, period_limit_minor FROM manager_permissions WHERE assignment_id = $1 ORDER BY version_no DESC
 `
 
 func (q *Queries) ListManagerPermissions(ctx context.Context, db DBTX, assignmentID ids.ID) ([]ManagerPermission, error) {
@@ -669,6 +673,7 @@ func (q *Queries) ListManagerPermissions(ctx context.Context, db DBTX, assignmen
 			&i.EmergencyRule,
 			&i.CreatedByAccount,
 			&i.CreatedAt,
+			&i.PeriodLimitMinor,
 		); err != nil {
 			return nil, err
 		}

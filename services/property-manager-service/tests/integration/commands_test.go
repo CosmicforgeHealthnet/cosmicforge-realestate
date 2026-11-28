@@ -166,7 +166,7 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE delegated_commands SET next_readback_at=now() WHERE id=$1`, u2); err != nil {
 		t.Fatal(err)
 	}
-	if err := commands.New(k.RT).Sweep(context.Background()); err != nil {
+	if err := commands.New(k.RT, nil).Sweep(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if s := k.scalar(`SELECT state FROM delegated_commands WHERE id=$1`, u2); s != "COMMITTED" {
@@ -270,6 +270,13 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 	last := calls[len(calls)-1]
 	if last.Org != org || last.Path != domainkit.BusinessPrefix+"/delegated-commands" || last.Body["account_id"] != mgr.String() || last.Body["capability"] != "maintenance:write" {
 		t.Fatalf("business envelope %+v", last)
+	}
+	// High-risk actions need a recent step-up before anything is sent.
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE mandates SET capabilities=array_append(capabilities,'residential:write'),version=version+1 WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	if d := k.Actor(mgr, "POST", "/delegated-commands", "b-mfa", map[string]any{"mandate_source": "BUSINESS", "mandate_id": mandate, "action": "AGREEMENT_SIGN", "payload": map[string]any{"agreement_id": ids.New()}}); d.Status != 403 || errCode(d) != "STEP_UP_REQUIRED" {
+		t.Fatalf("step-up for a high-risk action: %d %s", d.Status, d.Raw)
 	}
 	if d := k.Actor(mgr, "POST", "/delegated-commands", "b-2", map[string]any{"mandate_source": "BUSINESS", "mandate_id": mandate, "action": "LAND_INSPECT", "payload": map[string]any{"observations": "Fence down"}}); d.Status != 422 || errCode(d) != "ACTION_NOT_SUPPORTED_BY_SOURCE" {
 		t.Fatalf("business cannot delegate land: %d %s", d.Status, d.Raw)

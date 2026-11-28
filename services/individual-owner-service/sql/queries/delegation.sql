@@ -58,8 +58,8 @@ UPDATE manager_assignments SET revoked_at = $2, revoke_reason = $3 WHERE id = $1
 
 -- name: InsertManagerPermission :one
 INSERT INTO manager_permissions (id, assignment_id, version_no, capabilities, spend_limit_minor, emergency_limit_minor, currency,
-    emergency_rule, created_by_account, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    emergency_rule, created_by_account, created_at, period_limit_minor)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING *;
 
 -- name: GetManagerPermission :one

@@ -1208,6 +1208,7 @@ type ManagerPermission struct {
 	EmergencyRule       string
 	CreatedByAccount    ids.ID
 	CreatedAt           time.Time
+	PeriodLimitMinor    *int64
 }
 
 type ManagerProposal struct {

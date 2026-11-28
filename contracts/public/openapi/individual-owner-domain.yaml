@@ -1630,6 +1630,10 @@ components:
         ends_at:
           format: date-time
           type: string
+        period_limit_minor:
+          description: 'Cumulative maintenance approvals by the manager per calendar month (omitted: per-job limits only)'
+          minimum: 0
+          type: integer
         proposal_id:
           format: uuid
           type: string
@@ -1672,6 +1676,10 @@ components:
         ends_at:
           format: date-time
           type: string
+        period_limit_minor:
+          description: New monthly cap on the manager's approvals
+          minimum: 0
+          type: integer
         report_schedule:
           enum:
             - WEEKLY
@@ -9104,6 +9112,10 @@ components:
           type: integer
         emergency_rule:
           type: string
+        period_limit_minor:
+          type:
+            - integer
+            - "null"
         spend_limit_minor:
           type: integer
         version_no:

@@ -207,13 +207,16 @@ func (s *Service) WithdrawProposal(ctx context.Context, subj authz.Subject, id i
 
 // PermissionView is one immutable permission version.
 type PermissionView struct {
-	VersionNo           int32     `json:"version_no"`
-	Capabilities        []string  `json:"capabilities"`
-	SpendLimitMinor     int64     `json:"spend_limit_minor"`
-	EmergencyLimitMinor int64     `json:"emergency_limit_minor"`
-	Currency            string    `json:"currency"`
-	EmergencyRule       string    `json:"emergency_rule"`
-	CreatedAt           time.Time `json:"created_at"`
+	VersionNo           int32    `json:"version_no"`
+	Capabilities        []string `json:"capabilities"`
+	SpendLimitMinor     int64    `json:"spend_limit_minor"`
+	EmergencyLimitMinor int64    `json:"emergency_limit_minor"`
+	Currency            string   `json:"currency"`
+	EmergencyRule       string   `json:"emergency_rule"`
+	// PeriodLimitMinor caps what the manager approves per calendar month
+	// (null: per-job limits only).
+	PeriodLimitMinor *int64    `json:"period_limit_minor"`
+	CreatedAt        time.Time `json:"created_at"`
 }
 
 // AssignmentView is a manager assignment with its current permissions.
@@ -241,7 +244,7 @@ type AssignmentView struct {
 
 func permView(p db.ManagerPermission) PermissionView {
 	return PermissionView{VersionNo: p.VersionNo, Capabilities: nonNil(p.Capabilities), SpendLimitMinor: p.SpendLimitMinor,
-		EmergencyLimitMinor: p.EmergencyLimitMinor, Currency: p.Currency, EmergencyRule: p.EmergencyRule, CreatedAt: p.CreatedAt}
+		EmergencyLimitMinor: p.EmergencyLimitMinor, Currency: p.Currency, EmergencyRule: p.EmergencyRule, PeriodLimitMinor: p.PeriodLimitMinor, CreatedAt: p.CreatedAt}
 }
 
 func (s *Service) assignmentView(ctx context.Context, a db.ManagerAssignment, history bool) (AssignmentView, error) {
@@ -319,6 +322,7 @@ type AssignmentInput struct {
 	Currency            string    `json:"currency" v:"required,format=currency"`
 	EmergencyRule       string    `json:"emergency_rule,omitempty" v:"enum=NOTIFY_OWNER|OWNER_APPROVAL|ACT_WITHIN_LIMIT"`
 	ReportSchedule      string    `json:"report_schedule,omitempty" v:"enum=WEEKLY|MONTHLY|QUARTERLY"`
+	PeriodLimitMinor    *int64    `json:"period_limit_minor,omitempty" v:"min=0" doc:"Cumulative maintenance approvals by the manager per calendar month (omitted: per-job limits only)"`
 }
 
 const maxMandate = 3 * 366 * 24 * time.Hour
@@ -393,7 +397,7 @@ func (s *Service) CreateAssignment(ctx context.Context, subj authz.Subject, in A
 		}
 		if _, err := s.q.InsertManagerPermission(ctx, tx, db.InsertManagerPermissionParams{ID: ids.New(), AssignmentID: a.ID, VersionNo: 1, Capabilities: caps,
 			SpendLimitMinor: in.SpendLimitMinor, EmergencyLimitMinor: in.EmergencyLimitMinor, Currency: in.Currency, EmergencyRule: rule,
-			CreatedByAccount: creator, CreatedAt: now}); err != nil {
+			CreatedByAccount: creator, CreatedAt: now, PeriodLimitMinor: in.PeriodLimitMinor}); err != nil {
 			return err
 		}
 		if _, err := s.q.SetManagerProposalStatus(ctx, tx, db.SetManagerProposalStatusParams{ID: p.ID, Status: "SUBMITTED", Status_2: "ACCEPTED", UpdatedAt: now}); err != nil {
@@ -478,6 +482,7 @@ type AssignmentPatch struct {
 	EmergencyRule       *string    `json:"emergency_rule,omitempty" v:"enum=NOTIFY_OWNER|OWNER_APPROVAL|ACT_WITHIN_LIMIT"`
 	EndsAt              *time.Time `json:"ends_at,omitempty"`
 	ReportSchedule      *string    `json:"report_schedule,omitempty" v:"enum=WEEKLY|MONTHLY|QUARTERLY"`
+	PeriodLimitMinor    *int64     `json:"period_limit_minor,omitempty" v:"min=0" doc:"New monthly cap on the manager's approvals"`
 }
 
 var liveAssignment = []string{"PROPOSED", "ACCEPTED", "ACTIVE", "SUSPENDED", "EXPIRING"}
@@ -519,7 +524,11 @@ func (s *Service) UpdateAssignment(ctx context.Context, subj authz.Subject, id i
 		if in.EmergencyRule != nil {
 			next.EmergencyRule = *in.EmergencyRule
 		}
-		widened := next.SpendLimitMinor > cur.SpendLimitMinor || next.EmergencyLimitMinor > cur.EmergencyLimitMinor
+		if in.PeriodLimitMinor != nil {
+			next.PeriodLimitMinor = in.PeriodLimitMinor
+		}
+		widened := next.SpendLimitMinor > cur.SpendLimitMinor || next.EmergencyLimitMinor > cur.EmergencyLimitMinor ||
+			cur.PeriodLimitMinor != nil && next.PeriodLimitMinor != nil && *next.PeriodLimitMinor > *cur.PeriodLimitMinor
 		for _, c := range next.Capabilities {
 			widened = widened || !slices.Contains(cur.Capabilities, c)
 		}
@@ -530,12 +539,14 @@ func (s *Service) UpdateAssignment(ctx context.Context, subj authz.Subject, id i
 		}
 		version := a.CurrentPermissionVersion
 		changed := !slices.Equal(next.Capabilities, cur.Capabilities) || next.SpendLimitMinor != cur.SpendLimitMinor ||
-			next.EmergencyLimitMinor != cur.EmergencyLimitMinor || next.EmergencyRule != cur.EmergencyRule
+			next.EmergencyLimitMinor != cur.EmergencyLimitMinor || next.EmergencyRule != cur.EmergencyRule ||
+			(next.PeriodLimitMinor == nil) != (cur.PeriodLimitMinor == nil) || next.PeriodLimitMinor != nil && cur.PeriodLimitMinor != nil && *next.PeriodLimitMinor != *cur.PeriodLimitMinor
 		if changed {
 			version++
 			if _, err := s.q.InsertManagerPermission(ctx, tx, db.InsertManagerPermissionParams{ID: ids.New(), AssignmentID: id, VersionNo: version,
 				Capabilities: next.Capabilities, SpendLimitMinor: next.SpendLimitMinor, EmergencyLimitMinor: next.EmergencyLimitMinor,
-				Currency: cur.Currency, EmergencyRule: next.EmergencyRule, CreatedByAccount: s.actingAccount(ctx, subj, a.PropertyID), CreatedAt: now}); err != nil {
+				Currency: cur.Currency, EmergencyRule: next.EmergencyRule, CreatedByAccount: s.actingAccount(ctx, subj, a.PropertyID), CreatedAt: now,
+				PeriodLimitMinor: next.PeriodLimitMinor}); err != nil {
 				return err
 			}
 		}
