@@ -906,6 +906,91 @@
         }
       }
     },
+    "/api/v1/marketplace/managers": {
+      "get": {
+        "summary": "Search verified property managers projected from property-manager-service (query: region_code, service_code, language, max_from_price_minor, limit). Prices are indicative 'from' prices; Marketplace never authors them.",
+        "operationId": "marketplaceGET_managers",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/marketplace/managers/{id}": {
+      "get": {
+        "summary": "One manager, read back live from property-manager-service (source LIVE: current published prices and verified badges); when the service is unreachable the projection is returned as PROJECTION_STALE_POSSIBLE.",
+        "operationId": "marketplaceGET_managers_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/marketplace/me": {
       "get": {
         "summary": "The authenticated account of this domain.",

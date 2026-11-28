@@ -52,6 +52,9 @@ type Deps struct {
 	Payment *httpx.Client
 	// LegalEntity is the Payment legal entity customer wallets belong to.
 	LegalEntity string
+	// Managers reads published manager profiles back from
+	// property-manager-service (nil: serve the projection only).
+	Managers *httpx.Client
 }
 
 type svc struct {
@@ -68,6 +71,11 @@ func New(rt *domainkit.Runtime) domainkit.App {
 		if u := l.String("PAYMENT_SERVICE_URL", ""); u != "" && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
 			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.PaymentService), Tokens: rt.Cfg.Identity.Signer, Timeout: 10 * time.Second, MaxAttempts: 3}); err == nil {
 				d.Payment = c
+			}
+		}
+		if u := l.String("PROPERTY_MANAGER_SERVICE_URL", ""); u != "" && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
+			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.PropertyManagerService), Tokens: rt.Cfg.Identity.Signer, Timeout: 5 * time.Second, MaxAttempts: 2}); err == nil {
+				d.Managers = c
 			}
 		}
 	}
@@ -90,6 +98,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Get("/listings", s.search)
 			r.Get("/listings/{id}", s.listing)
 			r.Post("/listings/{id}/views", s.view)
+			r.Get("/managers", s.searchManagers)
+			r.Get("/managers/{id}", s.getManager)
 		},
 		Actor: func(r chi.Router) {
 			r.Use(domainkit.RequireRole(Role))
@@ -104,6 +114,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
+			rt.ConsumeFrom(ctx, conn, "property_manager", platform.PropertyManagerService, ManagerConsumer, ManagerEvents, ManagerHandler(rt))
 			return nil
 		},
 		Sweep:      s.sweep,

@@ -1,0 +1,81 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.profile.published.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.profile.published.v1. Aggregate: manager_profile.",
+  "properties": {
+    "aggregate_type": {
+      "const": "manager_profile"
+    },
+    "event_type": {
+      "const": "property_manager.profile.published.v1"
+    },
+    "payload": {
+      "properties": {
+        "badges": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "emergency_coverage": {
+          "type": "boolean"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "owner_type": {
+          "enum": [
+            "ACCOUNT",
+            "FIRM"
+          ],
+          "type": "string"
+        },
+        "profile_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "profile_version_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "region_codes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "specialisations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile_id",
+        "profile_version_id",
+        "display_name"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.profile.published.v1"
+}

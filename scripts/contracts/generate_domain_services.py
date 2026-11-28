@@ -43,6 +43,8 @@ SERVICES = {
             ("GET", "/listings", "public", "Search published listings (query: q, date_from, date_to). Availability and totals are indicative; the canonical price is the Business quote.", None, 200),
             ("GET", "/listings/{id}", "public", "Listing detail with the projected availability calendar.", None, 200),
             ("POST", "/listings/{id}/views", "public", "Record a listing view (client UUIDv7 view_id) for delivery to Business funnel analytics.", {"view_id": UUID}, 202),
+            ("GET", "/managers", "public", "Search verified property managers projected from property-manager-service (query: region_code, service_code, language, max_from_price_minor, limit). Prices are indicative 'from' prices; Marketplace never authors them.", None, 200),
+            ("GET", "/managers/{id}", "public", "One manager, read back live from property-manager-service (source LIVE: current published prices and verified badges); when the service is unreachable the projection is returned as PROJECTION_STALE_POSSIBLE.", None, 200),
             ("POST", "/quotes", "actor", "Ask Business for the canonical quote of a stay; opens a QUOTED checkout.", {"listing_id": UUID, "date_from": DATE, "date_to": DATE, "adults": I, "children": I, "quantity": I}, 201),
             ("GET", "/checkouts", "actor", "The customer's checkouts.", None, 200),
             ("GET", "/checkouts/{id}", "actor", "Checkout reconciled with the Business reservation readback.", None, 200),

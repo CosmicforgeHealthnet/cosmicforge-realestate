@@ -1589,6 +1589,57 @@
           }
         },
         {
+          "name": "GET /managers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/managers",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "managers"
+              ]
+            },
+            "description": "Search verified property managers projected from property-manager-service (query: region_code, service_code, language, max_from_price_minor, limit). Prices are indicative 'from' prices; Marketplace never authors them."
+          }
+        },
+        {
+          "name": "GET /managers/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/managers/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "managers",
+                "{{id}}"
+              ]
+            },
+            "description": "One manager, read back live from property-manager-service (source LIVE: current published prices and verified badges); when the service is unreachable the projection is returned as PROJECTION_STALE_POSSIBLE."
+          }
+        },
+        {
           "name": "POST /quotes",
           "request": {
             "method": "POST",
@@ -649835,6 +649886,289 @@
           "name": "01 Profile & Verification",
           "item": [
             {
+              "name": "GET /profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/profile?firm_id={{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "profile"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
+                  ]
+                },
+                "description": "The manager's (or firm's) profile draft and publication state."
+              }
+            },
+            {
+              "name": "PATCH /profile",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/profile",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "profile"
+                  ]
+                },
+                "description": "Create or update the profile draft (public-safe fields only; never identity documents or addresses).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bio\": \"\",\n  \"display_name\": \"\",\n  \"emergency_coverage\": true,\n  \"emergency_hours\": \"\",\n  \"firm_id\": \"{{firm_id}}\",\n  \"languages\": [],\n  \"logo_media_id\": \"{{logo_media_id}}\",\n  \"specialisations\": [],\n  \"version\": 1,\n  \"years_experience\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /profile/pause",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/profile/pause",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "profile",
+                    "pause"
+                  ]
+                },
+                "description": "Withdraw the profile from discovery; no new appointments.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firm_id\": \"{{firm_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /profile/publish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/profile/publish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "profile",
+                    "publish"
+                  ]
+                },
+                "description": "Publish an immutable public snapshot: needs a verified owner, an active service area, a published package with a published price book and capacity, and consent.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"consent\": true,\n  \"firm_id\": \"{{firm_id}}\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /service-areas",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/service-areas?firm_id={{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "service-areas"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
+                  ]
+                },
+                "description": "Service areas of the profile."
+              }
+            },
+            {
+              "name": "POST /service-areas",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/service-areas",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "service-areas"
+                  ]
+                },
+                "description": "Add a service area (ISO 3166-2 region, optional city).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"city\": \"\",\n  \"firm_id\": \"{{firm_id}}\",\n  \"region_code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PATCH /service-areas/{area_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/service-areas/{{area_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "service-areas",
+                    "{{area_id}}"
+                  ]
+                },
+                "description": "Deactivate or reactivate a service area.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"active\": true,\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /verification-cases",
               "request": {
                 "method": "GET",
@@ -651002,6 +651336,692 @@
           ]
         },
         {
+          "name": "03 Directory",
+          "item": [
+            {
+              "name": "GET /directory",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/directory?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "directory"
+                  ],
+                  "query": [
+                    {
+                      "key": "region_code",
+                      "value": "{{region_code}}"
+                    },
+                    {
+                      "key": "service_code",
+                      "value": "{{service_code}}"
+                    },
+                    {
+                      "key": "property_category",
+                      "value": "{{property_category}}"
+                    },
+                    {
+                      "key": "language",
+                      "value": "{{language}}"
+                    },
+                    {
+                      "key": "emergency",
+                      "value": "{{emergency}}"
+                    },
+                    {
+                      "key": "currency",
+                      "value": "{{currency}}"
+                    },
+                    {
+                      "key": "max_from_price_minor",
+                      "value": "{{max_from_price_minor}}"
+                    },
+                    {
+                      "key": "capacity_available",
+                      "value": "{{capacity_available}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    }
+                  ]
+                },
+                "description": "Search verified managers' published profiles (public-safe fields, rate limited, cursor paginated)."
+              }
+            },
+            {
+              "name": "GET /directory/{profile_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/directory/{{profile_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "directory",
+                    "{{profile_id}}"
+                  ]
+                },
+                "description": "A published profile with verified badges and their provenance."
+              }
+            },
+            {
+              "name": "GET /directory/{profile_id}/availability",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/directory/{{profile_id}}/availability",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "directory",
+                    "{{profile_id}}",
+                    "availability"
+                  ]
+                },
+                "description": "Remaining capacity per service, category and region (a hint, not a reservation)."
+              }
+            },
+            {
+              "name": "GET /directory/{profile_id}/packages",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/directory/{{profile_id}}/packages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "directory",
+                    "{{profile_id}}",
+                    "packages"
+                  ]
+                },
+                "description": "Published packages with their published price books (exact rules, add-ons and taxes)."
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Packages & Pricing",
+          "item": [
+            {
+              "name": "GET /packages",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/packages?firm_id={{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "packages"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
+                  ]
+                },
+                "description": "Service packages of the profile with their current version."
+              }
+            },
+            {
+              "name": "POST /packages",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/packages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "packages"
+                  ]
+                },
+                "description": "Create a package with a first draft version (service, property category, inclusions, exclusions, terms).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firm_id\": \"{{firm_id}}\",\n  \"key\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /packages/{package_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/packages/{{package_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "packages",
+                    "{{package_id}}"
+                  ]
+                },
+                "description": "One package with all its versions."
+              }
+            },
+            {
+              "name": "PATCH /packages/{package_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/packages/{{package_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "packages",
+                    "{{package_id}}"
+                  ]
+                },
+                "description": "Edit the package's draft version (published versions are immutable).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"\",\n  \"exclusions\": [],\n  \"inclusions\": [],\n  \"name\": \"\",\n  \"property_category\": \"RESIDENTIAL\",\n  \"service_code\": \"LONG_LET_MANAGEMENT\",\n  \"terms\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /packages/{package_id}/publish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/packages/{{package_id}}/publish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "packages",
+                    "{{package_id}}",
+                    "publish"
+                  ]
+                },
+                "description": "Publish the draft version (verified owner); the previous published version is retired."
+              }
+            },
+            {
+              "name": "POST /packages/{package_id}/retire",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/packages/{{package_id}}/retire",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "packages",
+                    "{{package_id}}",
+                    "retire"
+                  ]
+                },
+                "description": "Retire the package and its price books; accepted agreements are unaffected."
+              }
+            },
+            {
+              "name": "POST /packages/{package_id}/versions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/packages/{{package_id}}/versions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "packages",
+                    "{{package_id}}",
+                    "versions"
+                  ]
+                },
+                "description": "Start a new draft version from the current one.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"\",\n  \"exclusions\": [],\n  \"inclusions\": [],\n  \"name\": \"\",\n  \"property_category\": \"RESIDENTIAL\",\n  \"service_code\": \"LONG_LET_MANAGEMENT\",\n  \"terms\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /price-books",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-books?package_id={{package_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-books"
+                  ],
+                  "query": [
+                    {
+                      "key": "package_id",
+                      "value": "{{package_id}}"
+                    }
+                  ]
+                },
+                "description": "Price books of a package (query: package_id)."
+              }
+            },
+            {
+              "name": "POST /price-books",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-books",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-books"
+                  ]
+                },
+                "description": "Create a price book for a package in one region and currency, with a first draft rule.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"package_id\": \"{{package_id}}\",\n  \"region_code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /price-books/{price_book_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-books/{{price_book_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-books",
+                    "{{price_book_id}}"
+                  ]
+                },
+                "description": "One price book with all its versions."
+              }
+            },
+            {
+              "name": "POST /price-books/{price_book_id}/preview",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-books/{{price_book_id}}/preview",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-books",
+                    "{{price_book_id}}",
+                    "preview"
+                  ]
+                },
+                "description": "Validate a rule and price its boundary quantities; reports non-monotonic totals. Nothing is saved.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"addons\": [],\n  \"effective_from\": \"2026-12-01T09:00:00Z\",\n  \"effective_to\": \"2026-12-01T09:00:00Z\",\n  \"rule\": {},\n  \"tax\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /price-books/{price_book_id}/publish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-books/{{price_book_id}}/publish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-books",
+                    "{{price_book_id}}",
+                    "publish"
+                  ]
+                },
+                "description": "Publish the draft price version (published package, active capacity, valid rule); the previous version is retired for new quotes."
+              }
+            },
+            {
+              "name": "POST /price-books/{price_book_id}/retire",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-books/{{price_book_id}}/retire",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-books",
+                    "{{price_book_id}}",
+                    "retire"
+                  ]
+                },
+                "description": "Retire the price book for new quotes."
+              }
+            },
+            {
+              "name": "POST /price-books/{price_book_id}/versions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/price-books/{{price_book_id}}/versions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "price-books",
+                    "{{price_book_id}}",
+                    "versions"
+                  ]
+                },
+                "description": "Create a new draft price version (a published version is never edited).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"addons\": [],\n  \"effective_from\": \"2026-12-01T09:00:00Z\",\n  \"effective_to\": \"2026-12-01T09:00:00Z\",\n  \"rule\": {},\n  \"tax\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "06 Mandates & Permissions",
           "item": [
             {
@@ -651469,6 +652489,35 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "GET /manager-profiles/{profile_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-profiles/{{profile_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-profiles",
+                    "{{profile_id}}"
+                  ]
+                },
+                "description": "Live readback of a published, verified manager profile with current offers and badges (the same public-safe view as the directory)."
               }
             },
             {

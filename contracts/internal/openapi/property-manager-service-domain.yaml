@@ -94,6 +94,49 @@
         "summary": "Suspend or reactivate a manager account (business-operations-service, admin-service)."
       }
     },
+    "/internal/v1/manager-profiles/{profile_id}": {
+      "get": {
+        "description": "Caller allow-list: marketplace-service, individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerGET_manager_profiles_profile_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Live readback of a published, verified manager profile with current offers and badges (the same public-safe view as the directory)."
+      }
+    },
     "/internal/v1/manager-staff-authorizations/{account_id}": {
       "get": {
         "description": "Caller allow-list: business-operations-service, individual-owner-service, admin-service.",

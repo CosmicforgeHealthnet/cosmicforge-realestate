@@ -1,0 +1,46 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.catalogue.retired.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.catalogue.retired.v1. Aggregate: price_book.",
+  "properties": {
+    "aggregate_type": {
+      "const": "price_book"
+    },
+    "event_type": {
+      "const": "property_manager.catalogue.retired.v1"
+    },
+    "payload": {
+      "properties": {
+        "package_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "price_book_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "profile_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile_id",
+        "price_book_id"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.catalogue.retired.v1"
+}

@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/catalogue"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/delegation"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
@@ -22,7 +23,7 @@ import (
 )
 
 // InternalCallers may call /internal/v1 routes.
-var InternalCallers = []platform.Service{platform.BusinessOperationsService, platform.AdminService, platform.IndividualOwnerService}
+var InternalCallers = []platform.Service{platform.BusinessOperationsService, platform.AdminService, platform.IndividualOwnerService, platform.MarketplaceService}
 
 // Deps are the service's external dependencies.
 type Deps struct {
@@ -39,6 +40,7 @@ type Service struct {
 	Identity     *identity.Module
 	Firms        *firms.Module
 	Verification *verification.Module
+	Catalogue    *catalogue.Module
 	Delegation   *delegation.Module
 }
 
@@ -56,17 +58,17 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 	if deps.Firms.Mailer == nil {
 		deps.Firms.Mailer = deps.Identity.Mailer
 	}
-	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Delegation: delegation.New(rt)}
+	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Delegation: delegation.New(rt)}
 }
 
 // Routes is the full route registry.
 func (s *Service) Routes() []api.Route {
-	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Delegation.Routes())
+	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Delegation.Routes())
 }
 
 // Events is the full produced-event catalogue.
 func (s *Service) Events() []api.Event {
-	return concat(s.Identity.Events(), s.Firms.Events(), s.Verification.Events(), s.Delegation.Events())
+	return concat(s.Identity.Events(), s.Firms.Events(), s.Verification.Events(), s.Catalogue.Events(), s.Delegation.Events())
 }
 
 func concat[T any](parts ...[]T) []T {
@@ -119,7 +121,7 @@ func NewWith(rt *domainkit.Runtime, deps Deps) domainkit.App {
 			return nil
 		},
 		Sweep: func(ctx context.Context) error {
-			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx))
+			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx))
 		},
 		SweepEvery: time.Minute,
 	}
