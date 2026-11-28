@@ -94,6 +94,9 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 		if s == platform.IndividualOwnerService {
 			p.ownerDB = db
 		}
+		if s == platform.MarketplaceService {
+			p.marketDB = db
+		}
 	}
 	t.Cleanup(p.stop)
 	// The owner's address is reserved up front so services started before it

@@ -65,6 +65,10 @@ func TestPMJ20DelegatedCommandsAndRevocationRealProcess(t *testing.T) {
 		}
 		return dataMap(t, r, r.status)
 	}
+	// The published listing is projected into Marketplace from owner events.
+	testkit.Eventually(t, 45*time.Second, func() bool { return p.marketListingStatus(listingID) == "PUBLISHED" },
+		"the published listing never reached Marketplace")
+
 	// Committed by the real owner receiver under the owner's policy.
 	paused := command("LISTING_PAUSE", map[string]any{"listing_id": listingID.String(), "reason_code": "VIEWINGS_FULL"})
 	if paused["state"] != "COMMITTED" {
@@ -74,6 +78,9 @@ func TestPMJ20DelegatedCommandsAndRevocationRealProcess(t *testing.T) {
 	if l["status"] != "PAUSED" {
 		t.Fatalf("owner listing after the manager's command: %v", l["status"])
 	}
+	// S10-MKT: Marketplace follows the source change, never PM.
+	testkit.Eventually(t, 45*time.Second, func() bool { return p.marketListingStatus(listingID) == "PAUSED" },
+		"Marketplace kept the listing PUBLISHED after the owner paused it on the manager's command")
 	leak := command("MAINTENANCE_CREATE", map[string]any{"title": "Leaking kitchen tap", "description": "Drips constantly", "category": "PLUMBING", "priority": "NORMAL"})
 	if leak["state"] != "COMMITTED" || p.ownerCount(`SELECT count(*) FROM maintenance_requests WHERE property_id=$1`, propertyID) != 1 {
 		t.Fatalf("maintenance %v", leak)

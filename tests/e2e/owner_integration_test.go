@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os/exec"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
@@ -123,6 +125,18 @@ func (p *platformEnv) ownerCount(query string, args ...any) int {
 		p.t.Fatal(err)
 	}
 	return n
+}
+
+// marketListingStatus is Marketplace's own projection of an owner listing
+// ("" while it has not arrived).
+func (p *platformEnv) marketListingStatus(listingID any) string {
+	p.t.Helper()
+	var s string
+	err := p.marketDB.Pool.QueryRow(context.Background(), `SELECT status FROM owner_listings WHERE listing_id=$1`, listingID).Scan(&s)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		p.t.Fatal(err)
+	}
+	return s
 }
 
 func dataMap(t *testing.T, r response, want int) map[string]any {

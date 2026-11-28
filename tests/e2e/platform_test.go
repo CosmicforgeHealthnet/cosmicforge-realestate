@@ -130,7 +130,9 @@ type platformEnv struct {
 	captureFile string
 	// ownerDB is individual-owner-service's database (owner platform only).
 	ownerDB *testkit.Database
-	smtp    *smtpCapture
+	// marketDB is marketplace-service's database (owner platform with domains).
+	marketDB *testkit.Database
+	smtp     *smtpCapture
 }
 
 type proc struct {
