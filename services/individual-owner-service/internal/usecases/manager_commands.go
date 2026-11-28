@@ -43,6 +43,24 @@ var ownerActions = map[string]ownerAction{
 	"ACCESS_ISSUE":                 {Capability: authz.CapAccessGrant},
 	"OWNER_APPROVAL_REQUEST":       {Capability: authz.CapPropertyView},
 	"TENANCY_NOTICE":               {Capability: authz.CapNoticesIssue, Approval: true},
+	// PM-07 listing, viewing and tenant lifecycle.
+	"LISTING_CREATE":        {Capability: authz.CapListingManage},
+	"LISTING_EDIT":          {Capability: authz.CapListingManage},
+	"LISTING_PUBLISH":       {Capability: authz.CapListingPublish},
+	"VIEWING_CREATE":        {Capability: authz.CapViewingsManage},
+	"VIEWING_CONFIRM":       {Capability: authz.CapViewingsManage},
+	"VIEWING_RESCHEDULE":    {Capability: authz.CapViewingsManage},
+	"VIEWING_CANCEL":        {Capability: authz.CapViewingsManage},
+	"VIEWING_ATTEND":        {Capability: authz.CapViewingsManage},
+	"VIEWING_COMPLETE":      {Capability: authz.CapViewingsManage},
+	"APPLICATION_REVIEW":    {Capability: authz.CapApplicationReview},
+	"APPLICATION_RECOMMEND": {Capability: authz.CapApplicationReview},
+	"APPLICATION_DECIDE":    {Capability: authz.CapApplicationDecide, Approval: true},
+	"AGREEMENT_PREPARE":     {Capability: authz.CapAgreementsManage},
+	"AGREEMENT_SIGN":        {Capability: authz.CapAgreementsManage, Approval: true},
+	"TENANCY_MOVE_IN":       {Capability: authz.CapTenancyManage},
+	"TENANCY_RENEW":         {Capability: authz.CapTenancyManage, Approval: true},
+	"TENANCY_MOVE_OUT":      {Capability: authz.CapTenancyManage},
 }
 
 // commandDigest is the SHA-256 of the canonical JSON of the action, the
@@ -314,7 +332,185 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		}
 		return s.CreateNotice(ctx, subj, tenancy, v, Evidence{})
 	}
+	if out, ok, err := s.dispatchLifecycle(ctx, subj, in, a); ok {
+		return out, err
+	}
 	return nil, apperrors.Unprocessable("ACTION_NOT_SUPPORTED_BY_SOURCE", in.Action+" is not available for owner properties yet.")
+}
+
+// dispatchLifecycle handles the PM-07 listing, viewing, application,
+// agreement and tenancy actions through the owner domain handlers (each
+// applies the owner's policy to the manager on the record's property).
+func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in DelegatedCommandInput, a db.ManagerAssignment) (any, bool, error) {
+	p := in.Payload
+	target := func(key string) (ids.ID, error) { return payloadID(p, key) }
+	version := func() (int64, error) {
+		v, ok := p["version"].(float64)
+		if !ok || v < 1 {
+			return 0, apperrors.InvalidRequest("payload.version (the record's current version) is required.")
+		}
+		return int64(v), nil
+	}
+	run := func(dst any, fn func() (any, error)) (any, bool, error) {
+		if dst != nil {
+			if err := decodePayload(p, dst); err != nil {
+				return nil, true, err
+			}
+		}
+		out, err := fn()
+		return out, true, err
+	}
+	switch in.Action {
+	case "LISTING_CREATE":
+		var v CreateListingInput
+		return run(&v, func() (any, error) {
+			if len(v.Media) > 0 {
+				return nil, apperrors.InvalidRequest("Attach listing media after the listing is created.")
+			}
+			v.PropertyID = a.PropertyID
+			return s.CreateListing(ctx, subj, v)
+		})
+	case "LISTING_EDIT":
+		var v UpdateListingInput
+		return run(&v, func() (any, error) {
+			id, err := target("listing_id")
+			if err != nil {
+				return nil, err
+			}
+			ver, err := version()
+			if err != nil {
+				return nil, err
+			}
+			return s.UpdateListing(ctx, subj, id, ver, v)
+		})
+	case "LISTING_PUBLISH":
+		return run(nil, func() (any, error) {
+			id, err := target("listing_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.PublishListing(ctx, subj, id)
+		})
+	case "VIEWING_CREATE":
+		var v SlotInput
+		return run(&v, func() (any, error) { return s.CreateSlot(ctx, subj, v) })
+	case "VIEWING_CONFIRM":
+		return run(nil, func() (any, error) {
+			id, err := target("viewing_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.ApproveViewing(ctx, subj, id)
+		})
+	case "VIEWING_RESCHEDULE":
+		var v RescheduleInput
+		return run(&v, func() (any, error) {
+			id, err := target("viewing_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.RescheduleViewing(ctx, subj, id, v)
+		})
+	case "VIEWING_CANCEL":
+		var v CancelViewingInput
+		return run(&v, func() (any, error) {
+			id, err := target("viewing_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.CancelViewing(ctx, subj, id, v)
+		})
+	case "VIEWING_ATTEND":
+		var v CheckInInput
+		return run(&v, func() (any, error) {
+			id, err := target("viewing_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.CheckInViewing(ctx, subj, id, v)
+		})
+	case "VIEWING_COMPLETE":
+		var v ViewingOutcomeInput
+		return run(&v, func() (any, error) {
+			id, err := target("viewing_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.RecordViewingOutcome(ctx, subj, id, v)
+		})
+	case "APPLICATION_REVIEW":
+		return run(nil, func() (any, error) {
+			id, err := target("application_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.StartReview(ctx, subj, id)
+		})
+	case "APPLICATION_RECOMMEND":
+		var v ScreeningInput
+		return run(&v, func() (any, error) {
+			id, err := target("application_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.RecordScreening(ctx, subj, id, v)
+		})
+	case "APPLICATION_DECIDE":
+		var v DecisionInput
+		return run(&v, func() (any, error) {
+			id, err := target("application_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.DecideApplication(ctx, subj, id, v)
+		})
+	case "AGREEMENT_PREPARE":
+		var v CreateAgreementInput
+		return run(&v, func() (any, error) {
+			if v.DocumentMediaID != nil {
+				return nil, apperrors.InvalidRequest("Attach the agreement document after it is prepared.")
+			}
+			v.PropertyID = a.PropertyID
+			return s.CreateAgreement(ctx, subj, v, Evidence{})
+		})
+	case "AGREEMENT_SIGN":
+		var v SendForSignatureInput
+		return run(&v, func() (any, error) {
+			id, err := target("agreement_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.SendForSignature(ctx, subj, id, v)
+		})
+	case "TENANCY_MOVE_IN":
+		var v MoveInInput
+		return run(&v, func() (any, error) {
+			id, err := target("tenancy_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.MoveIn(ctx, subj, id, v)
+		})
+	case "TENANCY_RENEW":
+		var v RenewalTermsInput
+		return run(&v, func() (any, error) {
+			id, err := target("tenancy_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.ProposeRenewal(ctx, subj, id, v)
+		})
+	case "TENANCY_MOVE_OUT":
+		var v MoveOutInput
+		return run(&v, func() (any, error) {
+			id, err := target("tenancy_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.MoveOut(ctx, subj, id, v)
+		})
+	}
+	return nil, false, nil
 }
 
 // GetDelegatedCommand is the readback of a command's receipt.
