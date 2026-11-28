@@ -8,10 +8,10 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 
 | Status | Meaning | Rows |
 |---|---|---|
-| OPEN | not implemented | 46 |
+| OPEN | not implemented | 45 |
 | IN_PROGRESS | work started | 22 |
 | BASELINE_PRESENT | existed before this programme; re-verify | 6 |
-| DONE | implemented and tested at stated level | 80 |
+| DONE | implemented and tested at stated level | 81 |
 | EXTERNAL_PENDING | internal code done; provider activation deferred | 0 |
 | **Total** | | **154** |
 
@@ -162,7 +162,7 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 | J17 | §25 | PM-12 | tests/e2e | Journey J17 real-process certification |  |  |  |  |  |  | TestPMJ17 |  | OPEN |  |
 | J18 | §25 | PM-12 | tests/e2e | Journey J18 real-process certification |  |  |  |  |  |  | TestPMJ18 |  | OPEN |  |
 | J19 | §25 | PM-12 | tests/e2e | Journey J19 real-process certification |  |  |  |  |  |  | TestPMJ19 |  | OPEN |  |
-| J20 | §25 | PM-05 | tests/e2e | Journey J20 real-process certification |  |  |  |  |  |  | TestPMJ20 |  | OPEN |  |
+| J20 | §25 | PM-05 | tests/e2e | Journey J20 real-process certification | tests/e2e TestPMJ20DelegatedCommandsAndRevocationRealProcess: gateway, owner, property-manager (api+worker), verification, media, notification and one JetStream broker as real processes; manager LISTING_PAUSE and MAINTENANCE_CREATE committed by the real owner receiver under the owner's policy; ungranted capability refused; after the owner revokes, the next command is refused (by the owner at commit or by PM once projected) and nothing is applied; PM refuses locally once the revocation event arrives. Staff removal ending access: TestStaffScopeGrantsAndImmediateRevocation, TestDelegatedCommandsAgainstOwnerSource (PM integration) |  |  |  |  |  | TestPMJ20DelegatedCommandsAndRevocationRealProcess | real-process e2e (local non-race run; CI runs with -race) | DONE |  |
 | J21 | §25 | PM-12 | tests/e2e | Journey J21 real-process certification |  |  |  |  |  |  | TestPMJ21 |  | OPEN |  |
 | J22 | §25 | PM-12 | tests/e2e | Journey J22 real-process certification |  |  |  |  |  |  | TestPMJ22 |  | OPEN |  |
 | REG-01 | §25 | PM-14 | tests/e2e | Prior regressions: TestCrossServiceCertificationFlows, TestOwnerConsumedFamiliesLiveAcrossRealProducers, TestCrossServiceTenantIsolationAndConcurrentInventory, TestAdminFinancialPolicyAuthoringAcrossServices |  |  |  |  |  |  |  |  | BASELINE_PRESENT |  |

@@ -54,7 +54,7 @@ var Registry = []Action{
 	act("LISTING_CREATE", "LISTING", firms.CapListing, "listing.manage", "content:write", f("property_id", "title"), "", false, none, false),
 	act("LISTING_EDIT", "LISTING", firms.CapListing, "listing.manage", "content:write", f("listing_id"), "listing_id", false, none, false),
 	act("LISTING_PUBLISH", "LISTING", firms.CapListing, "listing.publish", "content:write", f("listing_id"), "listing_id", false, none, false),
-	act("LISTING_PAUSE", "LISTING", firms.CapListing, "listing.pause", "content:write", f("listing_id", "reason"), "listing_id", false, none, false),
+	act("LISTING_PAUSE", "LISTING", firms.CapListing, "listing.pause", "content:write", f("listing_id"), "listing_id", false, none, false),
 	act("LISTING_AVAILABILITY_CONFIRM", "LISTING", firms.CapListing, "availability.manage", "content:write", f("listing_id"), "listing_id", false, none, false),
 	act("VIEWING_CREATE", "VIEWING", firms.CapViewing, "viewings.manage", "leads:write", f("listing_id", "starts_at"), "listing_id", false, none, false),
 	act("VIEWING_CONFIRM", "VIEWING", firms.CapViewing, "viewings.manage", "leads:write", f("viewing_id"), "viewing_id", false, none, false),

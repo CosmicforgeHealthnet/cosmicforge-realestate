@@ -96,9 +96,15 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 		}
 	}
 	t.Cleanup(p.stop)
+	// The owner's address is reserved up front so services started before it
+	// (property-manager-service sends it delegated commands) can be told.
+	reserved := map[platform.Service]string{platform.IndividualOwnerService: freeAddr(t)}
 	launch := func(s platform.Service, extra ...string) {
 		p.run(string(s)+"-migrate", map[string]string{"DATABASE_URL": dbs[s]}, "up")
 		apiAddr, workerAddr := freeAddr(t), freeAddr(t)
+		if r, ok := reserved[s]; ok {
+			apiAddr = r
+		}
 		p.internal[s] = "http://" + apiAddr
 		env := func(addr string) map[string]string {
 			m := base(s)
@@ -148,8 +154,10 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 				"keys": []map[string]string{{"kid": k.kid, "public_key": security.EncodeEd25519PublicKey(k.priv.Public().(ed25519.PublicKey))}}})
 			extra := []string{"USER_TOKEN_KEY_ID", k.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv)}
 			if s == platform.PropertyManagerService {
-				// Passwordless sign-in codes go through the real notification-service.
-				extra = append(extra, "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService])
+				// Passwordless sign-in codes go through the real notification-service;
+				// delegated commands go to the real owner service.
+				extra = append(extra, "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
+					"INDIVIDUAL_OWNER_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
 			}
 			launch(s, extra...)
 			gatewayUpstreams["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]
@@ -160,7 +168,7 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 		"NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
 		"OWNER_ACCESS_TOKEN_KEY_ID", userKey.kid, "OWNER_ACCESS_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(userKey.priv),
 		"OWNER_CODE_PEPPER", strings.Repeat("e2e-pepper-", 4), "OWNER_MFA_ENCRYPTION_KEY_ID", "mfa-e2e",
-		"OWNER_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)), "CLOSURE_POLL_INTERVAL", "1s"}, producerEnv...)...)
+		"OWNER_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)), "CLOSURE_POLL_INTERVAL", "1s"}, append(producerEnv, managerEnv(p)...)...)...)
 
 	issuers, _ := json.Marshal(append([]map[string]any{{"issuer": platform.IndividualOwnerService, "domain": platform.DomainIndividualOwner,
 		"jwks_url": p.internal[platform.IndividualOwnerService] + "/.well-known/jwks.json"}}, domainIssuers...))
@@ -312,4 +320,13 @@ func TestOwnerAccountJourneyThroughGateway(t *testing.T) {
 	if r := send(t, "POST", p.gateway+"/api/v1/owner/auth/login", "", "", map[string]any{"email": email, "password": "correct horse battery"}, ""); r.status != 403 {
 		t.Fatalf("suspended login: %d %s", r.status, r.body)
 	}
+}
+
+// managerEnv points the owner service at property-manager-service when it
+// runs (manager discovery, quotes, appointments and agreements).
+func managerEnv(p *platformEnv) []string {
+	if u := p.internal[platform.PropertyManagerService]; u != "" {
+		return []string{"PROPERTY_MANAGER_SERVICE_URL", u}
+	}
+	return nil
 }
