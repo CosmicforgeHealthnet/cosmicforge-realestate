@@ -1,0 +1,209 @@
+package integration
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+)
+
+// TestFieldworkInspectionPortfolioDashboardAndOffline covers PM-06 (J09 PM
+// side): versioned checklist templates; tasks only on live, fresh mandates
+// (a stale projection blocks until a live source refresh); assignees within
+// effective scope; inspection with consented location, severity and
+// required items; separation of duties in review; rework keeps evidence;
+// portfolio freshness and dashboard quick actions with reason codes; offline
+// replay with receipts, stale versions and revoked mandates reconciled, and
+// high-risk operations refused offline.
+func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
+	k, fake := firmKit(t)
+	src := newSourceDouble()
+	k.Owner.Reply = src.reply
+	admin, firm := activeFirm(t, k, fake, "tayo@firm.test", "RC5150")
+	k.stepUp(admin, "tayo@firm.test")
+	inv, token := invite(t, k, admin, firm, "ada@field.test", roleID(t, k, admin, firm, "FIELD_INSPECTOR"), "inv-ada")
+	ada := k.accountAs("ada@field.test", identity.TypeStaff, map[string]any{"invitation_token": token})
+	membership := k.Actor(ada, "POST", "/staff-invitations/"+inv+"/accept", "acc-ada", map[string]any{"token": token}).Data()["membership_id"].(string)
+	assignment, property := ids.New(), ids.New()
+	ends := time.Now().UTC().Add(60 * 24 * time.Hour)
+	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.created.v1", assignment, assignmentPayload(assignment, property, admin, "ACTIVE", 1, ends))); err != nil {
+		t.Fatal(err)
+	}
+	mandate := k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, assignment).(string)
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET firm_id=$1,version=version+1 WHERE id=$2`, firm, mandate); err != nil {
+		t.Fatal(err)
+	}
+	k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-ada", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"inspection.perform", "report.submit"}})
+
+	tpl := k.Actor(admin, "POST", "/inspection-templates", "tpl-1", map[string]any{"firm_id": firm, "key": "ROUTINE_QUARTERLY", "name": "Quarterly routine", "kind": "ROUTINE",
+		"items": []map[string]any{{"key": "roof", "label": "Roof and gutters", "type": "PASS_FAIL", "required": true}, {"key": "meter", "label": "Electricity meter", "type": "READING", "required": true},
+			{"key": "notes", "label": "General notes", "type": "TEXT"}}})
+	if tpl.Status != 201 || tpl.Data()["version_number"].(float64) != 1 {
+		t.Fatalf("template %d %s", tpl.Status, tpl.Raw)
+	}
+	if r := k.Actor(ada, "POST", "/inspection-templates", "tpl-ada", map[string]any{"firm_id": firm, "key": "ADA_OWN", "name": "Not allowed", "kind": "ROUTINE",
+		"items": []map[string]any{{"key": "x", "label": "Item x", "type": "TEXT"}}}); r.Status != 403 {
+		t.Fatalf("firm templates need firm.manage: %d", r.Status)
+	}
+	version := tpl.Data()["version_id"].(string)
+	task := func(actor ids.ID, key, kind string, extra map[string]any) domaintest.Response {
+		body := map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "kind": kind, "title": "Quarterly inspection", "scheduled_start": time.Now().UTC().Add(2 * time.Hour), "duration_minutes": 60}
+		for kk, v := range extra {
+			body[kk] = v
+		}
+		return k.Actor(actor, "POST", "/field-tasks", key, body)
+	}
+
+	// A stale projection blocks mutations until verified live at the source.
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET updated_at=now()-interval '3 days',version=version+1 WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET updated_at=now()-interval '3 days',version=version+1 WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	if r := task(admin, "t-stale", "INSPECTION", map[string]any{"assignee_id": ada, "template_version_id": version}); r.Status != 409 || errCode(r) != "MANDATE_STALE" {
+		t.Fatalf("stale mandate: %d %s", r.Status, r.Raw)
+	}
+	if r := k.Actor(admin, "POST", "/portfolio/OWNER/"+mandate+"/refresh", "rf-1", nil); r.Status != 200 || r.Data()["verified"] != true {
+		t.Fatalf("refresh %d %s", r.Status, r.Raw)
+	}
+	if r := task(admin, "t-nover", "INSPECTION", map[string]any{"assignee_id": ada}); r.Status != 400 {
+		t.Fatalf("inspection needs a checklist version: %d", r.Status)
+	}
+	if r := task(admin, "t-out", "VIEWING_OPENING", map[string]any{"assignee_id": ada}); r.Status != 422 || errCode(r) != "ASSIGNEE_NOT_IN_SCOPE" {
+		t.Fatalf("assignee outside scope: %d %s", r.Status, r.Raw)
+	}
+	tk := task(admin, "t-1", "INSPECTION", map[string]any{"assignee_id": ada, "template_version_id": version})
+	if tk.Status != 201 || tk.Data()["state"] != "ASSIGNED" {
+		t.Fatalf("task %d %s", tk.Status, tk.Raw)
+	}
+	tid := tk.Data()["id"].(string)
+	path := "/field-tasks/" + tid
+	ver := func() float64 { return k.Actor(admin, "GET", path, "", nil).Data()["version"].(float64) }
+	if r := k.Actor(admin, "POST", path+"/start", "s-admin", map[string]any{"version": ver()}); r.Status != 403 {
+		t.Fatalf("only the assignee starts: %d", r.Status)
+	}
+	if r := k.Actor(ada, "POST", path+"/start", "s-ada", map[string]any{"version": ver()}); r.Status != 200 || r.Data()["state"] != "IN_PROGRESS" {
+		t.Fatalf("start %d %s", r.Status, r.Raw)
+	}
+	if r := k.Actor(ada, "POST", path+"/inspection", "i-nocons", map[string]any{"latitude": 6.45, "longitude": 3.39}); r.Status != 400 {
+		t.Fatalf("location needs consent: %d", r.Status)
+	}
+	if r := k.Actor(ada, "POST", path+"/inspection", "i-1", map[string]any{"location_consented": true, "latitude": 6.45, "longitude": 3.39}); r.Status != 201 {
+		t.Fatalf("inspection %d %s", r.Status, r.Raw)
+	}
+	if r := k.Actor(ada, "POST", path+"/inspection/responses", "r-0", map[string]any{"item_key": "roof", "result": "FAIL"}); r.Status != 400 {
+		t.Fatalf("failed item needs severity: %d", r.Status)
+	}
+	k.Actor(ada, "POST", path+"/inspection/responses", "r-1", map[string]any{"item_key": "roof", "result": "FAIL", "severity": "HIGH", "note": "Blocked gutter", "evidence_media": []ids.ID{ids.New()}})
+	if r := k.Actor(ada, "POST", path+"/submit", "sub-0", map[string]any{"version": ver()}); r.Status != 422 || errCode(r) != "INSPECTION_INCOMPLETE" {
+		t.Fatalf("incomplete inspection: %d %s", r.Status, r.Raw)
+	}
+	k.Actor(ada, "POST", path+"/inspection/responses", "r-2", map[string]any{"item_key": "meter", "result": "OBSERVATION", "value": "18234 kWh"})
+	if r := k.Actor(ada, "POST", path+"/inspection/finish", "f-1", nil); r.Status != 200 {
+		t.Fatalf("finish %d %s", r.Status, r.Raw)
+	}
+	if s := k.scalar(`SELECT overall_severity FROM inspections WHERE task_id=$1`, tid); s != "HIGH" {
+		t.Fatalf("overall severity %v", s)
+	}
+	if r := k.Actor(ada, "POST", path+"/submit", "sub-1", map[string]any{"version": ver()}); r.Data()["state"] != "EVIDENCE_SUBMITTED" {
+		t.Fatalf("submit %s", r.Raw)
+	}
+	if r := k.Actor(ada, "POST", path+"/review-start", "rv-ada", map[string]any{"version": ver()}); r.Status != 403 {
+		t.Fatalf("separation of duties: %d", r.Status)
+	}
+	k.Actor(admin, "POST", path+"/review-start", "rv-1", map[string]any{"version": ver()})
+	if r := k.Actor(admin, "POST", path+"/review", "rw-0", map[string]any{"version": ver(), "decision": "REWORK"}); r.Status != 400 {
+		t.Fatalf("rework needs a note: %d", r.Status)
+	}
+	if r := k.Actor(admin, "POST", path+"/review", "rw-1", map[string]any{"version": ver(), "decision": "REWORK", "note": "Photograph the gutter"}); r.Data()["state"] != "REWORK" {
+		t.Fatalf("rework %s", r.Raw)
+	}
+	k.Actor(ada, "POST", path+"/start", "s-2", map[string]any{"version": ver()})
+	if r := k.Actor(ada, "POST", path+"/evidence", "e-future", map[string]any{"media_id": ids.New(), "kind": "PHOTO", "captured_at": time.Now().UTC().Add(time.Hour)}); r.Status != 400 {
+		t.Fatalf("no future capture times: %d", r.Status)
+	}
+	k.Actor(ada, "POST", path+"/evidence", "e-1", map[string]any{"media_id": ids.New(), "kind": "PHOTO", "captured_at": time.Now().UTC().Add(-time.Minute), "note": "Gutter close-up"})
+	k.Actor(ada, "POST", path+"/submit", "sub-2", map[string]any{"version": ver()})
+	k.Actor(admin, "POST", path+"/review-start", "rv-2", map[string]any{"version": ver()})
+	done := k.Actor(admin, "POST", path+"/review", "rw-2", map[string]any{"version": ver(), "decision": "COMPLETE"})
+	if done.Data()["state"] != "COMPLETED" || len(done.Data()["history"].([]any)) != 9 || len(done.Data()["evidence"].([]any)) != 1 {
+		t.Fatalf("completed %s", done.Raw)
+	}
+
+	// Portfolio and dashboard.
+	pf := k.Actor(ada, "GET", "/portfolio", "", nil).Items()
+	if len(pf) != 1 || pf[0].(map[string]any)["freshness"] != "FRESH" || pf[0].(map[string]any)["source_version"].(float64) != 1 {
+		t.Fatalf("portfolio %v", pf)
+	}
+	db := k.Actor(admin, "GET", "/dashboard", "", nil).Data()
+	actions := map[string]string{}
+	for _, a := range db["quick_actions"].([]any)[0].(map[string]any)["actions"].([]any) {
+		a := a.(map[string]any)
+		actions[a["action"].(string)] = a["reason"].(string)
+	}
+	if actions["MAINTENANCE_CREATE"] != "OK" || actions["LISTING_PAUSE"] != "CAPABILITY_NOT_GRANTED" || actions["HOTEL_ROOM_ASSIGN"] != "" {
+		t.Fatalf("quick actions %v", actions)
+	}
+	if db["tasks"].(map[string]any)["by_state"].(map[string]any)["COMPLETED"].(float64) != 1 {
+		t.Fatalf("dashboard %v", db["tasks"])
+	}
+
+	// Offline replay.
+	meter := task(admin, "t-2", "METER_READING", map[string]any{"assignee_id": ada}).Data()
+	mid := meter["id"].(string)
+	op := func(id, kind string, expected any, payload map[string]any) map[string]any {
+		o := map[string]any{"client_op_id": id, "op": kind, "task_id": mid, "recorded_at": time.Now().UTC().Add(-time.Minute)}
+		if expected != nil {
+			o["expected_version"] = expected
+		}
+		if payload != nil {
+			o["payload"] = payload
+		}
+		return o
+	}
+	sync := func(ops ...map[string]any) []any {
+		r := k.Actor(ada, "POST", "/offline-sync", "", map[string]any{"device_id": "tablet-7", "operations": ops})
+		if r.Status != 200 {
+			t.Fatalf("sync %d %s", r.Status, r.Raw)
+		}
+		return r.Data()["receipts"].([]any)
+	}
+	rs := sync(op("op-start-01", "TASK_START", meter["version"], nil), op("op-photo-01", "TASK_EVIDENCE", nil, map[string]any{"media_id": ids.New(), "kind": "READING",
+		"captured_at": time.Now().UTC().Add(-30 * time.Second)}), op("op-cmd-0001", "DELEGATED_COMMAND", nil, nil), op("op-stale-01", "TASK_START", meter["version"], nil))
+	outcome := func(i int) string { return rs[i].(map[string]any)["outcome"].(string) }
+	if outcome(0) != "APPLIED" || outcome(1) != "APPLIED" || outcome(2) != "REJECTED" || outcome(3) != "RECONCILIATION_REQUIRED" {
+		t.Fatalf("receipts %v", rs)
+	}
+	if again := sync(op("op-start-01", "TASK_START", meter["version"], nil)); again[0].(map[string]any)["outcome"] != "APPLIED" {
+		t.Fatalf("replay returns the receipt %v", again)
+	}
+	if s := k.scalar(`SELECT state FROM field_tasks WHERE id=$1`, mid); s != "IN_PROGRESS" {
+		t.Fatalf("applied once: %v", s)
+	}
+	if n := k.scalar(`SELECT count(*) FROM field_task_history WHERE task_id=$1 AND source='OFFLINE_SYNC'`, mid).(int64); n != 1 {
+		t.Fatalf("offline history %d", n)
+	}
+	// The source revokes while the device is offline.
+	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, admin, "REVOKED", 2, ends))); err != nil {
+		t.Fatal(err)
+	}
+	current := k.scalar(`SELECT version FROM field_tasks WHERE id=$1`, mid).(int64)
+	if r := sync(op("op-submit-1", "TASK_SUBMIT", current, nil)); r[0].(map[string]any)["outcome"] != "RECONCILIATION_REQUIRED" {
+		t.Fatalf("revoked mandate %v", r)
+	}
+	open := k.Actor(ada, "GET", "/reconciliation-tasks?state=OPEN", "", nil).Items()
+	if len(open) != 2 {
+		t.Fatalf("reconciliation tasks %v", open)
+	}
+	rid := open[0].(map[string]any)["id"].(string)
+	if r := k.Actor(ada, "POST", "/reconciliation-tasks/"+rid+"/resolve", "res-1", map[string]any{"resolution": "DISCARDED", "note": "Mandate revoked by the owner"}); r.Status != 200 {
+		t.Fatalf("resolve %d %s", r.Status, r.Raw)
+	}
+	if r := k.Actor(admin, "POST", "/reconciliation-tasks/"+open[1].(map[string]any)["id"].(string)+"/resolve", "res-x", map[string]any{"resolution": "DISCARDED", "note": "Not mine"}); r.Status != 404 {
+		t.Fatalf("reconciliation tasks are the actor's own: %d", r.Status)
+	}
+}

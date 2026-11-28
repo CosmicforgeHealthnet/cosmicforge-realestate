@@ -668755,6 +668755,1001 @@
           ]
         },
         {
+          "name": "08 Fieldwork & Portfolio",
+          "item": [
+            {
+              "name": "GET /dashboard",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/dashboard?from={{from}}&to={{to}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "dashboard"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{from}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{to}}"
+                    }
+                  ]
+                },
+                "description": "Counts, calendar, workload and quick actions (each with allowed + reason code)."
+              }
+            },
+            {
+              "name": "GET /field-tasks",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&assigned={{assigned}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks"
+                  ],
+                  "query": [
+                    {
+                      "key": "state",
+                      "value": "{{state}}"
+                    },
+                    {
+                      "key": "mandate_id",
+                      "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "assigned",
+                      "value": "{{assigned}}"
+                    }
+                  ]
+                },
+                "description": "Field tasks visible to the actor (own mandates, firm mandates, or assigned)."
+              }
+            },
+            {
+              "name": "POST /field-tasks",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks"
+                  ]
+                },
+                "description": "Plan a field task on a live, fresh mandate the actor may act on (kind decides the firm capability); optional assignee within scope.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assignee_id\": \"{{assignee_id}}\",\n  \"description\": \"\",\n  \"due_at\": \"2026-12-01T09:00:00Z\",\n  \"duration_minutes\": 1,\n  \"kind\": \"INSPECTION\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"OWNER\",\n  \"priority\": \"LOW\",\n  \"scheduled_start\": \"2026-12-01T09:00:00Z\",\n  \"template_version_id\": \"{{template_version_id}}\",\n  \"timezone\": \"\",\n  \"title\": \"\",\n  \"unit_id\": \"{{unit_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /field-tasks/{task_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}"
+                  ]
+                },
+                "description": "One task with history, evidence and inspection."
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/assign",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/assign",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "assign"
+                  ]
+                },
+                "description": "Assign (or reassign) to an account within scope on the mandate.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assignee_id\": \"{{assignee_id}}\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/block",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/block",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "block"
+                  ]
+                },
+                "description": "Block with a reason (e.g. no access).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Cancel with a reason.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/evidence",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "evidence"
+                  ]
+                },
+                "description": "Attach a Media evidence reference with its capture time (assignee, while in progress).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"captured_at\": \"2026-12-01T09:00:00Z\",\n  \"kind\": \"PHOTO\",\n  \"media_id\": \"{{media_id}}\",\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/inspection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/inspection",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "inspection"
+                  ]
+                },
+                "description": "Start the inspection on the task's checklist version; location only with explicit consent.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"latitude\": \"\",\n  \"location_consented\": true,\n  \"longitude\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/inspection/finish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/inspection/finish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "inspection",
+                    "finish"
+                  ]
+                },
+                "description": "Finish the inspection; overall severity is the highest recorded."
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/inspection/responses",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/inspection/responses",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "inspection",
+                    "responses"
+                  ]
+                },
+                "description": "Record one checklist item (result, severity, value, note, evidence).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"RecordedAt\": \"2026-12-01T09:00:00Z\",\n  \"evidence_media\": [],\n  \"item_key\": \"\",\n  \"note\": \"\",\n  \"result\": \"PASS\",\n  \"severity\": \"NONE\",\n  \"value\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/review",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/review",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "review"
+                  ]
+                },
+                "description": "Complete or send back for rework; prior evidence is kept.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"COMPLETE\",\n  \"note\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/review-start",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/review-start",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "review-start"
+                  ]
+                },
+                "description": "Take the task into review (a different person from the assignee).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/start",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/start",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "start"
+                  ]
+                },
+                "description": "The assignee starts work (mandate must be live).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "submit"
+                  ]
+                },
+                "description": "Submit evidence for review (inspections need every required checklist item).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /field-tasks/{task_id}/unblock",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks/{{task_id}}/unblock",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "field-tasks",
+                    "{{task_id}}",
+                    "unblock"
+                  ]
+                },
+                "description": "Resume a blocked task where it was.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /inspection-templates",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/inspection-templates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "inspection-templates"
+                  ]
+                },
+                "description": "Inspection templates of the manager and their firms, with their latest checklist version."
+              }
+            },
+            {
+              "name": "POST /inspection-templates",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/inspection-templates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "inspection-templates"
+                  ]
+                },
+                "description": "Create an inspection template with checklist version 1 (independent manager, or firm.manage in the firm).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firm_id\": \"{{firm_id}}\",\n  \"items\": [],\n  \"key\": \"\",\n  \"kind\": \"ROUTINE\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /inspection-templates/{template_id}/versions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/inspection-templates/{{template_id}}/versions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "inspection-templates",
+                    "{{template_id}}",
+                    "versions"
+                  ]
+                },
+                "description": "Publish a new immutable checklist version.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"items\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /offline-sync",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/offline-sync",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "offline-sync"
+                  ]
+                },
+                "description": "Replay offline field operations with client operation ids and expected versions; stale or unauthorised ones become reconciliation tasks.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"device_id\": \"\",\n  \"operations\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /portfolio",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/portfolio?source={{source}}&property_id={{property_id}}&state={{state}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "portfolio"
+                  ],
+                  "query": [
+                    {
+                      "key": "source",
+                      "value": "{{source}}"
+                    },
+                    {
+                      "key": "property_id",
+                      "value": "{{property_id}}"
+                    },
+                    {
+                      "key": "state",
+                      "value": "{{state}}"
+                    }
+                  ]
+                },
+                "description": "Mandates the actor works on with source id, version, last sync and freshness."
+              }
+            },
+            {
+              "name": "POST /portfolio/{mandate_source}/{mandate_id}/refresh",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/portfolio/{{mandate_source}}/{{mandate_id}}/refresh",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "portfolio",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "refresh"
+                  ]
+                },
+                "description": "Verify a mandate live at its source; a live answer makes the projection fresh again."
+              }
+            },
+            {
+              "name": "GET /reconciliation-tasks",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reconciliation-tasks?state={{state}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "reconciliation-tasks"
+                  ],
+                  "query": [
+                    {
+                      "key": "state",
+                      "value": "{{state}}"
+                    }
+                  ]
+                },
+                "description": "The actor's reconciliation tasks."
+              }
+            },
+            {
+              "name": "POST /reconciliation-tasks/{reconciliation_id}/resolve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reconciliation-tasks/{{reconciliation_id}}/resolve",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "reconciliation-tasks",
+                    "{{reconciliation_id}}",
+                    "resolve"
+                  ]
+                },
+                "description": "Resolve (after re-applying online) or discard a reconciliation task.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"\",\n  \"resolution\": \"RESOLVED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "_Internal",
           "item": [
             {

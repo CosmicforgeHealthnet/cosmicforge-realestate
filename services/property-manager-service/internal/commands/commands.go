@@ -90,48 +90,64 @@ func (m *Module) listActions(w http.ResponseWriter, _ *http.Request) {
 
 // ---- mandate resolution ----
 
-type mandate struct {
-	Source             string
-	ID                 ids.ID
-	AssignmentID       ids.ID
-	OrganisationID     *ids.ID
-	PropertyID         ids.ID
-	Capabilities       []string
-	ManagerAccountID   ids.ID
-	FirmID             *ids.ID
-	PermissionVersion  *int64
-	MembershipVersion  *int64
-	live               bool
-	notLiveDescription string
+// Mandate is a resolved mandate projection the actor may act on.
+type Mandate struct {
+	Source            string
+	ID                ids.ID
+	AssignmentID      ids.ID
+	OrganisationID    *ids.ID
+	PropertyID        ids.ID
+	Capabilities      []string
+	ManagerAccountID  ids.ID
+	FirmID            *ids.ID
+	PermissionVersion *int64
+	MembershipVersion *int64
+	// Live reports the projection is ACTIVE/EXPIRING and in term;
+	// NotLiveReason explains why not.
+	Live          bool
+	NotLiveReason string
+	// SyncedAt is when PM last heard from or verified the source.
+	SyncedAt time.Time
 }
 
 // resolve loads the mandate projection and checks the actor may act on it:
 // the manager named on it, or a live member of the firm holding it whose
 // effective scope includes the firm capability.
-func (m *Module) resolve(ctx context.Context, q interface {
+func (m *Module) resolve(ctx context.Context, q Querier, source string, id ids.ID, firmCap string) (Mandate, error) {
+	return ResolveMandate(ctx, m.rt, q, source, id, firmCap)
+}
+
+// Querier is the read access ResolveMandate needs.
+type Querier interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
-}, source string, id ids.ID, firmCap string) (mandate, error) {
-	md := mandate{Source: source, ID: id}
-	now := m.rt.Now()
+}
+
+// ResolveMandate loads a mandate projection and checks the actor may act on
+// it: the manager named on it, or a live member of the firm holding it whose
+// effective scope includes firmCap (firm role ∩ scope grant ∩ firm-held
+// mandate). Hidden mandates are reported as not found.
+func ResolveMandate(ctx context.Context, rt *domainkit.Runtime, q Querier, source string, id ids.ID, firmCap string) (Mandate, error) {
+	md := Mandate{Source: source, ID: id}
+	now := rt.Now()
 	var ends *time.Time
 	var err error
 	switch source {
 	case "OWNER":
 		var status string
 		var pv int64
-		err = q.QueryRow(ctx, `SELECT owner_assignment_id,property_id,capabilities,manager_account_id,firm_id,permission_version,owner_status,ends_at FROM owner_mandates WHERE id=$1`, id).
-			Scan(&md.AssignmentID, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &pv, &status, &ends)
+		err = q.QueryRow(ctx, `SELECT owner_assignment_id,property_id,capabilities,manager_account_id,firm_id,permission_version,owner_status,ends_at,greatest(updated_at,coalesce(last_verified_at,updated_at)) FROM owner_mandates WHERE id=$1`, id).
+			Scan(&md.AssignmentID, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &pv, &status, &ends, &md.SyncedAt)
 		md.PermissionVersion = &pv
-		md.live = (status == "ACTIVE" || status == "EXPIRING") && ends != nil && now.Before(*ends)
-		md.notLiveDescription = "The owner mandate is " + strings.ToLower(status) + " or out of term."
+		md.Live = (status == "ACTIVE" || status == "EXPIRING") && ends != nil && now.Before(*ends)
+		md.NotLiveReason = "The owner mandate is " + strings.ToLower(status) + " or out of term."
 	case "BUSINESS":
 		var org ids.ID
 		var state, bstate string
-		err = q.QueryRow(ctx, `SELECT business_assignment_id,organisation_id,property_id,capabilities,manager_account_id,firm_id,state,business_state,ends_at FROM mandates WHERE id=$1`, id).
-			Scan(&md.AssignmentID, &org, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &state, &bstate, &ends)
+		err = q.QueryRow(ctx, `SELECT business_assignment_id,organisation_id,property_id,capabilities,manager_account_id,firm_id,state,business_state,ends_at,greatest(updated_at,coalesce(last_verified_at,updated_at)) FROM mandates WHERE id=$1`, id).
+			Scan(&md.AssignmentID, &org, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &state, &bstate, &ends, &md.SyncedAt)
 		md.OrganisationID = &org
-		md.live = state == "ACTIVE" && (bstate == "ACTIVE" || bstate == "EXPIRING") && (ends == nil || now.Before(*ends))
-		md.notLiveDescription = "The Business mandate is " + strings.ToLower(bstate) + " or out of term."
+		md.Live = state == "ACTIVE" && (bstate == "ACTIVE" || bstate == "EXPIRING") && (ends == nil || now.Before(*ends))
+		md.NotLiveReason = "The Business mandate is " + strings.ToLower(bstate) + " or out of term."
 	default:
 		return md, apperrors.InvalidRequest("mandate_source must be OWNER or BUSINESS.")
 	}
@@ -164,13 +180,13 @@ func (m *Module) resolve(ctx context.Context, q interface {
 }
 
 // check applies the action's PM-side rules to a resolved mandate.
-func check(a Action, md mandate, payload map[string]any) error {
+func check(a Action, md Mandate, payload map[string]any) error {
 	capability := a.SourceCapability(md.Source)
 	switch {
 	case capability == "":
 		return apperrors.Unprocessable("ACTION_NOT_SUPPORTED_BY_SOURCE", "A "+strings.ToLower(md.Source)+" source cannot delegate "+a.Key+".")
-	case !md.live:
-		return apperrors.PermissionDenied(md.notLiveDescription)
+	case !md.Live:
+		return apperrors.PermissionDenied(md.NotLiveReason)
 	}
 	granted := false
 	for _, c := range md.Capabilities {

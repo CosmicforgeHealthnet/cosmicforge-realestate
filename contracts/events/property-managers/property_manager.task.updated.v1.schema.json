@@ -1,0 +1,70 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.task.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.task.updated.v1. Aggregate: field_task.",
+  "properties": {
+    "aggregate_type": {
+      "const": "field_task"
+    },
+    "event_type": {
+      "const": "property_manager.task.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "assignee_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "mandate_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "mandate_source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "property_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task_id",
+        "mandate_source",
+        "mandate_id",
+        "property_id",
+        "kind",
+        "state"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.task.updated.v1"
+}

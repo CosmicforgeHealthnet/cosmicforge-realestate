@@ -50,7 +50,7 @@ func (s *sourceDouble) reply(c domaintest.Call) (int, any) {
 	case c.Method == "GET" && strings.Contains(c.Path, "/manager-approval-requests/"):
 		return 200, map[string]any{"id": c.Path[strings.LastIndex(c.Path, "/")+1:], "state": "APPROVED"}
 	case c.Method == "GET" && strings.Contains(c.Path, "/manager-authorizations/"):
-		return 200, map[string]any{"allowed": strings.Contains(c.Query, "maintenance.request"), "query": c.Query}
+		return 200, map[string]any{"allowed": strings.Contains(c.Query, "maintenance.request"), "query": c.Query, "state": "ACTIVE"}
 	}
 	return 404, map[string]any{"code": "NOT_FOUND", "message": "unknown route"}
 }
