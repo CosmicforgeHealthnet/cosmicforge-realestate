@@ -1,0 +1,688 @@
+// Package commands is the PM-05 delegated-command pipeline (spec §§8, 17,
+// 22): typed actions a manager (or firm staff member) performs on a property
+// under a source mandate. PM checks its side — the actor's account, the firm
+// staff effective scope (owner mandate ∩ firm role ∩ staff grant), the mandate
+// projection's state and capability, the action's required fields and, when
+// the action needs one, a source approval for the exact digest — and then
+// sends a signed command to the source (Individual Owner or Business). The
+// source re-authorizes in its own transaction and commits or rejects. A
+// command whose outcome is not known is never assumed: it waits in
+// UNKNOWN_PENDING_READBACK and is read back by command id (the source keeps
+// a receipt per command id, so a resend never applies twice).
+package commands
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+)
+
+const tag = "07 Delegated Commands"
+
+// Module is the delegated-command bounded context.
+type Module struct{ rt *domainkit.Runtime }
+
+// New builds the module.
+func New(rt *domainkit.Runtime) *Module { return &Module{rt: rt} }
+
+// Routes declares the module's HTTP operations.
+func (m *Module) Routes() []api.Route {
+	a := func(method, path string, status int, req any, h http.HandlerFunc, summary string, q ...api.Param) api.Route {
+		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary, Query: q}
+	}
+	g, p := http.MethodGet, http.MethodPost
+	return []api.Route{
+		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action."),
+		a(p, "/delegated-commands", 201, commandInput{}, m.create, "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key."),
+		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first."),
+		a(g, "/delegated-commands/{command_id}", 200, nil, m.get, "One command; an unknown outcome is read back from the source first."),
+		a(p, "/approval-requests", 201, approvalInput{}, m.createApproval, "Ask the source owner/organisation to approve an exact action (digest-bound); later commands cite it."),
+		a(g, "/approval-requests/{approval_request_id}", 200, nil, m.getApproval, "An approval request, read back live from the source."),
+		a(g, "/owner-mandates/{id}/authorization", 200, nil, m.ownerAuthorization, "Live Individual Owner capability decision for an owner mandate (advisory: the source re-checks at commit).",
+			api.Param{Name: "capability", Description: "Owner capability, e.g. maintenance.request.", Required: true}),
+	}
+}
+
+// Events declares the event types the module produces.
+func (m *Module) Events() []api.Event {
+	return []api.Event{{Type: "property_manager.command.updated.v1", Aggregate: "delegated_command", Payload: map[string]any{"command_id": api.UUID, "mandate_source": api.Enum("OWNER", "BUSINESS"),
+		"mandate_id": api.UUID, "source_assignment_id": api.UUID, "action": api.Str, "state": api.Enum("RECEIVED", "SENT", "COMMITTED", "DENIED", "CONFLICT", "UNKNOWN_PENDING_READBACK"), "reason_code": api.Str},
+		Required: []string{"command_id", "mandate_source", "mandate_id", "action", "state"}}}
+}
+
+func (m *Module) listActions(w http.ResponseWriter, _ *http.Request) {
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": Registry})
+}
+
+// ---- mandate resolution ----
+
+type mandate struct {
+	Source             string
+	ID                 ids.ID
+	AssignmentID       ids.ID
+	OrganisationID     *ids.ID
+	PropertyID         ids.ID
+	Capabilities       []string
+	ManagerAccountID   ids.ID
+	FirmID             *ids.ID
+	PermissionVersion  *int64
+	MembershipVersion  *int64
+	live               bool
+	notLiveDescription string
+}
+
+// resolve loads the mandate projection and checks the actor may act on it:
+// the manager named on it, or a live member of the firm holding it whose
+// effective scope includes the firm capability.
+func (m *Module) resolve(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, source string, id ids.ID, firmCap string) (mandate, error) {
+	md := mandate{Source: source, ID: id}
+	now := m.rt.Now()
+	var ends *time.Time
+	var err error
+	switch source {
+	case "OWNER":
+		var status string
+		var pv int64
+		err = q.QueryRow(ctx, `SELECT owner_assignment_id,property_id,capabilities,manager_account_id,firm_id,permission_version,owner_status,ends_at FROM owner_mandates WHERE id=$1`, id).
+			Scan(&md.AssignmentID, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &pv, &status, &ends)
+		md.PermissionVersion = &pv
+		md.live = (status == "ACTIVE" || status == "EXPIRING") && ends != nil && now.Before(*ends)
+		md.notLiveDescription = "The owner mandate is " + strings.ToLower(status) + " or out of term."
+	case "BUSINESS":
+		var org ids.ID
+		var state, bstate string
+		err = q.QueryRow(ctx, `SELECT business_assignment_id,organisation_id,property_id,capabilities,manager_account_id,firm_id,state,business_state,ends_at FROM mandates WHERE id=$1`, id).
+			Scan(&md.AssignmentID, &org, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &state, &bstate, &ends)
+		md.OrganisationID = &org
+		md.live = state == "ACTIVE" && (bstate == "ACTIVE" || bstate == "EXPIRING") && (ends == nil || now.Before(*ends))
+		md.notLiveDescription = "The Business mandate is " + strings.ToLower(bstate) + " or out of term."
+	default:
+		return md, apperrors.InvalidRequest("mandate_source must be OWNER or BUSINESS.")
+	}
+	hidden := apperrors.NotFound("MANDATE_NOT_FOUND", "Mandate not found.")
+	if errors.Is(err, pgx.ErrNoRows) {
+		return md, hidden
+	}
+	if err != nil {
+		return md, err
+	}
+	actor := domainkit.ActorID(ctx)
+	if actor == md.ManagerAccountID {
+		return md, nil
+	}
+	if md.FirmID == nil {
+		return md, hidden
+	}
+	d, err := firms.Authorize(ctx, q, *md.FirmID, actor, firmCap, &firms.MandateRef{Source: source, ID: id}, now)
+	if err != nil {
+		return md, err
+	}
+	if !d.Allowed {
+		if d.Reason == "NOT_A_MEMBER" || d.Reason == "MANDATE_NOT_HELD_BY_FIRM" {
+			return md, hidden
+		}
+		return md, apperrors.PermissionDenied("Your firm scope does not allow " + firmCap + " on this mandate (" + d.Reason + ").")
+	}
+	md.MembershipVersion = &d.MembershipVersion
+	return md, nil
+}
+
+// check applies the action's PM-side rules to a resolved mandate.
+func check(a Action, md mandate, payload map[string]any) error {
+	capability := a.SourceCapability(md.Source)
+	switch {
+	case capability == "":
+		return apperrors.Unprocessable("ACTION_NOT_SUPPORTED_BY_SOURCE", "A "+strings.ToLower(md.Source)+" source cannot delegate "+a.Key+".")
+	case !md.live:
+		return apperrors.PermissionDenied(md.notLiveDescription)
+	}
+	granted := false
+	for _, c := range md.Capabilities {
+		granted = granted || c == capability
+	}
+	if !granted {
+		return apperrors.PermissionDenied("The mandate does not grant " + capability + ".")
+	}
+	for _, fld := range a.Fields {
+		if v, ok := payload[fld]; !ok || v == nil || v == "" {
+			return apperrors.InvalidRequest(a.Key + " requires payload." + fld + ".")
+		}
+	}
+	return nil
+}
+
+// ---- commands ----
+
+// Command is a delegated command.
+type Command struct {
+	ID                 ids.ID          `json:"id"`
+	CommandKey         string          `json:"command_key"`
+	ActorAccountID     ids.ID          `json:"actor_account_id"`
+	ManagerAccountID   ids.ID          `json:"manager_account_id"`
+	FirmID             *ids.ID         `json:"firm_id"`
+	MandateSource      string          `json:"mandate_source"`
+	MandateID          ids.ID          `json:"mandate_id"`
+	SourceAssignmentID ids.ID          `json:"source_assignment_id"`
+	PropertyID         ids.ID          `json:"property_id"`
+	Action             string          `json:"action"`
+	SourceCapability   string          `json:"source_capability"`
+	Payload            json.RawMessage `json:"payload"`
+	Digest             string          `json:"digest"`
+	ApprovalRequestID  *ids.ID         `json:"approval_request_id"`
+	State              string          `json:"state"`
+	ReasonCode         *string         `json:"reason_code"`
+	Message            *string         `json:"message"`
+	Result             json.RawMessage `json:"result"`
+	Attempts           int             `json:"attempts"`
+	CreatedAt          time.Time       `json:"created_at"`
+	SettledAt          *time.Time      `json:"settled_at"`
+	organisation       *ids.ID
+	permissionVersion  *int64
+	membershipVersion  *int64
+}
+
+const cmdCols = `id,command_key,actor_account_id,manager_account_id,firm_id,mandate_source,mandate_id,source_assignment_id,property_id,action,source_capability,payload,digest,
+	approval_request_id,state,reason_code,message,result,attempts,created_at,settled_at,organisation_id,permission_version,membership_version`
+
+func scanCommand(row pgx.Row) (Command, error) {
+	var c Command
+	err := row.Scan(&c.ID, &c.CommandKey, &c.ActorAccountID, &c.ManagerAccountID, &c.FirmID, &c.MandateSource, &c.MandateID, &c.SourceAssignmentID, &c.PropertyID, &c.Action,
+		&c.SourceCapability, &c.Payload, &c.Digest, &c.ApprovalRequestID, &c.State, &c.ReasonCode, &c.Message, &c.Result, &c.Attempts, &c.CreatedAt, &c.SettledAt,
+		&c.organisation, &c.permissionVersion, &c.membershipVersion)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return c, apperrors.NotFound("COMMAND_NOT_FOUND", "Command not found.")
+	}
+	return c, err
+}
+
+type commandInput struct {
+	MandateSource     string         `json:"mandate_source" schema:"required,enum=OWNER|BUSINESS"`
+	MandateID         ids.ID         `json:"mandate_id" schema:"required"`
+	Action            string         `json:"action" schema:"required"`
+	Payload           map[string]any `json:"payload" schema:"required"`
+	ApprovalRequestID *ids.ID        `json:"approval_request_id,omitempty"`
+}
+
+func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
+	if err := httpx.DecodeJSON(w, r, dst, 1<<20); err != nil {
+		domainkit.Fail(w, r, err)
+		return false
+	}
+	return true
+}
+
+// create records the command (idempotent on the actor's command key), sends
+// it to the source and settles it.
+func (m *Module) create(w http.ResponseWriter, r *http.Request) {
+	key := r.Header.Get("Idempotency-Key")
+	if key == "" || len(key) > 128 {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A bounded Idempotency-Key (the command key) is required."))
+		return
+	}
+	var in commandInput
+	if !decode(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	a, ok := Lookup(in.Action)
+	if !ok {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Unknown action "+in.Action+"."))
+		return
+	}
+	if in.Payload == nil {
+		in.Payload = map[string]any{}
+	}
+	actor := domainkit.ActorID(ctx)
+	if existing, err := scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND command_key=$2`, actor, key)); err == nil {
+		digest := Digest(existing.Action, existing.SourceAssignmentID, in.Payload)
+		if existing.Action != in.Action || existing.MandateID != in.MandateID || existing.Digest != digest {
+			domainkit.Fail(w, r, apperrors.Conflict("IDEMPOTENCY_KEY_REUSED", "This command key was used for a different command."))
+			return
+		}
+		domainkit.Data(w, http.StatusOK, existing)
+		return
+	}
+	md, err := m.resolve(ctx, m.rt.Pool, in.MandateSource, in.MandateID, a.FirmCapability)
+	if err == nil {
+		err = check(a, md, in.Payload)
+	}
+	digest := Digest(a.Key, md.AssignmentID, in.Payload)
+	if err == nil && a.Approval == always {
+		if in.ApprovalRequestID == nil {
+			err = apperrors.Conflict("APPROVAL_REQUIRED", a.Key+" needs an approval request approved by the source for this exact action.")
+		} else {
+			var approvalDigest string
+			e := m.rt.Pool.QueryRow(ctx, `SELECT digest FROM source_approval_refs WHERE id=$1 AND mandate_source=$2 AND mandate_id=$3 AND action=$4`, *in.ApprovalRequestID, md.Source, md.ID, a.Key).Scan(&approvalDigest)
+			switch {
+			case errors.Is(e, pgx.ErrNoRows):
+				err = apperrors.NotFound("APPROVAL_NOT_FOUND", "Approval request not found for this mandate and action.")
+			case e != nil:
+				err = e
+			case approvalDigest != digest:
+				err = apperrors.Conflict("APPROVAL_DIGEST_MISMATCH", "The approval covers a different action or payload.")
+			}
+		}
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	raw, _ := json.Marshal(in.Payload)
+	c := Command{ID: ids.New(), CommandKey: key, ActorAccountID: actor, ManagerAccountID: md.ManagerAccountID, FirmID: md.FirmID, MandateSource: md.Source, MandateID: md.ID,
+		SourceAssignmentID: md.AssignmentID, PropertyID: md.PropertyID, Action: a.Key, SourceCapability: a.SourceCapability(md.Source), Payload: raw, Digest: digest,
+		ApprovalRequestID: in.ApprovalRequestID, State: "RECEIVED", organisation: md.OrganisationID, permissionVersion: md.PermissionVersion, membershipVersion: md.MembershipVersion}
+	if err = database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `INSERT INTO delegated_commands(id,command_key,actor_account_id,manager_account_id,firm_id,membership_version,mandate_source,mandate_id,source_assignment_id,organisation_id,
+				property_id,permission_version,action,source_capability,payload,digest,approval_request_id,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'SENT')
+			ON CONFLICT (actor_account_id,command_key) DO NOTHING`,
+			c.ID, c.CommandKey, c.ActorAccountID, c.ManagerAccountID, c.FirmID, c.membershipVersion, c.MandateSource, c.MandateID, c.SourceAssignmentID, c.organisation,
+			c.PropertyID, c.permissionVersion, c.Action, c.SourceCapability, raw, c.Digest, c.ApprovalRequestID)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = apperrors.Conflict("COMMAND_IN_PROGRESS", "A command with this key is being processed; read it back.")
+		}
+		return err
+	}); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	c.State = "SENT"
+	c, err = m.send(ctx, c)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusCreated, c)
+}
+
+// envelope is the signed command body sent to the source.
+func (c Command) envelope() map[string]any {
+	var payload map[string]any
+	_ = json.Unmarshal(c.Payload, &payload)
+	body := map[string]any{"command_id": c.ID, "assignment_id": c.SourceAssignmentID, "property_id": c.PropertyID, "action": c.Action, "capability": c.SourceCapability,
+		"payload": payload, "digest": c.Digest, "performed_by": c.ActorAccountID, "account_id": c.ManagerAccountID}
+	if c.ApprovalRequestID != nil {
+		body["approval_request_id"] = c.ApprovalRequestID
+	}
+	if c.permissionVersion != nil {
+		body["permission_version"] = *c.permissionVersion
+	}
+	if c.FirmID != nil {
+		body["firm_id"], body["membership_version"] = c.FirmID, c.membershipVersion
+	}
+	return body
+}
+
+// callSource performs a signed call to the command's source.
+func (m *Module) callSource(ctx context.Context, c Command, method, path, key string, body, out any) error {
+	if c.MandateSource == "OWNER" {
+		return m.rt.CallOwner(ctx, c.ManagerAccountID, method, path, key, body, out)
+	}
+	return m.rt.CallBusiness(ctx, *c.organisation, method, path, key, body, out)
+}
+
+type sourceReceipt struct {
+	CommandID ids.ID          `json:"command_id"`
+	State     string          `json:"state"`
+	Code      string          `json:"reason_code"`
+	Message   string          `json:"message"`
+	Result    json.RawMessage `json:"result"`
+}
+
+// send delivers the command and settles it from the source's answer.
+func (m *Module) send(ctx context.Context, c Command) (Command, error) {
+	var rc sourceReceipt
+	err := m.callSource(ctx, c, http.MethodPost, "/delegated-commands", "pm-command:"+c.ID.String(), c.envelope(), &rc)
+	return m.settle(ctx, c, "SEND", rc, err)
+}
+
+// settle records the outcome: committed, a source decision (denied or
+// conflict, with its code) or an unknown outcome to be read back.
+func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceReceipt, callErr error) (Command, error) {
+	state, code, msg := "COMMITTED", "", ""
+	var result json.RawMessage
+	var ae *apperrors.Error
+	switch {
+	case callErr == nil && rc.State == "COMMITTED":
+		result = rc.Result
+	case callErr == nil:
+		state, code, msg = "UNKNOWN_PENDING_READBACK", "SOURCE_RECEIPT_"+rc.State, "The source has not settled the command yet."
+	case errors.As(callErr, &ae) && ae.Status >= 400 && ae.Status < 500 && ae.Status != http.StatusTooManyRequests && ae.Status != http.StatusRequestTimeout:
+		state, code, msg = "DENIED", ae.Code, ae.Message
+		if ae.Status == http.StatusConflict {
+			state = "CONFLICT"
+		}
+	default:
+		state, code, msg = "UNKNOWN_PENDING_READBACK", "SOURCE_UNAVAILABLE", "The source outcome is not known; it is read back by command id."
+	}
+	err := database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		var next *time.Time
+		if state == "UNKNOWN_PENDING_READBACK" {
+			t := m.rt.Now().Add(min(time.Duration(1<<min(c.Attempts, 10))*15*time.Second, 30*time.Minute))
+			next = &t
+		}
+		var codeRef, msgRef *string
+		if code != "" {
+			codeRef, msgRef = &code, &msg
+		}
+		var settled *time.Time
+		if state != "UNKNOWN_PENDING_READBACK" {
+			t := m.rt.Now()
+			settled = &t
+		}
+		if _, err := tx.Exec(ctx, `UPDATE delegated_commands SET state=$2,reason_code=$3,message=$4,result=coalesce($5,result),attempts=attempts+1,next_readback_at=$6,settled_at=$7,updated_at=now() WHERE id=$1`,
+			c.ID, state, codeRef, msgRef, nullJSON(result), next, settled); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO command_attempts(id,command_id,kind,outcome,code) VALUES($1,$2,$3,$4,$5)`, ids.New(), c.ID, kind, state, codeRef); err != nil {
+			return err
+		}
+		ev, err := m.rt.Event(ctx, "property_manager.command.updated.v1", "delegated_command", c.ID, map[string]any{"command_id": c.ID, "mandate_source": c.MandateSource,
+			"mandate_id": c.MandateID, "source_assignment_id": c.SourceAssignmentID, "action": c.Action, "state": state, "reason_code": code})
+		if err != nil {
+			return err
+		}
+		return m.rt.Commit(ctx, tx, domainkit.Change{Events: []events.Envelope{ev}, Audit: &audit.Event{Action: "delegated_command." + strings.ToLower(state), TargetType: "delegated_command", TargetID: c.ID,
+			Metadata: map[string]any{"action": c.Action, "mandate_source": c.MandateSource, "mandate_id": c.MandateID, "reason_code": code}}})
+	})
+	if err != nil {
+		return c, err
+	}
+	return scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE id=$1`, c.ID))
+}
+
+func nullJSON(raw json.RawMessage) any {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil
+	}
+	return []byte(raw)
+}
+
+// readback asks the source for the command's receipt; a source that never
+// received it gets the same command again (its receipt makes that safe).
+func (m *Module) readback(ctx context.Context, c Command) (Command, error) {
+	var rc sourceReceipt
+	err := m.callSource(ctx, c, http.MethodGet, "/delegated-commands/"+c.ID.String(), "", nil, &rc)
+	var ae *apperrors.Error
+	if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
+		return m.send(ctx, c)
+	}
+	if err == nil && (rc.State == "DENIED" || rc.State == "CONFLICT") {
+		status := http.StatusForbidden
+		if rc.State == "CONFLICT" {
+			status = http.StatusConflict
+		}
+		err = &apperrors.Error{Status: status, Code: rc.Code, Message: rc.Message}
+	}
+	return m.settle(ctx, c, "READBACK", rc, err)
+}
+
+func (m *Module) own(ctx context.Context, id ids.ID) (Command, error) {
+	return scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE id=$1 AND actor_account_id=$2`, id, domainkit.ActorID(ctx)))
+}
+
+func (m *Module) get(w http.ResponseWriter, r *http.Request) {
+	id, err := ids.ParseV7(chi.URLParam(r, "command_id"))
+	if err != nil {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A canonical command_id is required."))
+		return
+	}
+	c, err := m.own(r.Context(), id)
+	if err == nil && c.State == "UNKNOWN_PENDING_READBACK" {
+		c, err = m.readback(r.Context(), c)
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, c)
+}
+
+func (m *Module) list(w http.ResponseWriter, r *http.Request) {
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()))
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	defer rows.Close()
+	out := []Command{}
+	for rows.Next() {
+		c, err := scanCommand(rows)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		out = append(out, c)
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+}
+
+// Sweep reads back commands whose outcome is unknown (worker).
+func (m *Module) Sweep(ctx context.Context) error {
+	rows, err := m.rt.Pool.Query(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE state IN ('SENT','UNKNOWN_PENDING_READBACK') AND coalesce(next_readback_at,updated_at+interval '1 minute')<=now() ORDER BY next_readback_at LIMIT 50`)
+	if err != nil {
+		return err
+	}
+	var due []Command
+	for rows.Next() {
+		c, err := scanCommand(rows)
+		if err != nil {
+			rows.Close()
+			return err
+		}
+		due = append(due, c)
+	}
+	rows.Close()
+	for _, c := range due {
+		if _, err := m.readback(ctx, c); err != nil {
+			m.rt.Log.Warn("delegated command readback failed", "command_id", c.ID, "error", err)
+		}
+	}
+	return nil
+}
+
+// ---- approval requests ----
+
+type approvalInput struct {
+	MandateSource string         `json:"mandate_source" schema:"required,enum=OWNER|BUSINESS"`
+	MandateID     ids.ID         `json:"mandate_id" schema:"required"`
+	Action        string         `json:"action" schema:"required"`
+	Payload       map[string]any `json:"payload" schema:"required"`
+	AmountMinor   *int64         `json:"amount_minor,omitempty"`
+	Currency      string         `json:"currency,omitempty" schema:"pattern=^[A-Z]{3}$"`
+	Summary       string         `json:"summary" schema:"required,min=3,max=500"`
+}
+
+// Approval is an approval request reference with its live source state.
+type Approval struct {
+	ID            ids.ID          `json:"id"`
+	MandateSource string          `json:"mandate_source"`
+	MandateID     ids.ID          `json:"mandate_id"`
+	Action        string          `json:"action"`
+	Payload       json.RawMessage `json:"payload"`
+	Digest        string          `json:"digest"`
+	AmountMinor   *int64          `json:"amount_minor"`
+	Currency      *string         `json:"currency"`
+	Summary       string          `json:"summary"`
+	State         string          `json:"state"`
+	CreatedAt     time.Time       `json:"created_at"`
+	assignment    ids.ID
+	manager       ids.ID
+	organisation  *ids.ID
+}
+
+const approvalCols = `id,mandate_source,mandate_id,action,payload,digest,amount_minor,currency,summary,state,created_at,source_assignment_id,manager_account_id,organisation_id`
+
+func scanApproval(row pgx.Row) (Approval, error) {
+	var a Approval
+	err := row.Scan(&a.ID, &a.MandateSource, &a.MandateID, &a.Action, &a.Payload, &a.Digest, &a.AmountMinor, &a.Currency, &a.Summary, &a.State, &a.CreatedAt, &a.assignment, &a.manager, &a.organisation)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return a, apperrors.NotFound("APPROVAL_NOT_FOUND", "Approval request not found.")
+	}
+	return a, err
+}
+
+func (a Approval) command() Command {
+	return Command{MandateSource: a.MandateSource, ManagerAccountID: a.manager, organisation: a.organisation}
+}
+
+type sourceApproval struct {
+	ID    ids.ID `json:"id"`
+	State string `json:"state"`
+}
+
+// createApproval asks the source to approve one exact action: the source
+// records it for the owner/organisation to decide; commands cite its id and
+// the source checks it is APPROVED for the same digest at commit.
+func (m *Module) createApproval(w http.ResponseWriter, r *http.Request) {
+	var in approvalInput
+	if !decode(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	a, ok := Lookup(in.Action)
+	summary := strings.TrimSpace(in.Summary)
+	switch {
+	case !ok:
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Unknown action "+in.Action+"."))
+		return
+	case len(summary) < 3 || len(summary) > 500:
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A summary of 3-500 characters is required."))
+		return
+	case in.AmountMinor != nil && (*in.AmountMinor < 0 || len(in.Currency) != 3):
+		domainkit.Fail(w, r, apperrors.InvalidRequest("An amount needs a non-negative value and an ISO currency."))
+		return
+	}
+	if in.Payload == nil {
+		in.Payload = map[string]any{}
+	}
+	md, err := m.resolve(ctx, m.rt.Pool, in.MandateSource, in.MandateID, a.FirmCapability)
+	if err == nil {
+		err = check(a, md, in.Payload)
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	ap := Approval{ID: ids.New(), MandateSource: md.Source, MandateID: md.ID, Action: a.Key, Digest: Digest(a.Key, md.AssignmentID, in.Payload), AmountMinor: in.AmountMinor,
+		Summary: summary, State: "REQUESTED", assignment: md.AssignmentID, manager: md.ManagerAccountID, organisation: md.OrganisationID}
+	if in.Currency != "" {
+		ap.Currency = &in.Currency
+	}
+	ap.Payload, _ = json.Marshal(in.Payload)
+	if _, err = m.rt.Pool.Exec(ctx, `INSERT INTO source_approval_refs(id,actor_account_id,manager_account_id,mandate_source,mandate_id,source_assignment_id,organisation_id,property_id,action,payload,digest,amount_minor,currency,summary,state)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'REQUESTED')`, ap.ID, domainkit.ActorID(ctx), md.ManagerAccountID, md.Source, md.ID, md.AssignmentID, md.OrganisationID, md.PropertyID,
+		ap.Action, []byte(ap.Payload), ap.Digest, ap.AmountMinor, ap.Currency, ap.Summary); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var src sourceApproval
+	err = m.callSource(ctx, ap.command(), http.MethodPost, "/manager-approval-requests", "pm-approval:"+ap.ID.String(), map[string]any{"approval_request_id": ap.ID,
+		"assignment_id": md.AssignmentID, "property_id": md.PropertyID, "action": ap.Action, "payload": in.Payload, "digest": ap.Digest, "amount_minor": ap.AmountMinor,
+		"currency": ap.Currency, "summary": ap.Summary, "account_id": md.ManagerAccountID, "performed_by": domainkit.ActorID(ctx)}, &src)
+	ap, err = m.settleApproval(ctx, ap, src, err)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusCreated, ap)
+}
+
+func (m *Module) settleApproval(ctx context.Context, ap Approval, src sourceApproval, callErr error) (Approval, error) {
+	state := src.State
+	var ae *apperrors.Error
+	switch {
+	case callErr == nil:
+	case errors.As(callErr, &ae) && ae.Status >= 400 && ae.Status < 500:
+		// The source refused to record it: nothing to approve.
+		_, _ = m.rt.Pool.Exec(ctx, `UPDATE source_approval_refs SET state='REJECTED',updated_at=now() WHERE id=$1`, ap.ID)
+		return ap, callErr
+	default:
+		state = "UNKNOWN_PENDING_READBACK"
+	}
+	if state == "" {
+		state = "PENDING"
+	}
+	if _, err := m.rt.Pool.Exec(ctx, `UPDATE source_approval_refs SET state=$2,source_state_at=now(),updated_at=now() WHERE id=$1`, ap.ID, state); err != nil {
+		return ap, err
+	}
+	ap.State = state
+	return ap, nil
+}
+
+func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
+	id, err := ids.ParseV7(chi.URLParam(r, "approval_request_id"))
+	if err != nil {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A canonical approval_request_id is required."))
+		return
+	}
+	ctx := r.Context()
+	ap, err := scanApproval(m.rt.Pool.QueryRow(ctx, `SELECT `+approvalCols+` FROM source_approval_refs WHERE id=$1 AND actor_account_id=$2`, id, domainkit.ActorID(ctx)))
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var src sourceApproval
+	callErr := m.callSource(ctx, ap.command(), http.MethodGet, "/manager-approval-requests/"+ap.ID.String(), "", nil, &src)
+	var ae *apperrors.Error
+	switch {
+	case callErr == nil:
+		if ap, err = m.settleApproval(ctx, ap, src, nil); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+	case errors.As(callErr, &ae) && ae.Status == http.StatusNotFound && ap.State == "UNKNOWN_PENDING_READBACK":
+		var again sourceApproval
+		e := m.callSource(ctx, ap.command(), http.MethodPost, "/manager-approval-requests", "pm-approval:"+ap.ID.String(), map[string]any{"approval_request_id": ap.ID,
+			"assignment_id": ap.assignment, "action": ap.Action, "payload": json.RawMessage(ap.Payload), "digest": ap.Digest, "amount_minor": ap.AmountMinor, "currency": ap.Currency,
+			"summary": ap.Summary, "account_id": ap.manager}, &again)
+		if ap, err = m.settleApproval(ctx, ap, again, e); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+	default:
+		// Live state unavailable: report the stored state as stale.
+		w.Header().Set("Warning", `110 - "source unavailable; stored state"`)
+	}
+	domainkit.Data(w, http.StatusOK, ap)
+}
+
+// ownerAuthorization is the live Individual Owner decision for an owner
+// mandate (Business has its equivalent on /mandates/{id}/authorization).
+func (m *Module) ownerAuthorization(w http.ResponseWriter, r *http.Request) {
+	id, err := ids.ParseV7(chi.URLParam(r, "id"))
+	capability := r.URL.Query().Get("capability")
+	if err != nil || capability == "" || len(capability) > 64 {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A canonical mandate id and a capability are required."))
+		return
+	}
+	ctx := r.Context()
+	md, err := m.resolve(ctx, m.rt.Pool, "OWNER", id, firms.CapReport)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var out map[string]any
+	if err = m.rt.CallOwner(ctx, md.ManagerAccountID, http.MethodGet, "/manager-authorizations/"+md.AssignmentID.String()+"?property_id="+md.PropertyID.String()+"&capability="+capability, "", nil, &out); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, out)
+}

@@ -47,6 +47,8 @@ type Runtime struct {
 	Health   *health.Handler
 	Accounts *Accounts
 	Business *httpx.Client
+	// Owner is individual-owner-service (nil when not configured).
+	Owner *httpx.Client
 	Now      func() time.Time
 }
 
@@ -70,6 +72,13 @@ func Open(ctx context.Context, cfg *Config, log *slog.Logger) (*Runtime, error) 
 	}
 	if cfg.BusinessURL != "" {
 		rt.Business, err = httpx.NewClient(httpx.ClientConfig{BaseURL: cfg.BusinessURL, Audience: string(platform.BusinessOperationsService), Tokens: cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3, MaxResponseBytes: 1 << 20})
+		if err != nil {
+			pool.Close()
+			return nil, err
+		}
+	}
+	if cfg.OwnerURL != "" {
+		rt.Owner, err = httpx.NewClient(httpx.ClientConfig{BaseURL: cfg.OwnerURL, Audience: string(platform.IndividualOwnerService), Tokens: cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3, MaxResponseBytes: 1 << 20})
 		if err != nil {
 			pool.Close()
 			return nil, err

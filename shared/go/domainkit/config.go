@@ -51,6 +51,8 @@ type Config struct {
 	BootstrapRoles map[string][]string
 	// BusinessURL is the business-operations-service internal base URL.
 	BusinessURL string
+	// OwnerURL is the individual-owner-service internal base URL.
+	OwnerURL string
 	// Extra is service-specific configuration read through Loader.
 	Loader *sharedcfg.Loader
 }
@@ -116,6 +118,7 @@ func Load(l *sharedcfg.Loader, svc platform.Service, mode Mode) (*Config, error)
 	c.AccessTTL = l.Duration("USER_ACCESS_TOKEN_TTL", 15*time.Minute)
 	c.SessionTTL = l.Duration("USER_SESSION_TTL", 30*24*time.Hour)
 	c.BusinessURL = l.String("BUSINESS_OPERATIONS_SERVICE_URL", "")
+	c.OwnerURL = l.String("INDIVIDUAL_OWNER_SERVICE_URL", "")
 	if mode == ModeWorker {
 		c.NATSURL = l.Required("NATS_URL")
 	}

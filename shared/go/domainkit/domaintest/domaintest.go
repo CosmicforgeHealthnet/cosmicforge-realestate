@@ -35,7 +35,9 @@ type Kit struct {
 	App      domainkit.App
 	Server   *httptest.Server
 	Business *FakeBusiness
-	signers  map[platform.Service]*serviceauth.Signer
+	// Owner stands in for individual-owner-service (same recorder type).
+	Owner   *FakeBusiness
+	signers map[platform.Service]*serviceauth.Signer
 }
 
 // New migrates a fresh database with migrations and starts the service.
@@ -61,10 +63,13 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	fb := &FakeBusiness{t: t, verifier: mustVerifier(t, registry)}
 	fb.server = httptest.NewServer(fb)
 	t.Cleanup(fb.server.Close)
+	fo := &FakeBusiness{t: t, verifier: verifierFor(t, registry, platform.IndividualOwnerService)}
+	fo.server = httptest.NewServer(fo)
+	t.Cleanup(fo.server.Close)
 	domain, _ := platform.DomainForService(svc)
 	cfg := &domainkit.Config{Service: svc, Domain: domain, Area: domainkit.Areas[domain], Environment: "test", DatabaseURL: security.NewSecret(db.URL), DBMaxConns: 8,
 		Identity: &serviceauth.Identity{Verifier: verifier, Signer: signers[svc]}, TokenKey: testkit.SigningKey(t, "user-token"), AccessTTL: 15 * time.Minute, SessionTTL: 24 * time.Hour,
-		SubjectPrefix: "realestate", BusinessURL: fb.server.URL, BootstrapRoles: map[string][]string{"supervisor@admin.test": {"SUPERVISOR"}}}
+		SubjectPrefix: "realestate", BusinessURL: fb.server.URL, OwnerURL: fo.server.URL, BootstrapRoles: map[string][]string{"supervisor@admin.test": {"SUPERVISOR"}}}
 	rt, err := domainkit.Open(context.Background(), cfg, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
@@ -76,11 +81,15 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	app := build(rt)
 	srv := httptest.NewServer(rt.Handler(app))
 	t.Cleanup(srv.Close)
-	return &Kit{T: t, RT: rt, App: app, Server: srv, Business: fb, signers: signers}
+	return &Kit{T: t, RT: rt, App: app, Server: srv, Business: fb, Owner: fo, signers: signers}
 }
 
 func mustVerifier(t *testing.T, registry *serviceauth.Registry) *serviceauth.Verifier {
-	v, err := serviceauth.NewVerifier(serviceauth.VerifierConfig{Self: platform.BusinessOperationsService, Registry: registry})
+	return verifierFor(t, registry, platform.BusinessOperationsService)
+}
+
+func verifierFor(t *testing.T, registry *serviceauth.Registry, self platform.Service) *serviceauth.Verifier {
+	v, err := serviceauth.NewVerifier(serviceauth.VerifierConfig{Self: self, Registry: registry})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,6 +211,9 @@ type Call struct {
 	Org               ids.ID
 	Caller            platform.Service
 	Body              map[string]any
+	// Actor is the delegated actor (Owner calls name the acting account).
+	Actor ids.ID
+	Query string
 }
 
 // FakeBusiness records signed partner calls and answers with Reply.
@@ -231,7 +243,8 @@ func (f *FakeBusiness) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	body := map[string]any{}
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	c := Call{Method: r.Method, Path: r.URL.Path, Key: r.Header.Get("Idempotency-Key"), Org: p.Delegation.OrganizationID, Caller: p.Service, Body: body}
+	c := Call{Method: r.Method, Path: r.URL.Path, Key: r.Header.Get("Idempotency-Key"), Org: p.Delegation.OrganizationID, Caller: p.Service, Body: body,
+		Actor: p.Delegation.ActorID, Query: r.URL.RawQuery}
 	f.mu.Lock()
 	f.calls = append(f.calls, c)
 	reply := f.Reply
@@ -243,6 +256,11 @@ func (f *FakeBusiness) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if status >= 400 {
+		// A reply may name the error (map with "code"); otherwise a generic one.
+		if e, ok := data.(map[string]any); ok && e["code"] != nil {
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": e})
+			return
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"code": "BUSINESS_REJECTED", "message": "rejected"}})
 		return
 	}

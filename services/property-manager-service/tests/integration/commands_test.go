@@ -1,0 +1,280 @@
+package integration
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+)
+
+// sourceDouble scripts a source's answers to delegated commands by action
+// and keeps receipts like a real source (readback by command id).
+type sourceDouble struct {
+	mu       sync.Mutex
+	answer   map[string]func(domaintest.Call) (int, any)
+	receipts map[string]map[string]any
+}
+
+func newSourceDouble() *sourceDouble {
+	return &sourceDouble{answer: map[string]func(domaintest.Call) (int, any){}, receipts: map[string]map[string]any{}}
+}
+
+func (s *sourceDouble) reply(c domaintest.Call) (int, any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case c.Method == "POST" && strings.HasSuffix(c.Path, "/delegated-commands"):
+		if fn := s.answer[c.Body["action"].(string)]; fn != nil {
+			status, data := fn(c)
+			if status < 300 {
+				s.receipts[c.Body["command_id"].(string)] = data.(map[string]any)
+			}
+			return status, data
+		}
+		return 422, map[string]any{"code": "ACTION_NOT_SUPPORTED_BY_SOURCE", "message": "not implemented"}
+	case c.Method == "GET" && strings.Contains(c.Path, "/delegated-commands/"):
+		id := c.Path[strings.LastIndex(c.Path, "/")+1:]
+		if r, ok := s.receipts[id]; ok {
+			return 200, r
+		}
+		return 404, map[string]any{"code": "COMMAND_NOT_FOUND", "message": "unknown"}
+	case c.Method == "POST" && strings.HasSuffix(c.Path, "/manager-approval-requests"):
+		return 201, map[string]any{"id": c.Body["approval_request_id"], "state": "PENDING"}
+	case c.Method == "GET" && strings.Contains(c.Path, "/manager-approval-requests/"):
+		return 200, map[string]any{"id": c.Path[strings.LastIndex(c.Path, "/")+1:], "state": "APPROVED"}
+	case c.Method == "GET" && strings.Contains(c.Path, "/manager-authorizations/"):
+		return 200, map[string]any{"allowed": strings.Contains(c.Query, "maintenance.request"), "query": c.Query}
+	}
+	return 404, map[string]any{"code": "NOT_FOUND", "message": "unknown route"}
+}
+
+func committed(result map[string]any) func(domaintest.Call) (int, any) {
+	return func(c domaintest.Call) (int, any) {
+		return 201, map[string]any{"command_id": c.Body["command_id"], "state": "COMMITTED", "result": result}
+	}
+}
+
+// TestDelegatedCommandsAgainstOwnerSource covers the PM side of PM-05 on an
+// Individual Owner mandate: the typed registry, PM-side checks (category,
+// capability, required fields, live mandate, approval digest), the signed
+// digest-bound envelope naming the manager as delegated actor, idempotency
+// on the command key, source decisions kept as they are (denied with the
+// source code, conflict), unknown outcomes read back by command id (a source
+// that never received the command gets it again), live owner authorization,
+// and firm staff acting only within their effective scope.
+func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
+	k, fake := firmKit(t)
+	src := newSourceDouble()
+	k.Owner.Reply = src.reply
+	admin, firm := activeFirm(t, k, fake, "ada@firm.test", "RC901")
+	k.stepUp(admin, "ada@firm.test")
+	assignment, property := ids.New(), ids.New()
+	ends := time.Now().UTC().Add(90 * 24 * time.Hour)
+	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.created.v1", assignment, assignmentPayload(assignment, property, admin, "ACTIVE", 1, ends))); err != nil {
+		t.Fatal(err)
+	}
+	mandate := k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, assignment).(string)
+	cmd := func(actor ids.ID, key, action string, payload map[string]any, approval string) domaintest.Response {
+		body := map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": action, "payload": payload}
+		if approval != "" {
+			body["approval_request_id"] = approval
+		}
+		return k.Actor(actor, "POST", "/delegated-commands", key, body)
+	}
+
+	if n := len(k.Actor(admin, "GET", "/delegated-actions", "", nil).Items()); n < 55 {
+		t.Fatalf("registry %d actions", n)
+	}
+	src.answer["MAINTENANCE_CREATE"] = committed(map[string]any{"request_id": ids.New().String(), "version": 1})
+	leak := map[string]any{"title": "Kitchen leak", "property_id": property.String()}
+	r := cmd(admin, "c-1", "MAINTENANCE_CREATE", leak, "")
+	if r.Status != 201 || r.Data()["state"] != "COMMITTED" || r.Data()["result"].(map[string]any)["request_id"] == nil {
+		t.Fatalf("committed %d %s", r.Status, r.Raw)
+	}
+	calls := k.Owner.Calls()
+	sent := calls[len(calls)-1]
+	if sent.Actor != admin || sent.Path != "/internal/v1/owner/delegated-commands" || sent.Body["digest"] != commands.Digest("MAINTENANCE_CREATE", assignment, leak) ||
+		sent.Body["assignment_id"] != assignment.String() || sent.Body["permission_version"].(float64) != 1 || sent.Key != "pm-command:"+r.Data()["id"].(string) {
+		t.Fatalf("envelope %+v", sent)
+	}
+	if again := cmd(admin, "c-1", "MAINTENANCE_CREATE", leak, ""); again.Status != 200 || again.Data()["id"] != r.Data()["id"] {
+		t.Fatalf("replay %d %s", again.Status, again.Raw)
+	}
+	if again := cmd(admin, "c-1", "MAINTENANCE_CREATE", map[string]any{"title": "Another"}, ""); again.Status != 409 || errCode(again) != "IDEMPOTENCY_KEY_REUSED" {
+		t.Fatalf("key reuse %d", again.Status)
+	}
+	for _, c := range []struct {
+		key, action string
+		payload     map[string]any
+		status      int
+		code        string
+	}{
+		{"c-hotel", "HOTEL_ROOM_ASSIGN", map[string]any{"reservation_id": ids.New(), "room_id": ids.New()}, 422, "ACTION_NOT_SUPPORTED_BY_SOURCE"},
+		{"c-cap", "LISTING_PAUSE", map[string]any{"listing_id": ids.New(), "reason": "Repairs"}, 403, ""},
+		{"c-field", "MAINTENANCE_CREATE", map[string]any{}, 400, ""},
+		{"c-unknown", "SELL_THE_HOUSE", map[string]any{}, 400, ""},
+	} {
+		if got := cmd(admin, c.key, c.action, c.payload, ""); got.Status != c.status || c.code != "" && errCode(got) != c.code {
+			t.Fatalf("%s: %d %s", c.action, got.Status, got.Raw)
+		}
+	}
+
+	// Source decisions are recorded as they are.
+	if d := cmd(admin, "c-quote", "MAINTENANCE_QUOTE_REQUEST", map[string]any{"request_id": ids.New()}, ""); d.Status != 201 || d.Data()["state"] != "DENIED" || d.Data()["reason_code"] != "ACTION_NOT_SUPPORTED_BY_SOURCE" {
+		t.Fatalf("source cannot do it yet: %d %s", d.Status, d.Raw)
+	}
+	src.answer["MAINTENANCE_COMPLETE"] = func(domaintest.Call) (int, any) {
+		return 409, map[string]any{"code": "PERMISSION_VERSION_CHANGED", "message": "The mandate changed."}
+	}
+	if d := cmd(admin, "c-stale", "MAINTENANCE_COMPLETE", map[string]any{"request_id": ids.New()}, ""); d.Data()["state"] != "CONFLICT" || d.Data()["reason_code"] != "PERMISSION_VERSION_CHANGED" {
+		t.Fatalf("conflict %s", d.Raw)
+	}
+
+	// Unknown outcome: read back by command id, never assumed.
+	src.answer["MAINTENANCE_REWORK"] = func(domaintest.Call) (int, any) { return 503, map[string]any{"code": "UNAVAILABLE", "message": "down"} }
+	u := cmd(admin, "c-unknown-1", "MAINTENANCE_REWORK", map[string]any{"request_id": ids.New(), "reason": "Still leaking"}, "")
+	if u.Status != 201 || u.Data()["state"] != "UNKNOWN_PENDING_READBACK" {
+		t.Fatalf("unknown %d %s", u.Status, u.Raw)
+	}
+	uid := u.Data()["id"].(string)
+	src.answer["MAINTENANCE_REWORK"] = committed(map[string]any{"request_id": ids.New().String()})
+	// The source never received it: the readback gets 404 and resends.
+	if g := k.Actor(admin, "GET", "/delegated-commands/"+uid, "", nil); g.Data()["state"] != "COMMITTED" {
+		t.Fatalf("read back %s", g.Raw)
+	}
+	posts := 0
+	for _, c := range k.Owner.Calls() {
+		if c.Method == "POST" && c.Key == "pm-command:"+uid {
+			posts++
+		}
+	}
+	if posts < 2 {
+		t.Fatalf("resent with the same key: %d", posts)
+	}
+	src.answer["MAINTENANCE_REWORK"] = func(domaintest.Call) (int, any) { return 503, map[string]any{"code": "UNAVAILABLE", "message": "down"} }
+	u2 := cmd(admin, "c-unknown-2", "MAINTENANCE_REWORK", map[string]any{"request_id": ids.New(), "reason": "Again"}, "").Data()["id"].(string)
+	src.mu.Lock()
+	src.receipts[u2] = map[string]any{"command_id": u2, "state": "COMMITTED", "result": map[string]any{"request_id": "x"}}
+	src.mu.Unlock()
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE delegated_commands SET next_readback_at=now() WHERE id=$1`, u2); err != nil {
+		t.Fatal(err)
+	}
+	if err := commands.New(k.RT).Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s := k.scalar(`SELECT state FROM delegated_commands WHERE id=$1`, u2); s != "COMMITTED" {
+		t.Fatalf("sweep readback %v", s)
+	}
+	if n := k.scalar(`SELECT count(*) FROM command_attempts WHERE command_id=$1`, u2).(int64); n != 2 {
+		t.Fatalf("attempts %d", n)
+	}
+
+	// Approval-gated actions cite a source approval for the exact digest.
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET capabilities=array_append(capabilities,'notices.issue'),version=version+1 WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	notice := map[string]any{"tenancy_id": ids.New().String(), "notice_type": "RENT_ARREARS"}
+	if d := cmd(admin, "c-notice-0", "TENANCY_NOTICE", notice, ""); d.Status != 409 || errCode(d) != "APPROVAL_REQUIRED" {
+		t.Fatalf("approval required %d %s", d.Status, d.Raw)
+	}
+	ap := k.Actor(admin, "POST", "/approval-requests", "ap-1", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "TENANCY_NOTICE", "payload": notice, "summary": "Serve arrears notice"})
+	if ap.Status != 201 || ap.Data()["state"] != "PENDING" {
+		t.Fatalf("approval request %d %s", ap.Status, ap.Raw)
+	}
+	approval := ap.Data()["id"].(string)
+	if g := k.Actor(admin, "GET", "/approval-requests/"+approval, "", nil); g.Data()["state"] != "APPROVED" {
+		t.Fatalf("approval readback %s", g.Raw)
+	}
+	if d := cmd(admin, "c-notice-1", "TENANCY_NOTICE", map[string]any{"tenancy_id": ids.New().String(), "notice_type": "RENT_ARREARS"}, approval); d.Status != 409 || errCode(d) != "APPROVAL_DIGEST_MISMATCH" {
+		t.Fatalf("approval for another payload %d %s", d.Status, d.Raw)
+	}
+	src.answer["TENANCY_NOTICE"] = committed(map[string]any{"notice_id": ids.New().String()})
+	if d := cmd(admin, "c-notice-2", "TENANCY_NOTICE", notice, approval); d.Data()["state"] != "COMMITTED" {
+		t.Fatalf("approved notice %s", d.Raw)
+	}
+	calls = k.Owner.Calls()
+	if calls[len(calls)-1].Body["approval_request_id"] != approval {
+		t.Fatal("the source receives the approval to verify")
+	}
+
+	// Live owner authorization readback.
+	if a := k.Actor(admin, "GET", "/owner-mandates/"+mandate+"/authorization?capability=maintenance.request", "", nil); a.Status != 200 || a.Data()["allowed"] != true {
+		t.Fatalf("owner authorization %d %s", a.Status, a.Raw)
+	}
+
+	// Firm staff act only within their effective scope.
+	invID, token := invite(t, k, admin, firm, "tolu@staff.test", roleID(t, k, admin, firm, "FIELD_INSPECTOR"), "inv-tolu")
+	tolu := k.accountAs("tolu@staff.test", identity.TypeStaff, map[string]any{"invitation_token": token})
+	membership := k.Actor(tolu, "POST", "/staff-invitations/"+invID+"/accept", "acc-tolu", map[string]any{"token": token}).Data()["membership_id"].(string)
+	report := map[string]any{"requested_action": "MAINTENANCE_APPROVE", "summary": "Plumber quote within limit"}
+	if d := cmd(tolu, "s-0", "OWNER_APPROVAL_REQUEST", report, ""); d.Status != 404 {
+		t.Fatalf("a mandate not held by the firm is hidden: %d", d.Status)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET firm_id=$1,version=version+1 WHERE id=$2`, firm, mandate); err != nil {
+		t.Fatal(err)
+	}
+	if d := cmd(tolu, "s-1", "OWNER_APPROVAL_REQUEST", report, ""); d.Status != 403 {
+		t.Fatalf("no scope grant yet: %d %s", d.Status, d.Raw)
+	}
+	k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-tolu", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"report.submit"}})
+	src.answer["OWNER_APPROVAL_REQUEST"] = committed(map[string]any{"approval_request_id": ids.New().String()})
+	d := cmd(tolu, "s-2", "OWNER_APPROVAL_REQUEST", report, "")
+	calls = k.Owner.Calls()
+	last := calls[len(calls)-1]
+	if d.Data()["state"] != "COMMITTED" || last.Actor != admin || last.Body["performed_by"] != tolu.String() || last.Body["firm_id"] != firm || last.Body["membership_version"] == nil {
+		t.Fatalf("staff command %s / %+v", d.Raw, last.Body)
+	}
+	if g := k.Actor(admin, "GET", "/delegated-commands/"+d.Data()["id"].(string), "", nil); g.Status != 404 {
+		t.Fatalf("commands are the actor's own: %d", g.Status)
+	}
+
+	// A revoked mandate stops commands at once.
+	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, admin, "REVOKED", 2, ends))); err != nil {
+		t.Fatal(err)
+	}
+	if d := cmd(admin, "c-after", "MAINTENANCE_CREATE", leak, ""); d.Status != 403 {
+		t.Fatalf("revoked mandate: %d %s", d.Status, d.Raw)
+	}
+}
+
+// TestDelegatedCommandsAgainstBusinessSource sends a typed command on a
+// Business mandate through the signed partner channel with the organisation
+// delegation and the manager account named in the body.
+func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
+	k, _ := firmKit(t)
+	src := newSourceDouble()
+	k.Business.Reply = src.reply
+	mgr := k.Account("biz-manager@pm.test")
+	org, assignment, property := ids.New(), ids.New(), ids.New()
+	ends := time.Now().UTC().Add(100 * 24 * time.Hour)
+	deliver(t, k.Kit, domainkit.BusinessEvent{OrganisationID: org, TargetID: assignment, PropertyID: &property, Operation: "TRANSITIONED", State: "ACTIVE", Version: 2,
+		Snapshot: domainkit.BusinessDetail{Domain: "manager_assignment", Kind: "PROPERTY_MANAGER", Title: "Managed letting", CounterpartyReference: k.RT.PartnerReference(mgr), EndsAt: &ends,
+			Attributes: map[string]any{"capabilities": []any{"maintenance:write"}}}})
+	mandate := k.scalar(`SELECT id::text FROM mandates WHERE business_assignment_id=$1`, assignment).(string)
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE mandates SET state='ACTIVE',version=version+1 WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	src.answer["MAINTENANCE_CREATE"] = committed(map[string]any{"record_id": ids.New().String()})
+	r := k.Actor(mgr, "POST", "/delegated-commands", "b-1", map[string]any{"mandate_source": "BUSINESS", "mandate_id": mandate, "action": "MAINTENANCE_CREATE", "payload": map[string]any{"title": "Lift fault", "kind": "REACTIVE"}})
+	if r.Status != 201 || r.Data()["state"] != "COMMITTED" {
+		t.Fatalf("business command %d %s", r.Status, r.Raw)
+	}
+	calls := k.Business.Calls()
+	last := calls[len(calls)-1]
+	if last.Org != org || last.Path != domainkit.BusinessPrefix+"/delegated-commands" || last.Body["account_id"] != mgr.String() || last.Body["capability"] != "maintenance:write" {
+		t.Fatalf("business envelope %+v", last)
+	}
+	if d := k.Actor(mgr, "POST", "/delegated-commands", "b-2", map[string]any{"mandate_source": "BUSINESS", "mandate_id": mandate, "action": "LAND_INSPECT", "payload": map[string]any{"observations": "Fence down"}}); d.Status != 422 || errCode(d) != "ACTION_NOT_SUPPORTED_BY_SOURCE" {
+		t.Fatalf("business cannot delegate land: %d %s", d.Status, d.Raw)
+	}
+	if d := k.Actor(k.Account("stranger@pm.test"), "POST", "/delegated-commands", "x-1", map[string]any{"mandate_source": "BUSINESS", "mandate_id": mandate, "action": "MAINTENANCE_CREATE", "payload": map[string]any{"title": "x"}}); d.Status != 404 {
+		t.Fatalf("another manager's mandate: %d", d.Status)
+	}
+}

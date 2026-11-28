@@ -664253,6 +664253,250 @@
           ]
         },
         {
+          "name": "07 Delegated Commands",
+          "item": [
+            {
+              "name": "POST /approval-requests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/approval-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "approval-requests"
+                  ]
+                },
+                "description": "Ask the source owner/organisation to approve an exact action (digest-bound); later commands cite it.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"\",\n  \"amount_minor\": 1,\n  \"currency\": \"\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"OWNER\",\n  \"payload\": {},\n  \"summary\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /approval-requests/{approval_request_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/approval-requests/{{approval_request_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "approval-requests",
+                    "{{approval_request_id}}"
+                  ]
+                },
+                "description": "An approval request, read back live from the source."
+              }
+            },
+            {
+              "name": "GET /delegated-actions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-actions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "delegated-actions"
+                  ]
+                },
+                "description": "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action."
+              }
+            },
+            {
+              "name": "GET /delegated-commands",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "delegated-commands"
+                  ]
+                },
+                "description": "The actor's delegated commands, newest first."
+              }
+            },
+            {
+              "name": "POST /delegated-commands",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "delegated-commands"
+                  ]
+                },
+                "description": "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"\",\n  \"approval_request_id\": \"{{approval_request_id}}\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"OWNER\",\n  \"payload\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /delegated-commands/{command_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands/{{command_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "delegated-commands",
+                    "{{command_id}}"
+                  ]
+                },
+                "description": "One command; an unknown outcome is read back from the source first."
+              }
+            },
+            {
+              "name": "GET /owner-mandates/{id}/authorization",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates/{{id}}/authorization?capability={{capability}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "owner-mandates",
+                    "{{id}}",
+                    "authorization"
+                  ],
+                  "query": [
+                    {
+                      "key": "capability",
+                      "value": "{{capability}}"
+                    }
+                  ]
+                },
+                "description": "Live Individual Owner capability decision for an owner mandate (advisory: the source re-checks at commit)."
+              }
+            }
+          ]
+        },
+        {
           "name": "_Internal",
           "item": [
             {
