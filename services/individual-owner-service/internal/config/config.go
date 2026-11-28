@@ -67,13 +67,16 @@ type Config struct {
 
 	// Sections 6–13 integrations; empty = not configured (features answer
 	// 503 FEATURE_UNAVAILABLE).
-	VerificationServiceURL  string
-	MediaServiceURL         string
-	PaymentWalletServiceURL string
-	PaymentLegalEntity      string
-	DownstreamTimeout       time.Duration
-	ImportLease             time.Duration
-	WorkerInterval          time.Duration
+	VerificationServiceURL string
+	// PropertyManagerServiceURL enables manager discovery and priced
+	// appointments (empty: 503 FEATURE_UNAVAILABLE).
+	PropertyManagerServiceURL string
+	MediaServiceURL           string
+	PaymentWalletServiceURL   string
+	PaymentLegalEntity        string
+	DownstreamTimeout         time.Duration
+	ImportLease               time.Duration
+	WorkerInterval            time.Duration
 
 	NATSURL       string
 	SubjectPrefix string
@@ -161,6 +164,7 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	d.TransferInviteTTL = l.Duration("OWNER_TRANSFER_INVITE_TTL", d.TransferInviteTTL)
 	c.Policy = p
 	c.VerificationServiceURL = l.String("VERIFICATION_SERVICE_URL", "")
+	c.PropertyManagerServiceURL = l.String("PROPERTY_MANAGER_SERVICE_URL", "")
 	c.MediaServiceURL = l.String("MEDIA_SERVICE_URL", "")
 	c.PaymentWalletServiceURL = l.String("PAYMENT_WALLET_SERVICE_URL", "")
 	c.PaymentLegalEntity = l.String("PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")

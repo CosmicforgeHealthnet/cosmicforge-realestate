@@ -167,6 +167,9 @@ func TestPricedAppointmentAgreementAndSourceBinding(t *testing.T) {
 	if r := ownerCall(k, owner, "POST", "/manager-agreements/"+agID+"/bindings", "b-out", map[string]any{"source_assignment_id": assignment, "property_id": ids.New(), "permission_version": 1, "status": "ACTIVE"}); r.Status != 422 {
 		t.Fatalf("property outside the scope: %d", r.Status)
 	}
+	if r := ownerCall(k, owner, "POST", "/manager-agreements/"+agID+"/bindings", "b-0", map[string]any{"source_assignment_id": assignment, "property_id": property, "permission_version": 1, "status": "PROPOSED"}); r.Status != 201 || r.Data()["state"] != "SIGNED" {
+		t.Fatalf("a PROPOSED source assignment does not activate: %d %s", r.Status, r.Raw)
+	}
 	if r := ownerCall(k, owner, "POST", "/manager-agreements/"+agID+"/bindings", "b-1", map[string]any{"source_assignment_id": assignment, "property_id": property, "permission_version": 1, "status": "ACTIVE"}); r.Status != 201 || r.Data()["state"] != "ACTIVE" {
 		t.Fatalf("bind %d %s", r.Status, r.Raw)
 	}

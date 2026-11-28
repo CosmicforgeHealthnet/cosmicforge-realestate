@@ -28,6 +28,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/esign"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/financing"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/insurance"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/notification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/oauth"
@@ -200,6 +201,9 @@ type Deps struct {
 	SmartAccess  smartaccess.API
 	// CustomerNotify asks a recipient's own domain to notify its customer.
 	CustomerNotify customernotify.API
+	// Managers is property-manager-service (discovery, quotes,
+	// appointments, agreements).
+	Managers manager.API
 }
 
 // Service implements owner account use cases.

@@ -1075,6 +1075,86 @@
       "key": "property_manager_service_url",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "capacity_available",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "currency",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emergency",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "language",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "limit",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manager_agreement_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manager_appointment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manager_profile_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manager_quote_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "max_from_price_minor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "price_book_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profile_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "property_category",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "region_code",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "service_code",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -36074,7 +36154,7 @@
           "description": "Generated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
           "item": [
             {
-              "name": "Search managers (property-manager-service)",
+              "name": "Search verified managers and their published prices (property-manager-service)",
               "event": [
                 {
                   "listen": "test",
@@ -36100,7 +36180,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{base_url}}/api/v1/owner/managers/search?limit=20",
+                  "raw": "{{base_url}}/api/v1/owner/managers/search?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -36113,16 +36193,52 @@
                   ],
                   "query": [
                     {
+                      "key": "region_code",
+                      "value": "{{region_code}}"
+                    },
+                    {
+                      "key": "service_code",
+                      "value": "{{service_code}}"
+                    },
+                    {
+                      "key": "property_category",
+                      "value": "{{property_category}}"
+                    },
+                    {
+                      "key": "language",
+                      "value": "{{language}}"
+                    },
+                    {
+                      "key": "emergency",
+                      "value": "{{emergency}}"
+                    },
+                    {
+                      "key": "currency",
+                      "value": "{{currency}}"
+                    },
+                    {
+                      "key": "max_from_price_minor",
+                      "value": "{{max_from_price_minor}}"
+                    },
+                    {
+                      "key": "capacity_available",
+                      "value": "{{capacity_available}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
                       "key": "limit",
-                      "value": "20"
+                      "value": "{{limit}}"
                     }
                   ]
                 },
-                "description": "Search managers (property-manager-service).\n\nManager discovery is owned by property-manager-service, which has no implemented contract yet: 503 FEATURE_UNAVAILABLE.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+                "description": "Search verified managers and their published prices (property-manager-service).\n\nResults come from property-manager-service: only verified managers' published, public-safe profiles and offers. Prices shown are the managers' published prices; no negotiation.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
               },
               "response": [
                 {
-                  "body": "{\n  \"data\": [],\n  \"page\": {\n    \"has_more\": false,\n    \"next_cursor\": null\n  }\n}",
+                  "body": "{\n  \"data\": {}\n}",
                   "code": 200,
                   "header": [
                     {
@@ -36137,7 +36253,7 @@
                   "name": "Schema illustration — OK",
                   "originalRequest": {
                     "method": "GET",
-                    "url": "{{base_url}}/api/v1/owner/managers/search?limit=20"
+                    "url": "{{base_url}}/api/v1/owner/managers/search?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}"
                   },
                   "status": "OK"
                 },
@@ -36157,7 +36273,7 @@
                   "name": "Error envelope illustration — Bad Request",
                   "originalRequest": {
                     "method": "GET",
-                    "url": "{{base_url}}/api/v1/owner/managers/search?limit=20"
+                    "url": "{{base_url}}/api/v1/owner/managers/search?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}"
                   },
                   "status": "Bad Request"
                 },
@@ -36177,7 +36293,7 @@
                   "name": "Error envelope illustration — Unauthorized",
                   "originalRequest": {
                     "method": "GET",
-                    "url": "{{base_url}}/api/v1/owner/managers/search?limit=20"
+                    "url": "{{base_url}}/api/v1/owner/managers/search?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}"
                   },
                   "status": "Unauthorized"
                 },
@@ -36197,7 +36313,7 @@
                   "name": "Error envelope illustration — Forbidden",
                   "originalRequest": {
                     "method": "GET",
-                    "url": "{{base_url}}/api/v1/owner/managers/search?limit=20"
+                    "url": "{{base_url}}/api/v1/owner/managers/search?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}"
                   },
                   "status": "Forbidden"
                 },
@@ -36217,7 +36333,7 @@
                   "name": "Error envelope illustration — Not Found",
                   "originalRequest": {
                     "method": "GET",
-                    "url": "{{base_url}}/api/v1/owner/managers/search?limit=20"
+                    "url": "{{base_url}}/api/v1/owner/managers/search?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}"
                   },
                   "status": "Not Found"
                 },
@@ -36237,7 +36353,1487 @@
                   "name": "Error envelope illustration — Service Unavailable",
                   "originalRequest": {
                     "method": "GET",
-                    "url": "{{base_url}}/api/v1/owner/managers/search?limit=20"
+                    "url": "{{base_url}}/api/v1/owner/managers/search?region_code={{region_code}}&service_code={{service_code}}&property_category={{property_category}}&language={{language}}&emergency={{emergency}}&currency={{currency}}&max_from_price_minor={{max_from_price_minor}}&capacity_available={{capacity_available}}&cursor={{cursor}}&limit={{limit}}"
+                  },
+                  "status": "Service Unavailable"
+                }
+              ]
+            },
+            {
+              "name": "One manager's published profile, badges and current offers",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/managers/{{manager_profile_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "managers",
+                    "{{manager_profile_id}}"
+                  ]
+                },
+                "description": "One manager's published profile, badges and current offers.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {}\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/managers/{{manager_profile_id}}"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/managers/{{manager_profile_id}}"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/managers/{{manager_profile_id}}"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/managers/{{manager_profile_id}}"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/managers/{{manager_profile_id}}"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"FEATURE_UNAVAILABLE\",\n    \"message\": \"Service Unavailable (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Service Unavailable",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/managers/{{manager_profile_id}}"
+                  },
+                  "status": "Service Unavailable"
+                }
+              ]
+            },
+            {
+              "name": "Lock a quote on a manager's published price for one of my properties",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/manager-quotes",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "manager-quotes"
+                  ]
+                },
+                "description": "Lock a quote on a manager's published price for one of my properties.\n\nRequires manager.assign on the property. The owner service attests the property's canonical units, category and ISO region; property-manager-service prices them exactly from the published price book (never substituted).\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"billing_start\": \"string\",\n  \"price_book_id\": \"{{price_book_id}}\",\n  \"profile_id\": \"{{profile_id}}\",\n  \"property_id\": \"{{property_id}}\",\n  \"term_months\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {}\n}",
+                  "code": 201,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — Created",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes"
+                  },
+                  "status": "Created"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes"
+                  },
+                  "status": "Conflict"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"UNPROCESSABLE_ENTITY\",\n    \"message\": \"Unprocessable Entity (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 422,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unprocessable Entity",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes"
+                  },
+                  "status": "Unprocessable Entity"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"FEATURE_UNAVAILABLE\",\n    \"message\": \"Service Unavailable (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Service Unavailable",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes"
+                  },
+                  "status": "Service Unavailable"
+                }
+              ]
+            },
+            {
+              "name": "One of my manager quotes",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/manager-quotes/{{manager_quote_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "manager-quotes",
+                    "{{manager_quote_id}}"
+                  ]
+                },
+                "description": "One of my manager quotes.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {}\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes/{{manager_quote_id}}"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes/{{manager_quote_id}}"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes/{{manager_quote_id}}"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes/{{manager_quote_id}}"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes/{{manager_quote_id}}"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"FEATURE_UNAVAILABLE\",\n    \"message\": \"Service Unavailable (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Service Unavailable",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-quotes/{{manager_quote_id}}"
+                  },
+                  "status": "Service Unavailable"
+                }
+              ]
+            },
+            {
+              "name": "Request the manager at the locked quoted price",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/manager-appointments",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "manager-appointments"
+                  ]
+                },
+                "description": "Request the manager at the locked quoted price.\n\nThe owner consents to the quoted price; the manager accepts or declines (never counter-offers).\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quote_id\": \"{{quote_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {}\n}",
+                  "code": 201,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — Created",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments"
+                  },
+                  "status": "Created"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments"
+                  },
+                  "status": "Conflict"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"FEATURE_UNAVAILABLE\",\n    \"message\": \"Service Unavailable (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Service Unavailable",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments"
+                  },
+                  "status": "Service Unavailable"
+                }
+              ]
+            },
+            {
+              "name": "One of my manager appointments",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "manager-appointments",
+                    "{{manager_appointment_id}}"
+                  ]
+                },
+                "description": "One of my manager appointments.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {}\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"FEATURE_UNAVAILABLE\",\n    \"message\": \"Service Unavailable (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Service Unavailable",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}"
+                  },
+                  "status": "Service Unavailable"
+                }
+              ]
+            },
+            {
+              "name": "Cancel an appointment before it is active",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}/cancel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "manager-appointments",
+                    "{{manager_appointment_id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Cancel an appointment before it is active.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"string\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {}\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}/cancel"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}/cancel"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}/cancel"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}/cancel"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}/cancel"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}/cancel"
+                  },
+                  "status": "Conflict"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"FEATURE_UNAVAILABLE\",\n    \"message\": \"Service Unavailable (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Service Unavailable",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-appointments/{{manager_appointment_id}}/cancel"
+                  },
+                  "status": "Service Unavailable"
+                }
+              ]
+            },
+            {
+              "name": "One of my manager agreements (terms, digest, acceptances)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "manager-agreements",
+                    "{{manager_agreement_id}}"
+                  ]
+                },
+                "description": "One of my manager agreements (terms, digest, acceptances).\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {}\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"FEATURE_UNAVAILABLE\",\n    \"message\": \"Service Unavailable (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Service Unavailable",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}"
+                  },
+                  "status": "Service Unavailable"
+                }
+              ]
+            },
+            {
+              "name": "Accept the exact agreement version",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}/accept",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "manager-agreements",
+                    "{{manager_agreement_id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept the exact agreement version.\n\nRequires manager.assign and co-owner consent (MANAGER_ASSIGNMENT, target = agreement). In-app acceptance of the digest, not a qualified electronic signature. When both parties have accepted, the canonical manager assignment is created (ACCEPTED, ACTIVE once started) and bound back to the agreement.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"string\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"agreement\": {},\n    \"assignment_ids\": []\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}/accept"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}/accept"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}/accept"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}/accept"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}/accept"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}/accept"
+                  },
+                  "status": "Conflict"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"FEATURE_UNAVAILABLE\",\n    \"message\": \"Service Unavailable (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Service Unavailable",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/manager-agreements/{{manager_agreement_id}}/accept"
                   },
                   "status": "Service Unavailable"
                 }

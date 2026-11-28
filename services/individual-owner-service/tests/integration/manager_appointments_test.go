@@ -1,0 +1,234 @@
+package integration
+
+import (
+	"context"
+	"encoding/json"
+	"net/url"
+	"sync"
+	"testing"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
+)
+
+// fakeManagers stands in for property-manager-service at the client
+// boundary (the real process runs in tests/e2e). It records what the owner
+// service attests and keeps quotes, appointments and agreements per owner.
+type fakeManagers struct {
+	mu        sync.Mutex
+	manager   ids.ID
+	quotes    map[ids.ID]manager.Quote
+	quoteReq  []manager.QuoteRequest
+	appts     map[ids.ID]manager.Appointment
+	agreement manager.Agreement
+	owners    map[ids.ID]ids.ID // quote/appointment/agreement id -> owner actor
+	binds     []manager.Binding
+	failBind  bool
+}
+
+func newFakeManagers() *fakeManagers {
+	return &fakeManagers{manager: ids.New(), quotes: map[ids.ID]manager.Quote{}, appts: map[ids.ID]manager.Appointment{}, owners: map[ids.ID]ids.ID{}}
+}
+
+func actorOf(ctx context.Context) ids.ID { a, _ := requestcontext.ActorFrom(ctx); return a.ID }
+
+func raw(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+
+func (f *fakeManagers) Directory(context.Context, url.Values) (json.RawMessage, error) {
+	return raw(map[string]any{"items": []any{map[string]any{"profile_id": ids.New(), "display_name": "Lekki Lettings"}}}), nil
+}
+func (f *fakeManagers) Profile(_ context.Context, id ids.ID) (json.RawMessage, error) {
+	return raw(map[string]any{"profile_id": id, "display_name": "Lekki Lettings"}), nil
+}
+func (f *fakeManagers) CreateQuote(ctx context.Context, in manager.QuoteRequest, _ string) (manager.Quote, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.quoteReq = append(f.quoteReq, in)
+	q := manager.Quote{ID: ids.New(), ProfileID: in.ProfileID, Scope: in.Scope, State: "LOCKED", TotalMinor: 2_500_000, Currency: "NGN"}
+	q.Raw = raw(q)
+	f.quotes[q.ID], f.owners[q.ID] = q, actorOf(ctx)
+	return q, nil
+}
+func (f *fakeManagers) GetQuote(ctx context.Context, id ids.ID) (manager.Quote, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	q, ok := f.quotes[id]
+	if !ok || f.owners[id] != actorOf(ctx) {
+		return q, apperrors.NotFound("QUOTE_NOT_FOUND", "Quote not found.")
+	}
+	return q, nil
+}
+func (f *fakeManagers) CreateAppointment(ctx context.Context, quote ids.ID, _ string) (manager.Appointment, error) {
+	q, err := f.GetQuote(ctx, quote)
+	if err != nil {
+		return manager.Appointment{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	a := manager.Appointment{ID: ids.New(), QuoteID: quote, State: "REQUESTED", Quote: &q}
+	a.Raw = raw(a)
+	f.appts[a.ID], f.owners[a.ID] = a, actorOf(ctx)
+	return a, nil
+}
+func (f *fakeManagers) GetAppointment(ctx context.Context, id ids.ID) (manager.Appointment, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	a, ok := f.appts[id]
+	if !ok || f.owners[id] != actorOf(ctx) {
+		return a, apperrors.NotFound("APPOINTMENT_NOT_FOUND", "Appointment not found.")
+	}
+	return a, nil
+}
+func (f *fakeManagers) CancelAppointment(ctx context.Context, id ids.ID, _, _ string) (manager.Appointment, error) {
+	return f.GetAppointment(ctx, id)
+}
+
+// managerSigns simulates the manager accepting the appointment and the
+// agreement inside property-manager-service.
+func (f *fakeManagers) managerSigns(appointment ids.ID) ids.ID {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	terms := map[string]any{"service": map[string]any{"name": "Long-let", "service_code": "LONG_LET_MANAGEMENT"}, "price": map[string]any{"currency": "NGN"}}
+	f.agreement = manager.Agreement{ID: ids.New(), AppointmentID: appointment, State: "PENDING_SIGNATURES", StartsOn: "2026-01-01", EndsOn: "2027-01-01",
+		Digest: "d1f2e3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2", ManagerAccountID: &f.manager, Terms: raw(terms)}
+	f.owners[f.agreement.ID] = f.owners[appointment]
+	return f.agreement.ID
+}
+func (f *fakeManagers) GetAgreement(ctx context.Context, id ids.ID) (manager.Agreement, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.agreement.ID != id || f.owners[id] != actorOf(ctx) {
+		return manager.Agreement{}, apperrors.NotFound("AGREEMENT_NOT_FOUND", "Agreement not found.")
+	}
+	g := f.agreement
+	g.Raw = raw(g)
+	return g, nil
+}
+func (f *fakeManagers) AcceptAgreement(ctx context.Context, id ids.ID, digest, _ string) (manager.Agreement, error) {
+	g, err := f.GetAgreement(ctx, id)
+	if err != nil {
+		return g, err
+	}
+	if digest != g.Digest {
+		return g, apperrors.Conflict("AGREEMENT_VERSION_MISMATCH", "digest mismatch")
+	}
+	f.mu.Lock()
+	f.agreement.State = "SIGNED"
+	f.mu.Unlock()
+	return f.GetAgreement(ctx, id)
+}
+func (f *fakeManagers) Bind(ctx context.Context, agreement ids.ID, b manager.Binding, _ string) (manager.Agreement, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.failBind {
+		return manager.Agreement{}, apperrors.Unavailable("down")
+	}
+	if f.owners[agreement] != actorOf(ctx) {
+		return manager.Agreement{}, apperrors.NotFound("AGREEMENT_NOT_FOUND", "Agreement not found.")
+	}
+	f.binds = append(f.binds, b)
+	return f.agreement, nil
+}
+
+// TestManagerDiscoveryQuoteAppointmentAgreementAndAssignment covers the
+// owner side of J03: verified search, attested scope (canonical unit,
+// category, ISO region), owner authority on every step, acceptance of the
+// exact digest, the canonical assignment created from the signed agreement
+// and the binding retried until recorded.
+func TestManagerDiscoveryQuoteAppointmentAgreementAndAssignment(t *testing.T) {
+	pm := newFakeManagers()
+	h := newHarness(t, func(h *harness) { h.managers = pm })
+	o, other := h.register(true), h.register(true)
+	p := h.createProperty(o, "12 Admiralty Way")
+
+	if r := h.get(o, "/managers/search?region_code=NG-LA"); r.status != 200 {
+		h.t.Fatalf("search %d %s", r.status, r.body)
+	}
+	q := h.post(o, "/manager-quotes", map[string]any{"profile_id": ids.New(), "price_book_id": ids.New(), "property_id": p.ID,
+		"billing_start": "2026-12-01", "term_months": 12})
+	h.expect(q, 201, "")
+	if len(pm.quoteReq) != 1 {
+		t.Fatal("quote not requested")
+	}
+	sc := pm.quoteReq[0].Scope
+	if len(sc) != 1 || sc[0].PropertyID != p.ID || sc[0].RegionCode != "NG-LA" || sc[0].PropertyCategory != "RESIDENTIAL" || len(sc[0].UnitIDs) != 1 || sc[0].UnitIDs[0] != p.ID {
+		t.Fatalf("attested scope %+v", sc)
+	}
+	var quote struct {
+		ID ids.ID `json:"id"`
+	}
+	q.data(t, &quote)
+	if r := h.post(other, "/manager-quotes", map[string]any{"profile_id": ids.New(), "price_book_id": ids.New(), "property_id": p.ID,
+		"billing_start": "2026-12-01", "term_months": 12}); r.status != 403 && r.status != 404 {
+		t.Fatalf("another owner quotes my property: %d", r.status)
+	}
+	if r := h.get(other, "/manager-quotes/"+quote.ID.String()); r.status != 404 {
+		t.Fatalf("another owner reads my quote: %d", r.status)
+	}
+	ap := h.post(o, "/manager-appointments", map[string]any{"quote_id": quote.ID})
+	h.expect(ap, 201, "")
+	var appt struct {
+		ID ids.ID `json:"id"`
+	}
+	ap.data(t, &appt)
+
+	agreement := pm.managerSigns(appt.ID)
+	if r := h.post(o, "/manager-agreements/"+agreement.String()+"/accept", map[string]any{"digest": "0000000000000000000000000000000000000000000000000000000000000000"}); r.status != 409 {
+		t.Fatalf("wrong digest: %d %s", r.status, r.body)
+	}
+	if n := h.count(`SELECT count(*) FROM manager_assignments WHERE property_id=$1`, p.ID); n != 0 {
+		t.Fatal("no assignment before both acceptances")
+	}
+	acc := h.post(o, "/manager-agreements/"+agreement.String()+"/accept", map[string]any{"digest": pm.agreement.Digest})
+	h.expect(acc, 200, "")
+	var res struct {
+		Assignments []ids.ID `json:"assignment_ids"`
+	}
+	acc.data(t, &res)
+	if len(res.Assignments) != 1 {
+		t.Fatalf("assignments %s", acc.body)
+	}
+	if s := h.count(`SELECT count(*) FROM manager_assignments WHERE id=$1 AND manager_domain='property-manager' AND manager_ref_id=$2 AND status='ACTIVE'`, res.Assignments[0], pm.manager); s != 1 {
+		t.Fatal("the canonical assignment names the manager account and is active once started")
+	}
+	if n := h.count(`SELECT count(*) FROM outbox_events WHERE event_type='manager.assignment.created.v1' AND aggregate_id=$1`, res.Assignments[0]); n != 1 {
+		t.Fatalf("created.v1 events %d", n)
+	}
+	// Binding back to property-manager-service is retried until recorded.
+	pm.failBind = true
+	if err := h.app.Service.BindManagerAgreements(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+	if n := h.count(`SELECT count(*) FROM manager_agreement_links WHERE bind_state='PENDING' AND bind_attempts=1`); n != 1 {
+		t.Fatal("a failed binding stays pending")
+	}
+	pm.failBind = false
+	if err := h.app.Service.BindManagerAgreements(context.Background(), 10); err != nil {
+		t.Fatal(err)
+	}
+	if len(pm.binds) != 1 || pm.binds[0].SourceAssignmentID != res.Assignments[0] || pm.binds[0].PropertyID != p.ID || pm.binds[0].Status != "ACTIVE" {
+		t.Fatalf("binding %+v", pm.binds)
+	}
+	if n := h.count(`SELECT count(*) FROM manager_agreement_links WHERE bind_state='BOUND'`); n != 1 {
+		t.Fatal("binding recorded")
+	}
+	// A replayed acceptance creates nothing new.
+	again := h.post(o, "/manager-agreements/"+agreement.String()+"/accept", map[string]any{"digest": pm.agreement.Digest})
+	if again.status != 200 && again.status != 409 {
+		t.Fatalf("replayed acceptance %d", again.status)
+	}
+	if n := h.count(`SELECT count(*) FROM manager_assignments WHERE property_id=$1`, p.ID); n != 1 {
+		t.Fatalf("assignments after replay %d", n)
+	}
+}
+
+// TestManagerAppointmentsUnavailableWithoutPM keeps the fail-closed rule.
+func TestManagerAppointmentsUnavailableWithoutPM(t *testing.T) {
+	h := newHarness(t)
+	o := h.register(true)
+	if r := h.get(o, "/managers/search"); r.status != 503 {
+		t.Fatalf("search without property-manager-service: %d", r.status)
+	}
+}

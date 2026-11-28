@@ -22,6 +22,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/esign"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/financing"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/insurance"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/notification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/oauth"
@@ -79,6 +80,8 @@ type Overrides struct {
 	Financing    financing.API
 	Insurance    insurance.API
 	SmartAccess  smartaccess.API
+	// Managers is property-manager-service.
+	Managers manager.API
 	// CustomerNotify asks a recipient's own domain to notify its customer.
 	CustomerNotify customernotify.API
 }
@@ -156,12 +159,20 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 		}
 		med = c
 	}
+	managers := ov.Managers
+	if managers == nil && cfg.PropertyManagerServiceURL != "" {
+		c, err := manager.New(cfg.PropertyManagerServiceURL, cfg.Identity.Signer, cfg.DownstreamTimeout)
+		if err != nil {
+			return fail(err)
+		}
+		managers = c
+	}
 	a.Service, err = usecases.New(usecases.Deps{
 		Pool: pool, Outbox: a.Outbox, Passwords: pw, Issuer: issuer, Verifier: verifier,
 		Sessions: sessions.Config{MaxSessionLifetime: cfg.SessionLifetime, TokenIdleTTL: cfg.RefreshIdleTTL},
 		Hasher:   hasher, Sealer: sealer, TOTP: credentials.TOTP{Issuer: cfg.TOTPIssuer}, Notify: notify, OAuth: oauth.NewRegistry(),
 		Authz: engine, Policy: cfg.Policy, Logger: log, Now: now, ClosureHolds: ov.ClosureHolds,
-		Verification: verif, Media: med, Payment: ov.Payment, ESign: ov.ESign, CalendarSync: ov.CalendarSync, Financing: ov.Financing, Insurance: ov.Insurance, SmartAccess: ov.SmartAccess, CustomerNotify: ov.CustomerNotify,
+		Verification: verif, Media: med, Payment: ov.Payment, ESign: ov.ESign, CalendarSync: ov.CalendarSync, Financing: ov.Financing, Insurance: ov.Insurance, SmartAccess: ov.SmartAccess, CustomerNotify: ov.CustomerNotify, Managers: managers,
 	})
 	if err != nil {
 		return fail(err)

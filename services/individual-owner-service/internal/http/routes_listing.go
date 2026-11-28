@@ -1,6 +1,7 @@
 package http
 
 import (
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
 	"net/http"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/usecases"
@@ -15,12 +16,68 @@ const (
 	tagAvailability = "Availability"
 )
 
+// agreementPre carries the property-manager-service readback from the
+// pre-transaction phase of an agreement acceptance.
+type agreementPre struct {
+	g manager.Agreement
+	a manager.Appointment
+}
+
 func delegationRoutes() []Route {
 	return []Route{
-		List("/managers/search", "searchManagers", tagDelegation, "Search managers (property-manager-service)",
-			func(c *Call, _ Page) (pagination.Response[usecases.ProposalView], error) {
-				return slice(c.S.SearchManagers(c.Ctx, c.Subj))
-			}).Describe("Manager discovery is owned by property-manager-service, which has no implemented contract yet: 503 FEATURE_UNAVAILABLE.").Errs(503),
+		Get("/managers/search", "searchManagers", tagDelegation, "Search verified managers and their published prices (property-manager-service)",
+			func(c *Call) (usecases.PMView, error) { return c.S.SearchManagers(c.Ctx, c.Subj, c.R.URL.Query()) }).
+			Describe("Results come from property-manager-service: only verified managers' published, public-safe profiles and offers. Prices shown are the managers' published prices; no negotiation.").
+			Q(Param{Name: "region_code"}, Param{Name: "service_code"}, Param{Name: "property_category"}, Param{Name: "language"}, Param{Name: "emergency"},
+				Param{Name: "currency"}, Param{Name: "max_from_price_minor"}, Param{Name: "capacity_available"}, Param{Name: "cursor"}, Param{Name: "limit"}).Errs(503),
+		Get("/managers/{manager_profile_id}", "getManager", tagDelegation, "One manager's published profile, badges and current offers",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.GetManager(c.Ctx, c.Subj, c.ID("manager_profile_id"))
+			}).Errs(404, 503),
+		CommandPre("POST", "/manager-quotes", "createManagerQuote", tagDelegation, "Lock a quote on a manager's published price for one of my properties", http.StatusCreated,
+			func(c *Call, in *usecases.ManagerQuoteInput) (usecases.PMView, error) {
+				return c.S.QuoteManager(c.Ctx, c.Subj, *in, c.DownstreamKey("manager-quote"))
+			},
+			func(c *Call, _ *usecases.ManagerQuoteInput, q usecases.PMView) (usecases.PMView, error) {
+				return q, nil
+			}).
+			Describe("Requires manager.assign on the property. The owner service attests the property's canonical units, category and ISO region; property-manager-service prices them exactly from the published price book (never substituted).").
+			Errs(409, 422, 503),
+		Get("/manager-quotes/{manager_quote_id}", "getManagerQuote", tagDelegation, "One of my manager quotes",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.GetManagerQuote(c.Ctx, c.Subj, c.ID("manager_quote_id"))
+			}).Errs(404, 503),
+		CommandPre("POST", "/manager-appointments", "createManagerAppointment", tagDelegation, "Request the manager at the locked quoted price", http.StatusCreated,
+			func(c *Call, in *usecases.ManagerAppointmentInput) (usecases.PMView, error) {
+				return c.S.RequestManagerAppointment(c.Ctx, c.Subj, *in, c.DownstreamKey("manager-appointment"))
+			},
+			func(c *Call, _ *usecases.ManagerAppointmentInput, a usecases.PMView) (usecases.PMView, error) {
+				return a, nil
+			}).
+			Describe("The owner consents to the quoted price; the manager accepts or declines (never counter-offers).").Errs(409, 503),
+		Get("/manager-appointments/{manager_appointment_id}", "getManagerAppointment", tagDelegation, "One of my manager appointments",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.GetManagerAppointment(c.Ctx, c.Subj, c.ID("manager_appointment_id"))
+			}).Errs(404, 503),
+		CommandPre("POST", "/manager-appointments/{manager_appointment_id}/cancel", "cancelManagerAppointment", tagDelegation, "Cancel an appointment before it is active", http.StatusOK,
+			func(c *Call, in *usecases.CancelInput) (usecases.PMView, error) {
+				return c.S.CancelManagerAppointment(c.Ctx, c.Subj, c.ID("manager_appointment_id"), *in, c.DownstreamKey("manager-cancel"))
+			},
+			func(c *Call, _ *usecases.CancelInput, a usecases.PMView) (usecases.PMView, error) { return a, nil }).Errs(409, 503),
+		Get("/manager-agreements/{manager_agreement_id}", "getManagerAgreement", tagDelegation, "One of my manager agreements (terms, digest, acceptances)",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.GetManagerAgreement(c.Ctx, c.Subj, c.ID("manager_agreement_id"))
+			}).Errs(404, 503),
+		CommandPre("POST", "/manager-agreements/{manager_agreement_id}/accept", "acceptManagerAgreement", tagDelegation, "Accept the exact agreement version", http.StatusOK,
+			func(c *Call, in *usecases.AgreementAcceptInput) (agreementPre, error) {
+				g, a, err := c.S.AcceptManagerAgreementPre(c.Ctx, c.Subj, c.ID("manager_agreement_id"), *in, c.DownstreamKey("manager-agreement"))
+				return agreementPre{g: g, a: a}, err
+			},
+			func(c *Call, _ *usecases.AgreementAcceptInput, p agreementPre) (usecases.AcceptedAgreement, error) {
+				return c.S.AcceptManagerAgreementTx(c.Ctx, c.Subj, p.g, p.a)
+			}).
+			Describe("Requires manager.assign and co-owner consent (MANAGER_ASSIGNMENT, target = agreement). In-app acceptance of the digest, not a qualified electronic signature. "+
+				"When both parties have accepted, the canonical manager assignment is created (ACCEPTED, ACTIVE once started) and bound back to the agreement.").Errs(409, 503),
 		List("/manager-proposals", "listManagerProposals", tagDelegation, "List a property's management proposals",
 			func(c *Call, _ Page) (pagination.Response[usecases.ProposalView], error) {
 				pid, err := c.QueryID("property_id")

@@ -684,15 +684,6 @@ func (s *Service) ListActivity(ctx context.Context, subj authz.Subject, id ids.I
 	return pagination.Build(out, limit, func(v ActivityView) any { return timeCursor{At: v.OccurredAt, ID: v.ID} })
 }
 
-// SearchManagers: discovery is owned by property-manager-service (§13.21),
-// which has no implemented contract yet.
-func (s *Service) SearchManagers(ctx context.Context, subj authz.Subject) ([]ProposalView, error) {
-	if _, err := s.authorize(ctx, subj, authz.ActManagerSearch, ids.Nil); err != nil {
-		return nil, err
-	}
-	return nil, unavailable("Manager search", "property-manager-service")
-}
-
 // ---- internal (property-manager-service / business-operations-service) ----
 
 func (s *Service) managerAssignment(ctx context.Context, subj authz.Subject, action authz.Action, id ids.ID) (db.ManagerAssignment, error) {

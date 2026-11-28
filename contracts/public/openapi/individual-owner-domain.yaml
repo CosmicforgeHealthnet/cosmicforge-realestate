@@ -8,6 +8,20 @@ components:
             $ref: ../../schemas/error-envelope.schema.json
       description: Platform error envelope.
   schemas:
+    AcceptedAgreement:
+      properties:
+        agreement:
+          additionalProperties: {}
+          type: object
+        assignment_ids:
+          items:
+            format: uuid
+            type: string
+          type: array
+      required:
+        - agreement
+        - assignment_ids
+      type: object
     AcceptedCollectionInputInput:
       additionalProperties: false
       properties:
@@ -454,6 +468,16 @@ components:
           type: string
       required:
         - to
+      type: object
+    AgreementAcceptInputInput:
+      additionalProperties: false
+      properties:
+        digest:
+          description: SHA-256 digest of the agreement version the owner reviewed
+          maxLength: 64
+          type: string
+      required:
+        - digest
       type: object
     AgreementDraftInputInput:
       additionalProperties: false
@@ -2316,6 +2340,15 @@ components:
         - from
         - to
         - status
+      type: object
+    CancelInputInput:
+      additionalProperties: false
+      properties:
+        reason:
+          maxLength: 500
+          type: string
+      required:
+        - reason
       type: object
     CancelViewingInputInput:
       additionalProperties: false
@@ -7589,6 +7622,58 @@ components:
         - approvals
         - version
         - created_at
+      type: object
+    ManagerAppointmentInputInput:
+      additionalProperties: false
+      properties:
+        quote_id:
+          format: uuid
+          type: string
+      required:
+        - quote_id
+      type: object
+    ManagerQuoteInputInput:
+      additionalProperties: false
+      properties:
+        addons:
+          items:
+            type: string
+          maxItems: 20
+          type: array
+        billing_start:
+          description: YYYY-MM-DD
+          maxLength: 10
+          type: string
+        expected_price_book_version_id:
+          description: The published price version the owner reviewed; a newer one is reported, never substituted
+          format: uuid
+          type: string
+        price_book_id:
+          format: uuid
+          type: string
+        profile_id:
+          format: uuid
+          type: string
+        property_id:
+          format: uuid
+          type: string
+        term_months:
+          maximum: 36
+          minimum: 1
+          type: integer
+        unit_ids:
+          description: Subset of the property's active units; omitted = all (a property without units counts as one)
+          items:
+            format: uuid
+            type: string
+          maxItems: 1000
+          type: array
+      required:
+        - profile_id
+        - price_book_id
+        - property_id
+        - billing_start
+        - term_months
       type: object
     MediaLinkInputInput:
       additionalProperties: false
@@ -18570,6 +18655,236 @@ paths:
       summary: Claim the workmanship warranty
       tags:
         - Maintenance
+  /api/v1/owner/manager-agreements/{manager_agreement_id}:
+    get:
+      operationId: getManagerAgreement
+      parameters:
+        - in: path
+          name: manager_agreement_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: One of my manager agreements (terms, digest, acceptances)
+      tags:
+        - Delegation
+  /api/v1/owner/manager-agreements/{manager_agreement_id}/accept:
+    post:
+      description: Requires manager.assign and co-owner consent (MANAGER_ASSIGNMENT, target = agreement). In-app acceptance of the digest, not a qualified electronic signature. When both parties have accepted, the canonical manager assignment is created (ACCEPTED, ACTIVE once started) and bound back to the agreement.
+      operationId: acceptManagerAgreement
+      parameters:
+        - in: path
+          name: manager_agreement_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgreementAcceptInputInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AcceptedAgreement'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Accept the exact agreement version
+      tags:
+        - Delegation
+  /api/v1/owner/manager-appointments:
+    post:
+      description: The owner consents to the quoted price; the manager accepts or declines (never counter-offers).
+      operationId: createManagerAppointment
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerAppointmentInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Request the manager at the locked quoted price
+      tags:
+        - Delegation
+  /api/v1/owner/manager-appointments/{manager_appointment_id}:
+    get:
+      operationId: getManagerAppointment
+      parameters:
+        - in: path
+          name: manager_appointment_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: One of my manager appointments
+      tags:
+        - Delegation
+  /api/v1/owner/manager-appointments/{manager_appointment_id}/cancel:
+    post:
+      operationId: cancelManagerAppointment
+      parameters:
+        - in: path
+          name: manager_appointment_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelInputInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Cancel an appointment before it is active
+      tags:
+        - Delegation
   /api/v1/owner/manager-assignments:
     get:
       operationId: listManagerAssignments
@@ -19102,22 +19417,66 @@ paths:
       summary: Withdraw an open proposal
       tags:
         - Delegation
-  /api/v1/owner/managers/search:
-    get:
-      description: 'Manager discovery is owned by property-manager-service, which has no implemented contract yet: 503 FEATURE_UNAVAILABLE.'
-      operationId: searchManagers
+  /api/v1/owner/manager-quotes:
+    post:
+      description: Requires manager.assign on the property. The owner service attests the property's canonical units, category and ISO region; property-manager-service prices them exactly from the published price book (never substituted).
+      operationId: createManagerQuote
       parameters:
-        - in: query
-          name: cursor
+        - in: header
+          name: Idempotency-Key
+          required: true
           schema:
+            maxLength: 255
+            minLength: 1
             type: string
-        - in: query
-          name: limit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerQuoteInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "422":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Lock a quote on a manager's published price for one of my properties
+      tags:
+        - Delegation
+  /api/v1/owner/manager-quotes/{manager_quote_id}:
+    get:
+      operationId: getManagerQuote
+      parameters:
+        - in: path
+          name: manager_quote_id
+          required: true
           schema:
-            default: 20
-            maximum: 100
-            minimum: 1
-            type: integer
+            format: uuid
+            type: string
       responses:
         "200":
           content:
@@ -19125,14 +19484,10 @@ paths:
               schema:
                 properties:
                   data:
-                    items:
-                      $ref: '#/components/schemas/ProposalView'
-                    type: array
-                  page:
-                    $ref: '#/components/schemas/Page'
+                    additionalProperties: {}
+                    type: object
                 required:
                   - data
-                  - page
                 type: object
           description: OK
         "400":
@@ -19147,7 +19502,118 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - OwnerBearer: []
-      summary: Search managers (property-manager-service)
+      summary: One of my manager quotes
+      tags:
+        - Delegation
+  /api/v1/owner/managers/{manager_profile_id}:
+    get:
+      operationId: getManager
+      parameters:
+        - in: path
+          name: manager_profile_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: One manager's published profile, badges and current offers
+      tags:
+        - Delegation
+  /api/v1/owner/managers/search:
+    get:
+      description: 'Results come from property-manager-service: only verified managers'' published, public-safe profiles and offers. Prices shown are the managers'' published prices; no negotiation.'
+      operationId: searchManagers
+      parameters:
+        - in: query
+          name: region_code
+          schema:
+            type: string
+        - in: query
+          name: service_code
+          schema:
+            type: string
+        - in: query
+          name: property_category
+          schema:
+            type: string
+        - in: query
+          name: language
+          schema:
+            type: string
+        - in: query
+          name: emergency
+          schema:
+            type: string
+        - in: query
+          name: currency
+          schema:
+            type: string
+        - in: query
+          name: max_from_price_minor
+          schema:
+            type: string
+        - in: query
+          name: capacity_available
+          schema:
+            type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Search verified managers and their published prices (property-manager-service)
       tags:
         - Delegation
   /api/v1/owner/market-insights:

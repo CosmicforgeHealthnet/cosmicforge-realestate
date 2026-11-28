@@ -772,7 +772,9 @@ func (m *Module) bindAssignment(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, err
 		}
 		var bound int
-		if err = tx.QueryRow(ctx, `SELECT count(DISTINCT property_id) FROM source_assignment_bindings WHERE agreement_id=$1`, g.ID).Scan(&bound); err != nil {
+		// A source assignment that is still PROPOSED (e.g. awaiting a Business
+		// approval) is bound but does not activate the appointment yet.
+		if err = tx.QueryRow(ctx, `SELECT count(DISTINCT property_id) FROM source_assignment_bindings WHERE agreement_id=$1 AND status IN ('ACTIVE','ACCEPTED')`, g.ID).Scan(&bound); err != nil {
 			return domainkit.Change{}, err
 		}
 		evs := []events.Envelope{}

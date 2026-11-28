@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
 	"io"
 	"log/slog"
 	"net/http"
@@ -102,6 +103,7 @@ type harness struct {
 	fin            *fakeFinancing
 	smart          *fakeSmartAccess
 	customerNotify *fakeRecipientDomain
+	managers       manager.API
 	t              *testing.T
 	db             *testkit.Database
 	app            *app.App
@@ -170,6 +172,9 @@ func newHarness(t *testing.T, opts ...func(*harness)) *harness {
 	}
 	if h.customerNotify != nil {
 		ov.CustomerNotify = h.customerNotify
+	}
+	if h.managers != nil {
+		ov.Managers = h.managers
 	}
 	logger := logging.Discard()
 	if os.Getenv("CF_TEST_LOG") != "" {

@@ -1,0 +1,189 @@
+// Package manager is individual-owner-service's client for the
+// property-manager-service internal appointment API
+// (contracts/internal/openapi/property-manager-service-domain.yaml).
+// property-manager-service owns manager profiles, published prices, quotes,
+// appointments and agreements; this service owns the owner's authority over
+// the property and the canonical manager assignment. The owner actor is
+// carried in the signed service delegation, so PM scopes every quote,
+// appointment and agreement to that owner.
+package manager
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"time"
+
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
+
+// ScopeItem is one property attested by the owner service.
+type ScopeItem struct {
+	PropertyID       ids.ID   `json:"property_id"`
+	PropertyCategory string   `json:"property_category"`
+	RegionCode       string   `json:"region_code"`
+	UnitIDs          []ids.ID `json:"unit_ids"`
+}
+
+// QuoteRequest asks PM to lock a quote.
+type QuoteRequest struct {
+	ProfileID                  ids.ID      `json:"profile_id"`
+	PriceBookID                ids.ID      `json:"price_book_id"`
+	ExpectedPriceBookVersionID *ids.ID     `json:"expected_price_book_version_id,omitempty"`
+	Scope                      []ScopeItem `json:"scope"`
+	Addons                     []string    `json:"addons,omitempty"`
+	BillingStart               string      `json:"billing_start"`
+	TermMonths                 int         `json:"term_months"`
+}
+
+// Quote is the PM quote readback (opaque fields are passed through).
+type Quote struct {
+	ID         ids.ID          `json:"id"`
+	ProfileID  ids.ID          `json:"profile_id"`
+	Scope      []ScopeItem     `json:"scope"`
+	State      string          `json:"state"`
+	TotalMinor int64           `json:"total_minor"`
+	Currency   string          `json:"currency"`
+	Raw        json.RawMessage `json:"-"`
+}
+
+// Appointment is the PM appointment readback.
+type Appointment struct {
+	ID          ids.ID          `json:"id"`
+	QuoteID     ids.ID          `json:"quote_id"`
+	State       string          `json:"state"`
+	AgreementID *ids.ID         `json:"agreement_id"`
+	Quote       *Quote          `json:"quote"`
+	Raw         json.RawMessage `json:"-"`
+}
+
+// Agreement is the PM agreement readback.
+type Agreement struct {
+	ID               ids.ID          `json:"id"`
+	AppointmentID    ids.ID          `json:"appointment_id"`
+	State            string          `json:"state"`
+	StartsOn         string          `json:"starts_on"`
+	EndsOn           string          `json:"ends_on"`
+	Digest           string          `json:"digest"`
+	ManagerAccountID *ids.ID         `json:"manager_account_id"`
+	FirmID           *ids.ID         `json:"firm_id"`
+	Terms            json.RawMessage `json:"terms"`
+	Raw              json.RawMessage `json:"-"`
+}
+
+// Binding records the owner's canonical assignment for a scoped property.
+type Binding struct {
+	SourceAssignmentID ids.ID `json:"source_assignment_id"`
+	PropertyID         ids.ID `json:"property_id"`
+	PermissionVersion  int    `json:"permission_version"`
+	Status             string `json:"status"`
+}
+
+// API is the appointment API used by the owner service.
+type API interface {
+	Directory(ctx context.Context, q url.Values) (json.RawMessage, error)
+	Profile(ctx context.Context, id ids.ID) (json.RawMessage, error)
+	CreateQuote(ctx context.Context, in QuoteRequest, key string) (Quote, error)
+	GetQuote(ctx context.Context, id ids.ID) (Quote, error)
+	CreateAppointment(ctx context.Context, quoteID ids.ID, key string) (Appointment, error)
+	GetAppointment(ctx context.Context, id ids.ID) (Appointment, error)
+	CancelAppointment(ctx context.Context, id ids.ID, reason, key string) (Appointment, error)
+	GetAgreement(ctx context.Context, id ids.ID) (Agreement, error)
+	AcceptAgreement(ctx context.Context, id ids.ID, digest, key string) (Agreement, error)
+	Bind(ctx context.Context, agreement ids.ID, b Binding, key string) (Agreement, error)
+}
+
+// Client implements API over HTTP.
+type Client struct{ c *httpx.Client }
+
+// New builds a client authenticated with service tokens.
+func New(baseURL string, tokens httpx.TokenSource, timeout time.Duration) (*Client, error) {
+	c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: baseURL, Audience: string(platform.PropertyManagerService), Tokens: tokens, Timeout: timeout, MaxAttempts: 2})
+	if err != nil {
+		return nil, err
+	}
+	return &Client{c: c}, nil
+}
+
+func call[T any](ctx context.Context, c *Client, method, path string, q url.Values, body any, key string) (T, json.RawMessage, error) {
+	var env struct {
+		Data json.RawMessage `json:"data"`
+	}
+	var out T
+	if err := c.c.Do(ctx, httpx.Request{Method: method, Path: path, Query: q, Body: body, IdempotencyKey: key}, &env); err != nil {
+		return out, nil, err
+	}
+	err := json.Unmarshal(env.Data, &out)
+	return out, env.Data, err
+}
+
+// Directory implements API.
+func (c *Client) Directory(ctx context.Context, q url.Values) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, http.MethodGet, "/internal/v1/manager-directory", q, nil, "")
+	return raw, err
+}
+
+// Profile implements API.
+func (c *Client) Profile(ctx context.Context, id ids.ID) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, http.MethodGet, "/internal/v1/manager-profiles/"+id.String(), nil, nil, "")
+	return raw, err
+}
+
+// CreateQuote implements API.
+func (c *Client) CreateQuote(ctx context.Context, in QuoteRequest, key string) (Quote, error) {
+	q, raw, err := call[Quote](ctx, c, http.MethodPost, "/internal/v1/manager-quotes", nil, in, key)
+	q.Raw = raw
+	return q, err
+}
+
+// GetQuote implements API.
+func (c *Client) GetQuote(ctx context.Context, id ids.ID) (Quote, error) {
+	q, raw, err := call[Quote](ctx, c, http.MethodGet, "/internal/v1/manager-quotes/"+id.String(), nil, nil, "")
+	q.Raw = raw
+	return q, err
+}
+
+// CreateAppointment implements API.
+func (c *Client) CreateAppointment(ctx context.Context, quoteID ids.ID, key string) (Appointment, error) {
+	a, raw, err := call[Appointment](ctx, c, http.MethodPost, "/internal/v1/manager-appointments", nil, map[string]any{"quote_id": quoteID}, key)
+	a.Raw = raw
+	return a, err
+}
+
+// GetAppointment implements API.
+func (c *Client) GetAppointment(ctx context.Context, id ids.ID) (Appointment, error) {
+	a, raw, err := call[Appointment](ctx, c, http.MethodGet, "/internal/v1/manager-appointments/"+id.String(), nil, nil, "")
+	a.Raw = raw
+	return a, err
+}
+
+// CancelAppointment implements API.
+func (c *Client) CancelAppointment(ctx context.Context, id ids.ID, reason, key string) (Appointment, error) {
+	a, raw, err := call[Appointment](ctx, c, http.MethodPost, "/internal/v1/manager-appointments/"+id.String()+"/cancel", nil, map[string]any{"reason": reason}, key)
+	a.Raw = raw
+	return a, err
+}
+
+// GetAgreement implements API.
+func (c *Client) GetAgreement(ctx context.Context, id ids.ID) (Agreement, error) {
+	g, raw, err := call[Agreement](ctx, c, http.MethodGet, "/internal/v1/manager-agreements/"+id.String(), nil, nil, "")
+	g.Raw = raw
+	return g, err
+}
+
+// AcceptAgreement implements API.
+func (c *Client) AcceptAgreement(ctx context.Context, id ids.ID, digest, key string) (Agreement, error) {
+	g, raw, err := call[Agreement](ctx, c, http.MethodPost, "/internal/v1/manager-agreements/"+id.String()+"/accept", nil, map[string]any{"digest": digest}, key)
+	g.Raw = raw
+	return g, err
+}
+
+// Bind implements API.
+func (c *Client) Bind(ctx context.Context, agreement ids.ID, b Binding, key string) (Agreement, error) {
+	g, raw, err := call[Agreement](ctx, c, http.MethodPost, "/internal/v1/manager-agreements/"+agreement.String()+"/bindings", nil, b, key)
+	g.Raw = raw
+	return g, err
+}
