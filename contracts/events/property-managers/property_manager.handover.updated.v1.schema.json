@@ -1,0 +1,50 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.handover.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.handover.updated.v1. Aggregate: handover_case.",
+  "properties": {
+    "aggregate_type": {
+      "const": "handover_case"
+    },
+    "event_type": {
+      "const": "property_manager.handover.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "agreement_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "handover_case_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "residual_until": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "handover_case_id",
+        "agreement_id",
+        "state"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.handover.updated.v1"
+}

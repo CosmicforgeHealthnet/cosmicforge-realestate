@@ -21,6 +21,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/reports"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/verification"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/workspace"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
@@ -53,6 +54,7 @@ type Service struct {
 	Fieldwork    *fieldwork.Module
 	Reports      *reports.Module
 	Fees         *fees.Module
+	Workspace    *workspace.Module
 	Delegation   *delegation.Module
 }
 
@@ -70,17 +72,17 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 	if deps.Firms.Mailer == nil {
 		deps.Firms.Mailer = deps.Identity.Mailer
 	}
-	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fees.New(rt, deps.Payment)}
+	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fees.New(rt, deps.Payment), Workspace: workspace.New(rt)}
 }
 
 // Routes is the full route registry.
 func (s *Service) Routes() []api.Route {
-	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Appointments.Routes(), s.Delegation.Routes(), s.Commands.Routes(), s.Fieldwork.Routes(), s.Reports.Routes(), s.Fees.Routes())
+	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Appointments.Routes(), s.Delegation.Routes(), s.Commands.Routes(), s.Fieldwork.Routes(), s.Reports.Routes(), s.Fees.Routes(), s.Workspace.Routes())
 }
 
 // Events is the full produced-event catalogue.
 func (s *Service) Events() []api.Event {
-	return concat(s.Identity.Events(), s.Firms.Events(), s.Verification.Events(), s.Catalogue.Events(), s.Appointments.Events(), s.Delegation.Events(), s.Commands.Events(), s.Fieldwork.Events(), s.Reports.Events(), s.Fees.Events())
+	return concat(s.Identity.Events(), s.Firms.Events(), s.Verification.Events(), s.Catalogue.Events(), s.Appointments.Events(), s.Delegation.Events(), s.Commands.Events(), s.Fieldwork.Events(), s.Reports.Events(), s.Fees.Events(), s.Workspace.Events())
 }
 
 func concat[T any](parts ...[]T) []T {

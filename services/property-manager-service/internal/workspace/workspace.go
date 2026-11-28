@@ -1,0 +1,813 @@
+// Package workspace is PM-12 (spec §§4, 16): termination handover work,
+// key custody (references, never secrets), privacy requests with legal
+// holds, account closure checks, preferences and insurance incidents. The
+// source keeps every authoritative decision (access grants, payouts,
+// insurer outcomes); PM records what the manager did and refuses what would
+// fabricate an outcome.
+package workspace
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+)
+
+const tag = "11 Handover, Keys & Privacy"
+
+// Module is the workspace bounded context.
+type Module struct{ rt *domainkit.Runtime }
+
+// New builds the module.
+func New(rt *domainkit.Runtime) *Module { return &Module{rt: rt} }
+
+// Routes declares the module's HTTP operations.
+func (m *Module) Routes() []api.Route {
+	a := func(method, path string, status int, req any, h http.HandlerFunc, summary string) api.Route {
+		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary}
+	}
+	g, p, put := http.MethodGet, http.MethodPost, http.MethodPut
+	return []api.Route{
+		a(g, "/handover-cases", 200, nil, m.listHandovers, "Handover cases of the manager or their firms."),
+		a(g, "/handover-cases/{case_id}", 200, nil, m.getHandover, "One handover case with its items and events."),
+		a(p, "/handover-cases/{case_id}/items", 200, itemInput{}, m.resolveItem, "Mark a handover item (KEYS, DOCUMENTS, OPEN_TASKS, BALANCES) done or not applicable, with evidence."),
+		a(p, "/handover-cases/{case_id}/residual", 200, residualInput{}, m.residual, "Grant explicit, time-bound residual work (up to 14 days) during handover; no other operational access."),
+		a(p, "/handover-cases/{case_id}/complete", 200, nil, m.completeHandover, "Complete the handover once every item is resolved."),
+		a(g, "/keys", 200, nil, m.listKeys, "Key and access references held for the manager's mandates."),
+		a(p, "/keys", 201, keyInput{}, m.createKey, "Record a key, card, lockbox or smart-access reference received for a live mandate (never the code itself)."),
+		a(p, "/keys/{key_id}/transfer", 200, transferInput{}, m.transferKey, "Transfer custody to an account within scope on the mandate."),
+		a(p, "/keys/{key_id}/return", 200, noteInput{}, m.returnKey, "Return the key to the owner side."),
+		a(p, "/keys/{key_id}/compromised", 200, noteInput{}, m.compromisedKey, "Report a key lost or compromised; the source is told to revoke and re-key."),
+		a(g, "/privacy-requests", 200, nil, m.listPrivacy, "The actor's privacy requests."),
+		a(p, "/privacy-requests", 201, privacyInput{}, m.createPrivacy, "Request access, export, rectification, restriction or erasure (erasure is blocked by legal holds and open obligations)."),
+		a(p, "/account/closure", 201, closureInput{}, m.requestClosure, "Close the manager account: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained."),
+		a(g, "/preferences", 200, nil, m.getPreferences, "Locale, timezone, channels, quiet hours and accessibility preferences."),
+		a(put, "/preferences", 200, preferencesInput{}, m.putPreferences, "Replace preferences (version-checked)."),
+		a(g, "/insurance-incidents", 200, nil, m.listIncidents, "Insurance incidents the manager reported."),
+		a(p, "/insurance-incidents", 201, incidentInput{}, m.createIncident, "Report an incident on a live mandate with evidence references; insurer outcomes are never recorded by PM."),
+		a(p, "/insurance-incidents/{incident_id}/evidence", 200, evidenceInput{}, m.addIncidentEvidence, "Add claim evidence references."),
+	}
+}
+
+// Events declares the event types the module produces.
+func (m *Module) Events() []api.Event {
+	return []api.Event{
+		{Type: "property_manager.handover.updated.v1", Aggregate: "handover_case", Payload: map[string]any{"handover_case_id": api.UUID, "agreement_id": api.UUID,
+			"state": api.Str, "residual_until": map[string]any{"type": []any{"string", "null"}, "format": "date-time"}}, Required: []string{"handover_case_id", "agreement_id", "state"}},
+		{Type: "property_manager.key.compromised.v1", Aggregate: "key_reference", Payload: map[string]any{"key_id": api.UUID, "mandate_source": api.Enum("OWNER", "BUSINESS"),
+			"mandate_id": api.UUID, "property_id": api.UUID, "kind": api.Str, "state": api.Str}, Required: []string{"key_id", "mandate_source", "mandate_id", "property_id", "state"}},
+	}
+}
+
+func pathID(r *http.Request, name string) (ids.ID, error) {
+	id, err := ids.ParseV7(chi.URLParam(r, name))
+	if err != nil {
+		return ids.Nil, apperrors.InvalidRequest("A canonical " + name + " is required.")
+	}
+	return id, nil
+}
+
+// managerParty checks the actor acts for the manager party (the account, or
+// a live member of the firm).
+func (m *Module) managerParty(ctx context.Context, q commands.Querier, ownerType string, ownerID ids.ID) error {
+	actor := domainkit.ActorID(ctx)
+	if ownerType == "ACCOUNT" {
+		if ownerID != actor {
+			return apperrors.NotFound("NOT_FOUND", "Not found.")
+		}
+		return nil
+	}
+	if _, err := firms.LiveMember(ctx, q, ownerID, actor, m.rt.Now()); err != nil {
+		if errors.Is(err, firms.ErrNotMember) {
+			return apperrors.NotFound("NOT_FOUND", "Not found.")
+		}
+		return err
+	}
+	return nil
+}
+
+// ---- handover ----
+
+// Handover is a handover case.
+type Handover struct {
+	ID            ids.ID          `json:"id"`
+	AgreementID   ids.ID          `json:"agreement_id"`
+	Source        string          `json:"source"`
+	State         string          `json:"state"`
+	OpenedBy      string          `json:"opened_by"`
+	Reason        string          `json:"reason"`
+	Items         json.RawMessage `json:"items"`
+	ResidualUntil *time.Time      `json:"residual_until"`
+	DueAt         time.Time       `json:"due_at"`
+	CompletedAt   *time.Time      `json:"completed_at"`
+	Version       int64           `json:"version"`
+	Events        json.RawMessage `json:"events,omitempty"`
+	ownerType     string
+	ownerID       ids.ID
+}
+
+const handoverCols = `id,agreement_id,source,state,opened_by,reason,items,residual_until,due_at,completed_at,version,manager_owner_type,manager_owner_id`
+
+func scanHandover(row pgx.Row) (Handover, error) {
+	var h Handover
+	err := row.Scan(&h.ID, &h.AgreementID, &h.Source, &h.State, &h.OpenedBy, &h.Reason, &h.Items, &h.ResidualUntil, &h.DueAt, &h.CompletedAt, &h.Version, &h.ownerType, &h.ownerID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return h, apperrors.NotFound("HANDOVER_NOT_FOUND", "Handover case not found.")
+	}
+	return h, err
+}
+
+func (m *Module) loadHandover(ctx context.Context, q commands.Querier, id ids.ID, lock bool) (Handover, error) {
+	sql := `SELECT ` + handoverCols + ` FROM handover_cases WHERE id=$1`
+	if lock {
+		sql += ` FOR UPDATE`
+	}
+	h, err := scanHandover(q.QueryRow(ctx, sql, id))
+	if err != nil {
+		return h, err
+	}
+	if err = m.managerParty(ctx, q, h.ownerType, h.ownerID); err != nil {
+		return h, apperrors.NotFound("HANDOVER_NOT_FOUND", "Handover case not found.")
+	}
+	var raw []byte
+	if err = q.QueryRow(ctx, `SELECT coalesce(jsonb_agg(jsonb_build_object('kind',kind,'item',item,'note',note,'evidence_media',evidence_media,'actor_id',actor_id,'created_at',created_at) ORDER BY created_at),'[]'::jsonb)
+		FROM handover_events WHERE handover_case_id=$1`, id).Scan(&raw); err != nil {
+		return h, err
+	}
+	h.Events = raw
+	return h, nil
+}
+
+func (m *Module) listHandovers(w http.ResponseWriter, r *http.Request) {
+	actor := domainkit.ActorID(r.Context())
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+handoverCols+` FROM handover_cases WHERE (manager_owner_type='ACCOUNT' AND manager_owner_id=$1)
+		OR (manager_owner_type='FIRM' AND manager_owner_id IN (SELECT firm_id FROM staff_memberships WHERE account_id=$1 AND state='ACTIVE')) ORDER BY created_at DESC LIMIT 200`, actor)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	defer rows.Close()
+	out := []Handover{}
+	for rows.Next() {
+		h, err := scanHandover(rows)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		out = append(out, h)
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+}
+
+func (m *Module) getHandover(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "case_id")
+	var h Handover
+	if err == nil {
+		h, err = m.loadHandover(r.Context(), m.rt.Pool, id, false)
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, h)
+}
+
+type itemInput struct {
+	Item          string   `json:"item" schema:"required,enum=KEYS|DOCUMENTS|OPEN_TASKS|BALANCES"`
+	State         string   `json:"state" schema:"required,enum=DONE|NOT_APPLICABLE"`
+	Note          string   `json:"note,omitempty" schema:"max=1000"`
+	EvidenceMedia []ids.ID `json:"evidence_media,omitempty" schema:"maxItems=20"`
+}
+
+func (m *Module) handoverEvent(ctx context.Context, h Handover) (events.Envelope, error) {
+	return m.rt.Event(ctx, "property_manager.handover.updated.v1", "handover_case", h.ID, map[string]any{"handover_case_id": h.ID, "agreement_id": h.AgreementID, "state": h.State, "residual_until": h.ResidualUntil})
+}
+
+func (m *Module) resolveItem(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "case_id")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var in itemInput
+	m.rt.Command(w, r, "workspace.handover.item", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		h, err := m.loadHandover(ctx, tx, id, true)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if h.State != "OPEN" {
+			return domainkit.Change{}, apperrors.Conflict("HANDOVER_CLOSED", "The handover is "+h.State+".")
+		}
+		var items []map[string]any
+		_ = json.Unmarshal(h.Items, &items)
+		found := false
+		for _, it := range items {
+			if it["kind"] == in.Item {
+				it["state"], found = in.State, true
+			}
+		}
+		if !found {
+			return domainkit.Change{}, apperrors.InvalidRequest("The handover has no " + in.Item + " item.")
+		}
+		// Open tasks are done only when none remains open on the agreement.
+		if in.Item == "OPEN_TASKS" && in.State == "DONE" {
+			var open int
+			if err = tx.QueryRow(ctx, `SELECT count(*) FROM field_tasks t JOIN management_agreements g ON g.id=$1 WHERE t.state NOT IN ('COMPLETED','CANCELLED')
+				AND ((t.mandate_source='OWNER' AND t.mandate_id IN (SELECT id FROM owner_mandates WHERE agreement_id=g.id)) OR (t.mandate_source='BUSINESS' AND t.mandate_id IN (SELECT id FROM mandates WHERE agreement_id=g.id)))`,
+				h.AgreementID).Scan(&open); err != nil {
+				return domainkit.Change{}, err
+			}
+			if open > 0 {
+				return domainkit.Change{}, apperrors.Conflict("OPEN_TASKS_REMAIN", "Close or cancel the remaining field tasks first.")
+			}
+		}
+		raw, _ := json.Marshal(items)
+		kind := "ITEM_DONE"
+		if in.State == "NOT_APPLICABLE" {
+			kind = "ITEM_NOT_APPLICABLE"
+		}
+		media := in.EvidenceMedia
+		if media == nil {
+			media = []ids.ID{}
+		}
+		if _, err = tx.Exec(ctx, `UPDATE handover_cases SET items=$2,version=version+1,updated_at=now() WHERE id=$1`, id, raw); err != nil {
+			return domainkit.Change{}, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO handover_events(id,handover_case_id,kind,item,note,evidence_media,actor_id) VALUES($1,$2,$3,$4,$5,$6,$7)`, ids.New(), id, kind, in.Item, nullStr(in.Note), media, domainkit.ActorID(ctx)); err != nil {
+			return domainkit.Change{}, err
+		}
+		h, err = m.loadHandover(ctx, tx, id, false)
+		return domainkit.Change{Body: h, Audit: &audit.Event{Action: "handover.item_" + strings.ToLower(in.State), TargetType: "handover_case", TargetID: id, Metadata: map[string]any{"item": in.Item}}}, err
+	})
+}
+
+type residualInput struct {
+	Until  time.Time `json:"until" schema:"required"`
+	Reason string    `json:"reason" schema:"required,min=3,max=500"`
+}
+
+func (m *Module) residual(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "case_id")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var in residualInput
+	m.rt.Command(w, r, "workspace.handover.residual", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		h, err := m.loadHandover(ctx, tx, id, true)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		now := m.rt.Now()
+		switch {
+		case h.State != "OPEN":
+			return domainkit.Change{}, apperrors.Conflict("HANDOVER_CLOSED", "The handover is "+h.State+".")
+		case !in.Until.After(now) || in.Until.Sub(now) > 14*24*time.Hour || len(strings.TrimSpace(in.Reason)) < 3:
+			return domainkit.Change{}, apperrors.InvalidRequest("Residual work needs a reason and an end within 14 days.")
+		}
+		if _, err = tx.Exec(ctx, `UPDATE handover_cases SET residual_until=$2,version=version+1,updated_at=now() WHERE id=$1`, id, in.Until); err != nil {
+			return domainkit.Change{}, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO handover_events(id,handover_case_id,kind,note,actor_id) VALUES($1,$2,'RESIDUAL_GRANTED',$3,$4)`, ids.New(), id, strings.TrimSpace(in.Reason), domainkit.ActorID(ctx)); err != nil {
+			return domainkit.Change{}, err
+		}
+		if h, err = m.loadHandover(ctx, tx, id, false); err != nil {
+			return domainkit.Change{}, err
+		}
+		ev, err := m.handoverEvent(ctx, h)
+		return domainkit.Change{Body: h, Events: []events.Envelope{ev}, Audit: &audit.Event{Action: "handover.residual_granted", TargetType: "handover_case", TargetID: id, Metadata: map[string]any{"until": in.Until}}}, err
+	})
+}
+
+func (m *Module) completeHandover(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "case_id")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	m.rt.Command(w, r, "workspace.handover.complete", nil, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		h, err := m.loadHandover(ctx, tx, id, true)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if h.State != "OPEN" {
+			return domainkit.Change{}, apperrors.Conflict("HANDOVER_CLOSED", "The handover is "+h.State+".")
+		}
+		var items []map[string]any
+		_ = json.Unmarshal(h.Items, &items)
+		var pending []string
+		for _, it := range items {
+			if s, _ := it["state"].(string); s != "DONE" && s != "NOT_APPLICABLE" {
+				pending = append(pending, it["kind"].(string))
+			}
+		}
+		if len(pending) > 0 {
+			return domainkit.Change{}, apperrors.Conflict("HANDOVER_ITEMS_PENDING", "Resolve the remaining items first: "+strings.Join(pending, ", ")+".")
+		}
+		if _, err = tx.Exec(ctx, `UPDATE handover_cases SET state='COMPLETED',completed_at=now(),residual_until=NULL,version=version+1,updated_at=now() WHERE id=$1`, id); err != nil {
+			return domainkit.Change{}, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO handover_events(id,handover_case_id,kind,actor_id) VALUES($1,$2,'COMPLETED',$3)`, ids.New(), id, domainkit.ActorID(ctx)); err != nil {
+			return domainkit.Change{}, err
+		}
+		if h, err = m.loadHandover(ctx, tx, id, false); err != nil {
+			return domainkit.Change{}, err
+		}
+		ev, err := m.handoverEvent(ctx, h)
+		return domainkit.Change{Body: h, Events: []events.Envelope{ev}, Audit: &audit.Event{Action: "handover.completed", TargetType: "handover_case", TargetID: id}}, err
+	})
+}
+
+func nullStr(s string) *string {
+	if s = strings.TrimSpace(s); s == "" {
+		return nil
+	}
+	return &s
+}
+
+// ---- keys ----
+
+// Key is a key or access reference.
+type Key struct {
+	ID            ids.ID    `json:"id"`
+	MandateSource string    `json:"mandate_source"`
+	MandateID     ids.ID    `json:"mandate_id"`
+	PropertyID    ids.ID    `json:"property_id"`
+	Kind          string    `json:"kind"`
+	Label         string    `json:"label"`
+	ExternalRef   *string   `json:"external_ref"`
+	CustodianID   *ids.ID   `json:"custodian_id"`
+	State         string    `json:"state"`
+	Version       int64     `json:"version"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+const keyCols = `id,mandate_source,mandate_id,property_id,kind,label,external_ref,custodian_id,state,version,created_at`
+
+func scanKey(row pgx.Row) (Key, error) {
+	var k Key
+	err := row.Scan(&k.ID, &k.MandateSource, &k.MandateID, &k.PropertyID, &k.Kind, &k.Label, &k.ExternalRef, &k.CustodianID, &k.State, &k.Version, &k.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return k, apperrors.NotFound("KEY_NOT_FOUND", "Key reference not found.")
+	}
+	return k, err
+}
+
+type keyInput struct {
+	MandateSource string `json:"mandate_source" schema:"required,enum=OWNER|BUSINESS"`
+	MandateID     ids.ID `json:"mandate_id" schema:"required"`
+	Kind          string `json:"kind" schema:"required,enum=PHYSICAL_KEY|ACCESS_CARD|LOCKBOX|SMART_ACCESS_GRANT|REMOTE_CONTROL"`
+	Label         string `json:"label" schema:"required,min=2,max=120"`
+	ExternalRef   string `json:"external_ref,omitempty" schema:"max=200"`
+}
+
+type transferInput struct {
+	ToAccountID ids.ID `json:"to_account_id" schema:"required"`
+	Version     int64  `json:"version" schema:"required"`
+	Note        string `json:"note,omitempty" schema:"max=500"`
+}
+
+type noteInput struct {
+	Version int64  `json:"version" schema:"required"`
+	Note    string `json:"note,omitempty" schema:"max=500"`
+}
+
+// secretLike refuses values that look like codes or PINs: references only.
+var secretLike = regexp.MustCompile(`(?i)(^\d{4,8}$|pin|code\s*[:=]|password|secret)`)
+
+func (m *Module) createKey(w http.ResponseWriter, r *http.Request) {
+	var in keyInput
+	m.rt.Command(w, r, "workspace.key.create", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		md, err := commands.ResolveMandate(ctx, m.rt, tx, in.MandateSource, in.MandateID, firms.CapInspection)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if !md.Live {
+			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
+		}
+		if secretLike.MatchString(in.ExternalRef) || secretLike.MatchString(in.Label) {
+			return domainkit.Change{}, apperrors.InvalidRequest("Record a reference only, never a code, PIN or secret.")
+		}
+		var ref *string
+		if s := strings.TrimSpace(in.ExternalRef); s != "" {
+			ref = &s
+		}
+		id, actor := ids.New(), domainkit.ActorID(ctx)
+		if _, err = tx.Exec(ctx, `INSERT INTO key_references(id,mandate_source,mandate_id,property_id,kind,label,external_ref,custodian_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$8)`,
+			id, md.Source, md.ID, md.PropertyID, in.Kind, strings.TrimSpace(in.Label), ref, actor); err != nil {
+			return domainkit.Change{}, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO key_custody_events(id,key_id,kind,to_account,actor_id) VALUES($1,$2,'RECEIVED',$3,$3)`, ids.New(), id, actor); err != nil {
+			return domainkit.Change{}, err
+		}
+		k, err := scanKey(tx.QueryRow(ctx, `SELECT `+keyCols+` FROM key_references WHERE id=$1`, id))
+		return domainkit.Change{Status: http.StatusCreated, Body: k, Audit: &audit.Event{Action: "key.received", TargetType: "key_reference", TargetID: id}}, err
+	})
+}
+
+// keyCommand runs fn on a key the actor may handle.
+func (m *Module) keyCommand(w http.ResponseWriter, r *http.Request, scope string, in any, version func() int64, fn func(ctx context.Context, tx pgx.Tx, k Key, md commands.Mandate) (string, []events.Envelope, error)) {
+	id, err := pathID(r, "key_id")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	m.rt.Command(w, r, scope, in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		k, err := scanKey(tx.QueryRow(ctx, `SELECT `+keyCols+` FROM key_references WHERE id=$1 FOR UPDATE`, id))
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		md, err := commands.ResolveMandate(ctx, m.rt, tx, k.MandateSource, k.MandateID, firms.CapInspection)
+		if err != nil {
+			return domainkit.Change{}, apperrors.NotFound("KEY_NOT_FOUND", "Key reference not found.")
+		}
+		switch {
+		case k.Version != version():
+			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "The key reference changed; reload.")
+		case k.State != "IN_CUSTODY":
+			return domainkit.Change{}, apperrors.Conflict("KEY_NOT_IN_CUSTODY", "The key is "+k.State+".")
+		}
+		action, evs, err := fn(ctx, tx, k, md)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		k, err = scanKey(tx.QueryRow(ctx, `SELECT `+keyCols+` FROM key_references WHERE id=$1`, id))
+		return domainkit.Change{Body: k, Events: evs, Audit: &audit.Event{Action: "key." + action, TargetType: "key_reference", TargetID: id}}, err
+	})
+}
+
+func (m *Module) transferKey(w http.ResponseWriter, r *http.Request) {
+	var in transferInput
+	m.keyCommand(w, r, "workspace.key.transfer", &in, func() int64 { return in.Version }, func(ctx context.Context, tx pgx.Tx, k Key, md commands.Mandate) (string, []events.Envelope, error) {
+		allowed := in.ToAccountID == md.ManagerAccountID
+		if !allowed && md.FirmID != nil {
+			d, err := firms.Authorize(ctx, tx, *md.FirmID, in.ToAccountID, firms.CapInspection, &firms.MandateRef{Source: md.Source, ID: md.ID}, m.rt.Now())
+			if err != nil {
+				return "", nil, err
+			}
+			allowed = d.Allowed
+		}
+		if !allowed {
+			return "", nil, apperrors.Unprocessable("CUSTODIAN_NOT_IN_SCOPE", "Keys pass only to someone within scope on this mandate.")
+		}
+		if _, err := tx.Exec(ctx, `UPDATE key_references SET custodian_id=$2,version=version+1,updated_at=now() WHERE id=$1`, k.ID, in.ToAccountID); err != nil {
+			return "", nil, err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO key_custody_events(id,key_id,kind,from_account,to_account,note,actor_id) VALUES($1,$2,'TRANSFERRED',$3,$4,$5,$6)`, ids.New(), k.ID, k.CustodianID, in.ToAccountID, nullStr(in.Note), domainkit.ActorID(ctx))
+		return "transferred", nil, err
+	})
+}
+
+func (m *Module) returnKey(w http.ResponseWriter, r *http.Request) {
+	var in noteInput
+	m.keyCommand(w, r, "workspace.key.return", &in, func() int64 { return in.Version }, func(ctx context.Context, tx pgx.Tx, k Key, md commands.Mandate) (string, []events.Envelope, error) {
+		if _, err := tx.Exec(ctx, `UPDATE key_references SET state='RETURNED',custodian_id=NULL,version=version+1,updated_at=now() WHERE id=$1`, k.ID); err != nil {
+			return "", nil, err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO key_custody_events(id,key_id,kind,from_account,note,actor_id) VALUES($1,$2,'RETURNED',$3,$4,$5)`, ids.New(), k.ID, k.CustodianID, nullStr(in.Note), domainkit.ActorID(ctx))
+		return "returned", nil, err
+	})
+}
+
+func (m *Module) compromisedKey(w http.ResponseWriter, r *http.Request) {
+	var in noteInput
+	m.keyCommand(w, r, "workspace.key.compromised", &in, func() int64 { return in.Version }, func(ctx context.Context, tx pgx.Tx, k Key, md commands.Mandate) (string, []events.Envelope, error) {
+		if _, err := tx.Exec(ctx, `UPDATE key_references SET state='COMPROMISED',version=version+1,updated_at=now() WHERE id=$1`, k.ID); err != nil {
+			return "", nil, err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO key_custody_events(id,key_id,kind,from_account,note,actor_id) VALUES($1,$2,'COMPROMISED',$3,$4,$5)`, ids.New(), k.ID, k.CustodianID, nullStr(in.Note), domainkit.ActorID(ctx)); err != nil {
+			return "", nil, err
+		}
+		ev, err := m.rt.Event(ctx, "property_manager.key.compromised.v1", "key_reference", k.ID, map[string]any{"key_id": k.ID, "mandate_source": k.MandateSource, "mandate_id": k.MandateID,
+			"property_id": k.PropertyID, "kind": k.Kind, "state": "COMPROMISED"})
+		if err != nil {
+			return "", nil, err
+		}
+		return "compromised", []events.Envelope{ev}, nil
+	})
+}
+
+func (m *Module) listKeys(w http.ResponseWriter, r *http.Request) {
+	actor := domainkit.ActorID(r.Context())
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+keyCols+` FROM key_references WHERE custodian_id=$1 OR created_by=$1 ORDER BY created_at DESC LIMIT 200`, actor)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	defer rows.Close()
+	out := []Key{}
+	for rows.Next() {
+		k, err := scanKey(rows)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		out = append(out, k)
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+}
+
+// ---- privacy and closure ----
+
+type privacyInput struct {
+	Kind    string `json:"kind" schema:"required,enum=ACCESS|EXPORT|RECTIFICATION|RESTRICTION|ERASURE"`
+	Details string `json:"details,omitempty" schema:"max=2000"`
+}
+
+// obligations lists what keeps an account from being erased or closed.
+func (m *Module) obligations(ctx context.Context, q commands.Querier, account ids.ID) ([]string, error) {
+	var holds, mandates, fees, handovers int
+	if err := q.QueryRow(ctx, `SELECT (SELECT count(*) FROM legal_holds WHERE account_id=$1 AND active),
+		(SELECT count(*) FROM owner_mandates WHERE manager_account_id=$1 AND owner_status IN ('PROPOSED','ACCEPTED','ACTIVE','EXPIRING','SUSPENDED'))+(SELECT count(*) FROM mandates WHERE manager_account_id=$1 AND state IN ('OFFERED','ACTIVE','SUSPENDED')),
+		(SELECT count(*) FROM fee_obligations WHERE manager_owner_type='ACCOUNT' AND manager_owner_id=$1 AND state IN ('DUE','COLLECTION_PENDING','PENDING_READBACK','DISPUTED','VERIFIED')),
+		(SELECT count(*) FROM handover_cases WHERE manager_owner_type='ACCOUNT' AND manager_owner_id=$1 AND state='OPEN')`, account).Scan(&holds, &mandates, &fees, &handovers); err != nil {
+		return nil, err
+	}
+	var out []string
+	if holds > 0 {
+		out = append(out, "LEGAL_HOLD")
+	}
+	if mandates > 0 {
+		out = append(out, "OPEN_MANDATES")
+	}
+	if fees > 0 {
+		out = append(out, "OPEN_FEES")
+	}
+	if handovers > 0 {
+		out = append(out, "OPEN_HANDOVERS")
+	}
+	return out, nil
+}
+
+func (m *Module) createPrivacy(w http.ResponseWriter, r *http.Request) {
+	var in privacyInput
+	m.rt.Command(w, r, "workspace.privacy.create", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		actor := domainkit.ActorID(ctx)
+		state, reason := "RECEIVED", ""
+		if in.Kind == "ERASURE" {
+			blockers, err := m.obligations(ctx, tx, actor)
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			switch {
+			case slices.Contains(blockers, "LEGAL_HOLD"):
+				state, reason = "BLOCKED_LEGAL_HOLD", "LEGAL_HOLD"
+			case len(blockers) > 0:
+				state, reason = "BLOCKED_OBLIGATIONS", strings.Join(blockers, ",")
+			}
+		}
+		id := ids.New()
+		if _, err := tx.Exec(ctx, `INSERT INTO privacy_requests(id,account_id,kind,details,state,reason_code,due_at) VALUES($1,$2,$3,$4,$5,$6,$7)`,
+			id, actor, in.Kind, nullStr(in.Details), state, nullStr(reason), m.rt.Now().Add(30*24*time.Hour)); err != nil {
+			return domainkit.Change{}, err
+		}
+		return domainkit.Change{Status: http.StatusCreated, Body: map[string]any{"id": id, "kind": in.Kind, "state": state, "reason_code": nullStr(reason)},
+			Audit: &audit.Event{Action: "privacy.requested", TargetType: "privacy_request", TargetID: id, Metadata: map[string]any{"kind": in.Kind, "state": state}}}, nil
+	})
+}
+
+func (m *Module) listPrivacy(w http.ResponseWriter, r *http.Request) {
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT jsonb_build_object('id',id,'kind',kind,'state',state,'reason_code',reason_code,'due_at',due_at,'created_at',created_at) FROM privacy_requests WHERE account_id=$1 ORDER BY created_at DESC LIMIT 100`,
+		domainkit.ActorID(r.Context()))
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	defer rows.Close()
+	out := []json.RawMessage{}
+	for rows.Next() {
+		var raw []byte
+		if err = rows.Scan(&raw); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		out = append(out, raw)
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+}
+
+type closureInput struct {
+	Reason string `json:"reason,omitempty" schema:"max=500"`
+}
+
+// requestClosure closes the account when nothing is open: access ends
+// (sessions revoked) and records are retained for their retention period.
+func (m *Module) requestClosure(w http.ResponseWriter, r *http.Request) {
+	var in closureInput
+	m.rt.Command(w, r, "workspace.account.closure", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		actor := domainkit.ActorID(ctx)
+		blockers, err := m.obligations(ctx, tx, actor)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		raw, _ := json.Marshal(blockers)
+		if blockers == nil {
+			raw = []byte("[]")
+		}
+		id := ids.New()
+		state := "CLOSED"
+		if len(blockers) > 0 {
+			state = "BLOCKED"
+		}
+		if _, err = tx.Exec(ctx, `UPDATE account_closures SET state='CANCELLED' WHERE account_id=$1 AND state='BLOCKED'`, actor); err != nil {
+			return domainkit.Change{}, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO account_closures(id,account_id,state,blockers,reason,closed_at) VALUES($1,$2,$3,$4,$5,CASE WHEN $3='CLOSED' THEN now() END)`, id, actor, state, raw, nullStr(in.Reason)); err != nil {
+			return domainkit.Change{}, err
+		}
+		if state == "CLOSED" {
+			if err = m.rt.Accounts.SetStatus(ctx, tx, actor, "SUSPENDED"); err != nil {
+				return domainkit.Change{}, err
+			}
+		}
+		status := http.StatusCreated
+		body := map[string]any{"id": id, "state": state, "blockers": blockers, "retention": "Records are retained for their legal retention period; access ends now."}
+		if state == "BLOCKED" {
+			return domainkit.Change{}, apperrors.Conflict("CLOSURE_BLOCKED", "The account cannot close yet: "+strings.Join(blockers, ", ")+".")
+		}
+		return domainkit.Change{Status: status, Body: body, Audit: &audit.Event{Action: "account.closed", TargetType: "account", TargetID: actor}}, nil
+	})
+}
+
+// ---- preferences ----
+
+type preferencesInput struct {
+	Locale        string          `json:"locale" schema:"required,pattern=^[a-z]{2}(-[A-Z]{2})?$"`
+	Timezone      string          `json:"timezone" schema:"required,max=64"`
+	Channels      []string        `json:"channels" schema:"required,maxItems=4"`
+	QuietHours    json.RawMessage `json:"quiet_hours,omitempty"`
+	Accessibility json.RawMessage `json:"accessibility,omitempty"`
+	Version       int64           `json:"version"`
+}
+
+func (m *Module) getPreferences(w http.ResponseWriter, r *http.Request) {
+	var raw []byte
+	err := m.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('locale',locale,'timezone',timezone,'channels',channels,'quiet_hours',quiet_hours,'accessibility',accessibility,'version',version)
+		FROM account_preferences WHERE account_id=$1`, domainkit.ActorID(r.Context())).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		domainkit.Data(w, http.StatusOK, map[string]any{"locale": "en-NG", "timezone": "Africa/Lagos", "channels": []string{"EMAIL", "IN_APP"}, "accessibility": map[string]any{}, "version": 0})
+		return
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, json.RawMessage(raw))
+}
+
+func (m *Module) putPreferences(w http.ResponseWriter, r *http.Request) {
+	var in preferencesInput
+	m.rt.Command(w, r, "workspace.preferences", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if _, err := time.LoadLocation(in.Timezone); err != nil {
+			return domainkit.Change{}, apperrors.InvalidRequest("timezone must be an IANA zone.")
+		}
+		for _, c := range in.Channels {
+			if !slices.Contains([]string{"EMAIL", "IN_APP", "SMS", "WHATSAPP"}, c) {
+				return domainkit.Change{}, apperrors.InvalidRequest("channels are EMAIL, IN_APP, SMS or WHATSAPP.")
+			}
+		}
+		acc := in.Accessibility
+		if len(acc) == 0 {
+			acc = []byte("{}")
+		}
+		var quiet any
+		if len(in.QuietHours) > 0 {
+			quiet = []byte(in.QuietHours)
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO account_preferences(account_id,locale,timezone,channels,quiet_hours,accessibility) VALUES($1,$2,$3,$4,$5,$6)
+			ON CONFLICT (account_id) DO UPDATE SET locale=EXCLUDED.locale,timezone=EXCLUDED.timezone,channels=EXCLUDED.channels,quiet_hours=EXCLUDED.quiet_hours,accessibility=EXCLUDED.accessibility,
+			version=account_preferences.version+1,updated_at=now() WHERE account_preferences.version=$7`, domainkit.ActorID(ctx), in.Locale, in.Timezone, in.Channels, quiet, []byte(acc), in.Version)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if tag.RowsAffected() == 0 {
+			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "Preferences changed; reload.")
+		}
+		return domainkit.Change{Body: map[string]any{"locale": in.Locale, "timezone": in.Timezone, "channels": in.Channels, "version": in.Version + 1}}, nil
+	})
+}
+
+// ---- insurance incidents ----
+
+type incidentInput struct {
+	MandateSource string    `json:"mandate_source" schema:"required,enum=OWNER|BUSINESS"`
+	MandateID     ids.ID    `json:"mandate_id" schema:"required"`
+	IncidentType  string    `json:"incident_type" schema:"required,enum=WATER_DAMAGE|FIRE|THEFT|STORM|ACCIDENTAL_DAMAGE|LIABILITY|OTHER"`
+	OccurredAt    time.Time `json:"occurred_at" schema:"required"`
+	Description   string    `json:"description" schema:"required,min=3,max=4000"`
+	PolicyRef     string    `json:"policy_ref,omitempty" schema:"max=120"`
+	EvidenceMedia []ids.ID  `json:"evidence_media,omitempty" schema:"maxItems=50"`
+}
+
+type evidenceInput struct {
+	EvidenceMedia []ids.ID `json:"evidence_media" schema:"required,maxItems=50"`
+	ClaimRef      string   `json:"claim_ref,omitempty" schema:"max=120"`
+}
+
+func (m *Module) createIncident(w http.ResponseWriter, r *http.Request) {
+	var in incidentInput
+	m.rt.Command(w, r, "workspace.incident.create", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		md, err := commands.ResolveMandate(ctx, m.rt, tx, in.MandateSource, in.MandateID, firms.CapInspection)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if !md.Live {
+			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
+		}
+		if in.OccurredAt.After(m.rt.Now().Add(5 * time.Minute)) {
+			return domainkit.Change{}, apperrors.InvalidRequest("occurred_at cannot be in the future.")
+		}
+		media := in.EvidenceMedia
+		if media == nil {
+			media = []ids.ID{}
+		}
+		id := ids.New()
+		if _, err = tx.Exec(ctx, `INSERT INTO insurance_incidents(id,mandate_source,mandate_id,property_id,incident_type,occurred_at,description,policy_ref,evidence_media,reported_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+			id, md.Source, md.ID, md.PropertyID, in.IncidentType, in.OccurredAt, strings.TrimSpace(in.Description), nullStr(in.PolicyRef), media, domainkit.ActorID(ctx)); err != nil {
+			return domainkit.Change{}, err
+		}
+		return domainkit.Change{Status: http.StatusCreated, Body: m.incident(ctx, tx, id), Audit: &audit.Event{Action: "incident.reported", TargetType: "insurance_incident", TargetID: id}}, nil
+	})
+}
+
+func (m *Module) incident(ctx context.Context, q commands.Querier, id ids.ID) json.RawMessage {
+	var raw []byte
+	_ = q.QueryRow(ctx, `SELECT jsonb_build_object('id',id,'mandate_source',mandate_source,'mandate_id',mandate_id,'property_id',property_id,'incident_type',incident_type,'occurred_at',occurred_at,
+		'description',description,'policy_ref',policy_ref,'claim_ref',claim_ref,'evidence_media',evidence_media,'state',state,'version',version,
+		'settlement','Insurer outcomes are recorded by the insurer or the property source, never by PM.') FROM insurance_incidents WHERE id=$1`, id).Scan(&raw)
+	return raw
+}
+
+func (m *Module) addIncidentEvidence(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "incident_id")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var in evidenceInput
+	m.rt.Command(w, r, "workspace.incident.evidence", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		var source string
+		var mandate ids.ID
+		if err := tx.QueryRow(ctx, `SELECT mandate_source,mandate_id FROM insurance_incidents WHERE id=$1 FOR UPDATE`, id).Scan(&source, &mandate); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return domainkit.Change{}, apperrors.NotFound("INCIDENT_NOT_FOUND", "Incident not found.")
+			}
+			return domainkit.Change{}, err
+		}
+		if _, err := commands.ResolveMandate(ctx, m.rt, tx, source, mandate, firms.CapInspection); err != nil {
+			return domainkit.Change{}, apperrors.NotFound("INCIDENT_NOT_FOUND", "Incident not found.")
+		}
+		if len(in.EvidenceMedia) == 0 {
+			return domainkit.Change{}, apperrors.InvalidRequest("evidence_media is required.")
+		}
+		state := "EVIDENCE_SUBMITTED"
+		if strings.TrimSpace(in.ClaimRef) != "" {
+			state = "CLAIM_LODGED_EXTERNALLY"
+		}
+		if _, err := tx.Exec(ctx, `UPDATE insurance_incidents SET evidence_media=evidence_media||$2,claim_ref=coalesce($3,claim_ref),state=$4,version=version+1,updated_at=now() WHERE id=$1`,
+			id, in.EvidenceMedia, nullStr(in.ClaimRef), state); err != nil {
+			return domainkit.Change{}, err
+		}
+		return domainkit.Change{Body: m.incident(ctx, tx, id), Audit: &audit.Event{Action: "incident.evidence_added", TargetType: "insurance_incident", TargetID: id}}, nil
+	})
+}
+
+func (m *Module) listIncidents(w http.ResponseWriter, r *http.Request) {
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT id FROM insurance_incidents WHERE reported_by=$1 ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()))
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var list []ids.ID
+	for rows.Next() {
+		var id ids.ID
+		if err = rows.Scan(&id); err != nil {
+			rows.Close()
+			domainkit.Fail(w, r, err)
+			return
+		}
+		list = append(list, id)
+	}
+	rows.Close()
+	out := []json.RawMessage{}
+	for _, id := range list {
+		out = append(out, m.incident(r.Context(), m.rt.Pool, id))
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+}
