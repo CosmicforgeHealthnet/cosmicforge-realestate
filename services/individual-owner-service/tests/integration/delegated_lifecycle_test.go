@@ -135,6 +135,7 @@ func TestDelegatedMaintenanceSaleAndShortletCommands(t *testing.T) {
 	}
 	h.expect(send("SALE_OFFER", "offers.manage", map[string]any{"sale_id": ids.New().String(), "offer_id": ids.New().String(), "decision": "ACCEPT"}), 403, "")
 	h.expect(send("SHORTLET_CHECK_IN", "shortlet.manage", map[string]any{"booking_id": ids.New().String(), "version": 1}), 403, "")
+	h.expect(send("SHORTLET_TURNOVER", "shortlet.manage", map[string]any{"booking_id": ids.New().String(), "job_type": "CLEANING", "scheduled_for": h.clock.now().Add(time.Hour), "assignee_type": "MANAGER"}), 403, "")
 }
 
 // TestDelegatedAccessIssueAndRevoke covers the access part of J18 at the

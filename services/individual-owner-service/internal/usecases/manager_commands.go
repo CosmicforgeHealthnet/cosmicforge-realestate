@@ -74,6 +74,7 @@ var ownerActions = map[string]ownerAction{
 	"SHORTLET_BOOKING_CHANGE":   {Capability: authz.CapShortletBookings},
 	"SHORTLET_CHECK_IN":         {Capability: authz.CapShortletManage},
 	"SHORTLET_CHECK_OUT":        {Capability: authz.CapShortletManage},
+	"SHORTLET_TURNOVER":         {Capability: authz.CapShortletManage},
 }
 
 // commandDigest is the SHA-256 of the canonical JSON of the action, the
@@ -640,6 +641,15 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 				return nil, err
 			}
 			return s.AdvanceSale(ctx, subj, id, v)
+		})
+	case "SHORTLET_TURNOVER":
+		var v TurnoverInput
+		return run(&v, func() (any, error) {
+			id, err := target("booking_id")
+			if err != nil {
+				return nil, err
+			}
+			return s.ScheduleTurnover(ctx, subj, id, v)
 		})
 	case "SHORTLET_BOOKING_CHANGE", "SHORTLET_CHECK_IN", "SHORTLET_CHECK_OUT":
 		var v BookingCommand

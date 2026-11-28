@@ -24,6 +24,13 @@ type managedListing struct {
 // spendLimit (optional) is the owner's spend limit for the manager, in kobo.
 func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []string, spendLimit ...int64) managedListing {
 	t.Helper()
+	return p.managedListingOf(t, tag, "RENT_LONG_TERM", capabilities, append(spendLimit, 0)[0])
+}
+
+// managedListingOf is managedListing for a long-let (RENT_LONG_TERM) or
+// short-let (SHORT_LET) listing.
+func (p *platformEnv) managedListingOf(t *testing.T, tag, transaction string, capabilities []string, spendLimit int64) managedListing {
+	t.Helper()
 	tok, _ := p.activeOwner(t)
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
 	mgrEmail := tag + "-" + ids.New().String()[24:] + "@pm.e2e"
@@ -36,8 +43,15 @@ func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []st
 		return r.status == 200 && strings.Contains(string(r.body), `"status":"VERIFIED"`)
 	}, "identity never verified")
 	deed := p.upload(t, tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("deed "))
-	propertyID, listingID := p.primaryListing(tok, "RESIDENTIAL", "APARTMENT", "RENT_LONG_TERM", map[string]any{"furnishing": "SEMI_FURNISHED", "min_term_months": 12},
-		map[string]any{"currency": "NGN", "base_amount_minor": 360000000, "base_period": "YEAR", "payment_cycle": "ANNUAL", "deposit_amount_minor": 50000000}, 3, deed)
+	details := map[string]any{"furnishing": "SEMI_FURNISHED", "min_term_months": 12}
+	pricing := map[string]any{"currency": "NGN", "base_amount_minor": 360000000, "base_period": "YEAR", "payment_cycle": "ANNUAL", "deposit_amount_minor": 50000000}
+	photos := 3
+	if transaction == "SHORT_LET" {
+		details = map[string]any{"max_guests": 2, "min_nights": 1, "check_in_time": "00:00", "check_out_time": "11:00"}
+		pricing = map[string]any{"currency": "NGN", "base_amount_minor": 5000000, "base_period": "NIGHT", "payment_cycle": "PER_STAY"}
+		photos = 5
+	}
+	propertyID, listingID := p.primaryListing(tok, "RESIDENTIAL", "APARTMENT", transaction, details, pricing, photos, deed)
 	p.secureOwnerFixture(tok)
 
 	prop := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-proposals", map[string]any{"property_id": propertyID, "manager_domain": "property-manager",
@@ -45,7 +59,7 @@ func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []st
 		"capabilities": capabilities}, ids.New().String()), 201)
 	now := time.Now().UTC()
 	assignment := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-assignments", map[string]any{"proposal_id": prop["id"], "starts_at": now,
-		"ends_at": now.Add(60 * 24 * time.Hour), "currency": "NGN", "spend_limit_minor": append(spendLimit, 0)[0]}, ids.New().String()), 201)
+		"ends_at": now.Add(60 * 24 * time.Hour), "currency": "NGN", "spend_limit_minor": spendLimit}, ids.New().String()), 201)
 	assignmentID := assignment["id"].(string)
 	var mandate map[string]any
 	testkit.Eventually(t, 45*time.Second, func() bool {
