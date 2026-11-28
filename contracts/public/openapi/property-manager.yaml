@@ -3539,6 +3539,17 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "assignment_type": {
+                    "enum": [
+                      "PRIMARY",
+                      "BACKUP",
+                      "TEMPORARY",
+                      "INSPECTION_ONLY",
+                      "VIEWING_ONLY",
+                      "EMERGENCY"
+                    ],
+                    "type": "string"
+                  },
                   "capabilities": {
                     "items": {
                       "type": "string"
@@ -3562,6 +3573,10 @@
                   },
                   "membership_id": {
                     "format": "uuid",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
                     "type": "string"
                   }
                 },

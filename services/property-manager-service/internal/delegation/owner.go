@@ -24,6 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/appointments"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -132,7 +133,11 @@ func (s *svc) onOwner(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 		return err
 	}
 	// The owner is authoritative: suspension, revocation, termination and
-	// expiry flow to the agreement and appointment it is bound to.
+	// expiry flow to PM-held approvals and staff grants and to the agreement
+	// and appointment the assignment is bound to.
+	if err = commands.MandateChanged(ctx, tx, "OWNER", id, a.Status); err != nil {
+		return err
+	}
 	return appointments.SourceStateChanged(ctx, tx, s.rt, "OWNER", a.AssignmentID, a.Status)
 }
 

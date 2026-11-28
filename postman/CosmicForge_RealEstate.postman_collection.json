@@ -666389,7 +666389,7 @@
                 "description": "Grant a member operational capabilities on one firm-held mandate (staff.manage, recent step-up; only capabilities the member's role and the actor hold).",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"capabilities\": [],\n  \"effective_to\": \"2026-12-01T09:00:00Z\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"BUSINESS\",\n  \"membership_id\": \"{{membership_id}}\"\n}",
+                  "raw": "{\n  \"assignment_type\": \"PRIMARY\",\n  \"capabilities\": [],\n  \"effective_to\": \"2026-12-01T09:00:00Z\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"BUSINESS\",\n  \"membership_id\": \"{{membership_id}}\",\n  \"reason\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

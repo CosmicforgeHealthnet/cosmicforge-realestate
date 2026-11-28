@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/appointments"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -339,6 +340,9 @@ func (s *svc) onBusiness(ctx context.Context, tx pgx.Tx, e events.Envelope, b do
 	}
 	// The source is authoritative: suspension, revocation, termination and
 	// expiry flow to the agreement and appointment it is bound to.
+	if err = commands.MandateChanged(ctx, tx, "BUSINESS", m.ID, b.State); err != nil {
+		return err
+	}
 	if err = appointments.SourceStateChanged(ctx, tx, s.rt, "BUSINESS", b.TargetID, b.State); err != nil {
 		return err
 	}

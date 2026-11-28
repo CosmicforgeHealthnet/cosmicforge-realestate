@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -26,13 +27,20 @@ type Grant struct {
 	EffectiveFrom time.Time  `json:"effective_from"`
 	EffectiveTo   *time.Time `json:"effective_to"`
 	State         string     `json:"state"`
+	// AssignmentType: PRIMARY, BACKUP, TEMPORARY, INSPECTION_ONLY,
+	// VIEWING_ONLY or EMERGENCY.
+	AssignmentType string  `json:"assignment_type"`
+	Reason         *string `json:"reason"`
+	// Warnings report overlapping grants (BACKUP/TEMPORARY may overlap a
+	// PRIMARY; only PRIMARY is exclusive).
+	Warnings []string `json:"warnings,omitempty"`
 }
 
-const grantCols = `id,membership_id,mandate_source,mandate_id,capabilities,effective_from,effective_to,state`
+const grantCols = `id,membership_id,mandate_source,mandate_id,capabilities,effective_from,effective_to,state,assignment_type,reason`
 
 func scanGrant(row pgx.Row) (Grant, error) {
 	var g Grant
-	err := row.Scan(&g.ID, &g.MembershipID, &g.MandateSource, &g.MandateID, &g.Capabilities, &g.EffectiveFrom, &g.EffectiveTo, &g.State)
+	err := row.Scan(&g.ID, &g.MembershipID, &g.MandateSource, &g.MandateID, &g.Capabilities, &g.EffectiveFrom, &g.EffectiveTo, &g.State, &g.AssignmentType, &g.Reason)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return g, apperrors.NotFound("GRANT_NOT_FOUND", "Scope grant not found.")
 	}
@@ -57,6 +65,80 @@ type grantInput struct {
 	MandateID     ids.ID     `json:"mandate_id" schema:"required"`
 	Capabilities  []string   `json:"capabilities" schema:"required"`
 	EffectiveTo   *time.Time `json:"effective_to,omitempty"`
+	// AssignmentType defaults to PRIMARY.
+	AssignmentType string `json:"assignment_type,omitempty" schema:"enum=PRIMARY|BACKUP|TEMPORARY|INSPECTION_ONLY|VIEWING_ONLY|EMERGENCY"`
+	Reason         string `json:"reason,omitempty" schema:"max=500"`
+}
+
+// assignmentCapabilities limits the capabilities of restricted types.
+var assignmentCapabilities = map[string][]string{
+	"INSPECTION_ONLY": {CapInspection, CapReport},
+	"VIEWING_ONLY":    {CapViewing, CapReport},
+}
+
+// checkAssignmentType applies the type rules to a grant request.
+func checkAssignmentType(in *grantInput, now time.Time) error {
+	if in.AssignmentType == "" {
+		in.AssignmentType = "PRIMARY"
+	}
+	in.Reason = strings.TrimSpace(in.Reason)
+	if allowed, ok := assignmentCapabilities[in.AssignmentType]; ok {
+		for _, c := range in.Capabilities {
+			if !slices.Contains(allowed, c) {
+				return apperrors.InvalidRequest(in.AssignmentType + " grants are limited to " + strings.Join(allowed, ", ") + ".")
+			}
+		}
+	}
+	switch in.AssignmentType {
+	case "PRIMARY", "BACKUP", "INSPECTION_ONLY", "VIEWING_ONLY":
+	case "TEMPORARY":
+		if in.EffectiveTo == nil || in.EffectiveTo.Sub(now) > 90*24*time.Hour {
+			return apperrors.InvalidRequest("A TEMPORARY grant needs an effective_to within 90 days.")
+		}
+	case "EMERGENCY":
+		// No blanket emergency escalation: short, explained and audited.
+		if in.EffectiveTo == nil || in.EffectiveTo.Sub(now) > 72*time.Hour || len(in.Reason) < 3 {
+			return apperrors.InvalidRequest("An EMERGENCY grant needs a reason and an effective_to within 72 hours.")
+		}
+	default:
+		return apperrors.InvalidRequest("Unknown assignment_type.")
+	}
+	if in.Reason != "" && len(in.Reason) < 3 {
+		return apperrors.InvalidRequest("A reason has at least 3 characters.")
+	}
+	return nil
+}
+
+// overlaps finds active grants of other members on the same mandate that
+// share a capability: a PRIMARY conflict refuses the grant, any other
+// overlap is reported as a warning.
+func overlaps(ctx context.Context, tx pgx.Tx, in grantInput, now time.Time) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT membership_id,assignment_type,capabilities FROM staff_scope_grants WHERE mandate_source=$1 AND mandate_id=$2 AND membership_id<>$3 AND state='ACTIVE'
+		AND capabilities && $4 AND (effective_to IS NULL OR effective_to>$5) AND ($6::timestamptz IS NULL OR effective_from<$6) FOR UPDATE`, in.MandateSource, in.MandateID, in.MembershipID, in.Capabilities, now, in.EffectiveTo)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var warnings []string
+	for rows.Next() {
+		var member ids.ID
+		var kind string
+		var caps []string
+		if err = rows.Scan(&member, &kind, &caps); err != nil {
+			return nil, err
+		}
+		shared := []string{}
+		for _, c := range caps {
+			if slices.Contains(in.Capabilities, c) {
+				shared = append(shared, c)
+			}
+		}
+		if kind == "PRIMARY" && in.AssignmentType == "PRIMARY" {
+			return nil, apperrors.Conflict("EXCLUSIVE_ASSIGNMENT_CONFLICT", "Another member is PRIMARY for "+strings.Join(shared, ", ")+" on this mandate; add this member as BACKUP or TEMPORARY.")
+		}
+		warnings = append(warnings, "OVERLAP:"+kind+":"+member.String()+":"+strings.Join(shared, ","))
+	}
+	return warnings, rows.Err()
 }
 
 func (m *Module) createGrant(w http.ResponseWriter, r *http.Request) {
@@ -77,6 +159,9 @@ func (m *Module) createGrant(w http.ResponseWriter, r *http.Request) {
 		table := map[string]string{"BUSINESS": "mandates", "OWNER": "owner_mandates"}[in.MandateSource]
 		if table == "" || len(in.Capabilities) == 0 || in.EffectiveTo != nil && !in.EffectiveTo.After(m.rt.Now()) {
 			return domainkit.Change{}, apperrors.InvalidRequest("mandate_source (BUSINESS or OWNER), mandate_id, capabilities and a future effective_to are required.")
+		}
+		if err = checkAssignmentType(&in, m.rt.Now()); err != nil {
+			return domainkit.Change{}, err
 		}
 		var account, role ids.ID
 		var roleCaps []string
@@ -106,12 +191,23 @@ func (m *Module) createGrant(w http.ResponseWriter, r *http.Request) {
 		if !held {
 			return domainkit.Change{}, apperrors.NotFound("MANDATE_NOT_FOUND", "The mandate is not held by this firm.")
 		}
-		g := Grant{ID: ids.New(), MembershipID: in.MembershipID, MandateSource: in.MandateSource, MandateID: in.MandateID, Capabilities: in.Capabilities, EffectiveTo: in.EffectiveTo, State: "ACTIVE"}
-		if err = tx.QueryRow(ctx, `INSERT INTO staff_scope_grants(id,firm_id,membership_id,mandate_source,mandate_id,capabilities,effective_to,granted_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING effective_from`,
-			g.ID, firm, g.MembershipID, g.MandateSource, g.MandateID, g.Capabilities, g.EffectiveTo, actor.AccountID).Scan(&g.EffectiveFrom); err != nil {
+		warnings, err := overlaps(ctx, tx, in, m.rt.Now())
+		if err != nil {
 			return domainkit.Change{}, err
 		}
-		if err = m.history(ctx, tx, firm, &g.MembershipID, "GRANT_CREATED", map[string]any{"grant_id": g.ID, "mandate_source": g.MandateSource, "mandate_id": g.MandateID, "capabilities": g.Capabilities}); err != nil {
+		g := Grant{ID: ids.New(), MembershipID: in.MembershipID, MandateSource: in.MandateSource, MandateID: in.MandateID, Capabilities: in.Capabilities, EffectiveTo: in.EffectiveTo, State: "ACTIVE",
+			AssignmentType: in.AssignmentType, Warnings: warnings}
+		var reason *string
+		if in.Reason != "" {
+			reason = &in.Reason
+		}
+		g.Reason = reason
+		if err = tx.QueryRow(ctx, `INSERT INTO staff_scope_grants(id,firm_id,membership_id,mandate_source,mandate_id,capabilities,effective_to,granted_by,assignment_type,reason) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING effective_from`,
+			g.ID, firm, g.MembershipID, g.MandateSource, g.MandateID, g.Capabilities, g.EffectiveTo, actor.AccountID, g.AssignmentType, reason).Scan(&g.EffectiveFrom); err != nil {
+			return domainkit.Change{}, err
+		}
+		if err = m.history(ctx, tx, firm, &g.MembershipID, "GRANT_CREATED", map[string]any{"grant_id": g.ID, "mandate_source": g.MandateSource, "mandate_id": g.MandateID, "capabilities": g.Capabilities,
+			"assignment_type": g.AssignmentType, "reason": g.Reason, "warnings": g.Warnings}); err != nil {
 			return domainkit.Change{}, err
 		}
 		ev, err := m.scopeEvent(ctx, firm, g.MembershipID, account, "GRANT_CREATED", 0, map[string]any{"mandate_source": g.MandateSource, "mandate_id": g.MandateID, "capabilities": g.Capabilities})
