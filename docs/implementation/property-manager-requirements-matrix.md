@@ -8,10 +8,10 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 
 | Status | Meaning | Rows |
 |---|---|---|
-| OPEN | not implemented | 55 |
-| IN_PROGRESS | work started | 20 |
-| BASELINE_PRESENT | existed before this programme; re-verify | 5 |
-| DONE | implemented and tested at stated level | 74 |
+| OPEN | not implemented | 51 |
+| IN_PROGRESS | work started | 22 |
+| BASELINE_PRESENT | existed before this programme; re-verify | 6 |
+| DONE | implemented and tested at stated level | 75 |
 | EXTERNAL_PENDING | internal code done; provider activation deferred | 0 |
 | **Total** | | **154** |
 
@@ -117,12 +117,12 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 | S14-03 | §14 | PM-10 | property-manager-service | Performance metrics per §14 table with denominator/period/freshness | reports.performance: inspection completion, report timeliness, response SLA (median), viewing completion (source-committed commands), capacity, each with numerator/denominator, sample size, period, source; maintenance resolution, budget compliance, listing accuracy and satisfaction reported UNKNOWN with the missing source instead of a score |  | GET /performance (own account, or firm with finance.view) |  |  |  | TestReportsSnapshotsSourceCommentsAndPerformance | integration (real PostgreSQL; source calls signed as owner/business services) | IN_PROGRESS | source maintenance/Payment/Marketplace inputs for the UNKNOWN metrics |
 | S14-04 | §14 | PM-10 | marketplace-service | Verified relationship ratings only; approved metrics on profile |  |  |  |  |  |  |  |  | OPEN |  |
 | S14-05 | §14 | PM-10 | admin-service | Complaints, corrective action, restriction, appeal through Admin with PM effect |  |  |  |  |  |  | J16 |  | OPEN |  |
-| S15-01 | §15 | PM-11 | payment-service | PM management-fee policy family; Admin maker-checker authoring |  |  |  |  |  |  | J15 |  | OPEN |  |
-| S15-02 | §15 | PM-11 | property-manager-service | Fee obligation once per agreement+period+charge; stable idempotency |  |  |  |  |  |  |  |  | OPEN |  |
+| S15-01 | §15 | PM-11 | payment-service | PM management-fee policy family; Admin maker-checker authoring | payment-service lifecycle.Families includes MANAGER_FEE (payers OWNER/BUSINESS; components MANAGER_FEE, INSPECTION, BOOKING, SERVICE, PROCESSING; roles MANAGER, MANAGEMENT_COMPANY, PLATFORM; conditions MANDATE, FEE_AGREEMENT, SERVICE_PERIOD) authored through Admin maker-checker policies |  |  |  |  |  | J15 |  | BASELINE_PRESENT | re-verify in J15 real-process e2e |
+| S15-02 | §15 | PM-11 | property-manager-service | Fee obligation once per agreement+period+charge; stable idempotency | fees.Bill: from the agreement version in force at each billing period start (version 1, then each EFFECTIVE amendment from its date), once per agreement + period_start + charge type + instance (UNIQUE + stable idempotency key pm-fee:<agreement>:<period>:<charge>:<instance>); amendment proration billed once as PRORATION_CHARGE / PRORATION_CREDIT; legacy mandates carry no agreement and are never billed | fee_obligations, fee_obligation_history (00014) |  | property_manager.fee.updated.v1 | PM sweep (fees Bill + Collect) |  | TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes | integration (real PostgreSQL; Payment port double at the client boundary) | DONE |  |
 | S15-03 | §15 | PM-11 | payment-service | Manager financial identity/beneficiary verified, separate from owner funds |  |  |  |  |  |  |  |  | OPEN |  |
 | S15-04 | §15 | PM-11 | payment-service | Collection/allocation, percentage on verified settled base only, refunds/reversals |  |  |  |  |  |  | J15 |  | OPEN |  |
-| S15-05 | §15 | PM-11 | property-manager-service | Fee FSM; unknown → PENDING_READBACK; reconciliation worker |  |  |  |  |  |  |  |  | OPEN |  |
-| S15-06 | §15 | PM-11 | property-manager-service | Manager statements, owner invoices/receipts |  |  |  |  |  |  |  |  | OPEN |  |
+| S15-05 | §15 | PM-11 | property-manager-service | Fee FSM; unknown → PENDING_READBACK; reconciliation worker | fee FSM DUE -> COLLECTION_PENDING -> VERIFIED/SETTLED (only from Payment) or FAILED/REVERSED/CANCELLED; DISPUTED holds one fee; no Payment port -> stays DUE (PAYMENT_NOT_CONFIGURED); unknown Payment outcome -> PENDING_READBACK, read back with backoff; terms immutable (trigger) | fee_obligations (00014) |  |  | PM sweep |  | TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes | integration (real PostgreSQL; Payment port double at the client boundary) | IN_PROGRESS | HTTP Payment port against payment-service locked quotes/allocations (S15-04) |
+| S15-06 | §15 | PM-11 | property-manager-service | Manager statements, owner invoices/receipts | GET /fee-statements (manager or firm with finance.view): obligations by currency, charge and state for a period, Payment named as settlement authority; owner charges via internal GET /manager-fees; dispute via POST /manager-fees/{id}/dispute |  | GET /fees, GET /fee-statements; internal GET /manager-fees, POST /manager-fees/{id}/dispute |  |  |  | TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes | integration (real PostgreSQL; Payment port double at the client boundary) | IN_PROGRESS | Payment-backed invoices/receipts and Owner/Business app routes |
 | S16-01 | §16 | PM-12 | property-manager-service | CF Meet contexts and participant grant/revoke; fail-closed pending (contract test) |  |  |  |  |  |  | J17 |  | OPEN |  |
 | S16-02 | §16 | PM-12 | notification-service | PM notification templates/preferences/consent; delivery readback |  |  |  |  |  |  | J17 |  | OPEN |  |
 | S16-03 | §16 | PM-12 | property-manager-service | Privacy requests, consent, retention, legal hold |  |  |  |  |  |  | J21 |  | OPEN |  |

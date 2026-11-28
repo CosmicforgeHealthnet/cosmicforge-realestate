@@ -1,0 +1,70 @@
+{
+  "$id": "https://contracts.cosmicforge.realestate/events/property-managers/property_manager.fee.updated.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Producer: property-manager-service. Subject: realestate.property_manager.fee.updated.v1. Aggregate: fee_obligation.",
+  "properties": {
+    "aggregate_type": {
+      "const": "fee_obligation"
+    },
+    "event_type": {
+      "const": "property_manager.fee.updated.v1"
+    },
+    "payload": {
+      "properties": {
+        "agreement_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "integer"
+        },
+        "charge_type": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "obligation_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "period_start": {
+          "format": "date",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "OWNER",
+            "BUSINESS"
+          ],
+          "type": "string"
+        },
+        "source_party_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "obligation_id",
+        "agreement_id",
+        "source",
+        "source_party_id",
+        "charge_type",
+        "state"
+      ],
+      "type": "object"
+    },
+    "producer": {
+      "const": "property-manager-service"
+    }
+  },
+  "title": "property_manager.fee.updated.v1"
+}

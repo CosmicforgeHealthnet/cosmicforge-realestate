@@ -1115,6 +1115,120 @@
         "summary": "Manager search for owner and business apps (same verified, public-safe results as the public directory)."
       }
     },
+    "/internal/v1/manager-fees": {
+      "get": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerGET_manager_fees",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "agreement_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "The requesting party's fee charges for an agreement."
+      }
+    },
+    "/internal/v1/manager-fees/{obligation_id}/dispute": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_fees_obligation_id_dispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obligation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Dispute one fee: only that fee is held."
+      }
+    },
     "/internal/v1/manager-profiles/{profile_id}": {
       "get": {
         "description": "Caller allow-list: marketplace-service, individual-owner-service, business-operations-service.",

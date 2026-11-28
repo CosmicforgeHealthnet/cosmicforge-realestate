@@ -670037,6 +670037,97 @@
           ]
         },
         {
+          "name": "10 Fees & Statements",
+          "item": [
+            {
+              "name": "GET /fee-statements",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/fee-statements?firm_id={{firm_id}}&from={{from}}&to={{to}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "fee-statements"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{from}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{to}}"
+                    }
+                  ]
+                },
+                "description": "Statement: obligations by state and currency for a period, with Payment as the authority for settlement."
+              }
+            },
+            {
+              "name": "GET /fees",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/fees?firm_id={{firm_id}}&state={{state}}&agreement_id={{agreement_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "fees"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "state",
+                      "value": "{{state}}"
+                    },
+                    {
+                      "key": "agreement_id",
+                      "value": "{{agreement_id}}"
+                    }
+                  ]
+                },
+                "description": "Fee obligations of the manager (or a firm with finance.view)."
+              }
+            }
+          ]
+        },
+        {
           "name": "_Internal",
           "item": [
             {
@@ -670651,6 +670742,83 @@
                   ]
                 },
                 "description": "Manager search for owner and business apps (same verified, public-safe results as the public directory)."
+              }
+            },
+            {
+              "name": "GET /manager-fees",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-fees?agreement_id={{agreement_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-fees"
+                  ],
+                  "query": [
+                    {
+                      "key": "agreement_id",
+                      "value": "{{agreement_id}}"
+                    }
+                  ]
+                },
+                "description": "The requesting party's fee charges for an agreement."
+              }
+            },
+            {
+              "name": "POST /manager-fees/{obligation_id}/dispute",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-fees/{{obligation_id}}/dispute",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-fees",
+                    "{{obligation_id}}",
+                    "dispute"
+                  ]
+                },
+                "description": "Dispute one fee: only that fee is held.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {
