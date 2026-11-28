@@ -905,6 +905,73 @@ func (q *Queries) ListListingVersions(ctx context.Context, db DBTX, listingID id
 	return items, nil
 }
 
+const listListingsByProperty = `-- name: ListListingsByProperty :many
+SELECT l.id, l.property_id, l.unit_id, l.transaction_type, l.status, l.title, l.description, l.details, l.copy_of_listing_id, l.current_version_no, l.published_version_no, l.first_published_at, l.published_at, l.pause_source, l.pause_reason, l.quality_score, l.created_by_actor_domain, l.created_by_actor_id, l.version, l.created_at, l.updated_at FROM listings l
+ WHERE l.property_id = $1::uuid
+   AND ($2::text IS NULL OR l.status = $2::text)
+   AND ($3::timestamptz IS NULL OR (l.created_at, l.id) < ($3::timestamptz, $4::uuid))
+ ORDER BY l.created_at DESC, l.id DESC
+ LIMIT $5
+`
+
+type ListListingsByPropertyParams struct {
+	PropertyID ids.ID
+	Status     *string
+	CursorAt   *time.Time
+	CursorID   *ids.ID
+	MaxRows    int32
+}
+
+// Property-scoped list for a delegated manager (the use case authorizes
+// the manager's capability on the property first).
+func (q *Queries) ListListingsByProperty(ctx context.Context, db DBTX, arg ListListingsByPropertyParams) ([]Listing, error) {
+	rows, err := db.Query(ctx, listListingsByProperty,
+		arg.PropertyID,
+		arg.Status,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Listing
+	for rows.Next() {
+		var i Listing
+		if err := rows.Scan(
+			&i.ID,
+			&i.PropertyID,
+			&i.UnitID,
+			&i.TransactionType,
+			&i.Status,
+			&i.Title,
+			&i.Description,
+			&i.Details,
+			&i.CopyOfListingID,
+			&i.CurrentVersionNo,
+			&i.PublishedVersionNo,
+			&i.FirstPublishedAt,
+			&i.PublishedAt,
+			&i.PauseSource,
+			&i.PauseReason,
+			&i.QualityScore,
+			&i.CreatedByActorDomain,
+			&i.CreatedByActorID,
+			&i.Version,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listListingsForAccount = `-- name: ListListingsForAccount :many
 SELECT l.id, l.property_id, l.unit_id, l.transaction_type, l.status, l.title, l.description, l.details, l.copy_of_listing_id, l.current_version_no, l.published_version_no, l.first_published_at, l.published_at, l.pause_source, l.pause_reason, l.quality_score, l.created_by_actor_domain, l.created_by_actor_id, l.version, l.created_at, l.updated_at FROM listings l
  WHERE l.property_id IN (SELECT pa.property_id FROM property_access pa WHERE pa.account_id = $1

@@ -830,6 +830,82 @@
         "summary": "All versions of an agreement (immutable)."
       }
     },
+    "/api/v1/property-manager/applications": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_applications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "listing_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Applications of a managed property, read live from the source under its own policy (no PM copy)."
+      }
+    },
     "/api/v1/property-manager/appointment-requests": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -1176,6 +1252,64 @@
       }
     },
     "/api/v1/property-manager/approval-requests": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_approval_requests",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The actor's approval requests with their last known source state (the single read refreshes it live)."
+      },
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerPOST_approval_requests",
@@ -2916,6 +3050,59 @@
           }
         ],
         "summary": "Fee obligations of the manager (or a firm with finance.view)."
+      }
+    },
+    "/api/v1/property-manager/fees/{obligation_id}": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_fees_obligation_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obligation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One fee obligation with its state history (Payment is the authority for settlement)."
       }
     },
     "/api/v1/property-manager/field-tasks": {
@@ -6822,6 +7009,158 @@
           }
         ],
         "summary": "Transfer custody to an account within scope on the mandate."
+      }
+    },
+    "/api/v1/property-manager/listings": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_listings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "listing_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Listings of a managed property, read live from the source under its own policy (no PM copy)."
+      }
+    },
+    "/api/v1/property-manager/maintenance": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_maintenance",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "listing_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Maintenance requests of a managed property, read live from the source under its own policy (no PM copy)."
       }
     },
     "/api/v1/property-manager/mandates": {
@@ -11464,6 +11803,82 @@
         "summary": "Accept an invitation with its emailed token; the signed-in account's verified email must match."
       }
     },
+    "/api/v1/property-manager/tenancies": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_tenancies",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "listing_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Tenancies of a managed property, read live from the source under its own policy (no PM copy)."
+      }
+    },
     "/api/v1/property-manager/verification-cases": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -11806,6 +12221,82 @@
           }
         ],
         "summary": "Submit the case and request processing; the decision is verification-service's and is read back."
+      }
+    },
+    "/api/v1/property-manager/viewings": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_viewings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "listing_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Viewings of a managed property, read live from the source under its own policy (no PM copy)."
       }
     }
   },

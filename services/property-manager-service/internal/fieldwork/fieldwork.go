@@ -803,6 +803,9 @@ func (m *Module) attachEvidence(ctx context.Context, tx pgx.Tx, t Task, in evide
 	case in.CapturedAt.IsZero() || in.CapturedAt.After(m.rt.Now().Add(5*time.Minute)) || t.StartedAt != nil && in.CapturedAt.Before(t.StartedAt.Add(-24*time.Hour)):
 		return apperrors.InvalidRequest("captured_at must be the real capture time, during the task.")
 	}
+	if err := m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), []ids.ID{in.MediaID}); err != nil {
+		return err
+	}
 	var note *string
 	if n := strings.TrimSpace(in.Note); n != "" {
 		note = &n
@@ -1017,6 +1020,9 @@ func (m *Module) saveResponse(ctx context.Context, tx pgx.Tx, t Task, in respons
 	}
 	if in.Result == "FAIL" && in.Severity == "NONE" {
 		return apperrors.InvalidRequest("A failed item needs a severity.")
+	}
+	if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
+		return err
 	}
 	at := m.rt.Now()
 	if in.RecordedAt != nil {

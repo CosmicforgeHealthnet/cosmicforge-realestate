@@ -590,3 +590,13 @@ SELECT * FROM service_charge_items WHERE budget_id = $1 ORDER BY created_at, id 
 SELECT category, item_type, sum(amount_minor)::bigint AS total_minor
   FROM service_charge_items WHERE budget_id = $1
  GROUP BY category, item_type ORDER BY category, item_type;
+
+-- Property-scoped list for a delegated manager (the use case authorizes
+-- the manager's capability on the property first).
+-- name: ListTenanciesByProperty :many
+SELECT t.* FROM tenancies t
+ WHERE t.property_id = sqlc.arg(property_id)::uuid
+   AND (sqlc.narg(status)::text IS NULL OR t.status = sqlc.narg(status)::text)
+   AND (sqlc.narg(cursor_at)::timestamptz IS NULL OR (t.created_at, t.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::uuid))
+ ORDER BY t.created_at DESC, t.id DESC
+ LIMIT sqlc.arg(max_rows);

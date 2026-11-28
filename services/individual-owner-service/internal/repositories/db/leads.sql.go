@@ -1369,6 +1369,74 @@ func (q *Queries) ListApplicationDecisions(ctx context.Context, db DBTX, applica
 	return items, nil
 }
 
+const listApplicationsByProperty = `-- name: ListApplicationsByProperty :many
+SELECT a.id, a.property_id, a.listing_id, a.unit_id, a.inquiry_id, a.customer_ref_id, a.status, a.desired_move_in, a.term_months, a.occupants, a.has_pets, a.screening_policy_id, a.submitted_at, a.respond_by, a.expires_at, a.applicant_consent_at, a.version, a.created_at, a.updated_at FROM rental_applications a
+ WHERE a.property_id = $1::uuid
+   AND ($2::text IS NULL OR a.status = $2::text)
+   AND ($3::uuid IS NULL OR a.listing_id = $3::uuid)
+   AND ($4::timestamptz IS NULL OR (a.created_at, a.id) < ($4::timestamptz, $5::uuid))
+ ORDER BY a.created_at DESC, a.id DESC
+ LIMIT $6
+`
+
+type ListApplicationsByPropertyParams struct {
+	PropertyID ids.ID
+	Status     *string
+	ListingID  *ids.ID
+	CursorAt   *time.Time
+	CursorID   *ids.ID
+	MaxRows    int32
+}
+
+// Property-scoped list for a delegated manager (the use case authorizes
+// the manager's capability on the property first).
+func (q *Queries) ListApplicationsByProperty(ctx context.Context, db DBTX, arg ListApplicationsByPropertyParams) ([]RentalApplication, error) {
+	rows, err := db.Query(ctx, listApplicationsByProperty,
+		arg.PropertyID,
+		arg.Status,
+		arg.ListingID,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RentalApplication
+	for rows.Next() {
+		var i RentalApplication
+		if err := rows.Scan(
+			&i.ID,
+			&i.PropertyID,
+			&i.ListingID,
+			&i.UnitID,
+			&i.InquiryID,
+			&i.CustomerRefID,
+			&i.Status,
+			&i.DesiredMoveIn,
+			&i.TermMonths,
+			&i.Occupants,
+			&i.HasPets,
+			&i.ScreeningPolicyID,
+			&i.SubmittedAt,
+			&i.RespondBy,
+			&i.ExpiresAt,
+			&i.ApplicantConsentAt,
+			&i.Version,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listApplicationsForAccount = `-- name: ListApplicationsForAccount :many
 SELECT a.id, a.property_id, a.listing_id, a.unit_id, a.inquiry_id, a.customer_ref_id, a.status, a.desired_move_in, a.term_months, a.occupants, a.has_pets, a.screening_policy_id, a.submitted_at, a.respond_by, a.expires_at, a.applicant_consent_at, a.version, a.created_at, a.updated_at FROM rental_applications a
  WHERE a.property_id IN (SELECT pa.property_id FROM property_access pa WHERE pa.account_id = $1
@@ -1798,6 +1866,84 @@ func (q *Queries) ListViewingSlots(ctx context.Context, db DBTX, arg ListViewing
 			&i.HostRefID,
 			&i.Status,
 			&i.Notes,
+			&i.Version,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listViewingsByProperty = `-- name: ListViewingsByProperty :many
+SELECT v.id, v.property_id, v.listing_id, v.slot_id, v.inquiry_id, v.customer_ref_id, v.customer_display_name, v.mode, v.status, v.starts_at, v.ends_at, v.proposed_starts_at, v.proposed_ends_at, v.host_type, v.host_ref_id, v.occupied, v.occupant_consent_at, v.occupant_consent_ref, v.access_code_sealed, v.access_code_key_id, v.access_code_expires_at, v.conversation_ref, v.owner_notes, v.cancel_reason, v.cancelled_by, v.reminder_sent_at, v.version, v.created_at, v.updated_at FROM viewing_requests v
+ WHERE v.property_id = $1::uuid
+   AND ($2::text IS NULL OR v.status = $2::text)
+   AND ($3::uuid IS NULL OR v.listing_id = $3::uuid)
+   AND ($4::timestamptz IS NULL OR (v.starts_at, v.id) < ($4::timestamptz, $5::uuid))
+ ORDER BY v.starts_at DESC, v.id DESC
+ LIMIT $6
+`
+
+type ListViewingsByPropertyParams struct {
+	PropertyID ids.ID
+	Status     *string
+	ListingID  *ids.ID
+	CursorAt   *time.Time
+	CursorID   *ids.ID
+	MaxRows    int32
+}
+
+// Property-scoped list for a delegated manager (the use case authorizes
+// the manager's capability on the property first).
+func (q *Queries) ListViewingsByProperty(ctx context.Context, db DBTX, arg ListViewingsByPropertyParams) ([]ViewingRequest, error) {
+	rows, err := db.Query(ctx, listViewingsByProperty,
+		arg.PropertyID,
+		arg.Status,
+		arg.ListingID,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ViewingRequest
+	for rows.Next() {
+		var i ViewingRequest
+		if err := rows.Scan(
+			&i.ID,
+			&i.PropertyID,
+			&i.ListingID,
+			&i.SlotID,
+			&i.InquiryID,
+			&i.CustomerRefID,
+			&i.CustomerDisplayName,
+			&i.Mode,
+			&i.Status,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.ProposedStartsAt,
+			&i.ProposedEndsAt,
+			&i.HostType,
+			&i.HostRefID,
+			&i.Occupied,
+			&i.OccupantConsentAt,
+			&i.OccupantConsentRef,
+			&i.AccessCodeSealed,
+			&i.AccessCodeKeyID,
+			&i.AccessCodeExpiresAt,
+			&i.ConversationRef,
+			&i.OwnerNotes,
+			&i.CancelReason,
+			&i.CancelledBy,
+			&i.ReminderSentAt,
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,

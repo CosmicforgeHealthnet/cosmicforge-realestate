@@ -49,6 +49,8 @@ type Runtime struct {
 	Business *httpx.Client
 	// Owner is individual-owner-service (nil when not configured).
 	Owner *httpx.Client
+	// Media is media-document-service (nil when not configured).
+	Media *httpx.Client
 	Now   func() time.Time
 }
 
@@ -79,6 +81,13 @@ func Open(ctx context.Context, cfg *Config, log *slog.Logger) (*Runtime, error) 
 	}
 	if cfg.OwnerURL != "" {
 		rt.Owner, err = httpx.NewClient(httpx.ClientConfig{BaseURL: cfg.OwnerURL, Audience: string(platform.IndividualOwnerService), Tokens: cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3, MaxResponseBytes: 1 << 20})
+		if err != nil {
+			pool.Close()
+			return nil, err
+		}
+	}
+	if cfg.MediaURL != "" {
+		rt.Media, err = httpx.NewClient(httpx.ClientConfig{BaseURL: cfg.MediaURL, Audience: string(platform.MediaDocumentService), Tokens: cfg.Identity.Signer, Timeout: 5 * time.Second, MaxAttempts: 3, MaxResponseBytes: 64 << 10})
 		if err != nil {
 			pool.Close()
 			return nil, err

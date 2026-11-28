@@ -327,6 +327,34 @@ func listingInternalRoutes() []Route {
 			func(c *Call) (usecases.PropertyView, error) {
 				return c.S.GetProperty(c.Ctx, c.Subj, c.ID("property_id"))
 			}).Internal(),
+		List("/managed/properties/{property_id}/listings", "managerListListings", tagInternal, "Delegated manager lists a property's listings (listing.manage)",
+			func(c *Call, p Page) (pagination.Response[usecases.ListingView], error) {
+				return c.S.ManagerListListings(c.Ctx, c.Subj, c.ID("property_id"), c.Query("status"), p.Cursor, p.Limit)
+			}).Internal(),
+		List("/managed/properties/{property_id}/viewings", "managerListViewings", tagInternal, "Delegated manager lists a property's viewings (viewings.manage)",
+			func(c *Call, p Page) (pagination.Response[usecases.ViewingView], error) {
+				lid, err := listingParam(c)
+				if err != nil {
+					return pagination.Response[usecases.ViewingView]{}, err
+				}
+				return c.S.ManagerListViewings(c.Ctx, c.Subj, c.ID("property_id"), lid, c.Query("status"), p.Cursor, p.Limit)
+			}).Internal(),
+		List("/managed/properties/{property_id}/applications", "managerListApplications", tagInternal, "Delegated manager lists a property's applications (applications.review)",
+			func(c *Call, p Page) (pagination.Response[usecases.ApplicationView], error) {
+				lid, err := listingParam(c)
+				if err != nil {
+					return pagination.Response[usecases.ApplicationView]{}, err
+				}
+				return c.S.ManagerListApplications(c.Ctx, c.Subj, c.ID("property_id"), lid, c.Query("status"), p.Cursor, p.Limit)
+			}).Internal(),
+		List("/managed/properties/{property_id}/maintenance", "managerListMaintenance", tagInternal, "Delegated manager lists a property's maintenance requests (maintenance.request)",
+			func(c *Call, p Page) (pagination.Response[usecases.MaintenanceView], error) {
+				return c.S.ManagerListMaintenance(c.Ctx, c.Subj, c.ID("property_id"), c.Query("status"), p.Cursor, p.Limit)
+			}).Internal(),
+		List("/managed/properties/{property_id}/tenancies", "managerListTenancies", tagInternal, "Delegated manager lists a property's tenancies (tenancy.manage)",
+			func(c *Call, p Page) (pagination.Response[usecases.TenancyView], error) {
+				return c.S.ManagerListTenancies(c.Ctx, c.Subj, c.ID("property_id"), c.Query("status"), p.Cursor, p.Limit)
+			}).Internal(),
 		Get("/managed/listings/{listing_id}", "managerGetListing", tagInternal, "Delegated manager reads a listing (listing.manage)",
 			func(c *Call) (usecases.ListingView, error) { return c.S.GetListing(c.Ctx, c.Subj, c.ID("listing_id")) }).Internal(),
 		Command("POST", "/managed/listings/{listing_id}/confirm-availability", "managerConfirmAvailability", tagInternal, "Delegated manager confirms availability (availability.manage)", http.StatusOK,

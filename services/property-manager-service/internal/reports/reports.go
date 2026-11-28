@@ -403,6 +403,11 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request) {
 		case rep.State != "DRAFT":
 			return domainkit.Change{}, apperrors.Conflict("REPORT_SUBMITTED", "The report is already "+rep.State+".")
 		}
+		if in.DocumentMediaID != nil {
+			if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), []ids.ID{*in.DocumentMediaID}); err != nil {
+				return domainkit.Change{}, err
+			}
+		}
 		if _, err = tx.Exec(ctx, `UPDATE manager_reports SET state='SUBMITTED',content_digest=$2,document_media_id=$3,submitted_at=now(),version=version+1,updated_at=now() WHERE id=$1`,
 			id, digestOf(rep.Content), in.DocumentMediaID); err != nil {
 			return domainkit.Change{}, err

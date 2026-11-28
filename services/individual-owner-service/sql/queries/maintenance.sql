@@ -240,3 +240,13 @@ SELECT * FROM professional_findings WHERE appointment_id = $1 ORDER BY created_a
 
 -- name: UseFinding :execrows
 UPDATE professional_findings SET used_in_type = $3, used_in_id = $4 WHERE id = $1 AND appointment_id = $2;
+
+-- Property-scoped list for a delegated manager (the use case authorizes
+-- the manager's capability on the property first).
+-- name: ListMaintenanceByProperty :many
+SELECT m.* FROM maintenance_requests m
+ WHERE m.property_id = sqlc.arg(property_id)::uuid
+   AND (sqlc.narg(status)::text IS NULL OR m.status = sqlc.narg(status)::text)
+   AND (sqlc.narg(cursor_at)::timestamptz IS NULL OR (m.created_at, m.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::uuid))
+ ORDER BY m.created_at DESC, m.id DESC
+ LIMIT sqlc.arg(max_rows);

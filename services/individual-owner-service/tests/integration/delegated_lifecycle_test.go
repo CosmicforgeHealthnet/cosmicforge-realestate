@@ -62,6 +62,24 @@ func TestDelegatedListingViewingAndTenancyCommands(t *testing.T) {
 	if rc.State != "COMMITTED" || slot.ID.IsZero() {
 		t.Fatalf("viewing slot %s", rc.Result)
 	}
+	// Property-scoped lists: the owner's own records, under the same policy.
+	list := func(property ids.ID, kind string) result {
+		return h.do(call{method: "GET", path: "/internal/v1/owner/managed/properties/" + property.String() + "/" + kind, as: platform.PropertyManagerService, delegate: mgr})
+	}
+	r = list(p.ID, "listings")
+	h.expect(r, 200, "")
+	var listings []usecases.ListingView
+	r.data(t, &listings)
+	if len(listings) != 1 || listings[0].ID != l.ID {
+		t.Fatalf("managed listings %s", r.body)
+	}
+	for _, kind := range []string{"viewings", "applications", "tenancies"} {
+		h.expect(list(p.ID, kind), 200, "")
+	}
+	h.expect(list(p.ID, "maintenance"), 403, "")
+	if r := list(other.PropertyID, "listings"); r.status != 403 && r.status != 404 {
+		t.Fatalf("another property's listings: %d %s", r.status, r.body)
+	}
 	// The owner's policy applies on the record's property.
 	h.expect(send("LISTING_EDIT", "listing.manage", map[string]any{"listing_id": other.ID.String(), "version": other.Version, "title": "Not managed by this manager"}), 404, "")
 	h.expect(send("APPLICATION_DECIDE", "applications.decide", map[string]any{"application_id": ids.New().String(), "decision": "APPROVE"}), 409, "APPROVAL_REQUIRED")

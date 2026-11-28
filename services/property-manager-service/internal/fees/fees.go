@@ -60,6 +60,7 @@ func (m *Module) Routes() []api.Route {
 	}
 	return []api.Route{
 		a(http.MethodGet, "/fees", 200, nil, m.list, "Fee obligations of the manager (or a firm with finance.view).", api.Param{Name: "firm_id"}, api.Param{Name: "state"}, api.Param{Name: "agreement_id"}),
+		a(http.MethodGet, "/fees/{obligation_id}", 200, nil, m.get, "One fee obligation with its state history (Payment is the authority for settlement)."),
 		a(http.MethodGet, "/fee-statements", 200, nil, m.statement, "Statement: obligations by state and currency for a period, with Payment as the authority for settlement.",
 			api.Param{Name: "firm_id"}, api.Param{Name: "from"}, api.Param{Name: "to"}),
 		in(http.MethodGet, "/manager-fees", 200, nil, m.sourceList, "The requesting party's fee charges for an agreement.", api.Param{Name: "agreement_id", Required: true}),
@@ -436,6 +437,36 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		out = append(out, o)
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+}
+
+func (m *Module) get(w http.ResponseWriter, r *http.Request) {
+	ownerType, ownerID, err := m.subject(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	id, err := ids.ParseV7(chi.URLParam(r, "obligation_id"))
+	if err != nil {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A canonical obligation_id is required."))
+		return
+	}
+	ctx := r.Context()
+	o, err := scan(m.rt.Pool.QueryRow(ctx, `SELECT `+cols+` FROM fee_obligations WHERE id=$1 AND manager_owner_type=$2 AND manager_owner_id=$3`, id, ownerType, ownerID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		domainkit.Fail(w, r, apperrors.NotFound("FEE_NOT_FOUND", "Fee obligation not found."))
+		return
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var history []byte
+	if err = m.rt.Pool.QueryRow(ctx, `SELECT coalesce(jsonb_agg(jsonb_build_object('from_state',from_state,'to_state',to_state,'reason_code',reason_code,'actor',actor,'created_at',created_at) ORDER BY created_at),'[]'::jsonb)
+		FROM fee_obligation_history WHERE obligation_id=$1`, id).Scan(&history); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"obligation": o, "history": json.RawMessage(history)})
 }
 
 func (m *Module) statement(w http.ResponseWriter, r *http.Request) {

@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -71,7 +72,19 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first."),
 		a(g, "/delegated-commands/{command_id}", 200, nil, m.get, "One command; an unknown outcome is read back from the source first."),
 		a(p, "/approval-requests", 201, approvalInput{}, m.createApproval, "Ask the source owner/organisation to approve an exact action (digest-bound); later commands cite it."),
+		a(g, "/approval-requests", 200, nil, m.listApprovals, "The actor's approval requests with their last known source state (the single read refreshes it live).",
+			api.Param{Name: "mandate_id"}, api.Param{Name: "state"}),
 		a(g, "/approval-requests/{approval_request_id}", 200, nil, m.getApproval, "An approval request, read back live from the source."),
+		a(g, "/listings", 200, nil, m.sourceList("listings", firms.CapListing), "Listings of a managed property, read live from the source under its own policy (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
+		a(g, "/viewings", 200, nil, m.sourceList("viewings", firms.CapViewing), "Viewings of a managed property, read live from the source under its own policy (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
+		a(g, "/applications", 200, nil, m.sourceList("applications", firms.CapTenancy), "Applications of a managed property, read live from the source under its own policy (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
+		a(g, "/tenancies", 200, nil, m.sourceList("tenancies", firms.CapTenancy), "Tenancies of a managed property, read live from the source under its own policy (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
+		a(g, "/maintenance", 200, nil, m.sourceList("maintenance", firms.CapMaintenance), "Maintenance requests of a managed property, read live from the source under its own policy (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
 		a(g, "/owner-mandates/{id}/authorization", 200, nil, m.ownerAuthorization, "Live Individual Owner capability decision for an owner mandate (advisory: the source re-checks at commit).",
 			api.Param{Name: "capability", Description: "Owner capability, e.g. maintenance.request.", Required: true}),
 	}
@@ -669,6 +682,27 @@ func (m *Module) settleApproval(ctx context.Context, ap Approval, src sourceAppr
 	return ap, nil
 }
 
+func (m *Module) listApprovals(w http.ResponseWriter, r *http.Request) {
+	ctx, q := r.Context(), r.URL.Query()
+	rows, err := m.rt.Pool.Query(ctx, `SELECT `+approvalCols+` FROM source_approval_refs WHERE actor_account_id=$1 AND ($2='' OR mandate_id::text=$2) AND ($3='' OR state=$3)
+		ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(ctx), q.Get("mandate_id"), q.Get("state"))
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	defer rows.Close()
+	out := []Approval{}
+	for rows.Next() {
+		a, err := scanApproval(rows)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		out = append(out, a)
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+}
+
 func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
 	id, err := ids.ParseV7(chi.URLParam(r, "approval_request_id"))
 	if err != nil {
@@ -708,6 +742,51 @@ func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
 
 // ownerAuthorization is the live Individual Owner decision for an owner
 // mandate (Business has its equivalent on /mandates/{id}/authorization).
+// sourceList reads one kind of source record for a managed property live
+// from the source (the source applies its own capability check on the
+// property; PM keeps no copy). Business has no such read API yet and is
+// refused explicitly, never answered with an empty list.
+func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		id, err := ids.ParseV7(q.Get("mandate_id"))
+		if err != nil {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source and a canonical mandate_id are required."))
+			return
+		}
+		switch q.Get("mandate_source") {
+		case "OWNER":
+		case "BUSINESS":
+			domainkit.Fail(w, r, apperrors.Unprocessable("SOURCE_READ_UNSUPPORTED", "Business does not offer "+kind+" reads to managers yet."))
+			return
+		default:
+			domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source must be OWNER or BUSINESS."))
+			return
+		}
+		ctx := r.Context()
+		md, err := m.resolve(ctx, m.rt.Pool, "OWNER", id, firmCap)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		v := url.Values{"limit": {"100"}}
+		for _, k := range []string{"status", "listing_id"} {
+			if s := q.Get(k); s != "" {
+				v.Set(k, s)
+			}
+		}
+		var items []json.RawMessage
+		if err = m.rt.CallOwner(ctx, md.ManagerAccountID, http.MethodGet, "/managed/properties/"+md.PropertyID.String()+"/"+kind+"?"+v.Encode(), "", nil, &items); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		if items == nil {
+			items = []json.RawMessage{}
+		}
+		domainkit.Data(w, http.StatusOK, map[string]any{"items": items, "mandate_source": "OWNER", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "individual-owner-service"})
+	}
+}
+
 func (m *Module) ownerAuthorization(w http.ResponseWriter, r *http.Request) {
 	id, err := ids.ParseV7(chi.URLParam(r, "id"))
 	capability := r.URL.Query().Get("capability")

@@ -53,6 +53,9 @@ type Config struct {
 	BusinessURL string
 	// OwnerURL is the individual-owner-service internal base URL.
 	OwnerURL string
+	// MediaURL is the media-document-service internal base URL (evidence
+	// references are checked there; empty means not configured).
+	MediaURL string
 	// Extra is service-specific configuration read through Loader.
 	Loader *sharedcfg.Loader
 }
@@ -119,6 +122,7 @@ func Load(l *sharedcfg.Loader, svc platform.Service, mode Mode) (*Config, error)
 	c.SessionTTL = l.Duration("USER_SESSION_TTL", 30*24*time.Hour)
 	c.BusinessURL = l.String("BUSINESS_OPERATIONS_SERVICE_URL", "")
 	c.OwnerURL = l.String("INDIVIDUAL_OWNER_SERVICE_URL", "")
+	c.MediaURL = l.String("MEDIA_SERVICE_URL", "")
 	if mode == ModeWorker {
 		c.NATSURL = l.Required("NATS_URL")
 	}

@@ -164,6 +164,10 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 				if v := p.internal[platform.VerificationService]; v != "" {
 					extra = append(extra, "VERIFICATION_SERVICE_URL", v)
 				}
+				// Evidence references are checked with the real media-document-service.
+				if v := p.internal[platform.MediaDocumentService]; v != "" {
+					extra = append(extra, "MEDIA_SERVICE_URL", v)
+				}
 			}
 			launch(s, extra...)
 			gatewayUpstreams["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]

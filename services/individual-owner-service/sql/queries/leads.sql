@@ -264,3 +264,25 @@ UPDATE rental_offers SET sent_at = coalesce($2, sent_at), responded_at = coalesc
 
 -- name: DueOfferExpiries :many
 SELECT id FROM rental_offers WHERE status = 'SENT' AND expires_at <= $1 ORDER BY expires_at LIMIT $2;
+
+-- Property-scoped list for a delegated manager (the use case authorizes
+-- the manager's capability on the property first).
+-- name: ListViewingsByProperty :many
+SELECT v.* FROM viewing_requests v
+ WHERE v.property_id = sqlc.arg(property_id)::uuid
+   AND (sqlc.narg(status)::text IS NULL OR v.status = sqlc.narg(status)::text)
+   AND (sqlc.narg(listing_id)::uuid IS NULL OR v.listing_id = sqlc.narg(listing_id)::uuid)
+   AND (sqlc.narg(cursor_at)::timestamptz IS NULL OR (v.starts_at, v.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::uuid))
+ ORDER BY v.starts_at DESC, v.id DESC
+ LIMIT sqlc.arg(max_rows);
+
+-- Property-scoped list for a delegated manager (the use case authorizes
+-- the manager's capability on the property first).
+-- name: ListApplicationsByProperty :many
+SELECT a.* FROM rental_applications a
+ WHERE a.property_id = sqlc.arg(property_id)::uuid
+   AND (sqlc.narg(status)::text IS NULL OR a.status = sqlc.narg(status)::text)
+   AND (sqlc.narg(listing_id)::uuid IS NULL OR a.listing_id = sqlc.narg(listing_id)::uuid)
+   AND (sqlc.narg(cursor_at)::timestamptz IS NULL OR (a.created_at, a.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::uuid))
+ ORDER BY a.created_at DESC, a.id DESC
+ LIMIT sqlc.arg(max_rows);

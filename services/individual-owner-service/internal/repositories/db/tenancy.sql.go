@@ -3355,6 +3355,85 @@ func (q *Queries) ListSignatureRequests(ctx context.Context, db DBTX, arg ListSi
 	return items, nil
 }
 
+const listTenanciesByProperty = `-- name: ListTenanciesByProperty :many
+SELECT t.id, t.property_id, t.unit_id, t.listing_id, t.agreement_id, t.customer_ref_id, t.tenant_display_name, t.status, t.start_date, t.end_date, t.rent_minor, t.currency, t.frequency, t.recurring_fees_minor, t.escalation_after_months, t.escalation_bps, t.due_day, t.rent_collection, t.deposit_handling, t.late_fee_grace_days, t.late_fee_minor, t.dispute_flag, t.schedule_anchor, t.schedule_materialized_to, t.move_in_at, t.termination_effective_date, t.ended_at, t.end_reason, t.renewal_reminder_sent_at, t.version, t.created_at, t.updated_at, t.rent_free_months FROM tenancies t
+ WHERE t.property_id = $1::uuid
+   AND ($2::text IS NULL OR t.status = $2::text)
+   AND ($3::timestamptz IS NULL OR (t.created_at, t.id) < ($3::timestamptz, $4::uuid))
+ ORDER BY t.created_at DESC, t.id DESC
+ LIMIT $5
+`
+
+type ListTenanciesByPropertyParams struct {
+	PropertyID ids.ID
+	Status     *string
+	CursorAt   *time.Time
+	CursorID   *ids.ID
+	MaxRows    int32
+}
+
+// Property-scoped list for a delegated manager (the use case authorizes
+// the manager's capability on the property first).
+func (q *Queries) ListTenanciesByProperty(ctx context.Context, db DBTX, arg ListTenanciesByPropertyParams) ([]Tenancy, error) {
+	rows, err := db.Query(ctx, listTenanciesByProperty,
+		arg.PropertyID,
+		arg.Status,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Tenancy
+	for rows.Next() {
+		var i Tenancy
+		if err := rows.Scan(
+			&i.ID,
+			&i.PropertyID,
+			&i.UnitID,
+			&i.ListingID,
+			&i.AgreementID,
+			&i.CustomerRefID,
+			&i.TenantDisplayName,
+			&i.Status,
+			&i.StartDate,
+			&i.EndDate,
+			&i.RentMinor,
+			&i.Currency,
+			&i.Frequency,
+			&i.RecurringFeesMinor,
+			&i.EscalationAfterMonths,
+			&i.EscalationBps,
+			&i.DueDay,
+			&i.RentCollection,
+			&i.DepositHandling,
+			&i.LateFeeGraceDays,
+			&i.LateFeeMinor,
+			&i.DisputeFlag,
+			&i.ScheduleAnchor,
+			&i.ScheduleMaterializedTo,
+			&i.MoveInAt,
+			&i.TerminationEffectiveDate,
+			&i.EndedAt,
+			&i.EndReason,
+			&i.RenewalReminderSentAt,
+			&i.Version,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.RentFreeMonths,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTenanciesForAccount = `-- name: ListTenanciesForAccount :many
 SELECT t.id, t.property_id, t.unit_id, t.listing_id, t.agreement_id, t.customer_ref_id, t.tenant_display_name, t.status, t.start_date, t.end_date, t.rent_minor, t.currency, t.frequency, t.recurring_fees_minor, t.escalation_after_months, t.escalation_bps, t.due_day, t.rent_collection, t.deposit_handling, t.late_fee_grace_days, t.late_fee_minor, t.dispute_flag, t.schedule_anchor, t.schedule_materialized_to, t.move_in_at, t.termination_effective_date, t.ended_at, t.end_reason, t.renewal_reminder_sent_at, t.version, t.created_at, t.updated_at, t.rent_free_months FROM tenancies t
  WHERE t.property_id IN (SELECT pa.property_id FROM property_access pa WHERE pa.account_id = $1

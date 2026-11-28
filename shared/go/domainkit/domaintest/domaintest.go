@@ -36,7 +36,11 @@ type Kit struct {
 	Server   *httptest.Server
 	Business *FakeBusiness
 	// Owner stands in for individual-owner-service (same recorder type).
-	Owner   *FakeBusiness
+	Owner *FakeBusiness
+	// Media stands in for media-document-service. By default every file is
+	// READY and owned by the calling actor in the service's domain; a test
+	// replaces Reply for other answers.
+	Media   *FakeBusiness
 	signers map[platform.Service]*serviceauth.Signer
 }
 
@@ -67,9 +71,12 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	fo.server = httptest.NewServer(fo)
 	t.Cleanup(fo.server.Close)
 	domain, _ := platform.DomainForService(svc)
+	fm := &FakeBusiness{t: t, verifier: verifierFor(t, registry, platform.MediaDocumentService), Reply: MediaOwnedBy(domain)}
+	fm.server = httptest.NewServer(fm)
+	t.Cleanup(fm.server.Close)
 	cfg := &domainkit.Config{Service: svc, Domain: domain, Area: domainkit.Areas[domain], Environment: "test", DatabaseURL: security.NewSecret(db.URL), DBMaxConns: 8,
 		Identity: &serviceauth.Identity{Verifier: verifier, Signer: signers[svc]}, TokenKey: testkit.SigningKey(t, "user-token"), AccessTTL: 15 * time.Minute, SessionTTL: 24 * time.Hour,
-		SubjectPrefix: "realestate", BusinessURL: fb.server.URL, OwnerURL: fo.server.URL, BootstrapRoles: map[string][]string{"supervisor@admin.test": {"SUPERVISOR"}}}
+		SubjectPrefix: "realestate", BusinessURL: fb.server.URL, OwnerURL: fo.server.URL, MediaURL: fm.server.URL, BootstrapRoles: map[string][]string{"supervisor@admin.test": {"SUPERVISOR"}}}
 	rt, err := domainkit.Open(context.Background(), cfg, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
@@ -81,7 +88,16 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	app := build(rt)
 	srv := httptest.NewServer(rt.Handler(app))
 	t.Cleanup(srv.Close)
-	return &Kit{T: t, RT: rt, App: app, Server: srv, Business: fb, Owner: fo, signers: signers}
+	return &Kit{T: t, RT: rt, App: app, Server: srv, Business: fb, Owner: fo, Media: fm, signers: signers}
+}
+
+// MediaOwnedBy answers Media metadata reads as a READY file owned by the
+// calling actor in domain (the default Kit.Media reply).
+func MediaOwnedBy(domain platform.Domain) func(Call) (int, any) {
+	return func(c Call) (int, any) {
+		id := c.Path[strings.LastIndex(c.Path, "/")+1:]
+		return 200, map[string]any{"media_id": id, "owner_domain": string(domain), "owner_type": "ACCOUNT", "owner_id": c.Actor, "media_class": "DOCUMENT", "status": "READY", "scan_status": "CLEAN"}
+	}
 }
 
 func mustVerifier(t *testing.T, registry *serviceauth.Registry) *serviceauth.Verifier {

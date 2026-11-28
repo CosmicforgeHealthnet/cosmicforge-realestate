@@ -67,6 +67,15 @@ func TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes(t *testing.T) {
 	if _, err := k.RT.Pool.Exec(ctx, `UPDATE fee_obligations SET amount_minor=1 WHERE agreement_id=$1`, agID); err == nil {
 		t.Fatal("obligation terms are immutable")
 	}
+	// One obligation with its history, visible only to its manager.
+	fid := k.scalar(`SELECT id::text FROM fee_obligations WHERE agreement_id=$1`, agID).(string)
+	one := k.Actor(mgr, "GET", "/fees/"+fid, "", nil)
+	if one.Status != 200 || one.Data()["obligation"].(map[string]any)["state"] != "DUE" || len(one.Data()["history"].([]any)) == 0 {
+		t.Fatalf("single fee read %d %s", one.Status, one.Raw)
+	}
+	if r := k.Actor(k.Account("nosy@pm.test"), "GET", "/fees/"+fid, "", nil); r.Status != 404 {
+		t.Fatalf("another manager reads the fee: %d", r.Status)
+	}
 
 	// An effective amendment adds its disclosed proration once.
 	today := time.Now().UTC().Format("2006-01-02")

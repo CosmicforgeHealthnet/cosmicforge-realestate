@@ -235,6 +235,9 @@ func (m *Module) resolveItem(w http.ResponseWriter, r *http.Request) {
 		if err = m.handoverItemReady(ctx, tx, h.AgreementID, in.Item); err != nil {
 			return domainkit.Change{}, err
 		}
+		if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
+			return domainkit.Change{}, err
+		}
 		// Open tasks are done only when none remains open on the agreement.
 		if in.Item == "OPEN_TASKS" && in.State == "DONE" {
 			var open int
@@ -846,6 +849,9 @@ func (m *Module) createIncident(w http.ResponseWriter, r *http.Request) {
 		if in.OccurredAt.After(m.rt.Now().Add(5 * time.Minute)) {
 			return domainkit.Change{}, apperrors.InvalidRequest("occurred_at cannot be in the future.")
 		}
+		if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
+			return domainkit.Change{}, err
+		}
 		media := in.EvidenceMedia
 		if media == nil {
 			media = []ids.ID{}
@@ -888,6 +894,9 @@ func (m *Module) addIncidentEvidence(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(in.EvidenceMedia) == 0 {
 			return domainkit.Change{}, apperrors.InvalidRequest("evidence_media is required.")
+		}
+		if err := m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
+			return domainkit.Change{}, err
 		}
 		state := "EVIDENCE_SUBMITTED"
 		if strings.TrimSpace(in.ClaimRef) != "" {

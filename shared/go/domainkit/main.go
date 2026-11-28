@@ -110,7 +110,8 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) App) error {
 				t := time.NewTicker(every)
 				defer t.Stop()
 				for {
-					if err := app.Sweep(ctx); err != nil && !errors.Is(err, context.Canceled) {
+					// One replica sweeps at a time; the others skip this tick.
+					if _, err := rt.Leased(ctx, "sweep", app.Sweep); err != nil && !errors.Is(err, context.Canceled) {
 						log.Warn("sweep failed", "error", err)
 					}
 					select {

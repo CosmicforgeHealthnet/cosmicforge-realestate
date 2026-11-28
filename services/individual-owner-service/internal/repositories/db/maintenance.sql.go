@@ -1321,6 +1321,78 @@ func (q *Queries) ListMaintenanceApprovals(ctx context.Context, db DBTX, request
 	return items, nil
 }
 
+const listMaintenanceByProperty = `-- name: ListMaintenanceByProperty :many
+SELECT m.id, m.property_id, m.unit_id, m.asset_id, m.tenancy_id, m.preventive_schedule_id, m.due_on, m.warranty_of_request_id, m.title, m.description, m.category, m.priority, m.responsibility, m.responsibility_note, m.sourcing, m.reported_by_type, m.reported_by_ref, m.status, m.evidence_media_ids, m.budget_minor, m.currency, m.cfmeet_context_id, m.cancel_reason, m.version, m.created_at, m.updated_at FROM maintenance_requests m
+ WHERE m.property_id = $1::uuid
+   AND ($2::text IS NULL OR m.status = $2::text)
+   AND ($3::timestamptz IS NULL OR (m.created_at, m.id) < ($3::timestamptz, $4::uuid))
+ ORDER BY m.created_at DESC, m.id DESC
+ LIMIT $5
+`
+
+type ListMaintenanceByPropertyParams struct {
+	PropertyID ids.ID
+	Status     *string
+	CursorAt   *time.Time
+	CursorID   *ids.ID
+	MaxRows    int32
+}
+
+// Property-scoped list for a delegated manager (the use case authorizes
+// the manager's capability on the property first).
+func (q *Queries) ListMaintenanceByProperty(ctx context.Context, db DBTX, arg ListMaintenanceByPropertyParams) ([]MaintenanceRequest, error) {
+	rows, err := db.Query(ctx, listMaintenanceByProperty,
+		arg.PropertyID,
+		arg.Status,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MaintenanceRequest
+	for rows.Next() {
+		var i MaintenanceRequest
+		if err := rows.Scan(
+			&i.ID,
+			&i.PropertyID,
+			&i.UnitID,
+			&i.AssetID,
+			&i.TenancyID,
+			&i.PreventiveScheduleID,
+			&i.DueOn,
+			&i.WarrantyOfRequestID,
+			&i.Title,
+			&i.Description,
+			&i.Category,
+			&i.Priority,
+			&i.Responsibility,
+			&i.ResponsibilityNote,
+			&i.Sourcing,
+			&i.ReportedByType,
+			&i.ReportedByRef,
+			&i.Status,
+			&i.EvidenceMediaIds,
+			&i.BudgetMinor,
+			&i.Currency,
+			&i.CfmeetContextID,
+			&i.CancelReason,
+			&i.Version,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMaintenanceForAccount = `-- name: ListMaintenanceForAccount :many
 SELECT m.id, m.property_id, m.unit_id, m.asset_id, m.tenancy_id, m.preventive_schedule_id, m.due_on, m.warranty_of_request_id, m.title, m.description, m.category, m.priority, m.responsibility, m.responsibility_note, m.sourcing, m.reported_by_type, m.reported_by_ref, m.status, m.evidence_media_ids, m.budget_minor, m.currency, m.cfmeet_context_id, m.cancel_reason, m.version, m.created_at, m.updated_at FROM maintenance_requests m
  WHERE m.property_id IN (SELECT pa.property_id FROM property_access pa WHERE pa.account_id = $1

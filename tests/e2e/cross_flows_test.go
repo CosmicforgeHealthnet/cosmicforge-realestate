@@ -454,6 +454,43 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 		if auth.Allowed {
 			t.Fatal("capability outside the mandate allowed")
 		}
+		// J09 on the Business mandate: field work with evidence checked at
+		// Media, a safety issue raised through the Business command receiver,
+		// and an idempotent offline replay.
+		pm := func(method, rel string, body any) response {
+			return p.as(manager, method, "/api/v1/property-manager"+rel, body)
+		}
+		photo := p.upload(manager, "IMAGE", "balcony.jpg", "image/jpeg", append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, bytes.Repeat([]byte("balcony crack "), 300)...), nil)
+		var task struct {
+			ID      ids.ID `json:"id"`
+			Version int64  `json:"version"`
+		}
+		mustStatus(t, pm("POST", "/field-tasks", map[string]any{"mandate_source": "BUSINESS", "mandate_id": mandate.ID, "kind": "GENERAL", "title": "Balcony safety check", "assignee_id": managerID}), 201).data(t, &task)
+		mustStatus(t, pm("POST", "/field-tasks/"+task.ID.String()+"/start", map[string]any{"version": task.Version}), 200)
+		captured := time.Now().UTC().Add(-time.Minute)
+		if r := pm("POST", "/field-tasks/"+task.ID.String()+"/evidence", map[string]any{"media_id": evidence[0], "kind": "DOCUMENT", "captured_at": captured}); r.status != 422 {
+			t.Fatalf("the business's own document cited as the manager's evidence: %d %s", r.status, r.body)
+		}
+		mustStatus(t, pm("POST", "/field-tasks/"+task.ID.String()+"/evidence", map[string]any{"media_id": photo, "kind": "PHOTO", "captured_at": captured}), 201)
+		var cmd struct {
+			State string `json:"state"`
+		}
+		mustStatus(t, pm("POST", "/delegated-commands", map[string]any{"mandate_source": "BUSINESS", "mandate_id": mandate.ID, "action": "MAINTENANCE_CREATE",
+			"payload": map[string]any{"title": "Cracked balcony rail", "kind": "SAFETY", "reason": "Found during the safety check"}}), 201).data(t, &cmd)
+		if cmd.State != "COMMITTED" {
+			t.Fatalf("safety issue at the Business source: %s", cmd.State)
+		}
+		second := p.upload(manager, "IMAGE", "rail.jpg", "image/jpeg", append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, bytes.Repeat([]byte("temporary rail "), 300)...), nil)
+		ops := map[string]any{"device_id": "kemi-phone", "operations": []map[string]any{{"client_op_id": "kemi-photo-0001", "op": "TASK_EVIDENCE", "task_id": task.ID,
+			"recorded_at": captured, "payload": map[string]any{"media_id": second, "kind": "PHOTO", "captured_at": captured}}}}
+		for i := 0; i < 2; i++ {
+			if r := mustStatus(t, pm("POST", "/offline-sync", ops), 200); !strings.Contains(string(r.body), `"APPLIED"`) {
+				t.Fatalf("offline replay %d: %s", i, r.body)
+			}
+		}
+		if r := mustStatus(t, pm("GET", "/field-tasks/"+task.ID.String(), nil), 200); strings.Count(string(r.body), `"media_id"`) != 2 {
+			t.Fatalf("each evidence stored once: %s", r.body)
+		}
 		req := mustStatus(t, p.as(manager, "POST", path+"/maintenance-requests", map[string]any{"kind": "CORRECTIVE", "title": "Broken balcony door", "reason": "Reported by the on-site manager"}), 201)
 		if !strings.Contains(string(req.body), "business_request_id") && !strings.Contains(string(req.body), "OPEN") {
 			t.Fatalf("delegated action %s", req.body)

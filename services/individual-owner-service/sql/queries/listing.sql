@@ -196,3 +196,13 @@ SELECT a.media_id FROM media_marketplace_access a
 -- name: SetMarketplaceAccess :exec
 INSERT INTO media_marketplace_access (media_id, granted, synced_at) VALUES ($1, $2, $3)
 ON CONFLICT (media_id) DO UPDATE SET granted = EXCLUDED.granted, synced_at = EXCLUDED.synced_at;
+
+-- Property-scoped list for a delegated manager (the use case authorizes
+-- the manager's capability on the property first).
+-- name: ListListingsByProperty :many
+SELECT l.* FROM listings l
+ WHERE l.property_id = sqlc.arg(property_id)::uuid
+   AND (sqlc.narg(status)::text IS NULL OR l.status = sqlc.narg(status)::text)
+   AND (sqlc.narg(cursor_at)::timestamptz IS NULL OR (l.created_at, l.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::uuid))
+ ORDER BY l.created_at DESC, l.id DESC
+ LIMIT sqlc.arg(max_rows);

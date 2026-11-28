@@ -189,6 +189,12 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("approval request %d %s", ap.Status, ap.Raw)
 	}
 	approval := ap.Data()["id"].(string)
+	if l := k.Actor(admin, "GET", "/approval-requests?mandate_id="+mandate, "", nil).Items(); len(l) != 1 || l[0].(map[string]any)["id"] != approval {
+		t.Fatalf("approval list %v", l)
+	}
+	if l := k.Actor(admin, "GET", "/approval-requests?state=APPROVED", "", nil).Items(); len(l) != 0 {
+		t.Fatalf("filtered by the last known state %v", l)
+	}
 	if g := k.Actor(admin, "GET", "/approval-requests/"+approval, "", nil); g.Data()["state"] != "APPROVED" {
 		t.Fatalf("approval readback %s", g.Raw)
 	}
