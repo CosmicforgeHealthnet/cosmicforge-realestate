@@ -12,4 +12,5 @@ func (h *Handler) registerSections1224(r chi.Router) {
 	h.registerOpsDomains(r)
 	h.registerOpsDomainExtras(r)
 	h.registerPartnerWebhooks(r)
+	h.registerManagerAppointments(r)
 }

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from business_ops_domains import contract_entries, domain_notes
 
-FILES = ['operational_comms.go', 'operational_comms_ai.go', 'operational_reputation.go', 'operational_marketing.go', 'operational_finance.go', 'operational_domains_hooks.go', 'operational_analytics.go', 'operational_domains_annex_d.go', 'operational_webhook_delivery.go']
+FILES = ['operational_comms.go', 'operational_comms_ai.go', 'operational_reputation.go', 'operational_marketing.go', 'operational_finance.go', 'operational_domains_hooks.go', 'operational_analytics.go', 'operational_domains_annex_d.go', 'operational_webhook_delivery.go', 'operational_manager_appointments.go']
 
 # Reviewed overrides: compatibility aliases reuse owning schemas exactly.
 OVERRIDES = {
@@ -52,6 +52,18 @@ WEBHOOK_NOTES = {
  'webhookDeliveryGet': 'Annex D.36 delivery detail: the authorized payload snapshot exactly as signed and sent, every append-only attempt across replay chains (HTTP status, failure class, fencing token, signature count; never secrets or response bodies) and replay records.',
  'webhookDeliveryReplay': 'Annex D.36 authorized replay of a DELIVERED or QUARANTINED delivery to an ACTIVE subscription. Requires the elevated integrations:replay capability, recent MFA, the delivery version, a reason and Idempotency-Key. The same logical delivery id (X-CF-Webhook-Id) is resent under a new attempt chain; the request is recorded in partner_webhook_replays, operations history and audit.',
  'webhookSigningSecretRotation': 'Annex D.36 signing-secret rotation by secret-manager reference only (secret values are never accepted, stored or returned). START requires a resolvable next_signing_secret_reference; deliveries then carry two v1 signatures. COMPLETE promotes it and keeps signing with the predecessor for previous_valid_hours (1-168, default 24). CANCEL withdraws an unfinished rotation. Current version, recent MFA and Idempotency-Key required.',
+}
+
+MANAGER_NOTES = {
+ 'managerSearch': 'PM-04 discovery: verified property managers and their published offers, read live from property-manager-service. Filters: region_code (ISO 3166-2), service_code, property_category, language, emergency, currency, max_from_price_minor, capacity_available, cursor, limit. 503 when property-manager-service is not configured.',
+ 'managerProfile': 'PM-04 one verified manager profile with its published packages and price books, read live from property-manager-service.',
+ 'managerQuoteCreate': 'PM-04 locks a quote on the published price book of the manager. Requires managers:write on every property; each must be an ACTIVE, authority-VERIFIED property of this organisation, and region_code must be in its jurisdiction. Business attests the canonical property id, category, ISO region and the canonical UNIT ids from the inventory graph (the property itself when it has no units). Prices are computed and locked by property-manager-service; a changed price book returns PRICE_CHANGED. Idempotency-Key required.',
+ 'managerQuoteGet': 'PM-04 quote readback (scoped to this organisation by the signed delegation) after managers:read on every quoted property.',
+ 'managerAppointmentCreate': 'PM-04 requests the appointment at a locked quote (the organisation consents to the quoted price); manager capacity is held. managers:write on every quoted property. Idempotency-Key required.',
+ 'managerAppointmentGet': 'PM-04 appointment readback with its quote after managers:read on every quoted property.',
+ 'managerAppointmentCancel': 'PM-04 cancels before activation; held capacity is released. managers:write on every quoted property, a reason and Idempotency-Key.',
+ 'managerAgreementGet': 'PM-04 agreement readback: terms, digest, acceptances and the manager account named in the assignment.',
+ 'managerAgreementAccept': 'PM-04 accepts the exact agreement version (digest) with managers:write and recent MFA on every property. Once both parties have accepted, one PROPOSED manager_assignment per property is created naming property-manager-service:account:<manager>, with mandate_reference = the PM agreement id and the delegable capabilities implied by the agreed service (optionally narrowed, never widened). Activation remains the governed ACTIVATE transition (recent MFA, evidence, EXTERNAL_MANAGER_ACCESS approval). The worker binds each assignment back to property-manager-service as PROPOSED, then ACTIVE once activated, retrying with backoff. Replays create nothing new.',
 }
 
 NOTES = {
@@ -128,6 +140,8 @@ def register_sections_12_24(root, s, obj, arr, ref, typ):
 def notes(handler):
     if handler in WEBHOOK_NOTES:
         return WEBHOOK_NOTES[handler]
+    if handler in MANAGER_NOTES:
+        return MANAGER_NOTES[handler]
     n = domain_notes().get(handler)
     if n:
         return n

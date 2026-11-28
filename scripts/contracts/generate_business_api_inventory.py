@@ -28,7 +28,7 @@ GROUPS = [('/internal/', 'Internal (service-only)'), ('/webhooks/', 'Webhooks (p
           ('/closing-milestones', 'Residential/commercial/land/sales'), ('/sales', 'Residential/commercial/land/sales'), ('/projects', 'Development'),
           ('/work-orders', 'Housekeeping/maintenance'), ('/warranties', 'Housekeeping/maintenance'), ('/service-contracts', 'Housekeeping/maintenance'), ('/assets/', 'Housekeeping/maintenance'),
           ('/housekeeping', 'Housekeeping/maintenance'), ('/lost-found', 'Housekeeping/maintenance'), ('/linen-stock', 'Housekeeping/maintenance'),
-          ('/manager-assignments', 'Managers/professionals'), ('/professional-appointments', 'Managers/professionals'),
+          ('/manager-assignments', 'Managers/professionals'), ('/manager', 'Managers/professionals'), ('/professional-appointments', 'Managers/professionals'),
           ('/risk', 'Risk/privacy'), ('/protection-cases', 'Risk/privacy'), ('/incidents', 'Risk/privacy'), ('/branch-incidents', 'Risk/privacy'),
           ('/access/', 'Finance/insurance/access/integrations'), ('/financing', 'Finance/insurance/access/integrations'), ('/insurance', 'Finance/insurance/access/integrations'),
           ('/integrations', 'Finance/insurance/access/integrations'), ('/fx-rates', 'Finance/insurance/access/integrations'),

@@ -17,6 +17,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/distribution"
 	businessEvents "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/events"
 	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/manager"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/notification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/payment"
@@ -112,6 +113,14 @@ func Start(ctx context.Context, pool *pgxpool.Pool, conn *jetstream.Conn, prefix
 			return nil, e
 		}
 		inventory.ChannelAdapters[distribution.Marketplace] = adapter
+	}
+	if endpoint := l.String("PROPERTY_MANAGER_SERVICE_URL", ""); endpoint != "" {
+		client, e := manager.New(endpoint, identity.Signer, 8*time.Second)
+		if e != nil {
+			consumer.Stop()
+			return nil, e
+		}
+		inventory.Managers = client
 	}
 	refs := &InventoryReferences{Projection: *projection, Verification: verify}
 	if mediaURL := l.String("MEDIA_SERVICE_URL", ""); mediaURL != "" {
@@ -234,6 +243,14 @@ func (r *Runtime) Run(ctx context.Context) error {
 			cancel()
 			if err != nil && ctx.Err() == nil {
 				r.log.Error("rms automation batch failed", "error", err.Error())
+			}
+			// PM-04: bind manager assignments created from a property-manager
+			// agreement back to property-manager-service (retried with backoff).
+			call, cancel = context.WithTimeout(ctx, 30*time.Second)
+			err = r.Inventory.ProcessManagerBindings(call, 20)
+			cancel()
+			if err != nil && ctx.Err() == nil {
+				r.log.Error("manager binding batch failed", "error", err.Error())
 			}
 		}
 		if !time.Now().Before(nextMaintenance) {

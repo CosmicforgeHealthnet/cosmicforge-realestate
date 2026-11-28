@@ -188,6 +188,7 @@ def operational_queries(handler):
  if quantity is not None:return quantity
  crm=crm_queries(handler)
  if crm is not None:return crm
+ if handler=='managerSearch':return [(k,t,False) for k,t in (('region_code','string'),('service_code','string'),('property_category','string'),('language','string'),('emergency','boolean'),('currency','string'),('max_from_price_minor','integer'),('capacity_available','boolean'),('cursor','string'),('limit','integer'))]
  if handler=='webhookDeliveries':return [('status','string',False),('event_type','string',False),('limit','integer',False),('offset','integer',False)]
  if handler=='rmsMetricsGet':return [('snapshot_id','uuid',True)]
  if handler=='reservationConflicts':return [('state','string',False)]

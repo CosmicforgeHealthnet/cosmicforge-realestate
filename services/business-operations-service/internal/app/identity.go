@@ -5,6 +5,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/distribution"
 	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/cfmeet"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/manager"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/messaging"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/notification"
@@ -64,6 +65,13 @@ func (a *App) EnableIdentity(loader *config.Loader) error {
 			return err
 		}
 		domain.Media = client
+	}
+	if endpoint := loader.String("PROPERTY_MANAGER_SERVICE_URL", ""); endpoint != "" {
+		client, e := manager.New(endpoint, identity.Signer, 8*time.Second)
+		if e != nil {
+			return e
+		}
+		domain.Managers = client
 	}
 	domain.InvitationAcceptURL = loader.String("BUSINESS_INVITATION_ACCEPT_URL", "")
 	// CF Meet speaks its published Messaging contract once a Platform Access

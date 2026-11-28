@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/manager"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/webhooks"
 	"net/http"
 	"strings"
@@ -50,6 +51,9 @@ type Handler struct {
 	// Webhooks verifies partner endpoint ownership (Annex D.36) through the
 	// SSRF-safe client; nil fails webhook verification closed.
 	Webhooks *webhooks.Sender
+	// Managers is the property-manager-service appointment API (PM-04);
+	// nil fails manager discovery and appointments closed.
+	Managers manager.API
 }
 type tenant struct {
 	Account, Organisation, Member, Role ids.ID
