@@ -10594,6 +10594,22 @@ components:
         - refunded_minor
         - version
       type: object
+    ReportCommentInputInput:
+      additionalProperties: false
+      properties:
+        body:
+          maxLength: 4000
+          type: string
+        kind:
+          enum:
+            - COMMENT
+            - ACKNOWLEDGEMENT
+            - ESCALATION
+          type: string
+      required:
+        - kind
+        - body
+      type: object
     ReportExportInputInput:
       additionalProperties: false
       properties:
@@ -22862,6 +22878,147 @@ paths:
       summary: Jurisdiction legal policy in force for the property
       tags:
         - Agreements
+  /api/v1/owner/properties/{property_id}/manager-reports:
+    get:
+      operationId: listManagerReports
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Reports my manager submitted on a property
+      tags:
+        - Delegation
+  /api/v1/owner/properties/{property_id}/manager-reports/{report_id}:
+    get:
+      operationId: getManagerReport
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: path
+          name: report_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: One submitted manager report (content, digest, evidence references)
+      tags:
+        - Delegation
+  /api/v1/owner/properties/{property_id}/manager-reports/{report_id}/comments:
+    post:
+      operationId: commentManagerReport
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: path
+          name: report_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportCommentInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Comment on, acknowledge or escalate a manager report
+      tags:
+        - Delegation
   /api/v1/owner/properties/{property_id}/media:
     get:
       operationId: listPropertyMedia

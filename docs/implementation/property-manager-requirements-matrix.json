@@ -1613,16 +1613,16 @@
    "workstream": "PM-10",
    "owning_service": "property-manager-service",
    "behavior": "Report jobs (daily/weekly/monthly/incident/...) with Media download; owner comments; end-of-assignment report",
-   "code": "reports module: DAILY/WEEKLY/MONTHLY/INCIDENT/INSPECTION/MAINTENANCE/BOOKING/FINANCIAL/END_OF_ASSIGNMENT drafts snapshot tasks, inspections (failed items), evidence refs, source commands and approvals with mandate source version and freshness; values PM does not hold are listed, never estimated; submit makes the snapshot immutable (digest, trigger) with an optional Media document reference (no bytes in PM); owner comment/acknowledge/escalate relayed by the source; manager reply; end-of-assignment report after the mandate ended (open tasks, keys)",
+   "code": "reports module: DAILY/WEEKLY/MONTHLY/INCIDENT/INSPECTION/MAINTENANCE/BOOKING/FINANCIAL/END_OF_ASSIGNMENT drafts snapshot tasks, inspections (failed items), evidence refs, source commands and approvals with mandate source version and freshness; values PM does not hold are listed, never estimated; submit makes the snapshot immutable (digest, trigger) with an optional Media document reference (no bytes in PM); owner comment/acknowledge/escalate relayed by the source; manager reply; end-of-assignment report after the mandate ended (open tasks, keys); Owner app routes: GET /api/v1/owner/properties/{property_id}/manager-reports, GET .../manager-reports/{report_id} (must belong to that property), POST .../comments (COMMENT|ACKNOWLEDGEMENT|ESCALATION) - the owner is authorized on the property, then PM returns only reports submitted to that owner",
    "table": "manager_reports, report_comments (00013)",
    "api": "POST/GET /reports, /reports/{id}/regenerate|submit|comments; internal GET /manager-reports, GET /manager-reports/{id}, POST /manager-reports/{id}/comments",
    "event": "property_manager.report.updated.v1",
    "worker": "",
    "security": "",
-   "named_test": "TestReportsSnapshotsSourceCommentsAndPerformance",
+   "named_test": "TestReportsSnapshotsSourceCommentsAndPerformance, TestManagerReportsThroughTheOwnerApp (owner)",
    "test_level": "integration (real PostgreSQL; source calls signed as owner/business services)",
    "status": "IN_PROGRESS",
-   "dependency": "scheduled report jobs and Media rendering; Owner/Business app routes for reading and commenting"
+   "dependency": "scheduled report jobs and Media rendering; Business app routes for reading"
   },
   {
    "id": "S14-03",
@@ -2242,16 +2242,16 @@
    "workstream": "PM-07",
    "owning_service": "tests/e2e",
    "behavior": "Journey J08 real-process certification",
-   "code": "",
+   "code": "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess: the owner accepts a Marketplace tenant; the manager sends the rental agreement for signature only with the owner's approval of that exact action and a passwordless step-up; the owner and tenant sign and the owner activates the tenancy; the manager moves the tenant in; the manager drafts a termination notice (owner-approved), the owner issues it and the tenant acknowledges; the manager starts the move-out on that notice; the manager's monthly report is submitted and the owner reads and acknowledges it in the owner app. Not certified: renewal by command, rent/deposit Payment readback (OFF_PLATFORM; Payment port S15-03/04), the Business source",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ08",
-   "test_level": "",
-   "status": "OPEN",
-   "dependency": ""
+   "named_test": "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess",
+   "test_level": "real-process e2e (Owner source; local non-race run)",
+   "status": "IN_PROGRESS",
+   "dependency": "Payment readback (S15-03/04); renewal step; Business-source run"
   },
   {
    "id": "J09",

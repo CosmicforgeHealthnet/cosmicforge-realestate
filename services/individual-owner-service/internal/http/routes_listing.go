@@ -64,6 +64,18 @@ func delegationRoutes() []Route {
 				return c.S.CancelManagerAppointment(c.Ctx, c.Subj, c.ID("manager_appointment_id"), *in, c.DownstreamKey("manager-cancel"))
 			},
 			func(c *Call, _ *usecases.CancelInput, a usecases.PMView) (usecases.PMView, error) { return a, nil }).Errs(409, 503),
+		Get("/properties/{property_id}/manager-reports", "listManagerReports", tagDelegation, "Reports my manager submitted on a property",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.ListManagerReports(c.Ctx, c.Subj, c.ID("property_id"))
+			}).Errs(503),
+		Get("/properties/{property_id}/manager-reports/{report_id}", "getManagerReport", tagDelegation, "One submitted manager report (content, digest, evidence references)",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.GetManagerReport(c.Ctx, c.Subj, c.ID("property_id"), c.ID("report_id"))
+			}).Errs(404, 503),
+		Command("POST", "/properties/{property_id}/manager-reports/{report_id}/comments", "commentManagerReport", tagDelegation, "Comment on, acknowledge or escalate a manager report", http.StatusCreated,
+			func(c *Call, in *usecases.ReportCommentInput) (usecases.PMView, error) {
+				return c.S.CommentManagerReport(c.Ctx, c.Subj, c.ID("property_id"), c.ID("report_id"), *in, c.DownstreamKey("manager-report-comment"))
+			}).Errs(404, 503),
 		Get("/manager-agreements/{manager_agreement_id}", "getManagerAgreement", tagDelegation, "One of my manager agreements (terms, digest, acceptances)",
 			func(c *Call) (usecases.PMView, error) {
 				return c.S.GetManagerAgreement(c.Ctx, c.Subj, c.ID("manager_agreement_id"))

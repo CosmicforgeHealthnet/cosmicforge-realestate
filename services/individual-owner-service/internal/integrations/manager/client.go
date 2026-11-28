@@ -127,6 +127,10 @@ type API interface {
 	RejectAmendment(ctx context.Context, agreement, amendment ids.ID, reason, key string) (Amendment, error)
 	AmendmentEffective(ctx context.Context, agreement, amendment ids.ID, key string) (Amendment, error)
 	Terminate(ctx context.Context, agreement ids.ID, reason, key string) (Agreement, error)
+	// Submitted manager reports for the requesting owner (PM checks the party).
+	ListReports(ctx context.Context, propertyID ids.ID) (json.RawMessage, error)
+	GetReport(ctx context.Context, id ids.ID) (json.RawMessage, error)
+	CommentReport(ctx context.Context, id ids.ID, body map[string]any, key string) (json.RawMessage, error)
 }
 
 // Client implements API over HTTP.
@@ -151,6 +155,24 @@ func call[T any](ctx context.Context, c *Client, method, path string, q url.Valu
 	}
 	err := json.Unmarshal(env.Data, &out)
 	return out, env.Data, err
+}
+
+// ListReports implements API.
+func (c *Client) ListReports(ctx context.Context, propertyID ids.ID) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, http.MethodGet, "/internal/v1/manager-reports", url.Values{"property_id": {propertyID.String()}}, nil, "")
+	return raw, err
+}
+
+// GetReport implements API.
+func (c *Client) GetReport(ctx context.Context, id ids.ID) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, http.MethodGet, "/internal/v1/manager-reports/"+id.String(), nil, nil, "")
+	return raw, err
+}
+
+// CommentReport implements API.
+func (c *Client) CommentReport(ctx context.Context, id ids.ID, body map[string]any, key string) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, http.MethodPost, "/internal/v1/manager-reports/"+id.String()+"/comments", nil, body, key)
+	return raw, err
 }
 
 // Directory implements API.

@@ -218,6 +218,18 @@ func (f *fakeManagers) AmendmentEffective(ctx context.Context, agreement, amendm
 	f.mu.Unlock()
 	return f.GetAmendment(ctx, agreement, amendment)
 }
+func (f *fakeManagers) ListReports(context.Context, ids.ID) (json.RawMessage, error) {
+	return json.RawMessage(`{"items":[]}`), nil
+}
+
+func (f *fakeManagers) GetReport(context.Context, ids.ID) (json.RawMessage, error) {
+	return nil, apperrors.NotFound("REPORT_NOT_FOUND", "Report not found.")
+}
+
+func (f *fakeManagers) CommentReport(context.Context, ids.ID, map[string]any, string) (json.RawMessage, error) {
+	return nil, apperrors.NotFound("REPORT_NOT_FOUND", "Report not found.")
+}
+
 func (f *fakeManagers) Terminate(ctx context.Context, agreement ids.ID, reason, _ string) (manager.Agreement, error) {
 	g, err := f.GetAgreement(ctx, agreement)
 	if err != nil {
@@ -459,5 +471,20 @@ func TestManagerAgreementAmendmentAndTermination(t *testing.T) {
 	}
 	if r := h.post(o, base+"/terminate", map[string]any{"reason": "Again"}); r.status != 200 {
 		t.Fatalf("repeated termination is harmless: %d %s", r.status, r.body)
+	}
+}
+
+// TestManagerReportsThroughTheOwnerApp: the owner reads the reports its
+// manager submitted on its property in the owner app; another owner is
+// refused before property-manager-service is asked.
+func TestManagerReportsThroughTheOwnerApp(t *testing.T) {
+	h := newHarness(t, func(h *harness) { h.managers = newFakeManagers() })
+	o := h.register(true)
+	p := h.createProperty(o, "12 Report Close")
+	h.expect(h.get(o, "/properties/"+p.ID.String()+"/manager-reports"), 200, "")
+	h.expect(h.get(o, "/properties/"+p.ID.String()+"/manager-reports/"+ids.New().String()), 404, "")
+	other := h.register(true)
+	if r := h.get(other, "/properties/"+p.ID.String()+"/manager-reports"); r.status != 403 && r.status != 404 {
+		t.Fatalf("another owner read the reports: %d %s", r.status, r.body)
 	}
 }
