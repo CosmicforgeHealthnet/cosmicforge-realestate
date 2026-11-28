@@ -137,6 +137,17 @@ func NewWith(rt *domainkit.Runtime, deps Deps) domainkit.App {
 		Sweep: func(ctx context.Context) error {
 			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx))
 		},
-		SweepEvery: time.Minute,
+		SweepEvery: sweepEvery(rt),
 	}
+}
+
+// sweepEvery is the worker sweep interval (PM_SWEEP_INTERVAL, default one
+// minute): expiries, readbacks, billing and collection.
+func sweepEvery(rt *domainkit.Runtime) time.Duration {
+	if l := rt.Cfg.Loader; l != nil {
+		if d := l.Duration("PM_SWEEP_INTERVAL", time.Minute); d > 0 {
+			return d
+		}
+	}
+	return time.Minute
 }

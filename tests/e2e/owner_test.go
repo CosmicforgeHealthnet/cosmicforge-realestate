@@ -157,7 +157,10 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 				// Passwordless sign-in codes go through the real notification-service;
 				// delegated commands go to the real owner service.
 				extra = append(extra, "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
-					"INDIVIDUAL_OWNER_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
+					"INDIVIDUAL_OWNER_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService], "PM_SWEEP_INTERVAL", "1s")
+				if v := p.internal[platform.VerificationService]; v != "" {
+					extra = append(extra, "VERIFICATION_SERVICE_URL", v)
+				}
 			}
 			launch(s, extra...)
 			gatewayUpstreams["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]
