@@ -38,29 +38,9 @@ func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 		res, _ := rc["result"].(map[string]any)
 		return res
 	}
-	// approved runs an approval-gated action: the owner approves that exact
-	// payload, PM reads the approval back, then the command cites it.
 	approved := func(action string, payload map[string]any, summary string) map[string]any {
 		t.Helper()
-		ap := dataMap(t, p.asUser(m.mgrTok, "POST", "/api/v1/property-manager/approval-requests", map[string]any{"mandate_source": "OWNER", "mandate_id": m.mandateID,
-			"action": action, "payload": payload, "summary": summary}, ids.New().String()), 201)
-		apID := ap["id"].(string)
-		var pending map[string]any
-		testkit.Eventually(t, 30*time.Second, func() bool {
-			var list []map[string]any
-			p.asUser(tok, "GET", "/api/v1/owner/manager-approval-requests?property_id="+m.propertyID.String(), nil, "").data(t, &list)
-			for _, a := range list {
-				if a["id"] == apID {
-					pending = a
-				}
-			}
-			return pending != nil
-		}, "the approval request never reached the owner")
-		p.checked(p.asUser(tok, "POST", "/api/v1/owner/manager-approval-requests/"+apID+"/decision", map[string]any{"decision": "APPROVE", "version": pending["version"]}, ids.New().String()), 200)
-		testkit.Eventually(t, 30*time.Second, func() bool {
-			return dataMap(t, p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/approval-requests/"+apID, nil, ""), 200)["state"] == "APPROVED"
-		}, "PM never read back the owner's approval")
-		return committed(action, payload, apID)
+		return p.pmApproved(t, m, action, payload, summary)
 	}
 
 	// The owner accepts a Marketplace tenant (as in the owner journey).

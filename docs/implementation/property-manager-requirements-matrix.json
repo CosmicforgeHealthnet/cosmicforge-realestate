@@ -1500,7 +1500,7 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestDelegatedMaintenanceSaleAndShortletCommands (owner)",
+   "named_test": "TestDelegatedMaintenanceSaleAndShortletCommands (owner), TestPMJ12SaleOfferDiligenceDataRoomClosingRealProcess (owner refuses a manager's sale decision even when approved)",
    "test_level": "integration (real PostgreSQL; signed PM service tokens against the real Owner handlers)",
    "status": "IN_PROGRESS",
    "dependency": "J12 real-process e2e"
@@ -2310,16 +2310,16 @@
    "workstream": "PM-08",
    "owning_service": "tests/e2e",
    "behavior": "Journey J12 real-process certification",
-   "code": "",
+   "code": "TestPMJ12SaleOfferDiligenceDataRoomClosingRealProcess: a Marketplace buyer offers on the owner's land; sale authority stays the owner's - without approval PM refuses the manager's offer decision, and even with the owner's approval of the exact decision and a step-up the owner service DENIES it, as it does a stage move and an unapproved completion (no unapproved sale or title change); the owner accepts, runs due diligence and the purpose- and time-bound data room (unrelated buyer refused, revocation effective), records the closing milestones and completes the sale, which withdraws the listing. Not certified: professional appointment by the manager (PROFESSIONAL_* not supported by the owner source), the Business source",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ12",
-   "test_level": "",
-   "status": "OPEN",
-   "dependency": ""
+   "named_test": "TestPMJ12SaleOfferDiligenceDataRoomClosingRealProcess",
+   "test_level": "real-process e2e (Owner source; local non-race run)",
+   "status": "IN_PROGRESS",
+   "dependency": "professional appointment path; Business source"
   },
   {
    "id": "J13",

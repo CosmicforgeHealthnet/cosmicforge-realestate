@@ -27,8 +27,8 @@ func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []st
 	return p.managedListingOf(t, tag, "RENT_LONG_TERM", capabilities, append(spendLimit, 0)[0])
 }
 
-// managedListingOf is managedListing for a long-let (RENT_LONG_TERM) or
-// short-let (SHORT_LET) listing.
+// managedListingOf is managedListing for a long-let (RENT_LONG_TERM),
+// short-let (SHORT_LET) or land sale (SALE) listing.
 func (p *platformEnv) managedListingOf(t *testing.T, tag, transaction string, capabilities []string, spendLimit int64) managedListing {
 	t.Helper()
 	tok, _ := p.activeOwner(t)
@@ -45,13 +45,18 @@ func (p *platformEnv) managedListingOf(t *testing.T, tag, transaction string, ca
 	deed := p.upload(t, tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("deed "))
 	details := map[string]any{"furnishing": "SEMI_FURNISHED", "min_term_months": 12}
 	pricing := map[string]any{"currency": "NGN", "base_amount_minor": 360000000, "base_period": "YEAR", "payment_cycle": "ANNUAL", "deposit_amount_minor": 50000000}
-	photos := 3
-	if transaction == "SHORT_LET" {
+	photos, category, kind := 3, "RESIDENTIAL", "APARTMENT"
+	switch transaction {
+	case "SHORT_LET":
 		details = map[string]any{"max_guests": 2, "min_nights": 1, "check_in_time": "00:00", "check_out_time": "11:00"}
 		pricing = map[string]any{"currency": "NGN", "base_amount_minor": 5000000, "base_period": "NIGHT", "payment_cycle": "PER_STAY"}
 		photos = 5
+	case "SALE":
+		category, kind = "LAND", "LAND_PARCEL"
+		details = map[string]any{"title_document_type": "CERTIFICATE_OF_OCCUPANCY"}
+		pricing = map[string]any{"currency": "NGN", "base_amount_minor": 9000000000, "base_period": "TOTAL", "payment_cycle": "ONE_TIME"}
 	}
-	propertyID, listingID := p.primaryListing(tok, "RESIDENTIAL", "APARTMENT", transaction, details, pricing, photos, deed)
+	propertyID, listingID := p.primaryListing(tok, category, kind, transaction, details, pricing, photos, deed)
 	p.secureOwnerFixture(tok)
 
 	prop := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-proposals", map[string]any{"property_id": propertyID, "manager_domain": "property-manager",
@@ -104,6 +109,44 @@ func (p *platformEnv) asServiceActor(caller, target platform.Service, actor serv
 		p.t.Fatal(err)
 	}
 	return send(p.t, method, p.internal[target]+path, tok, "", body, ids.New().String())
+}
+
+// pmApproved runs an approval-gated delegated action: the owner approves
+// that exact payload in the owner app, PM reads the approval back, then the
+// command cites it and must be committed. The caller handles step-up.
+func (p *platformEnv) pmApproved(t *testing.T, m managedListing, action string, payload map[string]any, summary string) map[string]any {
+	t.Helper()
+	rc := p.pmApprovedReceipt(t, m, action, payload, summary)
+	if rc["state"] != "COMMITTED" {
+		t.Fatalf("%s was not committed by the owner: %v", action, rc)
+	}
+	res, _ := rc["result"].(map[string]any)
+	return res
+}
+
+// pmApprovedReceipt is pmApproved returning the command receipt whatever the
+// source decided.
+func (p *platformEnv) pmApprovedReceipt(t *testing.T, m managedListing, action string, payload map[string]any, summary string) map[string]any {
+	t.Helper()
+	ap := dataMap(t, p.asUser(m.mgrTok, "POST", "/api/v1/property-manager/approval-requests", map[string]any{"mandate_source": "OWNER", "mandate_id": m.mandateID,
+		"action": action, "payload": payload, "summary": summary}, ids.New().String()), 201)
+	apID := ap["id"].(string)
+	var pending map[string]any
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		var list []map[string]any
+		p.asUser(m.tok, "GET", "/api/v1/owner/manager-approval-requests?property_id="+m.propertyID.String(), nil, "").data(t, &list)
+		for _, a := range list {
+			if a["id"] == apID {
+				pending = a
+			}
+		}
+		return pending != nil
+	}, "the approval request never reached the owner")
+	p.checked(p.asUser(m.tok, "POST", "/api/v1/owner/manager-approval-requests/"+apID+"/decision", map[string]any{"decision": "APPROVE", "version": pending["version"]}, ids.New().String()), 200)
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		return dataMap(t, p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/approval-requests/"+apID, nil, ""), 200)["state"] == "APPROVED"
+	}, "PM never read back the owner's approval")
+	return p.pmCommand(t, m, action, payload, apID)
 }
 
 // pmCommand sends a typed delegated command through PM (201/200 with the
