@@ -2401,10 +2401,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ17",
+   "named_test": "TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess",
    "test_level": "",
-   "status": "OPEN",
-   "dependency": ""
+   "status": "DONE",
+   "dependency": "CF Meet live credentials are external (context stays PENDING_EXTERNAL, no join link); real notification-service delivery captured"
   },
   {
    "id": "J18",

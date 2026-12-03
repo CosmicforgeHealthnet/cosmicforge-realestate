@@ -8,10 +8,10 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 
 | Status | Meaning | Rows |
 |---|---|---|
-| OPEN | not implemented | 16 |
+| OPEN | not implemented | 15 |
 | IN_PROGRESS | work started | 32 |
 | BASELINE_PRESENT | existed before this programme; re-verify | 5 |
-| DONE | implemented and tested at stated level | 100 |
+| DONE | implemented and tested at stated level | 101 |
 | EXTERNAL_PENDING | internal code done; provider activation deferred | 1 |
 | **Total** | | **154** |
 
@@ -159,7 +159,7 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 | J14 | §25 | PM-09 | tests/e2e | Journey J14 real-process certification |  |  |  |  |  |  | TestPMJ14 |  | OPEN |  |
 | J15 | §25 | PM-11 | tests/e2e | Journey J15 real-process certification |  |  |  |  |  |  | TestPMJ15ManagerFeePaidByOwnerRealProcess |  | IN_PROGRESS | Owner-paid fee certified with real processes and provider double; Business-paid half remaining |
 | J16 | §25 | PM-10 | tests/e2e | Journey J16 real-process certification |  |  |  |  |  |  | TestPMJ16 |  | OPEN |  |
-| J17 | §25 | PM-12 | tests/e2e | Journey J17 real-process certification |  |  |  |  |  |  | TestPMJ17 |  | OPEN |  |
+| J17 | §25 | PM-12 | tests/e2e | Journey J17 real-process certification |  |  |  |  |  |  | TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess |  | DONE | CF Meet live credentials are external (context stays PENDING_EXTERNAL, no join link); real notification-service delivery captured |
 | J18 | §25 | PM-12 | tests/e2e | Journey J18 real-process certification | TestPMJ18KeyCustodyAccessGrantAndCompromiseRealProcess: PM key custody keeps a reference and refuses a code; a manager cannot grant itself access (refused at the owner by command); the owner grants the manager time-limited lockbox access for the assignment and issues it; on a leak the manager's ACCESS_REVOKE is refused (owner session with MFA required) and the owner records COMPROMISED; PM marks the key compromised and publishes the event. Smart-access provider activation deferred (lockbox only) |  |  |  |  |  | TestPMJ18KeyCustodyAccessGrantAndCompromiseRealProcess | real-process e2e (Owner source; local non-race run) | DONE | smart-access provider activation (external) |
 | J19 | §25 | PM-12 | tests/e2e | Journey J19 real-process certification | TestPMJ19InsuranceIncidentClaimNoFabricatedSettlementRealProcess: the owner records its policy (coverage reference) in the owner app; the manager reports the incident in PM against that policy reference with photo evidence checked at the real Media service and records the insurer's claim reference (CLAIM_LODGED_EXTERNALLY); the owner files the claim on its policy with its own evidence and it stays pending (no approved or paid amount); PM has no settlement field and states that outcomes come from the insurer or the source. Filing a claim stays owner-only at the source |  |  |  |  |  | TestPMJ19InsuranceIncidentClaimNoFabricatedSettlementRealProcess | real-process e2e (Owner source; local non-race run) | DONE |  |
 | J20 | §25 | PM-05 | tests/e2e | Journey J20 real-process certification | tests/e2e TestPMJ20DelegatedCommandsAndRevocationRealProcess: gateway, owner, property-manager (api+worker), verification, media, notification and one JetStream broker as real processes; manager LISTING_PAUSE and MAINTENANCE_CREATE committed by the real owner receiver under the owner's policy; ungranted capability refused; after the owner revokes, the next command is refused (by the owner at commit or by PM once projected) and nothing is applied; PM refuses locally once the revocation event arrives. Staff removal ending access: TestStaffScopeGrantsAndImmediateRevocation, TestDelegatedCommandsAgainstOwnerSource (PM integration) |  |  |  |  |  | TestPMJ20DelegatedCommandsAndRevocationRealProcess | real-process e2e (local non-race run; CI runs with -race) | DONE |  |

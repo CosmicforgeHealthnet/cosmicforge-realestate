@@ -58,7 +58,18 @@ func TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess(t *testing.
 	if r := pm("POST", "/communication-contexts/"+cid+"/participants", map[string]any{"participant_domain": "individual-owner", "participant_ref": owner, "role": "OWNER"}); r.status != 409 {
 		t.Fatalf("a second active grant for the same participant: %d %s", r.status, r.body)
 	}
-	dataMap(t, pm("POST", "/communication-contexts/"+cid+"/participants/"+part["id"].(string)+"/revoke", map[string]any{"reason": "Not needed"}), 200)
+	// The grant answers with the context; find the active participant.
+	var pid string
+	for _, x := range part["participants"].([]any) {
+		p := x.(map[string]any)
+		if p["participant_ref"] == owner.String() && p["revoked_at"] == nil {
+			pid = p["id"].(string)
+		}
+	}
+	if pid == "" {
+		t.Fatalf("granted participant not in the context: %v", part)
+	}
+	dataMap(t, pm("POST", "/communication-contexts/"+cid+"/participants/"+pid+"/revoke", map[string]any{"reason": "Not needed"}), 200)
 	dataMap(t, pm("POST", "/communication-contexts/"+cid+"/participants", map[string]any{"participant_domain": "individual-owner", "participant_ref": owner, "role": "OWNER"}), 201)
 
 	// The owner suspends the mandate: the manager is notified for real.
