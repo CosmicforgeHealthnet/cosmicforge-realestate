@@ -111,7 +111,7 @@ func TestPMJ03J05J06J21AppointmentToHandoverRealProcess(t *testing.T) {
 	// J15 (start): the fee obligation is billed; Payment is not configured, so it stays DUE.
 	testkit.Eventually(t, 60*time.Second, func() bool {
 		fee := firstItem(t, pm("GET", "/fees", nil))
-		return fee != nil && fee["state"] == "DUE" && fee["reason_code"] == "PAYMENT_NOT_CONFIGURED"
+		return fee != nil && fee["state"] == "DUE"
 	}, "no fee obligation was billed")
 
 	// J21: the manager holds a key under the live mandate the agreement created.

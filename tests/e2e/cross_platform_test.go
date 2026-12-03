@@ -47,14 +47,16 @@ import (
 // it initialises a hosted checkout, lets the test "pay" a reference, and
 // answers verification and customer reads like the provider API.
 type paystackDouble struct {
-	mu       sync.Mutex
-	merchant int64
-	charges  map[string]map[string]any
-	server   *httptest.Server
+	mu          sync.Mutex
+	merchant    int64
+	charges     map[string]map[string]any
+	settlements []map[string]any
+	settled     map[string][]string
+	server      *httptest.Server
 }
 
 func newPaystackDouble(t *testing.T) *paystackDouble {
-	d := &paystackDouble{merchant: 424242, charges: map[string]map[string]any{}}
+	d := &paystackDouble{merchant: 424242, charges: map[string]map[string]any{}, settled: map[string][]string{}}
 	d.server = httptest.NewServer(http.HandlerFunc(d.serve))
 	t.Cleanup(d.server.Close)
 	return d
@@ -87,6 +89,17 @@ func (d *paystackDouble) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(c)
+	case r.Method == "GET" && r.URL.Path == "/settlement":
+		reply(d.settlements)
+	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/settlement/") && strings.HasSuffix(r.URL.Path, "/transactions"):
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/settlement/"), "/transactions")
+		out := []map[string]any{}
+		if r.URL.Query().Get("page") == "1" {
+			for _, ref := range d.settled[id] {
+				out = append(out, d.charges[ref])
+			}
+		}
+		reply(out)
 	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/customer/"):
 		reply(map[string]any{"customer_code": "CUS_e2e", "email": "guest@example.com", "identified": true, "integration": d.merchant, "domain": "test"})
 	default:
@@ -111,6 +124,21 @@ func (d *paystackDouble) webhook(t *testing.T, gateway string, account ids.ID, e
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(res.Body)
 	return response{status: res.StatusCode, body: raw}
+}
+
+// settle records a provider settlement containing the paid charge and
+// returns its reference (what finance attests when confirming funding).
+func (d *paystackDouble) settle(ref string) string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	c := d.charges[ref]
+	id := len(d.settlements) + 9001
+	at := time.Now().UTC().Add(-time.Minute)
+	d.settlements = append(d.settlements, map[string]any{"id": id, "integration": d.merchant, "domain": "test", "total_amount": c["amount"], "total_fees": 0, "currency": c["currency"],
+		"status": "success", "settlement_date": at})
+	key := fmt.Sprint(id)
+	d.settled[key] = append(d.settled[key], ref)
+	return key
 }
 
 // pay marks the hosted checkout for an intent reference as paid.

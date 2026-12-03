@@ -9506,6 +9506,42 @@ paths:
       summary: Delegated manager lists a property's viewings (viewings.manage)
       tags:
         - _Internal
+  /internal/v1/owner/manager-agreements/{manager_agreement_id}/verified-revenue:
+    get:
+      operationId: managerAgreementVerifiedRevenue
+      parameters:
+        - in: path
+          name: manager_agreement_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Payment-verified revenue of an agreement's properties for a percentage fee basis
+      tags:
+        - _Internal
   /internal/v1/owner/manager-approval-requests:
     post:
       description: Bound to the action digest (and amount). Only the owner side decides it; a command can cite it once APPROVED, once.

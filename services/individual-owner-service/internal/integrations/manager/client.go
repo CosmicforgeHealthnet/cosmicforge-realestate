@@ -131,6 +131,9 @@ type API interface {
 	ListReports(ctx context.Context, propertyID ids.ID) (json.RawMessage, error)
 	GetReport(ctx context.Context, id ids.ID) (json.RawMessage, error)
 	CommentReport(ctx context.Context, id ids.ID, body map[string]any, key string) (json.RawMessage, error)
+	// Fees calls the payer's manager-fee routes (/internal/v1/manager-fees
+	// + sub); PM checks the source party.
+	Fees(ctx context.Context, method, sub string, q url.Values, body any, key string) (json.RawMessage, error)
 }
 
 // Client implements API over HTTP.
@@ -172,6 +175,12 @@ func (c *Client) GetReport(ctx context.Context, id ids.ID) (json.RawMessage, err
 // CommentReport implements API.
 func (c *Client) CommentReport(ctx context.Context, id ids.ID, body map[string]any, key string) (json.RawMessage, error) {
 	_, raw, err := call[json.RawMessage](ctx, c, http.MethodPost, "/internal/v1/manager-reports/"+id.String()+"/comments", nil, body, key)
+	return raw, err
+}
+
+// Fees implements API.
+func (c *Client) Fees(ctx context.Context, method, sub string, q url.Values, body any, key string) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, method, "/internal/v1/manager-fees"+sub, q, body, key)
 	return raw, err
 }
 

@@ -1,0 +1,82 @@
+package integration
+
+import (
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/lifecycle"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
+
+// TestManagerFeeCommissionIsPolicyDefined: in a MANAGER_FEE allocation the
+// payer's service allocates only the manager's share; payment-service posts
+// the Admin-authored commission (owner_commission_bps, rounded down) to a
+// PLATFORM authority it issues for the business. A caller-chosen platform
+// line is refused, and the manager can never be allocated the commission.
+func TestManagerFeeCommissionIsPolicyDefined(t *testing.T) {
+	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
+	f.fund(t)
+	policy := makePolicy("MANAGER_FEE")
+	policy.Conditions = []string{"MANDATE", "FEE_AGREEMENT", "SERVICE_PERIOD"}
+	policy.CommissionBPS, policy.CommissionContractRef = 1050, "platform-commission-contract-fixture"
+	if _, e := f.l.PutPolicy(admin(), policy); e != nil {
+		t.Fatal(e)
+	}
+	manager := ids.New()
+	w, e := f.s.EnsureWallet(ctx(platform.PropertyManagerService, platform.DomainPropertyManager, manager), core.Provision{Domain: "property-manager", AccountID: manager, Role: "MANAGER",
+		PartyKind: "PERSON", LegalEntity: f.w.LegalEntity, Currency: "NGN", RegistrationRef: "manager-earnings"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = f.s.Verification(verifier(), w.IdentityID, "manager-kyc", "VERIFIED", time.Now().Add(48*time.Hour)); e != nil {
+		t.Fatal(e)
+	}
+	q := f.quote
+	q.ID = ids.New()
+	q.PolicyID = policy.ID
+	q.PayerType = "OWNER"
+	q.BusinessRef = "manager_fee_obligation:" + ids.New().String() + ":1"
+	q.Components = []lifecycle.Component{{Ref: "manager_fee:x", Kind: "MANAGER_FEE", AmountMinor: 10001, PayerRef: q.LegalPartyRef, Recurrence: "RECURRING"}}
+	q.AmountMinor = 10001
+	authority := f.authority
+	authority.ID, authority.Role, authority.Components, authority.MandateRef, authority.OwnershipBPS = ids.New(), "MANAGER", []string{"MANAGER_FEE"}, "assignment-1", 0
+	authority.WalletID, authority.LegalPartyRef, authority.BusinessRef, authority.MaxMinor = &w.WalletID, "property-manager:"+manager.String(), q.BusinessRef, 10001
+	if _, e = f.l.PutAuthority(f.user, authority); e != nil {
+		t.Fatal(e)
+	}
+	i := collectQuote(t, f, q, policy, "manager-fee-charge")
+	// commission = floor(10001 * 10.5%) = 1050; manager share 8951.
+	if _, e = f.l.Allocate(f.user, lifecycle.AllocationInput{IntentID: i.ID, Version: 1, Lines: []lifecycle.LineInput{
+		{AuthorityID: authority.ID, ComponentRef: "manager_fee:x", Kind: "BENEFICIARY", AmountMinor: 8951, Currency: "NGN"},
+		{AuthorityID: authority.ID, ComponentRef: "manager_fee:x", Kind: "PLATFORM", AmountMinor: 1050, Currency: "NGN"}}}); e == nil {
+		t.Fatal("a caller-chosen platform line was accepted")
+	}
+	if _, e = f.l.Allocate(f.user, lifecycle.AllocationInput{IntentID: i.ID, Version: 1, Lines: []lifecycle.LineInput{
+		{AuthorityID: authority.ID, ComponentRef: "manager_fee:x", Kind: "BENEFICIARY", AmountMinor: 10001, Currency: "NGN"}}}); e == nil {
+		t.Fatal("the manager was allocated the platform commission")
+	}
+	a, e := f.l.Allocate(f.user, lifecycle.AllocationInput{IntentID: i.ID, Version: 1, Lines: []lifecycle.LineInput{
+		{AuthorityID: authority.ID, ComponentRef: "manager_fee:x", Kind: "BENEFICIARY", AmountMinor: 8951, Currency: "NGN"}}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	var platformMinor, managerMinor int64
+	for _, l := range a.Lines {
+		switch l.Kind {
+		case "PLATFORM":
+			platformMinor += l.AmountMinor
+		case "BENEFICIARY":
+			managerMinor += l.AmountMinor
+		}
+	}
+	if platformMinor != 1050 || managerMinor != 8951 {
+		t.Fatalf("platform %d manager %d", platformMinor, managerMinor)
+	}
+	// The manager reads only its own line.
+	mine, e := f.l.Allocation(ctx(platform.PropertyManagerService, platform.DomainPropertyManager, manager), a.ID)
+	if e != nil || len(mine.Lines) != 1 || mine.Lines[0].AmountMinor != 8951 {
+		t.Fatalf("beneficiary view %+v %v", mine, e)
+	}
+}

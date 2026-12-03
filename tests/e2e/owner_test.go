@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http/httptest"
 	"os"
@@ -48,7 +49,21 @@ func startOwnerPlatformConfigured(t *testing.T, overrides map[string]string, pro
 // with their own user-token issuers, before the owner starts.
 func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProducers, withDomains bool) *platformEnv {
 	t.Helper()
-	withProducers = withProducers || withDomains
+	return startOwnerPlatformOpts(t, overrides, withProducers, withDomains, false)
+}
+
+// startOwnerPlatformWithPayment is the owner platform with domains plus the
+// real payment-service (provider double for checkout and settlement): owners
+// pay through payment-service, verification-service attests financial
+// identities to it and property-manager-service reads allocations back.
+func startOwnerPlatformWithPayment(t *testing.T) *platformEnv {
+	t.Helper()
+	return startOwnerPlatformOpts(t, nil, true, true, true)
+}
+
+func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment bool) *platformEnv {
+	t.Helper()
+	withProducers = withProducers || withDomains || withPayment
 	testkit.PostgresAdminURL(t)
 	p := &platformEnv{t: t, internal: map[platform.Service]string{}, signers: map[platform.Service]*serviceauth.Signer{}}
 	keys := map[platform.Service]key{}
@@ -61,6 +76,9 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 	domainServices := []platform.Service{platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.MarketplaceService}
 	if withDomains {
 		services = append(services, platform.ArtisanService, platform.ProfessionalServicesService)
+	}
+	if withPayment {
+		services = append(services, platform.PaymentService)
 	}
 	for _, s := range services {
 		k := newKey(string(s) + "-e2e")
@@ -99,6 +117,9 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 		}
 		if s == platform.PropertyManagerService {
 			p.pmDB = db
+		}
+		if s == platform.PaymentService {
+			p.paymentDB = db
 		}
 	}
 	t.Cleanup(p.stop)
@@ -143,10 +164,20 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 		launch(platform.MediaDocumentService, "STORAGE_ENDPOINT", s3srv.URL, "STORAGE_REGION", "us-east-1", "STORAGE_BUCKET", "cf-media",
 			"STORAGE_PATH_STYLE", "true", "STORAGE_ACCESS_KEY_ID", "e2e-access", "STORAGE_SECRET_ACCESS_KEY", "e2e-secret",
 			"MEDIA_SCANNER", "dev", "SCAN_POLL_INTERVAL", "100ms")
-		launch(platform.VerificationService, "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
-			"SANDBOX_KYC_CALLBACK_SECRET", "e2e-sandbox-secret", "PROVIDER_POLL_INTERVAL", "200ms")
-		producerEnv = []string{"VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
-			"DOMAIN_WORKER_INTERVAL", "1s"}
+		var verificationPayment []string
+		if withPayment {
+			p.paystack, p.providerAccount = newPaystackDouble(t), ids.New()
+			launch(platform.PaymentService, "PAYSTACK_BASE_URL", p.paystack.server.URL, "PAYSTACK_E2E_SECRET", "sk_test_cross_e2e",
+				"PAYMENT_PROVIDER_CONFIG", fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["MANAGER_FEE","RENT"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant))
+			verificationPayment = []string{"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService]}
+			producerEnv = append(producerEnv, "PAYMENT_WALLET_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
+			gatewayUpstreams["GATEWAY_UPSTREAM_PAYMENT_SERVICE_URL"] = p.internal[platform.PaymentService]
+			gatewayUpstreams["GATEWAY_WEBHOOK_ROUTES"] = "paystack=payment-service"
+		}
+		launch(platform.VerificationService, append([]string{"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
+			"SANDBOX_KYC_CALLBACK_SECRET", "e2e-sandbox-secret", "PROVIDER_POLL_INTERVAL", "200ms"}, verificationPayment...)...)
+		producerEnv = append(producerEnv, "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
+			"DOMAIN_WORKER_INTERVAL", "1s")
 		gatewayUpstreams["GATEWAY_UPSTREAM_MEDIA_DOCUMENT_SERVICE_URL"] = p.internal[platform.MediaDocumentService]
 	}
 	var domainIssuers []map[string]any
@@ -170,6 +201,10 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 				// Evidence references are checked with the real media-document-service.
 				if v := p.internal[platform.MediaDocumentService]; v != "" {
 					extra = append(extra, "MEDIA_SERVICE_URL", v)
+				}
+				// Manager earnings live at the real payment-service.
+				if v := p.internal[platform.PaymentService]; v != "" {
+					extra = append(extra, "PAYMENT_SERVICE_URL", v, "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
 				}
 			}
 			if s == platform.ArtisanService {

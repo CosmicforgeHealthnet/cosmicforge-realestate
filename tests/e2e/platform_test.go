@@ -14,6 +14,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"io"
 	"net"
 	"net/http"
@@ -135,6 +136,12 @@ type platformEnv struct {
 	// pmDB is property-manager-service's database (owner platform with domains).
 	pmDB *testkit.Database
 	smtp *smtpCapture
+	// paystack is the payment provider double and providerAccount its
+	// configured account (owner platform with payment).
+	paystack        *paystackDouble
+	providerAccount ids.ID
+	// paymentDB is payment-service's database (owner platform with payment).
+	paymentDB *testkit.Database
 }
 
 type proc struct {

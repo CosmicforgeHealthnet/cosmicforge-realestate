@@ -3,6 +3,9 @@ package http
 import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
 	"net/http"
+	"time"
+
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -76,6 +79,38 @@ func delegationRoutes() []Route {
 			func(c *Call, in *usecases.ReportCommentInput) (usecases.PMView, error) {
 				return c.S.CommentManagerReport(c.Ctx, c.Subj, c.ID("property_id"), c.ID("report_id"), *in, c.DownstreamKey("manager-report-comment"))
 			}).Errs(404, 503),
+		Get("/manager-agreements/{manager_agreement_id}/fees", "listManagerFees", tagDelegation, "The fees of one of my manager agreements (amounts from the accepted agreement version)",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.ListManagerFees(c.Ctx, c.Subj, c.ID("manager_agreement_id"))
+			}).Errs(404, 503),
+		Get("/manager-fees/{obligation_id}", "getManagerFee", tagDelegation, "My invoice for one manager fee and my payments of it",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.GetManagerFee(c.Ctx, c.Subj, c.ID("obligation_id"))
+			}).Errs(404, 503),
+		Command("POST", "/manager-fees/{obligation_id}/checkout", "checkoutManagerFee", tagDelegation, "Pay a manager fee: payment-service collection on a quote locked for my wallet (provider checkout)", http.StatusOK,
+			func(c *Call, in *usecases.ManagerFeeCheckoutInput) (usecases.ManagerFeePaymentView, error) {
+				return c.S.CheckoutManagerFee(c.Ctx, c.Subj, c.ID("obligation_id"), *in)
+			}).Describe("Settlement is read back from payment-service; the manager is paid only after the collection is verified, allocated and released.").Errs(404, 409, 412, 503),
+		Command("POST", "/manager-fees/{obligation_id}/service-decision", "decideManagerServiceFee", tagDelegation, "Approve or reject an additional service fee my manager requested", http.StatusOK,
+			func(c *Call, in *usecases.ManagerFeeDecisionInput) (usecases.PMView, error) {
+				return c.S.DecideManagerServiceFee(c.Ctx, c.Subj, c.ID("obligation_id"), *in, c.DownstreamKey("manager-fee-decision"))
+			}).Errs(404, 409, 503),
+		Command("POST", "/manager-fees/{obligation_id}/dispute", "disputeManagerFee", tagDelegation, "Dispute one manager fee (only that fee is held)", http.StatusOK,
+			func(c *Call, in *usecases.ManagerFeeDisputeInput) (usecases.PMView, error) {
+				return c.S.DisputeManagerFee(c.Ctx, c.Subj, c.ID("obligation_id"), *in, c.DownstreamKey("manager-fee-dispute"))
+			}).Errs(404, 409, 503),
+		Get("/manager-agreements/{manager_agreement_id}/verified-revenue", "managerAgreementVerifiedRevenue", tagInternal, "Payment-verified revenue of an agreement's properties for a percentage fee basis",
+			func(c *Call) (map[string]any, error) {
+				from, err := time.Parse(time.DateOnly, c.Query("from"))
+				if err != nil {
+					return nil, apperrors.InvalidRequest("from must be a date.")
+				}
+				to, err := time.Parse(time.DateOnly, c.Query("to"))
+				if err != nil {
+					return nil, apperrors.InvalidRequest("to must be a date.")
+				}
+				return c.S.VerifiedRevenue(c.Ctx, c.Subj, c.ID("manager_agreement_id"), c.Query("basis"), from, to)
+			}).Internal().Errs(403, 404),
 		Get("/manager-agreements/{manager_agreement_id}", "getManagerAgreement", tagDelegation, "One of my manager agreements (terms, digest, acceptances)",
 			func(c *Call) (usecases.PMView, error) {
 				return c.S.GetManagerAgreement(c.Ctx, c.Subj, c.ID("manager_agreement_id"))

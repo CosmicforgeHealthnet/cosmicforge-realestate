@@ -9,6 +9,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
+	"math/big"
 	"time"
 )
 
@@ -525,7 +526,11 @@ func (s *Service) allocateTx(ctx context.Context, tx pgx.Tx, i finance.Intent, q
 	if e != nil {
 		return a, e
 	}
-	for _, l := range in.Lines {
+	lines, e := s.managerFeeCommission(ctx, tx, q, i, policy, in.Lines)
+	if e != nil {
+		return a, e
+	}
+	for _, l := range lines {
 		c, ok := comps[l.ComponentRef]
 		if !ok || l.AmountMinor <= 0 || l.Currency != i.Currency || !has([]string{"BENEFICIARY", "PLATFORM", "DEPOSIT", "RESERVE", "TAX", "PROCESSING"}, l.Kind) {
 			return a, fail("ALLOCATION_COMPONENT_MISMATCH")
@@ -717,4 +722,67 @@ func (s *Service) reverseAllocation(ctx context.Context, tx pgx.Tx, a Allocation
 	}
 	_, e = tx.Exec(ctx, `UPDATE allocation_lines SET state='CORRECTED' WHERE allocation_id=$1`, a.ID)
 	return e
+}
+
+// managerFeeComponents are the MANAGER_FEE family components a manager is
+// paid for.
+var managerFeeComponents = []string{"MANAGER_FEE", "INSPECTION", "BOOKING", "SERVICE"}
+
+// managerFeeCommission adds the platform commission of a MANAGER_FEE
+// allocation. The commission is the Admin-authored policy's
+// owner_commission_bps of each fee component (rounded down, the remainder
+// stays with the manager), never a caller-chosen amount: the caller
+// allocates only the manager's share and payment-service posts the
+// commission to a payment-service-issued PLATFORM authority scoped to the
+// business. Without a configured commission the lines are unchanged.
+func (s *Service) managerFeeCommission(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent, policy Policy, in []LineInput) ([]LineInput, error) {
+	if policy.Key != "MANAGER_FEE" || policy.CommissionBPS <= 0 {
+		return in, nil
+	}
+	out := append([]LineInput(nil), in...)
+	for _, l := range in {
+		if l.Kind == "PLATFORM" {
+			return nil, fail("COMMISSION_IS_POLICY_DEFINED")
+		}
+	}
+	var authority ids.ID
+	for _, c := range q.Components {
+		if !has(managerFeeComponents, c.Kind) {
+			continue
+		}
+		x := new(big.Int).Mul(big.NewInt(c.AmountMinor), big.NewInt(int64(policy.CommissionBPS)))
+		x.Quo(x, big.NewInt(10000))
+		commission := x.Int64()
+		if commission <= 0 {
+			continue
+		}
+		if authority.IsZero() {
+			var err error
+			if authority, err = s.platformAuthority(ctx, tx, q, i); err != nil {
+				return nil, err
+			}
+		}
+		out = append(out, LineInput{AuthorityID: authority, ComponentRef: c.Ref, Kind: "PLATFORM", AmountMinor: commission, Currency: q.Currency})
+	}
+	return out, nil
+}
+
+// platformAuthority returns (creating once) the payment-service-issued
+// PLATFORM authority for a business's policy-defined commission.
+func (s *Service) platformAuthority(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent) (ids.ID, error) {
+	var id ids.ID
+	err := tx.QueryRow(ctx, `SELECT authority_id FROM beneficiary_authorities WHERE source_service=$1 AND business_ref=$2 AND NOT revoked AND snapshot->>'role'='PLATFORM'`, string(platform.PaymentService), q.BusinessRef).Scan(&id)
+	if err == nil {
+		return id, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return id, err
+	}
+	a := Authority{ID: ids.New(), Domain: q.Domain, BusinessRef: q.BusinessRef, LegalPartyRef: "platform:" + i.LegalEntity, Role: "PLATFORM", Currency: q.Currency,
+		LegalEntity: i.LegalEntity, Components: managerFeeComponents, EvidenceRef: "policy:" + q.PolicyID.String(), MaxMinor: q.AmountMinor, ExpiresAt: time.Now().AddDate(1, 0, 0)}
+	if _, err = tx.Exec(ctx, `INSERT INTO beneficiary_authorities(authority_id,source_service,business_ref,wallet_id,fingerprint,snapshot,expires_at) VALUES($1,$2,$3,NULL,$4,$5,$6)`,
+		a.ID, string(platform.PaymentService), a.BusinessRef, core.Fingerprint(a), raw(a), a.ExpiresAt); err != nil {
+		return id, err
+	}
+	return a.ID, s.Audit(ctx, tx, "beneficiary.platform_commission_authorized", a.ID.String(), a)
 }

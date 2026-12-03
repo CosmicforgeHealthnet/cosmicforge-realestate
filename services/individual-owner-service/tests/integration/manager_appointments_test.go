@@ -218,6 +218,10 @@ func (f *fakeManagers) AmendmentEffective(ctx context.Context, agreement, amendm
 	f.mu.Unlock()
 	return f.GetAmendment(ctx, agreement, amendment)
 }
+func (f *fakeManagers) Fees(context.Context, string, string, url.Values, any, string) (json.RawMessage, error) {
+	return nil, apperrors.Unavailable("manager fees are not faked here")
+}
+
 func (f *fakeManagers) ListReports(context.Context, ids.ID) (json.RawMessage, error) {
 	return json.RawMessage(`{"items":[]}`), nil
 }
