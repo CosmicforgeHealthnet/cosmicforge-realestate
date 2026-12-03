@@ -329,8 +329,32 @@ func TestStaffScopeGrantsAndImmediateRevocation(t *testing.T) {
 		t.Fatalf("revoked grant: %v", d)
 	}
 	k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-2", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"inspection.perform"}})
-	if r := k.Actor(admin, "POST", "/firms/"+firm+"/members/"+membership+"/revoke", "rv-ike", map[string]any{"reason": "Left the company"}); r.Status != 200 {
-		t.Fatalf("revoke member %d %s", r.Status, r.Raw)
+	// Continuity: the departing member's open task and the key they hold
+	// pass to the named successor (the admin).
+	task, key := ids.New(), ids.New()
+	if _, err := k.RT.Pool.Exec(context.Background(), `INSERT INTO field_tasks(id,mandate_source,mandate_id,manager_owner_type,manager_owner_id,property_id,kind,capability,title,state,assignee_id,created_by)
+		VALUES($1,'OWNER',$2,'FIRM',$3,$4,'INSPECTION','inspection.perform','Quarterly inspection','IN_PROGRESS',$5,$6)`, task, mandate, firm, ids.New(), ike, admin); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `INSERT INTO key_references(id,mandate_source,mandate_id,property_id,kind,label,custodian_id,created_by) VALUES($1,'OWNER',$2,$3,'PHYSICAL_KEY','Front door set',$4,$5)`,
+		key, mandate, ids.New(), ike, admin); err != nil {
+		t.Fatal(err)
+	}
+	if r := k.Actor(admin, "POST", "/firms/"+firm+"/members/"+membership+"/revoke", "rv-ike-x", map[string]any{"reason": "Left the company", "successor_member_id": membership}); r.Status != 400 {
+		t.Fatalf("a member cannot succeed itself: %d %s", r.Status, r.Raw)
+	}
+	rv := k.Actor(admin, "POST", "/firms/"+firm+"/members/"+membership+"/revoke", "rv-ike", map[string]any{"reason": "Left the company", "successor_member_id": k.scalar(`SELECT id::text FROM staff_memberships WHERE firm_id=$1 AND account_id=$2 AND state='ACTIVE'`, firm, admin)})
+	if rv.Status != 200 {
+		t.Fatalf("revoke member %d %s", rv.Status, rv.Raw)
+	}
+	if c := rv.Data()["continuity"].(map[string]any); c["tasks_reassigned"] != 1.0 || c["keys_transferred"] != 1.0 {
+		t.Fatalf("continuity %v", c)
+	}
+	if s := k.scalar(`SELECT state||':'||assignee_id::text FROM field_tasks WHERE id=$1`, task); s != "ASSIGNED:"+admin.String() {
+		t.Fatalf("task after departure %v", s)
+	}
+	if s := k.scalar(`SELECT custodian_id::text FROM key_references WHERE id=$1`, key); s != admin.String() {
+		t.Fatalf("key custody after departure %v", s)
 	}
 	if d := authz(ike, "inspection.perform", mandate); d["allowed"] != false || d["reason"] != "NOT_A_MEMBER" {
 		t.Fatalf("removed member: %v", d)

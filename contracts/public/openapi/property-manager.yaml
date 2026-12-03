@@ -5745,6 +5745,10 @@
                     "maxLength": 500,
                     "minLength": 3,
                     "type": "string"
+                  },
+                  "successor_member_id": {
+                    "format": "uuid",
+                    "type": "string"
                   }
                 },
                 "required": [

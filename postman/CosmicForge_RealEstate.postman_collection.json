@@ -669123,7 +669123,7 @@
                 "description": "Remove a member: their firm access and grants end immediately (staff.manage; the last admin cannot be removed).",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "raw": "{\n  \"reason\": \"\",\n  \"successor_member_id\": \"{{successor_member_id}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

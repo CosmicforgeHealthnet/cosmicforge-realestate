@@ -503,6 +503,96 @@ func (m *Module) patchMember(w http.ResponseWriter, r *http.Request) {
 
 type reasonInput struct {
 	Reason string `json:"reason" schema:"required,min=3,max=500"`
+	// SuccessorMemberID (member removal): the live member who takes over
+	// the departing member's open tasks and the keys they hold for the firm.
+	// Without one, tasks return to PLANNED for reassignment and held keys
+	// are listed for physical handover.
+	SuccessorMemberID *ids.ID `json:"successor_member_id,omitempty"`
+}
+
+// Continuity is what a member's removal did with their work.
+type Continuity struct {
+	SuccessorAccountID *ids.ID  `json:"successor_account_id"`
+	TasksReassigned    int      `json:"tasks_reassigned"`
+	TasksReleased      int      `json:"tasks_released"`
+	KeysTransferred    int      `json:"keys_transferred"`
+	KeysAwaitingReturn []ids.ID `json:"keys_awaiting_return"`
+}
+
+// handOver moves the departing account's open firm tasks and held firm keys
+// to the successor (or releases them for reassignment), in tx.
+func handOver(ctx context.Context, tx pgx.Tx, firm, departing, actor ids.ID, successor *ids.ID) (Continuity, error) {
+	out := Continuity{SuccessorAccountID: successor, KeysAwaitingReturn: []ids.ID{}}
+	rows, err := tx.Query(ctx, `SELECT id,state FROM field_tasks WHERE manager_owner_type='FIRM' AND manager_owner_id=$1 AND assignee_id=$2
+		AND state IN ('ASSIGNED','IN_PROGRESS','REWORK','BLOCKED','PLANNED') FOR UPDATE`, firm, departing)
+	if err != nil {
+		return out, err
+	}
+	type task struct {
+		id    ids.ID
+		state string
+	}
+	var tasks []task
+	for rows.Next() {
+		var t task
+		if err = rows.Scan(&t.id, &t.state); err != nil {
+			rows.Close()
+			return out, err
+		}
+		tasks = append(tasks, t)
+	}
+	rows.Close()
+	for _, t := range tasks {
+		to, reason := t.state, "MEMBER_DEPARTED_REASSIGNED"
+		if successor != nil {
+			if t.state == "IN_PROGRESS" {
+				to = "ASSIGNED" // the successor starts it again
+			}
+			_, err = tx.Exec(ctx, `UPDATE field_tasks SET assignee_id=$2,state=$3,version=version+1,updated_at=now() WHERE id=$1`, t.id, *successor, to)
+			out.TasksReassigned++
+		} else {
+			to, reason = "PLANNED", "MEMBER_DEPARTED_UNASSIGNED"
+			_, err = tx.Exec(ctx, `UPDATE field_tasks SET assignee_id=NULL,state='PLANNED',version=version+1,updated_at=now() WHERE id=$1`, t.id)
+			out.TasksReleased++
+		}
+		if err != nil {
+			return out, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO field_task_history(id,task_id,from_state,to_state,reason,actor_id,source) VALUES($1,$2,$3,$4,$5,$6,'SYSTEM')`, ids.New(), t.id, t.state, to, reason, actor); err != nil {
+			return out, err
+		}
+	}
+	krows, err := tx.Query(ctx, `SELECT k.id FROM key_references k WHERE k.custodian_id=$2 AND k.state='IN_CUSTODY'
+		AND (EXISTS(SELECT 1 FROM owner_mandates o WHERE k.mandate_source='OWNER' AND o.id=k.mandate_id AND o.firm_id=$1)
+		  OR EXISTS(SELECT 1 FROM mandates b WHERE k.mandate_source='BUSINESS' AND b.id=k.mandate_id AND b.firm_id=$1)) FOR UPDATE OF k`, firm, departing)
+	if err != nil {
+		return out, err
+	}
+	var keys []ids.ID
+	for krows.Next() {
+		var id ids.ID
+		if err = krows.Scan(&id); err != nil {
+			krows.Close()
+			return out, err
+		}
+		keys = append(keys, id)
+	}
+	krows.Close()
+	for _, k := range keys {
+		if successor == nil {
+			out.KeysAwaitingReturn = append(out.KeysAwaitingReturn, k)
+			continue
+		}
+		if _, err = tx.Exec(ctx, `UPDATE key_references SET custodian_id=$2,version=version+1,updated_at=now() WHERE id=$1`, k, *successor); err != nil {
+			return out, err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO key_custody_events(id,key_id,kind,from_account,to_account,note,actor_id) VALUES($1,$2,'TRANSFERRED',$3,$4,'Member departed: custody handed to the successor',$5)`,
+			ids.New(), k, departing, *successor, actor); err != nil {
+			return out, err
+		}
+		out.KeysTransferred++
+	}
+	return out, nil
 }
 
 func (m *Module) revokeMember(w http.ResponseWriter, r *http.Request) {
@@ -537,7 +627,22 @@ func (m *Module) revokeMember(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, err
 			}
 		}
+		var successor *ids.ID
+		if in.SuccessorMemberID != nil {
+			if *in.SuccessorMemberID == id {
+				return domainkit.Change{}, apperrors.InvalidRequest("The successor must be another member.")
+			}
+			next, err := scanMember(tx.QueryRow(ctx, `SELECT `+memberCols+memberFrom+`WHERE s.id=$1 AND s.firm_id=$2 AND s.state='ACTIVE'`, *in.SuccessorMemberID, firm))
+			if err != nil {
+				return domainkit.Change{}, apperrors.Unprocessable("SUCCESSOR_NOT_LIVE", "The successor must be a live member of the firm.")
+			}
+			successor = &next.AccountID
+		}
 		if err = tx.QueryRow(ctx, `UPDATE staff_memberships SET state='REVOKED',revoked_at=now(),revoked_by=$2,version=version+1,updated_at=now() WHERE id=$1 RETURNING version`, id, actor.AccountID).Scan(&cur.Version); err != nil {
+			return domainkit.Change{}, err
+		}
+		continuity, err := handOver(ctx, tx, firm, cur.AccountID, actor.AccountID, successor)
+		if err != nil {
 			return domainkit.Change{}, err
 		}
 		cur.State = "REVOKED"
@@ -547,13 +652,13 @@ func (m *Module) revokeMember(w http.ResponseWriter, r *http.Request) {
 		if _, err = tx.Exec(ctx, `UPDATE staff_shifts SET state='CANCELLED' WHERE membership_id=$1 AND state='SCHEDULED' AND starts_at>now()`, id); err != nil {
 			return domainkit.Change{}, err
 		}
-		if err = m.history(ctx, tx, firm, &id, "MEMBER_REVOKED", map[string]any{"reason": in.Reason}); err != nil {
+		if err = m.history(ctx, tx, firm, &id, "MEMBER_REVOKED", map[string]any{"reason": in.Reason, "continuity": continuity}); err != nil {
 			return domainkit.Change{}, err
 		}
 		ev, err := m.scopeEvent(ctx, firm, id, cur.AccountID, "REVOKED", cur.Version, nil)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		return domainkit.Change{Body: cur, Events: []events.Envelope{ev}, Audit: &audit.Event{Action: "firm.member_revoked", TargetType: "staff_membership", TargetID: id, Metadata: map[string]any{"reason": in.Reason}}}, nil
+		return domainkit.Change{Body: map[string]any{"member": cur, "continuity": continuity}, Events: []events.Envelope{ev}, Audit: &audit.Event{Action: "firm.member_revoked", TargetType: "staff_membership", TargetID: id, Metadata: map[string]any{"reason": in.Reason}}}, nil
 	})
 }
