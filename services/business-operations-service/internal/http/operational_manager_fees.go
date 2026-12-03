@@ -78,6 +78,7 @@ func (h *Handler) registerManagerFees(r chi.Router) {
 	r.Get("/manager-reports", h.managerReportList)
 	r.Get("/manager-reports/{id}", h.managerReportGet)
 	r.Post("/manager-reports/{id}/comments", h.managerReportComment)
+	r.Get("/manager-reports/{id}/document", h.managerReportDocument)
 }
 
 // ManagerReportComment is the organisation's comment, acknowledgement or
@@ -136,6 +137,21 @@ func (h *Handler) managerReportGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.managerReports(w, r, property, "managers:read", http.MethodGet, "/"+id.String(), nil, nil, 200)
+}
+
+// managerReportDocument returns a short-lived download URL of a submitted
+// report's rendered PDF.
+func (h *Handler) managerReportDocument(w http.ResponseWriter, r *http.Request) {
+	id, e := managerPathID(r)
+	property, pe := ids.ParseV7(r.URL.Query().Get("property_id"))
+	if e == nil && pe != nil {
+		e = apperrors.InvalidRequest("A property_id is required.")
+	}
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	h.managerReports(w, r, property, "managers:read", http.MethodGet, "/"+id.String()+"/document", nil, nil, 200)
 }
 
 // managerReportComment relays a comment, acknowledgement or escalation.

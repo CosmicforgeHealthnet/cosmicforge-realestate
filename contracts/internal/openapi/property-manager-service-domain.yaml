@@ -2723,6 +2723,49 @@
         "summary": "Owner comment, acknowledgement or escalation, relayed by the source after its own authorization."
       }
     },
+    "/internal/v1/manager-reports/{report_id}/document": {
+      "get": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerGET_manager_reports_report_id_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Short-lived Media download URL of a submitted report's rendered PDF, for the source party it is visible to."
+      }
+    },
     "/internal/v1/manager-staff-authorizations/{account_id}": {
       "get": {
         "description": "Caller allow-list: business-operations-service, individual-owner-service, admin-service.",

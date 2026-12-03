@@ -206,7 +206,7 @@ func NewWith(rt *domainkit.Runtime, deps Deps) domainkit.App {
 			return nil
 		},
 		Sweep: func(ctx context.Context) error {
-			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx), s.Notify.Sweep(ctx), s.AdminCases.Sweep(ctx))
+			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx), s.Notify.Sweep(ctx), s.AdminCases.Sweep(ctx), s.Reports.Sweep(ctx))
 		},
 		SweepEvery: sweepEvery(rt),
 	}

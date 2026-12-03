@@ -241,6 +241,10 @@ func (f *fakeManagers) GetReport(context.Context, ids.ID) (json.RawMessage, erro
 	return nil, apperrors.NotFound("REPORT_NOT_FOUND", "Report not found.")
 }
 
+func (f *fakeManagers) ReportDocument(context.Context, ids.ID) (json.RawMessage, error) {
+	return nil, apperrors.NotFound("REPORT_NOT_FOUND", "Report not found.")
+}
+
 func (f *fakeManagers) CommentReport(context.Context, ids.ID, map[string]any, string) (json.RawMessage, error) {
 	return nil, apperrors.NotFound("REPORT_NOT_FOUND", "Report not found.")
 }

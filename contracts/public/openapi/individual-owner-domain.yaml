@@ -23805,6 +23805,52 @@ paths:
       summary: Comment on, acknowledge or escalate a manager report
       tags:
         - Delegation
+  /api/v1/owner/properties/{property_id}/manager-reports/{report_id}/document:
+    get:
+      operationId: getManagerReportDocument
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: path
+          name: report_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Short-lived download URL of a submitted manager report's rendered PDF (409 while it renders)
+      tags:
+        - Delegation
   /api/v1/owner/properties/{property_id}/media:
     get:
       operationId: listPropertyMedia

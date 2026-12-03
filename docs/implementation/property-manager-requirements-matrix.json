@@ -1613,16 +1613,16 @@
    "workstream": "PM-10",
    "owning_service": "property-manager-service",
    "behavior": "Report jobs (daily/weekly/monthly/incident/...) with Media download; owner comments; end-of-assignment report",
-   "code": "reports module: DAILY/WEEKLY/MONTHLY/INCIDENT/INSPECTION/MAINTENANCE/BOOKING/FINANCIAL/END_OF_ASSIGNMENT drafts snapshot tasks, inspections (failed items), evidence refs, source commands and approvals with mandate source version and freshness; values PM does not hold are listed, never estimated; submit makes the snapshot immutable (digest, trigger) with an optional Media document reference (no bytes in PM); owner comment/acknowledge/escalate relayed by the source; manager reply; end-of-assignment report after the mandate ended (open tasks, keys); Owner app routes: GET /api/v1/owner/properties/{property_id}/manager-reports, GET .../manager-reports/{report_id} (must belong to that property), POST .../comments (COMMENT|ACKNOWLEDGEMENT|ESCALATION) - the owner is authorized on the property, then PM returns only reports submitted to that owner; Business app routes GET /manager-reports, GET /manager-reports/{id}, POST /manager-reports/{id}/comments (managers:read/write) relay to PM internal reports",
-   "table": "manager_reports, report_comments (00013)",
+   "code": "reports module: DAILY/WEEKLY/MONTHLY/INCIDENT/INSPECTION/MAINTENANCE/BOOKING/FINANCIAL/END_OF_ASSIGNMENT drafts snapshot tasks, inspections (failed items), evidence refs, source commands and approvals with mandate source version and freshness; values PM does not hold are listed, never estimated; submit makes the snapshot immutable (digest, trigger) with an optional Media document reference (no bytes in PM); owner comment/acknowledge/escalate relayed by the source; manager reply; end-of-assignment report after the mandate ended (open tasks, keys); Owner app routes: GET /api/v1/owner/properties/{property_id}/manager-reports, GET .../manager-reports/{report_id} (must belong to that property), POST .../comments (COMMENT|ACKNOWLEDGEMENT|ESCALATION) - the owner is authorized on the property, then PM returns only reports submitted to that owner; Business app routes GET /manager-reports, GET /manager-reports/{id}, POST /manager-reports/{id}/comments (managers:read/write) relay to PM internal reports; scheduled reports: the sweep drafts the last complete WEEKLY/MONTHLY/QUARTERLY period per live mandate (owner report_schedule; Business monthly) with a 5-day deadline, once per period (report_schedule_runs); submitted snapshots are rendered to PDF and uploaded to Media (report_documents keeps the reference only), confirmed READY after the Media scan; short-lived download URLs for the manager (GET /reports/{id}/document), the source party (internal /manager-reports/{id}/document) and through the Owner and Business apps",
+   "table": "manager_reports, report_comments (00013); report_documents, report_schedule_runs (00022)",
    "api": "POST/GET /reports, /reports/{id}/regenerate|submit|comments; internal GET /manager-reports, GET /manager-reports/{id}, POST /manager-reports/{id}/comments",
    "event": "property_manager.report.updated.v1",
    "worker": "",
    "security": "",
-   "named_test": "TestReportsSnapshotsSourceCommentsAndPerformance, TestManagerReportsThroughTheOwnerApp (owner); TestBusinessPaysManagerFeesAndRatesTheManager, TestPMJ16ReportReviewComplaintAppealRealProcess",
+   "named_test": "TestReportsSnapshotsSourceCommentsAndPerformance, TestManagerReportsThroughTheOwnerApp (owner); TestBusinessPaysManagerFeesAndRatesTheManager, TestPMJ16ReportReviewComplaintAppealRealProcess, TestScheduledReportsRenderedToMedia",
    "test_level": "integration (real PostgreSQL; source calls signed as owner/business services)",
-   "status": "IN_PROGRESS",
-   "dependency": "scheduled report jobs and Media rendering"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S14-03",
@@ -1630,16 +1630,16 @@
    "workstream": "PM-10",
    "owning_service": "property-manager-service",
    "behavior": "Performance metrics per §14 table with denominator/period/freshness",
-   "code": "reports.performance: inspection completion, report timeliness, response SLA (median), viewing completion (source-committed commands), capacity, each with numerator/denominator, sample size, period, source; maintenance resolution, budget compliance, listing accuracy and satisfaction reported UNKNOWN with the missing source instead of a score",
+   "code": "reports.performance: inspection completion, report timeliness, response SLA (median), viewing completion (source-committed commands), capacity, each with numerator/denominator, sample size, period, source; maintenance resolution, budget compliance, listing accuracy and satisfaction reported UNKNOWN with the missing source instead of a score; maintenance_resolution (median hours create -> accepted completion by priority), budget_compliance (spend decisions inside source caps ÷ attempted, over-cap escalations counted), listing_accuracy (source-confirmed valid ÷ reviewed, no sampling) from source-decided delegated commands; UNKNOWN only with no data",
    "table": "",
    "api": "GET /performance (own account, or firm with finance.view)",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestReportsSnapshotsSourceCommentsAndPerformance",
+   "named_test": "TestReportsSnapshotsSourceCommentsAndPerformance, TestPerformanceFromSourceDecidedCommands",
    "test_level": "integration (real PostgreSQL; source calls signed as owner/business services)",
-   "status": "IN_PROGRESS",
-   "dependency": "source maintenance/Payment/Marketplace inputs for the UNKNOWN metrics"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S14-04",

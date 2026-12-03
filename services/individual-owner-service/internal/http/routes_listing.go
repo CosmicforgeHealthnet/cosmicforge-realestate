@@ -75,6 +75,10 @@ func delegationRoutes() []Route {
 			func(c *Call) (usecases.PMView, error) {
 				return c.S.GetManagerReport(c.Ctx, c.Subj, c.ID("property_id"), c.ID("report_id"))
 			}).Errs(404, 503),
+		Get("/properties/{property_id}/manager-reports/{report_id}/document", "getManagerReportDocument", tagDelegation, "Short-lived download URL of a submitted manager report's rendered PDF (409 while it renders)",
+			func(c *Call) (usecases.PMView, error) {
+				return c.S.ManagerReportDocument(c.Ctx, c.Subj, c.ID("property_id"), c.ID("report_id"))
+			}).Errs(404, 409, 503),
 		Command("POST", "/properties/{property_id}/manager-reports/{report_id}/comments", "commentManagerReport", tagDelegation, "Comment on, acknowledge or escalate a manager report", http.StatusCreated,
 			func(c *Call, in *usecases.ReportCommentInput) (usecases.PMView, error) {
 				return c.S.CommentManagerReport(c.Ctx, c.Subj, c.ID("property_id"), c.ID("report_id"), *in, c.DownstreamKey("manager-report-comment"))

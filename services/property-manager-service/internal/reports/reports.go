@@ -61,10 +61,12 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/reports/{report_id}/regenerate", 200, versionInput{}, m.regenerate, "Rebuild a draft's snapshot from current records."),
 		a(p, "/reports/{report_id}/submit", 200, submitInput{}, m.submit, "Submit: the snapshot becomes immutable (digest) and visible to the owner; optional Media document reference."),
 		a(p, "/reports/{report_id}/comments", 201, commentInput{}, m.reply, "Manager reply on a submitted report."),
+		a(g, "/reports/{report_id}/document", 200, nil, m.document, "Short-lived Media download URL of the submitted report's rendered PDF (409 DOCUMENT_NOT_READY while it renders)."),
 		a(g, "/performance", 200, nil, m.performance, "Performance metrics with denominator, period, sample size and freshness (own account, or a firm with finance.view).",
 			api.Param{Name: "firm_id"}, api.Param{Name: "from"}, api.Param{Name: "to"}),
 		in(g, "/manager-reports", 200, nil, m.sourceList, "Submitted reports on a property for the requesting source party.", api.Param{Name: "property_id", Required: true}),
 		in(g, "/manager-reports/{report_id}", 200, nil, m.sourceGet, "One submitted report for the requesting source party."),
+		in(g, "/manager-reports/{report_id}/document", 200, nil, m.sourceDocument, "Short-lived Media download URL of a submitted report's rendered PDF, for the source party it is visible to."),
 		in(p, "/manager-reports/{report_id}/comments", 201, sourceCommentInput{}, m.sourceComment, "Owner comment, acknowledgement or escalation, relayed by the source after its own authorization."),
 	}
 }
@@ -173,7 +175,7 @@ func pathID(r *http.Request, name string) (ids.ID, error) {
 type reportInput struct {
 	MandateSource string     `json:"mandate_source" schema:"required,enum=OWNER|BUSINESS"`
 	MandateID     ids.ID     `json:"mandate_id" schema:"required"`
-	Kind          string     `json:"kind" schema:"required,enum=DAILY|WEEKLY|MONTHLY|INCIDENT|INSPECTION|MAINTENANCE|BOOKING|FINANCIAL|END_OF_ASSIGNMENT|HOSPITALITY"`
+	Kind          string     `json:"kind" schema:"required,enum=DAILY|WEEKLY|MONTHLY|QUARTERLY|INCIDENT|INSPECTION|MAINTENANCE|BOOKING|FINANCIAL|END_OF_ASSIGNMENT|HOSPITALITY"`
 	WindowStart   time.Time  `json:"window_start" schema:"required"`
 	WindowEnd     time.Time  `json:"window_end" schema:"required"`
 	Currency      string     `json:"currency,omitempty" schema:"pattern=^[A-Z]{3}$"`
@@ -312,33 +314,41 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 		if !md.Live && in.Kind != "END_OF_ASSIGNMENT" {
 			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
 		}
-		content, evidence, err := m.snapshot(ctx, tx, md, in.Kind, in.WindowStart, in.WindowEnd, in.Currency)
+		id, err := m.insertReport(ctx, tx, md, in, domainkit.ActorID(ctx))
 		if err != nil {
-			return domainkit.Change{}, err
-		}
-		sv, err := m.sourceVersion(ctx, tx, md)
-		if err != nil {
-			return domainkit.Change{}, err
-		}
-		raw, _ := json.Marshal(content)
-		ownerType, ownerID := "ACCOUNT", md.ManagerAccountID
-		if md.FirmID != nil {
-			ownerType, ownerID = "FIRM", *md.FirmID
-		}
-		var currency *string
-		if in.Currency != "" {
-			currency = &in.Currency
-		}
-		id := ids.New()
-		if _, err = tx.Exec(ctx, `INSERT INTO manager_reports(id,mandate_source,mandate_id,manager_owner_type,manager_owner_id,property_id,source_party_id,kind,window_start,window_end,currency,source_version,
-				freshness,summary,content,evidence_media,due_at,author_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
-			id, md.Source, md.ID, ownerType, ownerID, md.PropertyID, md.OrganisationID, in.Kind, in.WindowStart, in.WindowEnd, currency, sv, freshness(md, m.rt.Now()), strings.TrimSpace(in.Summary),
-			raw, evidence, in.DueAt, domainkit.ActorID(ctx)); err != nil {
 			return domainkit.Change{}, err
 		}
 		rep, err := m.load(ctx, tx, id, false)
 		return domainkit.Change{Status: http.StatusCreated, Body: rep, Audit: &audit.Event{Action: "report.created", TargetType: "manager_report", TargetID: id, Metadata: map[string]any{"kind": in.Kind}}}, err
 	})
+}
+
+// insertReport snapshots and stores a DRAFT report for md (manager action or
+// the schedule).
+func (m *Module) insertReport(ctx context.Context, tx pgx.Tx, md commands.Mandate, in reportInput, author ids.ID) (ids.ID, error) {
+	content, evidence, err := m.snapshot(ctx, tx, md, in.Kind, in.WindowStart, in.WindowEnd, in.Currency)
+	if err != nil {
+		return ids.Nil, err
+	}
+	sv, err := m.sourceVersion(ctx, tx, md)
+	if err != nil {
+		return ids.Nil, err
+	}
+	raw, _ := json.Marshal(content)
+	ownerType, ownerID := "ACCOUNT", md.ManagerAccountID
+	if md.FirmID != nil {
+		ownerType, ownerID = "FIRM", *md.FirmID
+	}
+	var currency *string
+	if in.Currency != "" {
+		currency = &in.Currency
+	}
+	id := ids.New()
+	_, err = tx.Exec(ctx, `INSERT INTO manager_reports(id,mandate_source,mandate_id,manager_owner_type,manager_owner_id,property_id,source_party_id,kind,window_start,window_end,currency,source_version,
+			freshness,summary,content,evidence_media,due_at,author_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+		id, md.Source, md.ID, ownerType, ownerID, md.PropertyID, md.OrganisationID, in.Kind, in.WindowStart, in.WindowEnd, currency, sv, freshness(md, m.rt.Now()), strings.TrimSpace(in.Summary),
+		raw, evidence, in.DueAt, author)
+	return id, err
 }
 
 // own loads a report the actor may work on (report.submit on its mandate).
@@ -418,6 +428,10 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, err
 		}
 		if rep, err = m.load(ctx, tx, id, false); err != nil {
+			return domainkit.Change{}, err
+		}
+		// The submitted snapshot is rendered to a PDF in Media asynchronously.
+		if _, err = tx.Exec(ctx, `INSERT INTO report_documents(report_id,content_digest) VALUES($1,$2) ON CONFLICT DO NOTHING`, id, *rep.ContentDigest); err != nil {
 			return domainkit.Change{}, err
 		}
 		ev, err := m.event(ctx, rep)

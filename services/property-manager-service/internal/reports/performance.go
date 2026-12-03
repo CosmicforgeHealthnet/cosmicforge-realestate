@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -28,6 +30,8 @@ type Metric struct {
 	SampleSize  int64    `json:"sample_size"`
 	Source      string   `json:"source"`
 	Note        string   `json:"note,omitempty"`
+	// Breakdown segments the value (e.g. by severity) where defined.
+	Breakdown map[string]any `json:"breakdown,omitempty"`
 }
 
 func ratio(key, def string, num, den int64, source string) Metric {
@@ -39,10 +43,6 @@ func ratio(key, def string, num, den int64, source string) Metric {
 		m.Note = "No eligible items in the period."
 	}
 	return m
-}
-
-func unknown(key, def, source, note string) Metric {
-	return Metric{Key: key, Definition: def, Status: "UNKNOWN", Unit: "", Source: source, Note: note}
 }
 
 // performance computes the metrics for the actor's own work, or for a firm
@@ -166,10 +166,63 @@ func (m *Module) metrics(ctx context.Context, ownerType string, ownerID ids.ID, 
 		sat.Note = "No published ratings in the period."
 	}
 	out = append(out, sat)
-	out = append(out,
-		unknown("maintenance_resolution", "Time from source maintenance request to verified closure, by severity", "source maintenance records", "Not yet linked from the source; reported UNKNOWN rather than estimated."),
-		unknown("budget_compliance", "Approved spend within the authorised cap (Payment/source confirmed amounts)", "Payment and source approvals", "Needs Payment-confirmed amounts (PM-11)."),
-		unknown("listing_accuracy", "Confirmed valid source listings ÷ applicable reviewed listings (sampling disclosed)", "source listing reviews", "No listing review sample recorded."),
-	)
+	mine := `((c.firm_id IS NULL AND $1='ACCOUNT' AND c.manager_account_id=$2) OR (c.firm_id=$2 AND $1='FIRM'))`
+	// Maintenance resolution: hours from the source-committed request to
+	// the source's accepted completion, by priority.
+	mr := Metric{Key: "maintenance_resolution", Definition: "Median hours from a maintenance request created through PM to its completion accepted by the source, by priority", Unit: "hours",
+		Source: "source-committed delegated commands (create and accepted completion)", Status: "UNKNOWN", Breakdown: map[string]any{}}
+	rows, err := q.Query(ctx, `SELECT coalesce(nullif(cr.payload->>'priority',''),nullif(cr.payload->>'kind',''),'UNSPECIFIED'),
+		percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM (co.settled_at-cr.settled_at))/3600),count(*)
+		FROM delegated_commands cr JOIN delegated_commands co ON co.action='MAINTENANCE_COMPLETE' AND co.state='COMMITTED' AND co.mandate_id=cr.mandate_id
+		 AND co.payload->>'request_id'=coalesce(cr.result->>'id',cr.result->'record'->>'id')
+		WHERE cr.action='MAINTENANCE_CREATE' AND cr.state='COMMITTED' AND co.settled_at BETWEEN $3 AND $4 AND `+strings.ReplaceAll(mine, "c.", "cr.")+` GROUP BY 1`, ownerType, ownerID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	var all []float64
+	for rows.Next() {
+		var sev string
+		var med float64
+		var cnt int64
+		if err = rows.Scan(&sev, &med, &cnt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		mr.Breakdown[sev] = map[string]any{"median_hours": med, "count": cnt}
+		mr.SampleSize += cnt
+		for i := int64(0); i < cnt; i++ {
+			all = append(all, med)
+		}
+	}
+	rows.Close()
+	if mr.SampleSize > 0 {
+		sort.Float64s(all)
+		v := all[len(all)/2]
+		mr.Value, mr.Status = &v, "MEASURED"
+		mr.Note = "Overall value is the median of the per-priority medians weighted by count; requests handled directly in the source are not included."
+	} else {
+		mr.Note = "No maintenance request completed through PM in the period."
+	}
+	// Budget compliance: spend decisions inside the source-enforced cap.
+	var within, escalated int64
+	if err = q.QueryRow(ctx, `SELECT
+		count(*) FILTER (WHERE c.state='COMMITTED' AND (c.action='MAINTENANCE_APPROVE' OR coalesce(c.result->>'status','')<>'PROPOSED')),
+		count(*) FILTER (WHERE c.state IN ('DENIED','CONFLICT') AND c.reason_code IN ('APPROVAL_LIMIT_EXCEEDED','PERIOD_LIMIT_EXCEEDED','OWNER_APPROVAL_REQUIRED','OVER_BUDGET')
+		 OR c.state='COMMITTED' AND c.action='MAINTENANCE_CHANGE_ORDER' AND c.result->>'status'='PROPOSED')
+		FROM delegated_commands c WHERE c.action IN ('MAINTENANCE_APPROVE','MAINTENANCE_CHANGE_ORDER','MAINTENANCE_ASSIGN') AND c.created_at BETWEEN $3 AND $4 AND `+mine, ownerType, ownerID, from, to).Scan(&within, &escalated); err != nil {
+		return nil, err
+	}
+	bc := ratio("budget_compliance", "Spend decisions the source accepted within the manager's authorised caps ÷ spend decisions attempted (over-cap attempts escalate to the owner)", within, within+escalated, "source-committed and source-refused delegated commands")
+	bc.Note = "Caps are enforced and amounts confirmed by the source; payments themselves are read back from payment-service, not counted here."
+	// Listing accuracy: listings the source confirmed valid ÷ listings the
+	// manager reviewed (availability confirmations; every one, not sampled).
+	var valid, reviewed int64
+	if err = q.QueryRow(ctx, `SELECT count(*) FILTER (WHERE coalesce(c.result->>'content_ready','true')='true'),count(*) FROM delegated_commands c
+		WHERE c.action='LISTING_AVAILABILITY_CONFIRM' AND c.state='COMMITTED' AND c.created_at BETWEEN $3 AND $4 AND `+mine, ownerType, ownerID, from, to).Scan(&valid, &reviewed); err != nil {
+		return nil, err
+	}
+	la := ratio("listing_accuracy", "Listings the source confirmed valid (content ready) ÷ listings the manager reviewed in the period", valid, reviewed, "source-committed availability confirmations")
+	la.Note = "Sample: every availability confirmation in the period (no sampling)."
+	out = append(out, mr, bc, la)
 	return out, nil
 }

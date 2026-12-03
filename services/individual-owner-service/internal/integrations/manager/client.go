@@ -130,6 +130,7 @@ type API interface {
 	// Submitted manager reports for the requesting owner (PM checks the party).
 	ListReports(ctx context.Context, propertyID ids.ID) (json.RawMessage, error)
 	GetReport(ctx context.Context, id ids.ID) (json.RawMessage, error)
+	ReportDocument(ctx context.Context, id ids.ID) (json.RawMessage, error)
 	CommentReport(ctx context.Context, id ids.ID, body map[string]any, key string) (json.RawMessage, error)
 	// Fees calls the payer's manager-fee routes (/internal/v1/manager-fees
 	// + sub); PM checks the source party.
@@ -172,6 +173,12 @@ func (c *Client) ListReports(ctx context.Context, propertyID ids.ID) (json.RawMe
 // GetReport implements API.
 func (c *Client) GetReport(ctx context.Context, id ids.ID) (json.RawMessage, error) {
 	_, raw, err := call[json.RawMessage](ctx, c, http.MethodGet, "/internal/v1/manager-reports/"+id.String(), nil, nil, "")
+	return raw, err
+}
+
+// ReportDocument implements API.
+func (c *Client) ReportDocument(ctx context.Context, id ids.ID) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, http.MethodGet, "/internal/v1/manager-reports/"+id.String()+"/document", nil, nil, "")
 	return raw, err
 }
 

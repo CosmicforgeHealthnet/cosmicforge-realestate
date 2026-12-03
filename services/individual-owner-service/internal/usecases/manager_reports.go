@@ -56,6 +56,23 @@ func (s *Service) GetManagerReport(ctx context.Context, subj authz.Subject, prop
 	return v, nil
 }
 
+// ManagerReportDocument returns a short-lived download URL of a submitted
+// report's rendered PDF on the owner's property.
+func (s *Service) ManagerReportDocument(ctx context.Context, subj authz.Subject, propertyID, reportID ids.ID) (PMView, error) {
+	if _, err := s.GetManagerReport(ctx, subj, propertyID, reportID); err != nil {
+		return nil, err
+	}
+	m, err := s.managers()
+	if err != nil {
+		return nil, err
+	}
+	raw, err := m.ReportDocument(ctx, reportID)
+	if err != nil {
+		return nil, pmError(err)
+	}
+	return view(raw), nil
+}
+
 // CommentManagerReport relays the owner's comment, acknowledgement or
 // escalation to property-manager-service.
 func (s *Service) CommentManagerReport(ctx context.Context, subj authz.Subject, propertyID, reportID ids.ID, in ReportCommentInput, key string) (PMView, error) {

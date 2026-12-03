@@ -12443,6 +12443,7 @@
                       "DAILY",
                       "WEEKLY",
                       "MONTHLY",
+                      "QUARTERLY",
                       "INCIDENT",
                       "INSPECTION",
                       "MAINTENANCE",
@@ -12661,6 +12662,59 @@
           }
         ],
         "summary": "Manager reply on a submitted report."
+      }
+    },
+    "/api/v1/property-manager/reports/{report_id}/document": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_reports_report_id_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Short-lived Media download URL of the submitted report's rendered PDF (409 DOCUMENT_NOT_READY while it renders)."
       }
     },
     "/api/v1/property-manager/reports/{report_id}/regenerate": {

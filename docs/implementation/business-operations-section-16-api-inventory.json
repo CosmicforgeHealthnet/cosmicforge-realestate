@@ -1,5 +1,5 @@
 {
- "total": 1062,
+ "total": 1063,
  "annex_e_required": 213,
  "annex_e_registered": 213,
  "routes": [
@@ -10698,6 +10698,19 @@
    "idempotent": true,
    "handler": "managerReportComment",
    "source": "internal/http/operational_manager_fees.go:80",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/manager-reports/{id}/document",
+   "group": "Managers/professionals",
+   "capability": "managers:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "managerReportDocument",
+   "source": "internal/http/operational_manager_fees.go:81",
    "annex_e": false,
    "openapi": true,
    "postman": true

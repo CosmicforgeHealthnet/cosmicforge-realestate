@@ -312,6 +312,8 @@ NOT_V7 = {
     "processed_events": "platform baseline: keyed by consumer + event", "audit_events": "platform baseline (domainkit)",
     "account_profiles": "keyed by the account id", "account_preferences": "keyed by the account id",
     "auth_rate_events": "short-lived rate counters, pruned by the sweep",
+    "report_documents": "keyed by the report id (one rendered document per submitted report)",
+    "report_schedule_runs": "keyed by mandate, kind and period (one scheduled draft per period)",
 }
 
 
