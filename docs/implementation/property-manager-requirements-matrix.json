@@ -1670,10 +1670,10 @@
    "event": "property_manager.complaint.updated.v1",
    "worker": "",
    "security": "",
-   "named_test": "TestVerifiedRatingsAndAdminDecidedComplaints, TestPropertyManagerCasesDecidedAndEnforced, TestCasesAreRaisedInAdminService, TestOwnerRatesAndComplainsAboutTheManager",
+   "named_test": "TestVerifiedRatingsAndAdminDecidedComplaints, TestPropertyManagerCasesDecidedAndEnforced, TestCasesAreRaisedInAdminService, TestOwnerRatesAndComplainsAboutTheManager , TestBusinessPaysManagerFeesAndRatesTheManager",
    "test_level": "integration (real PostgreSQL)",
-   "status": "IN_PROGRESS",
-   "dependency": "admin-service cases + enforcement and Owner app routes done; Business app routes to rate/complain remaining"
+   "status": "DONE",
+   "dependency": "admin-service cases + enforcement; Owner and Business app routes to rate and complain"
   },
   {
    "id": "S15-01",
@@ -1738,10 +1738,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestFeeCollectionFromThePayer, TestPercentageFeeFromVerifiedRevenue, TestManagerFeeCommissionIsPolicyDefined, TestPMJ15ManagerFeePaidByOwnerRealProcess",
+   "named_test": "TestFeeCollectionFromThePayer, TestPercentageFeeFromVerifiedRevenue, TestManagerFeeCommissionIsPolicyDefined, TestPMJ15ManagerFeePaidByOwnerRealProcess, TestBusinessPaysManagerFeesAndRatesTheManager",
    "test_level": "",
    "status": "IN_PROGRESS",
-   "dependency": "Owner-paid collection/allocation/release, policy commission and percentage on verified base done; Business-paid collection and refund execution through payment-service remaining"
+   "dependency": "Owner- and Business-paid collection/allocation/release, policy commission and percentage on verified owner revenue done; Business verified revenue for percentage fees and refund execution through payment-service remaining"
   },
   {
    "id": "S15-05",
@@ -1772,10 +1772,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestFeeCollectionFromThePayer, TestPMJ15ManagerFeePaidByOwnerRealProcess",
+   "named_test": "TestFeeCollectionFromThePayer, TestPMJ15ManagerFeePaidByOwnerRealProcess, TestBusinessPaysManagerFeesAndRatesTheManager",
    "test_level": "integration (real PostgreSQL; Payment port double at the client boundary)",
-   "status": "IN_PROGRESS",
-   "dependency": "Manager earnings/statements and owner invoices + payment records done; Business app invoice routes remaining"
+   "status": "DONE",
+   "dependency": "Manager earnings/statements; Owner and Business invoices with payment records"
   },
   {
    "id": "S16-01",

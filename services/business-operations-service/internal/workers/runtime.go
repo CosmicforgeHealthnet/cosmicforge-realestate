@@ -260,6 +260,14 @@ func (r *Runtime) Run(ctx context.Context) error {
 			if err != nil && ctx.Err() == nil {
 				r.log.Error("manager agreement task batch failed", "error", err.Error())
 			}
+			// PM-11: advance the organisation's manager fee payments at
+			// payment-service and report them to property-manager-service.
+			call, cancel = context.WithTimeout(ctx, 30*time.Second)
+			err = r.Inventory.ProcessManagerFeePayments(call, 20)
+			cancel()
+			if err != nil && ctx.Err() == nil {
+				r.log.Error("manager fee payment batch failed", "error", err.Error())
+			}
 		}
 		if !time.Now().Before(nextMaintenance) {
 			nextMaintenance = time.Now().Add(time.Minute)

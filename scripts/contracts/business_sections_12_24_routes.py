@@ -10,7 +10,7 @@ from pathlib import Path
 
 from business_ops_domains import contract_entries, domain_notes
 
-FILES = ['operational_comms.go', 'operational_comms_ai.go', 'operational_reputation.go', 'operational_marketing.go', 'operational_finance.go', 'operational_domains_hooks.go', 'operational_analytics.go', 'operational_domains_annex_d.go', 'operational_webhook_delivery.go', 'operational_manager_appointments.go', 'operational_manager_amendments.go']
+FILES = ['operational_comms.go', 'operational_comms_ai.go', 'operational_reputation.go', 'operational_marketing.go', 'operational_finance.go', 'operational_domains_hooks.go', 'operational_analytics.go', 'operational_domains_annex_d.go', 'operational_webhook_delivery.go', 'operational_manager_appointments.go', 'operational_manager_amendments.go', 'operational_manager_fees.go']
 
 # Reviewed overrides: compatibility aliases reuse owning schemas exactly.
 OVERRIDES = {
@@ -55,6 +55,13 @@ WEBHOOK_NOTES = {
 }
 
 MANAGER_NOTES = {
+ 'managerAgreementFees': 'PM-11 the fees of one manager agreement, read live from property-manager-service (amounts from the accepted agreement version; the organisation is the payer). managers:read on the agreement property.',
+ 'managerFeeGet': 'PM-11 the organisation’s invoice for one manager fee: amount, due date, payment-service component reference, the manager’s earnings wallet and whether it is payable now, with this organisation’s payments of it. managers:read on the agreement property.',
+ 'managerFeeCheckout': 'PM-11 pays one manager fee from an organisation wallet: Business resolves the Admin-authored MANAGER_FEE policy, locks the quote (payer BUSINESS, payer_wallet_id, legal_party_reference, consent_reference) and starts the payment-service collection (provider checkout URL when applicable). finance:write with recent MFA on the agreement property, a reason and Idempotency-Key. The worker allocates the manager’s share to an authority Business issues for the canonical manager assignment (payment-service posts the policy commission), releases it on MANDATE, FEE_AGREEMENT and SERVICE_PERIOD evidence and asks property-manager-service to read the allocation back; only payment-service’s line state settles the fee.',
+ 'managerFeeServiceDecision': 'PM-11 approves (payable) or rejects an additional service fee the manager requested. managers:write on the agreement property; Idempotency-Key required.',
+ 'managerFeeDispute': 'PM-11 disputes one manager fee with a reason: only that fee is held and an admin-service FEE_DISPUTE case is raised by property-manager-service. managers:write on the agreement property; Idempotency-Key required.',
+ 'managerAssignmentRating': 'PM-10 the organisation’s verified rating (1-5, optional comment) of the manager of an activated assignment; one per relationship, kept by property-manager-service. managers:write on the assignment property; Idempotency-Key required.',
+ 'managerAssignmentComplaint': 'PM-10 the organisation’s complaint about the manager of an activated assignment (category, description); property-manager-service raises it in admin-service, which decides it under maker-checker. managers:write on the assignment property; Idempotency-Key required.',
  'managerSearch': 'PM-04 discovery: verified property managers and their published offers, read live from property-manager-service. Filters: region_code (ISO 3166-2), service_code, property_category, language, emergency, currency, max_from_price_minor, capacity_available, cursor, limit. 503 when property-manager-service is not configured.',
  'managerProfile': 'PM-04 one verified manager profile with its published packages and price books, read live from property-manager-service.',
  'managerQuoteCreate': 'PM-04 locks a quote on the published price book of the manager. Requires managers:write on every property; each must be an ACTIVE, authority-VERIFIED property of this organisation, and region_code must be in its jurisdiction. Business attests the canonical property id, category, ISO region and the canonical UNIT ids from the inventory graph (the property itself when it has no units). Prices are computed and locked by property-manager-service; a changed price book returns PRICE_CHANGED. Idempotency-Key required.',

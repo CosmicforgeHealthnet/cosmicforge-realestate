@@ -37,6 +37,31 @@ type pmFake struct {
 	scope         []manager.ScopeItem
 	effective     []ids.ID
 	terminated    []string
+	// fees: GET responses per sub-path; feeCalls records every fee call
+	// ("METHOD sub org").
+	fees     map[string]json.RawMessage
+	feeCalls []string
+	trust    []map[string]any
+}
+
+func (f *pmFake) Fees(ctx context.Context, method, sub string, _ url.Values, _ any, _ string) (json.RawMessage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.feeCalls = append(f.feeCalls, method+" "+sub+" "+requestcontext.From(ctx).OrganizationID.String())
+	if method == "GET" {
+		if raw, ok := f.fees[sub]; ok {
+			return raw, nil
+		}
+		return nil, apperrors.NotFound("FEE_NOT_FOUND", "Fee obligation not found.")
+	}
+	return json.RawMessage(`{"state":"OK"}`), nil
+}
+
+func (f *pmFake) Trust(_ context.Context, kind string, body any, _ string) (json.RawMessage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.trust = append(f.trust, map[string]any{"kind": kind, "body": body})
+	return json.RawMessage(`{"id":"` + ids.New().String() + `","state":"OPEN"}`), nil
 }
 
 func newPMFake() *pmFake {

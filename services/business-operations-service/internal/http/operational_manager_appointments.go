@@ -112,6 +112,7 @@ func (h *Handler) registerManagerAppointments(r chi.Router) {
 	r.Get("/manager-agreements/{id}", h.managerAgreementGet)
 	r.Post("/manager-agreements/{id}/accept", h.managerAgreementAccept)
 	h.registerManagerAmendments(r)
+	h.registerManagerFees(r)
 }
 
 func (h *Handler) managersAPI() (manager.API, error) {

@@ -127,6 +127,12 @@ type API interface {
 	RejectAmendment(ctx context.Context, agreement, amendment ids.ID, reason, key string) (Amendment, error)
 	AmendmentEffective(ctx context.Context, agreement, amendment ids.ID, key string) (Amendment, error)
 	Terminate(ctx context.Context, agreement ids.ID, reason, key string) (Agreement, error)
+	// Fees calls the payer's manager-fee routes (/internal/v1/manager-fees
+	// + sub); PM checks the organisation from the signed delegation.
+	Fees(ctx context.Context, method, sub string, q url.Values, body any, key string) (json.RawMessage, error)
+	// Trust records the organisation's verified rating or complaint about
+	// the manager of an assignment (/internal/v1/manager-ratings|-complaints).
+	Trust(ctx context.Context, kind string, body any, key string) (json.RawMessage, error)
 }
 
 // Client implements API over HTTP.
@@ -151,6 +157,18 @@ func call[T any](ctx context.Context, c *Client, method, path string, q url.Valu
 	}
 	err := json.Unmarshal(env.Data, &out)
 	return out, env.Data, err
+}
+
+// Fees implements API.
+func (c *Client) Fees(ctx context.Context, method, sub string, q url.Values, body any, key string) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, method, "/internal/v1/manager-fees"+sub, q, body, key)
+	return raw, err
+}
+
+// Trust implements API.
+func (c *Client) Trust(ctx context.Context, kind string, body any, key string) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, http.MethodPost, "/internal/v1/manager-"+kind, nil, body, key)
+	return raw, err
 }
 
 // Directory implements API.
