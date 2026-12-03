@@ -31,6 +31,12 @@ type Action struct {
 	Fields []string `json:"required_fields"`
 	Target string   `json:"target,omitempty"`
 	MFA    bool     `json:"mfa"`
+	// MFAWhen also requires step-up when a payload member takes one of the
+	// listed values (e.g. declaring a hotel room ready is an inspection).
+	MFAWhen map[string][]string `json:"mfa_when,omitempty"`
+	// BusinessMFA requires step-up when the mandate source is Business (its
+	// staff need recent MFA for the same write).
+	BusinessMFA bool `json:"business_mfa,omitempty"`
 	// Approval: NONE, ABOVE_LIMIT (the source decides against its limits)
 	// or ALWAYS (a source approval request must be APPROVED first).
 	Approval string `json:"approval"`
@@ -49,12 +55,36 @@ func act(key, category, firm, owner, business string, fields []string, target st
 
 func f(fields ...string) []string { return fields }
 
+func businessMFA(a Action) Action {
+	a.BusinessMFA = true
+	return a
+}
+
+func withMFAWhen(a Action, field string, values ...string) Action {
+	a.MFAWhen = map[string][]string{field: values}
+	return a
+}
+
+// NeedsStepUp reports whether this action, with this payload, needs the
+// acting person's recent step-up.
+func (a Action) NeedsStepUp(source string, payload map[string]any) bool {
+	if a.MFA || a.BusinessMFA && source == "BUSINESS" {
+		return true
+	}
+	for field, values := range a.MFAWhen {
+		if v, ok := payload[field].(string); ok && slices.Contains(values, v) {
+			return true
+		}
+	}
+	return false
+}
+
 // Registry is the minimum typed action registry (spec §22).
 var Registry = []Action{
-	act("LISTING_CREATE", "LISTING", firms.CapListing, "listing.manage", "content:write", f("property_id", "title"), "", false, none, false),
-	act("LISTING_EDIT", "LISTING", firms.CapListing, "listing.manage", "content:write", f("listing_id"), "listing_id", false, none, false),
-	act("LISTING_PUBLISH", "LISTING", firms.CapListing, "listing.publish", "content:write", f("listing_id"), "listing_id", false, none, false),
-	act("LISTING_PAUSE", "LISTING", firms.CapListing, "listing.pause", "content:write", f("listing_id"), "listing_id", false, none, false),
+	businessMFA(act("LISTING_CREATE", "LISTING", firms.CapListing, "listing.manage", "content:write", f("property_id", "title"), "", false, none, false)),
+	businessMFA(act("LISTING_EDIT", "LISTING", firms.CapListing, "listing.manage", "content:write", f("listing_id"), "listing_id", false, none, false)),
+	businessMFA(act("LISTING_PUBLISH", "LISTING", firms.CapListing, "listing.publish", "content:write", f("listing_id"), "listing_id", false, none, false)),
+	businessMFA(act("LISTING_PAUSE", "LISTING", firms.CapListing, "listing.pause", "content:write", f("listing_id"), "listing_id", false, none, false)),
 	act("LISTING_AVAILABILITY_CONFIRM", "LISTING", firms.CapListing, "availability.manage", "content:write", f("listing_id"), "listing_id", false, none, false),
 	act("VIEWING_CREATE", "VIEWING", firms.CapViewing, "viewings.manage", "leads:write", f("listing_id", "starts_at"), "listing_id", false, none, false),
 	act("VIEWING_CONFIRM", "VIEWING", firms.CapViewing, "viewings.manage", "leads:write", f("viewing_id"), "viewing_id", false, none, false),
@@ -76,14 +106,14 @@ var Registry = []Action{
 	act("MAINTENANCE_QUOTE_RECOMMEND", "MAINTENANCE", firms.CapMaintenance, "maintenance.request", "maintenance:write", f("request_id", "quote_id"), "request_id", false, none, false),
 	act("MAINTENANCE_APPROVE", "MAINTENANCE", firms.CapMaintenance, "maintenance.approve", "maintenance:write", f("request_id"), "request_id", false, aboveLimit, true),
 	act("MAINTENANCE_ASSIGN", "MAINTENANCE", firms.CapDispatch, "maintenance.approve", "maintenance:write", f("request_id", "provider_id"), "request_id", false, none, false),
-	act("MAINTENANCE_CHANGE_ORDER", "MAINTENANCE", firms.CapMaintenance, "maintenance.approve", "maintenance:write", f("request_id", "amount_minor", "currency"), "request_id", false, aboveLimit, true),
+	act("MAINTENANCE_CHANGE_ORDER", "MAINTENANCE", firms.CapMaintenance, "maintenance.approve", "maintenance:write", f("request_id", "amount_minor", "currency", "reason"), "request_id", false, aboveLimit, true),
 	act("MAINTENANCE_COMPLETE", "MAINTENANCE", firms.CapMaintenance, "maintenance.request", "maintenance:write", f("request_id"), "request_id", false, none, false),
 	act("MAINTENANCE_REWORK", "MAINTENANCE", firms.CapMaintenance, "maintenance.request", "maintenance:write", f("request_id", "reason"), "request_id", false, none, false),
-	act("PROFESSIONAL_REQUEST", "PROFESSIONAL", firms.CapMaintenance, "professionals.appoint", "", f("purpose"), "", false, aboveLimit, true),
-	act("PROFESSIONAL_DATA_ROOM_GRANT", "PROFESSIONAL", firms.CapMaintenance, "professionals.appoint", "", f("appointment_id", "purpose"), "appointment_id", true, none, false),
-	act("PROFESSIONAL_DATA_ROOM_REVOKE", "PROFESSIONAL", firms.CapMaintenance, "professionals.appoint", "", f("grant_id"), "grant_id", false, none, false),
-	act("COMMERCIAL_INSPECT", "COMMERCIAL", firms.CapInspection, "property.view", "", f("unit_id"), "", false, none, false),
-	act("COMMERCIAL_FIT_OUT", "COMMERCIAL", firms.CapMaintenance, "property.edit", "", f("unit_id", "scope"), "", false, always, true),
+	act("PROFESSIONAL_REQUEST", "PROFESSIONAL", firms.CapMaintenance, "professionals.appoint", "", f("purpose", "scope", "professional_ref", "professional_label"), "", false, aboveLimit, true),
+	act("PROFESSIONAL_DATA_ROOM_GRANT", "PROFESSIONAL", firms.CapMaintenance, "professionals.appoint", "", f("appointment_id", "version", "categories"), "appointment_id", true, none, false),
+	act("PROFESSIONAL_DATA_ROOM_REVOKE", "PROFESSIONAL", firms.CapMaintenance, "professionals.appoint", "", f("appointment_id", "version"), "appointment_id", false, none, false),
+	act("COMMERCIAL_INSPECT", "COMMERCIAL", firms.CapInspection, "property.view", "", f("observations"), "", false, none, false),
+	act("COMMERCIAL_FIT_OUT", "COMMERCIAL", firms.CapMaintenance, "property.edit", "", f("scope"), "", false, always, false),
 	act("COMMERCIAL_SERVICE_CHARGE", "COMMERCIAL", firms.CapTenancy, "service_charges.manage", "", f("budget_id", "amount_minor"), "budget_id", false, always, true),
 	act("COMMERCIAL_RENEWAL", "COMMERCIAL", firms.CapTenancy, "agreements.manage", "", f("tenancy_id"), "tenancy_id", true, always, true),
 	act("LAND_INSPECT", "LAND", firms.CapInspection, "property.view", "", f("observations"), "", false, none, false),
@@ -91,16 +121,16 @@ var Registry = []Action{
 	act("SALE_OFFER", "SALE", firms.CapListing, "offers.manage", "", f("sale_id", "offer_id", "decision"), "sale_id", true, always, true),
 	act("SALE_CONDITION", "SALE", firms.CapListing, "offers.manage", "", f("sale_id", "to"), "sale_id", false, none, false),
 	act("SALE_HANDOVER", "SALE", firms.CapListing, "offers.manage", "", f("sale_id", "to"), "sale_id", true, always, false),
-	act("SHORTLET_RATE", "SHORTLET", firms.CapShortlet, "pricing.manage", "", f("listing_id", "amount_minor", "currency"), "listing_id", false, always, true),
+	act("SHORTLET_RATE", "SHORTLET", firms.CapShortlet, "pricing.manage", "", f("listing_id", "amount_minor", "currency", "start_date", "end_date"), "listing_id", false, always, true),
 	act("SHORTLET_BOOKING_CHANGE", "SHORTLET", firms.CapShortlet, "shortlet.bookings", "reservations:write", f("booking_id"), "booking_id", false, none, false),
 	act("SHORTLET_CHECK_IN", "SHORTLET", firms.CapShortlet, "shortlet.manage", "pms:write", f("booking_id"), "booking_id", false, none, false),
 	act("SHORTLET_CHECK_OUT", "SHORTLET", firms.CapShortlet, "shortlet.manage", "pms:write", f("booking_id"), "booking_id", false, none, false),
 	act("SHORTLET_TURNOVER", "SHORTLET", firms.CapShortlet, "shortlet.manage", "housekeeping:write", f("booking_id"), "booking_id", false, none, false),
-	act("HOTEL_ROOM_ASSIGN", "HOTEL", firms.CapShortlet, "", "pms:write", f("reservation_id", "room_id"), "reservation_id", false, none, false),
-	act("HOTEL_ROOM_STATUS", "HOTEL", firms.CapShortlet, "", "housekeeping:write", f("room_id", "status"), "room_id", false, none, false),
+	act("HOTEL_ROOM_ASSIGN", "HOTEL", firms.CapShortlet, "", "pms:write", f("reservation_id", "reservation_room_id", "room_id", "reservation_version", "room_status_version"), "reservation_id", false, none, false),
+	withMFAWhen(act("HOTEL_ROOM_STATUS", "HOTEL", firms.CapShortlet, "", "housekeeping:write", f("room_id", "status", "expected_version"), "room_id", false, none, false), "status", "VACANT_CLEAN", "INSPECTED"),
 	act("HOTEL_GUEST_REQUEST", "HOTEL", firms.CapShortlet, "", "inbox:reply", f("reservation_id", "request"), "reservation_id", false, none, false),
 	act("HOTEL_FOLIO_RECOMMEND", "HOTEL", firms.CapShortlet, "", "pms:read", f("folio_id", "recommendation"), "folio_id", false, none, false),
-	act("HOTEL_NIGHT_AUDIT_ACTION", "HOTEL", firms.CapShortlet, "", "pms:write", f("business_date", "step"), "", true, always, false),
+	act("HOTEL_NIGHT_AUDIT_ACTION", "HOTEL", firms.CapShortlet, "", "pms:write", f("business_date", "step"), "", true, aboveLimit, false),
 	act("ACCESS_ISSUE", "ACCESS", firms.CapInspection, "access.grant", "", f("device_id", "relation_type", "relation_id", "starts_at", "ends_at"), "device_id", false, none, false),
 	act("ACCESS_REVOKE", "ACCESS", firms.CapInspection, "access.revoke", "", f("grant_id", "reason_code"), "grant_id", true, none, false),
 	act("ACCESS_KEY_TRANSFER", "ACCESS", firms.CapInspection, "access.grant", "", f("key_id", "to"), "key_id", true, always, false),

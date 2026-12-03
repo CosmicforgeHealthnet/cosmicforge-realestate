@@ -435,6 +435,7 @@ Generated from the complete Section 5 catalogue, Annex D table supplements and a
 | (supporting table) | upsell_acceptances | internal/content / 14 | SCHEMA_PRESENT | 00034_marketing_commerce.sql | altered_in=; tenant=True; FK=3; unique=2; checks=10; indexes=; immutable=False |
 | (supporting table) | upsell_offers | internal/content / 14 | SCHEMA_PRESENT | 00034_marketing_commerce.sql | altered_in=; tenant=True; FK=2; unique=2; checks=8; indexes=; immutable=False |
 | (supporting table) | verification_link_history | internal/organisation / 1–4 | SCHEMA_PRESENT | 00004_workforce_delivery.sql | altered_in=; tenant=True; FK=2; unique=2; checks=0; indexes=; immutable=True |
+| (supporting table) | viewings | internal/residential / 10 | SCHEMA_PRESENT | 00046_viewings.sql | altered_in=; tenant=True; FK=6; unique=1; checks=17; indexes=viewings_scope; immutable=False |
 | (supporting table) | vip_classifications | internal/crm / 10 | SCHEMA_PRESENT | 00026_guest_privacy_segments.sql | altered_in=; tenant=True; FK=2; unique=2; checks=5; indexes=; immutable=True |
 | (supporting table) | waitlist_automation_leases | internal/reservations / 10 | SCHEMA_PRESENT | 00028_reservation_quantity_waitlist_automation.sql | altered_in=; tenant=True; FK=1; unique=0; checks=2; indexes=; immutable=False |
 | (supporting table) | waitlist_automation_offers | internal/reservations / 10 | SCHEMA_PRESENT | 00028_reservation_quantity_waitlist_automation.sql | altered_in=; tenant=True; FK=4; unique=1; checks=3; indexes=; immutable=True |

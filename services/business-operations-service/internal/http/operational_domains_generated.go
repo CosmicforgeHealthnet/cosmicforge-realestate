@@ -933,6 +933,21 @@ var opsDomains = map[string]*opsDomain{
 			"RETRACT":  {From: []string{"RECORDED", "ACTIVE"}, To: "RETRACTED", Capability: "", MFA: false, Approval: nil, Evidence: true, Distinct: false, Assignee: false, Amount: false, Reference: false},
 		},
 	},
+	"viewing": {
+		Key: "viewing", Table: "viewings", Path: "/viewings", Scope: "PROPERTY", Read: "leads:read", Write: "leads:write", Initial: "REQUESTED", Event: "listing.viewing.updated.v1",
+		Kinds: []string{"IN_PERSON", "VIRTUAL"}, States: []string{"REQUESTED", "CONFIRMED", "CANCELLED", "ATTENDED", "NO_SHOW", "COMPLETED"},
+		Parent: "", ParentInBody: false, Subject: "UNIT", SubjectRequired: false, CounterpartyRequired: true,
+		AmountRequired: false, StartsRequired: true, EndsRequired: false, CreateMFA: false,
+		Edges: []string{"REQUESTED>CONFIRMED", "CONFIRMED>REQUESTED", "REQUESTED>CANCELLED", "CONFIRMED>CANCELLED", "CONFIRMED>ATTENDED", "CONFIRMED>NO_SHOW", "ATTENDED>COMPLETED"},
+		Transitions: map[string]opsTransition{
+			"CONFIRM":    {From: []string{"REQUESTED"}, To: "CONFIRMED", Capability: "", MFA: false, Approval: nil, Evidence: false, Distinct: false, Assignee: false, Amount: false, Reference: false},
+			"RESCHEDULE": {From: []string{"CONFIRMED"}, To: "REQUESTED", Capability: "", MFA: false, Approval: nil, Evidence: false, Distinct: false, Assignee: false, Amount: false, Reference: false},
+			"CANCEL":     {From: []string{"REQUESTED", "CONFIRMED"}, To: "CANCELLED", Capability: "", MFA: false, Approval: nil, Evidence: false, Distinct: false, Assignee: false, Amount: false, Reference: false},
+			"ATTEND":     {From: []string{"CONFIRMED"}, To: "ATTENDED", Capability: "", MFA: false, Approval: nil, Evidence: false, Distinct: false, Assignee: false, Amount: false, Reference: true},
+			"NO_SHOW":    {From: []string{"CONFIRMED"}, To: "NO_SHOW", Capability: "", MFA: false, Approval: nil, Evidence: false, Distinct: false, Assignee: false, Amount: false, Reference: false},
+			"COMPLETE":   {From: []string{"ATTENDED"}, To: "COMPLETED", Capability: "", MFA: false, Approval: nil, Evidence: false, Distinct: false, Assignee: false, Amount: false, Reference: false},
+		},
+	},
 }
 
 // opsGeneratedSweeps are the declarative date-driven system transitions
@@ -1248,6 +1263,11 @@ func (h *Handler) registerOpsDomains(r chi.Router) {
 	r.Post("/market-benchmarks", h.opsMarketBenchmarkCreate)
 	r.Get("/market-benchmarks/{id}", h.opsMarketBenchmarkGet)
 	r.Post("/market-benchmarks/{id}/transitions", h.opsMarketBenchmarkTransition)
+	r.Get("/viewings", h.opsViewingList)
+	r.Post("/viewings", h.opsViewingCreate)
+	r.Get("/viewings/{id}", h.opsViewingGet)
+	r.Post("/viewings/{id}/transitions", h.opsViewingTransition)
+	r.Patch("/viewings/{id}", h.opsViewingTransition)
 }
 
 func (h *Handler) opsHousekeepingTaskList(w http.ResponseWriter, r *http.Request) {
@@ -2113,4 +2133,16 @@ func (h *Handler) opsMarketBenchmarkGet(w http.ResponseWriter, r *http.Request) 
 }
 func (h *Handler) opsMarketBenchmarkTransition(w http.ResponseWriter, r *http.Request) {
 	h.opsDomainTransition(w, r, opsDomains["market_benchmark"], "")
+}
+func (h *Handler) opsViewingList(w http.ResponseWriter, r *http.Request) {
+	h.opsDomainList(w, r, opsDomains["viewing"])
+}
+func (h *Handler) opsViewingCreate(w http.ResponseWriter, r *http.Request) {
+	h.opsDomainCreate(w, r, opsDomains["viewing"])
+}
+func (h *Handler) opsViewingGet(w http.ResponseWriter, r *http.Request) {
+	h.opsDomainGet(w, r, opsDomains["viewing"])
+}
+func (h *Handler) opsViewingTransition(w http.ResponseWriter, r *http.Request) {
+	h.opsDomainTransition(w, r, opsDomains["viewing"], "")
 }

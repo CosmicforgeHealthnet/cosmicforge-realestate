@@ -115,7 +115,7 @@ for entry in entries:
             ('land',('land_transactions',)),('sales',('sale_transactions','sale_offers')),('development',('construction_milestones','development_allocations','snag_items','warranty_cases')),
             ('risk',('risk_cases','disputes')),('financing',('finance_offer_refs',)),('insurance',('insurance_',)),('access',('access_devices','access_grants')),
             ('integrations',('integration_clients','api_credentials','webhook_subscriptions','partner_api_rate_windows','partner_webhook_')),
-            ('residential',('rental_offers','agreements','rent_obligations','deposit_obligations','notices','renewal_cases','move_out_cases','utility_accounts')),
+            ('residential',('rental_offers','agreements','rent_obligations','deposit_obligations','notices','renewal_cases','move_out_cases','utility_accounts','viewings')),
             ('commercial',('commercial_lois','commercial_terms','service_charge_budgets')),('land',('land_terms','land_allocations')),
             ('sales',('due_diligence_items','closing_milestones','sale_allocations')),('development',('progress_certifications','project_variations')),
             ('maintenance',('vendor_quote_refs','provider_assignment_refs','warranties','service_contract_refs')),('delegation',('manager_performance_refs',)),

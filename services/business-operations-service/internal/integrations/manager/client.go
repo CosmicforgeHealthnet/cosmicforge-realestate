@@ -133,6 +133,9 @@ type API interface {
 	// Trust records the organisation's verified rating or complaint about
 	// the manager of an assignment (/internal/v1/manager-ratings|-complaints).
 	Trust(ctx context.Context, kind string, body any, key string) (json.RawMessage, error)
+	// Reports reads submitted manager reports and relays the organisation's
+	// comments (/internal/v1/manager-reports...).
+	Reports(ctx context.Context, method, sub string, q url.Values, body any, key string) (json.RawMessage, error)
 }
 
 // Client implements API over HTTP.
@@ -168,6 +171,12 @@ func (c *Client) Fees(ctx context.Context, method, sub string, q url.Values, bod
 // Trust implements API.
 func (c *Client) Trust(ctx context.Context, kind string, body any, key string) (json.RawMessage, error) {
 	_, raw, err := call[json.RawMessage](ctx, c, http.MethodPost, "/internal/v1/manager-"+kind, nil, body, key)
+	return raw, err
+}
+
+// Reports implements API.
+func (c *Client) Reports(ctx context.Context, method, sub string, q url.Values, body any, key string) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, method, "/internal/v1/manager-reports"+sub, q, body, key)
 	return raw, err
 }
 

@@ -22,7 +22,7 @@ for go in sorted(SERVICE.joinpath('internal').rglob('*.go')):
             registrations.setdefault((m[1].upper(), m[2]), (m[3], f'{go.relative_to(SERVICE).as_posix()}:{n}'))
 GROUPS = [('/internal/', 'Internal (service-only)'), ('/webhooks/', 'Webhooks (provider callbacks)'),
           ('/rental-applications', 'Residential/commercial/land/sales'), ('/agreements', 'Residential/commercial/land/sales'), ('/rent-obligations', 'Residential/commercial/land/sales'),
-          ('/deposits', 'Residential/commercial/land/sales'), ('/notices', 'Residential/commercial/land/sales'), ('/renewals', 'Residential/commercial/land/sales'), ('/move-outs', 'Residential/commercial/land/sales'),
+          ('/deposits', 'Residential/commercial/land/sales'), ('/notices', 'Residential/commercial/land/sales'), ('/renewals', 'Residential/commercial/land/sales'), ('/move-outs', 'Residential/commercial/land/sales'), ('/viewings', 'Residential/commercial/land/sales'),
           ('/utility-accounts', 'Residential/commercial/land/sales'), ('/residential', 'Residential/commercial/land/sales'), ('/commercial/deals', 'Residential/commercial/land/sales'),
           ('/commercial/service-charge', 'Residential/commercial/land/sales'), ('/land/', 'Residential/commercial/land/sales'), ('/due-diligence', 'Residential/commercial/land/sales'),
           ('/closing-milestones', 'Residential/commercial/land/sales'), ('/sales', 'Residential/commercial/land/sales'), ('/projects', 'Development'),

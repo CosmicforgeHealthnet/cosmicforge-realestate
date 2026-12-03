@@ -125,6 +125,7 @@ const (
 	ActInternalDataRoomAccess  Action = "internal.data_room.access" // grantee (buyer or professional) reads a sale data room
 	ActInternalAdminAssist     Action = "internal.admin.assist"     // attributed support staff act under an owner's assistance authorization
 	ActInternalManagerRevenue  Action = "internal.manager.revenue"  // verified revenue for a percentage manager fee (property-manager-service)
+	ActInternalManagerKPIs     Action = "internal.manager.kpis"     // short-let KPIs of the manager's own assigned property (property-manager-service)
 )
 
 var (
@@ -208,6 +209,7 @@ func PropertyRules() []Rule {
 		Rule{Action: ActInternalManagerRespond, Services: managerSvc},
 		Rule{Action: ActInternalManagerActivity, Services: managerSvc},
 		Rule{Action: ActInternalManagerRevenue, Services: []ServiceGrant{{Service: platform.PropertyManagerService, ActorDomains: []platform.Domain{platform.DomainPropertyManager}, RequiresActor: true}}},
+		Rule{Action: ActInternalManagerKPIs, Services: []ServiceGrant{{Service: platform.PropertyManagerService, ActorDomains: []platform.Domain{platform.DomainPropertyManager}, RequiresActor: true}}},
 		// Providers act for themselves: the delegated actor must be the
 		// artisan/professional the quote, job or appointment belongs to.
 		Rule{Action: ActInternalProviderUpdate, Services: []ServiceGrant{

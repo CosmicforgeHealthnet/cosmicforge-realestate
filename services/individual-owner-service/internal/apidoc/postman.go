@@ -488,6 +488,11 @@ func scalar(t reflect.Type, name string, r schema.Rules) any {
 			return "Lagos"
 		case strings.Contains(name, "timezone"):
 			return "Africa/Lagos"
+		case strings.Contains(name, "description") || strings.Contains(name, "reason") || strings.Contains(name, "summary"):
+			return "Example details for this request"
+		}
+		if r.Min != nil && *r.Min > int64(len("string")) {
+			return strings.Repeat("x", int(*r.Min))
 		}
 		return "string"
 	case reflect.Bool:

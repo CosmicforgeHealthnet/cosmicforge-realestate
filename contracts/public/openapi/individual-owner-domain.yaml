@@ -2401,6 +2401,96 @@ components:
       required:
         - reason_code
       type: object
+    ChangeOrderDecisionInput:
+      additionalProperties: false
+      properties:
+        decision:
+          enum:
+            - APPROVE
+            - REJECT
+          type: string
+        note:
+          maxLength: 1000
+          type: string
+      required:
+        - decision
+      type: object
+    ChangeOrderInputInput:
+      additionalProperties: false
+      properties:
+        amount_minor:
+          minimum: 1
+          type: integer
+        currency:
+          pattern: ^(?:[A-Z]{3})$
+          type: string
+        evidence_media_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 20
+          type: array
+        reason:
+          maxLength: 1000
+          minLength: 3
+          type: string
+      required:
+        - amount_minor
+        - currency
+        - reason
+      type: object
+    ChangeOrderView:
+      properties:
+        amount_minor:
+          type: integer
+        created_at:
+          format: date-time
+          type: string
+        currency:
+          type: string
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        decided_via:
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        job_id:
+          format: uuid
+          type: string
+        limit_minor:
+          description: The manager limit it was approved within, if a manager approved it
+          type:
+            - integer
+            - "null"
+        proposed_via:
+          type: string
+        reason:
+          type: string
+        request_id:
+          format: uuid
+          type: string
+        status:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - request_id
+        - job_id
+        - amount_minor
+        - currency
+        - reason
+        - status
+        - proposed_via
+        - version
+        - created_at
+      type: object
     CheckInInputInput:
       additionalProperties: false
       properties:
@@ -8571,6 +8661,68 @@ components:
         - to_status
         - source
         - occurred_at
+      type: object
+    ObservationStatusInputInput:
+      additionalProperties: false
+      properties:
+        status:
+          enum:
+            - ACKNOWLEDGED
+            - CLOSED
+          type: string
+      required:
+        - status
+      type: object
+    ObservationView:
+      properties:
+        category:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        details:
+          description: Embedded JSON document
+        evidence_media_ids:
+          items:
+            format: uuid
+            type: string
+          type: array
+        id:
+          format: uuid
+          type: string
+        kind:
+          type: string
+        note:
+          type: string
+        property_id:
+          format: uuid
+          type: string
+        reported_via:
+          type: string
+        status:
+          type: string
+        summary:
+          type: string
+        unit_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        version:
+          type: integer
+      required:
+        - id
+        - property_id
+        - kind
+        - category
+        - summary
+        - details
+        - evidence_media_ids
+        - reported_via
+        - status
+        - version
+        - created_at
+        - note
       type: object
     OccupantConsentInputInput:
       additionalProperties: false
@@ -18644,6 +18796,164 @@ paths:
       summary: Cancel a request
       tags:
         - Maintenance
+  /api/v1/owner/maintenance/{request_id}/change-orders:
+    get:
+      operationId: listMaintenanceChangeOrders
+      parameters:
+        - in: path
+          name: request_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 20
+            maximum: 100
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/ChangeOrderView'
+                    type: array
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                  - data
+                  - page
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Change orders on the request's job
+      tags:
+        - Maintenance
+    post:
+      description: The owner's change order applies at once; a manager's applies at once only within its per-job limit and monthly cap, otherwise it waits for the owner. Refused once the job's payment has started; the accepted quote is never rewritten.
+      operationId: proposeMaintenanceChangeOrder
+      parameters:
+        - in: path
+          name: request_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeOrderInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChangeOrderView'
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Add extra work to the assigned job
+      tags:
+        - Maintenance
+  /api/v1/owner/maintenance/{request_id}/change-orders/{change_order_id}/decision:
+    post:
+      operationId: decideMaintenanceChangeOrder
+      parameters:
+        - in: path
+          name: request_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: path
+          name: change_order_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - description: Quoted resource version, e.g. "3"
+          in: header
+          name: If-Match
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeOrderDecisionInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChangeOrderView'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "428":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Approve or reject a proposed change order (If-Match)
+      tags:
+        - Maintenance
   /api/v1/owner/maintenance/{request_id}/completion:
     post:
       description: Acceptance starts the quote's warranty, updates the asset's service date and (PLATFORM) requests payment of the approved/invoiced amount.
@@ -23757,6 +24067,123 @@ paths:
       summary: Record a meter reading
       tags:
         - Utilities & Service Charges
+  /api/v1/owner/properties/{property_id}/observations:
+    get:
+      operationId: listPropertyObservations
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: kind
+          schema:
+            enum:
+              - LAND_INSPECTION
+              - LAND_ISSUE
+              - COMMERCIAL_INSPECTION
+              - FIT_OUT_REQUEST
+            type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 20
+            maximum: 100
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/ObservationView'
+                    type: array
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                  - data
+                  - page
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Inspections, issue reports and approved fit-out requests on a property
+      tags:
+        - Maintenance
+  /api/v1/owner/properties/{property_id}/observations/{observation_id}/status:
+    post:
+      operationId: setPropertyObservationStatus
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: path
+          name: observation_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - description: Quoted resource version, e.g. "3"
+          in: header
+          name: If-Match
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObservationStatusInputInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ObservationView'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "428":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Acknowledge or close an observation (If-Match)
+      tags:
+        - Maintenance
   /api/v1/owner/properties/{property_id}/ownership:
     get:
       operationId: getOwnership

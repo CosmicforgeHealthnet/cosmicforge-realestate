@@ -283,6 +283,71 @@ func (s *Service) PutRates(ctx context.Context, subj authz.Subject, listingID id
 	return s.GetRates(ctx, subj, listingID)
 }
 
+// ShortletRateCommand is a manager's delegated rate for one date range
+// (SHORTLET_RATE): the owner approved this exact payload.
+type ShortletRateCommand struct {
+	ListingID   ids.ID  `json:"listing_id"`
+	AmountMinor int64   `json:"amount_minor"`
+	Currency    string  `json:"currency"`
+	StartDate   string  `json:"start_date"`
+	EndDate     string  `json:"end_date"`
+	MinNights   int32   `json:"min_nights,omitempty"`
+	Label       *string `json:"label,omitempty"`
+}
+
+// SetShortletRateRange adds (or replaces the same-dated) nightly rate for one
+// future date range, keeping the listing's other ranges. The rate is in the
+// listing's pricing currency; a partial overlap with another range is
+// refused rather than silently rewriting it. Confirmed bookings keep their
+// price snapshot.
+func (s *Service) SetShortletRateRange(ctx context.Context, subj authz.Subject, in ShortletRateCommand) ([]RateView, error) {
+	l, _, err := s.shortletListing(ctx, subj, in.ListingID, authz.Do(authz.CapPricingManage))
+	if err != nil {
+		return nil, err
+	}
+	pv, _, err := s.activePricing(ctx, l)
+	if err != nil {
+		return nil, err
+	}
+	if pv == nil {
+		return nil, precondition("PRICING_NOT_SET", "The listing has no price yet.")
+	}
+	start, e1 := time.Parse(time.DateOnly, in.StartDate)
+	end, e2 := time.Parse(time.DateOnly, in.EndDate)
+	switch {
+	case e1 != nil || e2 != nil || end.Before(start):
+		return nil, apperrors.InvalidRequest("payload.start_date and payload.end_date (inclusive) are required dates, end not before start.")
+	case in.AmountMinor < 1:
+		return nil, apperrors.InvalidRequest("payload.amount_minor must be positive.")
+	case in.Currency != pv.Currency:
+		return nil, apperrors.Unprocessable("CURRENCY_MISMATCH", "The listing is priced in "+pv.Currency+".")
+	case start.Before(s.now().UTC().Truncate(24 * time.Hour)):
+		return nil, apperrors.InvalidRequest("A rate cannot start in the past.")
+	}
+	current, err := s.GetRates(ctx, subj, in.ListingID)
+	if err != nil {
+		return nil, err
+	}
+	rates := RatesInput{}
+	for _, r := range current {
+		a, _ := time.Parse(time.DateOnly, r.StartDate)
+		b, _ := time.Parse(time.DateOnly, r.EndDate)
+		if r.StartDate == in.StartDate && r.EndDate == in.EndDate {
+			continue // replaced
+		}
+		if !a.After(end) && !b.Before(start) {
+			return nil, apperrors.Conflict("RATE_RANGE_OVERLAPS", "The range overlaps the rate for "+r.StartDate+" to "+r.EndDate+"; change that range first.")
+		}
+		var mn int32
+		if r.MinNights != nil {
+			mn = *r.MinNights
+		}
+		rates.Rates = append(rates.Rates, RateInput{StartDate: r.StartDate, EndDate: r.EndDate, NightlyRateMinor: r.NightlyRateMinor, MinNights: mn, Label: r.Label})
+	}
+	rates.Rates = append(rates.Rates, RateInput{StartDate: in.StartDate, EndDate: in.EndDate, NightlyRateMinor: in.AmountMinor, MinNights: in.MinNights, Label: in.Label})
+	return s.PutRates(ctx, subj, in.ListingID, rates)
+}
+
 // applyShortletRates adds date overrides (and their minimum stays) to a model.
 func (s *Service) applyShortletRates(ctx context.Context, listingID ids.ID, m *domain.PriceModel, checkIn, checkOut time.Time) error {
 	rates, err := s.q.ActiveRates(ctx, s.dbq(ctx), listingID)

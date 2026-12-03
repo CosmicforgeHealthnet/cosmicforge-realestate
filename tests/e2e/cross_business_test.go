@@ -160,6 +160,12 @@ func (p *crossEnv) captured(destination string, re *regexp.Regexp) string {
 	p.t.Helper()
 	var out string
 	eventually(p.t, 30*time.Second, "notification delivered to "+destination, func() bool {
+		if p.smtp != nil {
+			if c := p.smtp.latestMatch(destination, re); len(c) > 1 {
+				out = c[1]
+			}
+			return out != ""
+		}
 		f, err := os.Open(p.captureFile)
 		if err != nil {
 			return false

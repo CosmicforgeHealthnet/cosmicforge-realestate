@@ -9,6 +9,7 @@ import (
 	"net/mail"
 	"net/textproto"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -115,4 +116,16 @@ func (c *smtpCapture) latestMatch(destination string, re *regexp.Regexp) []strin
 		}
 	}
 	return nil
+}
+
+// notificationCapture configures the real notification-service to hand its
+// email to a capture: the dev capture file on Linux, a local SMTP recipient on
+// Windows (where the capture file is unsupported).
+func notificationCapture(p *platformEnv) []string {
+	if runtime.GOOS != "windows" {
+		return []string{"NOTIFY_DEV_CAPTURE_FILE", p.captureFile}
+	}
+	p.smtp = startSMTPCapture(p.t)
+	host, port, _ := net.SplitHostPort(p.smtp.addr)
+	return []string{"NOTIFY_EMAIL_PROVIDER", "smtp", "SMTP_HOST", host, "SMTP_PORT", port, "SMTP_FROM", "test@cosmicforge.example", "SMTP_REQUIRE_TLS", "false"}
 }

@@ -1,5 +1,5 @@
 {
- "total": 1052,
+ "total": 1062,
  "annex_e_required": 213,
  "annex_e_registered": 213,
  "routes": [
@@ -3060,13 +3060,39 @@
   },
   {
    "method": "GET",
+   "path": "/internal/v1/business-supply/manager-kpis/{id}",
+   "group": "Internal (service-only)",
+   "capability": "signed:property-manager-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalManagerKPIs",
+   "source": "internal/http/commercial_channel_intake.go:47",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/internal/v1/business-supply/manager-records/{id}",
+   "group": "Internal (service-only)",
+   "capability": "signed:property-manager-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalManagerRecords",
+   "source": "internal/http/commercial_channel_intake.go:48",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
    "path": "/internal/v1/business-supply/data-room-grants/{id}/authorization",
    "group": "Internal (service-only)",
    "capability": "signed:media-document-service|professional-services-service",
    "step_up": false,
    "idempotent": false,
    "handler": "internalDataRoomAuthorization",
-   "source": "internal/http/commercial_channel_intake.go:50",
+   "source": "internal/http/commercial_channel_intake.go:52",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3079,7 +3105,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalChannelFinancialInput",
-   "source": "internal/http/commercial_channel_intake.go:55",
+   "source": "internal/http/commercial_channel_intake.go:57",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3092,7 +3118,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalPMSCashAttestation",
-   "source": "internal/http/commercial_channel_intake.go:56",
+   "source": "internal/http/commercial_channel_intake.go:58",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5562,7 +5588,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsHousekeepingTaskList",
-   "source": "internal/http/operational_domains_generated.go:961",
+   "source": "internal/http/operational_domains_generated.go:976",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5575,7 +5601,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsHousekeepingTaskCreate",
-   "source": "internal/http/operational_domains_generated.go:962",
+   "source": "internal/http/operational_domains_generated.go:977",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5588,7 +5614,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsHousekeepingTaskGet",
-   "source": "internal/http/operational_domains_generated.go:963",
+   "source": "internal/http/operational_domains_generated.go:978",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5601,7 +5627,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsHousekeepingTaskTransition",
-   "source": "internal/http/operational_domains_generated.go:964",
+   "source": "internal/http/operational_domains_generated.go:979",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5614,7 +5640,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsHousekeepingTaskTransition",
-   "source": "internal/http/operational_domains_generated.go:965",
+   "source": "internal/http/operational_domains_generated.go:980",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5627,7 +5653,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsMaintenanceRequestList",
-   "source": "internal/http/operational_domains_generated.go:966",
+   "source": "internal/http/operational_domains_generated.go:981",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5640,7 +5666,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsMaintenanceRequestCreate",
-   "source": "internal/http/operational_domains_generated.go:967",
+   "source": "internal/http/operational_domains_generated.go:982",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5653,7 +5679,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsMaintenanceRequestGet",
-   "source": "internal/http/operational_domains_generated.go:968",
+   "source": "internal/http/operational_domains_generated.go:983",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5666,7 +5692,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsMaintenanceRequestTransition",
-   "source": "internal/http/operational_domains_generated.go:969",
+   "source": "internal/http/operational_domains_generated.go:984",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5679,7 +5705,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsWorkOrderList",
-   "source": "internal/http/operational_domains_generated.go:970",
+   "source": "internal/http/operational_domains_generated.go:985",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5692,7 +5718,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsWorkOrderCreate",
-   "source": "internal/http/operational_domains_generated.go:971",
+   "source": "internal/http/operational_domains_generated.go:986",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5705,7 +5731,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsWorkOrderGet",
-   "source": "internal/http/operational_domains_generated.go:972",
+   "source": "internal/http/operational_domains_generated.go:987",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5718,7 +5744,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsWorkOrderTransition",
-   "source": "internal/http/operational_domains_generated.go:973",
+   "source": "internal/http/operational_domains_generated.go:988",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5731,7 +5757,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsWorkOrderApprove",
-   "source": "internal/http/operational_domains_generated.go:974",
+   "source": "internal/http/operational_domains_generated.go:989",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5744,7 +5770,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsPreventiveScheduleList",
-   "source": "internal/http/operational_domains_generated.go:975",
+   "source": "internal/http/operational_domains_generated.go:990",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5757,7 +5783,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsPreventiveScheduleCreate",
-   "source": "internal/http/operational_domains_generated.go:976",
+   "source": "internal/http/operational_domains_generated.go:991",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5770,7 +5796,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsPreventiveScheduleGet",
-   "source": "internal/http/operational_domains_generated.go:977",
+   "source": "internal/http/operational_domains_generated.go:992",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5783,7 +5809,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsPreventiveScheduleTransition",
-   "source": "internal/http/operational_domains_generated.go:978",
+   "source": "internal/http/operational_domains_generated.go:993",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5796,7 +5822,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsManagerAssignmentList",
-   "source": "internal/http/operational_domains_generated.go:979",
+   "source": "internal/http/operational_domains_generated.go:994",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5809,7 +5835,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsManagerAssignmentCreate",
-   "source": "internal/http/operational_domains_generated.go:980",
+   "source": "internal/http/operational_domains_generated.go:995",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5822,7 +5848,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsManagerAssignmentGet",
-   "source": "internal/http/operational_domains_generated.go:981",
+   "source": "internal/http/operational_domains_generated.go:996",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5835,7 +5861,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsManagerAssignmentTransition",
-   "source": "internal/http/operational_domains_generated.go:982",
+   "source": "internal/http/operational_domains_generated.go:997",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5848,7 +5874,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsManagerAssignmentTransition",
-   "source": "internal/http/operational_domains_generated.go:983",
+   "source": "internal/http/operational_domains_generated.go:998",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5861,7 +5887,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsManagerAssignmentRevoke",
-   "source": "internal/http/operational_domains_generated.go:984",
+   "source": "internal/http/operational_domains_generated.go:999",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5874,7 +5900,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDataRoomList",
-   "source": "internal/http/operational_domains_generated.go:985",
+   "source": "internal/http/operational_domains_generated.go:1000",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5887,7 +5913,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsDataRoomCreate",
-   "source": "internal/http/operational_domains_generated.go:986",
+   "source": "internal/http/operational_domains_generated.go:1001",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5900,7 +5926,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDataRoomGet",
-   "source": "internal/http/operational_domains_generated.go:987",
+   "source": "internal/http/operational_domains_generated.go:1002",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5913,7 +5939,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsDataRoomTransition",
-   "source": "internal/http/operational_domains_generated.go:988",
+   "source": "internal/http/operational_domains_generated.go:1003",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5926,7 +5952,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProfessionalAppointmentList",
-   "source": "internal/http/operational_domains_generated.go:989",
+   "source": "internal/http/operational_domains_generated.go:1004",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5939,7 +5965,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProfessionalAppointmentCreate",
-   "source": "internal/http/operational_domains_generated.go:990",
+   "source": "internal/http/operational_domains_generated.go:1005",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5952,7 +5978,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProfessionalAppointmentGet",
-   "source": "internal/http/operational_domains_generated.go:991",
+   "source": "internal/http/operational_domains_generated.go:1006",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5965,7 +5991,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProfessionalAppointmentTransition",
-   "source": "internal/http/operational_domains_generated.go:992",
+   "source": "internal/http/operational_domains_generated.go:1007",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -5978,7 +6004,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDataRoomGrantList",
-   "source": "internal/http/operational_domains_generated.go:993",
+   "source": "internal/http/operational_domains_generated.go:1008",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -5991,7 +6017,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsDataRoomGrantCreate",
-   "source": "internal/http/operational_domains_generated.go:994",
+   "source": "internal/http/operational_domains_generated.go:1009",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6004,7 +6030,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDataRoomGrantGet",
-   "source": "internal/http/operational_domains_generated.go:995",
+   "source": "internal/http/operational_domains_generated.go:1010",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6017,7 +6043,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsDataRoomGrantTransition",
-   "source": "internal/http/operational_domains_generated.go:996",
+   "source": "internal/http/operational_domains_generated.go:1011",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6030,7 +6056,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRentalApplicationList",
-   "source": "internal/http/operational_domains_generated.go:997",
+   "source": "internal/http/operational_domains_generated.go:1012",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6043,7 +6069,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRentalApplicationCreate",
-   "source": "internal/http/operational_domains_generated.go:998",
+   "source": "internal/http/operational_domains_generated.go:1013",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6056,7 +6082,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRentalApplicationGet",
-   "source": "internal/http/operational_domains_generated.go:999",
+   "source": "internal/http/operational_domains_generated.go:1014",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6069,7 +6095,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRentalApplicationTransition",
-   "source": "internal/http/operational_domains_generated.go:1000",
+   "source": "internal/http/operational_domains_generated.go:1015",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6082,7 +6108,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsTenancyList",
-   "source": "internal/http/operational_domains_generated.go:1001",
+   "source": "internal/http/operational_domains_generated.go:1016",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6095,7 +6121,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsTenancyCreate",
-   "source": "internal/http/operational_domains_generated.go:1002",
+   "source": "internal/http/operational_domains_generated.go:1017",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6108,7 +6134,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsTenancyGet",
-   "source": "internal/http/operational_domains_generated.go:1003",
+   "source": "internal/http/operational_domains_generated.go:1018",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6121,7 +6147,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsTenancyTransition",
-   "source": "internal/http/operational_domains_generated.go:1004",
+   "source": "internal/http/operational_domains_generated.go:1019",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6134,7 +6160,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsCommercialDealList",
-   "source": "internal/http/operational_domains_generated.go:1005",
+   "source": "internal/http/operational_domains_generated.go:1020",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6147,7 +6173,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsCommercialDealCreate",
-   "source": "internal/http/operational_domains_generated.go:1006",
+   "source": "internal/http/operational_domains_generated.go:1021",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6160,7 +6186,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsCommercialDealGet",
-   "source": "internal/http/operational_domains_generated.go:1007",
+   "source": "internal/http/operational_domains_generated.go:1022",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6173,7 +6199,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsCommercialDealTransition",
-   "source": "internal/http/operational_domains_generated.go:1008",
+   "source": "internal/http/operational_domains_generated.go:1023",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6186,7 +6212,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLandTransactionList",
-   "source": "internal/http/operational_domains_generated.go:1009",
+   "source": "internal/http/operational_domains_generated.go:1024",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6199,7 +6225,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsLandTransactionCreate",
-   "source": "internal/http/operational_domains_generated.go:1010",
+   "source": "internal/http/operational_domains_generated.go:1025",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6212,7 +6238,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLandTransactionGet",
-   "source": "internal/http/operational_domains_generated.go:1011",
+   "source": "internal/http/operational_domains_generated.go:1026",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6225,7 +6251,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsLandTransactionTransition",
-   "source": "internal/http/operational_domains_generated.go:1012",
+   "source": "internal/http/operational_domains_generated.go:1027",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6238,7 +6264,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsSaleTransactionList",
-   "source": "internal/http/operational_domains_generated.go:1013",
+   "source": "internal/http/operational_domains_generated.go:1028",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6251,7 +6277,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsSaleTransactionCreate",
-   "source": "internal/http/operational_domains_generated.go:1014",
+   "source": "internal/http/operational_domains_generated.go:1029",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6264,7 +6290,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsSaleTransactionGet",
-   "source": "internal/http/operational_domains_generated.go:1015",
+   "source": "internal/http/operational_domains_generated.go:1030",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6277,7 +6303,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsSaleTransactionTransition",
-   "source": "internal/http/operational_domains_generated.go:1016",
+   "source": "internal/http/operational_domains_generated.go:1031",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6290,7 +6316,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsSaleOfferList",
-   "source": "internal/http/operational_domains_generated.go:1017",
+   "source": "internal/http/operational_domains_generated.go:1032",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6303,7 +6329,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsSaleOfferCreate",
-   "source": "internal/http/operational_domains_generated.go:1018",
+   "source": "internal/http/operational_domains_generated.go:1033",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6316,7 +6342,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsSaleOfferGet",
-   "source": "internal/http/operational_domains_generated.go:1019",
+   "source": "internal/http/operational_domains_generated.go:1034",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6329,7 +6355,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsSaleOfferTransition",
-   "source": "internal/http/operational_domains_generated.go:1020",
+   "source": "internal/http/operational_domains_generated.go:1035",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6342,7 +6368,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsConstructionMilestoneList",
-   "source": "internal/http/operational_domains_generated.go:1021",
+   "source": "internal/http/operational_domains_generated.go:1036",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6355,7 +6381,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsConstructionMilestoneCreate",
-   "source": "internal/http/operational_domains_generated.go:1022",
+   "source": "internal/http/operational_domains_generated.go:1037",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6368,7 +6394,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsConstructionMilestoneGet",
-   "source": "internal/http/operational_domains_generated.go:1023",
+   "source": "internal/http/operational_domains_generated.go:1038",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6381,7 +6407,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsConstructionMilestoneTransition",
-   "source": "internal/http/operational_domains_generated.go:1024",
+   "source": "internal/http/operational_domains_generated.go:1039",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6394,7 +6420,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDevelopmentAllocationList",
-   "source": "internal/http/operational_domains_generated.go:1025",
+   "source": "internal/http/operational_domains_generated.go:1040",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6407,7 +6433,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsDevelopmentAllocationCreate",
-   "source": "internal/http/operational_domains_generated.go:1026",
+   "source": "internal/http/operational_domains_generated.go:1041",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6420,7 +6446,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDevelopmentAllocationGet",
-   "source": "internal/http/operational_domains_generated.go:1027",
+   "source": "internal/http/operational_domains_generated.go:1042",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6433,7 +6459,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsDevelopmentAllocationTransition",
-   "source": "internal/http/operational_domains_generated.go:1028",
+   "source": "internal/http/operational_domains_generated.go:1043",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6446,7 +6472,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsSnagItemList",
-   "source": "internal/http/operational_domains_generated.go:1029",
+   "source": "internal/http/operational_domains_generated.go:1044",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6459,7 +6485,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsSnagItemCreate",
-   "source": "internal/http/operational_domains_generated.go:1030",
+   "source": "internal/http/operational_domains_generated.go:1045",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6472,7 +6498,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsSnagItemGet",
-   "source": "internal/http/operational_domains_generated.go:1031",
+   "source": "internal/http/operational_domains_generated.go:1046",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6485,7 +6511,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsSnagItemTransition",
-   "source": "internal/http/operational_domains_generated.go:1032",
+   "source": "internal/http/operational_domains_generated.go:1047",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6498,7 +6524,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsWarrantyCaseList",
-   "source": "internal/http/operational_domains_generated.go:1033",
+   "source": "internal/http/operational_domains_generated.go:1048",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6511,7 +6537,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsWarrantyCaseCreate",
-   "source": "internal/http/operational_domains_generated.go:1034",
+   "source": "internal/http/operational_domains_generated.go:1049",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6524,7 +6550,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsWarrantyCaseGet",
-   "source": "internal/http/operational_domains_generated.go:1035",
+   "source": "internal/http/operational_domains_generated.go:1050",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6537,7 +6563,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsWarrantyCaseTransition",
-   "source": "internal/http/operational_domains_generated.go:1036",
+   "source": "internal/http/operational_domains_generated.go:1051",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6550,7 +6576,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRiskCaseList",
-   "source": "internal/http/operational_domains_generated.go:1037",
+   "source": "internal/http/operational_domains_generated.go:1052",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6563,7 +6589,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRiskCaseCreate",
-   "source": "internal/http/operational_domains_generated.go:1038",
+   "source": "internal/http/operational_domains_generated.go:1053",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6576,7 +6602,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRiskCaseGet",
-   "source": "internal/http/operational_domains_generated.go:1039",
+   "source": "internal/http/operational_domains_generated.go:1054",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6589,7 +6615,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsRiskCaseTransition",
-   "source": "internal/http/operational_domains_generated.go:1040",
+   "source": "internal/http/operational_domains_generated.go:1055",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6602,7 +6628,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDisputeList",
-   "source": "internal/http/operational_domains_generated.go:1041",
+   "source": "internal/http/operational_domains_generated.go:1056",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6615,7 +6641,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsDisputeCreate",
-   "source": "internal/http/operational_domains_generated.go:1042",
+   "source": "internal/http/operational_domains_generated.go:1057",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6628,7 +6654,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDisputeGet",
-   "source": "internal/http/operational_domains_generated.go:1043",
+   "source": "internal/http/operational_domains_generated.go:1058",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6641,7 +6667,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsDisputeTransition",
-   "source": "internal/http/operational_domains_generated.go:1044",
+   "source": "internal/http/operational_domains_generated.go:1059",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6654,7 +6680,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsFinancingOfferList",
-   "source": "internal/http/operational_domains_generated.go:1045",
+   "source": "internal/http/operational_domains_generated.go:1060",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6667,7 +6693,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsFinancingOfferCreate",
-   "source": "internal/http/operational_domains_generated.go:1046",
+   "source": "internal/http/operational_domains_generated.go:1061",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6680,7 +6706,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsFinancingOfferGet",
-   "source": "internal/http/operational_domains_generated.go:1047",
+   "source": "internal/http/operational_domains_generated.go:1062",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6693,7 +6719,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsFinancingOfferTransition",
-   "source": "internal/http/operational_domains_generated.go:1048",
+   "source": "internal/http/operational_domains_generated.go:1063",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6706,7 +6732,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsInsurancePolicyList",
-   "source": "internal/http/operational_domains_generated.go:1049",
+   "source": "internal/http/operational_domains_generated.go:1064",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6719,7 +6745,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsInsurancePolicyCreate",
-   "source": "internal/http/operational_domains_generated.go:1050",
+   "source": "internal/http/operational_domains_generated.go:1065",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6732,7 +6758,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsInsurancePolicyGet",
-   "source": "internal/http/operational_domains_generated.go:1051",
+   "source": "internal/http/operational_domains_generated.go:1066",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6745,7 +6771,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsInsurancePolicyTransition",
-   "source": "internal/http/operational_domains_generated.go:1052",
+   "source": "internal/http/operational_domains_generated.go:1067",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6758,7 +6784,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsInsuranceClaimList",
-   "source": "internal/http/operational_domains_generated.go:1053",
+   "source": "internal/http/operational_domains_generated.go:1068",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6771,7 +6797,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsInsuranceClaimCreate",
-   "source": "internal/http/operational_domains_generated.go:1054",
+   "source": "internal/http/operational_domains_generated.go:1069",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6784,7 +6810,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsInsuranceClaimGet",
-   "source": "internal/http/operational_domains_generated.go:1055",
+   "source": "internal/http/operational_domains_generated.go:1070",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6797,7 +6823,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsInsuranceClaimTransition",
-   "source": "internal/http/operational_domains_generated.go:1056",
+   "source": "internal/http/operational_domains_generated.go:1071",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6810,7 +6836,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsAccessDeviceList",
-   "source": "internal/http/operational_domains_generated.go:1057",
+   "source": "internal/http/operational_domains_generated.go:1072",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6823,7 +6849,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsAccessDeviceCreate",
-   "source": "internal/http/operational_domains_generated.go:1058",
+   "source": "internal/http/operational_domains_generated.go:1073",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6836,7 +6862,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsAccessDeviceGet",
-   "source": "internal/http/operational_domains_generated.go:1059",
+   "source": "internal/http/operational_domains_generated.go:1074",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6849,7 +6875,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsAccessDeviceTransition",
-   "source": "internal/http/operational_domains_generated.go:1060",
+   "source": "internal/http/operational_domains_generated.go:1075",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6862,7 +6888,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsAccessGrantList",
-   "source": "internal/http/operational_domains_generated.go:1061",
+   "source": "internal/http/operational_domains_generated.go:1076",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6875,7 +6901,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsAccessGrantCreate",
-   "source": "internal/http/operational_domains_generated.go:1062",
+   "source": "internal/http/operational_domains_generated.go:1077",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6888,7 +6914,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsAccessGrantGet",
-   "source": "internal/http/operational_domains_generated.go:1063",
+   "source": "internal/http/operational_domains_generated.go:1078",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6901,7 +6927,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsAccessGrantTransition",
-   "source": "internal/http/operational_domains_generated.go:1064",
+   "source": "internal/http/operational_domains_generated.go:1079",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6914,7 +6940,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsAccessGrantRevoke",
-   "source": "internal/http/operational_domains_generated.go:1065",
+   "source": "internal/http/operational_domains_generated.go:1080",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6927,7 +6953,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsIntegrationClientList",
-   "source": "internal/http/operational_domains_generated.go:1066",
+   "source": "internal/http/operational_domains_generated.go:1081",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6940,7 +6966,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsIntegrationClientCreate",
-   "source": "internal/http/operational_domains_generated.go:1067",
+   "source": "internal/http/operational_domains_generated.go:1082",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -6953,7 +6979,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsIntegrationClientGet",
-   "source": "internal/http/operational_domains_generated.go:1068",
+   "source": "internal/http/operational_domains_generated.go:1083",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6966,7 +6992,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsIntegrationClientTransition",
-   "source": "internal/http/operational_domains_generated.go:1069",
+   "source": "internal/http/operational_domains_generated.go:1084",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6979,7 +7005,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRentalOfferList",
-   "source": "internal/http/operational_domains_generated.go:1070",
+   "source": "internal/http/operational_domains_generated.go:1085",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -6992,7 +7018,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRentalOfferCreate",
-   "source": "internal/http/operational_domains_generated.go:1071",
+   "source": "internal/http/operational_domains_generated.go:1086",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7005,7 +7031,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRentalOfferGet",
-   "source": "internal/http/operational_domains_generated.go:1072",
+   "source": "internal/http/operational_domains_generated.go:1087",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7018,7 +7044,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRentalOfferTransition",
-   "source": "internal/http/operational_domains_generated.go:1073",
+   "source": "internal/http/operational_domains_generated.go:1088",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7031,7 +7057,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsAgreementList",
-   "source": "internal/http/operational_domains_generated.go:1074",
+   "source": "internal/http/operational_domains_generated.go:1089",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7044,7 +7070,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsAgreementCreate",
-   "source": "internal/http/operational_domains_generated.go:1075",
+   "source": "internal/http/operational_domains_generated.go:1090",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7057,7 +7083,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsAgreementGet",
-   "source": "internal/http/operational_domains_generated.go:1076",
+   "source": "internal/http/operational_domains_generated.go:1091",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7070,7 +7096,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsAgreementTransition",
-   "source": "internal/http/operational_domains_generated.go:1077",
+   "source": "internal/http/operational_domains_generated.go:1092",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7083,7 +7109,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRentObligationList",
-   "source": "internal/http/operational_domains_generated.go:1078",
+   "source": "internal/http/operational_domains_generated.go:1093",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7096,7 +7122,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRentObligationCreate",
-   "source": "internal/http/operational_domains_generated.go:1079",
+   "source": "internal/http/operational_domains_generated.go:1094",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7109,7 +7135,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRentObligationGet",
-   "source": "internal/http/operational_domains_generated.go:1080",
+   "source": "internal/http/operational_domains_generated.go:1095",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7122,7 +7148,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsRentObligationTransition",
-   "source": "internal/http/operational_domains_generated.go:1081",
+   "source": "internal/http/operational_domains_generated.go:1096",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7135,7 +7161,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDepositObligationList",
-   "source": "internal/http/operational_domains_generated.go:1082",
+   "source": "internal/http/operational_domains_generated.go:1097",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7148,7 +7174,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsDepositObligationCreate",
-   "source": "internal/http/operational_domains_generated.go:1083",
+   "source": "internal/http/operational_domains_generated.go:1098",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7161,7 +7187,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDepositObligationGet",
-   "source": "internal/http/operational_domains_generated.go:1084",
+   "source": "internal/http/operational_domains_generated.go:1099",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7174,7 +7200,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsDepositObligationTransition",
-   "source": "internal/http/operational_domains_generated.go:1085",
+   "source": "internal/http/operational_domains_generated.go:1100",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7187,7 +7213,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsNoticeList",
-   "source": "internal/http/operational_domains_generated.go:1086",
+   "source": "internal/http/operational_domains_generated.go:1101",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7200,7 +7226,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsNoticeCreate",
-   "source": "internal/http/operational_domains_generated.go:1087",
+   "source": "internal/http/operational_domains_generated.go:1102",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7213,7 +7239,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsNoticeGet",
-   "source": "internal/http/operational_domains_generated.go:1088",
+   "source": "internal/http/operational_domains_generated.go:1103",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7226,7 +7252,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsNoticeTransition",
-   "source": "internal/http/operational_domains_generated.go:1089",
+   "source": "internal/http/operational_domains_generated.go:1104",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7239,7 +7265,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRenewalCaseList",
-   "source": "internal/http/operational_domains_generated.go:1090",
+   "source": "internal/http/operational_domains_generated.go:1105",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7252,7 +7278,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRenewalCaseCreate",
-   "source": "internal/http/operational_domains_generated.go:1091",
+   "source": "internal/http/operational_domains_generated.go:1106",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7265,7 +7291,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRenewalCaseGet",
-   "source": "internal/http/operational_domains_generated.go:1092",
+   "source": "internal/http/operational_domains_generated.go:1107",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7278,7 +7304,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRenewalCaseTransition",
-   "source": "internal/http/operational_domains_generated.go:1093",
+   "source": "internal/http/operational_domains_generated.go:1108",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7291,7 +7317,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsMoveOutCaseList",
-   "source": "internal/http/operational_domains_generated.go:1094",
+   "source": "internal/http/operational_domains_generated.go:1109",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7304,7 +7330,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsMoveOutCaseCreate",
-   "source": "internal/http/operational_domains_generated.go:1095",
+   "source": "internal/http/operational_domains_generated.go:1110",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7317,7 +7343,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsMoveOutCaseGet",
-   "source": "internal/http/operational_domains_generated.go:1096",
+   "source": "internal/http/operational_domains_generated.go:1111",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7330,7 +7356,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsMoveOutCaseTransition",
-   "source": "internal/http/operational_domains_generated.go:1097",
+   "source": "internal/http/operational_domains_generated.go:1112",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7343,7 +7369,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsUtilityAccountList",
-   "source": "internal/http/operational_domains_generated.go:1098",
+   "source": "internal/http/operational_domains_generated.go:1113",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7356,7 +7382,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsUtilityAccountCreate",
-   "source": "internal/http/operational_domains_generated.go:1099",
+   "source": "internal/http/operational_domains_generated.go:1114",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7369,7 +7395,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsUtilityAccountGet",
-   "source": "internal/http/operational_domains_generated.go:1100",
+   "source": "internal/http/operational_domains_generated.go:1115",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7382,7 +7408,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsUtilityAccountTransition",
-   "source": "internal/http/operational_domains_generated.go:1101",
+   "source": "internal/http/operational_domains_generated.go:1116",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7395,7 +7421,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsCommercialLoiList",
-   "source": "internal/http/operational_domains_generated.go:1102",
+   "source": "internal/http/operational_domains_generated.go:1117",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7408,7 +7434,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsCommercialLoiCreate",
-   "source": "internal/http/operational_domains_generated.go:1103",
+   "source": "internal/http/operational_domains_generated.go:1118",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7421,7 +7447,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsCommercialLoiGet",
-   "source": "internal/http/operational_domains_generated.go:1104",
+   "source": "internal/http/operational_domains_generated.go:1119",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7434,7 +7460,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsCommercialLoiTransition",
-   "source": "internal/http/operational_domains_generated.go:1105",
+   "source": "internal/http/operational_domains_generated.go:1120",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7447,7 +7473,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsCommercialTermsList",
-   "source": "internal/http/operational_domains_generated.go:1106",
+   "source": "internal/http/operational_domains_generated.go:1121",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7460,7 +7486,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsCommercialTermsCreate",
-   "source": "internal/http/operational_domains_generated.go:1107",
+   "source": "internal/http/operational_domains_generated.go:1122",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7473,7 +7499,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsCommercialTermsGet",
-   "source": "internal/http/operational_domains_generated.go:1108",
+   "source": "internal/http/operational_domains_generated.go:1123",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7486,7 +7512,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsCommercialTermsTransition",
-   "source": "internal/http/operational_domains_generated.go:1109",
+   "source": "internal/http/operational_domains_generated.go:1124",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7499,7 +7525,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsServiceChargeBudgetList",
-   "source": "internal/http/operational_domains_generated.go:1110",
+   "source": "internal/http/operational_domains_generated.go:1125",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7512,7 +7538,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsServiceChargeBudgetCreate",
-   "source": "internal/http/operational_domains_generated.go:1111",
+   "source": "internal/http/operational_domains_generated.go:1126",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7525,7 +7551,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsServiceChargeBudgetGet",
-   "source": "internal/http/operational_domains_generated.go:1112",
+   "source": "internal/http/operational_domains_generated.go:1127",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7538,7 +7564,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsServiceChargeBudgetTransition",
-   "source": "internal/http/operational_domains_generated.go:1113",
+   "source": "internal/http/operational_domains_generated.go:1128",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7551,7 +7577,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLandTermsList",
-   "source": "internal/http/operational_domains_generated.go:1114",
+   "source": "internal/http/operational_domains_generated.go:1129",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7564,7 +7590,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsLandTermsCreate",
-   "source": "internal/http/operational_domains_generated.go:1115",
+   "source": "internal/http/operational_domains_generated.go:1130",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7577,7 +7603,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLandTermsGet",
-   "source": "internal/http/operational_domains_generated.go:1116",
+   "source": "internal/http/operational_domains_generated.go:1131",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7590,7 +7616,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsLandTermsTransition",
-   "source": "internal/http/operational_domains_generated.go:1117",
+   "source": "internal/http/operational_domains_generated.go:1132",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7603,7 +7629,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLandAllocationList",
-   "source": "internal/http/operational_domains_generated.go:1118",
+   "source": "internal/http/operational_domains_generated.go:1133",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7616,7 +7642,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsLandAllocationCreate",
-   "source": "internal/http/operational_domains_generated.go:1119",
+   "source": "internal/http/operational_domains_generated.go:1134",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7629,7 +7655,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLandAllocationGet",
-   "source": "internal/http/operational_domains_generated.go:1120",
+   "source": "internal/http/operational_domains_generated.go:1135",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7642,7 +7668,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsLandAllocationTransition",
-   "source": "internal/http/operational_domains_generated.go:1121",
+   "source": "internal/http/operational_domains_generated.go:1136",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7655,7 +7681,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDueDiligenceItemList",
-   "source": "internal/http/operational_domains_generated.go:1122",
+   "source": "internal/http/operational_domains_generated.go:1137",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7668,7 +7694,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsDueDiligenceItemCreate",
-   "source": "internal/http/operational_domains_generated.go:1123",
+   "source": "internal/http/operational_domains_generated.go:1138",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7681,7 +7707,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDueDiligenceItemGet",
-   "source": "internal/http/operational_domains_generated.go:1124",
+   "source": "internal/http/operational_domains_generated.go:1139",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7694,7 +7720,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsDueDiligenceItemTransition",
-   "source": "internal/http/operational_domains_generated.go:1125",
+   "source": "internal/http/operational_domains_generated.go:1140",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7707,7 +7733,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsClosingMilestoneList",
-   "source": "internal/http/operational_domains_generated.go:1126",
+   "source": "internal/http/operational_domains_generated.go:1141",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7720,7 +7746,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsClosingMilestoneCreate",
-   "source": "internal/http/operational_domains_generated.go:1127",
+   "source": "internal/http/operational_domains_generated.go:1142",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7733,7 +7759,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsClosingMilestoneGet",
-   "source": "internal/http/operational_domains_generated.go:1128",
+   "source": "internal/http/operational_domains_generated.go:1143",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7746,7 +7772,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsClosingMilestoneTransition",
-   "source": "internal/http/operational_domains_generated.go:1129",
+   "source": "internal/http/operational_domains_generated.go:1144",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7759,7 +7785,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsSaleAllocationList",
-   "source": "internal/http/operational_domains_generated.go:1130",
+   "source": "internal/http/operational_domains_generated.go:1145",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7772,7 +7798,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsSaleAllocationCreate",
-   "source": "internal/http/operational_domains_generated.go:1131",
+   "source": "internal/http/operational_domains_generated.go:1146",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7785,7 +7811,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsSaleAllocationGet",
-   "source": "internal/http/operational_domains_generated.go:1132",
+   "source": "internal/http/operational_domains_generated.go:1147",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7798,7 +7824,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsSaleAllocationTransition",
-   "source": "internal/http/operational_domains_generated.go:1133",
+   "source": "internal/http/operational_domains_generated.go:1148",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7811,7 +7837,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProgressCertificationList",
-   "source": "internal/http/operational_domains_generated.go:1134",
+   "source": "internal/http/operational_domains_generated.go:1149",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7824,7 +7850,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProgressCertificationCreate",
-   "source": "internal/http/operational_domains_generated.go:1135",
+   "source": "internal/http/operational_domains_generated.go:1150",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7837,7 +7863,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProgressCertificationGet",
-   "source": "internal/http/operational_domains_generated.go:1136",
+   "source": "internal/http/operational_domains_generated.go:1151",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7850,7 +7876,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsProgressCertificationTransition",
-   "source": "internal/http/operational_domains_generated.go:1137",
+   "source": "internal/http/operational_domains_generated.go:1152",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7863,7 +7889,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProjectVariationList",
-   "source": "internal/http/operational_domains_generated.go:1138",
+   "source": "internal/http/operational_domains_generated.go:1153",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7876,7 +7902,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProjectVariationCreate",
-   "source": "internal/http/operational_domains_generated.go:1139",
+   "source": "internal/http/operational_domains_generated.go:1154",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7889,7 +7915,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProjectVariationGet",
-   "source": "internal/http/operational_domains_generated.go:1140",
+   "source": "internal/http/operational_domains_generated.go:1155",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7902,7 +7928,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsProjectVariationTransition",
-   "source": "internal/http/operational_domains_generated.go:1141",
+   "source": "internal/http/operational_domains_generated.go:1156",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7915,7 +7941,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsVendorQuoteList",
-   "source": "internal/http/operational_domains_generated.go:1142",
+   "source": "internal/http/operational_domains_generated.go:1157",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7928,7 +7954,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsVendorQuoteCreate",
-   "source": "internal/http/operational_domains_generated.go:1143",
+   "source": "internal/http/operational_domains_generated.go:1158",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7941,7 +7967,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsVendorQuoteGet",
-   "source": "internal/http/operational_domains_generated.go:1144",
+   "source": "internal/http/operational_domains_generated.go:1159",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7954,7 +7980,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsVendorQuoteTransition",
-   "source": "internal/http/operational_domains_generated.go:1145",
+   "source": "internal/http/operational_domains_generated.go:1160",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7967,7 +7993,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProviderAssignmentList",
-   "source": "internal/http/operational_domains_generated.go:1146",
+   "source": "internal/http/operational_domains_generated.go:1161",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7980,7 +8006,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProviderAssignmentCreate",
-   "source": "internal/http/operational_domains_generated.go:1147",
+   "source": "internal/http/operational_domains_generated.go:1162",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -7993,7 +8019,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProviderAssignmentGet",
-   "source": "internal/http/operational_domains_generated.go:1148",
+   "source": "internal/http/operational_domains_generated.go:1163",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8006,7 +8032,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProviderAssignmentTransition",
-   "source": "internal/http/operational_domains_generated.go:1149",
+   "source": "internal/http/operational_domains_generated.go:1164",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8019,7 +8045,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsWarrantyList",
-   "source": "internal/http/operational_domains_generated.go:1150",
+   "source": "internal/http/operational_domains_generated.go:1165",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8032,7 +8058,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsWarrantyCreate",
-   "source": "internal/http/operational_domains_generated.go:1151",
+   "source": "internal/http/operational_domains_generated.go:1166",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8045,7 +8071,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsWarrantyGet",
-   "source": "internal/http/operational_domains_generated.go:1152",
+   "source": "internal/http/operational_domains_generated.go:1167",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8058,7 +8084,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsWarrantyTransition",
-   "source": "internal/http/operational_domains_generated.go:1153",
+   "source": "internal/http/operational_domains_generated.go:1168",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8071,7 +8097,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsServiceContractList",
-   "source": "internal/http/operational_domains_generated.go:1154",
+   "source": "internal/http/operational_domains_generated.go:1169",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8084,7 +8110,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsServiceContractCreate",
-   "source": "internal/http/operational_domains_generated.go:1155",
+   "source": "internal/http/operational_domains_generated.go:1170",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8097,7 +8123,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsServiceContractGet",
-   "source": "internal/http/operational_domains_generated.go:1156",
+   "source": "internal/http/operational_domains_generated.go:1171",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8110,7 +8136,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsServiceContractTransition",
-   "source": "internal/http/operational_domains_generated.go:1157",
+   "source": "internal/http/operational_domains_generated.go:1172",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8123,7 +8149,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsManagerPerformanceList",
-   "source": "internal/http/operational_domains_generated.go:1158",
+   "source": "internal/http/operational_domains_generated.go:1173",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8136,7 +8162,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsManagerPerformanceCreate",
-   "source": "internal/http/operational_domains_generated.go:1159",
+   "source": "internal/http/operational_domains_generated.go:1174",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8149,7 +8175,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsManagerPerformanceGet",
-   "source": "internal/http/operational_domains_generated.go:1160",
+   "source": "internal/http/operational_domains_generated.go:1175",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8162,7 +8188,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsManagerPerformanceTransition",
-   "source": "internal/http/operational_domains_generated.go:1161",
+   "source": "internal/http/operational_domains_generated.go:1176",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8175,7 +8201,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProfessionalFindingList",
-   "source": "internal/http/operational_domains_generated.go:1162",
+   "source": "internal/http/operational_domains_generated.go:1177",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8201,7 +8227,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProfessionalFindingGet",
-   "source": "internal/http/operational_domains_generated.go:1164",
+   "source": "internal/http/operational_domains_generated.go:1179",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8214,7 +8240,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProfessionalFindingTransition",
-   "source": "internal/http/operational_domains_generated.go:1165",
+   "source": "internal/http/operational_domains_generated.go:1180",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8227,7 +8253,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRiskSignalList",
-   "source": "internal/http/operational_domains_generated.go:1166",
+   "source": "internal/http/operational_domains_generated.go:1181",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8240,7 +8266,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRiskSignalCreate",
-   "source": "internal/http/operational_domains_generated.go:1167",
+   "source": "internal/http/operational_domains_generated.go:1182",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8253,7 +8279,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsRiskSignalGet",
-   "source": "internal/http/operational_domains_generated.go:1168",
+   "source": "internal/http/operational_domains_generated.go:1183",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8266,7 +8292,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsRiskSignalTransition",
-   "source": "internal/http/operational_domains_generated.go:1169",
+   "source": "internal/http/operational_domains_generated.go:1184",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8279,7 +8305,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProtectionCaseList",
-   "source": "internal/http/operational_domains_generated.go:1170",
+   "source": "internal/http/operational_domains_generated.go:1185",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8292,7 +8318,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProtectionCaseCreate",
-   "source": "internal/http/operational_domains_generated.go:1171",
+   "source": "internal/http/operational_domains_generated.go:1186",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8305,7 +8331,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsProtectionCaseGet",
-   "source": "internal/http/operational_domains_generated.go:1172",
+   "source": "internal/http/operational_domains_generated.go:1187",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8318,7 +8344,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsProtectionCaseTransition",
-   "source": "internal/http/operational_domains_generated.go:1173",
+   "source": "internal/http/operational_domains_generated.go:1188",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8331,7 +8357,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsIncidentCaseList",
-   "source": "internal/http/operational_domains_generated.go:1174",
+   "source": "internal/http/operational_domains_generated.go:1189",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8344,7 +8370,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsIncidentCaseCreate",
-   "source": "internal/http/operational_domains_generated.go:1175",
+   "source": "internal/http/operational_domains_generated.go:1190",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8357,7 +8383,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsIncidentCaseGet",
-   "source": "internal/http/operational_domains_generated.go:1176",
+   "source": "internal/http/operational_domains_generated.go:1191",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8370,7 +8396,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsIncidentCaseTransition",
-   "source": "internal/http/operational_domains_generated.go:1177",
+   "source": "internal/http/operational_domains_generated.go:1192",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8383,7 +8409,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsAccessEventList",
-   "source": "internal/http/operational_domains_generated.go:1178",
+   "source": "internal/http/operational_domains_generated.go:1193",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8396,7 +8422,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsAccessEventCreate",
-   "source": "internal/http/operational_domains_generated.go:1179",
+   "source": "internal/http/operational_domains_generated.go:1194",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8409,7 +8435,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsAccessEventGet",
-   "source": "internal/http/operational_domains_generated.go:1180",
+   "source": "internal/http/operational_domains_generated.go:1195",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8422,7 +8448,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsAccessEventTransition",
-   "source": "internal/http/operational_domains_generated.go:1181",
+   "source": "internal/http/operational_domains_generated.go:1196",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8435,7 +8461,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDeviceHealthSnapshotList",
-   "source": "internal/http/operational_domains_generated.go:1182",
+   "source": "internal/http/operational_domains_generated.go:1197",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8448,7 +8474,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsDeviceHealthSnapshotCreate",
-   "source": "internal/http/operational_domains_generated.go:1183",
+   "source": "internal/http/operational_domains_generated.go:1198",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8461,7 +8487,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsDeviceHealthSnapshotGet",
-   "source": "internal/http/operational_domains_generated.go:1184",
+   "source": "internal/http/operational_domains_generated.go:1199",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8474,7 +8500,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsDeviceHealthSnapshotTransition",
-   "source": "internal/http/operational_domains_generated.go:1185",
+   "source": "internal/http/operational_domains_generated.go:1200",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8487,7 +8513,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsFinancingConsentList",
-   "source": "internal/http/operational_domains_generated.go:1186",
+   "source": "internal/http/operational_domains_generated.go:1201",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8500,7 +8526,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsFinancingConsentCreate",
-   "source": "internal/http/operational_domains_generated.go:1187",
+   "source": "internal/http/operational_domains_generated.go:1202",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8513,7 +8539,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsFinancingConsentGet",
-   "source": "internal/http/operational_domains_generated.go:1188",
+   "source": "internal/http/operational_domains_generated.go:1203",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8526,7 +8552,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsFinancingConsentTransition",
-   "source": "internal/http/operational_domains_generated.go:1189",
+   "source": "internal/http/operational_domains_generated.go:1204",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8539,7 +8565,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsInsuranceComplianceCheckList",
-   "source": "internal/http/operational_domains_generated.go:1190",
+   "source": "internal/http/operational_domains_generated.go:1205",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8552,7 +8578,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsInsuranceComplianceCheckCreate",
-   "source": "internal/http/operational_domains_generated.go:1191",
+   "source": "internal/http/operational_domains_generated.go:1206",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8565,7 +8591,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsInsuranceComplianceCheckGet",
-   "source": "internal/http/operational_domains_generated.go:1192",
+   "source": "internal/http/operational_domains_generated.go:1207",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8578,7 +8604,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsInsuranceComplianceCheckTransition",
-   "source": "internal/http/operational_domains_generated.go:1193",
+   "source": "internal/http/operational_domains_generated.go:1208",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8591,7 +8617,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsApiCredentialList",
-   "source": "internal/http/operational_domains_generated.go:1194",
+   "source": "internal/http/operational_domains_generated.go:1209",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8604,7 +8630,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsApiCredentialCreate",
-   "source": "internal/http/operational_domains_generated.go:1195",
+   "source": "internal/http/operational_domains_generated.go:1210",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8617,7 +8643,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsApiCredentialGet",
-   "source": "internal/http/operational_domains_generated.go:1196",
+   "source": "internal/http/operational_domains_generated.go:1211",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8630,7 +8656,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsApiCredentialTransition",
-   "source": "internal/http/operational_domains_generated.go:1197",
+   "source": "internal/http/operational_domains_generated.go:1212",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8643,7 +8669,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsApiCredentialRevoke",
-   "source": "internal/http/operational_domains_generated.go:1198",
+   "source": "internal/http/operational_domains_generated.go:1213",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8656,7 +8682,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsWebhookSubscriptionList",
-   "source": "internal/http/operational_domains_generated.go:1199",
+   "source": "internal/http/operational_domains_generated.go:1214",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8669,7 +8695,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsWebhookSubscriptionCreate",
-   "source": "internal/http/operational_domains_generated.go:1200",
+   "source": "internal/http/operational_domains_generated.go:1215",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8682,7 +8708,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsWebhookSubscriptionGet",
-   "source": "internal/http/operational_domains_generated.go:1201",
+   "source": "internal/http/operational_domains_generated.go:1216",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8695,7 +8721,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsWebhookSubscriptionTransition",
-   "source": "internal/http/operational_domains_generated.go:1202",
+   "source": "internal/http/operational_domains_generated.go:1217",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8708,7 +8734,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsFxRateRefList",
-   "source": "internal/http/operational_domains_generated.go:1203",
+   "source": "internal/http/operational_domains_generated.go:1218",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8721,7 +8747,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsFxRateRefCreate",
-   "source": "internal/http/operational_domains_generated.go:1204",
+   "source": "internal/http/operational_domains_generated.go:1219",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8734,7 +8760,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsFxRateRefGet",
-   "source": "internal/http/operational_domains_generated.go:1205",
+   "source": "internal/http/operational_domains_generated.go:1220",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8747,7 +8773,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsFxRateRefTransition",
-   "source": "internal/http/operational_domains_generated.go:1206",
+   "source": "internal/http/operational_domains_generated.go:1221",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8760,7 +8786,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsOrganisationChangeCaseList",
-   "source": "internal/http/operational_domains_generated.go:1207",
+   "source": "internal/http/operational_domains_generated.go:1222",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8773,7 +8799,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsOrganisationChangeCaseCreate",
-   "source": "internal/http/operational_domains_generated.go:1208",
+   "source": "internal/http/operational_domains_generated.go:1223",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8786,7 +8812,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsOrganisationChangeCaseGet",
-   "source": "internal/http/operational_domains_generated.go:1209",
+   "source": "internal/http/operational_domains_generated.go:1224",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8799,7 +8825,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsOrganisationChangeCaseTransition",
-   "source": "internal/http/operational_domains_generated.go:1210",
+   "source": "internal/http/operational_domains_generated.go:1225",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8812,7 +8838,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsClosureCaseList",
-   "source": "internal/http/operational_domains_generated.go:1211",
+   "source": "internal/http/operational_domains_generated.go:1226",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8825,7 +8851,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsClosureCaseCreate",
-   "source": "internal/http/operational_domains_generated.go:1212",
+   "source": "internal/http/operational_domains_generated.go:1227",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8838,7 +8864,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsClosureCaseGet",
-   "source": "internal/http/operational_domains_generated.go:1213",
+   "source": "internal/http/operational_domains_generated.go:1228",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8851,7 +8877,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsClosureCaseTransition",
-   "source": "internal/http/operational_domains_generated.go:1214",
+   "source": "internal/http/operational_domains_generated.go:1229",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8864,7 +8890,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsHousekeepingChecklistList",
-   "source": "internal/http/operational_domains_generated.go:1215",
+   "source": "internal/http/operational_domains_generated.go:1230",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8877,7 +8903,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsHousekeepingChecklistCreate",
-   "source": "internal/http/operational_domains_generated.go:1216",
+   "source": "internal/http/operational_domains_generated.go:1231",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8890,7 +8916,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsHousekeepingChecklistGet",
-   "source": "internal/http/operational_domains_generated.go:1217",
+   "source": "internal/http/operational_domains_generated.go:1232",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8903,7 +8929,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsHousekeepingChecklistTransition",
-   "source": "internal/http/operational_domains_generated.go:1218",
+   "source": "internal/http/operational_domains_generated.go:1233",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8916,7 +8942,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLostFoundItemList",
-   "source": "internal/http/operational_domains_generated.go:1219",
+   "source": "internal/http/operational_domains_generated.go:1234",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8929,7 +8955,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsLostFoundItemCreate",
-   "source": "internal/http/operational_domains_generated.go:1220",
+   "source": "internal/http/operational_domains_generated.go:1235",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8942,7 +8968,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLostFoundItemGet",
-   "source": "internal/http/operational_domains_generated.go:1221",
+   "source": "internal/http/operational_domains_generated.go:1236",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8955,7 +8981,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsLostFoundItemTransition",
-   "source": "internal/http/operational_domains_generated.go:1222",
+   "source": "internal/http/operational_domains_generated.go:1237",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8968,7 +8994,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLinenStockList",
-   "source": "internal/http/operational_domains_generated.go:1223",
+   "source": "internal/http/operational_domains_generated.go:1238",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8981,7 +9007,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsLinenStockCreate",
-   "source": "internal/http/operational_domains_generated.go:1224",
+   "source": "internal/http/operational_domains_generated.go:1239",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8994,7 +9020,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsLinenStockGet",
-   "source": "internal/http/operational_domains_generated.go:1225",
+   "source": "internal/http/operational_domains_generated.go:1240",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9007,7 +9033,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsLinenStockTransition",
-   "source": "internal/http/operational_domains_generated.go:1226",
+   "source": "internal/http/operational_domains_generated.go:1241",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9020,7 +9046,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsShortletSettingList",
-   "source": "internal/http/operational_domains_generated.go:1227",
+   "source": "internal/http/operational_domains_generated.go:1242",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9033,7 +9059,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsShortletSettingCreate",
-   "source": "internal/http/operational_domains_generated.go:1228",
+   "source": "internal/http/operational_domains_generated.go:1243",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9046,7 +9072,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsShortletSettingGet",
-   "source": "internal/http/operational_domains_generated.go:1229",
+   "source": "internal/http/operational_domains_generated.go:1244",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9059,7 +9085,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsShortletSettingTransition",
-   "source": "internal/http/operational_domains_generated.go:1230",
+   "source": "internal/http/operational_domains_generated.go:1245",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9072,7 +9098,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsPropertyServiceList",
-   "source": "internal/http/operational_domains_generated.go:1231",
+   "source": "internal/http/operational_domains_generated.go:1246",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9085,7 +9111,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsPropertyServiceCreate",
-   "source": "internal/http/operational_domains_generated.go:1232",
+   "source": "internal/http/operational_domains_generated.go:1247",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9098,7 +9124,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsPropertyServiceGet",
-   "source": "internal/http/operational_domains_generated.go:1233",
+   "source": "internal/http/operational_domains_generated.go:1248",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9111,7 +9137,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsPropertyServiceTransition",
-   "source": "internal/http/operational_domains_generated.go:1234",
+   "source": "internal/http/operational_domains_generated.go:1249",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9124,7 +9150,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsBranchIncidentList",
-   "source": "internal/http/operational_domains_generated.go:1235",
+   "source": "internal/http/operational_domains_generated.go:1250",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9137,7 +9163,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsBranchIncidentCreate",
-   "source": "internal/http/operational_domains_generated.go:1236",
+   "source": "internal/http/operational_domains_generated.go:1251",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9150,7 +9176,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsBranchIncidentGet",
-   "source": "internal/http/operational_domains_generated.go:1237",
+   "source": "internal/http/operational_domains_generated.go:1252",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9163,7 +9189,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsBranchIncidentTransition",
-   "source": "internal/http/operational_domains_generated.go:1238",
+   "source": "internal/http/operational_domains_generated.go:1253",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9176,7 +9202,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsContentSuggestionList",
-   "source": "internal/http/operational_domains_generated.go:1239",
+   "source": "internal/http/operational_domains_generated.go:1254",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9189,7 +9215,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsContentSuggestionCreate",
-   "source": "internal/http/operational_domains_generated.go:1240",
+   "source": "internal/http/operational_domains_generated.go:1255",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9202,7 +9228,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsContentSuggestionGet",
-   "source": "internal/http/operational_domains_generated.go:1241",
+   "source": "internal/http/operational_domains_generated.go:1256",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9215,7 +9241,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsContentSuggestionTransition",
-   "source": "internal/http/operational_domains_generated.go:1242",
+   "source": "internal/http/operational_domains_generated.go:1257",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9228,7 +9254,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsExperimentList",
-   "source": "internal/http/operational_domains_generated.go:1243",
+   "source": "internal/http/operational_domains_generated.go:1258",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9241,7 +9267,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsExperimentCreate",
-   "source": "internal/http/operational_domains_generated.go:1244",
+   "source": "internal/http/operational_domains_generated.go:1259",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9254,7 +9280,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsExperimentGet",
-   "source": "internal/http/operational_domains_generated.go:1245",
+   "source": "internal/http/operational_domains_generated.go:1260",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9267,7 +9293,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "opsExperimentTransition",
-   "source": "internal/http/operational_domains_generated.go:1246",
+   "source": "internal/http/operational_domains_generated.go:1261",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9280,7 +9306,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsMarketBenchmarkList",
-   "source": "internal/http/operational_domains_generated.go:1247",
+   "source": "internal/http/operational_domains_generated.go:1262",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9293,7 +9319,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsMarketBenchmarkCreate",
-   "source": "internal/http/operational_domains_generated.go:1248",
+   "source": "internal/http/operational_domains_generated.go:1263",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9306,7 +9332,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "opsMarketBenchmarkGet",
-   "source": "internal/http/operational_domains_generated.go:1249",
+   "source": "internal/http/operational_domains_generated.go:1264",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -9319,7 +9345,72 @@
    "step_up": false,
    "idempotent": true,
    "handler": "opsMarketBenchmarkTransition",
-   "source": "internal/http/operational_domains_generated.go:1250",
+   "source": "internal/http/operational_domains_generated.go:1265",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/viewings",
+   "group": "Residential/commercial/land/sales",
+   "capability": "leads:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "opsViewingList",
+   "source": "internal/http/operational_domains_generated.go:1266",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/viewings",
+   "group": "Residential/commercial/land/sales",
+   "capability": "leads:write",
+   "step_up": false,
+   "idempotent": true,
+   "handler": "opsViewingCreate",
+   "source": "internal/http/operational_domains_generated.go:1267",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/viewings/{id}",
+   "group": "Residential/commercial/land/sales",
+   "capability": "leads:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "opsViewingGet",
+   "source": "internal/http/operational_domains_generated.go:1268",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/viewings/{id}/transitions",
+   "group": "Residential/commercial/land/sales",
+   "capability": "leads:write",
+   "step_up": false,
+   "idempotent": true,
+   "handler": "opsViewingTransition",
+   "source": "internal/http/operational_domains_generated.go:1269",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/business/viewings/{id}",
+   "group": "Residential/commercial/land/sales",
+   "capability": "leads:write",
+   "step_up": false,
+   "idempotent": true,
+   "handler": "opsViewingTransition",
+   "source": "internal/http/operational_domains_generated.go:1270",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10568,6 +10659,45 @@
    "idempotent": true,
    "handler": "managerAssignmentComplaint",
    "source": "internal/http/operational_manager_fees.go:77",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/manager-reports",
+   "group": "Managers/professionals",
+   "capability": "managers:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "managerReportList",
+   "source": "internal/http/operational_manager_fees.go:78",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/manager-reports/{id}",
+   "group": "Managers/professionals",
+   "capability": "managers:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "managerReportGet",
+   "source": "internal/http/operational_manager_fees.go:79",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/manager-reports/{id}/comments",
+   "group": "Managers/professionals",
+   "capability": "managers:write",
+   "step_up": false,
+   "idempotent": true,
+   "handler": "managerReportComment",
+   "source": "internal/http/operational_manager_fees.go:80",
    "annex_e": false,
    "openapi": true,
    "postman": true

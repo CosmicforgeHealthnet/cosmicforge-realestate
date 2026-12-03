@@ -2662,6 +2662,9 @@ components:
         property_id:
           format: uuid
           type: string
+        step_up:
+          description: property-manager-service enforced the acting person's recent step-up for this command
+          type: boolean
       required:
         - command_id
         - assignment_id
@@ -4966,6 +4969,53 @@ components:
         - summary
         - delivery_channel
         - version
+        - created_at
+      type: object
+    ObligationView:
+      properties:
+        amount_minor:
+          type: integer
+        created_at:
+          format: date-time
+          type: string
+        currency:
+          type: string
+        due_date:
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        kind:
+          type: string
+        payment_readback:
+          description: The last payment status read back from payment-service, if any
+          type:
+            - string
+            - "null"
+        platform_collected:
+          type: boolean
+        refunded_minor:
+          type: integer
+        settled_minor:
+          description: Paid (rent) or funded (deposit) minor units, as read back from payment-service
+          type: integer
+        status:
+          type: string
+        tenancy_id:
+          format: uuid
+          type: string
+      required:
+        - id
+        - kind
+        - tenancy_id
+        - amount_minor
+        - settled_minor
+        - refunded_minor
+        - currency
+        - status
+        - platform_collected
         - created_at
       type: object
     OfferView:
@@ -9302,6 +9352,57 @@ paths:
       summary: Delegated manager lists a property's applications (applications.review)
       tags:
         - _Internal
+  /internal/v1/owner/managed/properties/{property_id}/deposit-obligations:
+    get:
+      operationId: managerListDepositObligations
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 20
+            maximum: 100
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/ObligationView'
+                    type: array
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                  - data
+                  - page
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Delegated manager lists a property's deposits with their payment readback (rent.view)
+      tags:
+        - _Internal
   /internal/v1/owner/managed/properties/{property_id}/listings:
     get:
       operationId: managerListListings
@@ -9402,6 +9503,57 @@ paths:
       security:
         - ServiceBearer: []
       summary: Delegated manager lists a property's maintenance requests (maintenance.request)
+      tags:
+        - _Internal
+  /internal/v1/owner/managed/properties/{property_id}/rent-obligations:
+    get:
+      operationId: managerListRentObligations
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 20
+            maximum: 100
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/ObligationView'
+                    type: array
+                  page:
+                    $ref: '#/components/schemas/Page'
+                required:
+                  - data
+                  - page
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Delegated manager lists a property's rent obligations with their payment readback (rent.view)
       tags:
         - _Internal
   /internal/v1/owner/managed/properties/{property_id}/tenancies:
@@ -9620,6 +9772,42 @@ paths:
       security:
         - ServiceBearer: []
       summary: The manager's readback of an approval request
+      tags:
+        - _Internal
+  /internal/v1/owner/manager-assignments/{assignment_id}/hospitality-kpis:
+    get:
+      operationId: managerAssignmentHospitalityKPIs
+      parameters:
+        - in: path
+          name: assignment_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Short-let KPIs of a manager's own assigned property for a window inside the assignment
       tags:
         - _Internal
   /internal/v1/owner/manager-assignments/{manager_assignment_id}:

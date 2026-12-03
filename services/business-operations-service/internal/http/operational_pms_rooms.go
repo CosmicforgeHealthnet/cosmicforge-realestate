@@ -103,13 +103,26 @@ func (h *Handler) pmsRoomStatus(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, apperrors.InvalidRequest("Property, physical room, current version and operational evidence required."))
 		return
 	}
-	cap := "room_status:write"
-	mfa := false
-	if hospitality.Ready(in.State) {
-		cap = "room_status:inspect"
-		mfa = true
-	}
+	cap, mfa := roomStatusCapability(in.State)
 	h.execute(w, r, "pms:room-status:"+in.RoomID.String(), in, cap, "PROPERTY", in.PropertyID, mfa, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
+		return h.applyRoomStatus(ctx, tx, in)
+	})
+}
+
+// roomStatusCapability is the capability (and step-up) a target state needs:
+// declaring a room ready is an inspection.
+func roomStatusCapability(state string) (string, bool) {
+	if hospitality.Ready(state) {
+		return "room_status:inspect", true
+	}
+	return "room_status:write", false
+}
+
+// applyRoomStatus changes a physical room's housekeeping state (staff route
+// and delegated manager command share it).
+func (h *Handler) applyRoomStatus(ctx context.Context, tx pgx.Tx, in PMSRoomStatusCommand) (int, any, error) {
+	{
+		cap, mfa := roomStatusCapability(in.State)
 		t, _, e := h.authorize(ctx, tx, cap, "PROPERTY", in.PropertyID, mfa)
 		if e != nil {
 			return 0, nil, e
@@ -164,7 +177,7 @@ func (h *Handler) pmsRoomStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		out, e := hospitality.Load[hospitality.RoomStatus](ctx, tx, `SELECT to_jsonb(s) FROM room_status_current s WHERE organisation_id=$1 AND id=$2`, t.Organisation, id)
 		return 200, out, e
-	})
+	}
 }
 func (h *Handler) pmsAssign(w http.ResponseWriter, r *http.Request) {
 	var in PMSAssignmentCommand

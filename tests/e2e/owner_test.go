@@ -125,7 +125,7 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 	t.Cleanup(p.stop)
 	// The owner's address is reserved up front so services started before it
 	// (property-manager-service sends it delegated commands) can be told.
-	reserved := map[platform.Service]string{platform.IndividualOwnerService: freeAddr(t)}
+	reserved := map[platform.Service]string{platform.IndividualOwnerService: freeAddr(t), platform.ArtisanService: freeAddr(t), platform.ProfessionalServicesService: freeAddr(t)}
 	launch := func(s platform.Service, extra ...string) {
 		p.run(string(s)+"-migrate", map[string]string{"DATABASE_URL": dbs[s]}, "up")
 		apiAddr, workerAddr := freeAddr(t), freeAddr(t)
@@ -198,6 +198,10 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 				if v := p.internal[platform.VerificationService]; v != "" {
 					extra = append(extra, "VERIFICATION_SERVICE_URL", v)
 				}
+				// Provider directories (PM-08 discovery).
+				if withDomains {
+					extra = append(extra, "ARTISAN_SERVICE_URL", "http://"+reserved[platform.ArtisanService], "PROFESSIONAL_SERVICES_SERVICE_URL", "http://"+reserved[platform.ProfessionalServicesService])
+				}
 				// Evidence references are checked with the real media-document-service.
 				if v := p.internal[platform.MediaDocumentService]; v != "" {
 					extra = append(extra, "MEDIA_SERVICE_URL", v)
@@ -205,6 +209,12 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 				// Manager earnings live at the real payment-service.
 				if v := p.internal[platform.PaymentService]; v != "" {
 					extra = append(extra, "PAYMENT_SERVICE_URL", v, "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
+				}
+			}
+			if s == platform.ArtisanService || s == platform.ProfessionalServicesService {
+				// Trade and professional credentials are decided by Verification.
+				if v := p.internal[platform.VerificationService]; v != "" {
+					extra = append(extra, "VERIFICATION_SERVICE_URL", v)
 				}
 			}
 			if s == platform.ArtisanService {

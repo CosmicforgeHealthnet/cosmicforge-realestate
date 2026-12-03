@@ -22,6 +22,8 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/notify"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/observability"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/providers"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/reports"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/trust"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/verification"
@@ -54,6 +56,9 @@ type Deps struct {
 	// Admin is admin-service, where PM raises review cases (nil: they stay
 	// pending).
 	Admin admincases.Doer
+	// Artisans and Professionals are the provider directories (nil: search
+	// is unavailable).
+	Artisans, Professionals providers.Doer
 }
 
 // Service is the composed set of modules.
@@ -73,6 +78,7 @@ type Service struct {
 	Trust         *trust.Module
 	Delegation    *delegation.Module
 	AdminCases    *admincases.Module
+	Providers     *providers.Module
 }
 
 // Compose builds every module over rt (rt may be nil for documentation).
@@ -102,12 +108,13 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 	case rt != nil && rt.Owner != nil:
 		fm.SetRevenue(fees.OwnerRevenue(rt))
 	}
-	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fm, Workspace: workspace.New(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt), AdminCases: admincases.New(rt, deps.Admin)}
+	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fm, Workspace: workspace.New(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt), AdminCases: admincases.New(rt, deps.Admin),
+		Providers: providers.New(rt, deps.Artisans, deps.Professionals, nil)}
 }
 
 // Routes is the full route registry.
 func (s *Service) Routes() []api.Route {
-	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Appointments.Routes(), s.Delegation.Routes(), s.Commands.Routes(), s.Fieldwork.Routes(), s.Reports.Routes(), s.Fees.Routes(), s.Workspace.Routes(), s.Communication.Routes(), s.Notify.Routes(), s.Trust.Routes())
+	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Appointments.Routes(), s.Delegation.Routes(), s.Commands.Routes(), s.Fieldwork.Routes(), s.Reports.Routes(), s.Fees.Routes(), s.Workspace.Routes(), s.Communication.Routes(), s.Notify.Routes(), s.Trust.Routes(), s.Providers.Routes())
 }
 
 // Events is the full produced-event catalogue.
@@ -125,6 +132,7 @@ func concat[T any](parts ...[]T) []T {
 
 // New composes the service from configuration (NOTIFICATION_SERVICE_URL,
 // VERIFICATION_SERVICE_URL, PAYMENT_SERVICE_URL, PAYMENT_LEGAL_ENTITY,
+// ARTISAN_SERVICE_URL, PROFESSIONAL_SERVICES_SERVICE_URL,
 // PM_INVITATION_ACCEPT_URL).
 func New(rt *domainkit.Runtime) domainkit.App {
 	var deps Deps
@@ -142,6 +150,18 @@ func New(rt *domainkit.Runtime) domainkit.App {
 				deps.Admin = c
 			} else {
 				rt.Log.Error("admin client", "error", err)
+			}
+		}
+		for _, d := range []struct {
+			env, audience string
+			dst           *providers.Doer
+		}{{"ARTISAN_SERVICE_URL", string(platform.ArtisanService), &deps.Artisans}, {"PROFESSIONAL_SERVICES_SERVICE_URL", string(platform.ProfessionalServicesService), &deps.Professionals}} {
+			if url := l.String(d.env, ""); url != "" {
+				if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: d.audience, Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3}); err == nil {
+					*d.dst = c
+				} else {
+					rt.Log.Error("provider directory client", "error", err)
+				}
 			}
 		}
 		if url := l.String("PAYMENT_SERVICE_URL", ""); url != "" {
@@ -166,6 +186,12 @@ func New(rt *domainkit.Runtime) domainkit.App {
 // NewWith composes the service with explicit dependencies (tests).
 func NewWith(rt *domainkit.Runtime, deps Deps) domainkit.App {
 	s := Compose(rt, deps)
+	if rt != nil && rt.Pool != nil {
+		// Operational gauges (S26-02); a no-op without an OTLP exporter.
+		if _, err := observability.Register(rt.Pool); err != nil && rt.Log != nil {
+			rt.Log.Warn("operational metrics not registered", "error", err)
+		}
+	}
 	routes := s.Routes()
 	return domainkit.App{
 		Public: func(r chi.Router) { api.Mount(r, routes, api.Public) },

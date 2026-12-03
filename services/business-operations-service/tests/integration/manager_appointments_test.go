@@ -42,6 +42,8 @@ type pmFake struct {
 	fees     map[string]json.RawMessage
 	feeCalls []string
 	trust    []map[string]any
+	// reportCalls records report reads and comments ("METHOD sub property org").
+	reportCalls []string
 }
 
 func (f *pmFake) Fees(ctx context.Context, method, sub string, _ url.Values, _ any, _ string) (json.RawMessage, error) {
@@ -55,6 +57,16 @@ func (f *pmFake) Fees(ctx context.Context, method, sub string, _ url.Values, _ a
 		return nil, apperrors.NotFound("FEE_NOT_FOUND", "Fee obligation not found.")
 	}
 	return json.RawMessage(`{"state":"OK"}`), nil
+}
+
+func (f *pmFake) Reports(ctx context.Context, method, sub string, q url.Values, body any, _ string) (json.RawMessage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.reportCalls = append(f.reportCalls, method+" "+sub+" "+q.Get("property_id")+" "+requestcontext.From(ctx).OrganizationID.String())
+	if method == "GET" && sub == "" {
+		return json.RawMessage(`[{"id":"r1","state":"SUBMITTED"}]`), nil
+	}
+	return json.RawMessage(`{"id":"r1","state":"SUBMITTED"}`), nil
 }
 
 func (f *pmFake) Trust(_ context.Context, kind string, body any, _ string) (json.RawMessage, error) {

@@ -33,7 +33,7 @@ func TestAnnexDDatabaseGuardsMatchEveryGeneratedDomain(t *testing.T) {
 	}
 	rows.Close()
 	domains := businesshttp.OpsDomainGuards()
-	if len(domains) != 71 {
+	if len(domains) != 72 { // 71 + viewing (00046)
 		t.Fatalf("governed domains %d", len(domains))
 	}
 	for table, edges := range domains {

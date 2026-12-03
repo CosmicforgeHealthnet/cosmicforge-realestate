@@ -72,6 +72,7 @@ func (s *svc) app() domainkit.App {
 			r.Use(domainkit.RequireRole(Role))
 			r.Get("/profile", s.getProfile)
 			r.Put("/profile", s.putProfile)
+			r.Put("/profile/listing", s.putListing)
 			r.Post("/profile/verification", s.startVerification)
 			r.Post("/profile/verification/refresh", s.refreshVerification)
 			r.Get("/appointments", s.listAppointments)
@@ -88,8 +89,9 @@ func (s *svc) app() domainkit.App {
 			r.Get("/owner-engagements/{id}", s.getOwnerEngagement)
 			r.Post("/owner-engagements/{id}/updates", s.sendOwnerUpdate)
 		},
-		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService},
+		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService},
 		Internal: func(r chi.Router) {
+			r.Get("/professionals/search", s.internalSearch)
 			r.Get("/professionals/{id}/credential", s.internalCredential)
 			r.Post("/accounts/{id}/status", s.internalAccountStatus)
 		},
@@ -690,6 +692,10 @@ func (s *svc) onBusiness(ctx context.Context, tx pgx.Tx, e events.Envelope, b do
 // internalCredential lets Business or Admin read a professional's current
 // verified credential reference.
 func (s *svc) internalCredential(w http.ResponseWriter, r *http.Request) {
+	if _, err := domainkit.RequireCaller(r.Context(), platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	id, err := pathID(r, "id")
 	if err == nil {
 		var p Profile
@@ -707,6 +713,10 @@ type statusInput struct {
 }
 
 func (s *svc) internalAccountStatus(w http.ResponseWriter, r *http.Request) {
+	if _, err := domainkit.RequireCaller(r.Context(), platform.BusinessOperationsService, platform.AdminService); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	id, err := pathID(r, "id")
 	if err != nil {
 		domainkit.Fail(w, r, err)

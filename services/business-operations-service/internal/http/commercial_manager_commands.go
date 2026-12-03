@@ -41,10 +41,38 @@ var managerCommandActions = map[string]string{
 	"AGREEMENT_SIGN":        "residential:write",
 	"TENANCY_NOTICE":        "residential:write",
 	"TENANCY_MOVE_OUT":      "residential:write",
+	"TENANCY_MOVE_IN":       "residential:write",
+	"TENANCY_RENEW":         "residential:write",
+	// PM-08 maintenance on Business work orders (request_id = work order).
+	"MAINTENANCE_QUOTE_REQUEST":   "maintenance:write",
+	"MAINTENANCE_QUOTE_RECOMMEND": "maintenance:write",
+	"MAINTENANCE_APPROVE":         "maintenance:write",
+	"MAINTENANCE_ASSIGN":          "maintenance:write",
+	"MAINTENANCE_CHANGE_ORDER":    "maintenance:write",
+	"MAINTENANCE_COMPLETE":        "maintenance:write",
+	"MAINTENANCE_REWORK":          "maintenance:write",
+	// PM-07 listings and viewings.
+	"LISTING_CREATE":               "content:write",
+	"LISTING_EDIT":                 "content:write",
+	"LISTING_PUBLISH":              "content:write",
+	"LISTING_PAUSE":                "content:write",
+	"LISTING_AVAILABILITY_CONFIRM": "content:write",
+	"VIEWING_CREATE":               "leads:write",
+	"VIEWING_CONFIRM":              "leads:write",
+	"VIEWING_RESCHEDULE":           "leads:write",
+	"VIEWING_CANCEL":               "leads:write",
+	"VIEWING_ATTEND":               "leads:write",
+	"VIEWING_COMPLETE":             "leads:write",
+	// PM-09 hotel operations through the Business PMS.
+	"HOTEL_ROOM_ASSIGN":        "pms:write",
+	"HOTEL_ROOM_STATUS":        "housekeeping:write",
+	"HOTEL_GUEST_REQUEST":      "inbox:reply",
+	"HOTEL_FOLIO_RECOMMEND":    "pms:read",
+	"HOTEL_NIGHT_AUDIT_ACTION": "pms:write",
 }
 
 // managerApprovalActions need an organisation approval of the exact digest.
-var managerApprovalActions = map[string]bool{"APPLICATION_DECIDE": true, "AGREEMENT_SIGN": true, "TENANCY_NOTICE": true}
+var managerApprovalActions = map[string]bool{"APPLICATION_DECIDE": true, "AGREEMENT_SIGN": true, "TENANCY_NOTICE": true, "TENANCY_RENEW": true}
 
 // managerResidential maps a residential action to a governed transition.
 var managerResidential = map[string]struct{ domain, target, action string }{
@@ -52,6 +80,9 @@ var managerResidential = map[string]struct{ domain, target, action string }{
 	"AGREEMENT_SIGN":     {"tenancy", "tenancy_id", "SEND_FOR_SIGNATURE"},
 	"TENANCY_NOTICE":     {"tenancy", "tenancy_id", "GIVE_NOTICE"},
 	"TENANCY_MOVE_OUT":   {"tenancy", "tenancy_id", "END"},
+	// Activation binds an organisation approval and MFA: it stays with the
+	// organisation and is refused as ACTION_RESERVED_TO_ORGANISATION.
+	"TENANCY_MOVE_IN": {"tenancy", "tenancy_id", "ACTIVATE"},
 }
 
 // ManagerCommandEnvelope is the signed delegated command.
@@ -68,6 +99,9 @@ type ManagerCommandEnvelope struct {
 	PerformedBy       *ids.ID        `json:"performed_by,omitempty"`
 	FirmID            *ids.ID        `json:"firm_id,omitempty"`
 	MembershipVersion *int64         `json:"membership_version,omitempty"`
+	// StepUp: property-manager-service enforced the acting person's recent
+	// step-up for this command.
+	StepUp bool `json:"step_up,omitempty"`
 }
 
 // ManagerCommandReceipt is the outcome of one command id.
@@ -266,6 +300,28 @@ func (h *Handler) dispatchManagerCommand(ctx context.Context, tx pgx.Tx, org ids
 		requested, _ := p["requested_action"].(string)
 		return h.insertManagerApproval(ctx, tx, org, a, ManagerApprovalRequestCreate{ApprovalRequestID: in.CommandID, AccountID: in.AccountID, AssignmentID: a.ID, PropertyID: a.ScopeID,
 			Action: requested, Payload: p, Digest: in.Digest, Summary: summary, PerformedBy: in.PerformedBy})
+	}
+	if _, ok := managerLettingCapabilities[in.Action]; ok {
+		return h.dispatchManagerLetting(ctx, tx, org, a, in)
+	}
+	if _, ok := managerHotelCapabilities[in.Action]; ok {
+		return h.dispatchManagerHotel(ctx, tx, org, a, in)
+	}
+	if action, ok := managerWorkOrder[in.Action]; ok {
+		id, err := payloadID(p, "request_id")
+		if err != nil {
+			return nil, err
+		}
+		switch action {
+		case "":
+			return nil, apperrors.Unprocessable("ACTION_RESERVED_TO_ORGANISATION", "Business work-order spend changes are approved by organisation staff (exact approval and MFA); propose them as an approval request.")
+		case "RECOMMEND":
+			return h.managerWorkOrderRecommendation(ctx, tx, org, a, in, id)
+		}
+		return h.managerTransition(ctx, tx, org, a, in, "work_order", id, action)
+	}
+	if in.Action == "TENANCY_RENEW" {
+		return h.managerRenewal(ctx, tx, org, a, in)
 	}
 	if t, ok := managerResidential[in.Action]; ok {
 		raw, _ := p[t.target].(string)
@@ -544,4 +600,87 @@ func (h *Handler) internalManagerApprovalGet(w http.ResponseWriter, r *http.Requ
 		v, e = scanManagerApproval(h.Auth.Service.Pool.QueryRow(r.Context(), `SELECT `+managerApprovalCols+` FROM manager_approval_requests WHERE organisation_id=$1 AND id=$2 AND manager_account_id=$3`, org, id, account))
 	}
 	reply(w, r, 200, v, e)
+}
+
+// managerRenewal offers renewed terms for a live tenancy of the delegated
+// property (the organisation approved this exact offer): an OFFERED renewal
+// case, one live per tenancy; the tenant's answer and completion follow the
+// renewal lifecycle.
+func (h *Handler) managerRenewal(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, in ManagerCommandEnvelope) (any, error) {
+	p := in.Payload
+	tid, err := payloadID(p, "tenancy_id")
+	if err != nil {
+		return nil, err
+	}
+	ten, err := opsLock[OpsRecord](ctx, tx, "tenancies", org, tid)
+	if err != nil || ten.PropertyID == nil || *ten.PropertyID != a.ScopeID {
+		return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
+	}
+	if ten.State != "ACTIVE" && ten.State != "NOTICE_GIVEN" {
+		return nil, apperrors.Conflict("INVALID_TRANSITION", "Only a live tenancy can be renewed.")
+	}
+	amount, ok := hotelInt(p, "amount_minor")
+	currency, _ := p["currency"].(string)
+	ends, terr := time.Parse(time.RFC3339, payloadText(p, "ends_at", ""))
+	if !ok || amount < 1 || !validCurrency(currency) || terr != nil || !ends.After(h.Auth.Service.Now()) {
+		return nil, apperrors.InvalidRequest("payload.amount_minor, payload.currency and a future payload.ends_at (offer deadline) are required.")
+	}
+	if ten.Currency != nil && *ten.Currency != currency {
+		return nil, apperrors.Unprocessable("CURRENCY_MISMATCH", "The tenancy is in "+*ten.Currency+".")
+	}
+	d := opsDomains["renewal_case"]
+	id := ids.New()
+	attrs := marshalCommercial(map[string]any{"delegated_by_assignment": a.ID.String(), "manager_account": in.AccountID.String(), "pm_command_id": in.CommandID.String(), "terms": p["terms"]})
+	if _, err = tx.Exec(ctx, `INSERT INTO renewal_cases(id,organisation_id,scope_kind,scope_id,property_id,subject_id,kind,state,title,amount_minor,currency,ends_at,external_reference,attributes) VALUES($1,$2,'PROPERTY',$3,$3,$4,'RESIDENTIAL','OPEN',$5,$6,$7,$8,$9,$10)`,
+		id, org, a.ScopeID, tid, "Renewal of "+ten.Title, amount, currency, ends, "pm-command:"+in.CommandID.String(), attrs); err != nil {
+		if strings.Contains(err.Error(), "one_live") {
+			return nil, apperrors.Conflict("RENEWAL_ALREADY_OPEN", "This tenancy already has a live renewal.")
+		}
+		return nil, err
+	}
+	rec, err := opsGet[OpsRecord](ctx, tx, d.Table, org, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = h.opsDomainCommit(ctx, tx, workerTenant(org), d, rec, "CREATED_BY_DELEGATED_MANAGER", "", "Renewal opened by the delegated manager"); err != nil {
+		return nil, err
+	}
+	return h.managerTransition(ctx, tx, org, a, in, "renewal_case", id, "OFFER")
+}
+
+// managerWorkOrder maps PM maintenance actions to Business work-order
+// transitions ("" = reserved to the organisation).
+var managerWorkOrder = map[string]string{"MAINTENANCE_QUOTE_REQUEST": "REQUEST_QUOTE", "MAINTENANCE_QUOTE_RECOMMEND": "RECOMMEND", "MAINTENANCE_APPROVE": "APPROVE",
+	"MAINTENANCE_ASSIGN": "ASSIGN", "MAINTENANCE_COMPLETE": "COMPLETE", "MAINTENANCE_REWORK": "REWORK", "MAINTENANCE_CHANGE_ORDER": ""}
+
+// managerWorkOrderRecommendation records the manager's recommended vendor
+// quote on a work order (advice; approval stays with the organisation).
+func (h *Handler) managerWorkOrderRecommendation(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, in ManagerCommandEnvelope, id ids.ID) (any, error) {
+	d := opsDomains["work_order"]
+	rec, err := opsLock[OpsRecord](ctx, tx, d.Table, org, id)
+	if err != nil || rec.PropertyID == nil || *rec.PropertyID != a.ScopeID {
+		return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
+	}
+	quote, err := payloadID(in.Payload, "quote_id")
+	if err != nil {
+		return nil, err
+	}
+	var ok bool
+	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM vendor_quote_refs WHERE organisation_id=$1 AND id=$2 AND parent_id=$3)`, org, quote, id).Scan(&ok); err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "The quote is not one of this work order's.")
+	}
+	attrs := map[string]any{}
+	_ = json.Unmarshal(rec.Attributes, &attrs)
+	attrs["manager_recommendation"] = map[string]any{"quote_id": quote.String(), "note": in.Payload["note"], "command_id": in.CommandID.String(), "manager": in.AccountID.String()}
+	if _, err = tx.Exec(ctx, `UPDATE work_orders SET attributes=$3,version=version+1,updated_at=now() WHERE organisation_id=$1 AND id=$2`, org, id, marshalCommercial(attrs)); err != nil {
+		return nil, err
+	}
+	out, err := opsGet[OpsRecord](ctx, tx, d.Table, org, id)
+	if err != nil {
+		return nil, err
+	}
+	return out, h.opsDomainCommit(ctx, tx, workerTenant(org), d, out, "MANAGER_RECOMMENDATION", rec.State, "Delegated manager quote recommendation")
 }

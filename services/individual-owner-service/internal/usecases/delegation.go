@@ -40,7 +40,8 @@ var roleCapabilities = map[string][]authz.Capability{
 	"MAINTENANCE_ONLY": {authz.CapPropertyView, authz.CapAssetsManage, authz.CapMaintenanceReq, authz.CapMaintenanceApprove,
 		authz.CapProfessionals, authz.CapReportsView, authz.CapAccessRevoke},
 	"SHORTLET_OPERATIONS": {authz.CapPropertyView, authz.CapPropertyMedia, authz.CapListingManage, authz.CapListingPause, authz.CapAvailability,
-		authz.CapShortletManage, authz.CapShortletBookings, authz.CapLeadsManage, authz.CapMaintenanceReq, authz.CapReportsView, authz.CapAccessRevoke},
+		authz.CapShortletManage, authz.CapShortletBookings, authz.CapLeadsManage, authz.CapMaintenanceReq, authz.CapReportsView, authz.CapAccessRevoke,
+		authz.CapPricingManage},
 	"INSPECTION_ONLY": {authz.CapPropertyView, authz.CapAssetsManage, authz.CapReportsView, authz.CapAccessRevoke},
 }
 
@@ -48,6 +49,10 @@ var roleCapabilities = map[string][]authz.Capability{
 // defaults: the owner grants them explicitly (access revocation by a manager
 // must be authorized by the mandate itself).
 var optInCapabilities = []authz.Capability{authz.CapAccessRevoke}
+
+// roleOptIn are further opt-in capabilities of one role: a short-let
+// operator sets rates (each change owner-approved) only when granted.
+var roleOptIn = map[string][]authz.Capability{"SHORTLET_OPERATIONS": {authz.CapPricingManage}}
 
 // RoleCapabilities exposes the matrix (documentation and tests).
 func RoleCapabilities() map[string][]authz.Capability { return roleCapabilities }
@@ -57,7 +62,7 @@ func capsFor(role string, requested []string) ([]string, error) {
 	if len(requested) == 0 {
 		out := make([]string, 0, len(allowed))
 		for _, c := range allowed {
-			if slices.Contains(optInCapabilities, c) {
+			if slices.Contains(optInCapabilities, c) || slices.Contains(roleOptIn[role], c) {
 				continue
 			}
 			out = append(out, string(c))

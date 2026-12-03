@@ -67,6 +67,9 @@ type tenant struct {
 }
 
 func (h *Handler) load(ctx context.Context, q database.Querier) (tenant, error) {
+	if m, ok := managerActingFrom(ctx); ok {
+		return h.loadManagerActing(ctx, q, m)
+	}
 	p, ok := businessauth.PrincipalFrom(ctx)
 	if !ok || p.OrganizationID.IsZero() {
 		return tenant{}, apperrors.PermissionDenied("Select an active organisation membership.")
@@ -155,6 +158,9 @@ func resolve(ctx context.Context, q database.Querier, org ids.ID, kind string, i
 	return target, nil
 }
 func (h *Handler) authorize(ctx context.Context, q database.Querier, capability, kind string, id ids.ID, stepUp bool) (tenant, workforce.Target, error) {
+	if m, ok := managerActingFrom(ctx); ok {
+		return h.authorizeManagerActing(ctx, q, m, capability, kind, id, stepUp)
+	}
 	t, err := h.load(ctx, q)
 	if err != nil {
 		return t, workforce.Target{}, err

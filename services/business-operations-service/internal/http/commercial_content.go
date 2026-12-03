@@ -297,6 +297,14 @@ func (h *Handler) listingWrite(w http.ResponseWriter, r *http.Request, update bo
 		operationKey = "commercial:listing:write:" + id.String()
 	}
 	h.execute(w, r, operationKey, in, "content:write", "PROPERTY", in.PropertyID, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
+		return h.writeListingContent(ctx, tx, in, update, id)
+	})
+}
+
+// writeListingContent creates a listing or a new content version of one
+// (staff route and delegated manager command share it).
+func (h *Handler) writeListingContent(ctx context.Context, tx pgx.Tx, in CommercialListingCommand, update bool, id ids.ID) (int, any, error) {
+	{
 		t, _, e := h.authorize(ctx, tx, "content:write", "PROPERTY", in.PropertyID, true)
 		if e != nil {
 			return 0, nil, e
@@ -331,6 +339,9 @@ func (h *Handler) listingWrite(w http.ResponseWriter, r *http.Request, update bo
 			l, e := loadListing(ctx, tx, t.Organisation, id)
 			if e != nil {
 				return 0, nil, e
+			}
+			if l.PropertyID != in.PropertyID || l.ProductID != in.ProductID {
+				return 0, nil, apperrors.PermissionDenied("Listing identity cannot change its canonical property or product.")
 			}
 			if l.Version != in.Version || l.State == "ARCHIVED" || l.State == "PUBLISHED" {
 				return 0, nil, apperrors.Conflict("LISTING_VERSION_OR_STATE", "Pause active distribution and use the current listing version before editing.")
@@ -386,7 +397,7 @@ func (h *Handler) listingWrite(w http.ResponseWriter, r *http.Request, update bo
 		}
 		e = h.commercialCommit(ctx, tx, t, in.PropertyID, id, "listing", "LISTING_CONTENT_VERSION_CREATED", businessEvents.ListingUpdated, l.Version, map[string]any{"listing_id": id, "listing_version_id": vid, "content_version": version, "score": score, "issues": issues})
 		return status, map[string]any{"listing": l, "current_version": v, "quality_score": score, "issues": issues}, e
-	})
+	}
 }
 func returnIDError(w http.ResponseWriter, r *http.Request) {
 	reply(w, r, 0, nil, apperrors.PermissionDenied("Listing identity cannot change its canonical property or product."))
@@ -459,13 +470,23 @@ func (h *Handler) listingSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.execute(w, r, "commercial:listing:submit:"+l.ID.String(), in, "content:write", "PROPERTY", l.PropertyID, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		t, _, e := h.authorize(ctx, tx, "content:write", "PROPERTY", l.PropertyID, true)
+		return h.submitListing(ctx, tx, l.PropertyID, l.ID, in)
+	})
+}
+
+// submitListing sends current editable content to the organisation's review.
+func (h *Handler) submitListing(ctx context.Context, tx pgx.Tx, property, listing ids.ID, in CommercialStateChange) (int, any, error) {
+	{
+		t, _, e := h.authorize(ctx, tx, "content:write", "PROPERTY", property, true)
 		if e != nil {
 			return 0, nil, e
 		}
-		l, e := loadListing(ctx, tx, t.Organisation, l.ID)
+		l, e := loadListing(ctx, tx, t.Organisation, listing)
 		if e != nil {
 			return 0, nil, e
+		}
+		if l.PropertyID != property {
+			return 0, nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
 		}
 		if l.Version != in.Version || l.State != "DRAFT" && l.State != "PAUSED" && l.State != "WITHDRAWN" {
 			return 0, nil, apperrors.Conflict("LISTING_REVIEW_CONFLICT", "Only current editable content may enter review.")
@@ -488,7 +509,7 @@ func (h *Handler) listingSubmit(w http.ResponseWriter, r *http.Request) {
 		l.Version++
 		e = h.commercialCommit(ctx, tx, t, l.PropertyID, l.ID, "listing", "LISTING_SUBMITTED", "", l.Version, map[string]any{"listing_version_id": v.ID, "reason": in.Reason})
 		return 200, l, e
-	})
+	}
 }
 
 type CommercialPublishCommand struct {
@@ -670,13 +691,24 @@ func (h *Handler) listingStop(w http.ResponseWriter, r *http.Request, state stri
 		return
 	}
 	h.execute(w, r, "commercial:listing:stop:"+l.ID.String(), in, "publication:write", "PROPERTY", l.PropertyID, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		t, _, e := h.authorize(ctx, tx, "publication:write", "PROPERTY", l.PropertyID, true)
+		return h.stopListing(ctx, tx, l.PropertyID, l.ID, in, state)
+	})
+}
+
+// stopListing pauses or withdraws distribution (provider acknowledgement
+// follows asynchronously).
+func (h *Handler) stopListing(ctx context.Context, tx pgx.Tx, property, listing ids.ID, in CommercialStateChange, state string) (int, any, error) {
+	{
+		t, _, e := h.authorize(ctx, tx, "publication:write", "PROPERTY", property, true)
 		if e != nil {
 			return 0, nil, e
 		}
-		l, e := loadListing(ctx, tx, t.Organisation, l.ID)
+		l, e := loadListing(ctx, tx, t.Organisation, listing)
 		if e != nil {
 			return 0, nil, e
+		}
+		if l.PropertyID != property {
+			return 0, nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
 		}
 		if l.Version != in.Version || l.State == "ARCHIVED" {
 			return 0, nil, apperrors.Conflict("VERSION_CONFLICT", "Listing version changed.")
@@ -714,7 +746,7 @@ func (h *Handler) listingStop(w http.ResponseWriter, r *http.Request, state stri
 		}
 		e = h.commercialCommit(ctx, tx, t, l.PropertyID, l.ID, "listing", "LISTING_STOP_REQUESTED", "", l.Version, map[string]any{"desired_state": state, "reason": in.Reason})
 		return 202, map[string]any{"listing": l, "publications": results, "provider_state": "PENDING_ACKNOWLEDGEMENT"}, e
-	})
+	}
 }
 func (h *Handler) listingPublication(w http.ResponseWriter, r *http.Request) {
 	t, l, e := h.listingTarget(r, "channels:read", false)

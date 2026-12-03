@@ -62,8 +62,8 @@ func TestSourceListsReadLiveFromTheOwner(t *testing.T) {
 	if r := read(k.Account("other@pm.test"), "listings", q); r.Status != 404 && r.Status != 403 {
 		t.Fatalf("another manager's mandate: %d %s", r.Status, r.Raw)
 	}
-	if r := read(mgr, "listings", "mandate_source=BUSINESS&mandate_id="+ids.New().String()); r.Status != 422 || errCode(r) != "SOURCE_READ_UNSUPPORTED" {
-		t.Fatalf("business reads are refused explicitly: %d %s", r.Status, r.Raw)
+	if r := read(mgr, "listings", "mandate_source=BUSINESS&mandate_id="+ids.New().String()); r.Status != 404 && r.Status != 403 {
+		t.Fatalf("an unknown Business mandate is not read: %d %s", r.Status, r.Raw)
 	}
 	if r := read(mgr, "listings", "mandate_source=OWNER"); r.Status != 400 {
 		t.Fatalf("mandate_id is required: %d", r.Status)

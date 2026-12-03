@@ -56,13 +56,23 @@ func (h *Handler) pmsGuestRequestCreate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	h.execute(w, r, "pms:guest-request:"+in.StayID.String(), in, "pms:write", "PROPERTY", s.PropertyID, false, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		t, _, e := h.authorize(ctx, tx, "pms:write", "PROPERTY", s.PropertyID, false)
+		return h.openGuestRequest(ctx, tx, s.PropertyID, in)
+	})
+}
+
+// openGuestRequest records a typed request for an in-house stay.
+func (h *Handler) openGuestRequest(ctx context.Context, tx pgx.Tx, property ids.ID, in PMSGuestRequestCommand) (int, any, error) {
+	{
+		t, _, e := h.authorize(ctx, tx, "pms:write", "PROPERTY", property, false)
 		if e != nil {
 			return 0, nil, e
 		}
 		s, e := hospitality.GetStay(ctx, tx, t.Organisation, in.StayID)
 		if e != nil {
 			return 0, nil, e
+		}
+		if s.PropertyID != property {
+			return 0, nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
 		}
 		if s.State != "ACTIVE" {
 			return 0, nil, apperrors.Conflict("GUEST_REQUEST_STAY_INACTIVE", "New operational requests require an actual in-house stay.")
@@ -76,7 +86,7 @@ func (h *Handler) pmsGuestRequestCreate(w http.ResponseWriter, r *http.Request) 
 		}
 		out, e := hospitality.Load[PMSGuestRequest](ctx, tx, `SELECT to_jsonb(g) FROM guest_requests g WHERE organisation_id=$1 AND id=$2`, t.Organisation, id)
 		return 201, out, e
-	})
+	}
 }
 func (h *Handler) pmsGuestRequestPatch(w http.ResponseWriter, r *http.Request) {
 	var in PMSGuestRequestUpdate
@@ -103,13 +113,23 @@ func (h *Handler) pmsGuestRequestPatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.execute(w, r, "pms:guest-request:update:"+id.String(), in, "pms:write", "PROPERTY", pre.PropertyID, false, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		t, _, e := h.authorize(ctx, tx, "pms:write", "PROPERTY", pre.PropertyID, false)
+		return h.updateGuestRequest(ctx, tx, pre.PropertyID, id, in)
+	})
+}
+
+// updateGuestRequest moves an unresolved request to its outcome.
+func (h *Handler) updateGuestRequest(ctx context.Context, tx pgx.Tx, property, id ids.ID, in PMSGuestRequestUpdate) (int, any, error) {
+	{
+		t, _, e := h.authorize(ctx, tx, "pms:write", "PROPERTY", property, false)
 		if e != nil {
 			return 0, nil, e
 		}
 		v, e := hospitality.Load[PMSGuestRequest](ctx, tx, `SELECT to_jsonb(g) FROM guest_requests g WHERE organisation_id=$1 AND id=$2`, t.Organisation, id)
 		if e != nil {
 			return 0, nil, e
+		}
+		if v.PropertyID != property {
+			return 0, nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
 		}
 		if v.Version != in.Version || !slices.Contains([]string{"OPEN", "ACKNOWLEDGED"}, v.State) || v.State == in.State {
 			return 0, nil, apperrors.Conflict("GUEST_REQUEST_TRANSITION", "Only a current unresolved request can transition.")
@@ -122,7 +142,7 @@ func (h *Handler) pmsGuestRequestPatch(w http.ResponseWriter, r *http.Request) {
 		}
 		out, e := hospitality.Load[PMSGuestRequest](ctx, tx, `SELECT to_jsonb(g) FROM guest_requests g WHERE organisation_id=$1 AND id=$2`, t.Organisation, id)
 		return 200, out, e
-	})
+	}
 }
 func (h *Handler) pmsGuestRequests(w http.ResponseWriter, r *http.Request) {
 	h.pmsList(w, r, "guest_requests", "pms:read")

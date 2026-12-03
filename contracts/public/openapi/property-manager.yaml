@@ -1463,6 +1463,98 @@
         "summary": "An approval request, read back live from the source."
       }
     },
+    "/api/v1/property-manager/artisans": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_artisans",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trade",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "skill",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "availability",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Verified, listed, available artisans for a live mandate, searched at artisan-service (trade, region, skill, availability); no contact details."
+      }
+    },
     "/api/v1/property-manager/auth/email-change/confirm": {
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -3147,6 +3239,74 @@
           }
         ],
         "summary": "One command; an unknown outcome is read back from the source first."
+      }
+    },
+    "/api/v1/property-manager/deposit-obligations": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_deposit_obligations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deposits of a managed property with the payment state the source read back from payment-service (no PM copy)."
       }
     },
     "/api/v1/property-manager/devices": {
@@ -7904,6 +8064,74 @@
         "summary": "Maintenance requests of a managed property, read live from the source under its own policy (no PM copy)."
       }
     },
+    "/api/v1/property-manager/maintenance-quotes": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_maintenance_quotes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The source's quotes for a maintenance request (owner) or work order (Business) side by side: amount per currency, warranty, start and validity; cheapest, longest warranty and earliest start flagged per currency. Amounts are the source's; nothing is converted or combined."
+      }
+    },
     "/api/v1/property-manager/mandates": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -11300,6 +11528,90 @@
         "summary": "Request access, export, rectification, restriction or erasure (erasure is blocked by legal holds and open obligations)."
       }
     },
+    "/api/v1/property-manager/professionals": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_professionals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "profession",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Verified, listed professionals for a live mandate, searched at professional-services-service (profession, region, language)."
+      }
+    },
     "/api/v1/property-manager/profile": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -11610,6 +11922,110 @@
         "summary": "Publish an immutable public snapshot: needs a verified owner, an active service area, a published package with a published price book and capacity, and consent."
       }
     },
+    "/api/v1/property-manager/provider-matches": {
+      "post": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerPOST_provider_matches",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "budget_minor": {
+                    "type": "integer"
+                  },
+                  "currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
+                  },
+                  "emergency": {
+                    "type": "boolean"
+                  },
+                  "mandate_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "mandate_source": {
+                    "enum": [
+                      "OWNER",
+                      "BUSINESS"
+                    ],
+                    "type": "string"
+                  },
+                  "region": {
+                    "pattern": "^[A-Z]{2}(-[A-Z0-9]{1",
+                    "type": "string"
+                  },
+                  "skill": {
+                    "maxLength": 40,
+                    "type": "string"
+                  },
+                  "trade": {
+                    "maxLength": 40,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "mandate_source",
+                  "mandate_id",
+                  "trade",
+                  "region"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Explainable artisan suggestions for a job: deterministic scored factors (trade, region, skill, availability, completed work, rework, fee within budget) or a configured model with deterministic fallback; suggestions never commit work, spend or access."
+      }
+    },
     "/api/v1/property-manager/ratings": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -11876,6 +12292,74 @@
         "summary": "Resolve (after re-applying online) or discard a reconciliation task."
       }
     },
+    "/api/v1/property-manager/rent-obligations": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_rent_obligations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rent obligations of a managed property with the payment state the source read back from payment-service (no PM copy)."
+      }
+    },
     "/api/v1/property-manager/reports": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -11964,7 +12448,8 @@
                       "MAINTENANCE",
                       "BOOKING",
                       "FINANCIAL",
-                      "END_OF_ASSIGNMENT"
+                      "END_OF_ASSIGNMENT",
+                      "HOSPITALITY"
                     ],
                     "type": "string"
                   },

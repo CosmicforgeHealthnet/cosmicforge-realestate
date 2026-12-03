@@ -78,7 +78,7 @@ func TestBusinessDelegatedCommandsReAuthorizedAtTheSource(t *testing.T) {
 	forged["digest"] = commandDigest("MAINTENANCE_CREATE", a.ID, map[string]any{"title": "Other"})
 	expect(forged, 400, "")
 	expect(envelope(other, "MAINTENANCE_CREATE", "maintenance:write", map[string]any{"kind": "CORRECTIVE", "title": "Not my delegation"}), 404, "")
-	expect(envelope(mgr, "HOTEL_ROOM_ASSIGN", "pms:write", map[string]any{"room_id": ids.New().String()}), 422, "ACTION_NOT_SUPPORTED_BY_SOURCE")
+	expect(envelope(mgr, "LAND_INSPECT", "listings:read", map[string]any{"observations": "Fence intact"}), 422, "ACTION_NOT_SUPPORTED_BY_SOURCE")
 	wrongCap := envelope(mgr, "MAINTENANCE_CREATE", "listings:read", map[string]any{"kind": "CORRECTIVE", "title": "Wrong capability"})
 	expect(wrongCap, 403, "")
 	status, raw := c.rootGet("/internal/v1/business-supply/delegated-commands/"+wrongCap["command_id"].(ids.ID).String()+"?account_id="+mgr.String(), auth)

@@ -81,6 +81,26 @@ func maintenanceRoutes() []Route {
 			func(c *Call, in *usecases.MaintenanceCancel) (usecases.MaintenanceView, error) {
 				return c.S.CancelMaintenance(c.Ctx, c.Subj, mid(c), *in)
 			}).Errs(409),
+		List("/maintenance/{request_id}/change-orders", "listMaintenanceChangeOrders", tagMaintenance, "Change orders on the request's job",
+			func(c *Call, _ Page) (pagination.Response[usecases.ChangeOrderView], error) {
+				return slice(c.S.ListChangeOrders(c.Ctx, c.Subj, mid(c)))
+			}),
+		Command("POST", "/maintenance/{request_id}/change-orders", "proposeMaintenanceChangeOrder", tagMaintenance, "Add extra work to the assigned job", http.StatusCreated,
+			func(c *Call, in *usecases.ChangeOrderInput) (usecases.ChangeOrderView, error) {
+				return c.S.ProposeChangeOrder(c.Ctx, c.Subj, mid(c), *in)
+			}).Describe("The owner's change order applies at once; a manager's applies at once only within its per-job limit and monthly cap, otherwise it waits for the owner. Refused once the job's payment has started; the accepted quote is never rewritten.").Errs(409),
+		Update("POST", "/maintenance/{request_id}/change-orders/{change_order_id}/decision", "decideMaintenanceChangeOrder", tagMaintenance, "Approve or reject a proposed change order (If-Match)", false,
+			func(c *Call, in *usecases.ChangeOrderDecision) (usecases.ChangeOrderView, error) {
+				return c.S.DecideChangeOrder(c.Ctx, c.Subj, mid(c), c.ID("change_order_id"), c.Version, *in)
+			}).Errs(409),
+		List("/properties/{property_id}/observations", "listPropertyObservations", tagMaintenance, "Inspections, issue reports and approved fit-out requests on a property",
+			func(c *Call, _ Page) (pagination.Response[usecases.ObservationView], error) {
+				return slice(c.S.ListObservations(c.Ctx, c.Subj, c.ID("property_id"), c.Query("kind")))
+			}).Q(Param{Name: "kind", Enum: []string{"LAND_INSPECTION", "LAND_ISSUE", "COMMERCIAL_INSPECTION", "FIT_OUT_REQUEST"}}),
+		Update("POST", "/properties/{property_id}/observations/{observation_id}/status", "setPropertyObservationStatus", tagMaintenance, "Acknowledge or close an observation (If-Match)", false,
+			func(c *Call, in *usecases.ObservationStatusInput) (usecases.ObservationView, error) {
+				return c.S.SetObservationStatus(c.Ctx, c.Subj, c.ID("property_id"), c.ID("observation_id"), c.Version, *in)
+			}).Errs(409),
 		CommandPre("POST", "/maintenance/{request_id}/warranty-claim", "claimMaintenanceWarranty", tagMaintenance, "Claim the workmanship warranty", http.StatusCreated,
 			ownerEvidence[usecases.WarrantyClaimInput](usecases.ScopeMaintenance, "request_id", req, evidenceClasses),
 			func(c *Call, in *usecases.WarrantyClaimInput, ev usecases.Evidence) (usecases.MaintenanceView, error) {

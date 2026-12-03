@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-79 tables across 20 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `fee_payouts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `staff_invitations`.
+79 tables across 21 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `fee_payouts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 

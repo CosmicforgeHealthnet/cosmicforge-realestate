@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/repositories/db"
@@ -124,4 +125,56 @@ func (s *Service) ManagerListTenancies(ctx context.Context, subj authz.Subject, 
 		out = append(out, tenancyBase(r))
 	}
 	return pagination.Build(out, limit, func(v TenancyView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
+}
+
+// ObligationView is a rent or deposit obligation as a delegated manager sees
+// it: amounts and the state read back from payment-service, never the
+// payer's payment details.
+type ObligationView struct {
+	ID                ids.ID    `json:"id"`
+	Kind              string    `json:"kind"`
+	TenancyID         ids.ID    `json:"tenancy_id"`
+	DueDate           *string   `json:"due_date"`
+	AmountMinor       int64     `json:"amount_minor"`
+	SettledMinor      int64     `json:"settled_minor" doc:"Paid (rent) or funded (deposit) minor units, as read back from payment-service"`
+	RefundedMinor     int64     `json:"refunded_minor"`
+	Currency          string    `json:"currency"`
+	Status            string    `json:"status"`
+	PaymentReadback   *string   `json:"payment_readback" doc:"The last payment status read back from payment-service, if any"`
+	PlatformCollected bool      `json:"platform_collected"`
+	CreatedAt         time.Time `json:"created_at"`
+}
+
+// ManagerListObligations lists a property's rent obligations and deposits
+// for a manager holding rent.view on it (PM J08 readback).
+func (s *Service) ManagerListObligations(ctx context.Context, subj authz.Subject, propertyID ids.ID, kind, status, cursor string, limit int) (pagination.Response[ObligationView], error) {
+	if _, err := s.authorize(ctx, subj, authz.Read(authz.CapRentView), propertyID); err != nil {
+		return pagination.Response[ObligationView]{}, err
+	}
+	at, cid, err := decodeTimeCursor(cursor)
+	if err != nil {
+		return pagination.Response[ObligationView]{}, err
+	}
+	q := `SELECT id,kind,tenancy_id,due_date::text,amount_minor,paid_minor,refunded_minor,currency,status,last_payment_status,payment_intent_ref IS NOT NULL,created_at FROM rent_obligations`
+	if kind == "deposit" {
+		q = `SELECT id,'DEPOSIT',tenancy_id,NULL::text,amount_minor,funded_minor,0::bigint,currency,status,last_payment_status,payment_intent_ref IS NOT NULL,created_at FROM deposit_obligations`
+	}
+	rows, err := s.dbq(ctx).Query(ctx, q+` WHERE property_id=$1 AND ($2::text IS NULL OR status=$2) AND ($3::timestamptz IS NULL OR (created_at,id)<($3,$4)) ORDER BY created_at DESC,id DESC LIMIT $5`,
+		propertyID, strp(status), at, cid, limit+1)
+	if err != nil {
+		return pagination.Response[ObligationView]{}, err
+	}
+	defer rows.Close()
+	out := []ObligationView{}
+	for rows.Next() {
+		var v ObligationView
+		if err = rows.Scan(&v.ID, &v.Kind, &v.TenancyID, &v.DueDate, &v.AmountMinor, &v.SettledMinor, &v.RefundedMinor, &v.Currency, &v.Status, &v.PaymentReadback, &v.PlatformCollected, &v.CreatedAt); err != nil {
+			return pagination.Response[ObligationView]{}, err
+		}
+		out = append(out, v)
+	}
+	if err = rows.Err(); err != nil {
+		return pagination.Response[ObligationView]{}, err
+	}
+	return pagination.Build(out, limit, func(v ObligationView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
 }

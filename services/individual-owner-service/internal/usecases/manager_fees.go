@@ -553,3 +553,61 @@ func (s *Service) VerifiedRevenue(ctx context.Context, subj authz.Subject, agree
 	}
 	return out, nil
 }
+
+// ManagerHospitalityKPIs gives a manager the short-let figures of the
+// property it is (or was) assigned, for a window inside the assignment
+// (PM spec §13, S13-03): the owner portfolio report's definitions (nights,
+// occupancy over published short-let nights, payment-projected revenue net of
+// refundable liabilities, ADR per currency), booking outcomes, turnover and
+// maintenance spend. Nothing is estimated; currencies are never mixed.
+func (s *Service) ManagerHospitalityKPIs(ctx context.Context, subj authz.Subject, assignment ids.ID, from, to time.Time) (map[string]any, error) {
+	if _, err := s.Authz.Require(ctx, subj, authz.ActInternalManagerKPIs, authz.Resource{}); err != nil {
+		return nil, err
+	}
+	if !to.After(from) || to.Sub(from) > 400*24*time.Hour {
+		return nil, apperrors.InvalidRequest("to must be after from, within 400 days.")
+	}
+	var property, owner ids.ID
+	var role, status string
+	var starts, ends time.Time
+	err := s.Pool.QueryRow(ctx, `SELECT property_id,created_by_account,role_type,status,starts_at,ends_at FROM manager_assignments WHERE id=$1 AND manager_domain='property-manager' AND manager_ref_id=$2`,
+		assignment, subj.ActorID).Scan(&property, &owner, &role, &status, &starts, &ends)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, notFound("manager_assignment")
+	}
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case status == "PROPOSED" || status == "ACCEPTED":
+		return nil, apperrors.PermissionDenied("The assignment has not started.")
+	case role != "FULL_MANAGEMENT" && role != "SHORTLET_OPERATIONS":
+		return nil, apperrors.PermissionDenied("The assignment does not cover short-let operations.")
+	case from.Before(starts.Truncate(24*time.Hour)) || to.After(ends.Add(24*time.Hour)):
+		return nil, apperrors.PermissionDenied("The window must lie within the assignment.")
+	}
+	f, err := s.portfolioFigures(ctx, owner, &property, from, to.AddDate(0, 0, -1))
+	if err != nil {
+		return nil, err
+	}
+	var bookings, cancelled, noShow, turnovers, turnoversDone int64
+	var turnaround *float64
+	if err = s.Pool.QueryRow(ctx, `SELECT count(*),count(*) FILTER (WHERE status='CANCELLED'),count(*) FILTER (WHERE status='NO_SHOW') FROM shortlet_bookings
+		WHERE property_id=$1 AND check_in>=$2 AND check_in<$3 AND status NOT IN ('INQUIRY','HOLD')`, property, from, to).Scan(&bookings, &cancelled, &noShow); err != nil {
+		return nil, err
+	}
+	if err = s.Pool.QueryRow(ctx, `SELECT count(*),count(*) FILTER (WHERE status='COMPLETED'),avg(extract(epoch FROM completed_at-scheduled_for)) FILTER (WHERE status='COMPLETED' AND completed_at>=scheduled_for)::float8
+		FROM turnover_jobs WHERE property_id=$1 AND scheduled_for>=$2 AND scheduled_for<$3`, property, from, to).Scan(&turnovers, &turnoversDone, &turnaround); err != nil {
+		return nil, err
+	}
+	out := map[string]any{"assignment_id": assignment, "property_id": property, "from": from.Format(time.DateOnly), "to": to.Format(time.DateOnly),
+		"definitions": "owner-portfolio-report-v1", "read_at": s.now().UTC(),
+		"nights_booked": f.Shortlet.NightsBooked, "available_nights": f.Shortlet.AvailableNights, "occupancy_bps": f.Shortlet.OccupancyBps,
+		"revenue": f.Shortlet.Revenue, "adr": f.Shortlet.ADR, "maintenance_spend": f.MaintenanceSpend,
+		"bookings": bookings, "cancellations": cancelled, "no_shows": noShow, "turnovers": turnovers, "turnovers_completed": turnoversDone, "turnaround_seconds": turnaround,
+		"revenue_basis": f.Sources}
+	if f.Shortlet.AvailableNights == 0 {
+		out["occupancy_bps"] = nil
+	}
+	return out, nil
+}

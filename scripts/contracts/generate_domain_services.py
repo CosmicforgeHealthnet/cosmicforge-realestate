@@ -67,6 +67,10 @@ SERVICES = {
         "title": "Artisan API",
         "description": "Work and quote requests projected from Business. Acceptance, arrival, completion, staged Media evidence, quotes and warranties are reported to Business before the local commit. Platform-sourced Individual Owner maintenance requests are projected from maintenance.request.* events; quotes and job records go back to the owner as events.",
         "routes": [
+            ("GET", "/profile", "actor", "The artisan's trade profile and credential state.", None, 200),
+            ("PUT", "/profile", "actor", "Trade profile: display name, 1-10 trades, ISO 3166 regions, skills, availability (AVAILABLE, LIMITED, UNAVAILABLE), indicative call-out fee and directory listing. Trades are locked while a credential is pending or verified.", {"display_name": S, "trades": {"type": "array", "items": S, "maxItems": 10}, "regions": {"type": "array", "items": S, "maxItems": 30}, "skills": {"type": "array", "items": S, "maxItems": 30}, "availability": S, "callout_fee_minor": I, "fee_currency": S, "listed": B}, 200),
+            ("POST", "/profile/verification", "actor", "Open a PROFESSIONAL_CREDENTIAL case (artisan user) with the Media trade credential, submit it and request processing.", {"media_id": UUID}, 202),
+            ("POST", "/profile/verification/refresh", "actor", "Read the Verification Service decision back.", None, 200),
             ("GET", "/work-requests", "actor", "The artisan's work requests (query: state).", None, 200),
             ("GET", "/work-requests/{id}", "actor", "One work request.", None, 200),
             ("POST", "/work-requests/{id}/accept", "actor", "Accept an offered assignment.", {"version": I, "reason": S}, 200),
@@ -83,10 +87,12 @@ SERVICES = {
             ("POST", "/owner-work-requests/{id}/job-events", "actor", "Record a job event on an owner job assigned to this artisan; delivered as artisan.job.event_recorded.v1 with a unique event_id.", {"event_type": S, "note": S, "evidence_media_ids": UUIDS, "amount_minor": I, "occurred_at": TIME, "external_job_ref": S}, 201),
         ],
         "internal": [
+            ("GET", "/artisans/search", "Directory search of verified, listed, available artisans (query: trade, region, skill, availability, limit) with completed and rework job counts; no contact details (property-manager-service, individual-owner-service, business-operations-service)."),
             ("GET", "/work-requests/by-assignment/{id}", "Work request projection for a Business assignment (business-operations-service, admin-service)."),
             ("POST", "/accounts/{id}/status", "Suspend or reactivate an artisan account (business-operations-service, admin-service)."),
         ],
         "events": {
+            "artisan.credential.updated.v1": ("account", {"account_id": UUID, "state": S, "verification_id": UUID, "expires_at": TIME}, ["account_id", "state"]),
             "artisan.work_request.updated.v1": ("work_request", {"work_request_id": UUID, "business_assignment_id": UUID, "organisation_id": UUID, "state": S, "action": S, "version": I}, ["work_request_id", "state"]),
             "artisan.quote.updated.v1": ("quote_request", {"quote_request_id": UUID, "business_quote_id": UUID, "organisation_id": UUID, "state": S, "amount_minor": I, "currency": S}, ["quote_request_id", "state"]),
             # Consumed by individual-owner-service (owner consumer contract, event family 5).
@@ -101,6 +107,7 @@ SERVICES = {
         "routes": [
             ("GET", "/profile", "actor", "The professional profile and credential state.", None, 200),
             ("PUT", "/profile", "actor", "Profession and licence number.", {"profession": S, "license_number": S}, 200),
+            ("PUT", "/profile/listing", "actor", "Directory listing (display name, ISO 3166 regions, ISO 639-1 languages, indicative fee); separate from the credential. Only verified, listed professionals are found by search.", {"display_name": S, "regions": {"type": "array", "items": S, "maxItems": 30}, "languages": {"type": "array", "items": S, "maxItems": 10}, "fee_from_minor": I, "fee_currency": S, "listed": B}, 200),
             ("POST", "/profile/verification", "actor", "Open a PROFESSIONAL_CREDENTIAL case with the Media licence evidence, submit it and request processing.", {"media_id": UUID}, 202),
             ("POST", "/profile/verification/refresh", "actor", "Read the Verification Service decision back.", None, 200),
             ("GET", "/appointments", "actor", "The professional's appointments.", None, 200),
@@ -118,7 +125,8 @@ SERVICES = {
             ("POST", "/owner-engagements/{id}/updates", "actor", "Quote, decline, start or submit the signed report (verified credential required for REPORT; the licence reference is the Verification credential); delivered as professional.engagement.updated.v1.", {"type": S, "quote_amount_minor": I, "quote_valid_until": TIME, "conflict_declared": B, "conflict_note": S, "report_media_id": UUID, "report_signed": B, "findings": {"type": "array", "maxItems": 100, "items": {"type": "object"}}}, 201),
         ],
         "internal": [
-            ("GET", "/professionals/{id}/credential", "Credential readback (business-operations-service, admin-service)."),
+            ("GET", "/professionals/search", "Directory search of verified, listed professionals (query: profession, region, language, limit); no contact details (property-manager-service, individual-owner-service, business-operations-service)."),
+            ("GET", "/professionals/{id}/credential", "Credential readback (business-operations-service, admin-service, property-manager-service, individual-owner-service)."),
             ("POST", "/accounts/{id}/status", "Suspend or reactivate a professional account (business-operations-service, admin-service)."),
         ],
         "events": {

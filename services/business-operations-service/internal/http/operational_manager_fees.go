@@ -75,6 +75,85 @@ func (h *Handler) registerManagerFees(r chi.Router) {
 	r.Post("/manager-fees/{id}/dispute", h.managerFeeDispute)
 	r.Post("/manager-assignments/{id}/rating", h.managerAssignmentRating)
 	r.Post("/manager-assignments/{id}/complaints", h.managerAssignmentComplaint)
+	r.Get("/manager-reports", h.managerReportList)
+	r.Get("/manager-reports/{id}", h.managerReportGet)
+	r.Post("/manager-reports/{id}/comments", h.managerReportComment)
+}
+
+// ManagerReportComment is the organisation's comment, acknowledgement or
+// escalation on a submitted manager report.
+type ManagerReportComment struct {
+	PropertyID ids.ID `json:"property_id"`
+	Kind       string `json:"kind"`
+	Body       string `json:"body"`
+}
+
+// managerReports calls property-manager-service for the organisation after
+// authorizing capability on the property.
+func (h *Handler) managerReports(w http.ResponseWriter, r *http.Request, property ids.ID, capability, method, sub string, q url.Values, body any, status int) {
+	t, _, e := h.authorize(r.Context(), h.Auth.Service.Pool, capability, "PROPERTY", property, false)
+	var key string
+	if e == nil && method != http.MethodGet {
+		key, e = managerKey(r, t, "manager-report-comment")
+	}
+	var m interface {
+		Reports(context.Context, string, string, url.Values, any, string) (json.RawMessage, error)
+	}
+	if e == nil {
+		m, e = h.managersAPI()
+	}
+	var raw json.RawMessage
+	if e == nil {
+		raw, e = m.Reports(orgContext(r.Context(), t), method, sub, q, body, key)
+		e = managerError(e)
+	}
+	if e == nil && method != http.MethodGet {
+		e = audit(r.Context(), h.Auth.Service.Pool, t, "MANAGER_REPORT_COMMENTED", "property", property, map[string]any{"report": sub})
+	}
+	reply(w, r, status, managerView(raw), e)
+}
+
+// managerReportList lists the reports managers submitted on a property.
+func (h *Handler) managerReportList(w http.ResponseWriter, r *http.Request) {
+	property, e := ids.ParseV7(r.URL.Query().Get("property_id"))
+	if e != nil {
+		reply(w, r, 0, nil, apperrors.InvalidRequest("A property_id is required."))
+		return
+	}
+	h.managerReports(w, r, property, "managers:read", http.MethodGet, "", url.Values{"property_id": {property.String()}}, nil, 200)
+}
+
+// managerReportGet reads one submitted report (PM checks it is the
+// organisation's).
+func (h *Handler) managerReportGet(w http.ResponseWriter, r *http.Request) {
+	id, e := managerPathID(r)
+	property, pe := ids.ParseV7(r.URL.Query().Get("property_id"))
+	if e == nil && pe != nil {
+		e = apperrors.InvalidRequest("A property_id is required.")
+	}
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	h.managerReports(w, r, property, "managers:read", http.MethodGet, "/"+id.String(), nil, nil, 200)
+}
+
+// managerReportComment relays a comment, acknowledgement or escalation.
+func (h *Handler) managerReportComment(w http.ResponseWriter, r *http.Request) {
+	id, e := managerPathID(r)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	var in ManagerReportComment
+	if !decode(w, r, &in) {
+		return
+	}
+	if in.PropertyID.ValidateV7() != nil || !slices.Contains([]string{"COMMENT", "ACKNOWLEDGEMENT", "ESCALATION"}, in.Kind) || !validStaffText(in.Body, 1, 4000) {
+		reply(w, r, 0, nil, apperrors.InvalidRequest("property_id, kind (COMMENT, ACKNOWLEDGEMENT, ESCALATION) and a body of up to 4000 characters are required."))
+		return
+	}
+	h.managerReports(w, r, in.PropertyID, "managers:write", http.MethodPost, "/"+id.String()+"/comments", nil, map[string]any{"kind": in.Kind, "body": in.Body}, 201)
 }
 
 // feeInvoice is property-manager-service's payer invoice.

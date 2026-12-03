@@ -66,6 +66,37 @@
         ]
       }
     },
+    "/internal/v1/artisans/search": {
+      "get": {
+        "summary": "Directory search of verified, listed, available artisans (query: trade, region, skill, availability, limit) with completed and rework job counts; no contact details (property-manager-service, individual-owner-service, business-operations-service).",
+        "operationId": "internalartisanGET_artisans_search",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/work-requests/by-assignment/{id}": {
       "get": {
         "summary": "Work request projection for a Business assignment (business-operations-service, admin-service).",

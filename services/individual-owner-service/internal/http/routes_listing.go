@@ -119,6 +119,18 @@ func delegationRoutes() []Route {
 				}
 				return c.S.VerifiedRevenue(c.Ctx, c.Subj, c.ID("manager_agreement_id"), c.Query("basis"), from, to)
 			}).Internal().Errs(403, 404),
+		Get("/manager-assignments/{assignment_id}/hospitality-kpis", "managerAssignmentHospitalityKPIs", tagInternal, "Short-let KPIs of a manager's own assigned property for a window inside the assignment",
+			func(c *Call) (map[string]any, error) {
+				from, err := time.Parse(time.DateOnly, c.Query("from"))
+				if err != nil {
+					return nil, apperrors.InvalidRequest("from must be a date.")
+				}
+				to, err := time.Parse(time.DateOnly, c.Query("to"))
+				if err != nil {
+					return nil, apperrors.InvalidRequest("to must be a date.")
+				}
+				return c.S.ManagerHospitalityKPIs(c.Ctx, c.Subj, c.ID("assignment_id"), from, to)
+			}).Internal().Errs(403, 404),
 		Get("/manager-agreements/{manager_agreement_id}", "getManagerAgreement", tagDelegation, "One of my manager agreements (terms, digest, acceptances)",
 			func(c *Call) (usecases.PMView, error) {
 				return c.S.GetManagerAgreement(c.Ctx, c.Subj, c.ID("manager_agreement_id"))
@@ -409,6 +421,14 @@ func listingInternalRoutes() []Route {
 		List("/managed/properties/{property_id}/tenancies", "managerListTenancies", tagInternal, "Delegated manager lists a property's tenancies (tenancy.manage)",
 			func(c *Call, p Page) (pagination.Response[usecases.TenancyView], error) {
 				return c.S.ManagerListTenancies(c.Ctx, c.Subj, c.ID("property_id"), c.Query("status"), p.Cursor, p.Limit)
+			}).Internal(),
+		List("/managed/properties/{property_id}/rent-obligations", "managerListRentObligations", tagInternal, "Delegated manager lists a property's rent obligations with their payment readback (rent.view)",
+			func(c *Call, p Page) (pagination.Response[usecases.ObligationView], error) {
+				return c.S.ManagerListObligations(c.Ctx, c.Subj, c.ID("property_id"), "rent", c.Query("status"), p.Cursor, p.Limit)
+			}).Internal(),
+		List("/managed/properties/{property_id}/deposit-obligations", "managerListDepositObligations", tagInternal, "Delegated manager lists a property's deposits with their payment readback (rent.view)",
+			func(c *Call, p Page) (pagination.Response[usecases.ObligationView], error) {
+				return c.S.ManagerListObligations(c.Ctx, c.Subj, c.ID("property_id"), "deposit", c.Query("status"), p.Cursor, p.Limit)
 			}).Internal(),
 		Get("/managed/listings/{listing_id}", "managerGetListing", tagInternal, "Delegated manager reads a listing (listing.manage)",
 			func(c *Call) (usecases.ListingView, error) { return c.S.GetListing(c.Ctx, c.Subj, c.ID("listing_id")) }).Internal(),

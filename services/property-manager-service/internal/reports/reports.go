@@ -173,7 +173,7 @@ func pathID(r *http.Request, name string) (ids.ID, error) {
 type reportInput struct {
 	MandateSource string     `json:"mandate_source" schema:"required,enum=OWNER|BUSINESS"`
 	MandateID     ids.ID     `json:"mandate_id" schema:"required"`
-	Kind          string     `json:"kind" schema:"required,enum=DAILY|WEEKLY|MONTHLY|INCIDENT|INSPECTION|MAINTENANCE|BOOKING|FINANCIAL|END_OF_ASSIGNMENT"`
+	Kind          string     `json:"kind" schema:"required,enum=DAILY|WEEKLY|MONTHLY|INCIDENT|INSPECTION|MAINTENANCE|BOOKING|FINANCIAL|END_OF_ASSIGNMENT|HOSPITALITY"`
 	WindowStart   time.Time  `json:"window_start" schema:"required"`
 	WindowEnd     time.Time  `json:"window_end" schema:"required"`
 	Currency      string     `json:"currency,omitempty" schema:"pattern=^[A-Z]{3}$"`
@@ -205,7 +205,7 @@ type sourceCommentInput struct {
 func (m *Module) snapshot(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 	Query(context.Context, string, ...any) (pgx.Rows, error)
-}, md commands.Mandate, kind string, from, to time.Time) (map[string]any, []ids.ID, error) {
+}, md commands.Mandate, kind string, from, to time.Time, currency string) (map[string]any, []ids.ID, error) {
 	content := map[string]any{"schema": "pm-report-v1", "kind": kind, "mandate": map[string]any{"source": md.Source, "id": md.ID, "source_assignment_id": md.AssignmentID,
 		"property_id": md.PropertyID, "capabilities": md.Capabilities}, "window": map[string]any{"start": from, "end": to}}
 	var raw []byte
@@ -258,6 +258,11 @@ func (m *Module) snapshot(ctx context.Context, q interface {
 		}
 		content["keys"] = json.RawMessage(raw)
 	}
+	if kind == "HOSPITALITY" {
+		// Occupancy, revenue and booking outcomes are the source's figures,
+		// read now and labelled; PM holds none of them.
+		content["source_kpis"] = m.sourceKPIs(ctx, md, from, to, currency)
+	}
 	content["not_held_by_pm"] = []string{"approved_balances", "occupancy", "suppliers", "documents"}
 	content["not_held_by_pm_note"] = "These come from the source and Payment readbacks; PM does not estimate them."
 	return content, evidence, nil
@@ -307,7 +312,7 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 		if !md.Live && in.Kind != "END_OF_ASSIGNMENT" {
 			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
 		}
-		content, evidence, err := m.snapshot(ctx, tx, md, in.Kind, in.WindowStart, in.WindowEnd)
+		content, evidence, err := m.snapshot(ctx, tx, md, in.Kind, in.WindowStart, in.WindowEnd, in.Currency)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -367,7 +372,7 @@ func (m *Module) regenerate(w http.ResponseWriter, r *http.Request) {
 		case rep.State != "DRAFT":
 			return domainkit.Change{}, apperrors.Conflict("REPORT_SUBMITTED", "A submitted report is a snapshot; create a new report.")
 		}
-		content, evidence, err := m.snapshot(ctx, tx, md, rep.Kind, rep.WindowStart, rep.WindowEnd)
+		content, evidence, err := m.snapshot(ctx, tx, md, rep.Kind, rep.WindowStart, rep.WindowEnd, deref(rep.Currency))
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -625,4 +630,11 @@ func (m *Module) sourceComment(w http.ResponseWriter, r *http.Request) {
 		}
 		return domainkit.Change{Status: http.StatusCreated, Body: rep, Events: evs, Audit: &audit.Event{Action: "report.source_" + strings.ToLower(in.Kind), TargetType: "manager_report", TargetID: id}}, nil
 	})
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

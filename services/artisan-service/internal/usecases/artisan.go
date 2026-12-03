@@ -23,6 +23,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
@@ -33,17 +34,46 @@ const Role = "ARTISAN"
 // Consumer is the durable Business event consumer name.
 const Consumer = "artisan-service-business-work"
 
-type svc struct{ rt *domainkit.Runtime }
+type svc struct {
+	rt *domainkit.Runtime
+	// verify is the Verification Service client (trade credentials); nil
+	// fails verification closed.
+	verify *httpx.Client
+}
 
 // New composes the artisan service.
 func New(rt *domainkit.Runtime) domainkit.App {
 	s := &svc{rt: rt}
+	if rt.Cfg.Loader == nil {
+		return s.app()
+	}
+	if url := rt.Cfg.Loader.String("VERIFICATION_SERVICE_URL", ""); url != "" && rt.Cfg.Identity.Signer != nil {
+		if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.VerificationService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3}); err == nil {
+			s.verify = c
+		}
+	}
+	return s.app()
+}
+
+// NewWithVerification composes the service with an explicit Verification
+// client (tests point it at a Verification double or a real process).
+func NewWithVerification(rt *domainkit.Runtime, verify *httpx.Client) domainkit.App {
+	s := &svc{rt: rt, verify: verify}
+	return s.app()
+}
+
+func (s *svc) app() domainkit.App {
+	rt := s.rt
 	if rt.Accounts != nil {
 		rt.Accounts.DefaultRoles = []string{Role}
 	}
 	return domainkit.App{
 		Actor: func(r chi.Router) {
 			r.Use(domainkit.RequireRole(Role))
+			r.Get("/profile", s.getProfile)
+			r.Put("/profile", s.putProfile)
+			r.Post("/profile/verification", s.startVerification)
+			r.Post("/profile/verification/refresh", s.refreshVerification)
 			r.Get("/work-requests", s.listWork)
 			r.Get("/work-requests/{id}", s.getWork)
 			r.Post("/work-requests/{id}/accept", s.action("ACCEPT"))
@@ -59,10 +89,11 @@ func New(rt *domainkit.Runtime) domainkit.App {
 			r.Post("/owner-work-requests/{id}/quotes", s.submitOwnerQuote)
 			r.Post("/owner-work-requests/{id}/job-events", s.recordOwnerJobEvent)
 		},
-		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService},
+		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService},
 		Internal: func(r chi.Router) {
-			r.Get("/work-requests/by-assignment/{id}", s.internalWork)
-			r.Post("/accounts/{id}/status", s.internalAccountStatus)
+			r.Get("/artisans/search", s.internalSearch)
+			r.Get("/work-requests/by-assignment/{id}", onlyCallers(s.internalWork, platform.BusinessOperationsService, platform.AdminService))
+			r.Post("/accounts/{id}/status", onlyCallers(s.internalAccountStatus, platform.BusinessOperationsService, platform.AdminService))
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			rt.ConsumeBusiness(ctx, conn, Consumer, []string{"maintenance.assignment.updated.v1", "maintenance.quote.updated.v1"}, s.onBusiness)
@@ -565,8 +596,10 @@ func (s *svc) internalAccountStatus(w http.ResponseWriter, r *http.Request) {
 
 // sweep expires lapsed warranties.
 func (s *svc) sweep(ctx context.Context) error {
-	_, err := s.rt.Pool.Exec(ctx, `UPDATE warranties SET state='EXPIRED',version=version+1,updated_at=now() WHERE state IN ('ACTIVE','CLAIMED') AND expires_at<=now()`)
-	return err
+	if _, err := s.rt.Pool.Exec(ctx, `UPDATE warranties SET state='EXPIRED',version=version+1,updated_at=now() WHERE state IN ('ACTIVE','CLAIMED') AND expires_at<=now()`); err != nil {
+		return err
+	}
+	return s.expireCredentials(ctx)
 }
 
 func truncate(v string, n int) string {
@@ -583,3 +616,14 @@ func BusinessHandler(rt *domainkit.Runtime) domainkit.BusinessHandler {
 
 // Sweep exposes the periodic sweep (worker and tests).
 func Sweep(rt *domainkit.Runtime) func(context.Context) error { return (&svc{rt: rt}).sweep }
+
+// onlyCallers narrows an internal route to some of the internal callers.
+func onlyCallers(next http.HandlerFunc, allowed ...platform.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, err := domainkit.RequireCaller(r.Context(), allowed...); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		next(w, r)
+	}
+}

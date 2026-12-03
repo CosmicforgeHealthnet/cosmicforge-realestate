@@ -51,8 +51,8 @@ func New(rt *domainkit.Runtime, stepUp func(context.Context) error) *Module {
 }
 
 // requireStepUp enforces a recent step-up for high-risk actions.
-func (m *Module) requireStepUp(ctx context.Context, a Action) error {
-	if !a.MFA {
+func (m *Module) requireStepUp(ctx context.Context, a Action, source string, payload map[string]any) error {
+	if !a.NeedsStepUp(source, payload) {
 		return nil
 	}
 	if m.stepUp == nil {
@@ -84,6 +84,10 @@ func (m *Module) Routes() []api.Route {
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
 		a(g, "/tenancies", 200, nil, m.sourceList("tenancies", firms.CapTenancy), "Tenancies of a managed property, read live from the source under its own policy (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
+		a(g, "/rent-obligations", 200, nil, m.sourceList("rent-obligations", firms.CapTenancy), "Rent obligations of a managed property with the payment state the source read back from payment-service (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}),
+		a(g, "/deposit-obligations", 200, nil, m.sourceList("deposit-obligations", firms.CapTenancy), "Deposits of a managed property with the payment state the source read back from payment-service (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}),
 		a(g, "/maintenance", 200, nil, m.sourceList("maintenance", firms.CapMaintenance), "Maintenance requests of a managed property, read live from the source under its own policy (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
 		a(g, "/owner-mandates/{id}/authorization", 200, nil, m.ownerAuthorization, "Live Individual Owner capability decision for an owner mandate (advisory: the source re-checks at commit).",
@@ -314,7 +318,7 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 	}
 	digest := Digest(a.Key, md.AssignmentID, in.Payload)
 	if err == nil {
-		err = m.requireStepUp(ctx, a)
+		err = m.requireStepUp(ctx, a, md.Source, in.Payload)
 	}
 	if err == nil && a.Approval == always {
 		if in.ApprovalRequestID == nil {
@@ -372,6 +376,11 @@ func (c Command) envelope() map[string]any {
 	_ = json.Unmarshal(c.Payload, &payload)
 	body := map[string]any{"command_id": c.ID, "assignment_id": c.SourceAssignmentID, "property_id": c.PropertyID, "action": c.Action, "capability": c.SourceCapability,
 		"payload": payload, "digest": c.Digest, "performed_by": c.ActorAccountID, "account_id": c.ManagerAccountID}
+	// The step-up was enforced when the command was accepted; the source
+	// may rely on it for its own step-up rules.
+	if a, ok := Lookup(c.Action); ok && a.NeedsStepUp(c.MandateSource, payload) {
+		body["step_up"] = true
+	}
 	if c.ApprovalRequestID != nil {
 		body["approval_request_id"] = c.ApprovalRequestID
 	}
@@ -795,8 +804,7 @@ func (m *Module) shareEvidence(ctx context.Context, source string, payload map[s
 
 // sourceList reads one kind of source record for a managed property live
 // from the source (the source applies its own capability check on the
-// property; PM keeps no copy). Business has no such read API yet and is
-// refused explicitly, never answered with an empty list.
+// property; PM keeps no copy).
 func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -808,7 +816,7 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 		switch q.Get("mandate_source") {
 		case "OWNER":
 		case "BUSINESS":
-			domainkit.Fail(w, r, apperrors.Unprocessable("SOURCE_READ_UNSUPPORTED", "Business does not offer "+kind+" reads to managers yet."))
+			m.businessList(w, r, kind, firmCap, id)
 			return
 		default:
 			domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source must be OWNER or BUSINESS."))
@@ -836,6 +844,33 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 		}
 		domainkit.Data(w, http.StatusOK, map[string]any{"items": items, "mandate_source": "OWNER", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "individual-owner-service"})
 	}
+}
+
+// businessList reads one kind of record of a Business mandate's property
+// live from Business (its delegation and capability decide).
+func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firmCap string, id ids.ID) {
+	ctx := r.Context()
+	md, err := m.resolve(ctx, m.rt.Pool, "BUSINESS", id, firmCap)
+	if err == nil && md.OrganisationID == nil {
+		err = apperrors.Unavailable("The mandate has no source organisation.")
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var out struct {
+		Items  []json.RawMessage `json:"items"`
+		ReadAt time.Time         `json:"read_at"`
+	}
+	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {kind}}
+	if err = m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-records/"+md.AssignmentID.String()+"?"+v.Encode(), "", nil, &out); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if out.Items == nil {
+		out.Items = []json.RawMessage{}
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out.Items, "mandate_source": "BUSINESS", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "business-operations-service", "read_at": out.ReadAt})
 }
 
 func (m *Module) ownerAuthorization(w http.ResponseWriter, r *http.Request) {

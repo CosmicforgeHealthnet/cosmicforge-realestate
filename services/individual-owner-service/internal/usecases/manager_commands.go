@@ -75,6 +75,18 @@ var ownerActions = map[string]ownerAction{
 	"SHORTLET_CHECK_IN":         {Capability: authz.CapShortletManage},
 	"SHORTLET_CHECK_OUT":        {Capability: authz.CapShortletManage},
 	"SHORTLET_TURNOVER":         {Capability: authz.CapShortletManage},
+	"SHORTLET_RATE":             {Capability: authz.CapPricingManage, Approval: true},
+	// PM-08 maintenance, commercial, land and professional coordination.
+	"MAINTENANCE_QUOTE_RECOMMEND":   {Capability: authz.CapMaintenanceReq},
+	"MAINTENANCE_ASSIGN":            {Capability: authz.CapMaintenanceApprove},
+	"MAINTENANCE_CHANGE_ORDER":      {Capability: authz.CapMaintenanceApprove},
+	"LAND_INSPECT":                  {Capability: authz.CapPropertyView},
+	"LAND_ISSUE_REPORT":             {Capability: authz.CapPropertyView},
+	"COMMERCIAL_INSPECT":            {Capability: authz.CapPropertyView},
+	"COMMERCIAL_FIT_OUT":            {Capability: authz.CapPropertyEdit, Approval: true},
+	"PROFESSIONAL_REQUEST":          {Capability: authz.CapProfessionals},
+	"PROFESSIONAL_DATA_ROOM_GRANT":  {Capability: authz.CapProfessionals},
+	"PROFESSIONAL_DATA_ROOM_REVOKE": {Capability: authz.CapProfessionals},
 }
 
 // commandDigest is the SHA-256 of the canonical JSON of the action, the
@@ -103,6 +115,7 @@ type DelegatedCommandInput struct {
 	AccountID         *ids.ID        `json:"account_id,omitempty" doc:"The manager account named on the assignment (must equal the delegated actor)"`
 	FirmID            *ids.ID        `json:"firm_id,omitempty"`
 	MembershipVersion *int64         `json:"membership_version,omitempty"`
+	StepUp            bool           `json:"step_up,omitempty" doc:"property-manager-service enforced the acting person's recent step-up for this command"`
 }
 
 // CommandReceipt is the outcome of one command id.
@@ -387,6 +400,9 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		}
 		return s.CreateNotice(ctx, subj, tenancy, v, Evidence{})
 	}
+	if out, ok, err := s.dispatchFieldwork(ctx, subj, in, a); ok {
+		return out, err
+	}
 	if out, ok, err := s.dispatchLifecycle(ctx, subj, in, a); ok {
 		return out, err
 	}
@@ -642,6 +658,9 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 			}
 			return s.AdvanceSale(ctx, subj, id, v)
 		})
+	case "SHORTLET_RATE":
+		var v ShortletRateCommand
+		return run(&v, func() (any, error) { return s.SetShortletRateRange(ctx, subj, v) })
 	case "SHORTLET_TURNOVER":
 		var v TurnoverInput
 		return run(&v, func() (any, error) {

@@ -203,6 +203,18 @@ func TestBusinessPaysManagerFeesAndRatesTheManager(t *testing.T) {
 	if len(pm.trust) != 2 || pm.trust[0]["kind"] != "ratings" || pm.trust[1]["kind"] != "complaints" {
 		t.Fatalf("relayed to PM: %v", pm.trust)
 	}
+
+	// Manager reports: read and commented on for the organisation's property.
+	c.must(c.owner, "GET", "/manager-reports?property_id="+c.property.ID.String(), nil, 200)
+	c.must(c.owner, "GET", "/manager-reports/"+ids.New().String()+"?property_id="+c.property.ID.String(), nil, 200)
+	c.must(c.owner, "POST", "/manager-reports/"+ids.New().String()+"/comments", businesshttp.ManagerReportComment{PropertyID: c.property.ID, Kind: "ESCALATION", Body: "Gate lock still broken"}, 201)
+	c.must(c.owner, "POST", "/manager-reports/"+ids.New().String()+"/comments", businesshttp.ManagerReportComment{PropertyID: c.property.ID, Kind: "SHOUT", Body: "x"}, 400)
+	if st, _ := c.call(outsider, "GET", "/manager-reports?property_id="+c.property.ID.String(), nil, nil); st < 400 {
+		t.Fatal("an outsider read the organisation's manager reports")
+	}
+	if len(pm.reportCalls) != 3 || !strings.HasSuffix(pm.reportCalls[0], c.owner.registered.OrganisationID.String()) || !strings.HasPrefix(pm.reportCalls[2], "POST /") {
+		t.Fatalf("report calls %v", pm.reportCalls)
+	}
 }
 
 func pmString(c *commercialHarness, query string, args ...any) string {

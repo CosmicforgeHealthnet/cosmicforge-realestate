@@ -66,9 +66,40 @@
         ]
       }
     },
+    "/internal/v1/professionals/search": {
+      "get": {
+        "summary": "Directory search of verified, listed professionals (query: profession, region, language, limit); no contact details (property-manager-service, individual-owner-service, business-operations-service).",
+        "operationId": "internalprofessional_servicesGET_professionals_search",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/professionals/{id}/credential": {
       "get": {
-        "summary": "Credential readback (business-operations-service, admin-service).",
+        "summary": "Credential readback (business-operations-service, admin-service, property-manager-service, individual-owner-service).",
         "operationId": "internalprofessional_servicesGET_professionals_id_credential",
         "security": [
           {

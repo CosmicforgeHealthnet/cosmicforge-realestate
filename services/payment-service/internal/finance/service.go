@@ -146,6 +146,12 @@ func (s *Service) Register(ctx context.Context, c ProviderConfig, a Adapter) err
 		return e
 	}
 	defer tx.Rollback(ctx)
+	// The API and worker register the same configuration at start-up:
+	// serialise registration so a concurrent first insert cannot collide on
+	// the (provider, legal entity, merchant, mode) key.
+	if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('payment-provider-registration'))`); e != nil {
+		return e
+	}
 	_, e = tx.Exec(ctx, `INSERT INTO provider_accounts(provider_account_id,provider,legal_entity,merchant_ref,mode,config,config_version) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(provider_account_id) DO UPDATE SET config=EXCLUDED.config,config_version=EXCLUDED.config_version WHERE provider_accounts.provider=EXCLUDED.provider AND provider_accounts.legal_entity=EXCLUDED.legal_entity AND provider_accounts.merchant_ref=EXCLUDED.merchant_ref AND provider_accounts.mode=EXCLUDED.mode`, c.ID, c.Name, c.LegalEntity, c.MerchantRef, c.Mode, string(b), c.Version)
 	if e != nil {
 		return e

@@ -197,74 +197,7 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 	var checkout checkoutView
 	t.Run("2 customer availability hold reservation payment and confirmation", func(t *testing.T) {
 		p.t, b.t = t, t
-		customer, _ = p.domainUser(platform.DomainMarketplace, "ada@customer.cross")
-		detail := p.as("", "GET", "/api/v1/marketplace/listings/"+b.connection.String(), nil)
-		if detail.status != 200 || !strings.Contains(string(detail.body), b.dateFrom) {
-			t.Fatalf("listing availability %d %s", detail.status, detail.body)
-		}
-		if r := p.as(customer, "GET", "/api/v1/marketplace/listings?date_from="+b.dateFrom+"&date_to="+b.dateTo, nil); !strings.Contains(string(r.body), b.connection.String()) {
-			t.Fatalf("available stay not listed %s", r.body)
-		}
-		q := p.as(customer, "POST", "/api/v1/marketplace/quotes", map[string]any{"listing_id": b.connection, "date_from": b.dateFrom, "date_to": b.dateTo, "adults": 2})
-		if q.status != 201 {
-			t.Fatalf("canonical quote %d %s", q.status, q.body)
-		}
-		q.data(t, &checkout)
-		if checkout.State != "QUOTED" || checkout.AmountMinor != 5000000 {
-			t.Fatalf("quote %s", q.body)
-		}
-		h := p.as(customer, "POST", "/api/v1/marketplace/checkouts/"+checkout.ID.String()+"/hold", map[string]any{})
-		if h.status != 200 {
-			t.Fatalf("hold %d %s", h.status, h.body)
-		}
-		h.data(t, &checkout)
-		if checkout.State != "HELD" || checkout.BusinessReservationID == nil || *checkout.BusinessState != "HOLD" {
-			t.Fatalf("hold %s", h.body)
-		}
-		pay := p.as(customer, "POST", "/api/v1/marketplace/checkouts/"+checkout.ID.String()+"/pay", map[string]any{"consent": true})
-		if pay.status != 202 {
-			t.Fatalf("pay %d %s", pay.status, pay.body)
-		}
-		// Business collects through the Payment Service; the customer opens
-		// the intent's hosted checkout from the Payment API (own wallet).
-		eventually(t, 120*time.Second, "Business-created Payment intent", func() bool {
-			r := p.as(customer, "GET", "/api/v1/marketplace/checkouts/"+checkout.ID.String(), nil)
-			r.data(t, &checkout)
-			return checkout.IntentID != nil
-		})
-		if checkout.State != "PAYMENT_PENDING" {
-			t.Fatalf("confirmed before payment %+v", checkout)
-		}
-		var intent struct {
-			State       string  `json:"state"`
-			CheckoutURL *string `json:"checkout_url"`
-			AmountMinor int64   `json:"amount_minor"`
-		}
-		if r := p.as(customer, "GET", "/api/v1/payments/payment-intents/"+checkout.IntentID.String(), nil); r.status != 200 {
-			t.Fatalf("customer reads own intent %d %s", r.status, r.body)
-		} else {
-			r.data(t, &intent)
-		}
-		if intent.CheckoutURL == nil || intent.AmountMinor != 5000000 || intent.State != "INITIALIZED" {
-			t.Fatalf("hosted checkout %+v", intent)
-		}
-		// The customer pays at the provider; its signed webhook reaches the
-		// Payment Service through the gateway.
-		if !p.paystack.pay("cf-"+checkout.IntentID.String(), "success") {
-			t.Fatalf("provider has no charge for intent %s", checkout.IntentID)
-		}
-		if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", "cf-"+checkout.IntentID.String()); r.status != 200 {
-			t.Fatalf("provider webhook %d %s", r.status, r.body)
-		}
-		// Confirmation is Business's decision after its own Payment readback.
-		eventually(t, 150*time.Second, "Business confirms after verified collection", func() bool {
-			r := p.as(customer, "GET", "/api/v1/marketplace/checkouts/"+checkout.ID.String(), nil)
-			r.data(t, &checkout)
-			return checkout.State == "CONFIRMED"
-		})
-		if *checkout.BusinessState != "CONFIRMED" || *checkout.FinancialState != "VERIFIED" {
-			t.Fatalf("confirmation %+v", checkout)
-		}
+		customer, checkout = bookPaidStay(t, p, b, "ada@customer.cross")
 	})
 	t.Run("3 completed stay verified review and Business reputation", func(t *testing.T) {
 		p.t, b.t = t, t
@@ -738,4 +671,79 @@ func mustStatus(t *testing.T, r response, status int) response {
 		t.Fatalf("got %d want %d: %s", r.status, status, r.body)
 	}
 	return r
+}
+
+// bookPaidStay has a Marketplace customer quote, hold and pay for the
+// distributed stay; Business confirms after its own Payment readback.
+func bookPaidStay(t *testing.T, p *crossEnv, b *bizEnv, email string) (customer string, checkout checkoutView) {
+	t.Helper()
+	customer, _ = p.domainUser(platform.DomainMarketplace, email)
+	detail := p.as("", "GET", "/api/v1/marketplace/listings/"+b.connection.String(), nil)
+	if detail.status != 200 || !strings.Contains(string(detail.body), b.dateFrom) {
+		t.Fatalf("listing availability %d %s", detail.status, detail.body)
+	}
+	if r := p.as(customer, "GET", "/api/v1/marketplace/listings?date_from="+b.dateFrom+"&date_to="+b.dateTo, nil); !strings.Contains(string(r.body), b.connection.String()) {
+		t.Fatalf("available stay not listed %s", r.body)
+	}
+	q := p.as(customer, "POST", "/api/v1/marketplace/quotes", map[string]any{"listing_id": b.connection, "date_from": b.dateFrom, "date_to": b.dateTo, "adults": 2})
+	if q.status != 201 {
+		t.Fatalf("canonical quote %d %s", q.status, q.body)
+	}
+	q.data(t, &checkout)
+	if checkout.State != "QUOTED" || checkout.AmountMinor != 5000000 {
+		t.Fatalf("quote %s", q.body)
+	}
+	h := p.as(customer, "POST", "/api/v1/marketplace/checkouts/"+checkout.ID.String()+"/hold", map[string]any{})
+	if h.status != 200 {
+		t.Fatalf("hold %d %s", h.status, h.body)
+	}
+	h.data(t, &checkout)
+	if checkout.State != "HELD" || checkout.BusinessReservationID == nil || *checkout.BusinessState != "HOLD" {
+		t.Fatalf("hold %s", h.body)
+	}
+	pay := p.as(customer, "POST", "/api/v1/marketplace/checkouts/"+checkout.ID.String()+"/pay", map[string]any{"consent": true})
+	if pay.status != 202 {
+		t.Fatalf("pay %d %s", pay.status, pay.body)
+	}
+	// Business collects through the Payment Service; the customer opens
+	// the intent's hosted checkout from the Payment API (own wallet).
+	eventually(t, 120*time.Second, "Business-created Payment intent", func() bool {
+		r := p.as(customer, "GET", "/api/v1/marketplace/checkouts/"+checkout.ID.String(), nil)
+		r.data(t, &checkout)
+		return checkout.IntentID != nil
+	})
+	if checkout.State != "PAYMENT_PENDING" {
+		t.Fatalf("confirmed before payment %+v", checkout)
+	}
+	var intent struct {
+		State       string  `json:"state"`
+		CheckoutURL *string `json:"checkout_url"`
+		AmountMinor int64   `json:"amount_minor"`
+	}
+	if r := p.as(customer, "GET", "/api/v1/payments/payment-intents/"+checkout.IntentID.String(), nil); r.status != 200 {
+		t.Fatalf("customer reads own intent %d %s", r.status, r.body)
+	} else {
+		r.data(t, &intent)
+	}
+	if intent.CheckoutURL == nil || intent.AmountMinor != 5000000 || intent.State != "INITIALIZED" {
+		t.Fatalf("hosted checkout %+v", intent)
+	}
+	// The customer pays at the provider; its signed webhook reaches the
+	// Payment Service through the gateway.
+	if !p.paystack.pay("cf-"+checkout.IntentID.String(), "success") {
+		t.Fatalf("provider has no charge for intent %s", checkout.IntentID)
+	}
+	if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", "cf-"+checkout.IntentID.String()); r.status != 200 {
+		t.Fatalf("provider webhook %d %s", r.status, r.body)
+	}
+	// Confirmation is Business's decision after its own Payment readback.
+	eventually(t, 150*time.Second, "Business confirms after verified collection", func() bool {
+		r := p.as(customer, "GET", "/api/v1/marketplace/checkouts/"+checkout.ID.String(), nil)
+		r.data(t, &checkout)
+		return checkout.State == "CONFIRMED"
+	})
+	if *checkout.BusinessState != "CONFIRMED" || *checkout.FinancialState != "VERIFIED" {
+		t.Fatalf("confirmation %+v", checkout)
+	}
+	return customer, checkout
 }
