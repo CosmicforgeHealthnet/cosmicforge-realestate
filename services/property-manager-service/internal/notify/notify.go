@@ -48,7 +48,9 @@ type Module struct {
 }
 
 // New builds the module (mailer may be nil: requests stay QUEUED).
-func New(rt *domainkit.Runtime, mailer identity.Mailer) *Module { return &Module{rt: rt, mailer: mailer} }
+func New(rt *domainkit.Runtime, mailer identity.Mailer) *Module {
+	return &Module{rt: rt, mailer: mailer}
+}
 
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
