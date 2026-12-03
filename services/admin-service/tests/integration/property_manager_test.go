@@ -117,4 +117,18 @@ func TestPropertyManagerCasesDecidedAndEnforced(t *testing.T) {
 	if l := pm.last(); l["path"] != "/internal/v1/fee-obligations/"+fee.String()+"/remedy" || l["action"] != "WAIVE" {
 		t.Fatalf("PM remedy %v", l)
 	}
+
+	// A manager's erasure request approved; PM applies it.
+	request := ids.New()
+	pr := intake(platform.PropertyManagerService, map[string]any{"kind": "PRIVACY_REQUEST", "source_reference": "privacy_request:" + request.String(), "title": "Manager privacy request: erasure",
+		"subject_service": "property-manager-service", "subject_account_id": manager, "attributes": map[string]any{"kind": "ERASURE"}})
+	if pr.Status != 201 {
+		t.Fatalf("privacy intake %d %s", pr.Status, pr.Raw)
+	}
+	if d := decide(pr.Data()["id"].(string), "APPROVED"); d.Status != 200 {
+		t.Fatalf("privacy decision %d %s", d.Status, d.Raw)
+	}
+	if l := pm.last(); l["path"] != "/internal/v1/admin/privacy-requests/"+request.String()+"/decision" || l["decision"] != "APPROVED" {
+		t.Fatalf("PM privacy decision %v", l)
+	}
 }

@@ -191,6 +191,12 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, admin, "REVOKED", 2, ends))); err != nil {
 		t.Fatal(err)
 	}
+	if s := k.scalar(`SELECT state FROM field_tasks WHERE id=$1`, mid); s != "CANCELLED" {
+		t.Fatalf("the revocation cancels the open task: %v", s)
+	}
+	if n := k.scalar(`SELECT count(*) FROM field_task_history WHERE task_id=$1 AND to_state='CANCELLED' AND source='SYSTEM' AND reason='MANDATE_REVOKED'`, mid).(int64); n != 1 {
+		t.Fatalf("cancellation history %d", n)
+	}
 	current := k.scalar(`SELECT version FROM field_tasks WHERE id=$1`, mid).(int64)
 	if r := sync(op("op-submit-1", "TASK_SUBMIT", current, nil)); r[0].(map[string]any)["outcome"] != "RECONCILIATION_REQUIRED" {
 		t.Fatalf("revoked mandate %v", r)

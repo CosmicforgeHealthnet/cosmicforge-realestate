@@ -30,6 +30,8 @@ jobs:
         run: python scripts/contracts/render_pm_requirements_matrix.py --check
       - name: Property Manager catalogue (spec 19-23) matches the contracts, migrations and workers
         run: python scripts/contracts/render_pm_catalogue.py --check
+      - name: Property Manager database catalogue, API/event/worker inventory and cross-service certification match the sources
+        run: python scripts/contracts/render_pm_deliverables.py --check
       - name: OpenAPI documents are valid
         run: |
           set -euo pipefail

@@ -77,6 +77,13 @@ func TestBusinessDelegatedRenewalAndRecordReads(t *testing.T) {
 		t.Fatalf("renewal offered %d %s", st, raw)
 	}
 
+	// The manager prepares a draft agreement for the tenancy (issuing and
+	// signing stay with the organisation's agreement lifecycle).
+	if st, raw := send("AGREEMENT_PREPARE", map[string]any{"tenancy_id": ten.ID.String(), "agreement_kind": "AMENDMENT", "title": "Pet clause amendment"}, nil); st != 201 ||
+		pmCount(c, `SELECT count(*) FROM agreements WHERE subject_id=$1 AND state='DRAFT' AND kind='AMENDMENT'`, ten.ID) != 1 {
+		t.Fatalf("draft agreement %d %s", st, raw)
+	}
+
 	read := func(kind, account string) (int, []any) {
 		st, raw := c.rootGet("/internal/v1/business-supply/manager-records/"+as.ID.String()+"?kind="+kind+"&account_id="+account, auth)
 		out := commercialData[map[string]any](t, raw)

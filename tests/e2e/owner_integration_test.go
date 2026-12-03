@@ -103,6 +103,19 @@ func (p *platformEnv) restartProcess(name, readyURL string) {
 	p.t.Fatalf("process %s missing", name)
 }
 
+// killProcess crashes a process; restartProcess starts it again.
+func (p *platformEnv) killProcess(name string) {
+	p.t.Helper()
+	for _, pr := range p.procs {
+		if pr.name == name {
+			_ = pr.cmd.Process.Kill()
+			_ = pr.cmd.Wait()
+			return
+		}
+	}
+	p.t.Fatalf("process %s missing", name)
+}
+
 // workerAddr returns the HTTP_ADDR of a running worker process.
 func (p *platformEnv) workerAddr(name string) string {
 	for _, pr := range p.procs {

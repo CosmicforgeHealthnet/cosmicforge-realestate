@@ -65,6 +65,7 @@ var outcomes = map[string][]string{
 	"MANAGER_COMPLAINT": {"UPHELD", "UPHELD_RESTRICT", "DISMISSED"},
 	"FEE_DISPUTE":       {"WAIVE", "RELEASE_HOLD", "REFUND"},
 	"PAYOUT_APPROVAL":   {"APPROVED", "DECLINED"},
+	"PRIVACY_REQUEST":   {"APPROVED", "REJECTED"},
 }
 
 // subjectServices are the domain services whose accounts Admin may restrict.
@@ -558,7 +559,7 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 	caller, _ := serviceCaller(r)
 	var in intakeInput
 	s.rt.Command(w, r, "case.intake", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		if !slices.Contains([]string{"MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
+		if !slices.Contains([]string{"MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A moderation, financial remedy or high-risk case with a source reference and title is required.")
 		}
 		if slices.Contains(pmKinds, in.Kind) && caller != string(platform.PropertyManagerService) {

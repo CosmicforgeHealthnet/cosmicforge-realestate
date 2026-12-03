@@ -15,7 +15,7 @@
    "workstream": "PM-01",
    "owning_service": "property-manager-service",
    "behavior": "Preserve migrations 00001–00003 unchanged; new migrations from 00004",
-   "code": "",
+   "code": "Verified 2026-12-03: PM migrations 00001-00003 byte-identical to the start SHA b79a7d8 (git diff empty); baseline tests pass in the full PM suite",
    "table": "",
    "api": "",
    "event": "",
@@ -23,7 +23,7 @@
    "security": "",
    "named_test": "migration up/down from empty and from 00003",
    "test_level": "",
-   "status": "BASELINE_PRESENT",
+   "status": "DONE",
    "dependency": ""
   },
   {
@@ -32,7 +32,7 @@
    "workstream": "PM-01",
    "owning_service": "property-manager-service",
    "behavior": "Preserve Business mandate projection, accept/decline, live authorization, maintenance request (mandates.go)",
-   "code": "internal/delegation/business.go",
+   "code": "internal/delegation/business.go; Verified 2026-12-03: PM migrations 00001-00003 byte-identical to the start SHA b79a7d8 (git diff empty); baseline tests pass in the full PM suite",
    "table": "",
    "api": "",
    "event": "",
@@ -40,7 +40,7 @@
    "security": "",
    "named_test": "TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation",
    "test_level": "integration (real PostgreSQL)",
-   "status": "BASELINE_PRESENT",
+   "status": "DONE",
    "dependency": ""
   },
   {
@@ -49,7 +49,7 @@
    "workstream": "PM-01",
    "owning_service": "property-manager-service",
    "behavior": "Preserve Owner assignment consumer, accept/decline, activity (owner.go)",
-   "code": "internal/delegation/owner.go",
+   "code": "internal/delegation/owner.go; Verified 2026-12-03: PM migrations 00001-00003 byte-identical to the start SHA b79a7d8 (git diff empty); baseline tests pass in the full PM suite",
    "table": "",
    "api": "",
    "event": "",
@@ -57,7 +57,7 @@
    "security": "",
    "named_test": "tests/integration/owner_mandates_test.go",
    "test_level": "integration (real PostgreSQL)",
-   "status": "BASELINE_PRESENT",
+   "status": "DONE",
    "dependency": ""
   },
   {
@@ -134,7 +134,7 @@
    "workstream": "PM-01",
    "owning_service": "property-manager-service",
    "behavior": "Bounded-context package layout; API/worker/migrator binaries retained",
-   "code": "internal/{app,api,identity,delegation,apidoc}",
+   "code": "internal/{api,app,appointments,catalogue,commands,communication,delegation,fees,fieldwork,firms,identity,notify,observability,providers,reports,trust,verification,workspace,admincases,...}; cmd/api, cmd/worker, cmd/migrate retained",
    "table": "",
    "api": "",
    "event": "",
@@ -142,8 +142,8 @@
    "security": "",
    "named_test": "",
    "test_level": "",
-   "status": "IN_PROGRESS",
-   "dependency": "further modules added per workstream"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S03-02",
@@ -355,7 +355,7 @@
    "workstream": "PM-01",
    "owning_service": "verification-service",
    "behavior": "PM case types: manager identity, KYB, licence, insurance; caller/subject binding",
-   "code": "verification-service INSURANCE_COVER + PM PROFESSIONAL_CREDENTIAL; PM firm KYB via BUSINESS (firm subject)",
+   "code": "verification-service INSURANCE_COVER + PM PROFESSIONAL_CREDENTIAL; PM firm KYB via BUSINESS (firm subject); publication requires a current VERIFIED identity (real verification-service in J01/J16)",
    "table": "",
    "api": "",
    "event": "",
@@ -363,8 +363,8 @@
    "security": "",
    "named_test": "TestPropertyManagerLicenceAndInsuranceCover (verification-service), TestCallerAllowList",
    "test_level": "integration (real PostgreSQL)",
-   "status": "IN_PROGRESS",
-   "dependency": "PM operating-capacity verification policy: decided with publication in PM-03"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S04-13",
@@ -372,16 +372,16 @@
    "workstream": "PM-01",
    "owning_service": "property-manager-service",
    "behavior": "Typed verification refs with status/version/expiry; expiry worker restricts affected capabilities",
-   "code": "internal/verification",
+   "code": "internal/verification; expiry restricts the profile (VERIFICATION_LAPSED) and blocks publication/acceptance; real-process verification in J01",
    "table": "verification_refs (00005)",
    "api": "GET/POST /verification-cases, GET /verification-cases/{id}, POST /{id}/evidence, POST /{id}/submit",
    "event": "property_manager.verification.changed.v1",
    "worker": "verification read-back sweep",
    "security": "",
-   "named_test": "TestVerificationCasesReferenceOnlyAndOnboarding",
+   "named_test": "TestVerificationCasesReferenceOnlyAndOnboarding, TestPMJ01RegistrationVerificationPublicationAndSearchRealProcess",
    "test_level": "integration (real PostgreSQL; verification-service HTTP double)",
-   "status": "IN_PROGRESS",
-   "dependency": "capability restriction on expiry applies to publication/acceptance: PM-03/PM-04; real-process verification in J01"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S04-14",
@@ -1137,16 +1137,16 @@
    "workstream": "PM-05",
    "owning_service": "property-manager-service",
    "behavior": "Immediate revocation invalidates tasks, links, access, CF Meet participants; source enforces before event",
-   "code": "commands.MandateChanged in the Owner and Business delegation consumers: an ended mandate expires PM-held approval requests and revokes staff scope grants in the same transaction; commands are refused while the mandate is not live; the sources refuse independently at commit (receiver tests)",
-   "table": "source_approval_refs, staff_scope_grants",
+   "code": "commands.MandateChanged in the Owner and Business delegation consumers: an ended mandate expires PM-held approval requests and revokes staff scope grants in the same transaction; commands are refused while the mandate is not live; the sources refuse independently at commit (receiver tests); open field tasks on the mandate are cancelled in the same transaction (SYSTEM history, reason MANDATE_<state>; submitted evidence kept) and its communication contexts close with every participant revoked; key custody is resolved in the handover (KEYS item); CF Meet participants are governed by S16-01 (external provider activation)",
+   "table": "source_approval_refs, staff_scope_grants, field_tasks, field_task_history, communication_contexts, context_participants",
    "api": "",
    "event": "",
    "worker": "owner and business delegation consumers",
    "security": "",
-   "named_test": "TestAssignmentTypesRevocationAndForgedEvents, TestDelegatedCommandsReAuthorizedAtTheOwnerSource (owner), TestBusinessDelegatedCommandsReAuthorizedAtTheSource (business)",
+   "named_test": "TestAssignmentTypesRevocationAndForgedEvents, TestDelegatedCommandsReAuthorizedAtTheOwnerSource (owner), TestBusinessDelegatedCommandsReAuthorizedAtTheSource (business), TestFieldworkInspectionPortfolioDashboardAndOffline (revocation cancels the open task), TestReportsSnapshotsSourceCommentsAndPerformance",
    "test_level": "integration (real PostgreSQL)",
-   "status": "IN_PROGRESS",
-   "dependency": "tasks, links, access and CF Meet participants are invalidated as those features land (PM-06, PM-12)"
+   "status": "DONE",
+   "dependency": "CF Meet participant revocation with S16-01 (external)"
   },
   {
    "id": "S08-09",
@@ -1494,7 +1494,7 @@
    "workstream": "PM-08",
    "owning_service": "business-operations-service + individual-owner-service",
    "behavior": "Sale offer/condition/handover; no unapproved sale/title change",
-   "code": "Owner: SALE_OFFER (DecideSaleOffer, approval-gated), SALE_CONDITION and SALE_HANDOVER (AdvanceSale; handover approval-gated); sale authority and title transfer stay the owner's own (the owner policy refuses managers without the sale capability)",
+   "code": "Owner: SALE_OFFER (DecideSaleOffer, approval-gated), SALE_CONDITION and SALE_HANDOVER (AdvanceSale; handover approval-gated); sale authority and title transfer stay the owner's own (the owner policy refuses managers without the sale capability); professional path: PROFESSIONAL_REQUEST + data-room grant/revoke on sale due diligence (TestDelegatedDataRoomGrantAndRevokeForSaleDueDiligence); Business source: Business delegates no sale actions to managers (its delegated-command map has no SALE_* action and refuses them ACTION_NOT_SUPPORTED_BY_SOURCE), so there is no Business half; the professional path (PROFESSIONAL_REQUEST, data-room grant on a sale) is certified by TestPMJ11LandFitOutProfessionalRealProcess and TestDelegatedDataRoomGrantAndRevokeForSaleDueDiligence (owner)",
    "table": "",
    "api": "",
    "event": "",
@@ -1502,8 +1502,8 @@
    "security": "",
    "named_test": "TestDelegatedMaintenanceSaleAndShortletCommands (owner), TestPMJ12SaleOfferDiligenceDataRoomClosingRealProcess (owner refuses a manager's sale decision even when approved)",
    "test_level": "integration (real PostgreSQL; signed PM service tokens against the real Owner handlers)",
-   "status": "IN_PROGRESS",
-   "dependency": "J12 real-process e2e"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S12-04",
@@ -1681,16 +1681,16 @@
    "workstream": "PM-11",
    "owning_service": "payment-service",
    "behavior": "PM management-fee policy family; Admin maker-checker authoring",
-   "code": "payment-service lifecycle.Families includes MANAGER_FEE (payers OWNER/BUSINESS; components MANAGER_FEE, INSPECTION, BOOKING, SERVICE, PROCESSING; roles MANAGER, MANAGEMENT_COMPANY, PLATFORM; conditions MANDATE, FEE_AGREEMENT, SERVICE_PERIOD) authored through Admin maker-checker policies",
+   "code": "payment-service lifecycle.Families includes MANAGER_FEE (payers OWNER/BUSINESS; components MANAGER_FEE, INSPECTION, BOOKING, SERVICE, PROCESSING; roles MANAGER, MANAGEMENT_COMPANY, PLATFORM; conditions MANDATE, FEE_AGREEMENT, SERVICE_PERIOD) authored through Admin maker-checker policies; re-verified with real processes for both payers: the Admin-authored MANAGER_FEE policy (10% commission, release conditions MANDATE/FEE_AGREEMENT/SERVICE_PERIOD) governs the owner-paid and Business-paid collections",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "J15",
-   "test_level": "",
-   "status": "BASELINE_PRESENT",
-   "dependency": "re-verify in J15 real-process e2e"
+   "named_test": "TestPMJ15ManagerFeePaidByOwnerRealProcess, TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess, TestAdminFinancialPolicyAuthoringAcrossServices",
+   "test_level": "real processes",
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S15-02",
@@ -1817,16 +1817,16 @@
    "workstream": "PM-12",
    "owning_service": "property-manager-service",
    "behavior": "Privacy requests, consent, retention, legal hold",
-   "code": "workspace privacy requests (access, export, rectification, restriction, erasure) with 30-day due date; erasure blocked by active legal holds (BLOCKED_LEGAL_HOLD) or open mandates/fees/handovers (BLOCKED_OBLIGATIONS); records retained; legal holds are placed and released only by admin-service (internal POST /legal-holds, POST /legal-holds/{id}/release; any other caller 403), with the hold history retained; while active they block erasure and closure",
-   "table": "privacy_requests, legal_holds (00015)",
-   "api": "GET/POST /privacy-requests; internal POST /legal-holds, POST /legal-holds/{hold_id}/release (admin-service)",
-   "event": "",
-   "worker": "",
+   "code": "workspace privacy requests (access, export, rectification, restriction, erasure) with 30-day due date; erasure blocked by active legal holds (BLOCKED_LEGAL_HOLD) or open mandates/fees/handovers (BLOCKED_OBLIGATIONS); records retained; legal holds are placed and released only by admin-service (internal POST /legal-holds, POST /legal-holds/{id}/release; any other caller 403), with the hold history retained; while active they block erasure and closure; fulfilment (internal/workspace/privacy.go): access and export requests are answered by the worker with a PDF of the manager's own PM records (third parties' details left out) stored in Media (internal/documents) and downloaded through a short-lived URL, FULFILLED once Media has scanned it; rectification, restriction and erasure become admin-service PRIVACY_REQUEST cases (maker-checker) applied back through the admin-only decision route: restriction withdraws the public profile, erasure is re-checked for holds and obligations and otherwise anonymises the account and profile, revokes every session and closes the account while retained records keep their references; the manager is notified (manager.privacy_request_updated). Consent register: append-only account_consents per purpose (profile publication recorded at publish, marketing, analytics); withdrawing publication consent withdraws the published profile and tells projections",
+   "table": "privacy_requests, legal_holds (00015); document, decision and version columns, account_consents, PRIVACY_REQUEST admin cases (00023)",
+   "api": "GET/POST /privacy-requests, GET /privacy-requests/{request_id}/document, GET/POST /consents; internal POST /legal-holds, POST /legal-holds/{hold_id}/release, POST /admin/privacy-requests/{request_id}/decision (admin-service)",
+   "event": "property_manager.profile.withdrawn.v1 (restriction, consent withdrawal, erasure)",
+   "worker": "Workspace.Sweep (privacy export rendering), Retention.Sweep",
    "security": "",
-   "named_test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents, TestHandoverKeysBalancesAndLegalHolds, TestPMJ03J05J06J21AppointmentToHandoverRealProcess (real-process: admin-service hold blocks erasure, owner-service refused, release by admin-service)",
+   "named_test": "TestPrivacyExportConsentRestrictionAndErasure, TestHandoverKeysPrivacyClosurePreferencesAndIncidents, TestHandoverKeysBalancesAndLegalHolds, TestPMJ03J05J06J21AppointmentToHandoverRealProcess (real-process: admin-service hold blocks erasure, owner-service refused, release by admin-service), TestPropertyManagerCasesDecidedAndEnforced (admin-service PRIVACY_REQUEST enforcement)",
    "test_level": "integration (real PostgreSQL)",
-   "status": "IN_PROGRESS",
-   "dependency": "fulfilment workflow (export bundle via Media, admin review); consent register"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S16-04",
@@ -2004,7 +2004,7 @@
    "workstream": "PM-13",
    "owning_service": "property-manager-service",
    "behavior": "API catalogue B implemented with parity",
-   "code": "docs/implementation/property-manager-catalogue.md (generated by scripts/contracts/render_pm_catalogue.py; every claimed route, table, event and worker is checked to exist; --check in the Contracts workflow): Catalogue B parity: 44 IMPLEMENTED, 25 EQUIVALENT, 19 MISSING: projection reads for professional appointments, commercial, land, sales, reservations and hospitality; approval-request cancel; invoices/payouts/financial-status and fee readback (Payment port); ratings/complaints/disputes/appeal; communication contexts and notification status (S16); access requests. Added in this batch: GET /listings, /viewings, /applications, /tenancies, /maintenance (read live from the Owner's new property-scoped manager lists, no PM copy; Business refused explicitly), GET /approval-requests, GET /fees/{obligation_id}",
+   "code": "docs/implementation/property-manager-catalogue.md (generated by scripts/contracts/render_pm_catalogue.py; every claimed route, table, event and worker is checked to exist; --check in the Contracts workflow): Catalogue B parity: 51 IMPLEMENTED, 30 EQUIVALENT, 7 MISSING. Missing: manager reads of owner professional appointments, commercial, land and sales records (reached through typed commands), approval-request cancel (the sources have no withdrawal state), a manager-triggered fee readback (the worker and payer sources trigger it) and access requests (smart-access provider activation pending). Since: GET /reservations, /guest-requests, /night-audits, /housekeeping-tasks read live from Business; GET /payouts and /earnings (financial status); consent register; insurance incidents. Added in this batch: GET /listings, /viewings, /applications, /tenancies, /maintenance (read live from the Owner's new property-scoped manager lists, no PM copy; Business refused explicitly), GET /approval-requests, GET /fees/{obligation_id}",
    "table": "",
    "api": "see catalogue section 21",
    "event": "",
@@ -2013,7 +2013,7 @@
    "named_test": "render_pm_catalogue.py --check; TestSourceListsReadLiveFromTheOwner, TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes (single read), TestDelegatedCommandsAgainstOwnerSource (approval list); TestDelegatedListingViewingAndTenancyCommands (owner managed lists)",
    "test_level": "generated parity checked against the OpenAPI contract in CI",
    "status": "IN_PROGRESS",
-   "dependency": "Payment port; trust; CF Meet / notification status; Business and other-category source reads"
+   "dependency": "owner professional/commercial/land/sale reads; approval cancel at the sources; access requests with device activation"
   },
   {
    "id": "S22-01",
@@ -2021,16 +2021,16 @@
    "workstream": "PM-05",
    "owning_service": "property-manager-service",
    "behavior": "Typed delegated action registry (full list); unsupported actions rejected explicitly",
-   "code": "commands.Registry: all spec §22 actions with firm capability, Owner and Business source capability (empty = category not delegable -> ACTION_NOT_SUPPORTED_BY_SOURCE), required fields, target, MFA, approval (NONE/ABOVE_LIMIT/ALWAYS), amount rule; source handlers today: Owner LISTING_CREATE/EDIT/PUBLISH/PAUSE/AVAILABILITY_CONFIRM, VIEWING_CREATE/CONFIRM/RESCHEDULE/CANCEL/ATTEND/COMPLETE, APPLICATION_REVIEW/RECOMMEND/DECIDE (approval-gated), AGREEMENT_PREPARE/SIGN (sign approval-gated), TENANCY_MOVE_IN/RENEW (approval-gated)/NOTICE (approval-gated)/MOVE_OUT, MAINTENANCE_CREATE/APPROVE, ACCESS_ISSUE, OWNER_APPROVAL_REQUEST; Business MAINTENANCE_CREATE, OWNER_APPROVAL_REQUEST; every other action is refused by the source with ACTION_NOT_SUPPORTED_BY_SOURCE",
+   "code": "commands.Registry: all spec §22 actions with firm capability, Owner and Business source capability (empty = category not delegable -> ACTION_NOT_SUPPORTED_BY_SOURCE), required fields, target, MFA, approval (NONE/ABOVE_LIMIT/ALWAYS), amount rule; source handlers today: Owner LISTING_CREATE/EDIT/PUBLISH/PAUSE/AVAILABILITY_CONFIRM, VIEWING_CREATE/CONFIRM/RESCHEDULE/CANCEL/ATTEND/COMPLETE, APPLICATION_REVIEW/RECOMMEND/DECIDE (approval-gated), AGREEMENT_PREPARE/SIGN (sign approval-gated), TENANCY_MOVE_IN/RENEW (approval-gated)/NOTICE (approval-gated)/MOVE_OUT, MAINTENANCE_CREATE/APPROVE, ACCESS_ISSUE, OWNER_APPROVAL_REQUEST; Business MAINTENANCE_CREATE, OWNER_APPROVAL_REQUEST; every other action is refused by the source with ACTION_NOT_SUPPORTED_BY_SOURCE; Every registry action is handled by its source or refused explicitly: Owner adds INSURANCE_INCIDENT (claim under the owner policy) and ACCESS_KEY_TRANSFER (owner-approved, recorded; custody in PM); Business adds AGREEMENT_PREPARE, SHORTLET_TURNOVER (housekeeping task) and reserves SHORTLET_CHECK_IN/OUT/BOOKING_CHANGE to the organisation; REPORT_SUBMIT is answered by PM (reports API); INSURANCE_CLAIM_EVIDENCE stays unsupported at the owner (insurer decisions are the owner's)",
    "table": "",
    "api": "GET /delegated-actions",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestDelegatedCommandsAgainstOwnerSource, TestDelegatedCommandsAgainstBusinessSource (PM); TestDelegatedCommandsReAuthorizedAtTheOwnerSource (owner); TestBusinessDelegatedCommandsReAuthorizedAtTheSource (business); TestDelegatedListingViewingAndTenancyCommands (owner)",
+   "named_test": "TestDelegatedCommandsAgainstOwnerSource, TestDelegatedCommandsAgainstBusinessSource (PM); TestDelegatedCommandsReAuthorizedAtTheOwnerSource (owner); TestBusinessDelegatedCommandsReAuthorizedAtTheSource (business); TestDelegatedListingViewingAndTenancyCommands (owner); TestDelegatedInsuranceIncidentAndKeyTransfer, TestBusinessDelegatedRenewalAndRecordReads, TestBusinessDelegatedHotelOperations",
    "test_level": "integration (real PostgreSQL; PM against signed source doubles; Owner and Business receivers with real signed service tokens)",
-   "status": "IN_PROGRESS",
-   "dependency": "source handlers per action land with PM-06..PM-09; unimplemented ones are rejected by the source"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S23-01",
@@ -2055,7 +2055,7 @@
    "workstream": "PM-13",
    "owning_service": "property-manager-service",
    "behavior": "New event families with schemas under contracts/events/property-managers/; stream subjects without overlap",
-   "code": "docs/implementation/property-manager-catalogue.md (generated by scripts/contracts/render_pm_catalogue.py; every claimed route, table, event and worker is checked to exist; --check in the Contracts workflow): 25 event schemas under contracts/events/property-managers/; new families mapped: profile/verification, catalogue, quote, appointment/agreement/amendment, staff scope/capacity, task, command/report/handover, fee, key compromise. Missing: inspection.completed and incident.reported as separate events, custody transfer and context events, performance/complaint/account.restricted",
+   "code": "docs/implementation/property-manager-catalogue.md (generated by scripts/contracts/render_pm_catalogue.py; every claimed route, table, event and worker is checked to exist; --check in the Contracts workflow): 25 event schemas under contracts/events/property-managers/; new families mapped: profile/verification, catalogue, quote, appointment/agreement/amendment, staff scope/capacity, task, command/report/handover, fee, key compromise. Missing: inspection.completed and incident.reported as separate events, custody transfer and context events, performance/complaint/account.restricted; trust (complaint, performance) and communication context events catalogued under contracts/events/property-managers/",
    "table": "",
    "api": "",
    "event": "see catalogue section 23",
@@ -2063,8 +2063,8 @@
    "security": "",
    "named_test": "render_pm_catalogue.py --check; domaintest validates every stored event against its schema",
    "test_level": "contract validation in every integration test",
-   "status": "IN_PROGRESS",
-   "dependency": "trust and CF Meet events"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S23-03",
@@ -2072,16 +2072,16 @@
    "workstream": "PM-13",
    "owning_service": "property-manager-service",
    "behavior": "Workers: outbox, verification expiry, quote/appointment/capacity expiry, mandate/staff/access expiry, command reconciliation, SLA scheduler, billing reconciliation, reports/privacy; leases under multiple replicas",
-   "code": "docs/implementation/property-manager-catalogue.md (generated by scripts/contracts/render_pm_catalogue.py; every claimed route, table, event and worker is checked to exist; --check in the Contracts workflow): PM worker runs Delegation, Identity, Firms, Verification, Catalogue, Appointments, Commands and Fees sweeps on PM_SWEEP_INTERVAL plus the outbox relay and upstream consumers. Missing: task/inspection SLA scheduler, retention/privacy worker; sweeps now run under a lease (domainkit.Leased, a Postgres session advisory lock per service): one replica sweeps at a time, and a crashed holder's lease ends with its connection",
+   "code": "docs/implementation/property-manager-catalogue.md (generated by scripts/contracts/render_pm_catalogue.py; every claimed route, table, event and worker is checked to exist; --check in the Contracts workflow): PM worker runs Delegation, Identity, Firms, Verification, Catalogue, Appointments, Commands, Fees, Notify, AdminCases, Reports (scheduled drafts with deadlines, once-only reminder for drafts due within 24 hours: manager.report_due), Workspace (privacy exports) and Retention (expired idempotency records, sign-in codes 30 days after expiry, deduplication marks after 90 days, settled notification variables after 90 days; never business records) sweeps on PM_SWEEP_INTERVAL plus the outbox relay and upstream consumers; sweeps now run under a lease (domainkit.Leased, a Postgres session advisory lock per service): one replica sweeps at a time, and a crashed holder's lease ends with its connection",
    "table": "",
    "api": "",
    "event": "",
    "worker": "see catalogue section 23",
    "security": "",
-   "named_test": "render_pm_catalogue.py --check; TestLeasedRunsOnOneReplicaAtATime (shared/go/domainkit)",
+   "named_test": "render_pm_catalogue.py --check; TestLeasedRunsOnOneReplicaAtATime (shared/go/domainkit); TestReportDueReminderAndRetention; TestScheduledReportsRenderedToMedia",
    "test_level": "",
-   "status": "IN_PROGRESS",
-   "dependency": "SLA and retention workers"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S24-01",
@@ -2123,16 +2123,16 @@
    "workstream": "PM-01/03",
    "owning_service": "tests/e2e",
    "behavior": "Journey J01 real-process certification",
-   "code": "",
+   "code": "tests/e2e/pm_registration_journey_test.go (cross-service platform)",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ01",
-   "test_level": "",
-   "status": "IN_PROGRESS",
-   "dependency": "search from Owner/Business apps: PM-04; real-process J01 e2e: PM-14"
+   "named_test": "TestPMJ01RegistrationVerificationPublicationAndSearchRealProcess; owner search: TestPMJ03J05J06J21AppointmentToHandoverRealProcess",
+   "test_level": "real processes",
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "J02",
@@ -2140,16 +2140,16 @@
    "workstream": "PM-02",
    "owning_service": "tests/e2e",
    "behavior": "Journey J02 real-process certification",
-   "code": "",
+   "code": "tests/e2e/pm_firm_journey_test.go (cross-service platform): a company representative registers with a passwordless emailed code and creates a firm whose KYB (incorporation certificate uploaded to Media) the real verification-service verifies, activating the firm; a branch, a team and the FIELD_INSPECTOR system role; after a passwordless step-up, staff invitations are emailed by the real notification-service and accepted by the invitees' own STAFF accounts (registered with the emailed token); the firm's package, capacity, price book and service area are published under the firm profile; a member is revoked with a successor and loses firm access at once",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ02",
-   "test_level": "",
-   "status": "IN_PROGRESS",
-   "dependency": "firm KYB, staff invitation, replacement and capacity done; price catalogue PM-03"
+   "named_test": "TestPMJ02FirmKYBStaffCatalogueReplacementRealProcess",
+   "test_level": "real processes",
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "J03",
@@ -2174,16 +2174,16 @@
    "workstream": "PM-04",
    "owning_service": "tests/e2e",
    "behavior": "Journey J04 real-process certification",
-   "code": "",
+   "code": "TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess (tests/e2e/pm_business_appointment_journey_test.go, cross-service platform): a verified hospitality manager publishes an offer; the organisation finds it in the Business app's manager search, locks one quote for two of its verified properties (attested scope, units priced at the published FIXED_PER_UNIT rate), appoints; the manager accepts in PM, both sides accept the exact agreement digest (a stale digest is refused 409); Business creates one PROPOSED source assignment per property and activates each under its own EXTERNAL_MANAGER_ACCESS approval, evidence and MFA; PM projects both mandates and the agreement becomes ACTIVE",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestBusinessManagerDiscoveryQuoteAgreementAndGovernedActivation (business), TestAppointmentDeclineExpiryAndBusinessSource (PM)",
-   "test_level": "integration on both sides",
-   "status": "IN_PROGRESS",
-   "dependency": "real-process Business<->PM e2e: PM-14"
+   "named_test": "TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess; TestBusinessManagerDiscoveryQuoteAgreementAndGovernedActivation (business), TestAppointmentDeclineExpiryAndBusinessSource (PM)",
+   "test_level": "real processes",
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "J05",
@@ -2259,7 +2259,7 @@
    "workstream": "PM-06",
    "owning_service": "tests/e2e",
    "behavior": "Journey J09 real-process certification",
-   "code": "TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess: gateway, owner, property-manager, real media-document-service (dev scanner), verification and notification as processes; the manager's photos are uploaded to Media and every evidence reference is checked there (the owner's private photo and an unknown id are refused); a physical inspection on the manager's checklist records a failed item with photo evidence and is submitted for review; the emergency is committed at the owner as an EMERGENCY maintenance request by delegated command and recorded as an insurance incident with verified evidence and no insurer outcome; offline operations replay idempotently with the same receipts, evidence is stored once, and a stale operation becomes a reconciliation task the manager resolves. Not certified: the same journey on a Business mandate, and the photo shared with the owner's maintenance request (needs Media grants, S18-01)",
+   "code": "TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess: gateway, owner, property-manager, real media-document-service (dev scanner), verification and notification as processes; the manager's photos are uploaded to Media and every evidence reference is checked there (the owner's private photo and an unknown id are refused); a physical inspection on the manager's checklist records a failed item with photo evidence and is submitted for review; the emergency is committed at the owner as an EMERGENCY maintenance request by delegated command and recorded as an insurance incident with verified evidence and no insurer outcome; offline operations replay idempotently with the same receipts, evidence is stored once, and a stale operation becomes a reconciliation task the manager resolves. Not certified: the same journey on a Business mandate, and the photo shared with the owner's maintenance request (needs Media grants, S18-01). Business mandate: TestCrossServiceCertificationFlows flow 5 runs the field task, Media-checked evidence (the business's own document refused as the manager's evidence), a safety issue committed at Business by delegated command and an idempotent offline replay",
    "table": "",
    "api": "",
    "event": "",
@@ -2268,7 +2268,7 @@
    "named_test": "TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess",
    "test_level": "real-process e2e (Owner source; local non-race run, CI runs with -race)",
    "status": "IN_PROGRESS",
-   "dependency": "Business-source run; Media grants to the source (S18-01)"
+   "dependency": "Media grants that let the source read the manager's evidence (S18-01)"
   },
   {
    "id": "J10",
@@ -2310,7 +2310,7 @@
    "workstream": "PM-08",
    "owning_service": "tests/e2e",
    "behavior": "Journey J12 real-process certification",
-   "code": "TestPMJ12SaleOfferDiligenceDataRoomClosingRealProcess: a Marketplace buyer offers on the owner's land; sale authority stays the owner's - without approval PM refuses the manager's offer decision, and even with the owner's approval of the exact decision and a step-up the owner service DENIES it, as it does a stage move and an unapproved completion (no unapproved sale or title change); the owner accepts, runs due diligence and the purpose- and time-bound data room (unrelated buyer refused, revocation effective), records the closing milestones and completes the sale, which withdraws the listing. Not certified: professional appointment by the manager (PROFESSIONAL_* not supported by the owner source), the Business source",
+   "code": "TestPMJ12SaleOfferDiligenceDataRoomClosingRealProcess: a Marketplace buyer offers on the owner's land; sale authority stays the owner's - without approval PM refuses the manager's offer decision, and even with the owner's approval of the exact decision and a step-up the owner service DENIES it, as it does a stage move and an unapproved completion (no unapproved sale or title change); the owner accepts, runs due diligence and the purpose- and time-bound data room (unrelated buyer refused, revocation effective), records the closing milestones and completes the sale, which withdraws the listing. Not certified: professional appointment by the manager (PROFESSIONAL_* not supported by the owner source), the Business source; Business source: Business delegates no sale actions to managers (its delegated-command map has no SALE_* action and refuses them ACTION_NOT_SUPPORTED_BY_SOURCE), so there is no Business half; the professional path (PROFESSIONAL_REQUEST, data-room grant on a sale) is certified by TestPMJ11LandFitOutProfessionalRealProcess and TestDelegatedDataRoomGrantAndRevokeForSaleDueDiligence (owner)",
    "table": "",
    "api": "",
    "event": "",
@@ -2318,8 +2318,8 @@
    "security": "",
    "named_test": "TestPMJ12SaleOfferDiligenceDataRoomClosingRealProcess",
    "test_level": "real-process e2e (Owner source; local non-race run)",
-   "status": "IN_PROGRESS",
-   "dependency": "professional appointment path; Business source"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "J13",
@@ -2361,16 +2361,16 @@
    "workstream": "PM-11",
    "owning_service": "tests/e2e",
    "behavior": "Journey J15 real-process certification",
-   "code": "",
+   "code": "Owner payer: TestPMJ15ManagerFeePaidByOwnerRealProcess. Business payer: TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess - PM bills the fee from the accepted agreement (two units); not payable until the manager's earnings wallet is attested; the organisation registers its payer wallet at payment-service (POST /api/v1/business/manager-fees/payer-wallet, ORGANIZATION party business-operations:<organisation>) and pays through the Business app (MANAGER_FEE quote locked for the organisation wallet, provider checkout, signed webhook); Business allocates the manager's share to an authority it issues (10% Admin-policy commission posted by payment-service), PM reads it back (VERIFIED); finance attests the provider settlement; Business releases on MANDATE, FEE_AGREEMENT and SERVICE_PERIOD evidence and PM settles from payment-service's line; another organisation cannot read the invoice. The run found and fixed two Business defects: allocation lines sent a line_id payment-service refuses, and the retried authority request was not idempotent (expiry from now())",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ15ManagerFeePaidByOwnerRealProcess",
-   "test_level": "",
-   "status": "IN_PROGRESS",
-   "dependency": "Owner-paid fee certified with real processes and provider double; Business-paid half remaining"
+   "named_test": "TestPMJ15ManagerFeePaidByOwnerRealProcess, TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess, TestBusinessPaysManagerFeesAndRatesTheManager",
+   "test_level": "real processes (provider double)",
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "J16",
@@ -2463,16 +2463,16 @@
    "workstream": "PM-12",
    "owning_service": "tests/e2e",
    "behavior": "Journey J21 real-process certification",
-   "code": "TestPMJ03J05J06J21AppointmentToHandoverRealProcess: owner terminates through the owner app; the owner revokes the assignment at once and property-manager-service opens the handover from the owner's retried termination; the key held under the agreement's mandate blocks the KEYS item until returned; DOCUMENTS and OPEN_TASKS resolve; BALANCES is refused while the fee obligation is unsettled (Payment not configured), so the handover cannot complete and account closure is refused with OPEN_FEES and OPEN_HANDOVERS; an admin-service legal hold blocks erasure (an owner-service call is refused), and after admin-service releases it the open fee and handover still block erasure. Not certified in a real process: settling the final fee so the handover completes and the account closes (needs the Payment port, S15-03/04); successful closure is integration-tested (TestHandoverKeysPrivacyClosurePreferencesAndIncidents)",
+   "code": "TestPMJ03J05J06J21AppointmentToHandoverRealProcess: owner terminates through the owner app; the owner revokes the assignment at once and property-manager-service opens the handover from the owner's retried termination; the key held under the agreement's mandate blocks the KEYS item until returned; DOCUMENTS and OPEN_TASKS resolve; BALANCES is refused while the fee obligation is unsettled (Payment not configured), so the handover cannot complete and account closure is refused with OPEN_FEES and OPEN_HANDOVERS; an admin-service legal hold blocks erasure (an owner-service call is refused), and after admin-service releases it the open fee and handover still block erasure. Not certified in a real process: settling the final fee so the handover completes and the account closes (needs the Payment port, S15-03/04); successful closure is integration-tested (TestHandoverKeysPrivacyClosurePreferencesAndIncidents); final fee settled in a real process (TestPMJ15ManagerFeePaidByOwnerRealProcess): after payment-service settles the fee and the owner terminates, PM opens the handover, BALANCES resolves only because the fee is SETTLED, and the handover completes",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ03J05J06J21AppointmentToHandoverRealProcess",
+   "named_test": "TestPMJ03J05J06J21AppointmentToHandoverRealProcess, TestPMJ15ManagerFeePaidByOwnerRealProcess (final fee and completed handover)",
    "test_level": "real-process e2e (local non-race run; CI runs with -race)",
-   "status": "IN_PROGRESS",
-   "dependency": "Payment HTTP port (S15-03/04) to settle the final fee in a real process"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "J22",
@@ -2480,16 +2480,16 @@
    "workstream": "PM-12",
    "owning_service": "tests/e2e",
    "behavior": "Journey J22 real-process certification",
-   "code": "TestPMJ22EventResilienceAndWorkerRestartRealProcess: Owner -> PM event path over one real JetStream broker: duplicate redelivery of the assignment event has one effect (one processed_events row); a forged producer and a stale (older version) event never change the mandate; poison bytes on the subject do not block the consumer; a revocation published while the PM worker restarts is applied after it returns (durable consumer, exactly once) and PM then refuses locally. Not certified here: broker outage and Payment/source outage (source unknown outcomes are integration-tested: UNKNOWN_PENDING_READBACK and readback in TestDelegatedCommandsAgainstOwnerSource)",
+   "code": "TestPMJ22EventResilienceAndWorkerRestartRealProcess: Owner -> PM event path over one real JetStream broker: duplicate redelivery of the assignment event has one effect (one processed_events row); a forged producer and a stale (older version) event never change the mandate; poison bytes on the subject do not block the consumer; a revocation published while the PM worker restarts is applied after it returns (durable consumer, exactly once) and PM then refuses locally. Source outage: with the owner API down a manager command is recorded UNKNOWN_PENDING_READBACK / SOURCE_UNAVAILABLE (never guessed); after the owner restarts PM reads it back by command id, resends what the owner never received and settles it COMMITTED once (one maintenance request at the owner). Broker outage: an owner suspension committed while JetStream is down reaches PM after the broker returns, and the resumption follows. Business-side broker and worker recovery: TestCrossServiceCertificationFlows flow 8",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
    "named_test": "TestPMJ22EventResilienceAndWorkerRestartRealProcess",
-   "test_level": "real-process e2e (local non-race run)",
-   "status": "IN_PROGRESS",
-   "dependency": "broker outage and source/Payment outage in a real process"
+   "test_level": "real processes",
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "REG-01",
@@ -2497,15 +2497,15 @@
    "workstream": "PM-14",
    "owning_service": "tests/e2e",
    "behavior": "Prior regressions: TestCrossServiceCertificationFlows, TestOwnerConsumedFamiliesLiveAcrossRealProducers, TestCrossServiceTenantIsolationAndConcurrentInventory, TestAdminFinancialPolicyAuthoringAcrossServices",
-   "code": "",
+   "code": "Full tests/e2e suite run locally on 2026-12-03 (29 top-level tests incl. TestCrossServiceCertificationFlows, TestOwnerConsumedFamiliesLiveAcrossRealProducers, TestCrossServiceTenantIsolationAndConcurrentInventory, TestAdminFinancialPolicyAuthoringAcrossServices): all pass; CI Backend e2e on the final SHA is the release gate (AB-01)",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "",
-   "test_level": "",
-   "status": "BASELINE_PRESENT",
+   "named_test": "tests/e2e (all)",
+   "test_level": "real processes",
+   "status": "DONE",
    "dependency": ""
   },
   {
@@ -2514,16 +2514,16 @@
    "workstream": "all",
    "owning_service": "property-manager-service",
    "behavior": "OWASP authorization negative tests (foreign owner, other firm, wrong mandate, stale version, revoked, forged producer, duplicate)",
-   "code": "Internal routes narrow their callers (domainkit.RequireCaller): the service-wide allow-list admits every service that calls any PM internal route, and the audit found three routes enforcing nothing beyond it - account suspension (any of Owner/Marketplace could suspend a manager; now Business/Admin), Business mandate projection (now Admin, or Business for its own organisation only) and staff authorizations (now Business/Owner/Admin); legal holds are admin-service only. Existing negative coverage across the suites: other manager/firm reads 404 (agreements, fees, keys, handovers, reports, commands), wrong mandate and revoked mandate refused at PM and at the source, stale versions 409, forged payloads (approval digest mismatch, registry-required fields), evidence owned by another party refused at Media, step-up required for sensitive commands",
+   "code": "Internal routes narrow their callers (domainkit.RequireCaller): the service-wide allow-list admits every service that calls any PM internal route, and the audit found three routes enforcing nothing beyond it - account suspension (any of Owner/Marketplace could suspend a manager; now Business/Admin), Business mandate projection (now Admin, or Business for its own organisation only) and staff authorizations (now Business/Owner/Admin); legal holds are admin-service only. Existing negative coverage across the suites: other manager/firm reads 404 (agreements, fees, keys, handovers, reports, commands), wrong mandate and revoked mandate refused at PM and at the source, stale versions 409, forged payloads (approval digest mismatch, registry-required fields), evidence owned by another party refused at Media, step-up required for sensitive commands; consolidated at the real gateway (TestPMGatewayForgedTokensAndMassAssignmentRealProcess): tampered-claim, alg-none, signature-stripped, random-signature and garbage tokens are 401; Marketplace and artisan tokens are refused by PM and a PM token by Marketplace, Business, artisan and admin; PM's admin and internal routes are unreachable through the public gateway; server-owned fields (profile state and owner, privacy request account and state, firm state, consent source) cannot be mass-assigned (unknown fields refused, state unchanged); another manager's privacy requests are not listed",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "caller narrowing per internal route; organisation match for Business",
-   "named_test": "TestInternalRoutesNarrowTheirCallers (new); TestHandoverKeysBalancesAndLegalHolds; TestEvidenceIsCheckedWithMedia; TestDelegatedCommandsAgainstOwnerSource; TestStaffScopeGrantsAndImmediateRevocation; J20/J07 e2e",
+   "named_test": "TestPMGatewayForgedTokensAndMassAssignmentRealProcess, TestInternalRoutesNarrowTheirCallers (new); TestHandoverKeysBalancesAndLegalHolds; TestEvidenceIsCheckedWithMedia; TestDelegatedCommandsAgainstOwnerSource; TestStaffScopeGrantsAndImmediateRevocation; J20/J07 e2e",
    "test_level": "integration + real-process e2e",
-   "status": "IN_PROGRESS",
-   "dependency": "consolidated forged-token and mass-assignment cases at the gateway"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S26-02",

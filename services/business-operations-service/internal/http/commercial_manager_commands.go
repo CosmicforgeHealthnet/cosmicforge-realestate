@@ -42,7 +42,15 @@ var managerCommandActions = map[string]string{
 	"TENANCY_NOTICE":        "residential:write",
 	"TENANCY_MOVE_OUT":      "residential:write",
 	"TENANCY_MOVE_IN":       "residential:write",
-	"TENANCY_RENEW":         "residential:write",
+	"AGREEMENT_PREPARE":     "residential:write",
+	// Short-let on a Business property runs through its PMS: turnover is a
+	// housekeeping task; arrivals, departures and booking changes involve
+	// guest identity and payments and stay with the organisation.
+	"SHORTLET_TURNOVER":       "housekeeping:write",
+	"SHORTLET_CHECK_IN":       "pms:write",
+	"SHORTLET_CHECK_OUT":      "pms:write",
+	"SHORTLET_BOOKING_CHANGE": "reservations:write",
+	"TENANCY_RENEW":           "residential:write",
 	// PM-08 maintenance on Business work orders (request_id = work order).
 	"MAINTENANCE_QUOTE_REQUEST":   "maintenance:write",
 	"MAINTENANCE_QUOTE_RECOMMEND": "maintenance:write",
@@ -319,6 +327,32 @@ func (h *Handler) dispatchManagerCommand(ctx context.Context, tx pgx.Tx, org ids
 			return h.managerWorkOrderRecommendation(ctx, tx, org, a, in, id)
 		}
 		return h.managerTransition(ctx, tx, org, a, in, "work_order", id, action)
+	}
+	switch in.Action {
+	case "SHORTLET_CHECK_IN", "SHORTLET_CHECK_OUT", "SHORTLET_BOOKING_CHANGE":
+		return nil, apperrors.Unprocessable("ACTION_RESERVED_TO_ORGANISATION", "Arrivals, departures and booking changes on a Business property involve guest identity and payment and are handled by the organisation's front desk; use the hotel actions for rooms, housekeeping and guest requests.")
+	case "SHORTLET_TURNOVER":
+		room, err := payloadID(p, "room_id")
+		if err != nil {
+			return nil, err
+		}
+		return h.managerOpsCreate(ctx, tx, org, a, in, "housekeeping_task", OpsRecordCreate{SubjectID: &room, Kind: "TURNOVER", Title: payloadText(p, "title", "Turnover cleaning"),
+			Attributes: map[string]any{"booking_id": p["booking_id"]}})
+	case "AGREEMENT_PREPARE":
+		tid, err := payloadID(p, "tenancy_id")
+		if err != nil {
+			return nil, err
+		}
+		ten, err := opsGet[OpsRecord](ctx, tx, "tenancies", org, tid)
+		if err != nil || ten.PropertyID == nil || *ten.PropertyID != a.ScopeID {
+			return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
+		}
+		kind := map[string]string{"RESIDENTIAL": "RESIDENTIAL_TENANCY", "RESIDENTIAL_TENANCY": "RESIDENTIAL_TENANCY", "AMENDMENT": "AMENDMENT"}[payloadText(p, "agreement_kind", "RESIDENTIAL_TENANCY")]
+		if kind == "" {
+			return nil, apperrors.InvalidRequest("payload.agreement_kind must be RESIDENTIAL_TENANCY or AMENDMENT.")
+		}
+		return h.managerOpsCreate(ctx, tx, org, a, in, "agreement", OpsRecordCreate{SubjectID: &tid, Kind: kind, Title: payloadText(p, "title", "Agreement for "+ten.Title),
+			CounterpartyReference: ten.CounterpartyReference})
 	}
 	if in.Action == "TENANCY_RENEW" {
 		return h.managerRenewal(ctx, tx, org, a, in)

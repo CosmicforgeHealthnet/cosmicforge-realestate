@@ -84,6 +84,14 @@ func (m *Module) Routes() []api.Route {
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
 		a(g, "/tenancies", 200, nil, m.sourceList("tenancies", firms.CapTenancy), "Tenancies of a managed property, read live from the source under its own policy (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
+		a(g, "/reservations", 200, nil, m.businessOnlyList("reservations", firms.CapShortlet), "Reservations of a managed Business hospitality property, read live from Business under the delegation's pms or reservations capability (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/guest-requests", 200, nil, m.businessOnlyList("guest-requests", firms.CapShortlet), "Guest requests of a managed Business hospitality property, read live from Business (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/night-audits", 200, nil, m.businessOnlyList("night-audits", firms.CapShortlet), "Night-audit snapshots of a managed Business hotel, read live from Business (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/housekeeping-tasks", 200, nil, m.businessOnlyList("housekeeping", firms.CapShortlet), "Housekeeping and turnover tasks of a managed Business hospitality property, read live from Business (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/rent-obligations", 200, nil, m.sourceList("rent-obligations", firms.CapTenancy), "Rent obligations of a managed property with the payment state the source read back from payment-service (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}),
 		a(g, "/deposit-obligations", 200, nil, m.sourceList("deposit-obligations", firms.CapTenancy), "Deposits of a managed property with the payment state the source read back from payment-service (no PM copy).",
@@ -297,6 +305,12 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 	a, ok := Lookup(in.Action)
 	if !ok {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Unknown action "+in.Action+"."))
+		return
+	}
+	if a.Key == "REPORT_SUBMIT" {
+		// Reports are property-manager-service records the source reads after
+		// submission; there is nothing for the source to commit.
+		domainkit.Fail(w, r, apperrors.Unprocessable("REPORT_SUBMIT_USES_REPORTS_API", "Submit a report with POST /reports/{report_id}/submit; the source then reads it."))
 		return
 	}
 	if in.Payload == nil {
@@ -843,6 +857,25 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			items = []json.RawMessage{}
 		}
 		domainkit.Data(w, http.StatusOK, map[string]any{"items": items, "mandate_source": "OWNER", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "individual-owner-service"})
+	}
+}
+
+// businessOnlyList serves records only Business holds (hotel operations):
+// an owner mandate has none, which is said rather than answered empty.
+func (m *Module) businessOnlyList(kind, firmCap string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		id, err := ids.ParseV7(q.Get("mandate_id"))
+		switch {
+		case err != nil:
+			domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source and a canonical mandate_id are required."))
+		case q.Get("mandate_source") == "OWNER":
+			domainkit.Fail(w, r, apperrors.Unprocessable("NOT_HELD_BY_SOURCE", "The owner source holds no "+kind+"; hotel operations are Business records."))
+		case q.Get("mandate_source") != "BUSINESS":
+			domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source must be OWNER or BUSINESS."))
+		default:
+			m.businessList(w, r, kind, firmCap, id)
+		}
 	}
 }
 

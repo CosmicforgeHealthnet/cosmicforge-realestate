@@ -9,13 +9,9 @@ package reports
 // party the report is visible to.
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"sort"
 	"strings"
@@ -24,11 +20,12 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/documents"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/notify"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
-	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
@@ -37,12 +34,59 @@ import (
 // reportDeadline is how long after a scheduled period the report is due.
 const reportDeadline = 5 * 24 * time.Hour
 
-// Sweep runs the report jobs: scheduled drafts, then document rendering.
+// Sweep runs the report jobs: scheduled drafts, due-date reminders, then
+// document rendering.
 func (m *Module) Sweep(ctx context.Context) error {
 	if err := m.schedule(ctx); err != nil {
 		return err
 	}
+	if err := m.remind(ctx); err != nil {
+		return err
+	}
 	return m.renderDue(ctx)
+}
+
+// TemplateReportDue is the notification-service template for a draft report
+// due within a day (variables: report_ref, due_at).
+const TemplateReportDue = "manager.report_due"
+
+// remind notifies the mandate's manager once about each draft report due
+// within 24 hours (the SLA scheduler; deduplicated by reference, and subject
+// to the manager's channel preferences when sent).
+func (m *Module) remind(ctx context.Context) error {
+	rows, err := m.rt.Pool.Query(ctx, `SELECT r.id,r.due_at,coalesce(om.manager_account_id,bm.manager_account_id) FROM manager_reports r
+		LEFT JOIN owner_mandates om ON r.mandate_source='OWNER' AND om.id=r.mandate_id
+		LEFT JOIN mandates bm ON r.mandate_source='BUSINESS' AND bm.id=r.mandate_id
+		WHERE r.state='DRAFT' AND r.due_at BETWEEN now() AND now()+interval '24 hours' AND coalesce(om.manager_account_id,bm.manager_account_id) IS NOT NULL
+		AND NOT EXISTS(SELECT 1 FROM notification_requests n WHERE n.reference='report_due:'||r.id::text) ORDER BY r.due_at LIMIT 100`)
+	if err != nil {
+		return err
+	}
+	type due struct {
+		id, manager ids.ID
+		at          time.Time
+	}
+	var list []due
+	for rows.Next() {
+		var d due
+		if err = rows.Scan(&d.id, &d.at, &d.manager); err != nil {
+			rows.Close()
+			return err
+		}
+		list = append(list, d)
+	}
+	rows.Close()
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	for _, d := range list {
+		if err = pgx.BeginFunc(ctx, m.rt.Pool, func(tx pgx.Tx) error {
+			return notify.Enqueue(ctx, tx, d.manager, TemplateReportDue, map[string]string{"report_ref": d.id.String(), "due_at": d.at.UTC().Format("2006-01-02 15:04 UTC")}, "report_due:"+d.id.String())
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // lastPeriod is the most recent complete period of kind before now (UTC).
@@ -170,49 +214,9 @@ func (m *Module) upload(ctx context.Context, report ids.ID) error {
 	if err != nil {
 		return err
 	}
-	doc := renderPDF(reportLines(rep))
-	sum := sha256.Sum256(doc)
-	var up struct {
-		Data struct {
-			Media struct {
-				MediaID ids.ID `json:"media_id"`
-			} `json:"media"`
-			Upload struct {
-				URL     string            `json:"url"`
-				Method  string            `json:"method"`
-				Headers map[string]string `json:"headers"`
-			} `json:"upload"`
-		} `json:"data"`
-	}
-	if err = m.rt.Media.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/media/uploads", IdempotencyKey: "pm-report-document:" + report.String(), Body: map[string]any{
-		"owner":       map[string]any{"owner_domain": platform.DomainPropertyManager, "owner_type": "MANAGER_REPORT", "owner_id": report},
-		"media_class": "DOCUMENT", "filename": "manager-report-" + report.String() + ".pdf", "mime_type": "application/pdf", "size_bytes": len(doc),
-		"checksum_sha256": hex.EncodeToString(sum[:]), "access_classification": "PRIVATE", "document_type": "MANAGER_REPORT", "title": "Manager report " + rep.Kind}}, &up); err != nil {
-		return err
-	}
-	method := up.Data.Upload.Method
-	if method == "" {
-		method = http.MethodPut
-	}
-	req, err := http.NewRequestWithContext(ctx, method, up.Data.Upload.URL, bytes.NewReader(doc))
+	media, err := documents.Upload(ctx, m.rt, documents.Doc{OwnerType: "MANAGER_REPORT", OwnerID: report, DocumentType: "MANAGER_REPORT", Title: "Manager report " + rep.Kind,
+		Filename: "manager-report-" + report.String() + ".pdf", Key: "pm-report-document:" + report.String(), Body: documents.RenderPDF(reportLines(rep))})
 	if err != nil {
-		return err
-	}
-	for k, v := range up.Data.Upload.Headers {
-		req.Header.Set(k, v)
-	}
-	req.ContentLength = int64(len(doc))
-	res, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
-	if err != nil {
-		return err
-	}
-	_, _ = io.Copy(io.Discard, res.Body)
-	res.Body.Close()
-	if res.StatusCode >= 300 {
-		return fmt.Errorf("document upload: storage answered %d", res.StatusCode)
-	}
-	media := up.Data.Media.MediaID
-	if err = m.rt.Media.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/media/" + media.String() + "/complete", IdempotencyKey: "pm-report-document-complete:" + report.String()}, nil); err != nil {
 		return err
 	}
 	_, err = m.rt.Pool.Exec(ctx, `UPDATE report_documents SET state='UPLOADED',media_id=$2,next_attempt_at=now(),updated_at=now() WHERE report_id=$1 AND state='PENDING'`, report, media)
@@ -220,18 +224,11 @@ func (m *Module) upload(ctx context.Context, report ids.ID) error {
 }
 
 func (m *Module) confirm(ctx context.Context, report, media ids.ID) error {
-	meta, err := m.rt.MediaMetadata(ctx, media)
+	state, err := documents.Scanned(ctx, m.rt, media)
 	if err != nil {
 		return err
 	}
-	switch meta.Status {
-	case "READY":
-		_, err = m.rt.Pool.Exec(ctx, `UPDATE report_documents SET state='READY',updated_at=now() WHERE report_id=$1`, report)
-	case "REJECTED", "QUARANTINED", "DELETED":
-		_, err = m.rt.Pool.Exec(ctx, `UPDATE report_documents SET state='FAILED',last_error=$2,updated_at=now() WHERE report_id=$1`, report, "Media "+meta.Status)
-	default:
-		err = fmt.Errorf("document %s is %s", media, meta.Status)
-	}
+	_, err = m.rt.Pool.Exec(ctx, `UPDATE report_documents SET state=$2,last_error=CASE WHEN $2='FAILED' THEN 'Media rejected the document' END,updated_at=now() WHERE report_id=$1`, report, state)
 	return err
 }
 
@@ -249,16 +246,11 @@ func (m *Module) documentURL(ctx context.Context, report ids.ID) (map[string]any
 	if state != "READY" || media == nil {
 		return map[string]any{"report_id": report, "state": state}, apperrors.Conflict("DOCUMENT_NOT_READY", "The document is "+strings.ToLower(state)+".")
 	}
-	if m.rt.Media == nil {
-		return nil, apperrors.Unavailable("Media is not configured.")
+	download, err := documents.DownloadURL(ctx, m.rt, *media, "MANAGER_REPORT")
+	if err != nil {
+		return nil, err
 	}
-	var out struct {
-		Data map[string]any `json:"data"`
-	}
-	if err = m.rt.Media.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/media/" + media.String() + "/download-url", Body: map[string]any{"purpose": "MANAGER_REPORT"}}, &out); err != nil {
-		return nil, httpx.ToAppError(err)
-	}
-	return map[string]any{"report_id": report, "state": state, "media_id": media, "download": out.Data}, nil
+	return map[string]any{"report_id": report, "state": state, "media_id": media, "download": download}, nil
 }
 
 func (m *Module) document(w http.ResponseWriter, r *http.Request) {
@@ -323,7 +315,7 @@ func reportLines(rep Report) []string {
 	}
 	if rep.Summary != "" {
 		lines = append(lines, "", "Summary:")
-		lines = append(lines, wrap(rep.Summary, 90)...)
+		lines = append(lines, documents.Wrap(rep.Summary, 90)...)
 	}
 	var content map[string]any
 	_ = json.Unmarshal(rep.Content, &content)
@@ -338,77 +330,8 @@ func reportLines(rep Report) []string {
 		}
 		raw, _ := json.Marshal(content[k])
 		lines = append(lines, "", strings.ReplaceAll(k, "_", " ")+":")
-		lines = append(lines, wrap(string(raw), 90)...)
+		lines = append(lines, documents.Wrap(string(raw), 90)...)
 	}
 	lines = append(lines, "", fmt.Sprintf("Evidence references: %d (held in the Media service)", len(rep.EvidenceMedia)))
 	return lines
-}
-
-func wrap(s string, n int) []string {
-	var out []string
-	for len(s) > n {
-		out = append(out, "  "+s[:n])
-		s = s[n:]
-	}
-	return append(out, "  "+s)
-}
-
-// renderPDF lays text lines out as a minimal PDF 1.4 document (Helvetica,
-// A4, 60 lines per page). Non-ASCII characters are replaced.
-func renderPDF(lines []string) []byte {
-	const perPage = 60
-	clean := func(s string) string {
-		var b strings.Builder
-		for _, r := range s {
-			switch {
-			case r == '(' || r == ')' || r == '\\':
-				b.WriteByte('\\')
-				b.WriteRune(r)
-			case r >= 32 && r < 127:
-				b.WriteRune(r)
-			default:
-				b.WriteByte('?')
-			}
-		}
-		return b.String()
-	}
-	var pages [][]string
-	for i := 0; i < len(lines); i += perPage {
-		pages = append(pages, lines[i:min(i+perPage, len(lines))])
-	}
-	if len(pages) == 0 {
-		pages = [][]string{{""}}
-	}
-	var objs []string
-	objs = append(objs, "<< /Type /Catalog /Pages 2 0 R >>", "")                  // 1, 2 (pages filled below)
-	objs = append(objs, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>") // 3
-	var kids []string
-	for _, p := range pages {
-		var cs strings.Builder
-		cs.WriteString("BT /F1 9 Tf 12 TL 40 800 Td\n")
-		for _, l := range p {
-			cs.WriteString("(" + clean(l) + ") '\n")
-		}
-		cs.WriteString("ET")
-		content := cs.String()
-		objs = append(objs, fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(content), content))
-		contentRef := len(objs)
-		objs = append(objs, fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>", contentRef))
-		kids = append(kids, fmt.Sprintf("%d 0 R", len(objs)))
-	}
-	objs[1] = fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), len(kids))
-	var b bytes.Buffer
-	b.WriteString("%PDF-1.4\n")
-	offsets := make([]int, len(objs))
-	for i, o := range objs {
-		offsets[i] = b.Len()
-		fmt.Fprintf(&b, "%d 0 obj\n%s\nendobj\n", i+1, o)
-	}
-	xref := b.Len()
-	fmt.Fprintf(&b, "xref\n0 %d\n0000000000 65535 f \n", len(objs)+1)
-	for _, off := range offsets {
-		fmt.Fprintf(&b, "%010d 00000 n \n", off)
-	}
-	fmt.Fprintf(&b, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(objs)+1, xref)
-	return b.Bytes()
 }

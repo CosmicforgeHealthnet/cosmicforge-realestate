@@ -2954,6 +2954,125 @@
         "summary": "Appeal an upheld complaint once; Admin decides the appeal."
       }
     },
+    "/api/v1/property-manager/consents": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_consents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The current consent per purpose (profile publication, marketing communications, product analytics)."
+      },
+      "post": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerPOST_consents",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "granted": {
+                    "type": "boolean"
+                  },
+                  "purpose": {
+                    "enum": [
+                      "PROFILE_PUBLICATION",
+                      "MARKETING_COMMUNICATIONS",
+                      "PRODUCT_ANALYTICS"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "purpose"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Grant or withdraw a consent (append-only register); withdrawing profile publication withdraws the published profile."
+      }
+    },
     "/api/v1/property-manager/dashboard": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -6633,6 +6752,66 @@
         "summary": "Create a team, optionally in a branch (firm.manage)."
       }
     },
+    "/api/v1/property-manager/guest-requests": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_guest_requests",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Guest requests of a managed Business hospitality property, read live from Business (no PM copy)."
+      }
+    },
     "/api/v1/property-manager/handover-cases": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -6980,6 +7159,66 @@
           }
         ],
         "summary": "Grant explicit, time-bound residual work (up to 14 days) during handover; no other operational access."
+      }
+    },
+    "/api/v1/property-manager/housekeeping-tasks": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_housekeeping_tasks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Housekeeping and turnover tasks of a managed Business hospitality property, read live from Business (no PM copy)."
       }
     },
     "/api/v1/property-manager/inspection-templates": {
@@ -8700,6 +8939,66 @@
           }
         ],
         "summary": "The signed-in manager's live firm memberships."
+      }
+    },
+    "/api/v1/property-manager/night-audits": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_night_audits",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Night-audit snapshots of a managed Business hotel, read live from Business (no PM copy)."
       }
     },
     "/api/v1/property-manager/notification-status": {
@@ -11525,7 +11824,60 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Request access, export, rectification, restriction or erasure (erasure is blocked by legal holds and open obligations)."
+        "summary": "Request access or export (answered with a PDF of the manager's own records in Media), or rectification, restriction or erasure (reviewed by Admin; erasure is blocked by legal holds and open obligations)."
+      }
+    },
+    "/api/v1/property-manager/privacy-requests/{request_id}/document": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_privacy_requests_request_id_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "A short-lived download URL for a fulfilled access or export request's document."
       }
     },
     "/api/v1/property-manager/professionals": {
@@ -12879,6 +13231,66 @@
           }
         ],
         "summary": "Submit: the snapshot becomes immutable (digest) and visible to the owner; optional Media document reference."
+      }
+    },
+    "/api/v1/property-manager/reservations": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_reservations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reservations of a managed Business hospitality property, read live from Business under the delegation's pms or reservations capability (no PM copy)."
       }
     },
     "/api/v1/property-manager/scope-grants/{grant_id}/revoke": {

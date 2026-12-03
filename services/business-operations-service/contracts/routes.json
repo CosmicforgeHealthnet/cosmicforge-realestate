@@ -10408,6 +10408,19 @@
     "handler": "managerAgreementFees"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/business/manager-fees/payer-wallet",
+    "capability": "finance:write",
+    "request": "ManagerFeePayerWallet",
+    "response": "S1224Object",
+    "status": 200,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Trusted live tenant/membership and property scope; current versions and immutable history. Side-effect retries require Idempotency-Key. PM-11 registers the organisation at payment-service as an ORGANIZATION party (idempotent; no user actor: the wallet is the organisation\u2019s) and returns its wallet_id with the canonical legal_party_reference (business-operations:<organisation>) that a manager-fee checkout names. finance:write with recent MFA; NGN only.",
+    "handler": "managerFeePayerWallet"
+  },
+  {
     "method": "GET",
     "path": "/api/v1/business/manager-fees/{id}",
     "capability": "managers:read",

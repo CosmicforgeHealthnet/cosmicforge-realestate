@@ -51,6 +51,7 @@ func (m *Module) Routes() []api.Route {
 	return []api.Route{
 		in("/legal-holds", 201, legalHoldInput{}, m.placeHold, "Place a legal hold on a manager account (admin-service only): erasure and closure are blocked while it is active."),
 		in("/legal-holds/{hold_id}/release", 200, releaseInput{}, m.releaseHold, "Release a legal hold (admin-service only)."),
+		in("/admin/privacy-requests/{request_id}/decision", 200, privacyDecisionInput{}, m.decidePrivacy, "Apply Admin's decision on a reviewed privacy request (admin-service only): restriction withdraws the public profile; erasure anonymises the account and profile, ends sessions and closes the account unless a legal hold or open obligation blocks it."),
 		a(g, "/handover-cases", 200, nil, m.listHandovers, "Handover cases of the manager or their firms."),
 		a(g, "/handover-cases/{case_id}", 200, nil, m.getHandover, "One handover case with its items and events."),
 		a(p, "/handover-cases/{case_id}/items", 200, itemInput{}, m.resolveItem, "Mark a handover item (KEYS, DOCUMENTS, OPEN_TASKS, BALANCES) done or not applicable, with evidence."),
@@ -62,7 +63,10 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/keys/{key_id}/return", 200, noteInput{}, m.returnKey, "Return the key to the owner side."),
 		a(p, "/keys/{key_id}/compromised", 200, noteInput{}, m.compromisedKey, "Report a key lost or compromised; the source is told to revoke and re-key."),
 		a(g, "/privacy-requests", 200, nil, m.listPrivacy, "The actor's privacy requests."),
-		a(p, "/privacy-requests", 201, privacyInput{}, m.createPrivacy, "Request access, export, rectification, restriction or erasure (erasure is blocked by legal holds and open obligations)."),
+		a(p, "/privacy-requests", 201, privacyInput{}, m.createPrivacy, "Request access or export (answered with a PDF of the manager's own records in Media), or rectification, restriction or erasure (reviewed by Admin; erasure is blocked by legal holds and open obligations)."),
+		a(g, "/privacy-requests/{request_id}/document", 200, nil, m.privacyDocument, "A short-lived download URL for a fulfilled access or export request's document."),
+		a(g, "/consents", 200, nil, m.listConsents, "The current consent per purpose (profile publication, marketing communications, product analytics)."),
+		a(p, "/consents", 201, consentInput{}, m.recordConsent, "Grant or withdraw a consent (append-only register); withdrawing profile publication withdraws the published profile."),
 		a(p, "/account/closure", 201, closureInput{}, m.requestClosure, "Close the manager account: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained."),
 		a(g, "/preferences", 200, nil, m.getPreferences, "Locale, timezone, channels, quiet hours and accessibility preferences."),
 		a(put, "/preferences", 200, preferencesInput{}, m.putPreferences, "Replace preferences (version-checked)."),
@@ -567,11 +571,6 @@ func (m *Module) listKeys(w http.ResponseWriter, r *http.Request) {
 
 // ---- privacy and closure ----
 
-type privacyInput struct {
-	Kind    string `json:"kind" schema:"required,enum=ACCESS|EXPORT|RECTIFICATION|RESTRICTION|ERASURE"`
-	Details string `json:"details,omitempty" schema:"max=2000"`
-}
-
 // obligations lists what keeps an account from being erased or closed.
 func (m *Module) obligations(ctx context.Context, q commands.Querier, account ids.ID) ([]string, error) {
 	var holds, mandates, fees, handovers int
@@ -595,53 +594,6 @@ func (m *Module) obligations(ctx context.Context, q commands.Querier, account id
 		out = append(out, "OPEN_HANDOVERS")
 	}
 	return out, nil
-}
-
-func (m *Module) createPrivacy(w http.ResponseWriter, r *http.Request) {
-	var in privacyInput
-	m.rt.Command(w, r, "workspace.privacy.create", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		actor := domainkit.ActorID(ctx)
-		state, reason := "RECEIVED", ""
-		if in.Kind == "ERASURE" {
-			blockers, err := m.obligations(ctx, tx, actor)
-			if err != nil {
-				return domainkit.Change{}, err
-			}
-			switch {
-			case slices.Contains(blockers, "LEGAL_HOLD"):
-				state, reason = "BLOCKED_LEGAL_HOLD", "LEGAL_HOLD"
-			case len(blockers) > 0:
-				state, reason = "BLOCKED_OBLIGATIONS", strings.Join(blockers, ",")
-			}
-		}
-		id := ids.New()
-		if _, err := tx.Exec(ctx, `INSERT INTO privacy_requests(id,account_id,kind,details,state,reason_code,due_at) VALUES($1,$2,$3,$4,$5,$6,$7)`,
-			id, actor, in.Kind, nullStr(in.Details), state, nullStr(reason), m.rt.Now().Add(30*24*time.Hour)); err != nil {
-			return domainkit.Change{}, err
-		}
-		return domainkit.Change{Status: http.StatusCreated, Body: map[string]any{"id": id, "kind": in.Kind, "state": state, "reason_code": nullStr(reason)},
-			Audit: &audit.Event{Action: "privacy.requested", TargetType: "privacy_request", TargetID: id, Metadata: map[string]any{"kind": in.Kind, "state": state}}}, nil
-	})
-}
-
-func (m *Module) listPrivacy(w http.ResponseWriter, r *http.Request) {
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT jsonb_build_object('id',id,'kind',kind,'state',state,'reason_code',reason_code,'due_at',due_at,'created_at',created_at) FROM privacy_requests WHERE account_id=$1 ORDER BY created_at DESC LIMIT 100`,
-		domainkit.ActorID(r.Context()))
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	defer rows.Close()
-	out := []json.RawMessage{}
-	for rows.Next() {
-		var raw []byte
-		if err = rows.Scan(&raw); err != nil {
-			domainkit.Fail(w, r, err)
-			return
-		}
-		out = append(out, raw)
-	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
 }
 
 type closureInput struct {

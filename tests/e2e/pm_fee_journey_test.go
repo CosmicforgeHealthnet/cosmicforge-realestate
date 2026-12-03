@@ -102,7 +102,7 @@ func (p *platformEnv) managerFeePolicy(t *testing.T) string {
 		"contract_type": "MANAGEMENT_AGREEMENT", "product": "PROPERTY_MANAGEMENT", "effective_from": time.Now().UTC().Add(-time.Hour), "active": true,
 		"approval_ref": "e2e-admin-approved-manager-fee", "cancellation_policy_ref": "approved-cancellation", "refund_policy_ref": "approved-refund",
 		"dispute_policy_ref": "approved-dispute", "adjustment_policy_ref": "approved-adjustment", "release_conditions": []string{"MANDATE", "FEE_AGREEMENT", "SERVICE_PERIOD"},
-		"evidence_services": []string{string(platform.IndividualOwnerService)}, "schedules": []string{"ONE_TIME", "MONTHLY"},
+		"evidence_services": []string{string(platform.IndividualOwnerService), string(platform.BusinessOperationsService)}, "schedules": []string{"ONE_TIME", "MONTHLY"},
 		"owner_commission_bps": 1000, "commission_contract_ref": "e2e-platform-commission-contract", "withdrawal_limit_minor": 1000000000, "dual_approval_above_minor": 100000000}
 	p.checked(p.asServiceActor(platform.AdminService, platform.PaymentService, serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}, "POST", "/internal/v1/financial-policies", body), 200)
 	return id.String()
@@ -121,7 +121,9 @@ func (p *platformEnv) managerFeePolicy(t *testing.T) string {
 // earned; finance attests the provider settlement; the owner service
 // releases on mandate, agreement and service-period evidence and PM settles
 // the fee from payment-service's line state, with the manager's net earnings
-// in its payment-service wallet. Another owner cannot read the invoice.
+// in its payment-service wallet. Another owner cannot read the invoice. J21
+// final fee: after termination the settled fee lets the BALANCES item
+// resolve and the handover complete.
 func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
 	p := startOwnerPlatformWithPayment(t)
 	p.managerFeePolicy(t)
@@ -195,5 +197,27 @@ func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
 	}
 	if !strings.Contains(string(m.owner("GET", "/manager-fees/"+fid, nil).body), `"state":"RELEASED"`) {
 		t.Fatalf("the owner's payment record is not RELEASED")
+	}
+
+	// J21 final fee: the owner terminates; with the fee settled by
+	// payment-service the BALANCES item resolves and the handover completes.
+	ended := dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-agreements/"+m.agreementID+"/terminate", map[string]any{"reason": "Owner takes the property back"}, ids.New().String()), 200)
+	if len(ended["revoked_assignment_ids"].([]any)) != 1 {
+		t.Fatalf("termination revokes the assignment: %v", ended)
+	}
+	var handover map[string]any
+	testkit.Eventually(t, 60*time.Second, func() bool {
+		handover = firstItem(t, m.pm("GET", "/handover-cases", nil))
+		return handover != nil && handover["agreement_id"] == m.agreementID && handover["state"] == "OPEN"
+	}, "PM never opened the handover")
+	hid := handover["id"].(string)
+	for _, it := range []string{"KEYS", "DOCUMENTS", "OPEN_TASKS"} {
+		dataMap(t, m.pm("POST", "/handover-cases/"+hid+"/items", map[string]any{"item": it, "state": "DONE"}), 200)
+	}
+	if r := m.pm("POST", "/handover-cases/"+hid+"/items", map[string]any{"item": "BALANCES", "state": "DONE"}); r.status != 200 {
+		t.Fatalf("BALANCES with the final fee settled by payment-service: %d %s", r.status, r.body)
+	}
+	if done := dataMap(t, m.pm("POST", "/handover-cases/"+hid+"/complete", nil), 200); done["state"] != "COMPLETED" {
+		t.Fatalf("handover %v", done)
 	}
 }

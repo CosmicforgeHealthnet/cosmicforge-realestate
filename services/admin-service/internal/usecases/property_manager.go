@@ -30,7 +30,7 @@ import (
 //     approval at payment-service (step-up reference, both approvers) and
 //     then tells PM, which asks payment-service to pay; DECLINED rejects.
 
-var pmKinds = []string{"MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL"}
+var pmKinds = []string{"MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST"}
 
 func (s *svc) pm() (*httpx.Client, error) {
 	c := s.deps.Subjects[platform.PropertyManagerService]
@@ -93,6 +93,12 @@ func (s *svc) enforcePM(ctx context.Context, c Case, outcome, rationale string, 
 			return true, apperrors.Conflict("CASE_SOURCE_INVALID", "The complaint reference is invalid.")
 		}
 		return true, s.pmPost(ctx, "/admin/manager-complaints/"+id+"/appeal-decision", key, map[string]any{"decision": outcome, "note": rationale})
+	case "PRIVACY_REQUEST":
+		id, ok := pmRef(c.SourceReference, "privacy_request")
+		if !ok {
+			return true, apperrors.Conflict("CASE_SOURCE_INVALID", "The privacy request reference is invalid.")
+		}
+		return true, s.pmPost(ctx, "/admin/privacy-requests/"+id+"/decision", key, map[string]any{"decision": outcome, "note": rationale})
 	case "MODERATION":
 		id, ok := pmRef(c.SourceReference, "manager_rating")
 		if !ok {

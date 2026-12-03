@@ -164,3 +164,62 @@ func TestDelegatedDataRoomGrantAndRevokeForSaleDueDiligence(t *testing.T) {
 		t.Fatalf("revoked %+v", a)
 	}
 }
+
+// TestDelegatedInsuranceIncidentAndKeyTransfer covers the owner handlers of
+// INSURANCE_INCIDENT (a claim under the owner's policy with the manager's
+// Media evidence re-checked) and ACCESS_KEY_TRANSFER (recorded only with the
+// owner's approval of that exact transfer).
+func TestDelegatedInsuranceIncidentAndKeyTransfer(t *testing.T) {
+	h := newHarness(t)
+	o := h.register(true)
+	p := h.createProperty(o, "5 Cover Street")
+	today := h.clock.now()
+	r := h.post(o, "/insurance/policies", map[string]any{"property_id": p.ID, "product_type": "BUILDING", "insurer_name": "Safe Assurance", "policy_ref": "POL-77",
+		"coverage_minor": 500000000, "currency": "NGN", "starts_on": dayN(today, -100), "ends_on": dayN(today, 40), "document_media_id": h.media.put(o.id, "DOCUMENT", "READY")})
+	h.expect(r, 201, "")
+	var pol usecases.PolicyView
+	r.data(t, &pol)
+	mgr := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: ids.New()}
+	r = h.post(o, "/manager-proposals", map[string]any{"property_id": p.ID, "manager_domain": "property-manager", "manager_ref_id": mgr.ActorID,
+		"manager_display_name": "Cover Managers", "role_type": "FULL_MANAGEMENT", "fee_type": "NONE", "capabilities": []string{"property.view", "property.edit", "access.grant"}})
+	h.expect(r, 201, "")
+	var pr usecases.ProposalView
+	r.data(t, &pr)
+	r = h.post(o, "/manager-assignments", map[string]any{"proposal_id": pr.ID, "starts_at": h.clock.now(), "ends_at": h.clock.now().Add(30 * 24 * time.Hour),
+		"spend_limit_minor": 0, "emergency_limit_minor": 0, "currency": "NGN"})
+	h.expect(r, 201, "")
+	var as usecases.AssignmentView
+	r.data(t, &as)
+	h.expect(h.do(call{method: "POST", path: "/internal/v1/owner/manager-assignments/" + as.ID.String() + "/respond", as: platform.PropertyManagerService,
+		delegate: mgr, key: key(), body: map[string]any{"decision": "ACCEPT"}}), 200, "")
+	send := func(action, capability string, payload map[string]any, approval *ids.ID) result {
+		body := map[string]any{"command_id": ids.New(), "assignment_id": as.ID, "property_id": p.ID, "action": action, "capability": capability, "payload": payload,
+			"digest": digestOf(action, as.ID, payload), "account_id": mgr.ActorID}
+		if approval != nil {
+			body["approval_request_id"] = *approval
+		}
+		return h.do(call{method: "POST", path: "/internal/v1/owner/delegated-commands", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: body})
+	}
+	photo := h.providerMedia(mgr, "IMAGE")
+	incident := map[string]any{"policy_id": pol.ID.String(), "incident_type": "WATER_DAMAGE", "occurred_at": dayN(today, -1) + "T08:00:00Z", "description": "Burst pipe flooded the kitchen",
+		"claimed_minor": 1500000, "evidence_refs": []string{photo.String()}}
+	r = send("INSURANCE_INCIDENT", "property.edit", incident, nil)
+	h.expect(r, 201, "")
+	if n := h.count(`SELECT count(*) FROM insurance_claims WHERE policy_id=$1`, pol.ID); n != 1 {
+		t.Fatalf("claim filed under the owner's policy: %d", n)
+	}
+	transfer := map[string]any{"key_id": ids.New().String(), "to": "locksmith:ade"}
+	h.expect(send("ACCESS_KEY_TRANSFER", "access.grant", transfer, nil), 409, "APPROVAL_REQUIRED")
+	approval := ids.New()
+	h.expect(h.do(call{method: "POST", path: "/internal/v1/owner/manager-approval-requests", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{
+		"approval_request_id": approval, "assignment_id": as.ID, "property_id": p.ID, "action": "ACCESS_KEY_TRANSFER", "payload": transfer, "digest": digestOf("ACCESS_KEY_TRANSFER", as.ID, transfer),
+		"summary": "Hand the gate key to the locksmith"}}), 201, "")
+	var list []usecases.ManagerApprovalView
+	h.get(o, "/manager-approval-requests?property_id="+p.ID.String()).data(t, &list)
+	h.expect(h.post(o, "/manager-approval-requests/"+approval.String()+"/decision", map[string]any{"decision": "APPROVE", "version": list[0].Version}), 200, "")
+	r = send("ACCESS_KEY_TRANSFER", "access.grant", transfer, &approval)
+	h.expect(r, 201, "")
+	if n := h.count(`SELECT count(*) FROM audit_events WHERE action='access.key_transfer_approved'`); n != 1 {
+		t.Fatalf("approved transfer recorded at the owner: %d", n)
+	}
+}

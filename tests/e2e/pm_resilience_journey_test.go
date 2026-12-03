@@ -20,7 +20,10 @@ import (
 // effect; a forged producer and a stale (older version) event never change
 // the mandate; poison bytes on the subject do not block the consumer; a
 // revocation published while the PM worker is restarting is applied after
-// it comes back (durable consumer, exactly-once effect).
+// it comes back (durable consumer, exactly-once effect). A manager command
+// sent while the owner API is down is recorded as unknown and read back and
+// settled once after recovery; an owner change committed while the broker is
+// down reaches PM after the broker returns.
 func TestPMJ22EventResilienceAndWorkerRestartRealProcess(t *testing.T) {
 	p := startOwnerPlatformWith(t, nil, true, true)
 	m := p.managedListing(t, "j22", []string{"property.view", "maintenance.request"})
@@ -114,6 +117,48 @@ func TestPMJ22EventResilienceAndWorkerRestartRealProcess(t *testing.T) {
 	if v := pmCount(`SELECT version FROM owner_mandates WHERE id=$1`, m.mandateID); v != before {
 		t.Fatalf("the mandate version moved from %d to %d", before, v)
 	}
+
+	// Source outage: the owner API is down when the manager commands; PM
+	// records an unknown outcome (never a guessed one) and, once the owner is
+	// back, reads it back by command id and settles it exactly once.
+	ownerAPI := string(platform.IndividualOwnerService) + " api"
+	p.killProcess(ownerAPI)
+	pending := p.pmCommand(t, m, "MAINTENANCE_CREATE", map[string]any{"title": "Leaking kitchen tap", "description": "Reported during the owner outage", "category": "PLUMBING", "priority": "LOW"}, "")
+	if pending["state"] != "UNKNOWN_PENDING_READBACK" || pending["reason_code"] != "SOURCE_UNAVAILABLE" {
+		t.Fatalf("a command during the source outage: %v", pending)
+	}
+	p.restartProcess(ownerAPI, p.workerAddr(ownerAPI))
+	cmdState := func() string {
+		var s string
+		if err := p.pmDB.Pool.QueryRow(ctx, `SELECT state FROM delegated_commands WHERE id=$1`, pending["id"]).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	testkit.Eventually(t, 90*time.Second, func() bool { return cmdState() == "COMMITTED" }, "the command was not read back after the source recovered")
+	if n := pmCount(`SELECT count(*) FROM delegated_commands WHERE id=$1 AND result IS NOT NULL`, pending["id"]); n != 1 {
+		t.Fatal("the committed command carries the source result")
+	}
+	var maint int
+	if err := p.ownerDB.Pool.QueryRow(ctx, `SELECT count(*) FROM maintenance_requests WHERE title='Leaking kitchen tap'`).Scan(&maint); err != nil {
+		t.Fatal(err)
+	}
+	if maint != 1 {
+		t.Fatalf("the owner applied the command %d times", maint)
+	}
+
+	// Broker outage: the owner keeps committing (transactional outbox) while
+	// JetStream is down; PM applies the change once the broker returns.
+	p.nats.Shutdown()
+	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/suspend", map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
+	time.Sleep(3 * time.Second)
+	if s := ownerStatus(); s != "ACTIVE" {
+		t.Fatalf("PM changed without a broker: %s", s)
+	}
+	p.nats.Restart()
+	testkit.Eventually(t, 90*time.Second, func() bool { return ownerStatus() == "SUSPENDED" }, "the suspension was not delivered after the broker recovered")
+	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/resume", map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
+	testkit.Eventually(t, 60*time.Second, func() bool { return ownerStatus() == "ACTIVE" }, "the resumption was not delivered")
 
 	// The owner revokes while the PM worker restarts; the durable consumer catches up.
 	worker := "property-manager-service worker"

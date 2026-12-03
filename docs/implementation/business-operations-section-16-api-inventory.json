@@ -1,5 +1,5 @@
 {
- "total": 1063,
+ "total": 1064,
  "annex_e_required": 213,
  "annex_e_registered": 213,
  "routes": [
@@ -10586,6 +10586,19 @@
    "postman": true
   },
   {
+   "method": "POST",
+   "path": "/api/v1/business/manager-fees/payer-wallet",
+   "group": "Managers/professionals",
+   "capability": "finance:write",
+   "step_up": true,
+   "idempotent": true,
+   "handler": "managerFeePayerWallet",
+   "source": "internal/http/operational_manager_fees.go:72",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
    "method": "GET",
    "path": "/api/v1/business/manager-fees/{id}",
    "group": "Managers/professionals",
@@ -10593,7 +10606,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "managerFeeGet",
-   "source": "internal/http/operational_manager_fees.go:72",
+   "source": "internal/http/operational_manager_fees.go:73",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10606,7 +10619,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "managerFeeCheckout",
-   "source": "internal/http/operational_manager_fees.go:73",
+   "source": "internal/http/operational_manager_fees.go:74",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10619,7 +10632,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "managerFeeServiceDecision",
-   "source": "internal/http/operational_manager_fees.go:74",
+   "source": "internal/http/operational_manager_fees.go:75",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10632,7 +10645,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "managerFeeDispute",
-   "source": "internal/http/operational_manager_fees.go:75",
+   "source": "internal/http/operational_manager_fees.go:76",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10645,7 +10658,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "managerAssignmentRating",
-   "source": "internal/http/operational_manager_fees.go:76",
+   "source": "internal/http/operational_manager_fees.go:77",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10658,7 +10671,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "managerAssignmentComplaint",
-   "source": "internal/http/operational_manager_fees.go:77",
+   "source": "internal/http/operational_manager_fees.go:78",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10671,7 +10684,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "managerReportList",
-   "source": "internal/http/operational_manager_fees.go:78",
+   "source": "internal/http/operational_manager_fees.go:79",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10684,7 +10697,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "managerReportGet",
-   "source": "internal/http/operational_manager_fees.go:79",
+   "source": "internal/http/operational_manager_fees.go:80",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10697,7 +10710,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "managerReportComment",
-   "source": "internal/http/operational_manager_fees.go:80",
+   "source": "internal/http/operational_manager_fees.go:81",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -10710,7 +10723,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "managerReportDocument",
-   "source": "internal/http/operational_manager_fees.go:81",
+   "source": "internal/http/operational_manager_fees.go:82",
    "annex_e": false,
    "openapi": true,
    "postman": true

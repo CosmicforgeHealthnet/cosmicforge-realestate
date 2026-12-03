@@ -69,6 +69,7 @@ type ManagerComplaint struct {
 
 func (h *Handler) registerManagerFees(r chi.Router) {
 	r.Get("/manager-agreements/{id}/fees", h.managerAgreementFees)
+	r.Post("/manager-fees/payer-wallet", h.managerFeePayerWallet)
 	r.Get("/manager-fees/{id}", h.managerFeeGet)
 	r.Post("/manager-fees/{id}/checkout", h.managerFeeCheckout)
 	r.Post("/manager-fees/{id}/service-decision", h.managerFeeServiceDecision)
@@ -412,6 +413,54 @@ func (h *Handler) managerFeeCheckout(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// ManagerFeePayerWallet asks for the organisation's payer wallet.
+type ManagerFeePayerWallet struct {
+	Currency string `json:"currency"`
+}
+
+// managerFeePayerWallet registers the organisation at payment-service (an
+// ORGANIZATION party, idempotent) and returns the wallet and canonical legal
+// party reference a manager-fee checkout names. finance:write with recent
+// MFA.
+func (h *Handler) managerFeePayerWallet(w http.ResponseWriter, r *http.Request) {
+	var in ManagerFeePayerWallet
+	if !decode(w, r, &in) {
+		return
+	}
+	if in.Currency != "NGN" {
+		reply(w, r, 0, nil, apperrors.InvalidRequest("currency must be NGN."))
+		return
+	}
+	mfa := true
+	t, _, e := h.authorize(r.Context(), h.Auth.Service.Pool, "finance:write", "COMPANY", ids.Nil, mfa)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	type ensurer interface {
+		EnsureOrganisationWallet(ctx context.Context, org ids.ID, currency, legalEntity string) (payment.OrganisationWallet, error)
+	}
+	pay, ok := h.Payment.(ensurer)
+	if !ok || h.Payment == nil {
+		reply(w, r, 0, nil, apperrors.Unavailable("Manager fee payment needs payment-service, which is not configured."))
+		return
+	}
+	// The wallet is the organisation's: the call carries no user actor.
+	call, cancel := context.WithTimeout(requestcontext.WithOrganization(context.Background(), t.Organisation), 15*time.Second)
+	defer cancel()
+	wallet, e := pay.EnsureOrganisationWallet(call, t.Organisation, in.Currency, "cosmicforge-ng")
+	if e != nil {
+		reply(w, r, 0, nil, managerError(e))
+		return
+	}
+	if e = audit(r.Context(), h.Auth.Service.Pool, t, "MANAGER_FEE_PAYER_WALLET", "organisation", t.Organisation, map[string]any{"wallet_id": wallet.WalletID, "currency": wallet.Currency}); e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	reply(w, r, 200, map[string]any{"wallet_id": wallet.WalletID, "currency": wallet.Currency, "state": wallet.State, "legal_entity": wallet.LegalEntity,
+		"legal_party_reference": string(platform.DomainBusinessOperations) + ":" + t.Organisation.String()}, nil)
+}
+
 // managerFeeServiceDecision relays the organisation's decision on an
 // additional service fee.
 func (h *Handler) managerFeeServiceDecision(w http.ResponseWriter, r *http.Request) {
@@ -587,6 +636,17 @@ func (h *Handler) setFeePayment(ctx context.Context, id ids.ID, state string, se
 	return e
 }
 
+// authorityExpiry is a deterministic expiry (a year after the service
+// period ends) so a retried authority request repeats the same body under
+// its idempotency key.
+func authorityExpiry(periodEnd string) time.Time {
+	end, e := time.Parse(time.DateOnly, periodEnd)
+	if e != nil {
+		end = time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)
+	}
+	return end.UTC().AddDate(1, 0, 0)
+}
+
 func (h *Handler) advanceFeePayment(ctx context.Context, pay payment.FeePayments, id ids.ID) error {
 	var r feePaymentRow
 	if e := h.Auth.Service.Pool.QueryRow(ctx, `SELECT id,organisation_id,obligation_id,pm_agreement_id,agreement_version_id,assignment_id,intent_id,beneficiary_account_id,beneficiary_wallet_id,created_by,
@@ -623,7 +683,7 @@ func (h *Handler) advanceFeePayment(ctx context.Context, pay payment.FeePayments
 		if e := pay.PutFeeAuthority(call, payment.FeeAuthority{ID: authority, Domain: string(platform.DomainBusinessOperations), BusinessRef: r.ref, WalletID: &wallet,
 			LegalPartyRef: "property-manager:" + r.account.String(), Role: r.role, Currency: r.currency, LegalEntity: r.entity, Components: []string{r.kind},
 			EvidenceRef: "pm-agreement:" + r.agreement.String() + ":" + r.version.String(), MandateRef: r.assignment.String(), MaxMinor: r.amount,
-			ExpiresAt: time.Now().UTC().AddDate(1, 0, 0)}, "business-fee-authority:"+id.String()); e != nil {
+			ExpiresAt: authorityExpiry(r.end)}, "business-fee-authority:"+id.String()); e != nil {
 			_ = h.setFeePayment(ctx, id, "COLLECTED", map[string]any{"authority_id": authority})
 			return e
 		}

@@ -107,7 +107,8 @@ func TestReportsSnapshotsSourceCommentsAndPerformance(t *testing.T) {
 	}
 	window["kind"] = "END_OF_ASSIGNMENT"
 	eoa := k.Actor(admin, "POST", "/reports", "rep-3", window)
-	if eoa.Status != 201 || eoa.Data()["freshness"] != "NOT_LIVE" || len(eoa.Data()["content"].(map[string]any)["open_tasks"].([]any)) != 1 {
+	// The revocation cancelled the open task (S08-08): the report shows it as such.
+	if c, _ := eoa.Data()["content"].(map[string]any); eoa.Status != 201 || eoa.Data()["freshness"] != "NOT_LIVE" || len(c["open_tasks"].([]any)) != 0 || c["tasks_by_kind_state"].(map[string]any)["GENERAL:CANCELLED"] != 1.0 {
 		t.Fatalf("end-of-assignment %d %s", eoa.Status, eoa.Raw)
 	}
 }

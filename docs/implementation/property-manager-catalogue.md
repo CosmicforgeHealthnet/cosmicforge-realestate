@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-81 tables across 22 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `fee_payouts`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
+82 tables across 23 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -37,7 +37,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 | `shifts` | EQUIVALENT | `staff_shifts` |  |
 | `staff_assignment_history` | IMPLEMENTED | `staff_assignment_history` |  |
 
-### Public profile (IMPLEMENTED 4, EQUIVALENT 4, MISSING 1)
+### Public profile (IMPLEMENTED 4, EQUIVALENT 5)
 
 | Spec family | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 | `service_areas` | EQUIVALENT | `profile_service_areas` |  |
 | `specialisations` | EQUIVALENT | `manager_profiles` | specialisations column |
 | `credentials` | EQUIVALENT | `verification_refs` | professional credentials are verification cases |
-| `insurance_refs` | MISSING | - |  |
+| `insurance_refs` | EQUIVALENT | `insurance_incidents` | policy and claim references on the incident; insurer outcomes are never recorded by PM |
 | `capacity_rules` | IMPLEMENTED | `capacity_rules` |  |
 | `capacity_reservations` | IMPLEMENTED | `capacity_reservations` |  |
 | `profile_publications` | EQUIVALENT | `publication_history` |  |
@@ -125,15 +125,15 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 | `source_approval_refs` | IMPLEMENTED | `source_approval_refs` |  |
 | `escalation_cases` | EQUIVALENT | `report_comments` | owner escalations relayed to the source |
 
-### Finance (IMPLEMENTED 1, EQUIVALENT 6, MISSING 2)
+### Finance (IMPLEMENTED 1, EQUIVALENT 8)
 
 | Spec family | Decision | Implemented as | Note |
 |---|---|---|---|
 | `fee_obligations` | IMPLEMENTED | `fee_obligations` |  |
 | `fee_calculation_lines` | EQUIVALENT | `fee_obligations` | basis column (immutable) |
 | `payment_refs` | EQUIVALENT | `fee_obligations` | payment_ref column |
-| `payout_refs` | MISSING | - | Payment port (S15-03/04) |
-| `invoice_refs` | MISSING | - | Payment port (S15-03/04) |
+| `payout_refs` | EQUIVALENT | `fee_payouts` | payment-service withdrawal references |
+| `invoice_refs` | EQUIVALENT | `fee_obligations` | the payer's invoice is the obligation read at the source |
 | `fee_adjustments` | EQUIVALENT | `fee_obligations` | PRORATION_CHARGE / PRORATION_CREDIT obligations |
 | `billing_periods` | EQUIVALENT | `fee_obligations` | period columns; unique per agreement + period + charge |
 | `financial_readback_jobs` | EQUIVALENT | `fee_obligations`, `fee_obligation_history` | attempts / next_attempt_at, swept by the worker |
@@ -152,24 +152,24 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 | `corrective_actions` | EQUIVALENT | `complaint_history`, `manager_profiles` | Admin decision trail; profile restriction as the corrective action |
 | `owner_comments` | EQUIVALENT | `report_comments` |  |
 
-### Communications / privacy (IMPLEMENTED 3, EQUIVALENT 5, MISSING 2)
+### Communications / privacy (IMPLEMENTED 3, EQUIVALENT 6, MISSING 1)
 
 | Spec family | Decision | Implemented as | Note |
 |---|---|---|---|
 | `communication_context_refs` | EQUIVALENT | `communication_contexts`, `context_participants` | references only; no message content |
 | `notification_refs` | EQUIVALENT | `notification_requests` | one per reference; preference outcome and delivery state |
 | `preferences` | EQUIVALENT | `account_preferences` |  |
-| `consent_refs` | MISSING | - |  |
+| `consent_refs` | EQUIVALENT | `account_consents` | append-only consent register |
 | `offline_operation_receipts` | IMPLEMENTED | `offline_operation_receipts` |  |
 | `reconciliation_tasks` | IMPLEMENTED | `reconciliation_tasks` |  |
 | `handover_cases` | IMPLEMENTED | `handover_cases` |  |
 | `handover_items` | EQUIVALENT | `handover_cases`, `handover_events` | items column, append-only events |
-| `retention_jobs` | MISSING | - |  |
+| `retention_jobs` | MISSING | - | retention runs as the Retention.Sweep worker without a job table |
 | `legal_hold_refs` | EQUIVALENT | `legal_holds` | placed and released by admin-service only |
 
 ### Identifiers
 
-70 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
+71 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
 
 - `account_preferences`: keyed by the account id
 - `account_profiles`: keyed by the account id
@@ -250,7 +250,7 @@ Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.
 
 ## Section 21: API catalogue B
 
-Tally: IMPLEMENTED 49, EQUIVALENT 27, MISSING 12.
+Tally: IMPLEMENTED 51, EQUIVALENT 30, MISSING 7.
 
 | Spec route | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -304,19 +304,19 @@ Tally: IMPLEMENTED 49, EQUIVALENT 27, MISSING 12.
 | `GET /commercial` | MISSING | - | as above |
 | `GET /land` | MISSING | - | as above |
 | `GET /sales` | MISSING | - | as above |
-| `GET /reservations` | MISSING | - | as above |
-| `GET /hospitality` | MISSING | - | as above |
+| `GET /reservations` | IMPLEMENTED | `GET /reservations` | Business hospitality reservations read live under the delegation; an owner source holds none (NOT_HELD_BY_SOURCE) |
+| `GET /hospitality` | EQUIVALENT | `GET /guest-requests`, `GET /night-audits`, `GET /housekeeping-tasks` | hotel operations read live from Business; KPIs in the HOSPITALITY report |
 | `POST /approval-requests` | IMPLEMENTED | `POST /approval-requests` |  |
 | `GET /approval-requests` | IMPLEMENTED | `GET /approval-requests` | last known source state; the single read refreshes it live |
 | `GET /approval-requests/{id}` | IMPLEMENTED | `GET /approval-requests/{approval_request_id}` | read back live from the source |
 | `POST /approval-requests/{id}/cancel` | MISSING | - |  |
 | `GET /fee-obligations` | EQUIVALENT | `GET /fees` |  |
 | `GET /fee-obligations/{id}` | EQUIVALENT | `GET /fees/{obligation_id}` | with state history |
-| `GET /invoices` | MISSING | - | Payment collection port not built (S15-03/04) |
+| `GET /invoices` | EQUIVALENT | `GET /fees` | the payer's invoice lives in the source app (owner and Business GET /manager-fees/{id}); the manager reads the obligations |
 | `GET /statements` | EQUIVALENT | `GET /fee-statements` |  |
-| `GET /payouts` | MISSING | - | Payment collection port not built (S15-03/04) |
-| `GET /financial-status` | MISSING | - | Payment collection port not built (S15-03/04) |
-| `POST /fee-obligations/{id}/readback` | MISSING | - | readback runs in the worker only |
+| `GET /payouts` | IMPLEMENTED | `GET /payouts` | payouts from the manager's payment-service wallet; above-limit payouts approved in admin-service |
+| `GET /financial-status` | EQUIVALENT | `GET /earnings` | collected, verified and settled fees with wallet balances read live from payment-service |
+| `POST /fee-obligations/{id}/readback` | MISSING | - | no manager route: the worker and the payer source (internal POST /manager-fees/{obligation_id}/readback) trigger readback |
 | `GET/POST /report-jobs` | EQUIVALENT | `GET /reports`, `POST /reports` | reports are generated on create (immutable snapshot) |
 | `GET /report-jobs/{id}` | EQUIVALENT | `GET /reports/{report_id}` |  |
 | `GET /reports/{id}` | IMPLEMENTED | `GET /reports/{report_id}` | submit, regenerate and comments routes too |
@@ -345,7 +345,7 @@ Tally: IMPLEMENTED 49, EQUIVALENT 27, MISSING 12.
 
 ### Internal routes (section 22, PM side)
 
-42 operations: `GET /internal/v1/admin/manager-complaints`, `GET /internal/v1/fee-payouts`, `GET /internal/v1/manager-agreements/{agreement_id}`, `GET /internal/v1/manager-agreements/{agreement_id}/amendments`, `GET /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}`, `GET /internal/v1/manager-appointments/{appointment_id}`, `GET /internal/v1/manager-directory`, `GET /internal/v1/manager-fees`, `GET /internal/v1/manager-fees/{obligation_id}`, `GET /internal/v1/manager-profiles/{profile_id}`, `GET /internal/v1/manager-quotes/{quote_id}`, `GET /internal/v1/manager-reports`, `GET /internal/v1/manager-reports/{report_id}`, `GET /internal/v1/manager-reports/{report_id}/document`, `GET /internal/v1/manager-staff-authorizations/{account_id}`, `GET /internal/v1/mandates/by-assignment/{id}`, `POST /internal/v1/accounts/{id}/status`, `POST /internal/v1/admin/manager-complaints/{complaint_id}/appeal-decision`, `POST /internal/v1/admin/manager-complaints/{complaint_id}/decision`, `POST /internal/v1/admin/manager-ratings/{rating_id}/hide`, `POST /internal/v1/fee-obligations/{obligation_id}/remedy`, `POST /internal/v1/fee-payouts/{payout_id}/decision`, `POST /internal/v1/legal-holds`, `POST /internal/v1/legal-holds/{hold_id}/release`, `POST /internal/v1/manager-agreements/{agreement_id}/accept`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/accept`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/effective`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/reject`, `POST /internal/v1/manager-agreements/{agreement_id}/bindings`, `POST /internal/v1/manager-agreements/{agreement_id}/terminate`, `POST /internal/v1/manager-appointments`, `POST /internal/v1/manager-appointments/{appointment_id}/cancel`, `POST /internal/v1/manager-complaints`, `POST /internal/v1/manager-fees/{obligation_id}/collection`, `POST /internal/v1/manager-fees/{obligation_id}/collection-failed`, `POST /internal/v1/manager-fees/{obligation_id}/dispute`, `POST /internal/v1/manager-fees/{obligation_id}/readback`, `POST /internal/v1/manager-fees/{obligation_id}/service-decision`, `POST /internal/v1/manager-quotes`, `POST /internal/v1/manager-ratings`, `POST /internal/v1/manager-reports/{report_id}/comments`.
+43 operations: `GET /internal/v1/admin/manager-complaints`, `GET /internal/v1/fee-payouts`, `GET /internal/v1/manager-agreements/{agreement_id}`, `GET /internal/v1/manager-agreements/{agreement_id}/amendments`, `GET /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}`, `GET /internal/v1/manager-appointments/{appointment_id}`, `GET /internal/v1/manager-directory`, `GET /internal/v1/manager-fees`, `GET /internal/v1/manager-fees/{obligation_id}`, `GET /internal/v1/manager-profiles/{profile_id}`, `GET /internal/v1/manager-quotes/{quote_id}`, `GET /internal/v1/manager-reports`, `GET /internal/v1/manager-reports/{report_id}`, `GET /internal/v1/manager-reports/{report_id}/document`, `GET /internal/v1/manager-staff-authorizations/{account_id}`, `GET /internal/v1/mandates/by-assignment/{id}`, `POST /internal/v1/accounts/{id}/status`, `POST /internal/v1/admin/manager-complaints/{complaint_id}/appeal-decision`, `POST /internal/v1/admin/manager-complaints/{complaint_id}/decision`, `POST /internal/v1/admin/manager-ratings/{rating_id}/hide`, `POST /internal/v1/admin/privacy-requests/{request_id}/decision`, `POST /internal/v1/fee-obligations/{obligation_id}/remedy`, `POST /internal/v1/fee-payouts/{payout_id}/decision`, `POST /internal/v1/legal-holds`, `POST /internal/v1/legal-holds/{hold_id}/release`, `POST /internal/v1/manager-agreements/{agreement_id}/accept`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/accept`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/effective`, `POST /internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/reject`, `POST /internal/v1/manager-agreements/{agreement_id}/bindings`, `POST /internal/v1/manager-agreements/{agreement_id}/terminate`, `POST /internal/v1/manager-appointments`, `POST /internal/v1/manager-appointments/{appointment_id}/cancel`, `POST /internal/v1/manager-complaints`, `POST /internal/v1/manager-fees/{obligation_id}/collection`, `POST /internal/v1/manager-fees/{obligation_id}/collection-failed`, `POST /internal/v1/manager-fees/{obligation_id}/dispute`, `POST /internal/v1/manager-fees/{obligation_id}/readback`, `POST /internal/v1/manager-fees/{obligation_id}/service-decision`, `POST /internal/v1/manager-quotes`, `POST /internal/v1/manager-ratings`, `POST /internal/v1/manager-reports/{report_id}/comments`.
 
 ## Section 23: events
 
@@ -370,7 +370,7 @@ New families, tally: IMPLEMENTED 4, EQUIVALENT 6.
 
 The PM worker runs every module sweep on `PM_SWEEP_INTERVAL` (default 1 minute) under a lease (`domainkit.Leased`, a Postgres advisory lock): one replica sweeps at a time.
 
-Tally: IMPLEMENTED 6, MISSING 2.
+Tally: IMPLEMENTED 8.
 
 | Spec worker | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -379,7 +379,7 @@ Tally: IMPLEMENTED 6, MISSING 2.
 | `Quote/appointment/capacity expiry` | IMPLEMENTED | `Appointments.Sweep`, `Firms.Sweep` |  |
 | `Mandate/staff/access expiry` | IMPLEMENTED | `Delegation.Sweep`, `Firms.Sweep` | CF Meet revocation not applicable until S16-01 |
 | `Delegated command reconciliation` | IMPLEMENTED | `Commands.Sweep` |  |
-| `Task/inspection/SLA scheduler` | MISSING | - | no recurrence or SLA escalation worker |
+| `Task/inspection/SLA scheduler` | IMPLEMENTED | `Reports.Sweep` | scheduled report drafts with deadlines and a once-only reminder for drafts due within 24 hours |
 | `Billing/Payment reconciliation` | IMPLEMENTED | `Fees.Sweep` | Payment port not configured: obligations stay DUE |
-| `Reports/performance/privacy` | MISSING | - | no retention or privacy-fulfilment worker; reports are generated on request |
+| `Reports/performance/privacy` | IMPLEMENTED | `Reports.Sweep`, `Workspace.Sweep`, `Retention.Sweep` | report and privacy-export PDFs rendered to Media; retention purges expired operational data, never business records |
 

@@ -116,7 +116,8 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		status      int
 		code        string
 	}{
-		{"c-hotel", "HOTEL_ROOM_ASSIGN", map[string]any{"reservation_id": ids.New(), "room_id": ids.New()}, 422, "ACTION_NOT_SUPPORTED_BY_SOURCE"},
+		{"c-hotel", "HOTEL_ROOM_ASSIGN", map[string]any{"reservation_id": ids.New(), "room_id": ids.New(), "reservation_room_id": ids.New(), "reservation_version": 1, "room_status_version": 1}, 422, "ACTION_NOT_SUPPORTED_BY_SOURCE"},
+		{"c-report", "REPORT_SUBMIT", map[string]any{"period": "2026-11", "summary": "Monthly"}, 422, "REPORT_SUBMIT_USES_REPORTS_API"},
 		{"c-cap", "LISTING_PAUSE", map[string]any{"listing_id": ids.New(), "reason": "Repairs"}, 403, ""},
 		{"c-field", "MAINTENANCE_CREATE", map[string]any{}, 400, ""},
 		{"c-unknown", "SELL_THE_HOUSE", map[string]any{}, 400, ""},

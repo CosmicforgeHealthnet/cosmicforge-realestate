@@ -134,7 +134,7 @@ var Registry = []Action{
 	act("ACCESS_ISSUE", "ACCESS", firms.CapInspection, "access.grant", "", f("device_id", "relation_type", "relation_id", "starts_at", "ends_at"), "device_id", false, none, false),
 	act("ACCESS_REVOKE", "ACCESS", firms.CapInspection, "access.revoke", "", f("grant_id", "reason_code"), "grant_id", true, none, false),
 	act("ACCESS_KEY_TRANSFER", "ACCESS", firms.CapInspection, "access.grant", "", f("key_id", "to"), "key_id", true, always, false),
-	act("INSURANCE_INCIDENT", "INSURANCE", firms.CapInspection, "disputes.manage", "", f("incident_type", "occurred_at"), "", false, none, false),
+	act("INSURANCE_INCIDENT", "INSURANCE", firms.CapInspection, "property.edit", "", f("incident_type", "occurred_at"), "", false, none, false),
 	act("INSURANCE_CLAIM_EVIDENCE", "INSURANCE", firms.CapInspection, "disputes.manage", "", f("incident_id", "evidence_refs"), "incident_id", false, none, false),
 	act("OWNER_APPROVAL_REQUEST", "APPROVAL", firms.CapReport, "property.view", "listings:read", f("requested_action", "summary"), "", false, none, false),
 	act("REPORT_SUBMIT", "REPORT", firms.CapReport, "property.view", "listings:read", f("period", "summary"), "", false, none, false),

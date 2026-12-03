@@ -87,6 +87,8 @@ var ownerActions = map[string]ownerAction{
 	"PROFESSIONAL_REQUEST":          {Capability: authz.CapProfessionals},
 	"PROFESSIONAL_DATA_ROOM_GRANT":  {Capability: authz.CapProfessionals},
 	"PROFESSIONAL_DATA_ROOM_REVOKE": {Capability: authz.CapProfessionals},
+	"INSURANCE_INCIDENT":            {Capability: authz.CapPropertyEdit},
+	"ACCESS_KEY_TRANSFER":           {Capability: authz.CapAccessGrant, Approval: true},
 }
 
 // commandDigest is the SHA-256 of the canonical JSON of the action, the

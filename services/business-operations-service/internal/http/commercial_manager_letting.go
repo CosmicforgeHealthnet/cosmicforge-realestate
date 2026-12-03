@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -218,4 +219,47 @@ func (h *Handler) dispatchManagerLetting(ctx context.Context, tx pgx.Tx, org ids
 		return h.managerTransition(ctx, tx, org, a, in, "viewing", id, action)
 	}
 	return nil, apperrors.Unprocessable("ACTION_NOT_SUPPORTED_BY_SOURCE", in.Action+" is not available for Business properties yet.")
+}
+
+// managerOpsCreate creates a governed record for a delegated manager on the
+// delegated property with the same subject checks and create hooks as staff
+// creation; the record is attributed to the service and names the manager.
+func (h *Handler) managerOpsCreate(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, in ManagerCommandEnvelope, key string, rec OpsRecordCreate) (any, error) {
+	d := opsDomains[key]
+	if !slices.Contains(d.Kinds, rec.Kind) || !opsText(rec.Title, 3, 200) || d.CounterpartyRequired && !opsText(rec.CounterpartyReference, 3, 300) || d.SubjectRequired && rec.SubjectID == nil {
+		return nil, apperrors.InvalidRequest("payload: a supported kind (" + strings.Join(d.Kinds, ", ") + "), title and the record's subject are required.")
+	}
+	t := workerTenant(org)
+	if rec.SubjectID != nil {
+		if err := opsSubject(ctx, tx, org, d, "PROPERTY", a.ScopeID, *rec.SubjectID); err != nil {
+			return nil, err
+		}
+	}
+	if rec.Attributes == nil {
+		rec.Attributes = map[string]any{}
+	}
+	rec.Attributes["delegated_by_assignment"], rec.Attributes["manager_account"], rec.Attributes["pm_command_id"] = a.ID.String(), in.AccountID.String(), in.CommandID.String()
+	id := ids.New()
+	property := a.ScopeID
+	out := OpsRecord{ID: id, ScopeKind: "PROPERTY", ScopeID: a.ScopeID, PropertyID: &property, SubjectID: rec.SubjectID, Kind: rec.Kind, State: d.Initial, Title: rec.Title,
+		CounterpartyReference: rec.CounterpartyReference, Attributes: marshalCommercial(rec.Attributes)}
+	if hook := opsHooks[d.Key]; hook != nil {
+		if err := hook(ctx, tx, h, t, d, &out, "create", &OpsRecordTransition{Attributes: rec.Attributes}); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO `+d.Table+`(id,organisation_id,scope_kind,scope_id,property_id,subject_id,kind,state,title,counterparty_reference,external_reference,attributes) VALUES($1,$2,'PROPERTY',$3,$3,$4,$5,$6,$7,$8,$9,$10)`,
+		id, org, a.ScopeID, rec.SubjectID, rec.Kind, d.Initial, rec.Title, rec.CounterpartyReference, "pm-command:"+in.CommandID.String(), out.Attributes); err != nil {
+		return nil, err
+	}
+	created, err := opsGet[OpsRecord](ctx, tx, d.Table, org, id)
+	if err != nil {
+		return nil, err
+	}
+	if hook := opsHooks[d.Key]; hook != nil {
+		if err = hook(ctx, tx, h, t, d, &created, "after:CREATE", &OpsRecordTransition{Attributes: rec.Attributes}); err != nil {
+			return nil, err
+		}
+	}
+	return created, h.opsDomainCommit(ctx, tx, t, d, created, "CREATED_BY_DELEGATED_MANAGER", "", "Created by the delegated property manager")
 }

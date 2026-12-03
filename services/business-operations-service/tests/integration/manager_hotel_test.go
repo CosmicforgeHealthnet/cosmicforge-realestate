@@ -149,6 +149,15 @@ func TestBusinessDelegatedHotelOperations(t *testing.T) {
 		t.Fatal("a day closed without the organisation")
 	}
 
+	// Short-let on the Business PMS: turnover becomes a housekeeping task;
+	// arrivals stay with the front desk.
+	capability["SHORTLET_TURNOVER"], capability["SHORTLET_CHECK_IN"] = "housekeeping:write", "pms:write"
+	commit("SHORTLET_TURNOVER", map[string]any{"booking_id": ids.New().String(), "room_id": second.ID.String(), "title": "Turnover after departure"}, false)
+	if pmCount(c, `SELECT count(*) FROM housekeeping_tasks WHERE subject_id=$1 AND kind='TURNOVER' AND state='PLANNED'`, second.ID) != 1 {
+		t.Fatal("turnover task")
+	}
+	refuse("SHORTLET_CHECK_IN", map[string]any{"booking_id": ids.New().String()}, false, 422, "ACTION_RESERVED_TO_ORGANISATION")
+
 	// Source KPIs for the manager's own delegation (S13-03).
 	kst, raw := c.rootGet("/internal/v1/business-supply/manager-kpis/"+a.ID.String()+"?account_id="+mgr.String(), auth)
 	kpi := commercialData[map[string]any](t, raw)
@@ -157,6 +166,21 @@ func TestBusinessDelegatedHotelOperations(t *testing.T) {
 	}
 	if kst, _ = c.rootGet("/internal/v1/business-supply/manager-kpis/"+a.ID.String()+"?account_id="+ids.New().String(), auth); kst != 404 {
 		t.Fatalf("another manager read the KPIs: %d", kst)
+	}
+
+	// Hotel records read live for the delegated property (no PM copy).
+	records := func(kind string) (int, []any) {
+		st, raw := c.rootGet("/internal/v1/business-supply/manager-records/"+a.ID.String()+"?kind="+kind+"&account_id="+mgr.String(), auth)
+		items, _ := commercialData[map[string]any](t, raw)["items"].([]any)
+		return st, items
+	}
+	for kind, want := range map[string]int{"reservations": 1, "guest-requests": 1, "housekeeping": 1} {
+		if st, items := records(kind); st != 200 || len(items) < want {
+			t.Fatalf("%s %d %v", kind, st, items)
+		}
+	}
+	if st, _ := records("night-audits"); st != 200 {
+		t.Fatalf("night audits %d", st)
 	}
 
 	// The delegation ends: nothing more.

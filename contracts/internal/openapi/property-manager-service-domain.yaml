@@ -361,6 +361,84 @@
         "summary": "Hide a rating that breaks the rules (admin-service only)."
       }
     },
+    "/internal/v1/admin/privacy-requests/{request_id}/decision": {
+      "post": {
+        "description": "Caller allow-list: admin-service.",
+        "operationId": "internalproperty_managerPOST_admin_privacy_requests_request_id_decision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "APPROVED",
+                      "REJECTED"
+                    ],
+                    "type": "string"
+                  },
+                  "note": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Apply Admin's decision on a reviewed privacy request (admin-service only): restriction withdraws the public profile; erasure anonymises the account and profile, ends sessions and closes the account unless a legal hold or open obligation blocks it."
+      }
+    },
     "/internal/v1/fee-obligations/{obligation_id}/remedy": {
       "post": {
         "description": "Caller allow-list: admin-service.",

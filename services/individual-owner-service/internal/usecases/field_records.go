@@ -18,10 +18,12 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/repositories/db"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/schema"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -571,6 +573,48 @@ func (s *Service) dispatchFieldwork(ctx context.Context, subj authz.Subject, in 
 		}
 		out, err := s.RecordObservation(ctx, subj, a.PropertyID, v, in.Action == "COMMERCIAL_FIT_OUT")
 		return out, true, err
+	case "INSURANCE_INCIDENT":
+		// A claim under the owner's policy; the manager's evidence (verified
+		// by property-manager-service with Media and shared) is checked again.
+		var v InsuranceClaimInput
+		if err := decodePayload(p, &v); err != nil {
+			return nil, true, err
+		}
+		if v.IncidentDate == "" && len(text("occurred_at")) >= 10 {
+			v.IncidentDate = text("occurred_at")[:10]
+		}
+		if raw, ok := p["evidence_refs"].([]any); ok && len(v.EvidenceMediaIDs) == 0 {
+			for _, x := range raw {
+				id, err := ids.ParseV7(fmt.Sprint(x))
+				if err != nil {
+					return nil, true, apperrors.InvalidRequest("payload.evidence_refs must be Media ids.")
+				}
+				v.EvidenceMediaIDs = append(v.EvidenceMediaIDs, id)
+			}
+		}
+		ev, err := s.checkActorMedia(ctx, Evidence{checked: map[ids.ID]media.Media{}}, platform.DomainPropertyManager, subj.ActorID, v.EvidenceMediaIDs, []string{"IMAGE", "VIDEO", "DOCUMENT"})
+		if err != nil {
+			return nil, true, err
+		}
+		out, err := s.FileInsuranceClaim(ctx, subj, v, ev)
+		return out, true, err
+	case "ACCESS_KEY_TRANSFER":
+		// The owner approved this exact transfer (consumed by the command);
+		// custody itself is the manager's key register in PM.
+		key, err := payloadID(p, "key_id")
+		if err != nil {
+			return nil, true, err
+		}
+		to := text("to")
+		if to == "" {
+			return nil, true, apperrors.InvalidRequest("payload.to (the receiving party reference) is required.")
+		}
+		if err = s.InTx(ctx, func(ctx context.Context) error {
+			return s.record(ctx, "access.key_transfer_approved", AggProperty, a.PropertyID, map[string]any{"key_id": key, "to": to, "manager": subj.ActorID}, nil)
+		}); err != nil {
+			return nil, true, err
+		}
+		return map[string]any{"key_id": key, "to": to, "state": "APPROVED_BY_OWNER", "note": "Custody moves in the manager's key register; the owner's approval is recorded here."}, true, nil
 	case "PROFESSIONAL_REQUEST":
 		var v AppointmentInput
 		if err := decodePayload(p, &v); err != nil {

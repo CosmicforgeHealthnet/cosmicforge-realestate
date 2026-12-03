@@ -65,6 +65,11 @@ func TestSourceListsReadLiveFromTheOwner(t *testing.T) {
 	if r := read(mgr, "listings", "mandate_source=BUSINESS&mandate_id="+ids.New().String()); r.Status != 404 && r.Status != 403 {
 		t.Fatalf("an unknown Business mandate is not read: %d %s", r.Status, r.Raw)
 	}
+	for _, kind := range []string{"reservations", "guest-requests", "night-audits", "housekeeping-tasks"} {
+		if r := read(mgr, kind, q); r.Status != 422 || errCode(r) != "NOT_HELD_BY_SOURCE" {
+			t.Fatalf("hotel records are Business records: %s %d %s", kind, r.Status, r.Raw)
+		}
+	}
 	if r := read(mgr, "listings", "mandate_source=OWNER"); r.Status != 400 {
 		t.Fatalf("mandate_id is required: %d", r.Status)
 	}

@@ -23,6 +23,14 @@ type feePayment struct {
 	lines       []payment.FeeLine
 	evidence    []string
 	released    int64
+	walletOrgs  []ids.ID
+}
+
+func (f *feePayment) EnsureOrganisationWallet(_ context.Context, org ids.ID, currency, entity string) (payment.OrganisationWallet, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.walletOrgs = append(f.walletOrgs, org)
+	return payment.OrganisationWallet{WalletID: ids.New(), Currency: currency, LegalEntity: entity, State: "ACTIVE"}, nil
 }
 
 func (f *feePayment) Policy(context.Context, ids.ID) (payment.Policy, error) {
@@ -125,6 +133,13 @@ func TestBusinessPaysManagerFeesAndRatesTheManager(t *testing.T) {
 	got := commercialData[map[string]any](t, c.must(c.owner, "GET", "/manager-fees/"+obligation.String(), nil, 200))
 	if got["payable"] != true || got["payments"] == nil {
 		t.Fatalf("invoice %v", got)
+	}
+	pw := commercialData[map[string]any](t, c.must(c.owner, "POST", "/manager-fees/payer-wallet", businesshttp.ManagerFeePayerWallet{Currency: "NGN"}, 200))
+	if pw["legal_party_reference"] != "business-operations:"+c.owner.registered.OrganisationID.String() || len(pay.walletOrgs) != 1 || pay.walletOrgs[0] != c.owner.registered.OrganisationID {
+		t.Fatalf("organisation payer wallet %v %v", pw, pay.walletOrgs)
+	}
+	if st, _ := c.call(outsider, "POST", "/manager-fees/payer-wallet", businesshttp.ManagerFeePayerWallet{Currency: "USD"}, nil); st != 400 {
+		t.Fatalf("payer wallet currency: %d", st)
 	}
 	checkout := businesshttp.ManagerFeeCheckout{PayerWalletID: ids.New(), LegalPartyReference: "business-operations:org-legal-party", ConsentReference: "board-resolution-2026-12", Email: "finance@example.com", Reason: "December management fee"}
 	if st, _ := c.call(outsider, "POST", "/manager-fees/"+obligation.String()+"/checkout", checkout, nil); st != 403 && st != 404 {

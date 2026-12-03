@@ -27,6 +27,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/reports"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/trust"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/verification"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/workers"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/workspace"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
@@ -73,6 +74,7 @@ type Service struct {
 	Reports       *reports.Module
 	Fees          *fees.Module
 	Workspace     *workspace.Module
+	Retention     *workers.Retention
 	Communication *communication.Module
 	Notify        *notify.Module
 	Trust         *trust.Module
@@ -108,7 +110,7 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 	case rt != nil && rt.Owner != nil:
 		fm.SetRevenue(fees.OwnerRevenue(rt))
 	}
-	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fm, Workspace: workspace.New(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt), AdminCases: admincases.New(rt, deps.Admin),
+	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fm, Workspace: workspace.New(rt), Retention: workers.NewRetention(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt), AdminCases: admincases.New(rt, deps.Admin),
 		Providers: providers.New(rt, deps.Artisans, deps.Professionals, nil)}
 }
 
@@ -206,7 +208,7 @@ func NewWith(rt *domainkit.Runtime, deps Deps) domainkit.App {
 			return nil
 		},
 		Sweep: func(ctx context.Context) error {
-			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx), s.Notify.Sweep(ctx), s.AdminCases.Sweep(ctx), s.Reports.Sweep(ctx))
+			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx), s.Notify.Sweep(ctx), s.AdminCases.Sweep(ctx), s.Reports.Sweep(ctx), s.Workspace.Sweep(ctx), s.Retention.Sweep(ctx))
 		},
 		SweepEvery: sweepEvery(rt),
 	}

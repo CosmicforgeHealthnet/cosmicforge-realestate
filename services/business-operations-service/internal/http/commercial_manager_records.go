@@ -27,6 +27,10 @@ var managerRecordKinds = map[string]struct {
 	"deposit-obligations": {"deposit_obligations", []string{"residential:write"}},
 	"vendor-quotes":       {"vendor_quote_refs", []string{"maintenance:write"}},
 	"work-orders":         {"work_orders", []string{"maintenance:write"}},
+	"reservations":        {"reservations", []string{"pms:write", "pms:read", "reservations:write"}},
+	"guest-requests":      {"guest_requests", []string{"inbox:reply", "pms:write"}},
+	"night-audits":        {"night_audits", []string{"pms:write"}},
+	"housekeeping":        {"housekeeping_tasks", []string{"housekeeping:write"}},
 }
 
 // internalManagerRecords lets a manager read one kind of record of the

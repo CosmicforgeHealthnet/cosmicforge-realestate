@@ -7,6 +7,7 @@ import (
 
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
 // Manager fee collection (MANAGER_FEE family, payer BUSINESS). The
@@ -87,7 +88,20 @@ func (c *Client) PutFeeAuthority(ctx context.Context, a FeeAuthority, key string
 
 func (c *Client) AllocateFee(ctx context.Context, intent ids.ID, lines []FeeLine, key string) (FeeAllocation, error) {
 	var out envelope[FeeAllocation]
-	e := c.c.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/allocations", IdempotencyKey: key, Body: map[string]any{"intent_id": intent, "version": 1, "lines": lines}}, &out)
+	// Inputs carry no line_id (payment-service assigns it and refuses
+	// unknown fields).
+	type lineInput struct {
+		AuthorityID  ids.ID `json:"authority_id"`
+		ComponentRef string `json:"component_ref"`
+		Kind         string `json:"kind"`
+		AmountMinor  int64  `json:"amount_minor"`
+		Currency     string `json:"currency"`
+	}
+	in := make([]lineInput, len(lines))
+	for i, l := range lines {
+		in[i] = lineInput{l.AuthorityID, l.ComponentRef, l.Kind, l.AmountMinor, l.Currency}
+	}
+	e := c.c.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/allocations", IdempotencyKey: key, Body: map[string]any{"intent_id": intent, "version": 1, "lines": in}}, &out)
 	return out.Data, e
 }
 
@@ -101,4 +115,25 @@ func (c *Client) SubmitFeeEvidence(ctx context.Context, line ids.ID, condition, 
 func (c *Client) ReleaseFee(ctx context.Context, line ids.ID, amount int64, policyVersion string, evidence []ids.ID, key string) error {
 	return c.c.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/allocation-releases", IdempotencyKey: key,
 		Body: map[string]any{"line_id": line, "amount_minor": amount, "policy_version": policyVersion, "evidence_ids": evidence}}, nil)
+}
+
+// OrganisationWallet is the organisation's wallet at payment-service with
+// the canonical legal party a locked quote must name.
+type OrganisationWallet struct {
+	WalletID    ids.ID `json:"wallet_id"`
+	IdentityID  ids.ID `json:"identity_id"`
+	Currency    string `json:"currency"`
+	LegalEntity string `json:"legal_entity"`
+	State       string `json:"state"`
+}
+
+// EnsureOrganisationWallet registers (idempotently) the organisation as an
+// ORGANIZATION party at payment-service and returns its wallet. The call
+// carries no user actor: the wallet belongs to the organisation.
+func (c *Client) EnsureOrganisationWallet(ctx context.Context, org ids.ID, currency, legalEntity string) (OrganisationWallet, error) {
+	var out envelope[OrganisationWallet]
+	e := c.c.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/wallets/ensure", IdempotencyKey: "business-organisation-wallet:" + org.String() + ":" + currency,
+		Body: map[string]any{"domain": string(platform.DomainBusinessOperations), "account_id": org, "role": "CORPORATE_OWNER", "party_kind": "ORGANIZATION",
+			"legal_entity": legalEntity, "currency": currency, "registration_ref": "business-organisation:" + org.String()}}, &out)
+	return out.Data, e
 }

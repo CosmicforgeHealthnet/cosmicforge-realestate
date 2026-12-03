@@ -558,6 +558,9 @@ func (m *Module) publishProfile(w http.ResponseWriter, r *http.Request) {
 		if err = tx.QueryRow(ctx, `INSERT INTO profile_versions(id,profile_id,number,snapshot,published_by) VALUES($1,$2,$3,$4,$5) RETURNING published_at`, vid, p.ID, number, raw, domainkit.ActorID(ctx)).Scan(&at); err != nil {
 			return domainkit.Change{}, err
 		}
+		if _, err = tx.Exec(ctx, `INSERT INTO account_consents(id,account_id,purpose,granted,source) VALUES($1,$2,'PROFILE_PUBLICATION',true,'PROFILE_PUBLISH')`, ids.New(), domainkit.ActorID(ctx)); err != nil {
+			return domainkit.Change{}, err
+		}
 		if _, err = tx.Exec(ctx, `UPDATE manager_profiles SET state='PUBLISHED',published_version_id=$2,published_at=$3,restricted_reason=NULL,version=version+1,updated_at=now() WHERE id=$1`, p.ID, vid, at); err != nil {
 			return domainkit.Change{}, err
 		}

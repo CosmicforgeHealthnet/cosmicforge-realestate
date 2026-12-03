@@ -202,13 +202,14 @@ var folderOfSegment = map[string]int{
 	"applications": 10, "tenancies": 10, "rent-obligations": 10, "deposit-obligations": 10,
 	"maintenance": 11, "artisans": 11, "provider-matches": 11, "maintenance-quotes": 11,
 	"professionals": 13,
-	"reports":       15, "approval-requests": 15,
+	"reservations":  14, "guest-requests": 14, "night-audits": 14, "housekeeping-tasks": 14,
+	"reports": 15, "approval-requests": 15,
 	"fees": 16, "fee-statements": 16, "earnings": 16, "payouts": 16, "payout-beneficiary": 16, "reconciliation-tasks": 16,
 	"performance": 17, "ratings": 17, "complaints": 17,
 	"communication-contexts": 18, "notification-status": 18, "preferences": 18,
 	"keys": 19, "insurance-incidents": 19,
 	"offline-sync": 20, "handover-cases": 20,
-	"privacy-requests": 21, "account": 21,
+	"privacy-requests": 21, "account": 21, "consents": 21,
 }
 
 // folderOfCategory places typed delegated-command examples.
