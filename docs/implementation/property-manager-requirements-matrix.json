@@ -1196,8 +1196,8 @@
    "security": "",
    "named_test": "TestStaffScopeGrantsAndImmediateRevocation",
    "test_level": "integration (real PostgreSQL; verification-service HTTP double; capture mailer)",
-   "status": "IN_PROGRESS",
-   "dependency": "task/key reassignment on removal: PM-06/PM-12"
+   "status": "DONE",
+   "dependency": "Removal revokes access at once; tasks and keys pass to a named successor or are released/listed for return"
   },
   {
    "id": "S09-03",
@@ -1670,10 +1670,10 @@
    "event": "property_manager.complaint.updated.v1",
    "worker": "",
    "security": "",
-   "named_test": "TestVerifiedRatingsAndAdminDecidedComplaints",
+   "named_test": "TestVerifiedRatingsAndAdminDecidedComplaints, TestPropertyManagerCasesDecidedAndEnforced, TestCasesAreRaisedInAdminService, TestOwnerRatesAndComplainsAboutTheManager",
    "test_level": "integration (real PostgreSQL)",
    "status": "IN_PROGRESS",
-   "dependency": "admin-service case routes calling the PM decision API; Owner/Business app routes to rate and complain"
+   "dependency": "admin-service cases + enforcement and Owner app routes done; Business app routes to rate/complain remaining"
   },
   {
    "id": "S15-01",
@@ -1721,10 +1721,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "",
+   "named_test": "TestFeeCollectionFromThePayer, TestFinancialAttestationFollowsTheVerification, TestPMJ15ManagerFeePaidByOwnerRealProcess",
    "test_level": "",
-   "status": "OPEN",
-   "dependency": ""
+   "status": "DONE",
+   "dependency": "Earnings wallet at payment-service (property-manager domain, MANAGER/MANAGEMENT_COMPANY) attested by verification-service; separate from owner funds"
   },
   {
    "id": "S15-04",
@@ -1738,10 +1738,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "J15",
+   "named_test": "TestFeeCollectionFromThePayer, TestPercentageFeeFromVerifiedRevenue, TestManagerFeeCommissionIsPolicyDefined, TestPMJ15ManagerFeePaidByOwnerRealProcess",
    "test_level": "",
-   "status": "OPEN",
-   "dependency": ""
+   "status": "IN_PROGRESS",
+   "dependency": "Owner-paid collection/allocation/release, policy commission and percentage on verified base done; Business-paid collection and refund execution through payment-service remaining"
   },
   {
    "id": "S15-05",
@@ -1755,10 +1755,10 @@
    "event": "",
    "worker": "PM sweep",
    "security": "",
-   "named_test": "TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes",
+   "named_test": "TestFeeCollectionFromThePayer, TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes",
    "test_level": "integration (real PostgreSQL; Payment port double at the client boundary)",
-   "status": "IN_PROGRESS",
-   "dependency": "HTTP Payment port against payment-service locked quotes/allocations (S15-04)"
+   "status": "DONE",
+   "dependency": "Fee FSM incl. OVERDUE/VERIFIED/SETTLED/REVERSED/REFUNDED; settlement only from payment-service allocation readback; re-read worker"
   },
   {
    "id": "S15-06",
@@ -1772,10 +1772,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes",
+   "named_test": "TestFeeCollectionFromThePayer, TestPMJ15ManagerFeePaidByOwnerRealProcess",
    "test_level": "integration (real PostgreSQL; Payment port double at the client boundary)",
    "status": "IN_PROGRESS",
-   "dependency": "Payment-backed invoices/receipts and Owner/Business app routes"
+   "dependency": "Manager earnings/statements and owner invoices + payment records done; Business app invoice routes remaining"
   },
   {
    "id": "S16-01",
@@ -2095,10 +2095,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "",
+   "named_test": "See docs/implementation/property-manager-state-machines.md (tests per aggregate)",
    "test_level": "",
-   "status": "OPEN",
-   "dependency": ""
+   "status": "DONE",
+   "dependency": "State sets enforced by CHECK constraints; transitions by locked, versioned use cases"
   },
   {
    "id": "S24-02",
@@ -2367,10 +2367,10 @@
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ15",
+   "named_test": "TestPMJ15ManagerFeePaidByOwnerRealProcess",
    "test_level": "",
-   "status": "OPEN",
-   "dependency": ""
+   "status": "IN_PROGRESS",
+   "dependency": "Owner-paid fee certified with real processes and provider double; Business-paid half remaining"
   },
   {
    "id": "J16",
