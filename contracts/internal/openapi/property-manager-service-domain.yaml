@@ -361,6 +361,218 @@
         "summary": "Hide a rating that breaks the rules (admin-service only)."
       }
     },
+    "/internal/v1/fee-obligations/{obligation_id}/remedy": {
+      "post": {
+        "description": "Caller allow-list: admin-service.",
+        "operationId": "internalproperty_managerPOST_fee_obligations_obligation_id_remedy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obligation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "WAIVE",
+                      "HOLD",
+                      "RELEASE_HOLD",
+                      "RECORD_REFUND"
+                    ],
+                    "type": "string"
+                  },
+                  "case_ref": {
+                    "maxLength": 120,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "reason_code": {
+                    "pattern": "^[A-Z][A-Z0-9_]{1",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action",
+                  "reason_code",
+                  "case_ref"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Apply an admin fee-dispute decision: waive, hold, release the hold or record a payment-service refund."
+      }
+    },
+    "/internal/v1/fee-payouts": {
+      "get": {
+        "description": "Caller allow-list: admin-service.",
+        "operationId": "internalproperty_managerGET_fee_payouts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Payout requests awaiting an admin decision."
+      }
+    },
+    "/internal/v1/fee-payouts/{payout_id}/decision": {
+      "post": {
+        "description": "Caller allow-list: admin-service.",
+        "operationId": "internalproperty_managerPOST_fee_payouts_payout_id_decision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payout_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "approval_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "decision": {
+                    "enum": [
+                      "APPROVE",
+                      "REJECT"
+                    ],
+                    "type": "string"
+                  },
+                  "reason_code": {
+                    "pattern": "^[A-Z][A-Z0-9_]{1",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "reason_code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Admin approval (with the payment-service withdrawal approval) or rejection of a payout request."
+      }
+    },
     "/internal/v1/legal-holds": {
       "post": {
         "description": "Caller allow-list: admin-service.",
@@ -1644,6 +1856,196 @@
         "summary": "The requesting party's fee charges for an agreement."
       }
     },
+    "/internal/v1/manager-fees/{obligation_id}": {
+      "get": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerGET_manager_fees_obligation_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obligation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "The payer's invoice: amount, due date, payment-service component reference and the manager's earnings wallet."
+      }
+    },
+    "/internal/v1/manager-fees/{obligation_id}/collection": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_fees_obligation_id_collection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obligation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "intent_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "quote_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "intent_id",
+                  "quote_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "The payer's service started a payment-service collection for this fee."
+      }
+    },
+    "/internal/v1/manager-fees/{obligation_id}/collection-failed": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_fees_obligation_id_collection_failed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obligation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "reason_code": {
+                    "pattern": "^[A-Z][A-Z0-9_]{1",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason_code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "payment-service reported the collection failed or was cancelled; the fee is payable again."
+      }
+    },
     "/internal/v1/manager-fees/{obligation_id}/dispute": {
       "post": {
         "description": "Caller allow-list: individual-owner-service, business-operations-service.",
@@ -1714,6 +2116,155 @@
           }
         ],
         "summary": "Dispute one fee: only that fee is held."
+      }
+    },
+    "/internal/v1/manager-fees/{obligation_id}/readback": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_fees_obligation_id_readback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obligation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "allocation_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "allocation_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "Read the payer's allocation from payment-service as the beneficiary; the fee settles only from payment-service's line state."
+      }
+    },
+    "/internal/v1/manager-fees/{obligation_id}/service-decision": {
+      "post": {
+        "description": "Caller allow-list: individual-owner-service, business-operations-service.",
+        "operationId": "internalproperty_managerPOST_manager_fees_obligation_id_service_decision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obligation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "APPROVE",
+                      "REJECT"
+                    ],
+                    "type": "string"
+                  },
+                  "reason_code": {
+                    "pattern": "^[A-Z][A-Z0-9_]{1",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "summary": "The payer approves or rejects an additional service fee."
       }
     },
     "/internal/v1/manager-profiles/{profile_id}": {

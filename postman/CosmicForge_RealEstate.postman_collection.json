@@ -671609,6 +671609,41 @@
           "name": "10 Fees & Statements",
           "item": [
             {
+              "name": "GET /earnings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/earnings?firm_id={{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "earnings"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
+                  ]
+                },
+                "description": "Earnings: collected and settled fees (net of platform commission) and payment-service balances."
+              }
+            },
+            {
               "name": "GET /fee-statements",
               "request": {
                 "method": "GET",
@@ -671695,6 +671730,49 @@
               }
             },
             {
+              "name": "POST /fees/additional-services",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/fees/additional-services",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "fees",
+                    "additional-services"
+                  ]
+                },
+                "description": "Request an additional service fee under an active agreement; it becomes payable only when the payer approves.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"agreement_id\": \"{{agreement_id}}\",\n  \"amount_minor\": 1,\n  \"currency\": \"\",\n  \"description\": \"\",\n  \"firm_id\": \"{{firm_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /fees/{obligation_id}",
               "request": {
                 "method": "GET",
@@ -671722,6 +671800,160 @@
                   ]
                 },
                 "description": "One fee obligation with its state history (Payment is the authority for settlement)."
+              }
+            },
+            {
+              "name": "GET /payout-beneficiary",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/payout-beneficiary?firm_id={{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "payout-beneficiary"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
+                  ]
+                },
+                "description": "The earnings wallets of the manager or firm."
+              }
+            },
+            {
+              "name": "PUT /payout-beneficiary",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/payout-beneficiary",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "payout-beneficiary"
+                  ]
+                },
+                "description": "Register the earnings wallet at payment-service (account, or firm with firm.manage); verified identity/KYB and a provider-verified payout reference are attested through verification-service.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"beneficiary_ref\": \"\",\n  \"currency\": \"\",\n  \"firm_id\": \"{{firm_id}}\",\n  \"jurisdiction\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /payouts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/payouts?firm_id={{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "payouts"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
+                  ]
+                },
+                "description": "Payout requests of the manager or firm."
+              }
+            },
+            {
+              "name": "POST /payouts",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/payouts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "payouts"
+                  ]
+                },
+                "description": "Request the payout of a settled fee's released earnings (admin approval, then payment-service pays the verified payout account).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firm_id\": \"{{firm_id}}\",\n  \"obligation_id\": \"{{obligation_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             }
           ]
@@ -673010,6 +673242,126 @@
               }
             },
             {
+              "name": "POST /fee-obligations/{obligation_id}/remedy",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/fee-obligations/{{obligation_id}}/remedy",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "fee-obligations",
+                    "{{obligation_id}}",
+                    "remedy"
+                  ]
+                },
+                "description": "Apply an admin fee-dispute decision: waive, hold, release the hold or record a payment-service refund.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"WAIVE\",\n  \"case_ref\": \"\",\n  \"reason_code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /fee-payouts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/fee-payouts?state={{state}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "fee-payouts"
+                  ],
+                  "query": [
+                    {
+                      "key": "state",
+                      "value": "{{state}}"
+                    }
+                  ]
+                },
+                "description": "Payout requests awaiting an admin decision."
+              }
+            },
+            {
+              "name": "POST /fee-payouts/{payout_id}/decision",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/fee-payouts/{{payout_id}}/decision",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "fee-payouts",
+                    "{{payout_id}}",
+                    "decision"
+                  ]
+                },
+                "description": "Admin approval (with the payment-service withdrawal approval) or rejection of a payout request.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approval_id\": \"{{approval_id}}\",\n  \"decision\": \"APPROVE\",\n  \"reason_code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /legal-holds",
               "request": {
                 "method": "POST",
@@ -673740,6 +674092,121 @@
               }
             },
             {
+              "name": "GET /manager-fees/{obligation_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-fees/{{obligation_id}}",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-fees",
+                    "{{obligation_id}}"
+                  ]
+                },
+                "description": "The payer's invoice: amount, due date, payment-service component reference and the manager's earnings wallet."
+              }
+            },
+            {
+              "name": "POST /manager-fees/{obligation_id}/collection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-fees/{{obligation_id}}/collection",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-fees",
+                    "{{obligation_id}}",
+                    "collection"
+                  ]
+                },
+                "description": "The payer's service started a payment-service collection for this fee.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"intent_id\": \"{{intent_id}}\",\n  \"quote_id\": \"{{quote_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /manager-fees/{obligation_id}/collection-failed",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-fees/{{obligation_id}}/collection-failed",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-fees",
+                    "{{obligation_id}}",
+                    "collection-failed"
+                  ]
+                },
+                "description": "payment-service reported the collection failed or was cancelled; the fee is payable again.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason_code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /manager-fees/{obligation_id}/dispute",
               "request": {
                 "method": "POST",
@@ -673774,6 +674241,92 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /manager-fees/{obligation_id}/readback",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-fees/{{obligation_id}}/readback",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-fees",
+                    "{{obligation_id}}",
+                    "readback"
+                  ]
+                },
+                "description": "Read the payer's allocation from payment-service as the beneficiary; the fee settles only from payment-service's line state.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"allocation_id\": \"{{allocation_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /manager-fees/{obligation_id}/service-decision",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{property_manager_service_url}}/internal/v1/manager-fees/{{obligation_id}}/service-decision",
+                  "host": [
+                    "{{property_manager_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "manager-fees",
+                    "{{obligation_id}}",
+                    "service-decision"
+                  ]
+                },
+                "description": "The payer approves or rejects an additional service fee.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APPROVE\",\n  \"reason_code\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

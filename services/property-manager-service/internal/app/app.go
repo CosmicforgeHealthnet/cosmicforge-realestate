@@ -42,8 +42,14 @@ type Deps struct {
 	// Firms configures staff invitations (StepUp and Mailer are wired from
 	// identity when left empty).
 	Firms firms.Deps
-	// Payment is the Payment Service fee port (nil: obligations stay DUE).
+	// Payment is payment-service for manager earnings (nil: unavailable).
 	Payment fees.Payment
+	// FeeVerification attests earnings wallets (default: the verification
+	// client wrapped).
+	FeeVerification fees.Verification
+	// Revenue reads verified revenue for percentage fees (default: the
+	// owner service).
+	Revenue fees.Revenue
 }
 
 // Service is the composed set of modules.
@@ -78,7 +84,20 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 	if deps.Firms.Mailer == nil {
 		deps.Firms.Mailer = deps.Identity.Mailer
 	}
-	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fees.New(rt, deps.Payment), Workspace: workspace.New(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt)}
+	fm := fees.New(rt, deps.Payment)
+	switch {
+	case deps.FeeVerification != nil:
+		fm.SetVerification(deps.FeeVerification)
+	case deps.Verification != nil:
+		fm.SetVerification(fees.HTTPVerification{C: deps.Verification})
+	}
+	switch {
+	case deps.Revenue != nil:
+		fm.SetRevenue(deps.Revenue)
+	case rt != nil && rt.Owner != nil:
+		fm.SetRevenue(fees.OwnerRevenue(rt))
+	}
+	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fm, Workspace: workspace.New(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt)}
 }
 
 // Routes is the full route registry.
@@ -100,7 +119,8 @@ func concat[T any](parts ...[]T) []T {
 }
 
 // New composes the service from configuration (NOTIFICATION_SERVICE_URL,
-// VERIFICATION_SERVICE_URL, PM_INVITATION_ACCEPT_URL).
+// VERIFICATION_SERVICE_URL, PAYMENT_SERVICE_URL, PAYMENT_LEGAL_ENTITY,
+// PM_INVITATION_ACCEPT_URL).
 func New(rt *domainkit.Runtime) domainkit.App {
 	var deps Deps
 	if l := rt.Cfg.Loader; l != nil && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
@@ -112,6 +132,13 @@ func New(rt *domainkit.Runtime) domainkit.App {
 			}
 		}
 		deps.Firms.InvitationURL = l.String("PM_INVITATION_ACCEPT_URL", "")
+		if url := l.String("PAYMENT_SERVICE_URL", ""); url != "" {
+			if p, err := fees.NewHTTPPayment(url, rt.Cfg.Identity.Signer, l.String("PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")); err == nil {
+				deps.Payment = p
+			} else {
+				rt.Log.Error("payment client", "error", err)
+			}
+		}
 		if url := l.String("VERIFICATION_SERVICE_URL", ""); url != "" {
 			c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.VerificationService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3})
 			if err == nil {

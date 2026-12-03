@@ -29,6 +29,10 @@
         "currency": {
           "type": "string"
         },
+        "due_on": {
+          "format": "date",
+          "type": "string"
+        },
         "obligation_id": {
           "format": "uuid",
           "type": "string"

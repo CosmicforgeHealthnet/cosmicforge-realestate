@@ -32,21 +32,16 @@ import (
 
 const tag = "10 Fees & Statements"
 
-// Payment is the Payment Service port for fee collection (MANAGER_FEE
-// policy family). Collect starts (or replays, by idempotency key) the
-// collection; Readback reads the authoritative state.
-type Payment interface {
-	Collect(ctx context.Context, ob Obligation) (ref, state string, err error)
-	Readback(ctx context.Context, ob Obligation) (state string, err error)
-}
-
 // Module is the fees bounded context.
 type Module struct {
-	rt      *domainkit.Runtime
-	payment Payment
+	rt           *domainkit.Runtime
+	payment      Payment
+	verification Verification
+	revenue      Revenue
 }
 
-// New builds the module (payment may be nil: obligations then stay DUE).
+// New builds the module (payment may be nil: earnings and readback are then
+// unavailable and obligations stay payable).
 func New(rt *domainkit.Runtime, payment Payment) *Module { return &Module{rt: rt, payment: payment} }
 
 // Routes declares the module's HTTP operations.
@@ -58,21 +53,43 @@ func (m *Module) Routes() []api.Route {
 		return api.Route{Method: method, Path: path, Audience: api.Internal, Tag: "_Internal", Status: status, Req: req, Handler: h, Summary: summary,
 			Callers: "individual-owner-service, business-operations-service", Query: q}
 	}
+	adm := func(method, path string, status int, req any, h http.HandlerFunc, summary string, q ...api.Param) api.Route {
+		return api.Route{Method: method, Path: path, Audience: api.Internal, Tag: "_Internal", Status: status, Req: req, Handler: h, Summary: summary,
+			Callers: "admin-service", Query: q}
+	}
 	return []api.Route{
 		a(http.MethodGet, "/fees", 200, nil, m.list, "Fee obligations of the manager (or a firm with finance.view).", api.Param{Name: "firm_id"}, api.Param{Name: "state"}, api.Param{Name: "agreement_id"}),
 		a(http.MethodGet, "/fees/{obligation_id}", 200, nil, m.get, "One fee obligation with its state history (Payment is the authority for settlement)."),
 		a(http.MethodGet, "/fee-statements", 200, nil, m.statement, "Statement: obligations by state and currency for a period, with Payment as the authority for settlement.",
 			api.Param{Name: "firm_id"}, api.Param{Name: "from"}, api.Param{Name: "to"}),
+		a(http.MethodPost, "/fees/additional-services", 201, serviceInput{}, m.requestService, "Request an additional service fee under an active agreement; it becomes payable only when the payer approves."),
+		a(http.MethodPut, "/payout-beneficiary", 200, beneficiaryInput{}, m.registerBeneficiary, "Register the earnings wallet at payment-service (account, or firm with firm.manage); verified identity/KYB and a provider-verified payout reference are attested through verification-service."),
+		a(http.MethodGet, "/payout-beneficiary", 200, nil, m.getBeneficiary, "The earnings wallets of the manager or firm.", api.Param{Name: "firm_id"}),
+		a(http.MethodGet, "/earnings", 200, nil, m.earnings, "Earnings: collected and settled fees (net of platform commission) and payment-service balances.", api.Param{Name: "firm_id"}),
+		a(http.MethodPost, "/payouts", 201, payoutInput{}, m.requestPayout, "Request the payout of a settled fee's released earnings (admin approval, then payment-service pays the verified payout account)."),
+		a(http.MethodGet, "/payouts", 200, nil, m.listPayouts, "Payout requests of the manager or firm.", api.Param{Name: "firm_id"}),
 		in(http.MethodGet, "/manager-fees", 200, nil, m.sourceList, "The requesting party's fee charges for an agreement.", api.Param{Name: "agreement_id", Required: true}),
+		in(http.MethodGet, "/manager-fees/{obligation_id}", 200, nil, m.sourceGet, "The payer's invoice: amount, due date, payment-service component reference and the manager's earnings wallet."),
+		in(http.MethodPost, "/manager-fees/{obligation_id}/collection", 200, collectionInput{}, m.sourceCollection, "The payer's service started a payment-service collection for this fee."),
+		in(http.MethodPost, "/manager-fees/{obligation_id}/collection-failed", 200, failedInput{}, m.sourceFailed, "payment-service reported the collection failed or was cancelled; the fee is payable again."),
+		in(http.MethodPost, "/manager-fees/{obligation_id}/readback", 200, readbackInput{}, m.sourceReadback, "Read the payer's allocation from payment-service as the beneficiary; the fee settles only from payment-service's line state."),
+		in(http.MethodPost, "/manager-fees/{obligation_id}/service-decision", 200, decisionInput{}, m.sourceApproveService, "The payer approves or rejects an additional service fee."),
 		in(http.MethodPost, "/manager-fees/{obligation_id}/dispute", 200, disputeInput{}, m.sourceDispute, "Dispute one fee: only that fee is held."),
+		adm(http.MethodPost, "/fee-obligations/{obligation_id}/remedy", 200, remedyInput{}, m.adminRemedy, "Apply an admin fee-dispute decision: waive, hold, release the hold or record a payment-service refund."),
+		adm(http.MethodGet, "/fee-payouts", 200, nil, m.adminPayouts, "Payout requests awaiting an admin decision.", api.Param{Name: "state"}),
+		adm(http.MethodPost, "/fee-payouts/{payout_id}/decision", 200, payoutDecisionInput{}, m.adminPayoutDecision, "Admin approval (with the payment-service withdrawal approval) or rejection of a payout request."),
 	}
 }
 
 // Events declares the event types the module produces.
 func (m *Module) Events() []api.Event {
+	date := map[string]any{"type": "string", "format": "date"}
 	return []api.Event{{Type: "property_manager.fee.updated.v1", Aggregate: "fee_obligation", Payload: map[string]any{"obligation_id": api.UUID, "agreement_id": api.UUID,
-		"source": api.Enum("OWNER", "BUSINESS"), "source_party_id": api.UUID, "charge_type": api.Str, "period_start": map[string]any{"type": "string", "format": "date"},
-		"currency": api.Str, "amount_minor": api.Int, "state": api.Str}, Required: []string{"obligation_id", "agreement_id", "source", "source_party_id", "charge_type", "state"}}}
+		"source": api.Enum("OWNER", "BUSINESS"), "source_party_id": api.UUID, "charge_type": api.Str, "period_start": date, "due_on": date,
+		"currency": api.Str, "amount_minor": api.Int, "state": api.Str}, Required: []string{"obligation_id", "agreement_id", "source", "source_party_id", "charge_type", "state"}},
+		{Type: "property_manager.payout.updated.v1", Aggregate: "fee_payout", Payload: map[string]any{"payout_id": api.UUID, "obligation_id": api.UUID, "line_id": api.UUID,
+			"holder_type": api.Enum("ACCOUNT", "FIRM"), "holder_id": api.UUID, "wallet_id": api.UUID, "payout_account_id": api.UUID, "amount_minor": api.Int, "currency": api.Str, "state": api.Str},
+			Required: []string{"payout_id", "obligation_id", "line_id", "amount_minor", "currency", "state"}}}
 }
 
 // Obligation is a fee obligation.
@@ -93,6 +110,9 @@ type Obligation struct {
 	ReasonCode         *string         `json:"reason_code"`
 	PaymentRef         *string         `json:"payment_ref"`
 	IdempotencyKey     string          `json:"idempotency_key"`
+	DueOn              string          `json:"due_on"`
+	Description        *string         `json:"description"`
+	Collection         json.RawMessage `json:"collection"`
 	Version            int64           `json:"version"`
 	CreatedAt          time.Time       `json:"created_at"`
 	ownerType          string
@@ -101,16 +121,24 @@ type Obligation struct {
 }
 
 const cols = `id,agreement_id,agreement_version_id,source,source_party_id,charge_type,charge_instance,period_start::text,period_end::text,currency,amount_minor,basis,state,reason_code,
-	payment_ref,idempotency_key,version,created_at,manager_owner_type,manager_owner_id,attempts`
+	payment_ref,idempotency_key,due_on::text,description,collection,version,created_at,manager_owner_type,manager_owner_id,attempts`
 
 func scan(row pgx.Row) (Obligation, error) {
 	var o Obligation
 	err := row.Scan(&o.ID, &o.AgreementID, &o.AgreementVersionID, &o.Source, &o.SourcePartyID, &o.ChargeType, &o.ChargeInstance, &o.PeriodStart, &o.PeriodEnd, &o.Currency, &o.AmountMinor,
-		&o.Basis, &o.State, &o.ReasonCode, &o.PaymentRef, &o.IdempotencyKey, &o.Version, &o.CreatedAt, &o.ownerType, &o.ownerID, &o.attempts)
+		&o.Basis, &o.State, &o.ReasonCode, &o.PaymentRef, &o.IdempotencyKey, &o.DueOn, &o.Description, &o.Collection, &o.Version, &o.CreatedAt, &o.ownerType, &o.ownerID, &o.attempts)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return o, apperrors.NotFound("FEE_NOT_FOUND", "Fee obligation not found.")
 	}
 	return o, err
+}
+
+// collectionString reads one payment-service reference of the collection.
+func (o Obligation) collectionString(key string) string {
+	var c map[string]any
+	_ = json.Unmarshal(o.Collection, &c)
+	v, _ := c[key].(string)
+	return v
 }
 
 var periodMonths = map[string]int{"MONTHLY": 1, "QUARTERLY": 3, "ANNUAL": 12}
@@ -122,6 +150,9 @@ type versionTerm struct {
 	total     int64
 	currency  string
 	lines     json.RawMessage
+	// estimated: a PERCENTAGE price whose amount comes from the verified
+	// base of each completed period (billPercentage), never the estimate.
+	estimated bool
 }
 
 // Bill creates the obligations that are due for active agreements.
@@ -160,9 +191,9 @@ func (m *Module) billAgreement(ctx context.Context, tx pgx.Tx, agreement ids.ID)
 		return err
 	}
 	// Version timeline: version 1 from the start, then each effective amendment from its date.
-	rows, err := tx.Query(ctx, `SELECT v.id,$2::date,q.interval,q.total_minor,q.currency,q.lines FROM agreement_versions v JOIN fee_quotes q ON q.id=v.quote_id WHERE v.agreement_id=$1 AND v.number=1
+	rows, err := tx.Query(ctx, `SELECT v.id,$2::date,q.interval,q.total_minor,q.currency,q.lines,q.estimated FROM agreement_versions v JOIN fee_quotes q ON q.id=v.quote_id WHERE v.agreement_id=$1 AND v.number=1
 		UNION ALL
-		SELECT x.proposed_version_id,x.effective_on,q.interval,q.total_minor,q.currency,q.lines FROM agreement_amendments x JOIN fee_quotes q ON q.id=x.quote_id WHERE x.agreement_id=$1 AND x.state='EFFECTIVE'
+		SELECT x.proposed_version_id,x.effective_on,q.interval,q.total_minor,q.currency,q.lines,q.estimated FROM agreement_amendments x JOIN fee_quotes q ON q.id=x.quote_id WHERE x.agreement_id=$1 AND x.state='EFFECTIVE'
 		ORDER BY 2`, agreement, starts)
 	if err != nil {
 		return err
@@ -170,7 +201,7 @@ func (m *Module) billAgreement(ctx context.Context, tx pgx.Tx, agreement ids.ID)
 	var timeline []versionTerm
 	for rows.Next() {
 		var t versionTerm
-		if err = rows.Scan(&t.versionID, &t.from, &t.interval, &t.total, &t.currency, &t.lines); err != nil {
+		if err = rows.Scan(&t.versionID, &t.from, &t.interval, &t.total, &t.currency, &t.lines, &t.estimated); err != nil {
 			rows.Close()
 			return err
 		}
@@ -196,9 +227,9 @@ func (m *Module) billAgreement(ctx context.Context, tx pgx.Tx, agreement ids.ID)
 		key := "pm-fee:" + agreement.String() + ":" + from.Format("2006-01-02") + ":" + charge + ":" + instance
 		var id ids.ID
 		err := tx.QueryRow(ctx, `INSERT INTO fee_obligations(id,agreement_id,agreement_version_id,source,source_party_id,manager_owner_type,manager_owner_id,charge_type,charge_instance,period_start,period_end,
-				currency,amount_minor,basis,idempotency_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+				currency,amount_minor,basis,idempotency_key,due_on) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
 			ON CONFLICT (agreement_id,period_start,charge_type,charge_instance) DO NOTHING RETURNING id`,
-			ids.New(), agreement, t.versionID, source, party, ownerType, ownerID, charge, instance, from, to, t.currency, amount, basisRaw, key).Scan(&id)
+			ids.New(), agreement, t.versionID, source, party, ownerType, ownerID, charge, instance, from, to, t.currency, amount, basisRaw, key, from.AddDate(0, 0, PaymentTermsDays)).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // already billed
 		}
@@ -209,7 +240,8 @@ func (m *Module) billAgreement(ctx context.Context, tx pgx.Tx, agreement ids.ID)
 			return err
 		}
 		ev, err := m.rt.Event(ctx, "property_manager.fee.updated.v1", "fee_obligation", id, map[string]any{"obligation_id": id, "agreement_id": agreement, "source": source,
-			"source_party_id": party, "charge_type": charge, "period_start": from.Format("2006-01-02"), "currency": t.currency, "amount_minor": amount, "state": "DUE"})
+			"source_party_id": party, "charge_type": charge, "period_start": from.Format("2006-01-02"), "due_on": from.AddDate(0, 0, PaymentTermsDays).Format("2006-01-02"),
+			"currency": t.currency, "amount_minor": amount, "state": "DUE"})
 		if err != nil {
 			return err
 		}
@@ -224,8 +256,10 @@ func (m *Module) billAgreement(ctx context.Context, tx pgx.Tx, agreement ids.ID)
 		if months == 0 {
 			next = ends
 		}
-		if err = insert(t, "MANAGEMENT_FEE", "base", at, next, t.total, map[string]any{"interval": t.interval, "lines": t.lines, "agreement_version_id": t.versionID}); err != nil {
-			return err
+		if !t.estimated {
+			if err = insert(t, "MANAGEMENT_FEE", "base", at, next, t.total, map[string]any{"interval": t.interval, "lines": t.lines, "agreement_version_id": t.versionID}); err != nil {
+				return err
+			}
 		}
 		if months == 0 {
 			break
@@ -302,89 +336,19 @@ func (m *Module) move(ctx context.Context, tx pgx.Tx, o Obligation, to, reason, 
 	if _, err := tx.Exec(ctx, `INSERT INTO fee_obligation_history(id,obligation_id,from_state,to_state,reason_code,actor) VALUES($1,$2,$3,$4,$5,$6)`, ids.New(), o.ID, o.State, to, rc, actor); err != nil {
 		return nil, err
 	}
-	ev, err := m.rt.Event(ctx, "property_manager.fee.updated.v1", "fee_obligation", o.ID, map[string]any{"obligation_id": o.ID, "agreement_id": o.AgreementID, "source": o.Source,
-		"source_party_id": o.SourcePartyID, "charge_type": o.ChargeType, "period_start": o.PeriodStart, "currency": o.Currency, "amount_minor": o.AmountMinor, "state": to})
+	ev, err := m.feeEvent(ctx, o, to)
 	if err != nil {
 		return nil, err
 	}
 	return []events.Envelope{ev}, nil
 }
 
-var final = map[string]bool{"SETTLED": true, "FAILED": true, "REVERSED": true, "CANCELLED": true}
+var final = map[string]bool{"SETTLED": true, "FAILED": true, "REVERSED": true, "REFUNDED": true, "CANCELLED": true}
 
-// Collect asks Payment to collect due obligations and reads back unknown
-// outcomes (worker; safe to retry: Payment keys on the idempotency key).
-func (m *Module) Collect(ctx context.Context) error {
-	rows, err := m.rt.Pool.Query(ctx, `SELECT `+cols+` FROM fee_obligations WHERE state IN ('DUE','COLLECTION_PENDING','PENDING_READBACK','VERIFIED') AND next_attempt_at<=now() ORDER BY next_attempt_at LIMIT 100`)
-	if err != nil {
-		return err
-	}
-	var due []Obligation
-	for rows.Next() {
-		o, err := scan(rows)
-		if err != nil {
-			rows.Close()
-			return err
-		}
-		due = append(due, o)
-	}
-	rows.Close()
-	for _, o := range due {
-		to, reason, ref, retry := o.State, "", "", time.Hour
-		switch {
-		case m.payment == nil:
-			to, reason = "DUE", "PAYMENT_NOT_CONFIGURED"
-		case o.State == "DUE":
-			r, state, err := m.payment.Collect(ctx, o)
-			to, reason, ref, retry = classify(state, err, o.attempts)
-			ref = firstNonEmpty(r, ref)
-		default:
-			state, err := m.payment.Readback(ctx, o)
-			to, reason, _, retry = classify(state, err, o.attempts)
-		}
-		if err := database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-			cur, err := scan(tx.QueryRow(ctx, `SELECT `+cols+` FROM fee_obligations WHERE id=$1 FOR UPDATE`, o.ID))
-			if err != nil || final[cur.State] || cur.State == "DISPUTED" {
-				return err
-			}
-			evs, err := m.move(ctx, tx, cur, to, reason, ref, "PAYMENT", retry)
-			if err != nil {
-				return err
-			}
-			return m.rt.Commit(ctx, tx, domainkit.Change{Events: evs})
-		}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func firstNonEmpty(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
-}
-
-// classify maps a Payment answer to an obligation state. Only Payment's
-// own states settle a fee; an unknown outcome is read back.
-func classify(state string, err error, attempts int) (string, string, string, time.Duration) {
-	backoff := min(time.Duration(1<<min(attempts, 10))*time.Minute, 6*time.Hour)
-	var ae *apperrors.Error
-	switch {
-	case err == nil && (state == "COLLECTION_PENDING" || state == "VERIFIED" || state == "SETTLED" || state == "FAILED" || state == "REVERSED"):
-		return state, "", "", backoff
-	case err == nil:
-		return "PENDING_READBACK", "PAYMENT_STATE_" + state, "", backoff
-	case errors.As(err, &ae) && ae.Status >= 400 && ae.Status < 500 && ae.Status != 429:
-		return "FAILED", ae.Code, "", backoff
-	}
-	return "PENDING_READBACK", "PAYMENT_UNAVAILABLE", "", backoff
-}
-
-// Sweep bills and collects (worker).
+// Sweep bills (flat and percentage), reminds payers of overdue fees, reads
+// collected fees back and executes approved payouts (worker).
 func (m *Module) Sweep(ctx context.Context) error {
-	return errors.Join(m.Bill(ctx), m.Collect(ctx))
+	return errors.Join(m.Bill(ctx), m.billPercentage(ctx), m.remind(ctx), m.rereadVerified(ctx), m.payouts(ctx))
 }
 
 // ---- reads ----

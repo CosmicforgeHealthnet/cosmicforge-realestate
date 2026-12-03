@@ -16,13 +16,19 @@ import (
 // marginal NGN price book in NG-LA and capacity 40.
 func publishedManager(t *testing.T, k *kit, fake *fakeVerification, email string) (ids.ID, string, string, string) {
 	t.Helper()
+	return publishedManagerRule(t, k, fake, email, specVolumeRule("MARGINAL"))
+}
+
+// publishedManagerRule publishes a verified manager whose price book uses rule.
+func publishedManagerRule(t *testing.T, k *kit, fake *fakeVerification, email string, rule map[string]any) (ids.ID, string, string, string) {
+	t.Helper()
 	mgr := k.Account(email)
 	verifyIdentity(t, k, fake, mgr, email, "VERIFIED", time.Now().Add(365*24*time.Hour))
 	k.Actor(mgr, "PATCH", "/profile", "p-"+email, map[string]any{"display_name": "Lekki Lettings", "languages": []string{"en"}})
 	pkg := k.Actor(mgr, "POST", "/packages", "k-"+email, map[string]any{"key": "LONG_LET", "name": "Long-let", "service_code": "LONG_LET_MANAGEMENT", "property_category": "RESIDENTIAL"}).Data()["id"].(string)
 	k.Actor(mgr, "POST", "/packages/"+pkg+"/publish", "kp-"+email, nil)
 	k.Actor(mgr, "POST", "/capacity-rules", "c-"+email, map[string]any{"service_code": "LONG_LET_MANAGEMENT", "property_category": "RESIDENTIAL", "region_code": "NG-LA", "max_units": 40})
-	book := k.Actor(mgr, "POST", "/price-books", "b-"+email, map[string]any{"package_id": pkg, "region_code": "NG-LA", "rule": specVolumeRule("MARGINAL"),
+	book := k.Actor(mgr, "POST", "/price-books", "b-"+email, map[string]any{"package_id": pkg, "region_code": "NG-LA", "rule": rule,
 		"addons": []map[string]any{{"key": "MOVE_IN_INSPECTION", "name": "Move-in inspection", "rule": map[string]any{"model": "ONE_OFF", "currency": "NGN", "interval": "ONE_TIME", "unit_amount_minor": 1_500_000}}},
 		"tax":    map[string]any{"code": "VAT", "basis_points": 750, "policy_ref": "ng-vat-2026"}}).Data()["id"].(string)
 	pub := k.Actor(mgr, "POST", "/price-books/"+book+"/publish", "bp-"+email, nil)
