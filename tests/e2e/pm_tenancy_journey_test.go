@@ -16,11 +16,12 @@ import (
 // manager sends the rental agreement for signature only with the owner's
 // approval of that exact action and a passwordless step-up; the owner and
 // tenant sign and the owner activates the tenancy; the manager moves the
-// tenant in; the manager drafts a termination notice (owner-approved), the
+// tenant in and proposes an owner-approved, stepped-up renewal that the
+// tenant declines (the tenancy stays ACTIVE); the manager drafts a termination notice (owner-approved), the
 // owner issues it and the tenant acknowledges; the manager starts the
 // move-out on that notice; the manager's report on the mandate is submitted
 // and the owner reads it in the owner app. Rent and deposit are OFF_PLATFORM
-// here: no Payment readback is claimed (Payment port, S15-03/04).
+// here: no rent Payment readback is claimed.
 func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 	p := startOwnerPlatformWith(t, nil, true, true)
 	m := p.managedListing(t, "j08", []string{"property.view", "agreements.manage", "tenancy.manage", "notices.issue"})
@@ -80,6 +81,22 @@ func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 
 	// The manager moves the tenant in.
 	committed("TENANCY_MOVE_IN", map[string]any{"tenancy_id": tenancyID}, "")
+
+	// Renewal: the manager proposes renewed terms (owner-approved, stepped
+	// up); the owner's record shows the renewal; the tenant declines and the
+	// tenancy stays ACTIVE for the notice below.
+	renewal := approved("TENANCY_RENEW", map[string]any{"tenancy_id": tenancyID, "rent_minor": 400000000, "term_months": 12, "change_explanation": "TEST market adjustment"},
+		"Renew the J08 tenancy for 12 months")
+	if renewal["status"] != "PROPOSED" && renewal["state"] != "PROPOSED" {
+		t.Fatalf("renewal proposed by the manager: %v", renewal)
+	}
+	if s := p.ownerCount(`SELECT count(*) FROM renewal_cases WHERE tenancy_id=$1 AND status='PROPOSED'`, tenancyID); s != 1 {
+		t.Fatalf("the owner's record has no proposed renewal")
+	}
+	p.checked(p.actor(platform.MarketplaceService, customer, "POST", "/renewals/"+idOf(renewal)+"/customer-response", map[string]any{"decision": "DECLINE"}), 200)
+	if s := p.checked(p.asUser(tok, "GET", "/api/v1/owner/tenancies/"+tenancyID, nil, ""), 200)["status"]; s != "ACTIVE" {
+		t.Fatalf("tenancy after the tenant declined the renewal: %v", s)
+	}
 
 	// Termination notice: drafted by the manager (owner-approved), issued by the owner.
 	nt := p.checked(p.actor(platform.AdminService, admin, "POST", "/admin/notice-templates", map[string]any{"code": "TEST_J08_NOTICE", "country": "NG", "notice_type": "TERMINATION",

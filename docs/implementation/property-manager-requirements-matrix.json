@@ -2251,7 +2251,7 @@
    "named_test": "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess",
    "test_level": "real-process e2e (Owner source; local non-race run)",
    "status": "IN_PROGRESS",
-   "dependency": "Payment readback (S15-03/04); renewal step; Business-source run"
+   "dependency": "Owner source certified incl. owner-approved renewal (tenant declines); rent/deposit Payment readback (rent collection is the owner’s Payment flow) and Business source remaining"
   },
   {
    "id": "J09",
