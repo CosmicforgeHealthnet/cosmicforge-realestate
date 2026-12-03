@@ -8,10 +8,10 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 
 | Status | Meaning | Rows |
 |---|---|---|
-| OPEN | not implemented | 2 |
+| OPEN | not implemented | 0 |
 | IN_PROGRESS | work started | 5 |
 | BASELINE_PRESENT | existed before this programme; re-verify | 0 |
-| DONE | implemented and tested at stated level | 146 |
+| DONE | implemented and tested at stated level | 148 |
 | EXTERNAL_PENDING | internal code done; provider activation deferred | 1 |
 | **Total** | | **154** |
 
@@ -170,6 +170,6 @@ Specification: `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Im
 | S26-02 | §26 | PM-14 | property-manager-service | Observability: health/readiness/version, outbox lag, freshness, denials, quote expiry, capacity, delivery, fee reconciliation, overdue handovers; no PII in metrics | internal/observability: bounded aggregate snapshot exported as OTel gauges pm_operational_observation{family,kind,state} and pm_operational_observation_available (outbox lag/dead, mandate sync age and stale count, delegated command outcomes and unknown-outcome age, quotes and expiring quotes, exhausted capacity rules, notification and admin-case delivery, fee states and reconciliation age, payouts, overdue handovers, audit denials, lock waiters); no identifiers in labels; health/readiness/version from domainkit |  |  |  |  |  | TestOperationalSnapshotIsBoundedAndReferenceFree | integration | DONE |  |
 | S26-03 | §26 | PM-14 | property-manager-service | Load tests: directory search, 100+ unit quote, dashboard, concurrent last-capacity acceptance; measured results | tests/integration/load_test.go; results in docs/implementation/property-manager-load-results.md (directory search sequential and 20-way concurrent, 120-unit quotes, 60-mandate dashboard, 20-way last-capacity race: exactly one winner, never oversold) |  |  |  |  |  | TestLoadDirectoryQuoteDashboardAndLastCapacity | integration load test (real PostgreSQL, measured) | DONE |  |
 | S26-04 | §26 | PM-13 | postman | Postman 04 Property Manager folders 00–21 + _Internal/_Webhooks/_Admin | internal/apidoc: 04 Property Manager folders 00-21 per spec §26 plus _Internal, _Webhooks (none: PM takes no provider webhooks) and _Admin; every route placed by path (unplaced routes fail generation); one representative typed-command example per registry action in its domain folder; status tests on every request and id capture into collection variables for creates; owner/Business/domain-service folders regenerated |  |  |  |  |  | TestGeneratedFilesAreCurrent (PM apidoc), Contracts workflow | contract | DONE |  |
-| AB-01 | Annex B | PM-14 | ci | All five workflows green on final staging SHA; image digests recorded |  |  |  |  |  |  |  |  | OPEN |  |
-| AB-02 | Annex B | PM-13/14 | docs | Deliverable docs: final certification, matrix, database catalogue, cross-service certification, pricing & agreements, API/event/worker inventory, staging readiness |  |  |  |  |  |  |  |  | OPEN |  |
+| AB-01 | Annex B | PM-14 | ci | All five workflows green on final staging SHA; image digests recorded | All five workflows (Backend incl. end-to-end, Contracts, Security, Images, Repository structure) succeeded on staging bec4966; image digests recorded in property-manager-final-backend-certification.md |  |  |  |  |  | GitHub Actions on bec4966 |  | DONE |  |
+| AB-02 | Annex B | PM-13/14 | docs | Deliverable docs: final certification, matrix, database catalogue, cross-service certification, pricing & agreements, API/event/worker inventory, staging readiness | docs/implementation: property-manager-final-backend-certification.md, requirements matrix, property-manager-database-catalogue.md, property-manager-cross-service-certification.md, property-manager-pricing-and-agreements.md, property-manager-api-event-worker-inventory.md, property-manager-staging-readiness.md (generated documents checked by render_pm_deliverables.py --check in Contracts) |  |  |  |  |  |  |  | DONE |  |
 | AB-03 | Annex B | PM-01 | docs | Spec copied to docs/specifications/ |  |  |  |  |  |  |  |  | DONE |  |
