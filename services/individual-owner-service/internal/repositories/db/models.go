@@ -1012,6 +1012,27 @@ type MaintenanceApproval struct {
 	CreatedAt    time.Time
 }
 
+type MaintenanceChangeOrder struct {
+	ID               ids.ID
+	RequestID        ids.ID
+	JobID            ids.ID
+	AmountMinor      int64
+	Currency         string
+	Reason           string
+	EvidenceMediaIds []ids.ID
+	Status           string
+	ProposedVia      string
+	ProposerRef      ids.ID
+	AssignmentID     *ids.ID
+	DecidedVia       *string
+	DecidedBy        *ids.ID
+	DecidedAt        *time.Time
+	LimitMinor       *int64
+	Version          int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
 type MaintenanceJob struct {
 	ID                     ids.ID
 	RequestID              ids.ID
@@ -1069,32 +1090,33 @@ type MaintenanceQuote struct {
 }
 
 type MaintenanceRequest struct {
-	ID                   ids.ID
-	PropertyID           ids.ID
-	UnitID               *ids.ID
-	AssetID              *ids.ID
-	TenancyID            *ids.ID
-	PreventiveScheduleID *ids.ID
-	DueOn                *time.Time
-	WarrantyOfRequestID  *ids.ID
-	Title                string
-	Description          string
-	Category             string
-	Priority             string
-	Responsibility       string
-	ResponsibilityNote   *string
-	Sourcing             *string
-	ReportedByType       string
-	ReportedByRef        *ids.ID
-	Status               string
-	EvidenceMediaIds     []ids.ID
-	BudgetMinor          *int64
-	Currency             string
-	CfmeetContextID      *string
-	CancelReason         *string
-	Version              int64
-	CreatedAt            time.Time
-	UpdatedAt            time.Time
+	ID                    ids.ID
+	PropertyID            ids.ID
+	UnitID                *ids.ID
+	AssetID               *ids.ID
+	TenancyID             *ids.ID
+	PreventiveScheduleID  *ids.ID
+	DueOn                 *time.Time
+	WarrantyOfRequestID   *ids.ID
+	Title                 string
+	Description           string
+	Category              string
+	Priority              string
+	Responsibility        string
+	ResponsibilityNote    *string
+	Sourcing              *string
+	ReportedByType        string
+	ReportedByRef         *ids.ID
+	Status                string
+	EvidenceMediaIds      []ids.ID
+	BudgetMinor           *int64
+	Currency              string
+	CfmeetContextID       *string
+	CancelReason          *string
+	Version               int64
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+	ManagerRecommendation []byte
 }
 
 type MaintenanceWarranty struct {
@@ -1195,6 +1217,41 @@ type ManagerAssignment struct {
 	Version                  int64
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
+}
+
+type ManagerFeePayment struct {
+	ID                   ids.ID
+	ObligationID         ids.ID
+	OwnerID              ids.ID
+	AgreementID          ids.ID
+	AgreementVersionID   ids.ID
+	AssignmentID         ids.ID
+	ComponentRef         string
+	ComponentKind        string
+	BusinessRef          string
+	QuoteID              ids.ID
+	IntentID             ids.ID
+	CheckoutUrl          *string
+	AmountMinor          int64
+	NetMinor             *int64
+	Currency             string
+	PolicyID             ids.ID
+	PolicyVersion        string
+	CommissionBps        int32
+	BeneficiaryRole      string
+	BeneficiaryAccountID ids.ID
+	BeneficiaryWalletID  ids.ID
+	PeriodStart          time.Time
+	PeriodEnd            time.Time
+	AuthorityID          *ids.ID
+	AllocationID         *ids.ID
+	LineID               *ids.ID
+	State                string
+	ReasonCode           *string
+	Attempts             int32
+	NextAttemptAt        time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 type ManagerPermission struct {
@@ -1870,6 +1927,24 @@ type PropertyMediaLink struct {
 	CapturedAt  *time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+type PropertyObservation struct {
+	ID               ids.ID
+	PropertyID       ids.ID
+	UnitID           *ids.ID
+	Kind             string
+	Category         string
+	Summary          string
+	Details          []byte
+	EvidenceMediaIds []ids.ID
+	ReportedVia      string
+	ReporterRef      ids.ID
+	AssignmentID     *ids.ID
+	Status           string
+	Version          int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
 
 type PropertyUnit struct {

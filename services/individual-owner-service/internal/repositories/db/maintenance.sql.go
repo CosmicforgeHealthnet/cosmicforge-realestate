@@ -454,7 +454,7 @@ func (q *Queries) GetMaintenanceQuoteByExternal(ctx context.Context, db DBTX, ex
 }
 
 const getMaintenanceRequest = `-- name: GetMaintenanceRequest :one
-SELECT id, property_id, unit_id, asset_id, tenancy_id, preventive_schedule_id, due_on, warranty_of_request_id, title, description, category, priority, responsibility, responsibility_note, sourcing, reported_by_type, reported_by_ref, status, evidence_media_ids, budget_minor, currency, cfmeet_context_id, cancel_reason, version, created_at, updated_at FROM maintenance_requests WHERE id = $1
+SELECT id, property_id, unit_id, asset_id, tenancy_id, preventive_schedule_id, due_on, warranty_of_request_id, title, description, category, priority, responsibility, responsibility_note, sourcing, reported_by_type, reported_by_ref, status, evidence_media_ids, budget_minor, currency, cfmeet_context_id, cancel_reason, version, created_at, updated_at, manager_recommendation FROM maintenance_requests WHERE id = $1
 `
 
 func (q *Queries) GetMaintenanceRequest(ctx context.Context, db DBTX, id ids.ID) (MaintenanceRequest, error) {
@@ -487,12 +487,13 @@ func (q *Queries) GetMaintenanceRequest(ctx context.Context, db DBTX, id ids.ID)
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ManagerRecommendation,
 	)
 	return i, err
 }
 
 const getMaintenanceRequestForUpdate = `-- name: GetMaintenanceRequestForUpdate :one
-SELECT id, property_id, unit_id, asset_id, tenancy_id, preventive_schedule_id, due_on, warranty_of_request_id, title, description, category, priority, responsibility, responsibility_note, sourcing, reported_by_type, reported_by_ref, status, evidence_media_ids, budget_minor, currency, cfmeet_context_id, cancel_reason, version, created_at, updated_at FROM maintenance_requests WHERE id = $1 FOR UPDATE
+SELECT id, property_id, unit_id, asset_id, tenancy_id, preventive_schedule_id, due_on, warranty_of_request_id, title, description, category, priority, responsibility, responsibility_note, sourcing, reported_by_type, reported_by_ref, status, evidence_media_ids, budget_minor, currency, cfmeet_context_id, cancel_reason, version, created_at, updated_at, manager_recommendation FROM maintenance_requests WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetMaintenanceRequestForUpdate(ctx context.Context, db DBTX, id ids.ID) (MaintenanceRequest, error) {
@@ -525,6 +526,7 @@ func (q *Queries) GetMaintenanceRequestForUpdate(ctx context.Context, db DBTX, i
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ManagerRecommendation,
 	)
 	return i, err
 }
@@ -902,7 +904,7 @@ INSERT INTO maintenance_requests (id, property_id, unit_id, asset_id, tenancy_id
     cfmeet_context_id, version, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'OPEN', $16, $17, $18, $19, 1, $20, $20)
 ON CONFLICT DO NOTHING
-RETURNING id, property_id, unit_id, asset_id, tenancy_id, preventive_schedule_id, due_on, warranty_of_request_id, title, description, category, priority, responsibility, responsibility_note, sourcing, reported_by_type, reported_by_ref, status, evidence_media_ids, budget_minor, currency, cfmeet_context_id, cancel_reason, version, created_at, updated_at
+RETURNING id, property_id, unit_id, asset_id, tenancy_id, preventive_schedule_id, due_on, warranty_of_request_id, title, description, category, priority, responsibility, responsibility_note, sourcing, reported_by_type, reported_by_ref, status, evidence_media_ids, budget_minor, currency, cfmeet_context_id, cancel_reason, version, created_at, updated_at, manager_recommendation
 `
 
 type InsertMaintenanceRequestParams struct {
@@ -980,6 +982,7 @@ func (q *Queries) InsertMaintenanceRequest(ctx context.Context, db DBTX, arg Ins
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ManagerRecommendation,
 	)
 	return i, err
 }
@@ -1322,7 +1325,7 @@ func (q *Queries) ListMaintenanceApprovals(ctx context.Context, db DBTX, request
 }
 
 const listMaintenanceByProperty = `-- name: ListMaintenanceByProperty :many
-SELECT m.id, m.property_id, m.unit_id, m.asset_id, m.tenancy_id, m.preventive_schedule_id, m.due_on, m.warranty_of_request_id, m.title, m.description, m.category, m.priority, m.responsibility, m.responsibility_note, m.sourcing, m.reported_by_type, m.reported_by_ref, m.status, m.evidence_media_ids, m.budget_minor, m.currency, m.cfmeet_context_id, m.cancel_reason, m.version, m.created_at, m.updated_at FROM maintenance_requests m
+SELECT m.id, m.property_id, m.unit_id, m.asset_id, m.tenancy_id, m.preventive_schedule_id, m.due_on, m.warranty_of_request_id, m.title, m.description, m.category, m.priority, m.responsibility, m.responsibility_note, m.sourcing, m.reported_by_type, m.reported_by_ref, m.status, m.evidence_media_ids, m.budget_minor, m.currency, m.cfmeet_context_id, m.cancel_reason, m.version, m.created_at, m.updated_at, m.manager_recommendation FROM maintenance_requests m
  WHERE m.property_id = $1::uuid
    AND ($2::text IS NULL OR m.status = $2::text)
    AND ($3::timestamptz IS NULL OR (m.created_at, m.id) < ($3::timestamptz, $4::uuid))
@@ -1382,6 +1385,7 @@ func (q *Queries) ListMaintenanceByProperty(ctx context.Context, db DBTX, arg Li
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ManagerRecommendation,
 		); err != nil {
 			return nil, err
 		}
@@ -1394,7 +1398,7 @@ func (q *Queries) ListMaintenanceByProperty(ctx context.Context, db DBTX, arg Li
 }
 
 const listMaintenanceForAccount = `-- name: ListMaintenanceForAccount :many
-SELECT m.id, m.property_id, m.unit_id, m.asset_id, m.tenancy_id, m.preventive_schedule_id, m.due_on, m.warranty_of_request_id, m.title, m.description, m.category, m.priority, m.responsibility, m.responsibility_note, m.sourcing, m.reported_by_type, m.reported_by_ref, m.status, m.evidence_media_ids, m.budget_minor, m.currency, m.cfmeet_context_id, m.cancel_reason, m.version, m.created_at, m.updated_at FROM maintenance_requests m
+SELECT m.id, m.property_id, m.unit_id, m.asset_id, m.tenancy_id, m.preventive_schedule_id, m.due_on, m.warranty_of_request_id, m.title, m.description, m.category, m.priority, m.responsibility, m.responsibility_note, m.sourcing, m.reported_by_type, m.reported_by_ref, m.status, m.evidence_media_ids, m.budget_minor, m.currency, m.cfmeet_context_id, m.cancel_reason, m.version, m.created_at, m.updated_at, m.manager_recommendation FROM maintenance_requests m
  WHERE m.property_id IN (SELECT pa.property_id FROM property_access pa WHERE pa.account_id = $1
                             AND (pa.valid_until IS NULL OR pa.valid_until > $2::timestamptz))
    AND ($3::uuid IS NULL OR m.property_id = $3::uuid)
@@ -1458,6 +1462,7 @@ func (q *Queries) ListMaintenanceForAccount(ctx context.Context, db DBTX, arg Li
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ManagerRecommendation,
 		); err != nil {
 			return nil, err
 		}

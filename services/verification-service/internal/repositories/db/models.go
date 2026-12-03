@@ -28,6 +28,23 @@ type AuditEvent struct {
 	Metadata       []byte
 }
 
+type FinancialAttestation struct {
+	AttestationID       ids.ID
+	VerificationID      ids.ID
+	RequestedByService  string
+	SubjectDomain       string
+	SubjectID           ids.ID
+	FinancialIdentityID ids.ID
+	WalletID            *ids.ID
+	BeneficiaryRef      *string
+	Jurisdiction        *string
+	PayoutAccountID     *ids.ID
+	State               string
+	ExpiresAt           time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
 type IdempotencyRecord struct {
 	ID             ids.ID
 	Scope          string

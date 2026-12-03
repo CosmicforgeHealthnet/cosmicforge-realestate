@@ -4049,6 +4049,44 @@ type ManagerAssignmentRef struct {
 	UpdatedAt             time.Time
 }
 
+type ManagerFeePayment struct {
+	ID                   ids.ID
+	OrganisationID       ids.ID
+	ObligationID         ids.ID
+	PmAgreementID        ids.ID
+	AgreementVersionID   ids.ID
+	AssignmentID         ids.ID
+	PropertyID           ids.ID
+	ComponentRef         string
+	ComponentKind        string
+	BusinessRef          string
+	QuoteID              ids.ID
+	IntentID             ids.ID
+	CheckoutUrl          *string
+	AmountMinor          int64
+	NetMinor             *int64
+	Currency             string
+	PolicyID             ids.ID
+	PolicyVersion        string
+	CommissionBps        int32
+	LegalEntity          string
+	BeneficiaryRole      string
+	BeneficiaryAccountID ids.ID
+	BeneficiaryWalletID  ids.ID
+	PeriodStart          pgtype.Date
+	PeriodEnd            pgtype.Date
+	AuthorityID          *ids.ID
+	AllocationID         *ids.ID
+	LineID               *ids.ID
+	State                string
+	ReasonCode           *string
+	Attempts             int32
+	NextAttemptAt        time.Time
+	CreatedBy            ids.ID
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
 type ManagerPerformanceRef struct {
 	ID                    ids.ID
 	OrganisationID        ids.ID
@@ -7271,6 +7309,37 @@ type VerificationLinkHistory struct {
 	ProviderUpdatedAt *time.Time
 	ActorID           *ids.ID
 	CreatedAt         time.Time
+}
+
+type Viewing struct {
+	ID                    ids.ID
+	OrganisationID        ids.ID
+	ScopeKind             string
+	ScopeID               ids.ID
+	PropertyID            *ids.ID
+	ParentID              *ids.ID
+	SubjectID             *ids.ID
+	Kind                  string
+	State                 string
+	Title                 string
+	CounterpartyReference string
+	ExternalReference     string
+	AmountMinor           *int64
+	Currency              *string
+	StartsAt              *time.Time
+	EndsAt                *time.Time
+	Attributes            []byte
+	EvidenceRefs          []byte
+	ApprovalID            *ids.ID
+	AssignedTo            *ids.ID
+	LastActorID           *ids.ID
+	LastAction            string
+	ClosedAt              *time.Time
+	Version               int64
+	CreatedBy             *ids.ID
+	CreatedByService      string
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
 }
 
 type VipClassification struct {
