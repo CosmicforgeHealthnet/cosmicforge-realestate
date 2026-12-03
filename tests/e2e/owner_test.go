@@ -94,7 +94,7 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 	}
 	base := func(s platform.Service) map[string]string {
 		k := keys[s]
-		m := map[string]string{"APP_ENV": "test", "LOG_LEVEL": "warn", "NATS_URL": p.nats.URL,
+		m := map[string]string{"APP_ENV": "test", "LOG_LEVEL": "warn", "NATS_URL": p.nats.URL, "NATS_SUBJECT_PREFIX": "realestate",
 			"SERVICE_AUTH_KEY_ID": k.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(k.priv), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
 			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms"}
 		for k, v := range overrides {

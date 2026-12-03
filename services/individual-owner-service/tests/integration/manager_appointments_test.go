@@ -9,9 +9,12 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/usecases"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
 // fakeManagers stands in for property-manager-service at the client
@@ -26,6 +29,7 @@ type fakeManagers struct {
 	agreement manager.Agreement
 	owners    map[ids.ID]ids.ID // quote/appointment/agreement id -> owner actor
 	binds     []manager.Binding
+	trust     []map[string]any
 	failBind  bool
 	// amendments
 	amendReq      []manager.AmendmentRequest
@@ -220,6 +224,13 @@ func (f *fakeManagers) AmendmentEffective(ctx context.Context, agreement, amendm
 }
 func (f *fakeManagers) Fees(context.Context, string, string, url.Values, any, string) (json.RawMessage, error) {
 	return nil, apperrors.Unavailable("manager fees are not faked here")
+}
+
+func (f *fakeManagers) Trust(_ context.Context, kind string, body any, _ string) (json.RawMessage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.trust = append(f.trust, map[string]any{"kind": kind, "body": body})
+	return json.RawMessage(`{"id":"` + ids.New().String() + `","state":"OPEN"}`), nil
 }
 
 func (f *fakeManagers) ListReports(context.Context, ids.ID) (json.RawMessage, error) {
@@ -490,5 +501,45 @@ func TestManagerReportsThroughTheOwnerApp(t *testing.T) {
 	other := h.register(true)
 	if r := h.get(other, "/properties/"+p.ID.String()+"/manager-reports"); r.status != 403 && r.status != 404 {
 		t.Fatalf("another owner read the reports: %d %s", r.status, r.body)
+	}
+}
+
+// TestOwnerRatesAndComplainsAboutTheManager covers the owner app half of
+// S14-04/05: the owner rates and complains about the manager of an accepted
+// assignment through property-manager-service (which keeps the rating and
+// raises the complaint in admin-service); a proposal the manager never
+// accepted is not a relationship; another owner cannot use the assignment.
+func TestOwnerRatesAndComplainsAboutTheManager(t *testing.T) {
+	pm := newFakeManagers()
+	h := newHarness(t, func(h *harness) { h.managers = pm })
+	o := h.register(true)
+	p := h.createProperty(o, "14 Rating Road")
+	mgr := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: ids.New()}
+	r := h.post(o, "/manager-proposals", map[string]any{"property_id": p.ID, "manager_domain": "property-manager", "manager_ref_id": mgr.ActorID, "manager_display_name": "Rated Managers",
+		"role_type": "INSPECTION_ONLY", "fee_type": "NONE"})
+	h.expect(r, 201, "")
+	var pr usecases.ProposalView
+	r.data(t, &pr)
+	now := h.clock.now()
+	r = h.post(o, "/manager-assignments", map[string]any{"proposal_id": pr.ID, "starts_at": now, "ends_at": now.Add(30 * 24 * time.Hour), "spend_limit_minor": 0, "emergency_limit_minor": 0, "currency": "NGN"})
+	h.expect(r, 201, "")
+	var as usecases.AssignmentView
+	r.data(t, &as)
+	rating := map[string]any{"score": 4, "comment": "Responsive"}
+	if as.Status == "PROPOSED" {
+		h.expect(h.post(o, "/manager-assignments/"+as.ID.String()+"/rating", rating), 422, "NO_VERIFIED_RELATIONSHIP")
+	}
+	h.expect(h.do(call{method: "POST", path: "/internal/v1/owner/manager-assignments/" + as.ID.String() + "/respond", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{"decision": "ACCEPT"}}), 200, "")
+	h.expect(h.post(o, "/manager-assignments/"+as.ID.String()+"/rating", map[string]any{"score": 9}), 400, "")
+	h.expect(h.post(o, "/manager-assignments/"+as.ID.String()+"/rating", rating), 201, "")
+	h.expect(h.post(o, "/manager-assignments/"+as.ID.String()+"/complaints", map[string]any{"category": "CONDUCT", "description": "Missed two inspections without notice"}), 201, "")
+	other := h.register(true)
+	if r := h.post(other, "/manager-assignments/"+as.ID.String()+"/complaints", map[string]any{"category": "CONDUCT", "description": "Not my assignment at all"}); r.status < 400 {
+		t.Fatalf("another owner complained through the assignment: %d", r.status)
+	}
+	pm.mu.Lock()
+	defer pm.mu.Unlock()
+	if len(pm.trust) != 2 || pm.trust[0]["kind"] != "ratings" || pm.trust[1]["kind"] != "complaints" {
+		t.Fatalf("relayed to PM: %v", pm.trust)
 	}
 }

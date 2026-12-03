@@ -79,6 +79,14 @@ func delegationRoutes() []Route {
 			func(c *Call, in *usecases.ReportCommentInput) (usecases.PMView, error) {
 				return c.S.CommentManagerReport(c.Ctx, c.Subj, c.ID("property_id"), c.ID("report_id"), *in, c.DownstreamKey("manager-report-comment"))
 			}).Errs(404, 503),
+		Command("POST", "/manager-assignments/{assignment_id}/rating", "rateManager", tagDelegation, "Rate the manager of one of my assignments (verified relationship, once)", http.StatusCreated,
+			func(c *Call, in *usecases.ManagerRatingInput) (usecases.PMView, error) {
+				return c.S.RateManager(c.Ctx, c.Subj, c.ID("assignment_id"), *in, c.DownstreamKey("manager-rating"))
+			}).Errs(404, 409, 412, 422, 503),
+		Command("POST", "/manager-assignments/{assignment_id}/complaints", "complainAboutManager", tagDelegation, "Complain about the manager of one of my assignments (admin-service decides)", http.StatusCreated,
+			func(c *Call, in *usecases.ManagerComplaintInput) (usecases.PMView, error) {
+				return c.S.ComplainAboutManager(c.Ctx, c.Subj, c.ID("assignment_id"), *in, c.DownstreamKey("manager-complaint"))
+			}).Errs(404, 412, 422, 503),
 		Get("/manager-agreements/{manager_agreement_id}/fees", "listManagerFees", tagDelegation, "The fees of one of my manager agreements (amounts from the accepted agreement version)",
 			func(c *Call) (usecases.PMView, error) {
 				return c.S.ListManagerFees(c.Ctx, c.Subj, c.ID("manager_agreement_id"))

@@ -60,6 +60,11 @@ var outcomes = map[string][]string{
 	"FINANCIAL_REMEDY": {"APPROVED", "DECLINED"},
 	"HIGH_RISK":        {"CLEARED", "RESTRICT"},
 	"APPEAL":           {"UPHELD", "OVERTURNED"},
+	// Property Manager governance (enforced in property-manager-service and
+	// payment-service, see enforcePM).
+	"MANAGER_COMPLAINT": {"UPHELD", "UPHELD_RESTRICT", "DISMISSED"},
+	"FEE_DISPUTE":       {"WAIVE", "RELEASE_HOLD", "REFUND"},
+	"PAYOUT_APPROVAL":   {"APPROVED", "DECLINED"},
 }
 
 // subjectServices are the domain services whose accounts Admin may restrict.
@@ -219,13 +224,15 @@ type Case struct {
 	DecidedAt         *time.Time `json:"decided_at"`
 	Version           int64      `json:"version"`
 	CreatedAt         time.Time  `json:"created_at"`
+	// Attributes are the source's references needed to enforce a decision.
+	Attributes map[string]any `json:"attributes"`
 }
 
-const caseColumns = `id,kind,source_service,source_reference,organisation_id,business_record_id,business_version,parent_case_id,subject_service,subject_account_id,title,summary,amount_minor,currency,state,assignee_id,proposed_by,proposed_outcome,proposed_rationale,decided_by,outcome,rationale,decided_at,version,created_at`
+const caseColumns = `id,kind,source_service,source_reference,organisation_id,business_record_id,business_version,parent_case_id,subject_service,subject_account_id,title,summary,amount_minor,currency,state,assignee_id,proposed_by,proposed_outcome,proposed_rationale,decided_by,outcome,rationale,decided_at,version,created_at,attributes`
 
 func scanCase(row pgx.Row) (Case, error) {
 	var c Case
-	err := row.Scan(&c.ID, &c.Kind, &c.SourceService, &c.SourceReference, &c.OrganisationID, &c.BusinessRecordID, &c.BusinessVersion, &c.ParentCaseID, &c.SubjectService, &c.SubjectAccountID, &c.Title, &c.Summary, &c.AmountMinor, &c.Currency, &c.State, &c.AssigneeID, &c.ProposedBy, &c.ProposedOutcome, &c.ProposedRationale, &c.DecidedBy, &c.Outcome, &c.Rationale, &c.DecidedAt, &c.Version, &c.CreatedAt)
+	err := row.Scan(&c.ID, &c.Kind, &c.SourceService, &c.SourceReference, &c.OrganisationID, &c.BusinessRecordID, &c.BusinessVersion, &c.ParentCaseID, &c.SubjectService, &c.SubjectAccountID, &c.Title, &c.Summary, &c.AmountMinor, &c.Currency, &c.State, &c.AssigneeID, &c.ProposedBy, &c.ProposedOutcome, &c.ProposedRationale, &c.DecidedBy, &c.Outcome, &c.Rationale, &c.DecidedAt, &c.Version, &c.CreatedAt, &c.Attributes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, apperrors.NotFound("CASE_NOT_FOUND", "Review case not found.")
 	}
@@ -444,10 +451,14 @@ func (s *svc) decide(w http.ResponseWriter, r *http.Request) {
 		case len(strings.TrimSpace(in.Rationale)) < 10:
 			return apperrors.InvalidRequest("A decision rationale of at least 10 characters is required.")
 		}
-		if err = s.stepUp(ctx, r); err != nil {
+		step, err := s.stepUpStep(ctx, r)
+		if err != nil {
 			return err
 		}
 		outcome := *c.ProposedOutcome
+		if handled, err := s.enforcePM(ctx, c, outcome, strings.TrimSpace(in.Rationale), step, me); handled || err != nil {
+			return err
+		}
 		switch c.Kind {
 		case "DISPUTE":
 			body := map[string]any{"action": "RECORD_DECISION", "external_reference": "admin-service:case:" + c.ID.String(), "reason": "Admin review decision " + outcome,
@@ -500,7 +511,7 @@ func (s *svc) decide(w http.ResponseWriter, r *http.Request) {
 		}
 		dc, _ := ch.Body.(Case)
 		payload := map[string]any{"case_id": dc.ID, "kind": dc.Kind, "outcome": dc.Outcome, "source_service": dc.SourceService, "source_reference": dc.SourceReference, "organisation_id": dc.OrganisationID, "parent_case_id": dc.ParentCaseID}
-		if dc.Kind == "FINANCIAL_REMEDY" {
+		if dc.Kind == "FINANCIAL_REMEDY" || dc.Kind == "FEE_DISPUTE" && dc.Outcome != nil && *dc.Outcome == "REFUND" {
 			// An approval authorises a remedy; execution belongs to the
 			// Payment Service and is not performed or claimed here.
 			payload["amount_minor"], payload["currency"], payload["execution"] = dc.AmountMinor, dc.Currency, "PENDING_PAYMENT_SERVICE"
@@ -537,6 +548,8 @@ type intakeInput struct {
 	SubjectAccountID *ids.ID `json:"subject_account_id"`
 	AmountMinor      *int64  `json:"amount_minor"`
 	Currency         *string `json:"currency"`
+	// Attributes (PM cases): references to enforce the decision.
+	Attributes map[string]any `json:"attributes"`
 }
 
 // intake opens a moderation, financial remedy or high-risk case from the
@@ -545,10 +558,16 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 	caller, _ := serviceCaller(r)
 	var in intakeInput
 	s.rt.Command(w, r, "case.intake", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		if !slices.Contains([]string{"MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
+		if !slices.Contains([]string{"MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A moderation, financial remedy or high-risk case with a source reference and title is required.")
 		}
-		if in.Kind == "FINANCIAL_REMEDY" && (in.AmountMinor == nil || *in.AmountMinor <= 0 || in.Currency == nil || len(*in.Currency) != 3) {
+		if slices.Contains(pmKinds, in.Kind) && caller != string(platform.PropertyManagerService) {
+			return domainkit.Change{}, apperrors.PermissionDenied("Only property-manager-service raises Property Manager cases.")
+		}
+		if in.Attributes == nil {
+			in.Attributes = map[string]any{}
+		}
+		if (in.Kind == "FINANCIAL_REMEDY" || in.Kind == "FEE_DISPUTE" || in.Kind == "PAYOUT_APPROVAL") && (in.AmountMinor == nil || *in.AmountMinor <= 0 || in.Currency == nil || len(*in.Currency) != 3) {
 			return domainkit.Change{}, apperrors.InvalidRequest("A financial remedy needs a positive amount and currency.")
 		}
 		if in.SubjectService != nil && !slices.Contains(subjectServices, platform.Service(*in.SubjectService)) {
@@ -556,8 +575,8 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 		}
 		org := orgFrom(ctx)
 		id := ids.New()
-		tag, err := tx.Exec(ctx, `INSERT INTO review_cases(id,kind,source_service,source_reference,organisation_id,subject_service,subject_account_id,title,summary,amount_minor,currency,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'OPEN') ON CONFLICT (source_service,source_reference,kind) DO NOTHING`,
-			id, in.Kind, caller, in.SourceReference, org, in.SubjectService, in.SubjectAccountID, strings.TrimSpace(in.Title), in.Summary, in.AmountMinor, in.Currency)
+		tag, err := tx.Exec(ctx, `INSERT INTO review_cases(id,kind,source_service,source_reference,organisation_id,subject_service,subject_account_id,title,summary,amount_minor,currency,attributes,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'OPEN') ON CONFLICT (source_service,source_reference,kind) DO NOTHING`,
+			id, in.Kind, caller, in.SourceReference, org, in.SubjectService, in.SubjectAccountID, strings.TrimSpace(in.Title), in.Summary, in.AmountMinor, in.Currency, in.Attributes)
 		if err != nil {
 			return domainkit.Change{}, err
 		}

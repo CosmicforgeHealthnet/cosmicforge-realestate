@@ -75,3 +75,68 @@ func (s *Service) CommentManagerReport(ctx context.Context, subj authz.Subject, 
 	}
 	return view(raw), nil
 }
+
+// ManagerRatingInput is the owner's verified rating of an assignment's manager.
+type ManagerRatingInput struct {
+	Score   int    `json:"score" v:"required,min=1,max=5"`
+	Comment string `json:"comment,omitempty" v:"max=2000"`
+}
+
+// ManagerComplaintInput is the owner's complaint about an assignment's
+// manager; admin-service decides it.
+type ManagerComplaintInput struct {
+	Category    string `json:"category" v:"required,enum=SERVICE_QUALITY|CONDUCT|FINANCIAL|SAFETY|DATA_PRIVACY|OTHER"`
+	Description string `json:"description" v:"required,min=10,max=4000"`
+}
+
+// RateManager records the owner's rating of the manager of one of its
+// assignments (one per relationship; property-manager-service keeps it).
+func (s *Service) RateManager(ctx context.Context, subj authz.Subject, assignment ids.ID, in ManagerRatingInput, key string) (PMView, error) {
+	if err := schema.Validate(in); err != nil {
+		return nil, err
+	}
+	return s.managerTrust(ctx, subj, assignment, "ratings", map[string]any{"assignment_id": assignment, "score": in.Score, "comment": in.Comment}, key)
+}
+
+// ComplainAboutManager files the owner's complaint about the manager of one
+// of its assignments.
+func (s *Service) ComplainAboutManager(ctx context.Context, subj authz.Subject, assignment ids.ID, in ManagerComplaintInput, key string) (PMView, error) {
+	if err := schema.Validate(in); err != nil {
+		return nil, err
+	}
+	return s.managerTrust(ctx, subj, assignment, "complaints", map[string]any{"assignment_id": assignment, "category": in.Category, "description": in.Description}, key)
+}
+
+func (s *Service) managerTrust(ctx context.Context, subj authz.Subject, assignment ids.ID, kind string, body map[string]any, key string) (PMView, error) {
+	var property ids.ID
+	var status string
+	if err := s.Pool.QueryRow(ctx, `SELECT property_id,status FROM manager_assignments WHERE id=$1`, assignment).Scan(&property, &status); err != nil {
+		if isNoRows(err) {
+			return nil, notFound("manager_assignment")
+		}
+		return nil, err
+	}
+	if _, err := s.authorize(ctx, subj, authz.Do(authz.CapManagerAssign), property); err != nil {
+		if apperrors.CodeOf(err) == "PROPERTY_NOT_FOUND" {
+			return nil, notFound("manager_assignment")
+		}
+		return nil, err
+	}
+	if status == "PROPOSED" {
+		return nil, precondition("NO_VERIFIED_RELATIONSHIP", "The manager never accepted this assignment.")
+	}
+	m, err := s.managers()
+	if err != nil {
+		return nil, err
+	}
+	raw, err := m.Trust(ownerActor(ctx, accountOf(subj)), kind, body, key)
+	if err != nil {
+		return nil, pmError(err)
+	}
+	if err := s.InTx(ctx, func(ctx context.Context) error {
+		return s.record(ctx, "manager."+kind+".submitted", AggAssignment, assignment, nil, nil)
+	}); err != nil {
+		s.Logger.WarnContext(ctx, "manager trust audit not recorded", "error", err)
+	}
+	return view(raw), nil
+}

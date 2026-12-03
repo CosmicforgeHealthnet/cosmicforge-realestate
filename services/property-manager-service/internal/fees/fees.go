@@ -18,6 +18,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/admincases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
@@ -557,6 +558,11 @@ func (m *Module) sourceDispute(w http.ResponseWriter, r *http.Request) {
 		}
 		evs, err := m.move(ctx, tx, o, "DISPUTED", "DISPUTED_BY_OWNER", "", "SOURCE", time.Hour)
 		if err != nil {
+			return domainkit.Change{}, err
+		}
+		amount, currency := o.AmountMinor, o.Currency
+		if err = admincases.Enqueue(ctx, tx, admincases.Request{Kind: "FEE_DISPUTE", Reference: "fee_obligation:" + o.ID.String(), Title: "Manager fee disputed by the " + strings.ToLower(o.Source),
+			Summary: reason, AmountMinor: &amount, Currency: &currency, Attributes: map[string]any{"agreement_id": o.AgreementID, "charge_type": o.ChargeType, "state_before": o.State}}); err != nil {
 			return domainkit.Change{}, err
 		}
 		o, err = scan(tx.QueryRow(ctx, `SELECT `+cols+` FROM fee_obligations WHERE id=$1`, id))

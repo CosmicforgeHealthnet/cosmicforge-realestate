@@ -89,6 +89,12 @@ func (d *paystackDouble) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(c)
+	case r.Method == "GET" && r.URL.Path == "/balance":
+		var total int64
+		for _, st := range d.settlements {
+			total += st["total_amount"].(int64)
+		}
+		reply([]map[string]any{{"currency": "NGN", "balance": total}})
 	case r.Method == "GET" && r.URL.Path == "/settlement":
 		reply(d.settlements)
 	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/settlement/") && strings.HasSuffix(r.URL.Path, "/transactions"):

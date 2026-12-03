@@ -17,6 +17,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/admincases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -51,6 +52,7 @@ func (m *Module) Routes() []api.Route {
 		a(http.MethodGet, "/ratings", 200, nil, m.listRatings, "The manager's verified relationship ratings (published ones count) with count and average."),
 		a(http.MethodGet, "/complaints", 200, nil, m.listComplaints, "Complaints about the manager with their Admin decisions."),
 		a(http.MethodPost, "/complaints/{complaint_id}/appeal", 200, noteInput{}, m.appeal, "Appeal an upheld complaint once; Admin decides the appeal."),
+		a(http.MethodPost, "/ratings/{rating_id}/report", 202, noteInput{}, m.report, "Report a rating that breaks the rules; Admin moderates it (the rating stays until Admin decides)."),
 		src("/manager-ratings", ratingInput{}, m.rate, "Rate the manager of a real mandate (the source party only; one rating per relationship)."),
 		src("/manager-complaints", complaintInput{}, m.complain, "File a complaint about the manager of a mandate (the source party only); Admin decides it."),
 		adm(http.MethodGet, "/admin/manager-complaints", 200, nil, m.adminList, "Complaints awaiting an Admin decision or appeal decision (admin-service only)."),
@@ -185,6 +187,11 @@ func (m *Module) complain(w http.ResponseWriter, r *http.Request) {
 		id := ids.New()
 		if _, err = tx.Exec(ctx, `INSERT INTO manager_complaints(id,mandate_source,mandate_id,manager_account_id,complainant_party_id,category,description) VALUES($1,$2,$3,$4,$5,$6,$7)`,
 			id, rel.source, rel.mandate, rel.manager, rel.party, in.Category, strings.TrimSpace(in.Description)); err != nil {
+			return domainkit.Change{}, err
+		}
+		manager := rel.manager
+		if err = admincases.Enqueue(ctx, tx, admincases.Request{Kind: "MANAGER_COMPLAINT", Reference: "manager_complaint:" + id.String(), Title: "Complaint about a manager: " + in.Category,
+			Summary: strings.TrimSpace(in.Description), SubjectAccountID: &manager, Attributes: map[string]any{"mandate_source": rel.source, "category": in.Category}}); err != nil {
 			return domainkit.Change{}, err
 		}
 		return m.moved(ctx, tx, id, "", "OPEN", "", "source:"+rel.source, http.StatusCreated)
@@ -342,6 +349,11 @@ func (m *Module) appeal(w http.ResponseWriter, r *http.Request) {
 		if _, err = tx.Exec(ctx, `UPDATE manager_complaints SET state='APPEALED',version=version+1,updated_at=now() WHERE id=$1`, id); err != nil {
 			return domainkit.Change{}, err
 		}
+		manager := c.Manager
+		if err = admincases.Enqueue(ctx, tx, admincases.Request{Kind: "APPEAL", ParentKind: "MANAGER_COMPLAINT", Reference: "manager_complaint:" + id.String(), Title: "Manager appeal",
+			Summary: "Manager appeal: " + strings.TrimSpace(in.Note), SubjectAccountID: &manager}); err != nil {
+			return domainkit.Change{}, err
+		}
 		return m.moved(ctx, tx, id, c.State, "APPEALED", in.Note, "manager:"+c.Manager.String(), http.StatusOK)
 	})
 }
@@ -405,6 +417,31 @@ func (m *Module) hide(w http.ResponseWriter, r *http.Request) {
 		}
 		ev, err := m.performanceEvent(ctx, tx, manager)
 		return domainkit.Change{Body: map[string]any{"id": id, "state": "HIDDEN"}, Events: []events.Envelope{ev}, Audit: &audit.Event{Action: "rating.hidden", TargetType: "manager_rating", TargetID: id}}, err
+	})
+}
+
+// report raises a moderation case for one of the manager's ratings.
+func (m *Module) report(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "rating_id")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var in noteInput
+	m.rt.Command(w, r, "trust.rating.report", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		var manager ids.ID
+		if err := tx.QueryRow(ctx, `SELECT manager_account_id FROM manager_ratings WHERE id=$1`, id).Scan(&manager); err != nil || manager != domainkit.ActorID(ctx) {
+			return domainkit.Change{}, apperrors.NotFound("RATING_NOT_FOUND", "Rating not found.")
+		}
+		if len(strings.TrimSpace(in.Note)) < 3 {
+			return domainkit.Change{}, apperrors.InvalidRequest("A note is required.")
+		}
+		if err := admincases.Enqueue(ctx, tx, admincases.Request{Kind: "MODERATION", Reference: "manager_rating:" + id.String(), Title: "Rating reported by the manager",
+			Summary: strings.TrimSpace(in.Note), SubjectAccountID: &manager}); err != nil {
+			return domainkit.Change{}, err
+		}
+		return domainkit.Change{Status: http.StatusAccepted, Body: map[string]any{"rating_id": id, "moderation": "REQUESTED"},
+			Audit: &audit.Event{Action: "rating.reported", TargetType: "manager_rating", TargetID: id}}, nil
 	})
 }
 

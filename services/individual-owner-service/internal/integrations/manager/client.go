@@ -134,6 +134,9 @@ type API interface {
 	// Fees calls the payer's manager-fee routes (/internal/v1/manager-fees
 	// + sub); PM checks the source party.
 	Fees(ctx context.Context, method, sub string, q url.Values, body any, key string) (json.RawMessage, error)
+	// Trust records the owner's verified rating or complaint about the
+	// manager of an assignment (/internal/v1/manager-ratings|-complaints).
+	Trust(ctx context.Context, kind string, body any, key string) (json.RawMessage, error)
 }
 
 // Client implements API over HTTP.
@@ -181,6 +184,12 @@ func (c *Client) CommentReport(ctx context.Context, id ids.ID, body map[string]a
 // Fees implements API.
 func (c *Client) Fees(ctx context.Context, method, sub string, q url.Values, body any, key string) (json.RawMessage, error) {
 	_, raw, err := call[json.RawMessage](ctx, c, method, "/internal/v1/manager-fees"+sub, q, body, key)
+	return raw, err
+}
+
+// Trust implements API.
+func (c *Client) Trust(ctx context.Context, kind string, body any, key string) (json.RawMessage, error) {
+	_, raw, err := call[json.RawMessage](ctx, c, http.MethodPost, "/internal/v1/manager-"+kind, nil, body, key)
 	return raw, err
 }
 

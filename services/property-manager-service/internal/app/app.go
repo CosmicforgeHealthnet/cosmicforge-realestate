@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/admincases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/appointments"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/catalogue"
@@ -50,6 +51,9 @@ type Deps struct {
 	// Revenue reads verified revenue for percentage fees (default: the
 	// owner service).
 	Revenue fees.Revenue
+	// Admin is admin-service, where PM raises review cases (nil: they stay
+	// pending).
+	Admin admincases.Doer
 }
 
 // Service is the composed set of modules.
@@ -68,6 +72,7 @@ type Service struct {
 	Notify        *notify.Module
 	Trust         *trust.Module
 	Delegation    *delegation.Module
+	AdminCases    *admincases.Module
 }
 
 // Compose builds every module over rt (rt may be nil for documentation).
@@ -97,7 +102,7 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 	case rt != nil && rt.Owner != nil:
 		fm.SetRevenue(fees.OwnerRevenue(rt))
 	}
-	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fm, Workspace: workspace.New(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt)}
+	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fm, Workspace: workspace.New(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt), AdminCases: admincases.New(rt, deps.Admin)}
 }
 
 // Routes is the full route registry.
@@ -132,6 +137,13 @@ func New(rt *domainkit.Runtime) domainkit.App {
 			}
 		}
 		deps.Firms.InvitationURL = l.String("PM_INVITATION_ACCEPT_URL", "")
+		if url := l.String("ADMIN_SERVICE_URL", ""); url != "" {
+			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.AdminService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3}); err == nil {
+				deps.Admin = c
+			} else {
+				rt.Log.Error("admin client", "error", err)
+			}
+		}
 		if url := l.String("PAYMENT_SERVICE_URL", ""); url != "" {
 			if p, err := fees.NewHTTPPayment(url, rt.Cfg.Identity.Signer, l.String("PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")); err == nil {
 				deps.Payment = p
@@ -168,7 +180,7 @@ func NewWith(rt *domainkit.Runtime, deps Deps) domainkit.App {
 			return nil
 		},
 		Sweep: func(ctx context.Context) error {
-			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx), s.Notify.Sweep(ctx))
+			return errors.Join(s.Delegation.Sweep(ctx), s.Identity.Sweep(ctx), s.Firms.Sweep(ctx), s.Verification.Sweep(ctx), s.Catalogue.Sweep(ctx), s.Appointments.Sweep(ctx), s.Commands.Sweep(ctx), s.Fees.Sweep(ctx), s.Notify.Sweep(ctx), s.AdminCases.Sweep(ctx))
 		},
 		SweepEvery: sweepEvery(rt),
 	}

@@ -50,7 +50,7 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	db := testkit.NewDatabase(t, migrations)
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
-	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.IndividualOwnerService, svc} {
+	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.IndividualOwnerService, platform.PropertyManagerService, platform.PaymentService, svc} {
 		if signers[s] != nil {
 			continue
 		}

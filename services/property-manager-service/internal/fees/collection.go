@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/admincases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/pricing"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
@@ -809,6 +810,11 @@ func (m *Module) requestPayout(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("PAYOUT_EXISTS", "A payout of these earnings was already requested.")
 		}
 		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if err = admincases.Enqueue(ctx, tx, admincases.Request{Kind: "PAYOUT_APPROVAL", Reference: "fee_payout:" + p.ID.String(), Title: "Manager payout approval",
+			Summary: "Payout of settled fee " + o.ID.String(), AmountMinor: &amount, Currency: &o.Currency,
+			Attributes: map[string]any{"line_id": c.LineID, "wallet_id": b.WalletID, "payout_account_id": b.PayoutAccountID, "holder_type": h.Type, "holder_id": h.ID}}); err != nil {
 			return domainkit.Change{}, err
 		}
 		ev, err := m.rt.Event(ctx, "property_manager.payout.updated.v1", "fee_payout", p.ID, map[string]any{"payout_id": p.ID, "holder_type": h.Type, "holder_id": h.ID,

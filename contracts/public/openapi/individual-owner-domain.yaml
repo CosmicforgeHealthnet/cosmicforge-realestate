@@ -7763,6 +7763,26 @@ components:
         - created_at
         - version
       type: object
+    ManagerComplaintInputInput:
+      additionalProperties: false
+      properties:
+        category:
+          enum:
+            - SERVICE_QUALITY
+            - CONDUCT
+            - FINANCIAL
+            - SAFETY
+            - DATA_PRIVACY
+            - OTHER
+          type: string
+        description:
+          maxLength: 4000
+          minLength: 10
+          type: string
+      required:
+        - category
+        - description
+      type: object
     ManagerFeeCheckoutInputInput:
       additionalProperties: false
       properties:
@@ -7897,6 +7917,19 @@ components:
         - property_id
         - billing_start
         - term_months
+      type: object
+    ManagerRatingInputInput:
+      additionalProperties: false
+      properties:
+        comment:
+          maxLength: 2000
+          type: string
+        score:
+          maximum: 5
+          minimum: 1
+          type: integer
+      required:
+        - score
       type: object
     MediaLinkInputInput:
       additionalProperties: false
@@ -19653,6 +19686,120 @@ paths:
       security:
         - OwnerBearer: []
       summary: Create an assignment from a proposal
+      tags:
+        - Delegation
+  /api/v1/owner/manager-assignments/{assignment_id}/complaints:
+    post:
+      operationId: complainAboutManager
+      parameters:
+        - in: path
+          name: assignment_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerComplaintInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "412":
+          $ref: '#/components/responses/Error'
+        "422":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Complain about the manager of one of my assignments (admin-service decides)
+      tags:
+        - Delegation
+  /api/v1/owner/manager-assignments/{assignment_id}/rating:
+    post:
+      operationId: rateManager
+      parameters:
+        - in: path
+          name: assignment_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerRatingInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    additionalProperties: {}
+                    type: object
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+        "412":
+          $ref: '#/components/responses/Error'
+        "422":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Rate the manager of one of my assignments (verified relationship, once)
       tags:
         - Delegation
   /api/v1/owner/manager-assignments/{manager_assignment_id}:
