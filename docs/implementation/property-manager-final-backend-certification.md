@@ -57,21 +57,21 @@ CI on the final code SHA: all five workflows green (see "CI" below).
 
 ## CI
 
-Code SHA `bec4966ea58494d02385630b5836267c5a962a48` (staging): Backend (every service test and lint job, sqlc drift check, end-to-end with all foundation components as processes), Contracts, Security, Images and Repository structure all **succeeded**. The following documentation-only commit (this certification) must show the same five green runs.
+Final code SHA `6f8115a66faaf5abf1f4830d7ed7071b7c1f6432` (staging): Backend (every service test and lint job, sqlc drift check, end-to-end with all foundation components as processes), Contracts, Security, Images and Repository structure all **succeeded**. The documentation-only commit that records this certification must show the same five green runs.
 
-Images built and pushed for `sha-bec4966ea58494d02385630b5836267c5a962a48` (`ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/<service>`):
+Images built and pushed for `sha-6f8115a66faaf5abf1f4830d7ed7071b7c1f6432` (`ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/<service>`):
 
 | Image | Digest |
 |---|---|
-| admin-service | `sha256:f6621c4b88403e83a1b8bfc7f5d28fe83f8f3e6e8c0b1b50acebc8f85f295658` |
-| api-gateway | `sha256:2de9e64aa50861a179fe43f535aa4c1d85c240b223913b09a35c3d54ba939cbd` |
-| artisan-service | `sha256:7c48dcff2c2a8a9cb7714f4171585d73a3522270e451e15f5a93248650b2b80d` |
-| business-operations-service | `sha256:018fa1db90f41ffce8da517dc74764507af66462347d5562c38bf45fda009199` |
-| individual-owner-service | `sha256:12f56d89f2b1b7848ac4a8360c58c4d7fc884e725c3b9a32a0a71bba75ad9f14` |
-| marketplace-service | `sha256:6b3535ed26071aa07020174a754d6ef1fe5b4c14f1d0ce7a02e27091636b250e` |
-| media-document-service | `sha256:46f167dc8876b7aa9f4d08de9e3394ac3259ec8da114610d29c9d3ec458d2583` |
-| notification-service | `sha256:e28cedde669dd452f06c4e14a88e3685ac46b61fd4832f21c5ce7542a505e247` |
-| payment-service | `sha256:165e6b582a125d04cd185728149248e71394db6ca5851593422dc8ae45c0f68f` |
-| professional-services-service | `sha256:88d69dcf769b0129a298f5ab2b481feab5718f6e2ed917e658391d4cca8c0aea` |
-| property-manager-service | `sha256:c7f33dbac5cd102247194a38f7da9e4ffd6974be81dbb3366f8d3190aa2dadc0` |
-| verification-service | `sha256:c6b179b524ed179cffef4868d043d7e28d45a5324dc96724ee10b2381d9fa616` |
+| admin-service | `sha256:a717255a959b2fe28d527c790c0154f36662cddcd7567d2fdf007bd1e4b7ffd2` |
+| api-gateway | `sha256:cda75ee45db12a78b74435fa6a36ddaa8b45cfbc8fda30e2c4ec54135f35c2b4` |
+| artisan-service | `sha256:ff33aeac52bf355d9c4a52913ac0e203f5b78bc15eed97e279420a9537e05a7c` |
+| business-operations-service | `sha256:846ea4d051e4ce6fd56912cc3c7a07aa4ca2e2a888c38888f668a994f65873c3` |
+| individual-owner-service | `sha256:ae63367b0e686577db3a8808121e3597875d24f2dc478dc0110b21df926afd92` |
+| marketplace-service | `sha256:f8ddb952d9726819d1819537ffb0a52ceecf51ac2a55f2fdf8f1beefbac8d110` |
+| media-document-service | `sha256:23056e757ec7aec103e7a9b332eaa166609443ada4eeb903b50fa70d739ffaea` |
+| notification-service | `sha256:8ed8beac2bcb0fde78b87c2842f159f36047f7ef19c3944f555bda7bb8a631af` |
+| payment-service | `sha256:36c098df918fa736d66618908d6cf2bf3b1c792144c74b1a3a9f3d642cbc8950` |
+| professional-services-service | `sha256:d6faa3329c89db1f0c442ca9ca09011014a0e5f3fabe43aab63c79cc6fd2c782` |
+| property-manager-service | `sha256:a6dcb23838fbac55473d8165696e0bc64295cf462d4984fcfc9d1e978624bf02` |
+| verification-service | `sha256:969238aa15e273ac6736b48493ab528cbff1064e00516aa98e3c8d6555e84e4f` |
