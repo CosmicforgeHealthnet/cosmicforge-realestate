@@ -1,5 +1,5 @@
 {
-  "latest_migration": "00046_viewings.sql",
+  "latest_migration": "00047_manager_approval_withdrawal.sql",
   "specification": "CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0",
   "aliases": {
     "credentials": "business_credentials",
@@ -9973,7 +9973,9 @@
         "immutable": false,
         "unique_constraint_count": 0,
         "check_constraint_count": 9,
-        "altered_in": []
+        "altered_in": [
+          "00047_manager_approval_withdrawal.sql"
+        ]
       },
       "repository": "internal/repositories/db (SQLC); internal/delegation owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
