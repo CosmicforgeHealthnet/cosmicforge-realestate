@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/repositories/db"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -349,11 +350,15 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		if err := decodePayload(p, &v); err != nil {
 			return nil, err
 		}
-		if len(v.EvidenceMediaIDs) > 0 {
-			return nil, apperrors.InvalidRequest("Attach evidence through the maintenance request after it is created.")
+		// The manager's photos (verified by property-manager-service with
+		// Media and shared with this service) are checked again here: each
+		// must be the acting manager's own file in the property-manager domain.
+		ev, err := s.checkActorMedia(ctx, Evidence{checked: map[ids.ID]media.Media{}}, platform.DomainPropertyManager, subj.ActorID, v.EvidenceMediaIDs, []string{"IMAGE", "VIDEO", "DOCUMENT"})
+		if err != nil {
+			return nil, err
 		}
 		v.PropertyID = a.PropertyID
-		return s.CreateMaintenance(ctx, subj, v, Evidence{})
+		return s.CreateMaintenance(ctx, subj, v, ev)
 	case "MAINTENANCE_APPROVE":
 		request, err := payloadID(p, "request_id")
 		if err != nil {
@@ -848,6 +853,49 @@ func (s *Service) GetManagerApprovalRequest(ctx context.Context, subj authz.Subj
 	}
 	v, err := scanApprovalRequest(s.Pool.QueryRow(ctx, `SELECT `+approvalCols+` FROM manager_approval_requests WHERE id=$1 AND manager_ref_id=$2`, id, manager))
 	return v, err
+}
+
+// WithdrawInput is a manager's withdrawal of its own approval request.
+type WithdrawInput struct {
+	Reason *string `json:"reason,omitempty" v:"max=500"`
+}
+
+// WithdrawManagerApprovalRequest lets the manager withdraw its own pending
+// request (idempotent); a decided or used request cannot be withdrawn.
+func (s *Service) WithdrawManagerApprovalRequest(ctx context.Context, subj authz.Subject, id ids.ID, in WithdrawInput) (ManagerApprovalView, error) {
+	manager, err := managerActor(subj)
+	if err != nil {
+		return ManagerApprovalView{}, err
+	}
+	var out ManagerApprovalView
+	err = s.InTx(ctx, func(ctx context.Context) error {
+		tx := mustTx(ctx)
+		v, err := scanApprovalRequest(tx.QueryRow(ctx, `SELECT `+approvalCols+` FROM manager_approval_requests WHERE id=$1 AND manager_ref_id=$2 FOR UPDATE`, id, manager))
+		if err != nil {
+			return err
+		}
+		switch v.State {
+		case "WITHDRAWN":
+			out = v
+			return nil
+		case "PENDING":
+		default:
+			return conflict("APPROVAL_DECIDED", "The approval request is "+v.State+".")
+		}
+		note := "Withdrawn by the manager"
+		if in.Reason != nil && strings.TrimSpace(*in.Reason) != "" {
+			note += ": " + truncate(strings.TrimSpace(*in.Reason), 400)
+		}
+		if _, err = tx.Exec(ctx, `UPDATE manager_approval_requests SET state='WITHDRAWN',decided_at=$2,decision_note=$3,version=version+1 WHERE id=$1`, v.ID, s.now(), note); err != nil {
+			return err
+		}
+		if err = s.record(ctx, "manager.approval_request.withdraw", AggAssignment, v.AssignmentID, map[string]any{"approval_request_id": v.ID, "action": v.Action}, nil); err != nil {
+			return err
+		}
+		out, err = scanApprovalRequest(tx.QueryRow(ctx, `SELECT `+approvalCols+` FROM manager_approval_requests WHERE id=$1`, v.ID))
+		return err
+	})
+	return out, err
 }
 
 // useApproval checks the cited approval is APPROVED for this exact command

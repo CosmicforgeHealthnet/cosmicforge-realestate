@@ -1,8 +1,11 @@
 package integration
 
 import (
+	"strings"
+
 	"context"
 	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"sync"
 	"testing"
 	"time"
@@ -169,6 +172,9 @@ func TestFeeCollectionFromThePayer(t *testing.T) {
 	if r := ownerCall(k, owner, "POST", "/manager-fees/"+fid+"/collection", "col-1", map[string]any{"intent_id": intent, "quote_id": quote}); r.Status != 200 || r.Data()["state"] != "COLLECTION_PENDING" {
 		t.Fatalf("collection %d %s", r.Status, r.Raw)
 	}
+	if r := k.Actor(mgr, "POST", "/fees/"+fid+"/readback", "rb-early", nil); r.Status != 409 || errCode(r) != "NO_ALLOCATION_YET" {
+		t.Fatalf("nothing to read back before the allocation: %d %s", r.Status, r.Raw)
+	}
 	// An allocation that does not credit this fee to the manager is refused.
 	wrong := ids.New()
 	pay.allocations[wrong] = fees.Allocation{ID: wrong, IntentID: intent, QuoteID: quote, Currency: "NGN", Lines: []fees.AllocationLine{{ID: ids.New(), ComponentRef: "manager_fee:" + ids.New().String(), Kind: "BENEFICIARY", AmountMinor: amount, Currency: "NGN", WalletID: &wallet, State: "PROTECTED"}}}
@@ -186,8 +192,15 @@ func TestFeeCollectionFromThePayer(t *testing.T) {
 	if c := k.scalar(`SELECT (collection->>'net_minor')||':'||(collection->>'commission_minor') FROM fee_obligations WHERE id=$1`, fid); c != itoa(net)+":"+itoa(amount/10) {
 		t.Fatalf("net and commission %v", c)
 	}
-	// payment-service releases the line: the sweep reads it back - SETTLED.
+	// payment-service releases the line: the manager's readback (or the
+	// sweep) settles it from the line state.
 	pay.setLine(alloc, "RELEASED", net)
+	if r := k.Actor(k.Account("not-mine@pm.test"), "POST", "/fees/"+fid+"/readback", "rb-x", nil); r.Status != 404 {
+		t.Fatalf("another manager's fee: %d", r.Status)
+	}
+	if r := k.Actor(mgr, "POST", "/fees/"+fid+"/readback", "rb-1", nil); r.Status != 200 || r.Data()["state"] != "SETTLED" {
+		t.Fatalf("manager readback %d %s", r.Status, r.Raw)
+	}
 	sweep()
 	if s := k.scalar(`SELECT state FROM fee_obligations WHERE id=$1`, fid); s != "SETTLED" {
 		t.Fatalf("after release: %v", s)
@@ -308,5 +321,44 @@ func TestPercentageFeeFromVerifiedRevenue(t *testing.T) {
 	}
 	if s := k.scalar(`SELECT charge_type||':'||amount_minor||':'||(basis->>'verified_base_minor') FROM fee_obligations WHERE agreement_id=$1`, agID); s != "PERCENTAGE_FEE:4000000:40000000" {
 		t.Fatalf("percentage fee %v", s)
+	}
+}
+
+// TestPercentageFeeFromBusinessVerifiedRevenue: for a Business agreement
+// the percentage basis is read from Business (the agreement's organisation,
+// its payment-verified booking revenue), never estimated.
+func TestPercentageFeeFromBusinessVerifiedRevenue(t *testing.T) {
+	k, fake := feesKit(t, nil, nil, nil)
+	rule := map[string]any{"model": "PERCENTAGE", "currency": "NGN", "interval": "MONTHLY", "percent": map[string]any{"basis_points": 1500, "basis": "SETTLED_BOOKING_REVENUE"}}
+	mgr, profile, book, _ := publishedManagerRule(t, k, fake, "bizpct@pm.test", rule)
+	agID, _, _ := activeAgreement(t, k, mgr, ids.New(), profile, book, "bizpct", scopedProperty{ids.New(), units(1)})
+	org := ids.New()
+	ctx := context.Background()
+	if _, err := k.RT.Pool.Exec(ctx, `UPDATE management_agreements SET source='BUSINESS',source_party_id=$2,starts_on=current_date-interval '1 month 2 days' WHERE id=$1`, agID, org); err != nil {
+		t.Fatal(err)
+	}
+	var calls []domaintest.Call
+	var mu sync.Mutex
+	k.Business.Reply = func(c domaintest.Call) (int, any) {
+		mu.Lock()
+		calls = append(calls, c)
+		mu.Unlock()
+		if strings.HasSuffix(c.Path, "/manager-agreements/"+agID+"/verified-revenue") {
+			return 200, map[string]any{"verified_minor": 20_000_000, "currency": "NGN"}
+		}
+		return 404, map[string]any{"code": "RESOURCE_NOT_FOUND", "message": "not found"}
+	}
+	m := fees.New(k.RT, nil)
+	m.SetRevenue(fees.OwnerRevenue(k.RT))
+	if err := m.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if s := k.scalar(`SELECT charge_type||':'||amount_minor||':'||(basis->>'verified_base_minor') FROM fee_obligations WHERE agreement_id=$1`, agID); s != "PERCENTAGE_FEE:3000000:20000000" {
+		t.Fatalf("percentage fee from Business revenue %v", s)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(calls) == 0 || calls[0].Org != org || !strings.Contains(calls[0].Query, "basis=SETTLED_BOOKING_REVENUE") {
+		t.Fatalf("Business read for the agreement's organisation: %+v", calls)
 	}
 }

@@ -76,6 +76,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/approval-requests", 200, nil, m.listApprovals, "The actor's approval requests with their last known source state (the single read refreshes it live).",
 			api.Param{Name: "mandate_id"}, api.Param{Name: "state"}),
 		a(g, "/approval-requests/{approval_request_id}", 200, nil, m.getApproval, "An approval request, read back live from the source."),
+		a(p, "/approval-requests/{approval_request_id}/cancel", 200, cancelInput{}, m.cancelApproval, "Withdraw a pending approval request: the source records the withdrawal first; a decided request cannot be withdrawn."),
 		a(g, "/listings", 200, nil, m.sourceList("listings", firms.CapListing), "Listings of a managed property, read live from the source under its own policy (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
 		a(g, "/viewings", 200, nil, m.sourceList("viewings", firms.CapViewing), "Viewings of a managed property, read live from the source under its own policy (no PM copy).",
@@ -84,6 +85,14 @@ func (m *Module) Routes() []api.Route {
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
 		a(g, "/tenancies", 200, nil, m.sourceList("tenancies", firms.CapTenancy), "Tenancies of a managed property, read live from the source under its own policy (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
+		a(g, "/professional-appointments", 200, nil, m.ownerOnlyList("professional-appointments", firms.CapMaintenance), "Professional appointments on a managed owner property, read live from the owner under its professionals capability (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/commercial", 200, nil, m.ownerOnlyList("commercial", firms.CapListing), "Commercial terms and letters of intent on a managed owner property, without applicant identities, read live (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/land", 200, nil, m.ownerOnlyList("land", firms.CapInspection), "Land terms of a managed owner property, read live (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/sales", 200, nil, m.ownerOnlyList("sales", firms.CapListing), "Sale transactions of a managed owner property, without buyer identities, read live; sale authority stays the owner's (no PM copy).",
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/reservations", 200, nil, m.businessOnlyList("reservations", firms.CapShortlet), "Reservations of a managed Business hospitality property, read live from Business under the delegation's pms or reservations capability (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/guest-requests", 200, nil, m.businessOnlyList("guest-requests", firms.CapShortlet), "Guest requests of a managed Business hospitality property, read live from Business (no PM copy).",
@@ -767,6 +776,63 @@ func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusOK, ap)
 }
 
+type cancelInput struct {
+	Reason string `json:"reason,omitempty" schema:"max=500"`
+}
+
+// cancelApproval withdraws the actor's own pending approval request at the
+// source, then records it; the source's answer decides (a request it has
+// already decided stays as the source has it).
+func (m *Module) cancelApproval(w http.ResponseWriter, r *http.Request) {
+	id, err := ids.ParseV7(chi.URLParam(r, "approval_request_id"))
+	if err != nil {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A canonical approval_request_id is required."))
+		return
+	}
+	var in cancelInput
+	if !decode(w, r, &in) {
+		return
+	}
+	if len(in.Reason) > 500 {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("reason must be at most 500 characters."))
+		return
+	}
+	ctx := r.Context()
+	ap, err := scanApproval(m.rt.Pool.QueryRow(ctx, `SELECT `+approvalCols+` FROM source_approval_refs WHERE id=$1 AND actor_account_id=$2`, id, domainkit.ActorID(ctx)))
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	switch ap.State {
+	case "WITHDRAWN":
+		domainkit.Data(w, http.StatusOK, ap)
+		return
+	case "REQUESTED", "PENDING", "UNKNOWN_PENDING_READBACK":
+	default:
+		domainkit.Fail(w, r, apperrors.Conflict("APPROVAL_DECIDED", "The approval request is "+ap.State+"."))
+		return
+	}
+	body := map[string]any{"reason": strings.TrimSpace(in.Reason)}
+	if ap.MandateSource == "BUSINESS" {
+		body["account_id"] = ap.manager
+	}
+	var src sourceApproval
+	if err = m.callSource(ctx, ap.command(), http.MethodPost, "/manager-approval-requests/"+ap.ID.String()+"/withdraw", "pm-approval-withdraw:"+ap.ID.String(), body, &src); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if src.State != "WITHDRAWN" {
+		domainkit.Fail(w, r, apperrors.Conflict("APPROVAL_DECIDED", "The source has the request "+src.State+"."))
+		return
+	}
+	if _, err = m.rt.Pool.Exec(ctx, `UPDATE source_approval_refs SET state='WITHDRAWN',source_state_at=now(),updated_at=now() WHERE id=$1`, ap.ID); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	ap.State = "WITHDRAWN"
+	domainkit.Data(w, http.StatusOK, ap)
+}
+
 // ownerAuthorization is the live Individual Owner decision for an owner
 // mandate (Business has its equivalent on /mandates/{id}/authorization).
 // evidenceKeys are the payload fields that cite Media files.
@@ -857,6 +923,19 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			items = []json.RawMessage{}
 		}
 		domainkit.Data(w, http.StatusOK, map[string]any{"items": items, "mandate_source": "OWNER", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "individual-owner-service"})
+	}
+}
+
+// ownerOnlyList serves records only the owner source holds (professional,
+// commercial, land and sale records); a Business mandate has none.
+func (m *Module) ownerOnlyList(kind, firmCap string) http.HandlerFunc {
+	inner := m.sourceList(kind, firmCap)
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("mandate_source") == "BUSINESS" {
+			domainkit.Fail(w, r, apperrors.Unprocessable("NOT_HELD_BY_SOURCE", "Business holds no "+kind+" records for managers."))
+			return
+		}
+		inner(w, r)
 	}
 }
 

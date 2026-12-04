@@ -58,9 +58,20 @@ func TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess(t *testing.T) {
 
 	// The emergency: raised at the owner by delegated command; incident recorded in PM.
 	rc := p.pmCommand(t, m, "MAINTENANCE_CREATE", map[string]any{"title": "Roof leak into the kitchen", "description": "Found during inspection; water is coming through the ceiling",
-		"category": "ROOFING", "priority": "EMERGENCY"}, "")
+		"category": "ROOFING", "priority": "EMERGENCY", "evidence_media_ids": []any{photo}}, "")
 	if rc["state"] != "COMMITTED" || p.ownerCount(`SELECT count(*) FROM maintenance_requests WHERE property_id=$1 AND priority='EMERGENCY'`, m.propertyID) != 1 {
 		t.Fatalf("emergency maintenance at the owner: %v", rc)
+	}
+	// The manager's photo travels with the request: PM shared it with the
+	// owner service at Media, which checked it again; the owner app shows it.
+	requestID := rc["result"].(map[string]any)["id"].(string)
+	if r := p.asUser(m.tok, "GET", "/api/v1/owner/maintenance/"+requestID, nil, ""); r.status != 200 || !strings.Contains(string(r.body), photo.String()) {
+		t.Fatalf("the owner sees the manager's photo on the request: %d %s", r.status, r.body)
+	}
+	if r := p.asUser(m.mgrTok, "POST", "/api/v1/property-manager/delegated-commands", map[string]any{"mandate_source": "OWNER", "mandate_id": m.mandateID, "action": "MAINTENANCE_CREATE",
+		"payload": map[string]any{"title": "Second leak", "description": "With the owner's own photo", "category": "ROOFING", "priority": "LOW", "evidence_media_ids": []any{ownersPhoto}}},
+		ids.New().String()); r.status != 422 || !strings.Contains(string(r.body), "EVIDENCE_NOT_FOUND") {
+		t.Fatalf("another party's file travelled as the manager's evidence: %d %s", r.status, r.body)
 	}
 	incident := dataMap(t, pm("POST", "/insurance-incidents", map[string]any{"mandate_source": "OWNER", "mandate_id": m.mandateID, "incident_type": "WATER_DAMAGE",
 		"occurred_at": captured, "description": "Roof leak damaged the kitchen ceiling", "evidence_media": []any{photo}}), 201)

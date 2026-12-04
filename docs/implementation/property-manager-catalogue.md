@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-82 tables across 23 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
+82 tables across 24 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -250,7 +250,7 @@ Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.
 
 ## Section 21: API catalogue B
 
-Tally: IMPLEMENTED 51, EQUIVALENT 30, MISSING 7.
+Tally: IMPLEMENTED 56, EQUIVALENT 32.
 
 | Spec route | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -295,28 +295,28 @@ Tally: IMPLEMENTED 51, EQUIVALENT 30, MISSING 7.
 | `GET/POST /delegated-commands` | IMPLEMENTED | `GET /delegated-commands`, `POST /delegated-commands` | registry: GET /delegated-actions |
 | `GET /delegated-commands/{id}` | IMPLEMENTED | `GET /delegated-commands/{command_id}` |  |
 | `POST /delegated-commands/{id}/reconcile` | EQUIVALENT | `GET /delegated-commands/{command_id}` | an unknown outcome is read back from the source on read, and by the worker |
-| `GET /listings` | IMPLEMENTED | `GET /listings` | read live from the Owner under its policy (no PM copy); Business mandates refused with SOURCE_READ_UNSUPPORTED |
+| `GET /listings` | IMPLEMENTED | `GET /listings` | read live from the source under its policy (Owner managed lists, Business manager records; no PM copy) |
 | `GET /viewings` | IMPLEMENTED | `GET /viewings` | as /listings |
 | `GET /applications` | IMPLEMENTED | `GET /applications` | as /listings |
 | `GET /tenancies` | IMPLEMENTED | `GET /tenancies` | as /listings |
 | `GET /maintenance` | IMPLEMENTED | `GET /maintenance` | as /listings |
-| `GET /professional-appointments` | MISSING | - | no source read for managers yet; reached through typed commands |
-| `GET /commercial` | MISSING | - | as above |
-| `GET /land` | MISSING | - | as above |
-| `GET /sales` | MISSING | - | as above |
+| `GET /professional-appointments` | IMPLEMENTED | `GET /professional-appointments` | read live from the owner under professionals.appoint; a Business source holds none (NOT_HELD_BY_SOURCE) |
+| `GET /commercial` | IMPLEMENTED | `GET /commercial` | commercial terms and letters of intent read live from the owner, without applicant identities |
+| `GET /land` | IMPLEMENTED | `GET /land` | land terms read live from the owner |
+| `GET /sales` | IMPLEMENTED | `GET /sales` | sale transactions read live from the owner, without buyer identities; sale authority stays the owner's |
 | `GET /reservations` | IMPLEMENTED | `GET /reservations` | Business hospitality reservations read live under the delegation; an owner source holds none (NOT_HELD_BY_SOURCE) |
 | `GET /hospitality` | EQUIVALENT | `GET /guest-requests`, `GET /night-audits`, `GET /housekeeping-tasks` | hotel operations read live from Business; KPIs in the HOSPITALITY report |
 | `POST /approval-requests` | IMPLEMENTED | `POST /approval-requests` |  |
 | `GET /approval-requests` | IMPLEMENTED | `GET /approval-requests` | last known source state; the single read refreshes it live |
 | `GET /approval-requests/{id}` | IMPLEMENTED | `GET /approval-requests/{approval_request_id}` | read back live from the source |
-| `POST /approval-requests/{id}/cancel` | MISSING | - |  |
+| `POST /approval-requests/{id}/cancel` | IMPLEMENTED | `POST /approval-requests/{approval_request_id}/cancel` | withdrawn at the source first (owner or Business WITHDRAWN); a decided request cannot be withdrawn |
 | `GET /fee-obligations` | EQUIVALENT | `GET /fees` |  |
 | `GET /fee-obligations/{id}` | EQUIVALENT | `GET /fees/{obligation_id}` | with state history |
 | `GET /invoices` | EQUIVALENT | `GET /fees` | the payer's invoice lives in the source app (owner and Business GET /manager-fees/{id}); the manager reads the obligations |
 | `GET /statements` | EQUIVALENT | `GET /fee-statements` |  |
 | `GET /payouts` | IMPLEMENTED | `GET /payouts` | payouts from the manager's payment-service wallet; above-limit payouts approved in admin-service |
 | `GET /financial-status` | EQUIVALENT | `GET /earnings` | collected, verified and settled fees with wallet balances read live from payment-service |
-| `POST /fee-obligations/{id}/readback` | MISSING | - | no manager route: the worker and the payer source (internal POST /manager-fees/{obligation_id}/readback) trigger readback |
+| `POST /fee-obligations/{id}/readback` | EQUIVALENT | `POST /fees/{obligation_id}/readback` | reads the known allocation back from payment-service now; the worker and payer sources also trigger it |
 | `GET/POST /report-jobs` | EQUIVALENT | `GET /reports`, `POST /reports` | reports are generated on create (immutable snapshot) |
 | `GET /report-jobs/{id}` | EQUIVALENT | `GET /reports/{report_id}` |  |
 | `GET /reports/{id}` | IMPLEMENTED | `GET /reports/{report_id}` | submit, regenerate and comments routes too |
@@ -329,7 +329,7 @@ Tally: IMPLEMENTED 51, EQUIVALENT 30, MISSING 7.
 | `GET /communication-contexts/{id}` | IMPLEMENTED | `GET /communication-contexts/{context_id}` | participant grant/revoke and close routes too |
 | `GET/PATCH /preferences` | EQUIVALENT | `GET /preferences`, `PUT /preferences` | full replace, version-checked |
 | `GET /notification-status` | IMPLEMENTED | `GET /notification-status` | queued/sent/delivered/suppressed (with reason)/failed, read back from notification-service |
-| `GET/POST /access-requests` | MISSING | - | smart-access provider activation deferred |
+| `GET/POST /access-requests` | EQUIVALENT | `POST /delegated-commands`, `GET /keys` | access is requested and issued at the source by typed commands (ACCESS_ISSUE, ACCESS_REVOKE, ACCESS_KEY_TRANSFER) under the mandate; smart-device code delivery waits on device activation |
 | `GET/POST /key-custody` | EQUIVALENT | `GET /keys`, `POST /keys` | transfer, return and compromised routes too |
 | `GET/POST /incidents` | EQUIVALENT | `GET /insurance-incidents`, `POST /insurance-incidents` |  |
 | `GET /insurance` | EQUIVALENT | `GET /insurance-incidents` | policy references live on incidents |

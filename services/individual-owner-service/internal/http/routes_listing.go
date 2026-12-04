@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/json"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/manager"
 	"net/http"
 	"time"
@@ -390,6 +391,10 @@ func listingInternalRoutes() []Route {
 			func(c *Call, in *usecases.ManagerApprovalRequestInput) (usecases.ManagerApprovalView, error) {
 				return c.S.CreateManagerApprovalRequest(c.Ctx, c.Subj, *in)
 			}).Internal().Describe("Bound to the action digest (and amount). Only the owner side decides it; a command can cite it once APPROVED, once.").Errs(403, 404, 409),
+		Command("POST", "/manager-approval-requests/{approval_request_id}/withdraw", "withdrawManagerApprovalRequest", tagInternal, "The manager withdraws its own pending approval request", http.StatusOK,
+			func(c *Call, in *usecases.WithdrawInput) (usecases.ManagerApprovalView, error) {
+				return c.S.WithdrawManagerApprovalRequest(c.Ctx, c.Subj, c.ID("approval_request_id"), *in)
+			}).Internal().Describe("Idempotent; a decided or used request cannot be withdrawn (409).").Errs(404, 409),
 		Get("/manager-approval-requests/{approval_request_id}", "getManagerApprovalRequest", tagInternal, "The manager's readback of an approval request",
 			func(c *Call) (usecases.ManagerApprovalView, error) {
 				return c.S.GetManagerApprovalRequest(c.Ctx, c.Subj, c.ID("approval_request_id"))
@@ -433,6 +438,22 @@ func listingInternalRoutes() []Route {
 		List("/managed/properties/{property_id}/deposit-obligations", "managerListDepositObligations", tagInternal, "Delegated manager lists a property's deposits with their payment readback (rent.view)",
 			func(c *Call, p Page) (pagination.Response[usecases.ObligationView], error) {
 				return c.S.ManagerListObligations(c.Ctx, c.Subj, c.ID("property_id"), "deposit", c.Query("status"), p.Cursor, p.Limit)
+			}).Internal(),
+		Get("/managed/properties/{property_id}/professional-appointments", "managerListProfessionalAppointments", tagInternal, "Delegated manager lists a property's professional appointments (professionals.appoint)",
+			func(c *Call) ([]json.RawMessage, error) {
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "professional-appointments")
+			}).Internal(),
+		Get("/managed/properties/{property_id}/commercial", "managerListCommercialRecords", tagInternal, "Delegated manager lists a property's commercial terms and letters of intent, without applicant identities (property.view)",
+			func(c *Call) ([]json.RawMessage, error) {
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "commercial")
+			}).Internal(),
+		Get("/managed/properties/{property_id}/land", "managerListLandRecords", tagInternal, "Delegated manager lists a property's land terms (property.view)",
+			func(c *Call) ([]json.RawMessage, error) {
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "land")
+			}).Internal(),
+		Get("/managed/properties/{property_id}/sales", "managerListSales", tagInternal, "Delegated manager lists a property's sale transactions, without buyer identities; sale authority stays the owner's (property.view)",
+			func(c *Call) ([]json.RawMessage, error) {
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "sales")
 			}).Internal(),
 		Get("/managed/listings/{listing_id}", "managerGetListing", tagInternal, "Delegated manager reads a listing (listing.manage)",
 			func(c *Call) (usecases.ListingView, error) { return c.S.GetListing(c.Ctx, c.Subj, c.ID("listing_id")) }).Internal(),

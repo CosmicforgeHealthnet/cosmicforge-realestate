@@ -1,5 +1,5 @@
 {
- "total": 1064,
+ "total": 1066,
  "annex_e_required": 213,
  "annex_e_registered": 213,
  "routes": [
@@ -3059,6 +3059,19 @@
    "postman": true
   },
   {
+   "method": "POST",
+   "path": "/internal/v1/business-supply/manager-approval-requests/{id}/withdraw",
+   "group": "Internal (service-only)",
+   "capability": "signed:property-manager-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalManagerApprovalWithdraw",
+   "source": "internal/http/commercial_channel_intake.go:47",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
    "method": "GET",
    "path": "/internal/v1/business-supply/manager-kpis/{id}",
    "group": "Internal (service-only)",
@@ -3066,7 +3079,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalManagerKPIs",
-   "source": "internal/http/commercial_channel_intake.go:47",
+   "source": "internal/http/commercial_channel_intake.go:48",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3079,7 +3092,20 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalManagerRecords",
-   "source": "internal/http/commercial_channel_intake.go:48",
+   "source": "internal/http/commercial_channel_intake.go:49",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/internal/v1/business-supply/manager-agreements/{id}/verified-revenue",
+   "group": "Internal (service-only)",
+   "capability": "signed:property-manager-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalManagerVerifiedRevenue",
+   "source": "internal/http/commercial_channel_intake.go:50",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3092,7 +3118,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalDataRoomAuthorization",
-   "source": "internal/http/commercial_channel_intake.go:52",
+   "source": "internal/http/commercial_channel_intake.go:54",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3105,7 +3131,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalChannelFinancialInput",
-   "source": "internal/http/commercial_channel_intake.go:57",
+   "source": "internal/http/commercial_channel_intake.go:59",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3118,7 +3144,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalPMSCashAttestation",
-   "source": "internal/http/commercial_channel_intake.go:58",
+   "source": "internal/http/commercial_channel_intake.go:60",
    "annex_e": false,
    "openapi": true,
    "postman": true

@@ -61,6 +61,7 @@ func (m *Module) Routes() []api.Route {
 	return []api.Route{
 		a(http.MethodGet, "/fees", 200, nil, m.list, "Fee obligations of the manager (or a firm with finance.view).", api.Param{Name: "firm_id"}, api.Param{Name: "state"}, api.Param{Name: "agreement_id"}),
 		a(http.MethodGet, "/fees/{obligation_id}", 200, nil, m.get, "One fee obligation with its state history (Payment is the authority for settlement)."),
+		a(http.MethodPost, "/fees/{obligation_id}/readback", 200, nil, m.managerReadback, "Read the fee's known allocation back from payment-service now (the worker also does); the fee moves only from payment-service's line state."),
 		a(http.MethodGet, "/fee-statements", 200, nil, m.statement, "Statement: obligations by state and currency for a period, with Payment as the authority for settlement.",
 			api.Param{Name: "firm_id"}, api.Param{Name: "from"}, api.Param{Name: "to"}),
 		a(http.MethodPost, "/fees/additional-services", 201, serviceInput{}, m.requestService, "Request an additional service fee under an active agreement; it becomes payable only when the payer approves."),

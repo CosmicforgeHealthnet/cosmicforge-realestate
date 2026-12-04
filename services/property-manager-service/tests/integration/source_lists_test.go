@@ -51,7 +51,7 @@ func TestSourceListsReadLiveFromTheOwner(t *testing.T) {
 	if last.Caller != platform.PropertyManagerService || last.Actor != mgr || !strings.Contains(last.Query, "status=PUBLISHED") {
 		t.Fatalf("the owner is asked for the manager on the mandate's property: %+v", last)
 	}
-	for _, kind := range []string{"viewings", "applications", "tenancies"} {
+	for _, kind := range []string{"viewings", "applications", "tenancies", "professional-appointments", "commercial", "land", "sales"} {
 		if r := read(mgr, kind, q); r.Status != 200 || len(r.Items()) != 0 {
 			t.Fatalf("%s %d %s", kind, r.Status, r.Raw)
 		}
@@ -64,6 +64,11 @@ func TestSourceListsReadLiveFromTheOwner(t *testing.T) {
 	}
 	if r := read(mgr, "listings", "mandate_source=BUSINESS&mandate_id="+ids.New().String()); r.Status != 404 && r.Status != 403 {
 		t.Fatalf("an unknown Business mandate is not read: %d %s", r.Status, r.Raw)
+	}
+	for _, kind := range []string{"professional-appointments", "commercial", "land", "sales"} {
+		if r := read(mgr, kind, "mandate_source=BUSINESS&mandate_id="+mandate); r.Status != 422 || errCode(r) != "NOT_HELD_BY_SOURCE" {
+			t.Fatalf("owner records are not Business records: %s %d %s", kind, r.Status, r.Raw)
+		}
 	}
 	for _, kind := range []string{"reservations", "guest-requests", "night-audits", "housekeeping-tasks"} {
 		if r := read(mgr, kind, q); r.Status != 422 || errCode(r) != "NOT_HELD_BY_SOURCE" {

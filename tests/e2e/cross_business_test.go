@@ -280,7 +280,7 @@ func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string) *bi
 	grants := []map[string]any{}
 	for _, c := range []string{"approvals:decide", "rates:approve", "pricing:approve", "publication:approve", "channels:approve", "reservations:approve",
 		"maintenance:read", "maintenance:write", "maintenance:approve", "managers:read", "managers:write", "professional:read", "professional:write",
-		"projects:read", "projects:write", "disputes:read", "disputes:write", "pms:approve", "folios:approve", "finance:approve", "guest_privacy:write"} {
+		"projects:read", "projects:write", "disputes:read", "disputes:write", "pms:approve", "folios:approve", "finance:approve", "guest_privacy:write", "residential:read", "residential:write"} {
 		grants = append(grants, map[string]any{"capability": c, "scope_kind": "COMPANY", "scope_id": b.owner.org, "inherit": true})
 	}
 	b.must(b.owner, "POST", "/staff", map[string]any{"email": b.approver.email, "role_id": role, "grants": grants, "reason": "Independent approver for commercial controls"}, 201)

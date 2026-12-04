@@ -153,4 +153,21 @@ func TestManagerReadsRentAndDepositObligations(t *testing.T) {
 	}
 	inspector := appoint("INSPECTION_ONLY")
 	h.expect(h.do(call{method: "GET", path: "/internal/v1/owner/managed/properties/" + p.ID.String() + "/rent-obligations", as: platform.PropertyManagerService, delegate: inspector}), 403, "")
+
+	// Further records (S21-01): professional appointments, commercial, land
+	// and sale records, each under its own capability; another property is refused.
+	for _, kind := range usecases.ManagedRecordKinds() {
+		r := h.do(call{method: "GET", path: "/internal/v1/owner/managed/properties/" + p.ID.String() + "/" + kind, as: platform.PropertyManagerService, delegate: full})
+		h.expect(r, 200, "")
+		var items []map[string]any
+		r.data(t, &items)
+		if items == nil {
+			t.Fatalf("%s: a list is returned", kind)
+		}
+	}
+	h.expect(h.do(call{method: "GET", path: "/internal/v1/owner/managed/properties/" + p.ID.String() + "/professional-appointments", as: platform.PropertyManagerService, delegate: inspector}), 403, "")
+	other := h.createProperty(o, "4 Ledger Close")
+	if r := h.do(call{method: "GET", path: "/internal/v1/owner/managed/properties/" + other.ID.String() + "/sales", as: platform.PropertyManagerService, delegate: full}); r.status != 403 && r.status != 404 {
+		t.Fatalf("another property's sales: %d", r.status)
+	}
 }

@@ -636,6 +636,58 @@ func (h *Handler) internalManagerApprovalGet(w http.ResponseWriter, r *http.Requ
 	reply(w, r, 200, v, e)
 }
 
+// ManagerApprovalWithdraw is a manager's withdrawal of its own request.
+type ManagerApprovalWithdraw struct {
+	AccountID ids.ID `json:"account_id"`
+	Reason    string `json:"reason,omitempty"`
+}
+
+// internalManagerApprovalWithdraw lets the manager withdraw its own pending
+// approval request (idempotent); a decided, used or expired request cannot
+// be withdrawn.
+func (h *Handler) internalManagerApprovalWithdraw(w http.ResponseWriter, r *http.Request) {
+	org, e := managerCaller(r)
+	id, ie := ids.ParseV7(chi.URLParam(r, "id"))
+	var in ManagerApprovalWithdraw
+	if e == nil && !decode(w, r, &in) {
+		return
+	}
+	if e == nil && (ie != nil || in.AccountID.ValidateV7() != nil || len(in.Reason) > 500) {
+		e = apperrors.InvalidRequest("Canonical approval request and account identifiers are required (reason at most 500 characters).")
+	}
+	var v ManagerApprovalRequest
+	if e == nil {
+		e = pgx.BeginTxFunc(r.Context(), h.Auth.Service.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+			ctx := r.Context()
+			cur, err := scanManagerApproval(tx.QueryRow(ctx, `SELECT `+managerApprovalCols+` FROM manager_approval_requests WHERE organisation_id=$1 AND id=$2 AND manager_account_id=$3 FOR UPDATE`, org, id, in.AccountID))
+			if err != nil {
+				return err
+			}
+			switch cur.State {
+			case "WITHDRAWN":
+				v = cur
+				return nil
+			case "PENDING":
+			default:
+				return apperrors.Conflict("APPROVAL_DECIDED", "The approval request is "+cur.State+".")
+			}
+			note := "Withdrawn by the manager"
+			if reason := strings.TrimSpace(in.Reason); reason != "" {
+				note += ": " + reason
+			}
+			if len(note) > 1000 {
+				note = note[:1000]
+			}
+			if _, err = tx.Exec(ctx, `UPDATE manager_approval_requests SET state='WITHDRAWN',decided_at=now(),decision_note=$3,version=version+1 WHERE organisation_id=$1 AND id=$2`, org, id, note); err != nil {
+				return err
+			}
+			v, err = scanManagerApproval(tx.QueryRow(ctx, `SELECT `+managerApprovalCols+` FROM manager_approval_requests WHERE organisation_id=$1 AND id=$2`, org, id))
+			return err
+		})
+	}
+	reply(w, r, 200, v, e)
+}
+
 // managerRenewal offers renewed terms for a live tenancy of the delegated
 // property (the organisation approved this exact offer): an OFFERED renewal
 // case, one live per tenancy; the tenant's answer and completion follow the

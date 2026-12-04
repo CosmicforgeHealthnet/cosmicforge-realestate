@@ -70,7 +70,29 @@ func TestBusinessDelegatedRenewalAndRecordReads(t *testing.T) {
 		"summary": "Renew at 330,000 for 12 months"}, auth); st != 201 {
 		t.Fatalf("approval request %d %s", st, raw)
 	}
+	// A second request the manager withdraws: the organisation can no longer decide it.
+	spare := ids.New()
+	spareOffer := map[string]any{"tenancy_id": ten.ID.String(), "amount_minor": 340000, "currency": "NGN", "ends_at": time.Now().UTC().Add(14 * 24 * time.Hour).Format(time.RFC3339), "terms": "An alternative offer"}
+	if st, raw := c.rootCall("/internal/v1/business-supply/manager-approval-requests", map[string]any{"approval_request_id": spare, "account_id": mgr, "assignment_id": as.ID,
+		"property_id": c.property.ID, "action": "TENANCY_RENEW", "payload": spareOffer, "digest": commandDigest("TENANCY_RENEW", as.ID, spareOffer), "summary": "Alternative renewal"}, auth); st != 201 {
+		t.Fatalf("spare approval request %d %s", st, raw)
+	}
+	withdraw := func(id ids.ID, account ids.ID) (int, []byte) {
+		return c.rootCall("/internal/v1/business-supply/manager-approval-requests/"+id.String()+"/withdraw", map[string]any{"account_id": account, "reason": "Superseded"}, auth)
+	}
+	if st, raw := withdraw(spare, ids.New()); st != 404 {
+		t.Fatalf("another manager withdrew the request: %d %s", st, raw)
+	}
+	for range 2 {
+		if st, raw := withdraw(spare, mgr); st != 200 || commercialData[businesshttp.ManagerApprovalRequest](t, raw).State != "WITHDRAWN" {
+			t.Fatalf("withdrawal %d %s", st, raw)
+		}
+	}
+	c.must(c.owner, "POST", "/manager-approval-requests/"+spare.String()+"/decision", businesshttp.ManagerApprovalDecision{Decision: "APPROVE", Version: 2}, 409)
 	c.must(c.owner, "POST", "/manager-approval-requests/"+approvalID.String()+"/decision", businesshttp.ManagerApprovalDecision{Decision: "APPROVE", Version: 1}, 200)
+	if st, raw := withdraw(approvalID, mgr); st != 409 || commercialErrorCode(raw) != "APPROVAL_DECIDED" {
+		t.Fatalf("an approved request cannot be withdrawn: %d %s", st, raw)
+	}
 	st, raw := send("TENANCY_RENEW", renew, &approvalID)
 	rc := commercialData[businesshttp.ManagerCommandReceipt](t, raw)
 	if st != 201 || rc.State != "COMMITTED" || pmCount(c, `SELECT count(*) FROM renewal_cases WHERE subject_id=$1 AND state='OFFERED' AND amount_minor=330000`, ten.ID) != 1 {

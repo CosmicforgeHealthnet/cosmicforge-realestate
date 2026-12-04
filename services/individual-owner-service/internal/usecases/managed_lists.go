@@ -2,10 +2,12 @@ package usecases
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/repositories/db"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 )
@@ -177,4 +179,58 @@ func (s *Service) ManagerListObligations(ctx context.Context, subj authz.Subject
 		return pagination.Response[ObligationView]{}, err
 	}
 	return pagination.Build(out, limit, func(v ObligationView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
+}
+
+// managedRecordKinds are the further property records a delegated manager
+// may read: each under the capability its own read needs, with a projection
+// that leaves out the counterparty's identity (buyer, LOI applicant) and
+// owner-only payment details.
+var managedRecordKinds = map[string]struct {
+	cap authz.Capability
+	sql string
+}{
+	"professional-appointments": {authz.CapProfessionals, `SELECT jsonb_build_object('id',id,'purpose',purpose,'scope',scope,'professional_label',professional_label,'status',status,
+		'quote_amount_minor',quote_amount_minor,'currency',currency,'due_by',due_by,'report_submitted_at',report_submitted_at,'version',version,'created_at',created_at)
+		FROM professional_appointments WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
+	"commercial": {authz.CapPropertyView, `SELECT jsonb_build_object('record','COMMERCIAL_TERMS','id',id,'unit_id',unit_id,'version_no',version_no,'permitted_uses',permitted_uses,'zoning_class',zoning_class,'terms',terms,'created_at',created_at)
+		FROM commercial_terms WHERE property_id=$1 UNION ALL
+		SELECT jsonb_build_object('record','LETTER_OF_INTENT','id',id,'unit_id',unit_id,'listing_id',listing_id,'status',status,'current_round',current_round,'respond_by',respond_by,'created_at',created_at)
+		FROM commercial_lois WHERE property_id=$1 LIMIT 100`},
+	"land": {authz.CapPropertyView, `SELECT jsonb_build_object('id',id,'parcel_id',parcel_id,'version_no',version_no,'permitted_uses',permitted_uses,'terms',terms,'created_at',created_at)
+		FROM land_terms WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
+	"sales": {authz.CapPropertyView, `SELECT jsonb_build_object('id',id,'unit_id',unit_id,'listing_id',listing_id,'sale_kind',sale_kind,'status',status,'currency',currency,
+		'asking_price_minor',asking_price_minor,'target_closing_date',target_closing_date,'completed_at',completed_at,'created_at',created_at)
+		FROM sale_transactions WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
+}
+
+// ManagedRecordKinds names the kinds ManagerListRecords serves.
+func ManagedRecordKinds() []string {
+	return []string{"professional-appointments", "commercial", "land", "sales"}
+}
+
+// ManagerListRecords lists one further kind of a property's records for a
+// delegated manager under the kind's capability (the owner's live policy
+// decides; sale authority itself stays owner-only).
+func (s *Service) ManagerListRecords(ctx context.Context, subj authz.Subject, propertyID ids.ID, kind string) ([]json.RawMessage, error) {
+	k, ok := managedRecordKinds[kind]
+	if !ok {
+		return nil, apperrors.NotFound("ROUTE_NOT_FOUND", "Unknown record kind.")
+	}
+	if _, err := s.authorize(ctx, subj, authz.Do(k.cap), propertyID); err != nil {
+		return nil, err
+	}
+	rows, err := s.Pool.Query(ctx, k.sql, propertyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []json.RawMessage{}
+	for rows.Next() {
+		var raw []byte
+		if err = rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		out = append(out, raw)
+	}
+	return out, rows.Err()
 }

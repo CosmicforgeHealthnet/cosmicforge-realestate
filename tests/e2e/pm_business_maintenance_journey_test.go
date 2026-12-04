@@ -1,0 +1,122 @@
+package e2e
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
+
+// TestPMJ10BusinessMaintenanceArtisanRealProcess certifies J10 on a Business
+// mandate with real processes (gateway, Business, property-manager, artisan,
+// media, verification, notification): the manager requests quotes on the
+// organisation's work order by delegated command, recommends the vendor
+// quote (advice only), cannot approve it (reserved to the organisation,
+// which approves under its own policy), assigns the job, the real
+// artisan-service receives the organisation's assignment and completes it
+// with photo evidence, the manager completes the work order with its own
+// Media-checked photo (shared with Business) and the organisation verifies
+// it; a revoked mandate can no longer act.
+func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
+	p := startCrossPlatform(t)
+	b := onboardBusiness(t, p)
+	b.supplyBusiness()
+	m := delegateToManager(t, p, b, "j10b@manager.cross", []string{"maintenance:write"})
+	artisan, artisanID := p.domainUser(platform.DomainArtisan, "j10b@artisan.cross")
+	doc := func(name string) []ids.ID {
+		return []ids.ID{p.upload(b.owner.access, "DOCUMENT", name+".pdf", "application/pdf", pdf(name), map[string]any{"document_type": "MAINTENANCE_REPORT"})}
+	}
+	state := func(id ids.ID) string { return b.opsGet("/work-orders/" + id.String()).State }
+
+	// The organisation opens the work order; the manager requests quotes.
+	wo := b.opsCreate(b.owner, "/work-orders", map[string]any{"scope_id": b.property, "subject_id": b.unit, "kind": "REPAIR", "title": "Replace the water heater", "reason": "Guest report"})
+	m.committed(t, "MAINTENANCE_QUOTE_REQUEST", map[string]any{"request_id": wo.ID.String()}, "")
+	if s := state(wo.ID); s != "QUOTE_REQUESTED" {
+		t.Fatalf("quotes requested: %s", s)
+	}
+
+	// A vendor quote is recorded; the manager recommends it; the
+	// organisation accepts and approves under its own policy.
+	qp := "/work-orders/" + wo.ID.String() + "/quotes"
+	quote := b.opsCreate(b.owner, qp, map[string]any{"kind": "FIXED_PRICE", "title": "Heater replacement", "counterparty_reference": "vendor:heatco", "reason": "Vendor quote"})
+	quote = b.opsMove(b.owner, qp, quote, map[string]any{"action": "RECORD_QUOTE", "amount_minor": 85000, "currency": "NGN", "external_reference": "vendor-quote-1", "evidence_refs": doc("vendor quote")})
+	m.committed(t, "MAINTENANCE_QUOTE_RECOMMEND", map[string]any{"request_id": wo.ID.String(), "quote_id": quote.ID.String(), "note": "Best warranty"}, "")
+	if r := b.call(b.owner, "GET", "/work-orders/"+wo.ID.String(), nil); !strings.Contains(string(r.body), "manager_recommendation") {
+		t.Fatalf("the recommendation is recorded on the work order: %s", r.body)
+	}
+	if st, rc := m.command(t, "MAINTENANCE_APPROVE", map[string]any{"request_id": wo.ID.String()}, ""); st == 201 && rc.State == "COMMITTED" {
+		t.Fatal("a manager approved the organisation's spend")
+	}
+	b.opsMove(b.approver, qp, quote, map[string]any{"action": "ACCEPT"})
+	cur := b.opsGet("/work-orders/" + wo.ID.String())
+	cur = b.opsMove(b.owner, "/work-orders", cur, map[string]any{"action": "RECORD_QUOTE", "amount_minor": 85000, "currency": "NGN", "external_reference": "vendor-quote-1", "evidence_refs": doc("accepted quote")})
+	amount := int64(85000)
+	approval := b.approval("COMMERCIAL_WORK_ORDER", "maintenance:approve", "", &amount, "NGN", map[string]any{"domain": "work_order", "record_id": cur.ID, "action": "APPROVE", "version": cur.Version}, "PROPERTY", b.property)
+	b.must(b.owner, "POST", "/work-orders/"+cur.ID.String()+"/approve", map[string]any{"version": cur.Version, "approval_id": approval, "reason": "Approve the recommended quote"}, 200)
+
+	// The manager assigns; the organisation's assignment reaches the real
+	// artisan-service, which completes the job with evidence.
+	m.committed(t, "MAINTENANCE_ASSIGN", map[string]any{"request_id": wo.ID.String(), "provider_id": artisanID.String()}, "")
+	cur = b.opsGet("/work-orders/" + wo.ID.String())
+	pa := b.opsCreate(b.owner, "/work-orders/"+wo.ID.String()+"/provider-assignments", map[string]any{"kind": "ARTISAN", "title": "Water heater replacement",
+		"counterparty_reference": "artisan-service:account:" + artisanID.String(), "attributes": map[string]any{"scope_of_work": "Replace the water heater"}, "reason": "Assign artisan"})
+	var work string
+	eventually(t, 60*time.Second, "artisan work request projected from Business", func() bool {
+		var list struct {
+			Items []struct {
+				ID                   string `json:"id"`
+				BusinessAssignmentID string `json:"business_assignment_id"`
+			} `json:"items"`
+		}
+		p.as(artisan, "GET", "/api/v1/artisan/work-requests", nil).data(t, &list)
+		for _, it := range list.Items {
+			if it.BusinessAssignmentID == pa.ID.String() {
+				work = it.ID
+			}
+		}
+		return work != ""
+	})
+	path := "/api/v1/artisan/work-requests/" + work
+	jpeg := func(seed byte) []byte {
+		return append([]byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 'J', 'F', 'I', 'F', 0x00}, bytes.Repeat([]byte{seed}, 1024)...)
+	}
+	mustStatus(t, p.as(artisan, "POST", path+"/accept", map[string]any{}), 200)
+	mustStatus(t, p.as(artisan, "POST", path+"/evidence", map[string]any{"stage": "BEFORE", "media_reference": p.upload(artisan, "IMAGE", "before.jpg", "image/jpeg", jpeg(0x31), nil)}), 201)
+	mustStatus(t, p.as(artisan, "POST", path+"/arrive", map[string]any{}), 200)
+	mustStatus(t, p.as(artisan, "POST", path+"/evidence", map[string]any{"stage": "AFTER", "media_reference": p.upload(artisan, "IMAGE", "after.jpg", "image/jpeg", jpeg(0x32), nil)}), 201)
+	mustStatus(t, p.as(artisan, "POST", path+"/complete", map[string]any{"warranty_days": 90}), 200)
+	if got := b.opsGet("/work-orders/" + wo.ID.String() + "/provider-assignments/" + pa.ID.String()); got.State != "COMPLETED" {
+		t.Fatalf("Business holds the completed assignment: %+v", got)
+	}
+
+	// The manager completes the work order with its own photo (checked at
+	// Media, shared with Business); the organisation verifies.
+	b.opsMove(b.owner, "/work-orders", cur, map[string]any{"action": "START"})
+	ownersDoc := doc("owner report")[0]
+	if st, rc := m.command(t, "MAINTENANCE_COMPLETE", map[string]any{"request_id": wo.ID.String(), "evidence_refs": []string{ownersDoc.String()}}, ""); st == 201 && rc.State == "COMMITTED" {
+		t.Fatal("the organisation's document was cited as the manager's evidence")
+	}
+	photo := p.upload(m.tok, "IMAGE", "heater.jpg", "image/jpeg", jpeg(0x33), nil)
+	m.committed(t, "MAINTENANCE_COMPLETE", map[string]any{"request_id": wo.ID.String(), "evidence_refs": []string{photo.String()}}, "")
+	if s := state(wo.ID); s != "COMPLETED" {
+		t.Fatalf("work order completed by the manager: %s", s)
+	}
+	done := b.opsMove(b.approver, "/work-orders", b.opsGet("/work-orders/"+wo.ID.String()), map[string]any{"action": "VERIFY", "evidence_refs": doc("verification")})
+	if done.State != "VERIFIED" {
+		t.Fatalf("organisation verifies: %+v", done)
+	}
+	if r := p.as(artisan, "GET", "/api/v1/artisan/warranties", nil); !strings.Contains(string(r.body), `"ACTIVE"`) {
+		t.Fatalf("warranty %s", r.body)
+	}
+
+	// Revoked, the manager can no longer act on the organisation's work.
+	cur2 := b.opsGet("/manager-assignments/" + m.assignment.ID.String())
+	b.must(b.owner, "POST", "/manager-assignments/"+m.assignment.ID.String()+"/revoke", map[string]any{"version": cur2.Version, "reason": "Mandate ended"}, 200)
+	wo2 := b.opsCreate(b.owner, "/work-orders", map[string]any{"scope_id": b.property, "subject_id": b.unit, "kind": "REPAIR", "title": "Another repair", "reason": "Guest report"})
+	if st, rc := m.command(t, "MAINTENANCE_QUOTE_REQUEST", map[string]any{"request_id": wo2.ID.String()}, ""); st == 201 && rc.State == "COMMITTED" {
+		t.Fatal("a revoked manager acted")
+	}
+}

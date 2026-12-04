@@ -47,6 +47,11 @@ func (s *sourceDouble) reply(c domaintest.Call) (int, any) {
 		return 404, map[string]any{"code": "COMMAND_NOT_FOUND", "message": "unknown"}
 	case c.Method == "POST" && strings.HasSuffix(c.Path, "/manager-approval-requests"):
 		return 201, map[string]any{"id": c.Body["approval_request_id"], "state": "PENDING"}
+	case c.Method == "POST" && strings.HasSuffix(c.Path, "/withdraw"):
+		if _, extra := c.Body["account_id"]; extra {
+			return 400, map[string]any{"code": "INVALID_JSON", "message": "unknown field account_id"}
+		}
+		return 200, map[string]any{"id": strings.TrimSuffix(c.Path[strings.LastIndex(c.Path[:len(c.Path)-len("/withdraw")], "/")+1:], "/withdraw"), "state": "WITHDRAWN"}
 	case c.Method == "GET" && strings.Contains(c.Path, "/manager-approval-requests/"):
 		return 200, map[string]any{"id": c.Path[strings.LastIndex(c.Path, "/")+1:], "state": "APPROVED"}
 	case c.Method == "GET" && strings.Contains(c.Path, "/manager-authorizations/"):
@@ -190,7 +195,26 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("approval request %d %s", ap.Status, ap.Raw)
 	}
 	approval := ap.Data()["id"].(string)
-	if l := k.Actor(admin, "GET", "/approval-requests?mandate_id="+mandate, "", nil).Items(); len(l) != 1 || l[0].(map[string]any)["id"] != approval {
+	// A second request withdrawn by the manager: the owner records it first.
+	spare := k.Actor(admin, "POST", "/approval-requests", "ap-spare", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "TENANCY_NOTICE",
+		"payload": map[string]any{"tenancy_id": ids.New().String(), "notice_type": "RENT_ARREARS"}, "summary": "A notice no longer needed"})
+	sid := spare.Data()["id"].(string)
+	if c := k.Actor(admin, "POST", "/approval-requests/"+sid+"/cancel", "ap-cancel", map[string]any{"reason": "Tenant paid"}); c.Status != 200 || c.Data()["state"] != "WITHDRAWN" {
+		t.Fatalf("withdrawal %d %s", c.Status, c.Raw)
+	}
+	if last := k.Owner.Calls()[len(k.Owner.Calls())-1]; !strings.HasSuffix(last.Path, "/manager-approval-requests/"+sid+"/withdraw") || last.Actor != admin {
+		t.Fatalf("the owner withdraws it for the manager: %+v", last)
+	}
+	if c := k.Actor(k.Account("other-ap@pm.test"), "POST", "/approval-requests/"+sid+"/cancel", "ap-cancel-x", map[string]any{}); c.Status != 404 {
+		t.Fatalf("another account's request: %d", c.Status)
+	}
+	if c := k.Actor(admin, "POST", "/approval-requests/"+sid+"/cancel", "ap-cancel-2", map[string]any{}); c.Status != 200 || c.Data()["state"] != "WITHDRAWN" {
+		t.Fatalf("idempotent withdrawal %d %s", c.Status, c.Raw)
+	}
+	if l := k.Actor(admin, "GET", "/approval-requests?state=WITHDRAWN", "", nil).Items(); len(l) != 1 {
+		t.Fatalf("withdrawn list %v", l)
+	}
+	if l := k.Actor(admin, "GET", "/approval-requests?mandate_id="+mandate+"&state=PENDING", "", nil).Items(); len(l) != 1 || l[0].(map[string]any)["id"] != approval {
 		t.Fatalf("approval list %v", l)
 	}
 	if l := k.Actor(admin, "GET", "/approval-requests?state=APPROVED", "", nil).Items(); len(l) != 0 {

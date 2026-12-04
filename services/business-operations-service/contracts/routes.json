@@ -2868,6 +2868,20 @@
     "handler": "internalManagerApprovalGet"
   },
   {
+    "method": "POST",
+    "path": "/internal/v1/business-supply/manager-approval-requests/{id}/withdraw",
+    "capability": "signed:property-manager-service",
+    "request": "ManagerApprovalWithdraw",
+    "response": "ManagerApprovalRequest",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. The manager withdraws its own pending approval request (body: account_id, optional reason); idempotent; a decided, used or expired request cannot be withdrawn (409 APPROVAL_DECIDED). ",
+    "transport": "internal",
+    "handler": "internalManagerApprovalWithdraw"
+  },
+  {
     "method": "GET",
     "path": "/internal/v1/business-supply/manager-kpis/{id}",
     "capability": "signed:property-manager-service",
@@ -2891,9 +2905,23 @@
     "idempotent": false,
     "step_up": false,
     "public": false,
-    "notes": "Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
+    "notes": "Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
     "transport": "internal",
     "handler": "internalManagerRecords"
+  },
+  {
+    "method": "GET",
+    "path": "/internal/v1/business-supply/manager-agreements/{id}/verified-revenue",
+    "capability": "signed:property-manager-service",
+    "request": null,
+    "response": "S1224Object",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-11 payment-verified revenue of one manager agreement\u2019s bound properties for a percentage fee basis (query: basis SETTLED_BOOKING_REVENUE or VERIFIED_COLLECTED_RENT, from, to): stays Business verified with payment-service (departure in the period) or rent obligations settled after Business\u2019s Payment readback; pending, failed, disputed or unverified amounts never count; only the agreement\u2019s organisation is read. ",
+    "transport": "internal",
+    "handler": "internalManagerVerifiedRevenue"
   },
   {
     "method": "GET",

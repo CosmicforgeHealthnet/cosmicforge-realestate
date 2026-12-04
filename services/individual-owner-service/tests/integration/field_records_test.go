@@ -181,7 +181,7 @@ func TestDelegatedInsuranceIncidentAndKeyTransfer(t *testing.T) {
 	r.data(t, &pol)
 	mgr := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: ids.New()}
 	r = h.post(o, "/manager-proposals", map[string]any{"property_id": p.ID, "manager_domain": "property-manager", "manager_ref_id": mgr.ActorID,
-		"manager_display_name": "Cover Managers", "role_type": "FULL_MANAGEMENT", "fee_type": "NONE", "capabilities": []string{"property.view", "property.edit", "access.grant"}})
+		"manager_display_name": "Cover Managers", "role_type": "FULL_MANAGEMENT", "fee_type": "NONE", "capabilities": []string{"property.view", "property.edit", "access.grant", "maintenance.request"}})
 	h.expect(r, 201, "")
 	var pr usecases.ProposalView
 	r.data(t, &pr)
@@ -208,6 +208,16 @@ func TestDelegatedInsuranceIncidentAndKeyTransfer(t *testing.T) {
 	if n := h.count(`SELECT count(*) FROM insurance_claims WHERE policy_id=$1`, pol.ID); n != 1 {
 		t.Fatalf("claim filed under the owner's policy: %d", n)
 	}
+	// The manager's photo travels with the maintenance request; the owner's
+	// own file cannot be cited as the manager's evidence.
+	leak := map[string]any{"title": "Burst pipe under the sink", "description": "Water on the kitchen floor", "category": "PLUMBING", "priority": "HIGH", "evidence_media_ids": []string{photo.String()}}
+	h.expect(send("MAINTENANCE_CREATE", "maintenance.request", leak, nil), 201, "")
+	if n := h.count(`SELECT count(*) FROM maintenance_requests WHERE property_id=$1 AND $2::uuid = ANY(evidence_media_ids)`, p.ID, photo); n != 1 {
+		t.Fatalf("the manager's photo is on the owner's maintenance request: %d", n)
+	}
+	foreign := map[string]any{"title": "Another leak", "description": "With the owner's own photo", "category": "PLUMBING", "priority": "LOW",
+		"evidence_media_ids": []string{h.media.put(o.id, "IMAGE", "READY").String()}}
+	h.expect(send("MAINTENANCE_CREATE", "maintenance.request", foreign, nil), 422, "MEDIA_NOT_OWNED")
 	transfer := map[string]any{"key_id": ids.New().String(), "to": "locksmith:ade"}
 	h.expect(send("ACCESS_KEY_TRANSFER", "access.grant", transfer, nil), 409, "APPROVAL_REQUIRED")
 	approval := ids.New()
@@ -217,6 +227,22 @@ func TestDelegatedInsuranceIncidentAndKeyTransfer(t *testing.T) {
 	var list []usecases.ManagerApprovalView
 	h.get(o, "/manager-approval-requests?property_id="+p.ID.String()).data(t, &list)
 	h.expect(h.post(o, "/manager-approval-requests/"+approval.String()+"/decision", map[string]any{"decision": "APPROVE", "version": list[0].Version}), 200, "")
+	// The manager withdraws its own pending request; the owner can no longer decide it.
+	withdrawn := ids.New()
+	h.expect(h.do(call{method: "POST", path: "/internal/v1/owner/manager-approval-requests", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{
+		"approval_request_id": withdrawn, "assignment_id": as.ID, "property_id": p.ID, "action": "ACCESS_KEY_TRANSFER", "payload": map[string]any{"key_id": ids.New().String(), "to": "locksmith:bola"},
+		"digest": "", "summary": "A transfer no longer needed"}}), 400, "")
+	alt := map[string]any{"key_id": ids.New().String(), "to": "locksmith:bola"}
+	h.expect(h.do(call{method: "POST", path: "/internal/v1/owner/manager-approval-requests", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{
+		"approval_request_id": withdrawn, "assignment_id": as.ID, "property_id": p.ID, "action": "ACCESS_KEY_TRANSFER", "payload": alt, "digest": digestOf("ACCESS_KEY_TRANSFER", as.ID, alt),
+		"summary": "A transfer no longer needed"}}), 201, "")
+	withdraw := func(id ids.ID) result {
+		return h.do(call{method: "POST", path: "/internal/v1/owner/manager-approval-requests/" + id.String() + "/withdraw", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{"reason": "Not needed"}})
+	}
+	h.expect(withdraw(withdrawn), 200, "")
+	h.expect(withdraw(withdrawn), 200, "")
+	h.expect(h.post(o, "/manager-approval-requests/"+withdrawn.String()+"/decision", map[string]any{"decision": "APPROVE", "version": 2}), 409, "APPROVAL_DECIDED")
+	h.expect(withdraw(approval), 409, "APPROVAL_DECIDED")
 	r = send("ACCESS_KEY_TRANSFER", "access.grant", transfer, &approval)
 	h.expect(r, 201, "")
 	if n := h.count(`SELECT count(*) FROM audit_events WHERE action='access.key_transfer_approved'`); n != 1 {

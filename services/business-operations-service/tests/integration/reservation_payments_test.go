@@ -9,6 +9,8 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/reservations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/revenue"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"strings"
 	"sync"
 	"testing"
@@ -390,5 +392,60 @@ func TestBusinessReservationFinancialRemedyInvalidatesEverySplitRoot(t *testing.
 		if current.Reservation.FinancialState != "DISPUTED" {
 			t.Fatalf("split root retained stale financial success: %+v", current.Reservation)
 		}
+	}
+}
+
+// TestManagerVerifiedRevenueCountsOnlyVerifiedStays: property-manager-service
+// reads the payment-verified booking revenue of a manager agreement's
+// properties (a percentage fee basis); an unverified hold does not count,
+// another organisation's agreement is not found and only the signed
+// property-manager service may ask.
+func TestManagerVerifiedRevenueCountsOnlyVerifiedStays(t *testing.T) {
+	c := newCommercialHTTP(t)
+	reservationPolicyFixture(c, false)
+	in := reservationCommandFixture(c, false)
+	created := commercialData[reservations.Detail](t, c.must(c.owner, "POST", "/reservations", in, 201))
+	command := reservationPaymentCommand(c, created)
+	c.must(c.owner, "POST", "/reservations/"+created.Reservation.ID.String()+"/payment-requests", command, 202)
+	if e := c.domain.ProcessReservationFinance(t.Context(), 1); e != nil {
+		t.Fatal(e)
+	}
+	paid := commercialData[reservations.Detail](t, c.must(c.owner, "GET", "/reservations/"+created.Reservation.ID.String(), nil, 200))
+	c.must(c.owner, "POST", "/reservations/"+created.Reservation.ID.String()+"/confirm", reservations.Command{Version: paid.Reservation.Version, Reason: "Confirm the paid stay"}, 200)
+	agreement := ids.New()
+	property := created.Reservation.PropertyID
+	ends := time.Now().UTC().Add(72 * time.Hour)
+	as := opsRec(c, c.owner, "POST", "/manager-assignments", businesshttp.OpsRecordCreate{ScopeID: &property, Kind: "PROPERTY_MANAGER", Title: "Managed hotel",
+		CounterpartyReference: businesshttp.PartnerReference(platform.PropertyManagerService, ids.New()), EndsAt: &ends,
+		Attributes: map[string]any{"capabilities": []string{"pms:read"}, "mandate_reference": agreement.String()}, Reason: "Appoint the hotel manager"}, 201)
+	if _, e := c.db.Pool.Exec(t.Context(), `INSERT INTO manager_agreement_links(id,organisation_id,pm_agreement_id,pm_appointment_id,pm_quote_id,property_id,assignment_id,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+		ids.New(), c.owner.registered.OrganisationID, agreement, ids.New(), ids.New(), property, as.ID, c.owner.registered.AccountID); e != nil {
+		t.Fatal(e)
+	}
+	token, err := c.supplySigner(platform.PropertyManagerService).TokenFor(string(platform.BusinessOperationsService), serviceauth.Delegation{OrganizationID: c.owner.registered.OrganisationID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth := map[string]string{"Authorization": "Bearer " + token}
+	path := func(id ids.ID, basis string) string {
+		return "/internal/v1/business-supply/manager-agreements/" + id.String() + "/verified-revenue?basis=" + basis + "&from=2000-01-01&to=2100-01-01"
+	}
+	st, raw := c.rootGet(path(agreement, "SETTLED_BOOKING_REVENUE"), auth)
+	out := commercialData[map[string]any](t, raw)
+	if st != 200 || int64(out["verified_minor"].(float64)) != created.Reservation.AmountMinor || out["currency"] != created.Reservation.Currency {
+		t.Fatalf("verified booking revenue %d %s", st, raw)
+	}
+	if st, _ = c.rootGet(path(ids.New(), "SETTLED_BOOKING_REVENUE"), auth); st != 404 {
+		t.Fatalf("an unknown agreement: %d", st)
+	}
+	if st, _ = c.rootGet(path(agreement, "ESTIMATED"), auth); st != 400 {
+		t.Fatalf("an unknown basis: %d", st)
+	}
+	other, err := c.supplySigner(platform.ArtisanService).TokenFor(string(platform.BusinessOperationsService), serviceauth.Delegation{OrganizationID: c.owner.registered.OrganisationID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st, _ = c.rootGet(path(agreement, "SETTLED_BOOKING_REVENUE"), map[string]string{"Authorization": "Bearer " + other}); st != 403 && st != 401 {
+		t.Fatalf("another service read the revenue: %d", st)
 	}
 }

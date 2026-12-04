@@ -4,9 +4,14 @@ Branch `staging`. Backend only: no frontend, production, `main` promotion, VPS o
 
 ## Verdict
 
-**PROPERTY_MANAGER_BACKEND_SUBSTANTIALLY_COMPLETE — OPEN ITEMS LISTED BELOW — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING**
+**PROPERTY_MANAGER_BACKEND_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING**
 
-The target verdict (`PROPERTY_MANAGER_BACKEND_COMPLETE`) is not claimed: the requirements matrix still has open rows. Each one is listed with what remains. Nothing open is described as done.
+Every requirements-matrix row is DONE except four, and none of those four waits on Property Manager code:
+
+- **S16-01 (CF Meet):** provider activation.
+- **S15-04 (refund execution), J08 (rent collected on platform), J10 (artisan payment readback):** their only remaining parts are payment collection and refund execution through payment-service. These were deferred together with the live payment provider by the user's decision of 2026-12-04, and the matrix marks them DEFERRED_BY_DECISION.
+
+Everything else in those three rows is certified, including the Business tenancy and Business maintenance journeys with real processes and percentage fees on Business verified revenue.
 
 ## Evidence
 
@@ -30,7 +35,7 @@ Local runs on the final code (Windows, PostgreSQL 17, one JetStream broker):
 - property-manager-service: unit and integration suites pass.
 - individual-owner-service, admin-service, notification-service integration suites pass (two notification capture-file unit tests are Linux-only and are skipped in effect on Windows; they pass in CI).
 - business-operations-service: the manager, delegated-command, migration and contract integration tests pass; the full suite runs in CI (it exceeds 30 minutes locally).
-- tests/e2e: the full suite passes (1067 s), including every `TestPMJ*` journey, `TestCrossServiceCertificationFlows`, `TestPMGatewayForgedTokensAndMassAssignmentRealProcess` and `TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess`.
+- tests/e2e: the full suite passes, including every `TestPMJ*` journey (Business J04, J08, J10 and J15 among them), `TestCrossServiceCertificationFlows` and `TestPMGatewayForgedTokensAndMassAssignmentRealProcess`.
 - Contract generators: every `--check` passes.
 
 CI on the final code SHA: all five workflows green (see "CI" below).
@@ -41,16 +46,14 @@ CI on the final code SHA: all five workflows green (see "CI" below).
 2. Fees are paid inside CosmicForge by the owner or the Business organisation through payment-service, under the Admin-authored `MANAGER_FEE` policy; certified with real processes for both payers.
 3. Passwordless sign-in (email plus one-time code) for managers; accounts live in `property_manager_db`.
 
-## Open items
+## Deferred or external
 
-| Row | What remains |
+| Row | What waits |
 |---|---|
-| S15-04 | Percentage fees on Business verified revenue, and refund execution through payment-service (owner- and Business-paid collection, allocation, release and policy commission are done) |
-| S21-01 | Manager reads of owner professional-appointment, commercial, land and sale records (reached through typed commands today); approval-request cancel (the sources have no withdrawal state); access requests (need device activation) |
-| J08 | Rent collected on platform in a real process (the owner journey uses off-platform rent; on-platform rent is not certified end to end in the owner service either) |
-| J09 | Media grants that let the source read the manager's evidence |
-| J10 | Payment readback on the maintenance journey; Business-source run |
 | S16-01 | CF Meet activation (external provider) |
+| S15-04 | Refund execution through payment-service (financial case, refund rail, provider refund capability). An Admin refund decision holds the fee; a reversed line moves it to REVERSED |
+| J08 | Rent collected on platform through payment-service in a real process (owner on-platform rent is certified in-process by payment-service `TestActualOwnerFinancialCoreConsumer`) |
+| J10 | Payment readback of an on-platform artisan payment |
 
 ## CI
 

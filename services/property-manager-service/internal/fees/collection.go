@@ -576,6 +576,42 @@ func (m *Module) sourceReadback(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusOK, o)
 }
 
+// managerReadback lets the manager ask for an immediate readback of its own
+// fee's known allocation (nothing is read before the payer allocated).
+func (m *Module) managerReadback(w http.ResponseWriter, r *http.Request) {
+	ownerType, ownerID, err := m.subject(r)
+	var id ids.ID
+	if err == nil {
+		id, err = pathObligation(r)
+	}
+	var o Obligation
+	if err == nil {
+		o, err = scan(m.rt.Pool.QueryRow(r.Context(), `SELECT `+cols+` FROM fee_obligations WHERE id=$1 AND manager_owner_type=$2 AND manager_owner_id=$3`, id, ownerType, ownerID))
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = apperrors.NotFound("FEE_NOT_FOUND", "Fee obligation not found.")
+		}
+	}
+	if err == nil {
+		alloc := o.collectionString("allocation_id")
+		var aid ids.ID
+		if alloc != "" {
+			aid, err = ids.ParseV7(alloc)
+		}
+		switch {
+		case err != nil:
+		case alloc == "":
+			err = apperrors.Conflict("NO_ALLOCATION_YET", "The payer has not allocated this fee yet; there is nothing to read back.")
+		default:
+			o, err = m.readback(r.Context(), o, aid, "MANAGER")
+		}
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, o)
+}
+
 // readback reads the allocation and moves the fee from payment-service's
 // line state.
 func (m *Module) readback(ctx context.Context, o Obligation, allocation ids.ID, actor string) (Obligation, error) {
@@ -1100,11 +1136,14 @@ type Revenue func(ctx context.Context, source string, holder, agreement ids.ID, 
 // SetRevenue wires the source revenue port.
 func (m *Module) SetRevenue(r Revenue) { m.revenue = r }
 
-// OwnerRevenue reads verified revenue from individual-owner-service for an
-// owner-source agreement (the owner computes it from payment-verified
-// collections only).
+// OwnerRevenue reads verified revenue from the agreement's source: the
+// owner service for an owner agreement, Business for a Business agreement
+// (each computes it from payment-verified collections only).
 func OwnerRevenue(rt *domainkit.Runtime) Revenue {
 	return func(ctx context.Context, source string, holder, agreement ids.ID, basis string, from, to time.Time) (int64, string, error) {
+		if source == "BUSINESS" {
+			return businessRevenue(ctx, rt, agreement, basis, from, to)
+		}
 		if source != "OWNER" {
 			return 0, "", apperrors.Unavailable("No verified revenue source for " + source + ".")
 		}
@@ -1116,6 +1155,22 @@ func OwnerRevenue(rt *domainkit.Runtime) Revenue {
 		err := rt.CallOwner(ctx, holder, http.MethodGet, "/manager-agreements/"+agreement.String()+"/verified-revenue?"+q.Encode(), "", nil, &out)
 		return out.VerifiedMinor, out.Currency, err
 	}
+}
+
+// businessRevenue reads the verified revenue of a Business agreement's
+// properties from Business for the agreement's organisation.
+func businessRevenue(ctx context.Context, rt *domainkit.Runtime, agreement ids.ID, basis string, from, to time.Time) (int64, string, error) {
+	var org ids.ID
+	if err := rt.Pool.QueryRow(ctx, `SELECT source_party_id FROM management_agreements WHERE id=$1 AND source='BUSINESS'`, agreement).Scan(&org); err != nil {
+		return 0, "", err
+	}
+	var out struct {
+		VerifiedMinor int64  `json:"verified_minor"`
+		Currency      string `json:"currency"`
+	}
+	q := url.Values{"basis": {basis}, "from": {from.Format(time.DateOnly)}, "to": {to.Format(time.DateOnly)}}
+	err := rt.CallBusiness(ctx, org, http.MethodGet, "/manager-agreements/"+agreement.String()+"/verified-revenue?"+q.Encode(), "", nil, &out)
+	return out.VerifiedMinor, out.Currency, err
 }
 
 // billPercentage bills each completed period of a percentage agreement from
