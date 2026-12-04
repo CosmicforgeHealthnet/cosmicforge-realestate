@@ -2,15 +2,19 @@
 
 What the staging deployment of the Property Manager backend needs. This branch changes no deployment configuration; everything below is for the deployment owner to apply. Production promotion, VPS changes and external provider activation are out of scope here.
 
+The all-service VPS deployment (Compose gaps, databases, secrets, order of execution, rollback) is planned in `docs/deployment/staging-vps-deployment-plan.md`. Nothing has been deployed yet.
+
 ## Services and databases
 
 | Service | Database | Migrations added for PM |
 |---|---|---|
-| property-manager-service (API + worker) | `property_manager_db` (owned alone) | 00001-00023 |
-| individual-owner-service | owner database | manager delegation, receivers, field records (through 00029) |
-| business-operations-service | `business_operations_db` | manager appointments, fees, receivers, viewings (through 00046) |
+| property-manager-service (API + worker) | `property_manager_db` (owned alone) | 00001-00024 |
+| individual-owner-service | owner database | manager delegation, receivers, field records, approval withdrawal (through 00030) |
+| business-operations-service | `business_operations_db` | manager appointments, fees, receivers, viewings, approval withdrawal (through 00047) |
 | admin-service | admin database | 00005 (PRIVACY_REQUEST cases) |
 | notification-service | notification database | 00005, 00006, 00008 (manager templates) |
+| marketplace-service | marketplace database | 00006 (manager directory) |
+| verification-service | verification database | 00004 (financial attestations) |
 | artisan-service, professional-services-service | their databases | 00004 (directories) |
 
 Every service runs `migrate up` before its API and worker start (the e2e platform does the same).

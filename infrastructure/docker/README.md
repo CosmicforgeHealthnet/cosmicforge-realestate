@@ -85,3 +85,11 @@ staging E2E/migration/backup/rollback evidence, telemetry/alert/security approva
 and applicable financial/legal authorizations. The current promotion workflow
 does not yet promote Owner digests; extending that release automation remains a
 release-gated task after Owner image/staging certification, not authorization here.
+
+## Planned all-service staging deployment
+
+The staging stack above runs only part of the backend. The steps to add the remaining
+services (payment, property manager, admin, artisan, professional services, marketplace,
+and the pending Owner overlay), with their databases, secrets, order of execution and
+rollback, are in `docs/deployment/staging-vps-deployment-plan.md`. That plan has not been
+executed.

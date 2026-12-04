@@ -43,11 +43,32 @@ one-time code; there are no passwords (spec Amendment A1).
 
 | Package | Responsibility |
 |---|---|
-| `internal/app` | Composes the modules for the shared `domainkit` runtime; mounts every route from the registry |
+| `internal/app` | Composes the modules for the shared `domainkit` runtime; mounts every route; runs the worker sweeps |
 | `internal/api` | Route registry (`Route`, `Audience`, `Mount`), JSON Schema from request types, event catalogue types |
-| `internal/identity` | Manager accounts, sign-in and account status |
-| `internal/delegation` | Business and Individual Owner mandate projections, acceptance and delegated actions |
+| `internal/identity`, `internal/auth` | Manager accounts, passwordless sign-in, step-up, sessions and devices |
+| `internal/verification` | Identity and firm KYB decisions through verification-service |
+| `internal/trust` | Verified relationship ratings, complaints decided at admin-service, one appeal |
+| `internal/firms` | Management firms, staff invitations and member replacement |
+| `internal/catalogue` | Public profile and service packages, publication and directory search |
+| `internal/pricing` | Deterministic management-fee engine (quotes, volume pricing) |
+| `internal/appointments` | Priced in-app appointments, agreements and amendments |
+| `internal/delegation` | Business and Individual Owner mandate projections, acceptance, scope and revocation |
+| `internal/commands` | Typed delegated commands sent to the source service; approval requests and withdrawal; manager reads of source records |
+| `internal/fieldwork` | Inspections and field tasks with Media-checked evidence, offline sync |
+| `internal/providers` | Artisan and professional discovery, explained matching, quote comparison |
+| `internal/reports` | Scheduled and ad-hoc reports, source KPIs, Media-rendered PDFs, performance metrics |
+| `internal/fees` | Fee obligations, collection through the source app, payment-service readback, earnings and payouts |
+| `internal/communication`, `internal/notify` | Communication contexts (CF Meet pending activation) and notification-service delivery |
+| `internal/admincases` | Cases raised at admin-service (complaints, fee disputes, privacy) and their enforced outcomes |
+| `internal/workspace` | Termination handover, key custody references, insurance incidents, preferences, consents, privacy requests and account closure |
+| `internal/documents` | Shared PDF rendering and Media upload/download for reports and privacy exports |
+| `internal/workers` | Report reminders, retention and other sweeps under an advisory-lock lease |
+| `internal/events`, `internal/outbox` | Event catalogue and the transactional outbox relay to NATS |
+| `internal/integrations` | Signed clients for CF Meet, Media, notification, payment and verification |
+| `internal/observability` | Bounded operational gauges (`pm_operational_observation`) |
 | `internal/apidoc`, `cmd/apidocgen` | Generate the public/internal OpenAPI, event schemas and the `04 Property Manager` Postman folder from the registry |
+
+Binaries: `cmd/api`, `cmd/worker`, `cmd/migrate` (migrations in `migrations/`, currently 00001–00024).
 
 Each module declares its routes (handler and documentation together) and the
 events it produces. After changing a route or event, run from this directory:
@@ -56,3 +77,21 @@ events it produces. After changing a route or event, run from this directory:
 
 `internal/apidoc` tests fail when committed contracts drift from the registry,
 when a route lacks a handler, or when the code emits an uncatalogued event.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| `docs/specifications/CosmicForge_Property_Manager_Full_Backend_Implementation_Spec_v1.0.md` | The specification |
+| `docs/implementation/property-manager-final-backend-certification.md` | Final status, CI evidence, image digests |
+| `docs/implementation/property-manager-requirements-matrix.md` | Every requirement and journey with its status and evidence |
+| `docs/implementation/property-manager-progress.md` | Progress log, how to run tests and regenerate contracts |
+| `docs/implementation/property-manager-api-event-worker-inventory.md` | Routes, events and workers (generated) |
+| `docs/implementation/property-manager-database-catalogue.md` | Tables and ownership (generated) |
+| `docs/implementation/property-manager-catalogue.md` | Spec route catalogue coverage (generated) |
+| `docs/implementation/property-manager-cross-service-certification.md` | Cross-service flows and their tests (generated) |
+| `docs/implementation/property-manager-state-machines.md` | State machines |
+| `docs/implementation/property-manager-pricing-and-agreements.md` | Pricing, agreements and fee collection |
+| `docs/implementation/property-manager-load-results.md` | Measured load results |
+| `docs/implementation/property-manager-staging-readiness.md` | Environment variables, data and activations for staging |
+| `docs/deployment/staging-vps-deployment-plan.md` | All-service VPS deployment plan (not yet executed) |
