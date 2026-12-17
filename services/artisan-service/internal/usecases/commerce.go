@@ -1,0 +1,104 @@
+package usecases
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"math"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+	"github.com/jackc/pgx/v5"
+)
+
+func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine) (domainkit.QuotedLine, error) {
+	out := domainkit.QuotedLine{CommerceLine: line}
+	rows, err := tx.Query(ctx, publicProductsSQL, line.Product, nil, "", "", "", "", "", false, nil, 1)
+	if err != nil {
+		return out, err
+	}
+	p, err := pgx.CollectOneRow(rows, pgx.RowTo[domainkit.PublicProduct])
+	changed := apperrors.Conflict("PRODUCT_CHANGED", "Refresh the product and check its version, unit and availability.")
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, changed
+	}
+	if err != nil {
+		return out, err
+	}
+	index := slices.IndexFunc(p.Variants, func(v domainkit.PublicVariant) bool { return v.ID == line.Variant })
+	if index < 0 || p.Version != line.Revision || p.Unit != line.Unit || p.Currency != "NGN" || !slices.Contains(p.Modes, "READY_STOCK") {
+		return out, changed
+	}
+	v := p.Variants[index]
+	var available bool
+	err = tx.QueryRow(ctx, `SELECT coalesce(sum(l.on_hand-h.held),0)>=$2::text::numeric FROM vendor_stock_lots l
+ CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held FROM vendor_stock_reservations
+ WHERE lot_id=l.id AND state='HELD' AND expires_at>now()) h
+ WHERE l.sku_id=$1 AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())`, v.ID, line.Quantity).Scan(&available)
+	if err != nil {
+		return out, err
+	}
+	if !available {
+		return out, apperrors.Conflict("INSUFFICIENT_STOCK", "Requested stock is no longer available.")
+	}
+	book := priceBook{Unit: p.Unit}
+	err = tx.QueryRow(ctx, `SELECT id,mode,tiers FROM vendor_price_books WHERE sku_id=$1 AND product_id=$2 AND product_version=$3 ORDER BY version DESC LIMIT 1`, v.ID, p.ID, p.Version).Scan(&book.ID, &book.Mode, &book.Tiers)
+	if errors.Is(err, pgx.ErrNoRows) {
+		book.Mode = "ALL_UNITS"
+		book.Tiers = []volumeTier{{Price: v.Price}}
+		out.Pricing = "RETAIL"
+	} else if err != nil {
+		return out, err
+	} else {
+		out.Book = &book.ID
+		out.Pricing = book.Mode
+	}
+	out.Title, out.Label, out.Delivery, out.Returns, out.Warranty = p.Title, v.Label, p.Delivery, p.Returns, p.Warranty
+	out.Amount, err = book.subtotal(line.Quantity)
+	return out, err
+}
+
+func (s *svc) commerceQuote(w http.ResponseWriter, r *http.Request) {
+	var in domainkit.QuoteRequest
+	s.rt.Command(w, r, "vendor.commerce.quote", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if in.Buyer.ValidateV7() != nil || in.Checkout.ValidateV7() != nil || len(in.Lines) == 0 || len(in.Lines) > 50 || in.Currency != "NGN" || in.Delivery != "UNSELECTED" {
+			return domainkit.Change{}, apperrors.InvalidRequest("Choose a buyer, checkout and up to 50 NGN product lines for a subtotal.")
+		}
+		quote := domainkit.CommerceQuote{ID: ids.New(), Checkout: in.Checkout, Kind: "PRODUCT_SUBTOTAL", Currency: in.Currency, Expires: s.rt.Now().UTC().Add(15 * time.Minute)}
+		seen := map[ids.ID]bool{}
+		for _, line := range in.Lines {
+			if line.Product.ValidateV7() != nil || line.Variant.ValidateV7() != nil || seen[line.Variant] || !validStockQuantity(line.Quantity, line.Unit) {
+				return domainkit.Change{}, apperrors.InvalidRequest("Choose distinct variants and valid quantities.")
+			}
+			seen[line.Variant] = true
+			item, err := quoteProduct(ctx, tx, line)
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			if item.Amount > math.MaxInt64-quote.Amount {
+				return domainkit.Change{}, apperrors.InvalidRequest("Subtotal exceeds the supported range.")
+			}
+			quote.Lines = append(quote.Lines, item)
+			quote.Amount += item.Amount
+		}
+		payload, err := json.Marshal(quote)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		quote.Digest = security.SHA256Hex(payload)
+		tag, err := tx.Exec(ctx, `INSERT INTO vendor_commerce_quotes(id,buyer_ref,checkout_ref,digest,snapshot,expires_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(checkout_ref) DO NOTHING`, quote.ID, in.Buyer, in.Checkout, quote.Digest, quote, quote.Expires)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if tag.RowsAffected() != 1 {
+			return domainkit.Change{}, apperrors.Conflict("ALREADY_QUOTED", "This checkout already has a quote.")
+		}
+		return domainkit.Change{Body: quote, Audit: &audit.Event{Action: "vendor.commerce.quoted", TargetType: "commerce_quote", TargetID: quote.ID}}, nil
+	})
+}

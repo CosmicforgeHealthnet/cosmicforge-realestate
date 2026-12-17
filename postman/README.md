@@ -26,7 +26,7 @@ The committed Development and Staging `base_url` values are safe placeholders un
 02 Individual Owner
 03 Business Operations
 04 Property Manager
-05 Artisan
+05 Vendor & Artisan (includes legacy Artisan routes)
 06 Professional Services
 07 Admin
 08 Verification

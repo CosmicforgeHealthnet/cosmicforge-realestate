@@ -7,10 +7,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/migrate"
 )
@@ -24,8 +28,48 @@ func main() {
 			}
 		}
 	}
-	if err := migrate.Run(context.Background(), os.Args[1:], url, migrations.FS, os.Stdout); err != nil {
+	args := os.Args[1:]
+	ctx := context.Background()
+	var err error
+	if len(args) > 0 && args[0] == "catalogue" {
+		err = runCatalogue(ctx, args[1:], url)
+	} else {
+		err = migrate.Run(ctx, args, url, migrations.FS, os.Stdout)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+func runCatalogue(ctx context.Context, args []string, databaseURL string) error {
+	if len(args) != 1 || args[0] != "--dry-run" && args[0] != "--apply" {
+		return fmt.Errorf("usage: migrate catalogue --dry-run|--apply")
+	}
+	seed, err := catalogue.Open()
+	if err != nil {
+		return err
+	}
+	var plan catalogue.Plan
+	if databaseURL == "" {
+		if args[0] == "--apply" {
+			return fmt.Errorf("catalogue apply requires the Provider DATABASE_URL")
+		}
+		plan, err = seed.Inspect(ctx, nil)
+	} else {
+		pool, openErr := pgxpool.New(ctx, databaseURL)
+		if openErr != nil {
+			return fmt.Errorf("open Provider database: %w", openErr)
+		}
+		defer pool.Close()
+		if args[0] == "--apply" {
+			plan, err = seed.Apply(ctx, pool)
+		} else {
+			plan, err = seed.Inspect(ctx, pool)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(os.Stdout).Encode(plan)
 }

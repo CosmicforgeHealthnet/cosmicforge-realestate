@@ -146,6 +146,11 @@ func Build(upstreams map[platform.Service]*url.URL, webhooks map[string]platform
 			Rules: rules})
 	}
 
+	_ = add(Route{Name: "vendor-artisan", Prefix: platform.VendorArtisanAPIPrefix + "/", Service: platform.ArtisanService,
+		Auth: AuthOptional, Category: CategoryPublic,
+		ActorDomains: []platform.Domain{platform.DomainArtisan}, ForwardUserToken: true,
+		Rules: []Rule{{Prefix: platform.VendorArtisanAPIPrefix + "/auth/", Category: CategoryAuthSensitive}}})
+
 	// Section 3 canonical business contract. The previously reserved prefix
 	// remains available with identical authentication and rate-limit policy.
 	_ = add(Route{Name: "business", Prefix: "/api/v1/business/", Service: platform.BusinessOperationsService,

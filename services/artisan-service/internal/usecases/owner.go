@@ -271,6 +271,35 @@ func (s *svc) getOwnerWork(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusOK, map[string]any{"work_request": wr, "job_events": events})
 }
 
+func (s *svc) getOwnerWorkPayment(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	ctx := r.Context()
+	work, err := s.visibleOwnerWork(ctx, s.rt.Pool, id, false)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if !work.AssignedToMe || work.JobID == nil {
+		domainkit.Fail(w, r, apperrors.NotFound("OWNER_WORK_PAYMENT_NOT_FOUND", "No payment record was found for this assignment."))
+		return
+	}
+	var view domainkit.OwnerMaintenancePayment
+	if err := s.rt.CallOwner(ctx, domainkit.ActorID(ctx), http.MethodGet,
+		"/maintenance-jobs/"+work.JobID.String()+"/provider-payment", "", nil, &view); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if view.JobID != *work.JobID || view.RequestID != work.OwnerRequestID {
+		domainkit.Fail(w, r, apperrors.Unavailable("The Owner response did not match this work assignment."))
+		return
+	}
+	domainkit.Data(w, http.StatusOK, view)
+}
+
 var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
 
 type ownerQuoteInput struct {

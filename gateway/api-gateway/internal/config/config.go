@@ -111,6 +111,12 @@ func Load(l *sharedcfg.Loader) (*Config, error) {
 			upstreams[svc] = u
 		}
 	}
+	if provider := l.URL("GATEWAY_UPSTREAM_VENDOR_ARTISAN_SERVICE_URL", false); provider != nil {
+		if legacy := upstreams[platform.ArtisanService]; legacy != nil {
+			l.Check(legacy.String() == provider.String(), "Vendor Artisan and legacy Artisan upstreams must point to the same URL")
+		}
+		upstreams[platform.ArtisanService] = provider
+	}
 	c.RateLimits = map[routing.Category]ratelimit.Policy{}
 	for cat, def := range DefaultRateLimits {
 		env := "GATEWAY_RATE_LIMIT_" + strings.ToUpper(strings.ReplaceAll(string(cat), "-", "_"))

@@ -17,6 +17,7 @@ import glob
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +26,15 @@ TIME = {"type": "string", "format": "date-time"}
 DATE = {"type": "string", "format": "date"}
 S, I, B = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
 UUIDS = {"type": "array", "items": UUID, "maxItems": 20}
+PRODUCT_DRAFT = {
+    "region": S, "delivery_terms": S, "return_terms": S, "warranty_terms": S,
+    "workspace_id": UUID, "category_type_id": UUID, "schema_version": I, "media_ids": UUIDS,
+    "title": S, "description": S, "currency": {"type": "string", "enum": ["NGN"]},
+    "attributes": {"type": "object"}, "listing_modes": {"type": "array", "items": S, "uniqueItems": True},
+    "variants": {"type": "array", "minItems": 1, "maxItems": 100, "items": {
+        "type": "object", "properties": {"id": UUID, "sku": S, "label": S, "price_minor": I},
+        "required": ["sku", "label", "price_minor"], "additionalProperties": False}},
+}
 
 ACCOUNT = [
     ("POST", "/auth/register", "public", "Register an account of this domain (no privileged role is self-granted).", {"email": S, "password": S, "display_name": S}, 201),
@@ -44,6 +54,25 @@ SERVICES = {
             ("GET", "/listings/{id}", "public", "Listing detail with the projected availability calendar.", None, 200),
             ("POST", "/listings/{id}/views", "public", "Record a listing view (client UUIDv7 view_id) for delivery to Business funnel analytics.", {"view_id": UUID}, 202),
             ("GET", "/managers", "public", "Search verified property managers projected from property-manager-service (query: region_code, service_code, language, max_from_price_minor, limit). Prices are indicative 'from' prices; Marketplace never authors them.", None, 200),
+            ("GET", "/saved-items", "actor", "Read private selections. Fetch current product details before checkout.", None, 200),
+            ("POST", "/saved-items", "actor", "Add a current variant without reserving inventory.", {"product_id":UUID,"product_version":I,"variant_id":UUID,"quantity":S}, 201),
+            ("PATCH", "/saved-items/{id}", "actor", "Change the variant or quantity at a known version.", {"product_id":UUID,"product_version":I,"variant_id":UUID,"quantity":S,"version":I}, 200),
+            ("DELETE", "/saved-items/{id}", "actor", "Remove an owned selection.", None, 200),
+            ("GET", "/comparisons", "actor", "Read private selections. Fetch current product details before checkout.", None, 200),
+            ("POST", "/comparisons", "actor", "Add a current variant without reserving inventory.", {"product_id":UUID,"product_version":I,"variant_id":UUID,"quantity":S}, 201),
+            ("PATCH", "/comparisons/{id}", "actor", "Change the variant or quantity at a known version.", {"product_id":UUID,"product_version":I,"variant_id":UUID,"quantity":S,"version":I}, 200),
+            ("DELETE", "/comparisons/{id}", "actor", "Remove an owned selection.", None, 200),
+            ("GET", "/commerce-carts", "actor", "Read private selections. Fetch current product details before checkout.", None, 200),
+            ("POST", "/commerce-carts", "actor", "Add a current variant without reserving inventory.", {"product_id":UUID,"product_version":I,"variant_id":UUID,"quantity":S}, 201),
+            ("PATCH", "/commerce-carts/{id}", "actor", "Change the variant or quantity at a known version.", {"product_id":UUID,"product_version":I,"variant_id":UUID,"quantity":S,"version":I}, 200),
+            ("DELETE", "/commerce-carts/{id}", "actor", "Remove an owned selection.", None, 200),
+            ("POST", "/commerce-checkouts", "actor", "Snapshot selected cart lines for an independent goods checkout.", {"cart_line_ids":UUIDS}, 201),
+            ("GET", "/commerce-checkouts/{id}", "actor", "Read a private checkout and any time-limited product subtotal.", None, 200),
+            ("POST", "/commerce-checkouts/{id}/quote", "actor", "Check current Vendor stock, product terms and tiers for an NGN product subtotal excluding tax and delivery. No reservation or payment.", {"version":I}, 200),
+            ("POST", "/commerce-checkouts/{id}/cancel", "actor", "Cancel an uncommitted goods checkout.", {"version":I}, 200),
+            ("GET", "/catalogue/products", "public", "Search approved and effective Vendor listings by title, brand, condition, region, category and availability.", None, 200),
+            ("GET", "/catalogue/products/{id}", "public", "Read current public listing terms and indicative variant prices.", None, 200),
+            ("GET", "/artisans", "public", "Search verified and listed artisan profiles by trade, region, skill and availability. Returns public profile IDs and no contact or account details.", None, 200),
             ("GET", "/managers/{id}", "public", "One manager, read back live from property-manager-service (source LIVE: current published prices and verified badges); when the service is unreachable the projection is returned as PROJECTION_STALE_POSSIBLE.", None, 200),
             ("POST", "/quotes", "actor", "Ask Business for the canonical quote of a stay; opens a QUOTED checkout.", {"listing_id": UUID, "date_from": DATE, "date_to": DATE, "adults": I, "children": I, "quantity": I}, 201),
             ("GET", "/checkouts", "actor", "The customer's checkouts.", None, 200),
@@ -63,10 +92,77 @@ SERVICES = {
         },
     },
     "artisan": {
-        "service": "artisan-service", "folder": "05 Artisan", "role": "ARTISAN", "glob": "services/artisan-service/internal/usecases/*.go",
-        "title": "Artisan API",
+        "service": "artisan-service", "folder": "05 Vendor & Artisan", "legacy_folder": "05 Artisan", "public_alias": "vendor-artisan", "role": "ARTISAN", "glob": "services/artisan-service/internal/usecases/*.go",
+        "title": "Vendor & Artisan API",
         "description": "Work and quote requests projected from Business. Acceptance, arrival, completion, staged Media evidence, quotes and warranties are reported to Business before the local commit. Platform-sourced Individual Owner maintenance requests are projected from maintenance.request.* events; quotes and job records go back to the owner as events.",
         "routes": [
+            ("POST", "/auth/otp/request", "public", "Request a single-use email sign-in code for a new or returning account. Returns a challenge ID and resend cooldown.", {"email": {"type": "string", "format": "email"}, "purpose": {"type": "string", "enum": ["ACCESS", "REGISTER", "LOGIN"]}}, 202),
+            ("POST", "/auth/otp/verify", "public", "Exchange a valid email verification code for access and refresh tokens. New identities receive no Provider roles until approved.", {"challenge_id": UUID, "code": {"type": "string", "pattern": "^[0-9]{6}$"}}, 200),
+            ("GET", "/auth/sessions", "account", "List active sessions for the authenticated account.", None, 200),
+            ("DELETE", "/auth/sessions/{id}", "account", "Revoke one session owned by the authenticated account.", None, 204),
+            ("POST", "/auth/logout-all", "account", "Revoke every session owned by the authenticated account.", None, 204),
+            ("POST", "/auth/step-up/request", "account", "Send a short-lived verification code bound to the current session.", None, 202),
+            ("POST", "/auth/step-up/verify", "account", "Verify a code for the current session. A step-up code cannot be exchanged for sign-in tokens.", {"challenge_id": UUID, "code": {"type": "string", "pattern": "^[0-9]{6}$"}}, 200),
+            ("GET", "/onboarding/options", "account", "List the Vendor and Artisan roles and Individual and Business legal types.", None, 200),
+            ("GET", "/categories", "account", "Browse role departments, child categories or name search results from the draft catalogue.", None, 200),
+            ("GET", "/categories/{id}/children", "account", "Browse direct children of a catalogue UUIDv5.", None, 200),
+            ("GET", "/categories/{id}/schema", "account", "Read the canonical product or service type schema and draft policy.", None, 200),
+            ("POST", "/categories/{id}/validate", "account", "Validate draft attributes against a canonical schema. Publication requires independent checks.", {"role": S, "schema_version": I, "attributes": {"type": "object"}}, 200),
+            ("GET", "/units", "account", "List catalogue units.", None, 200),
+            ("GET", "/vendor/transfers", "account", "Read warehouse transfers and receiving discrepancies for a workspace.", None, 200),
+            ("POST", "/vendor/transfers", "account", "Request a warehouse transfer for Vendor stock.", {"lot_id":UUID,"destination_id":UUID,"qty":S,"unit":S}, 201),
+            ("POST", "/vendor/transfers/{id}/dispatch", "account", "Debit only available source stock and put it in transit.", {"version":I}, 200),
+            ("POST", "/vendor/transfers/{id}/cancel", "account", "Cancel an undispatched warehouse transfer.", {"version":I}, 200),
+            ("POST", "/vendor/transfers/{id}/receive", "account", "Confirm the destination and actual receipt. Supply a reason for shortages.", {"version":I,"destination_id":UUID,"qty":S,"reason":S}, 200),
+            ("GET", "/vendor/products", "account", "List recent products in an owned workspace.", None, 200),
+            ("GET", "/vendor/price-books", "account", "Read the latest price book per SKU, including the product version on which it was set.", None, 200),
+            ("POST", "/vendor/products/{id}/prices", "account", "Version a SKU price book. Thresholds are inclusive. Omit the final through_qty for an unbounded tier.", {"sku_id": UUID, "product_version": I, "expected_version": I, "mode": {"type": "string", "enum": ["ALL_UNITS", "MARGINAL"]}, "tiers": {"type": "array", "items": {"type": "object", "properties": {"through_qty": S, "unit_price_minor": I}}}}, 201),
+            ("POST", "/vendor/quotes/preview", "account", "Preview a product subtotal for 15 minutes. Excludes delivery, tax and Payment authorization.", {"price_book_id": UUID, "qty": S}, 201),
+            ("GET", "/vendor/quotes/{id}", "account", "Read a historical price preview including expiry and tier snapshot.", None, 200),
+            ("GET", "/vendor/warehouses", "account", "List warehouses in an owned workspace.", None, 200),
+            ("POST", "/vendor/warehouses", "account", "Create a Vendor warehouse.", {"workspace_id": UUID, "name": S, "region": S, "address": S}, 201),
+            ("GET", "/vendor/inventory", "account", "List lots with exact quantities, current holds and available stock.", None, 200),
+            ("POST", "/vendor/inventory/receive", "account", "Receive a batch in the SKU's unit of sale. Quantity is a decimal string.", {"warehouse_id": UUID, "sku_id": UUID, "qty": S, "unit": S, "batch": S, "owner_ref": {"type": "string", "enum": ["VENDOR", "CUSTOMER"]}, "expires_at": TIME}, 201),
+            ("POST", "/vendor/inventory/reserve", "account", "Hold available vendor-owned stock until expiry.", {"lot_id": UUID, "qty": S, "unit": S, "expires_at": TIME}, 201),
+            ("POST", "/vendor/reservations/{id}/release", "account", "Release a held stock reservation once.", None, 200),
+            ("POST", "/vendor/product-imports", "account", "Preview private drafts with one-based row errors. Valid for one hour.", {"workspace_id": UUID, "rows": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "object", "properties": PRODUCT_DRAFT}}}, 201),
+            ("POST", "/vendor/product-imports/{id}/commit", "account", "Recheck and atomically save all rows as private drafts.", None, 200),
+            ("POST", "/workspaces/{id}/product-uploads", "account", "Request a restricted product file upload.", {"filename":S,"mime_type":S,"size_bytes":I,"checksum_sha256":S,"purpose":{"type":"string","enum":["IMAGE","CERTIFICATION","SAFETY"]}}, 201),
+            ("POST", "/workspaces/{id}/product-uploads/{media_id}/complete", "account", "Complete upload for scanning.", None, 200),
+            ("GET", "/workspaces/{id}/product-uploads/{media_id}", "account", "Get workspace product file scan status.", None, 200),
+            ("POST", "/vendor/products", "account", "Save a private Vendor product draft and reserve workspace SKUs.", PRODUCT_DRAFT, 201),
+            ("POST", "/vendor/products/{id}/submit", "account", "Submit an eligible, complete product version for moderation.", {"version":I}, 200),
+            ("POST", "/vendor/products/{id}/publish", "account", "Check the signed moderation outcome, proof and current policy before publication.", {"version":I}, 200),
+            ("POST", "/vendor/products/{id}/pause", "account", "Pause publication or review.", {"version":I}, 200),
+            ("POST", "/vendor/products/{id}/archive", "account", "Archive an owned product and retain its version history.", {"version":I}, 200),
+            ("GET", "/vendor/products/{id}", "account", "Read one owned Vendor product.", None, 200),
+            ("PATCH", "/vendor/products/{id}", "account", "Replace the draft content at the expected version, preserving prior versions and SKU identities.", {**PRODUCT_DRAFT, "expected_version": I}, 200),
+            ("GET", "/onboarding", "account", "List the signed-in account's onboarding drafts.", None, 200),
+            ("POST", "/onboarding", "account", "Create or resume an Individual or Business draft. A verified email is required. A role choice creates a draft application.", {"legal_type": {"type": "string", "enum": ["INDIVIDUAL", "BUSINESS"]}, "roles": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": True, "items": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}}}, 201),
+            ("GET", "/onboarding/{id}", "account", "Read one onboarding draft owned by the signed-in account.", None, 200),
+            ("POST", "/onboarding/{id}/submit", "account", "Submit completed draft role applications. Previously submitted applications are preserved.", None, 202),
+            ("POST", "/roles/applications", "account", "Add a draft for the other role to an owned workspace. Repeated requests preserve existing applications.", {"workspace_id": UUID, "role": S, "categories": {"type": "array", "items": S}}, 201),
+            ("POST", "/workspaces", "account", "Create a separate Business workspace with its own legal verification and role application drafts.", {"legal_type": {"type": "string", "enum": ["BUSINESS"]}, "roles": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": True, "items": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}}}, 201),
+            ("GET", "/workspaces/{id}/onboarding", "account", "Read onboarding and role application states for the account's workspace.", None, 200),
+            ("GET", "/capabilities", "account", "Read workspace role and category states by workspace_id. Commercial actions require fresh checks.", None, 200),
+            ("POST", "/roles/{id}/categories", "account", "Request additional canonical categories without changing existing approvals.", {"version": I, "categories": {"type":"array","items":S,"minItems":1,"maxItems":25,"uniqueItems":True}}, 200),
+            ("POST", "/roles/{id}/pause", "account", "Pause an active workspace role.", {"version": I}, 200),
+            ("POST", "/roles/{id}/renew", "account", "Resume a paused role after checking current evidence.", {"version": I, "category_case_id": UUID}, 200),
+            ("POST", "/roles/{id}/withdraw", "account", "Block new work while existing obligations remain serviceable.", {"version": I}, 200),
+            ("GET", "/workspaces/{id}/roles", "account", "List requested role categories and their last recorded eligibility reviews. Commercial access requires an effective publication policy.", None, 200),
+            ("POST", "/verification-cases/{id}/eligibility-review", "account", "Request or refresh Admin review after legal and category proof verification. The case ID identifies the category evidence.", None, 200),
+            ("GET", "/workspaces/{id}", "account", "Read legal details for a workspace owned by the authenticated account.", None, 200),
+            ("PATCH", "/workspaces/{id}", "account", "Save versioned legal details before opening a verification case. A registration number is claimed only after Verification confirms the business.", {"expected_version": I, "legal_name": S, "registration_country": S, "registration_registry": S, "registration_number": S}, 200),
+            ("POST", "/workspaces/{id}/select", "account", "Select a workspace the signed-in account belongs to. Selection does not grant role permissions.", None, 200),
+            ("PUT", "/onboarding/{id}/role-details/{role}", "account", "Save role-specific draft details using the current application version. Categories must belong to the requested role.", {"expected_version": I, "details": {"type": "object", "additionalProperties": False, "properties": {"categories": {"type": "array", "items": S}, "merchant_models": {"type": "array", "items": S}, "regions": {"type": "array", "items": S}, "skills": {"type": "array", "items": S}, "crew_capacity": I}}}, 200),
+            ("POST", "/workspaces/{id}/verification-uploads", "account", "Request a signed upload for a private legal document or a document bound to a submitted role and category.", {"filename": S, "mime_type": S, "size_bytes": I, "checksum_sha256": S, "purpose": {"type": "string", "enum": ["CATEGORY_ELIGIBILITY"]}, "role": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}, "category_key": S}, 201),
+            ("GET", "/workspaces/{id}/verification-uploads/{media_id}", "account", "Read the scan status for a verification document owned by this legal subject.", None, 200),
+            ("POST", "/workspaces/{id}/verification-uploads/{media_id}/complete", "account", "Complete the upload and send the document to Media for scanning.", None, 200),
+            ("GET", "/workspaces/{id}/verification-cases", "account", "List legal verification cases, or list category case references for the requested role. Read an individual category case for its current outcome.", None, 200),
+            ("POST", "/workspaces/{id}/verification-cases", "account", "Open a legal or category verification draft. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.", {"requirement_key": {"type": "string", "enum": ["IDENTITY", "BUSINESS_REGISTRATION", "CATEGORY_ELIGIBILITY"]}, "role": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}, "category_key": S, "media_ids": {"type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": True, "items": UUID}}, 201),
+            ("GET", "/verification-cases/{id}", "account", "Read one workspace verification case and its current authoritative outcome.", None, 200),
+            ("POST", "/verification-cases/{id}/submit", "account", "Send attached private evidence to Verification for processing. This action does not grant Vendor or Artisan permissions.", None, 202),
+            ("POST", "/verification-cases/{id}/refresh", "account", "Read the bound outcome from Verification and record a verified business registration if it is available.", None, 200),
             ("GET", "/profile", "actor", "The artisan's trade profile and credential state.", None, 200),
             ("PUT", "/profile", "actor", "Trade profile: display name, 1-10 trades, ISO 3166 regions, skills, availability (AVAILABLE, LIMITED, UNAVAILABLE), indicative call-out fee and directory listing. Trades are locked while a credential is pending or verified.", {"display_name": S, "trades": {"type": "array", "items": S, "maxItems": 10}, "regions": {"type": "array", "items": S, "maxItems": 30}, "skills": {"type": "array", "items": S, "maxItems": 30}, "availability": S, "callout_fee_minor": I, "fee_currency": S, "listed": B}, 200),
             ("POST", "/profile/verification", "actor", "Open a PROFESSIONAL_CREDENTIAL case (artisan user) with the Media trade credential, submit it and request processing.", {"media_id": UUID}, 202),
@@ -83,15 +179,28 @@ SERVICES = {
             ("GET", "/warranties", "actor", "Warranties issued for completed work.", None, 200),
             ("GET", "/owner-work-requests", "actor", "Platform-sourced Individual Owner maintenance requests: open ones (quoting, no provider) for every artisan, assigned ones and warranty claims only for the named provider (query: status).", None, 200),
             ("GET", "/owner-work-requests/{id}", "actor", "One owner work request with the artisan's quote and job records.", None, 200),
+            ("GET", "/owner-work-requests/{id}/payment", "actor", "Read payment facts linked to the signed-in artisan's assigned Owner job. Platform settlement and offline acknowledgment are distinct fields.", None, 200),
             ("POST", "/owner-work-requests/{id}/quotes", "actor", "Quote on an open owner request (one per artisan); delivered to the owner as artisan.quote.submitted.v1.", {"provider_display_name": S, "scope": S, "amount_minor": I, "currency": S, "earliest_start_at": TIME, "valid_until": TIME, "warranty_days": I, "evidence_media_ids": UUIDS}, 201),
             ("POST", "/owner-work-requests/{id}/job-events", "actor", "Record a job event on an owner job assigned to this artisan; delivered as artisan.job.event_recorded.v1 with a unique event_id.", {"event_type": S, "note": S, "evidence_media_ids": UUIDS, "amount_minor": I, "occurred_at": TIME, "external_job_ref": S}, 201),
         ],
         "internal": [
             ("GET", "/artisans/search", "Directory search of verified, listed, available artisans (query: trade, region, skill, availability, limit) with completed and rework job counts; no contact details (property-manager-service, individual-owner-service, business-operations-service)."),
+            ("POST", "/vendor-artisan/taxonomy/validate", "Admin validates a draft against the imported schema and latest revision."),
+            ("POST", "/vendor-artisan/taxonomy/commands", "Admin applies a signed, dual-approved publication rule or retirement."),
+            ("GET", "/vendor-artisan/taxonomy/{id}/effective-policy", "Admin or Marketplace reads the effective publication rule including retirement."),
+            ("POST", "/vendor-artisan/commerce/quotes", "Marketplace requests a signed product subtotal for the buyer and checkout. No reservation, tax, shipping or payment."),
+            ("GET", "/vendor-artisan/products", "Marketplace listing search with effective policy, role and availability checks."),
+            ("GET", "/vendor-artisan/products/{id}", "Marketplace readback of an eligible product."),
+            ("GET", "/vendor-artisan/artisans", "Public-safe Artisan profile search. Marketplace is the only permitted caller. Returns public profile IDs, no account IDs or contact details."),
             ("GET", "/work-requests/by-assignment/{id}", "Work request projection for a Business assignment (business-operations-service, admin-service)."),
             ("POST", "/accounts/{id}/status", "Suspend or reactivate an artisan account (business-operations-service, admin-service)."),
         ],
         "events": {
+            "artisan.onboarding.started.v1": ("onboarding_flow", {"flow_id": UUID, "workspace_id": UUID, "roles": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": True, "items": {"enum": ["VENDOR", "ARTISAN"]}}}, ["flow_id", "workspace_id", "roles"]),
+            "artisan.warehouse.transfer_changed.v1": ("warehouse_transfer", {"workspace_id":UUID,"transfer_id":UUID,"version":I,"state":S}, ["workspace_id","transfer_id","version","state"]),
+            "artisan.category.eligibility_changed.v1": ("category_case", {"workspace_id": UUID, "role": S, "category_key": S, "state": S, "version": I, "reason": S}, ["workspace_id","role","category_key","state","version","reason"]),
+            "artisan.role.state_changed.v1": ("role_grant", {"role_id": UUID, "workspace_id": UUID, "role": S, "state": S, "version": I, "reason": S}, ["role_id","workspace_id","role","state","version","reason"]),
+            "artisan.onboarding.submitted.v1": ("onboarding_flow", {"flow_id": UUID, "workspace_id": UUID, "roles": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": True, "items": {"enum": ["VENDOR", "ARTISAN"]}}}, ["flow_id", "workspace_id", "roles"]),
             "artisan.credential.updated.v1": ("account", {"account_id": UUID, "state": S, "verification_id": UUID, "expires_at": TIME}, ["account_id", "state"]),
             "artisan.work_request.updated.v1": ("work_request", {"work_request_id": UUID, "business_assignment_id": UUID, "organisation_id": UUID, "state": S, "action": S, "version": I}, ["work_request_id", "state"]),
             "artisan.quote.updated.v1": ("quote_request", {"quote_request_id": UUID, "business_quote_id": UUID, "organisation_id": UUID, "state": S, "amount_minor": I, "currency": S}, ["quote_request_id", "state"]),
@@ -152,6 +261,12 @@ SERVICES = {
             ("POST", "/cases/{id}/propose", "actor", "Assigned reviewer proposes an outcome.", {"version": I, "outcome": S, "rationale": S}, 200),
             ("POST", "/restrictions", "actor", "Reviewer proposes a restriction grounded in a decided case.", {"case_id": UUID, "subject_service": S, "subject_account_id": UUID, "reason": S}, 201),
             ("POST", "/cases/{id}/return", "actor", "Supervisor returns a proposal for rework.", {"reason": S}, 200),
+            ("POST", "/vendor-artisan/categories/drafts", "actor", "Reviewer creates an immutable policy draft.", {"category_type_id": UUID, "role": S, "schema_version": I, "version": I, "effective_at": TIME, "retired": B, "listing_modes": {"type":"array","items":S}, "conditions": {"type":"array","items":S}, "required_proofs": {"type":"array","items":S}}, 201),
+            ("GET", "/vendor-artisan/categories/{id}", "actor", "Read the category policy draft and decision.", None, 200),
+            ("POST", "/vendor-artisan/categories/{id}/submit", "actor", "Author submits the exact policy digest.", {"digest": S}, 200),
+            ("POST", "/vendor-artisan/categories/{id}/approve", "actor", "Separate supervisor approves the digest (X-MFA-Code).", {"digest": S, "rationale": S}, 200),
+            ("POST", "/vendor-artisan/categories/{id}/reject", "actor", "Separate supervisor rejects the digest (X-MFA-Code).", {"digest": S, "rationale": S}, 200),
+            ("POST", "/vendor-artisan/categories/{id}/publish", "actor", "Supervisor publishes an approved rule and verifies Provider acknowledgement.", None, 200),
             ("POST", "/cases/{id}/decide", "actor", "Distinct supervisor decides (X-MFA-Code).", {"version": I, "rationale": S}, 200),
             ("POST", "/restrictions/{id}/approve", "actor", "Distinct supervisor approves; the owning service suspends the account (X-MFA-Code).", {"reason": S}, 200),
             ("POST", "/restrictions/{id}/reject", "actor", "Supervisor rejects a proposed restriction.", {"reason": S}, 200),
@@ -174,7 +289,7 @@ SERVICES = {
             ("POST", "/financial-policies/{id}/revocation/reject", "actor", "Distinct approver rejects the revocation; the version stays ACTIVE.", {"version": I, "rationale": S}, 200),
         ],
         "internal": [
-            ("POST", "/cases", "Open a moderation, financial remedy or high-risk case (idempotent per source reference)."),
+            ("POST", "/cases", "Open a review case by source reference. Only the Provider service may submit PROVIDER_ELIGIBILITY for a workspace, role, category and verification references."),
             ("GET", "/cases/by-source", "Authoritative case readback for the raising service (query: kind, reference)."),
             ("POST", "/cases/{id}/appeals", "Open the single appeal of a decided case."),
         ],
@@ -227,9 +342,32 @@ def openapi(domain, cfg):
                 op["description"] = "Requires an ACTIVE account with role " + cfg["role"] + "."
         else:
             op["security"] = []
-        params = [{"name": p, "in": "path", "required": True, "schema": UUID} for p in re.findall(r"\{(\w+)\}", path)]
+        if domain == "artisan" and method == "POST" and path == "/onboarding":
+            op["responses"]["200"] = {**op["responses"]["201"], "description": "Existing onboarding draft resumed"}
+        if domain == "artisan" and method == "POST" and path == "/roles/applications":
+            op["responses"]["200"] = {**op["responses"]["201"], "description": "Existing role application retained"}
+        if domain == "artisan" and status == 204:
+            op["responses"]["204"].pop("content", None)
+        params = [{"name": p, "in": "path", "required": True, "schema": {"type": "string", "enum": ["VENDOR", "ARTISAN"]} if p == "role" else UUID} for p in re.findall(r"\{(\w+)\}", path)]
+        if domain == "artisan" and method == "GET" and path == "/workspaces/{id}/verification-cases":
+            params.append({"name": "role", "in": "query", "schema": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}})
+        if domain == "artisan" and method == "GET" and path in ("/vendor/products", "/vendor/inventory", "/vendor/warehouses", "/vendor/transfers", "/capabilities"):
+            params.append({"name": "workspace_id", "in": "query", "required": True, "schema": UUID})
+        if domain == "artisan" and path == "/vendor/price-books":
+            params.append({"name": "product_id", "in": "query", "required": True, "schema": UUID})
+        if domain == "artisan" and method == "GET" and path.startswith("/categories"):
+            params.append({"name": "role", "in": "query", "schema": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}})
+            if path == "/categories":
+                params.extend([{"name": "parent_id", "in": "query", "schema": UUID}, {"name": "q", "in": "query", "schema": S}, {"name": "category_key", "in": "query", "schema": S}])
+            if path.endswith("/schema"):
+                params.append({"name": "version", "in": "query", "schema": I})
         if method != "GET":
-            params.append({"name": "Idempotency-Key", "in": "header", "required": method in ("POST", "PUT") and path not in ("/auth/login", "/auth/refresh", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm"), "schema": S})
+            keys_optional = ("/auth/login", "/auth/refresh", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
+            params.append({"name": "Idempotency-Key", "in": "header", "required": method in ("POST", "PUT", "PATCH") and path not in keys_optional, "schema": S})
+        if path in ("/catalogue/products", "/vendor-artisan/products"):
+            for name in ("q","region","brand","condition","category_key","category_type_id","in_stock","cursor","limit"):
+                filter_schema = {"limit": {"type":"integer","minimum":1,"maximum":50}, "cursor":UUID, "in_stock":B, "category_type_id":UUID}.get(name,S)
+                params.append({"name": name, "in": "query", "required": False, "schema": filter_schema})
         if "X-MFA-Code" in summary:
             params.append({"name": "X-MFA-Code", "in": "header", "required": True, "schema": S})
         if params:
@@ -237,6 +375,9 @@ def openapi(domain, cfg):
         if body:
             op["requestBody"] = {"required": True, "content": {"application/json": {"schema": schema(body)}}}
         paths.setdefault("/api/v1/" + domain + path, {})[method.lower()] = op
+        if alias := cfg.get("public_alias"):
+            alias_op = {**op, "operationId": alias.replace("-", "_") + op["operationId"][len(domain):]}
+            paths.setdefault("/api/v1/" + alias + path, {})[method.lower()] = alias_op
     return {"openapi": "3.1.0", "info": {"title": cfg["title"], "version": "1.0.0", "description": cfg["description"]},
             "servers": [{"url": "{gateway}", "variables": {"gateway": {"default": "http://localhost:8080"}}}], "paths": dict(sorted(paths.items())),
             "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}},
@@ -268,7 +409,8 @@ def event_schema(domain, cfg, etype, spec):
                            "payload": {"type": "object", "properties": props, "required": required}}}
 
 
-def postman(domain, cfg):
+def postman(domain, cfg, prefix=None):
+    prefix = prefix or domain
     items = []
     for method, path, auth, summary, body, _ in ACCOUNT + cfg["routes"]:
         headers = [{"key": "Content-Type", "value": "application/json"}]
@@ -278,8 +420,8 @@ def postman(domain, cfg):
             headers.append({"key": "Idempotency-Key", "value": "{{$guid}}"})
         if "X-MFA-Code" in summary:
             headers.append({"key": "X-MFA-Code", "value": "{{admin_totp_code}}"})
-        req = {"method": method, "header": headers, "url": {"raw": "{{gateway_url}}/api/v1/" + domain + re.sub(r"\{(\w+)\}", r"{{\1}}", path), "host": ["{{gateway_url}}"],
-                                                               "path": ["api", "v1", domain] + [p for p in re.sub(r"\{(\w+)\}", r"{{\1}}", path).split("/") if p]}, "description": summary}
+        req = {"method": method, "header": headers, "url": {"raw": "{{gateway_url}}/api/v1/" + prefix + re.sub(r"\{(\w+)\}", r"{{\1}}", path), "host": ["{{gateway_url}}"],
+                                                               "path": ["api", "v1", prefix] + [p for p in re.sub(r"\{(\w+)\}", r"{{\1}}", path).split("/") if p]}, "description": summary}
         if body:
             example = {k: ("{{" + k + "}}" if v.get("format") == "uuid" else 1 if v.get("type") == "integer" else True if v.get("type") == "boolean" else [] if v.get("type") == "array" else "") for k, v in body.items()}
             req["body"] = {"mode": "raw", "raw": json.dumps(example, indent=2), "options": {"raw": {"language": "json"}}}
@@ -313,8 +455,12 @@ def main():
             outputs[ROOT / "contracts/internal/openapi" / (cfg["service"] + "-domain.yaml")] = json.dumps(internal_openapi(domain, cfg), indent=2) + "\n"
         for etype, spec in sorted(cfg["events"].items()):
             outputs[ROOT / "contracts/events" / EVENT_DIRS[domain] / (etype + ".schema.json")] = json.dumps(event_schema(domain, cfg, etype, spec), indent=2) + "\n"
-        folder = next(x for x in collection["item"] if x["name"] == cfg["folder"])
-        folder["item"] = postman(domain, cfg)
+        folder_names = (cfg["folder"], cfg.get("legacy_folder", cfg["folder"]))
+        folder = next(x for x in collection["item"] if x["name"] in folder_names)
+        folder["name"] = cfg["folder"]
+        folder["item"] = postman(domain, cfg, cfg.get("public_alias"))
+        if cfg.get("public_alias"):
+            folder["item"].append({"name": "Legacy Artisan routes", "item": postman(domain, cfg)})
         total += len(ACCOUNT) + len(cfg["routes"]) + len(cfg["internal"])
     existing = {v["key"] for v in collection.setdefault("variable", [])}
     for key in ["gateway_url", "marketplace_access_token", "property_manager_access_token", "artisan_access_token", "professional_services_access_token", "admin_access_token", "admin_totp_code"]:
@@ -329,7 +475,24 @@ def main():
             changed.append(str(path.relative_to(ROOT)))
             if not check:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text, encoding="utf-8")
+                # Replace only after the whole contract is written, including
+                # the large synced Postman collection on Windows.
+                out = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=path.parent, delete=False)
+                temporary = Path(out.name)
+                try:
+                    with out:
+                        out.write(text)
+                    try:
+                        temporary.replace(path)
+                    except PermissionError as error:
+                        if getattr(error, "winerror", None) != 5 or not path.is_file():
+                            raise
+                        # A synced Windows file can reject replacement and truncate-on-open.
+                        with path.open("r+b") as existing_file:
+                            existing_file.write(temporary.read_bytes())
+                            existing_file.truncate()
+                finally:
+                    temporary.unlink(missing_ok=True)
     if check and changed:
         raise SystemExit("Contract drift: " + ", ".join(changed))
     events = sum(len(c["events"]) for c in SERVICES.values())

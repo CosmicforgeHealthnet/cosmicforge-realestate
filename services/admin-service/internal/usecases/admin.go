@@ -62,10 +62,11 @@ var outcomes = map[string][]string{
 	"APPEAL":           {"UPHELD", "OVERTURNED"},
 	// Property Manager governance (enforced in property-manager-service and
 	// payment-service, see enforcePM).
-	"MANAGER_COMPLAINT": {"UPHELD", "UPHELD_RESTRICT", "DISMISSED"},
-	"FEE_DISPUTE":       {"WAIVE", "RELEASE_HOLD", "REFUND"},
-	"PAYOUT_APPROVAL":   {"APPROVED", "DECLINED"},
-	"PRIVACY_REQUEST":   {"APPROVED", "REJECTED"},
+	"MANAGER_COMPLAINT":    {"UPHELD", "UPHELD_RESTRICT", "DISMISSED"},
+	"FEE_DISPUTE":          {"WAIVE", "RELEASE_HOLD", "REFUND"},
+	"PAYOUT_APPROVAL":      {"APPROVED", "DECLINED"},
+	"PRIVACY_REQUEST":      {"APPROVED", "REJECTED"},
+	"PROVIDER_ELIGIBILITY": {"APPROVED", "REJECTED"},
 }
 
 // subjectServices are the domain services whose accounts Admin may restrict.
@@ -137,6 +138,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer, RoleSupervisor))
 				r.Get("/cases", s.listCases)
+				r.Get("/vendor-artisan/categories/{id}", s.getProviderPolicy)
 				r.Get("/cases/{id}", s.getCase)
 				r.Post("/cases/{id}/notes", s.addNote)
 				r.Get("/restrictions", s.listRestrictions)
@@ -144,6 +146,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer))
 				r.Post("/cases/{id}/claim", s.claim)
+				r.Post("/vendor-artisan/categories/drafts", s.draftProviderPolicy)
+				r.Post("/vendor-artisan/categories/{id}/submit", s.transitionProviderPolicy("SUBMITTED"))
 				r.Post("/cases/{id}/propose", s.propose)
 				r.Post("/restrictions", s.proposeRestriction)
 			})
@@ -151,6 +155,9 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Use(domainkit.RequireRole(RoleSupervisor))
 				r.Post("/cases/{id}/return", s.returnCase)
 				r.Post("/cases/{id}/decide", s.decide)
+				r.Post("/vendor-artisan/categories/{id}/approve", s.transitionProviderPolicy("APPROVED"))
+				r.Post("/vendor-artisan/categories/{id}/reject", s.transitionProviderPolicy("REJECTED"))
+				r.Post("/vendor-artisan/categories/{id}/publish", s.publishProviderPolicy)
 				r.Post("/restrictions/{id}/approve", s.approveRestriction)
 				r.Post("/restrictions/{id}/reject", s.rejectRestriction)
 				r.Post("/restrictions/{id}/lift", s.liftRestriction)
@@ -559,7 +566,10 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 	caller, _ := serviceCaller(r)
 	var in intakeInput
 	s.rt.Command(w, r, "case.intake", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		if !slices.Contains([]string{"MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
+		if in.Kind == "PROVIDER_ELIGIBILITY" && caller != string(platform.ArtisanService) {
+			return domainkit.Change{}, apperrors.PermissionDenied("Only the Provider service may submit eligibility cases.")
+		}
+		if !slices.Contains([]string{"MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST", "PROVIDER_ELIGIBILITY"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A moderation, financial remedy or high-risk case with a source reference and title is required.")
 		}
 		if slices.Contains(pmKinds, in.Kind) && caller != string(platform.PropertyManagerService) {

@@ -103,6 +103,16 @@ func TestArtisanDirectoryFindsVerifiedListedArtisans(t *testing.T) {
 	if len(got) != 1 || got[0].(map[string]any)["account_id"] != plumber.String() || strings.Contains(string(mustJSON(got)), "@") {
 		t.Fatalf("verified plumber without contact details %v", got)
 	}
+	public := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/artisans?trade=PLUMBING&region=NG-LA", "", nil)
+	if public.Status != 200 || len(public.Items()) != 1 || strings.Contains(string(public.Raw), plumber.String()) {
+		t.Fatalf("Marketplace directory response leaked the account or omitted the profile: %d %s", public.Status, public.Raw)
+	}
+	if _, ok := public.Items()[0].(map[string]any)["profile_id"]; !ok {
+		t.Fatal("Marketplace directory requires a public profile identity")
+	}
+	if r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/artisans/search", "", nil); r.Status != 403 {
+		t.Fatalf("Marketplace accessed the legacy directory with status %d", r.Status)
+	}
 	if len(search(platform.IndividualOwnerService, "trade=PAINTING")) != 0 || len(search(platform.BusinessOperationsService, "region=GH")) != 0 {
 		t.Fatal("filters")
 	}

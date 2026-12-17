@@ -39,6 +39,9 @@ type svc struct {
 	// verify is the Verification Service client (trade credentials); nil
 	// fails verification closed.
 	verify *httpx.Client
+	admin  *httpx.Client
+	mail   *httpx.Client
+	otpKey []byte
 }
 
 // New composes the artisan service.
@@ -52,6 +55,10 @@ func New(rt *domainkit.Runtime) domainkit.App {
 			s.verify = c
 		}
 	}
+	if url := rt.Cfg.Loader.String("ADMIN_SERVICE_URL", ""); url != "" && rt.Cfg.Identity.Signer != nil {
+		s.admin, _ = httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.AdminService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3})
+	}
+	s.configureEmailAccess()
 	return s.app()
 }
 
@@ -66,32 +73,117 @@ func (s *svc) app() domainkit.App {
 	rt := s.rt
 	if rt.Accounts != nil {
 		rt.Accounts.DefaultRoles = []string{Role}
+		if rt.Cfg.Loader != nil {
+			rt.Accounts.SelfRegistration = rt.Cfg.Loader.Bool("ARTISAN_LEGACY_SELF_REGISTRATION", true)
+		}
 	}
 	return domainkit.App{
-		Actor: func(r chi.Router) {
-			r.Use(domainkit.RequireRole(Role))
-			r.Get("/profile", s.getProfile)
-			r.Put("/profile", s.putProfile)
-			r.Post("/profile/verification", s.startVerification)
-			r.Post("/profile/verification/refresh", s.refreshVerification)
-			r.Get("/work-requests", s.listWork)
-			r.Get("/work-requests/{id}", s.getWork)
-			r.Post("/work-requests/{id}/accept", s.action("ACCEPT"))
-			r.Post("/work-requests/{id}/decline", s.action("DECLINE"))
-			r.Post("/work-requests/{id}/arrive", s.action("ARRIVE"))
-			r.Post("/work-requests/{id}/complete", s.action("COMPLETE"))
-			r.Post("/work-requests/{id}/evidence", s.addEvidence)
-			r.Get("/quote-requests", s.listQuotes)
-			r.Post("/quote-requests/{id}/submit", s.submitQuote)
-			r.Get("/warranties", s.listWarranties)
-			r.Get("/owner-work-requests", s.listOwnerWork)
-			r.Get("/owner-work-requests/{id}", s.getOwnerWork)
-			r.Post("/owner-work-requests/{id}/quotes", s.submitOwnerQuote)
-			r.Post("/owner-work-requests/{id}/job-events", s.recordOwnerJobEvent)
+		ActorAlias:      platform.VendorArtisanAPIPrefix,
+		ActorMiddleware: s.requireActiveProviderSession,
+		AccountView:     s.providerAccountView,
+		Public: func(r chi.Router) {
+			r.Post("/auth/otp/request", s.requestEmailCode)
+			r.Post("/auth/otp/verify", s.verifyEmailCode)
 		},
-		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService},
+		Actor: func(r chi.Router) {
+			r.Get("/auth/sessions", s.listProviderSessions)
+			r.Delete("/auth/sessions/{id}", s.revokeProviderSession)
+			r.Post("/auth/logout-all", s.revokeAllProviderSessions)
+			r.Post("/auth/step-up/request", s.requestProviderStepUp)
+			r.Post("/auth/step-up/verify", s.verifyProviderStepUp)
+			r.Get("/onboarding/options", s.getOnboardingOptions)
+			r.Get("/categories", s.categories)
+			r.Get("/categories/{id}/children", s.categories)
+			r.Get("/categories/{id}/schema", s.categorySchema)
+			r.Post("/categories/{id}/validate", s.categorySchema)
+			r.Get("/units", s.units)
+			r.Get("/vendor/products", s.listProducts)
+			r.Post("/vendor/products", s.saveProduct)
+			r.Post("/workspaces/{id}/product-uploads", s.startProductUpload)
+			r.Post("/workspaces/{id}/product-uploads/{media_id}/complete", s.productUpload)
+			r.Get("/workspaces/{id}/product-uploads/{media_id}", s.productUpload)
+			r.Post("/vendor/product-imports", s.previewImport)
+			r.Post("/vendor/product-imports/{id}/commit", s.commitImport)
+			r.Get("/vendor/products/{id}", s.getProduct)
+			r.Patch("/vendor/products/{id}", s.saveProduct)
+			r.Post("/vendor/products/{id}/submit", s.productTransition("submit"))
+			r.Post("/vendor/products/{id}/publish", s.productTransition("publish"))
+			r.Post("/vendor/products/{id}/pause", s.productTransition("pause"))
+			r.Post("/vendor/products/{id}/archive", s.productTransition("archive"))
+			r.Post("/vendor/products/{id}/prices", s.setPrices)
+			r.Get("/vendor/price-books", s.listPriceBooks)
+			r.Post("/vendor/quotes/preview", s.previewPrice)
+			r.Get("/vendor/quotes/{id}", s.getPricePreview)
+			r.Get("/vendor/warehouses", s.vendorStockList)
+			r.Get("/vendor/transfers", s.listTransfers)
+			r.Post("/vendor/transfers", s.warehouseTransfer("request"))
+			r.Post("/vendor/transfers/{id}/dispatch", s.warehouseTransfer("dispatch"))
+			r.Post("/vendor/transfers/{id}/cancel", s.warehouseTransfer("cancel"))
+			r.Post("/vendor/transfers/{id}/receive", s.warehouseTransfer("receive"))
+			r.Post("/vendor/warehouses", s.createWarehouse)
+			r.Get("/vendor/inventory", s.vendorStockList)
+			r.Post("/vendor/inventory/receive", s.receiveStock)
+			r.Post("/vendor/inventory/reserve", s.reserveStock)
+			r.Post("/vendor/reservations/{id}/release", s.releaseStock)
+			r.Get("/onboarding", s.listOnboarding)
+			r.Post("/onboarding", s.startOnboarding)
+			r.Get("/onboarding/{id}", s.getOnboarding)
+			r.Put("/onboarding/{id}/role-details/{role}", s.saveOnboardingRole)
+			r.Post("/onboarding/{id}/submit", s.submitOnboarding)
+			r.Post("/roles/applications", s.startAdditionalRole)
+			r.Post("/workspaces", s.createBusinessWorkspace)
+			r.Get("/workspaces/{id}/onboarding", s.getWorkspaceOnboarding)
+			r.Get("/workspaces/{id}", s.getProviderWorkspace)
+			r.Patch("/workspaces/{id}", s.saveProviderWorkspace)
+			r.Post("/workspaces/{id}/select", s.selectProviderWorkspace)
+			r.Post("/workspaces/{id}/verification-cases", s.openWorkspaceVerification)
+			r.Get("/workspaces/{id}/verification-cases", s.listWorkspaceVerifications)
+			r.Post("/workspaces/{id}/verification-uploads", s.initiateWorkspaceVerificationUpload)
+			r.Get("/workspaces/{id}/verification-uploads/{media_id}", s.getWorkspaceVerificationUpload)
+			r.Post("/workspaces/{id}/verification-uploads/{media_id}/complete", s.completeWorkspaceVerificationUpload)
+			r.Get("/verification-cases/{id}", s.getWorkspaceVerification)
+			r.Post("/verification-cases/{id}/submit", s.submitWorkspaceVerification)
+			r.Post("/verification-cases/{id}/refresh", s.refreshWorkspaceVerification)
+			r.Post("/verification-cases/{id}/eligibility-review", s.reviewEligibility)
+			r.Get("/workspaces/{id}/roles", s.workspaceRoles)
+			r.Get("/capabilities", s.capabilities)
+			r.Post("/roles/{id}/categories", s.expandRole)
+			r.Post("/roles/{id}/pause", s.changeRole("pause"))
+			r.Post("/roles/{id}/renew", s.changeRole("renew"))
+			r.Post("/roles/{id}/withdraw", s.changeRole("withdraw"))
+			r.Group(func(r chi.Router) {
+				r.Use(domainkit.RequireRole(Role))
+				r.Get("/profile", s.getProfile)
+				r.Put("/profile", s.putProfile)
+				r.Post("/profile/verification", s.startVerification)
+				r.Post("/profile/verification/refresh", s.refreshVerification)
+				r.Get("/work-requests", s.listWork)
+				r.Get("/work-requests/{id}", s.getWork)
+				r.Post("/work-requests/{id}/accept", s.action("ACCEPT"))
+				r.Post("/work-requests/{id}/decline", s.action("DECLINE"))
+				r.Post("/work-requests/{id}/arrive", s.action("ARRIVE"))
+				r.Post("/work-requests/{id}/complete", s.action("COMPLETE"))
+				r.Post("/work-requests/{id}/evidence", s.addEvidence)
+				r.Get("/quote-requests", s.listQuotes)
+				r.Post("/quote-requests/{id}/submit", s.submitQuote)
+				r.Get("/warranties", s.listWarranties)
+				r.Get("/owner-work-requests", s.listOwnerWork)
+				r.Get("/owner-work-requests/{id}", s.getOwnerWork)
+				r.Get("/owner-work-requests/{id}/payment", s.getOwnerWorkPayment)
+				r.Post("/owner-work-requests/{id}/quotes", s.submitOwnerQuote)
+				r.Post("/owner-work-requests/{id}/job-events", s.recordOwnerJobEvent)
+			})
+		},
+		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService, platform.MarketplaceService},
 		Internal: func(r chi.Router) {
 			r.Get("/artisans/search", s.internalSearch)
+			r.Get("/vendor-artisan/artisans", onlyCallers(s.marketplaceArtisanSearch, platform.MarketplaceService))
+			r.Get("/vendor-artisan/products", onlyCallers(s.publicProducts, platform.MarketplaceService))
+			r.Post("/vendor-artisan/commerce/quotes", onlyCallers(s.commerceQuote, platform.MarketplaceService))
+			r.Get("/vendor-artisan/products/{id}", onlyCallers(s.publicProducts, platform.MarketplaceService))
+			r.Post("/vendor-artisan/taxonomy/validate", onlyCallers(s.checkPublication, platform.AdminService))
+			r.Post("/vendor-artisan/taxonomy/commands", onlyCallers(s.applyPublication, platform.AdminService))
+			r.Get("/vendor-artisan/taxonomy/{id}/effective-policy", onlyCallers(s.effectivePolicy, platform.AdminService, platform.MarketplaceService))
 			r.Get("/work-requests/by-assignment/{id}", onlyCallers(s.internalWork, platform.BusinessOperationsService, platform.AdminService))
 			r.Post("/accounts/{id}/status", onlyCallers(s.internalAccountStatus, platform.BusinessOperationsService, platform.AdminService))
 		},
@@ -100,8 +192,8 @@ func (s *svc) app() domainkit.App {
 			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
 			return nil
 		},
-		Sweep:      s.sweep,
-		SweepEvery: time.Minute,
+		Sweep:      s.sweepProvider,
+		SweepEvery: 15 * time.Second,
 	}
 }
 

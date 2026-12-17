@@ -5,6 +5,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 )
@@ -149,6 +150,9 @@ func professionalRoutes() []Route {
 
 func providerInternalRoutes() []Route {
 	return []Route{
+		Get("/maintenance-jobs/{job_id}/provider-payment", "getArtisanJobPayment", tagInternal, "Read payment facts for the assigned Artisan", func(c *Call) (domainkit.OwnerMaintenancePayment, error) {
+			return c.S.ProviderMaintenancePayment(c.Ctx, c.Subj, c.ID("job_id"))
+		}).Internal().Describe("Only the assigned provider can read this view. Payment owns platform collection and settlement; external acknowledgment remains separate.").Errs(403, 404, 503),
 		CommandPre("POST", "/maintenance/{request_id}/provider-quotes", "artisanSubmitQuote", tagInternal, "Artisan quotes a platform-sourced request (artisan-service)", http.StatusOK,
 			providerEvidence[usecases.ProviderQuoteInput](evidenceClasses),
 			func(c *Call, in *usecases.ProviderQuoteInput, ev usecases.Evidence) (usecases.ProviderMaintenanceView, error) {

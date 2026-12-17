@@ -14,7 +14,7 @@
 2. individual-owner-service
 3. business-operations-service
 4. property-manager-service
-5. artisan-service
+5. Vendor & Artisan Service (`artisan-service` during compatibility migration)
 6. professional-services-service
 7. admin-service
 

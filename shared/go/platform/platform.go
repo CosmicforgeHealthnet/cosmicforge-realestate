@@ -28,6 +28,10 @@ const (
 // Domain is a user domain. Each user domain is its own account authority.
 type Domain string
 
+// VendorArtisanAPIPrefix is the public name of the existing Artisan authority.
+// The service JWT identity, user issuer and event producer remain compatible.
+const VendorArtisanAPIPrefix = "/api/v1/vendor-artisan"
+
 const (
 	DomainMarketplace          Domain = "marketplace"
 	DomainIndividualOwner      Domain = "individual-owner"

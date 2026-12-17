@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.warehouse.transfer_changed.v1.schema.json",
+  "title": "artisan.warehouse.transfer_changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.warehouse.transfer_changed.v1. Aggregate: warehouse_transfer.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.warehouse.transfer_changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "warehouse_transfer"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "transfer_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "transfer_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

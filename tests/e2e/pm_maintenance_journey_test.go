@@ -2,11 +2,13 @@ package e2e
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 )
 
@@ -23,7 +25,15 @@ import (
 // command: the owner's record is COMPLETED with the quoted warranty. Payment is OFF_PLATFORM here:
 // no Payment readback is claimed (Payment port, S15-03/04).
 func TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess(t *testing.T) {
-	p := startOwnerPlatformWith(t, nil, true, true)
+	runPMArtisanMaintenance(t, startOwnerPlatformWith(t, nil, true, true), "OFF_PLATFORM")
+}
+
+func TestPMJ10MaintenanceArtisanCollectionRealProcess(t *testing.T) {
+	runPMArtisanMaintenance(t, startOwnerPlatformWithPayment(t), "PLATFORM")
+}
+
+func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
+	t.Helper()
 	m := p.managedListing(t, "j10", []string{"property.view", "maintenance.request", "maintenance.approve"}, 5000000)
 	artTok, artID := p.domainAccount(platform.DomainArtisan, "j10-"+ids.New().String()[24:]+"@artisan.e2e")
 	committed := func(action string, payload map[string]any) map[string]any {
@@ -63,10 +73,12 @@ func TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess(t *testing.T)
 	}, "the artisan's quote never reached the owner")
 
 	// Within the owner's spend limit the manager approves.
-	committed("MAINTENANCE_APPROVE", map[string]any{"request_id": rid, "decision": "APPROVE", "quote_id": quoteID, "payment_collection": "OFF_PLATFORM"})
+	committed("MAINTENANCE_APPROVE", map[string]any{"request_id": rid, "decision": "APPROVE", "quote_id": quoteID, "payment_collection": collection})
+	var jobID string
 	testkit.Eventually(t, 45*time.Second, func() bool {
 		w := dataMap(t, p.asUser(artTok, "GET", "/api/v1/artisan/owner-work-requests/"+wid, nil, ""), 200)["work_request"].(map[string]any)
-		return w["assigned_to_me"] == true && w["job_id"] != nil
+		jobID, _ = w["job_id"].(string)
+		return w["assigned_to_me"] == true && jobID != ""
 	}, "the job never reached the artisan")
 	event := func(kind string, media ...ids.ID) {
 		t.Helper()
@@ -103,4 +115,65 @@ func TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess(t *testing.T)
 	if w, _ := final["warranty"].(map[string]any); w == nil || w["status"] != "ACTIVE" {
 		t.Fatalf("the quoted warranty is active: %v", final["warranty"])
 	}
+	paymentPath := "/api/v1/vendor-artisan/owner-work-requests/" + wid + "/payment"
+	payment := dataMap(t, p.asUser(artTok, "GET", paymentPath, nil, ""), 200)
+	if payment["request_id"] != rid || payment["collection_mode"] != collection || payment["funding_confirmed"] != false {
+		t.Fatalf("unexpected provider payment readback: %v", payment)
+	}
+	if collection == "PLATFORM" {
+		p.collectOwnerMaintenanceJob(t, m.tok, jobID)
+		testkit.Eventually(t, 45*time.Second, func() bool {
+			data := dataMap(t, p.asUser(artTok, "GET", paymentPath, nil, ""), 200)
+			return data["request_id"] == rid && data["collection_state"] == "VERIFIED_SUCCESS" && data["funding_confirmed"] == true && data["settlement_state"] == "SETTLED"
+		}, "the assigned Artisan did not see the settled Payment receipt")
+	}
+}
+
+func (p *platformEnv) collectOwnerMaintenanceJob(t *testing.T, ownerToken, jobID string) {
+	t.Helper()
+	ownerPath := "/api/v1/owner/financial-business/" + jobID
+	accepted := dataMap(t, p.asUser(ownerToken, "GET", ownerPath+"/context?business_type=maintenance_job", nil, ""), 200)
+	wallet := dataMap(t, p.asUser(ownerToken, "GET", "/api/v1/owner/financial-wallet", nil, ""), 200)
+	ownerID, err := ids.ParseV7(accepted["owner_account_id"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
+	policy := ids.New()
+	p.checked(p.asServiceActor(platform.AdminService, platform.PaymentService, finance, "POST", "/internal/v1/financial-policies", map[string]any{
+		"policy_id": policy, "policy_key": "MAINTENANCE", "version": "test-maintenance-v1", "jurisdiction": accepted["country"], "currency": accepted["currency"],
+		"contract_type": "MAINTENANCE_JOB", "product": "PROPERTY_MAINTENANCE", "effective_from": time.Now().Add(-time.Hour), "active": true,
+		"approval_ref": "test-maintenance-policy", "cancellation_policy_ref": "test-cancellation", "refund_policy_ref": "test-refund",
+		"dispute_policy_ref": "test-dispute", "adjustment_policy_ref": "test-adjustment", "release_conditions": []string{"ACCEPTANCE"},
+		"evidence_services": []string{string(platform.IndividualOwnerService)}, "schedules": []string{"ONE_TIME"},
+		"withdrawal_limit_minor": 1000000000, "dual_approval_above_minor": 100000000,
+	}), 200)
+	quote := ids.New()
+	owner := serviceauth.Delegation{ActorDomain: platform.DomainIndividualOwner, ActorID: ownerID}
+	p.checked(p.asServiceActor(platform.IndividualOwnerService, platform.PaymentService, owner, "POST", "/internal/v1/locked-quotes", map[string]any{
+		"quote_id": quote, "domain": string(platform.DomainIndividualOwner), "business_ref": "maintenance_job:" + jobID,
+		"payer_wallet_id": wallet["wallet"].(map[string]any)["wallet_id"], "payer_type": "OWNER", "payer_consent_ref": "test-owner-accepted-quote:" + jobID,
+		"legal_party_ref": wallet["canonical_party_ref"], "quote_version": "test-v1", "agreement_ref": accepted["agreement_ref"], "agreement_version": accepted["agreement_version"],
+		"policy_id": policy, "currency": accepted["currency"], "jurisdiction": accepted["country"], "schedule": "ONE_TIME", "amount_minor": accepted["amount_minor"],
+		"components": []map[string]any{{"component_ref": "labour", "kind": "LABOUR", "amount_minor": accepted["amount_minor"], "recurrence": "EVENT_DRIVEN", "payer_ref": wallet["canonical_party_ref"]}},
+	}), 200)
+	intent := dataMap(t, p.asUser(ownerToken, "POST", ownerPath+"/collections", map[string]any{
+		"business_type": "maintenance_job", "quote_id": quote, "payer_email": "owner@example.test",
+	}, ids.New().String()), 200)
+	checkout, _ := intent["checkout_url"].(string)
+	reference, ok := strings.CutPrefix(checkout, "https://checkout.paystack.test/")
+	if !ok || !p.paystack.pay(reference, "success") {
+		t.Fatal("expected the actual Payment service to initialize provider checkout")
+	}
+	if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", reference); r.status >= 300 {
+		t.Fatalf("provider webhook: %d %s", r.status, r.body)
+	}
+	testkit.Eventually(t, 45*time.Second, func() bool {
+		r := p.asUser(ownerToken, "GET", ownerPath+"/receipt?business_type=maintenance_job", nil, "")
+		return r.status == 200 && strings.Contains(string(r.body), `"collection_state":"VERIFIED_SUCCESS"`)
+	}, "Payment never verified the provider charge")
+	settlement := p.paystack.settle(reference)
+	p.checked(p.asServiceActor(platform.AdminService, platform.PaymentService, finance, "POST", "/internal/v1/transaction-funding", map[string]any{
+		"intent_id": intent["intent_id"], "settlement_ref": settlement, "cash_evidence_ref": "test-maintenance-bank-reconciled", "approvers": []string{"test-finance-a", "test-finance-b"},
+	}), 200)
 }

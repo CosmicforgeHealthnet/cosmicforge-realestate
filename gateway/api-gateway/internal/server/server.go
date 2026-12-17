@@ -163,13 +163,21 @@ func (g *Gateway) dispatch(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, apperrors.RateLimited(secs))
 		return
 	}
-	tok, err := g.cfg.Signer.Token(ctx, string(route.Service))
+	tok, err := g.signUpstream(ctx, route.Service)
 	if err != nil {
 		httpx.WriteError(w, r, apperrors.Internal(err))
 		return
 	}
 	r = r.WithContext(context.WithValue(ctx, assertionKey{}, tok))
 	g.proxies[route.Name].ServeHTTP(w, r)
+}
+
+func (g *Gateway) signUpstream(ctx context.Context, service platform.Service) (string, error) {
+	if p, ok := gwauth.PrincipalFrom(ctx); ok && service == platform.ArtisanService && !p.SessionID.IsZero() {
+		return g.cfg.Signer.TokenFor(string(service), serviceauth.Delegation{ActorDomain: p.Domain, ActorID: p.ActorID,
+			ActorSessionID: p.SessionID, OrganizationID: p.OrganizationID, OriginalRequestID: requestcontext.From(ctx).RequestID})
+	}
+	return g.cfg.Signer.Token(ctx, string(service))
 }
 
 // assertionKey carries the gateway's signed service token for the upstream.

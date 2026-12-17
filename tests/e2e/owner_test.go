@@ -168,7 +168,7 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 		if withPayment {
 			p.paystack, p.providerAccount = newPaystackDouble(t), ids.New()
 			launch(platform.PaymentService, "PAYSTACK_BASE_URL", p.paystack.server.URL, "PAYSTACK_E2E_SECRET", "sk_test_cross_e2e",
-				"PAYMENT_PROVIDER_CONFIG", fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["MANAGER_FEE","RENT"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant))
+				"PAYMENT_PROVIDER_CONFIG", fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["MANAGER_FEE","RENT","MAINTENANCE"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant))
 			verificationPayment = []string{"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService]}
 			producerEnv = append(producerEnv, "PAYMENT_WALLET_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
 			gatewayUpstreams["GATEWAY_UPSTREAM_PAYMENT_SERVICE_URL"] = p.internal[platform.PaymentService]
@@ -190,6 +190,9 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 			domainIssuers = append(domainIssuers, map[string]any{"issuer": s, "domain": d,
 				"keys": []map[string]string{{"kid": k.kid, "public_key": security.EncodeEd25519PublicKey(k.priv.Public().(ed25519.PublicKey))}}})
 			extra := []string{"USER_TOKEN_KEY_ID", k.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv)}
+			if s == platform.ArtisanService {
+				extra = append(extra, "INDIVIDUAL_OWNER_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
+			}
 			if s == platform.PropertyManagerService {
 				// Passwordless sign-in codes go through the real notification-service;
 				// delegated commands go to the real owner service.

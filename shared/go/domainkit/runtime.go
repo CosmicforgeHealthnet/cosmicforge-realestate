@@ -117,10 +117,10 @@ func (rt *Runtime) Router() chi.Router {
 // other routes require a delegated actor of this domain with an ACTIVE local
 // account, which is placed in the context for handlers.
 func (rt *Runtime) ActorRoutes(r chi.Router, mount func(r chi.Router)) {
-	rt.actorRoutes(r, nil, mount)
+	rt.actorRoutes(r, nil, nil, nil, mount)
 }
 
-func (rt *Runtime) actorRoutes(r chi.Router, public, mount func(r chi.Router)) {
+func (rt *Runtime) actorRoutes(r chi.Router, public func(chi.Router), actorMiddleware func(http.Handler) http.Handler, accountView http.HandlerFunc, mount func(chi.Router)) {
 	r.Route("/api/v1/"+string(rt.Cfg.Domain), func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization),
 			serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(MaxBody))
@@ -134,8 +134,14 @@ func (rt *Runtime) actorRoutes(r chi.Router, public, mount func(r chi.Router)) {
 		}
 		r.Group(func(r chi.Router) {
 			r.Use(rt.requireAccount)
+			if actorMiddleware != nil {
+				r.Use(actorMiddleware)
+			}
 			if rt.Accounts != nil && !rt.Accounts.ExternalRoutes {
-				r.Get("/me", rt.Accounts.me)
+				if accountView == nil {
+					accountView = rt.Accounts.me
+				}
+				r.Get("/me", accountView)
 				r.Post("/auth/logout", rt.Accounts.logout)
 			}
 			r.Group(mount)

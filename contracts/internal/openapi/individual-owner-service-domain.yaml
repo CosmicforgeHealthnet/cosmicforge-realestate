@@ -5091,6 +5091,51 @@ components:
         - open_obligations
         - outstanding_minor
       type: object
+    OwnerMaintenancePayment:
+      properties:
+        approved_amount_minor:
+          type: integer
+        collection_mode:
+          type: string
+        collection_state:
+          type: string
+        confirmed_refund_minor:
+          type: integer
+        currency:
+          type: string
+        funding_confirmed:
+          type: boolean
+        job_id:
+          format: uuid
+          type: string
+        provider_acknowledged:
+          type: boolean
+        refund_observed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        refund_pending:
+          type: boolean
+        request_id:
+          format: uuid
+          type: string
+        reversed_minor:
+          type: integer
+        settlement_state:
+          type: string
+      required:
+        - job_id
+        - request_id
+        - approved_amount_minor
+        - currency
+        - collection_mode
+        - funding_confirmed
+        - reversed_minor
+        - provider_acknowledged
+        - confirmed_refund_minor
+        - refund_pending
+      type: object
     OwnershipSummary:
       properties:
         claim_type:
@@ -8904,6 +8949,44 @@ paths:
       security:
         - ServiceBearer: []
       summary: Assigned artisan reports attendance, progress, completion, invoice, payment receipt or withdrawal
+      tags:
+        - _Internal
+  /internal/v1/owner/maintenance-jobs/{job_id}/provider-payment:
+    get:
+      description: Only the assigned provider can read this view. Payment owns platform collection and settlement; external acknowledgment remains separate.
+      operationId: getArtisanJobPayment
+      parameters:
+        - in: path
+          name: job_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OwnerMaintenancePayment'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "503":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Read payment facts for the assigned Artisan
       tags:
         - _Internal
   /internal/v1/owner/maintenance/{request_id}/provider-quotes:

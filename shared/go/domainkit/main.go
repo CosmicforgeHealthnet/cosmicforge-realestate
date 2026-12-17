@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -28,6 +29,13 @@ import (
 type App struct {
 	// Actor mounts gateway-authenticated actor routes (/api/v1/<domain>).
 	Actor func(r chi.Router)
+	// ActorAlias routes a second public prefix through the same handlers and
+	// idempotency fingerprints as the existing domain prefix.
+	ActorAlias string
+	// ActorMiddleware is applied to the authenticated account and actor routes.
+	ActorMiddleware func(http.Handler) http.Handler
+	// AccountView can extend the authenticated account's /me response.
+	AccountView http.HandlerFunc
 	// Public mounts gateway-authenticated routes under /api/v1/<domain>
 	// that need no account (anonymous discovery).
 	Public func(r chi.Router)
@@ -48,7 +56,7 @@ type App struct {
 func (rt *Runtime) Handler(app App) http.Handler {
 	r := rt.Router()
 	if app.Actor != nil || app.Public != nil || rt.Accounts != nil {
-		rt.actorRoutes(r, app.Public, func(r chi.Router) {
+		rt.actorRoutes(r, app.Public, app.ActorMiddleware, app.AccountView, func(r chi.Router) {
 			if app.Actor != nil {
 				app.Actor(r)
 			}
@@ -60,7 +68,23 @@ func (rt *Runtime) Handler(app App) http.Handler {
 	if app.Internal != nil {
 		rt.InternalRoutes(r, app.InternalCallers, app.Internal)
 	}
-	return r
+	if app.ActorAlias == "" {
+		return r
+	}
+	alias := app.ActorAlias + "/"
+	domain := "/api/v1/" + string(rt.Cfg.Domain) + "/"
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		path, ok := strings.CutPrefix(req.URL.Path, alias)
+		escaped, escapedOK := strings.CutPrefix(req.URL.EscapedPath(), alias)
+		if ok && escapedOK {
+			req = req.Clone(req.Context())
+			req.URL.Path = domain + path
+			if req.URL.RawPath != "" {
+				req.URL.RawPath = domain + escaped
+			}
+		}
+		r.ServeHTTP(w, req)
+	})
 }
 
 // Main runs the api or worker process of svc ("worker" as first argument

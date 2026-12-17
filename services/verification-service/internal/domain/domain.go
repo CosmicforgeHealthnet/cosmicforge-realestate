@@ -29,21 +29,24 @@ const (
 	// indemnity). The cover kind is bound by the caller reference
 	// "insurance:<KIND>" and returned on readback.
 	TypeInsuranceCover Type = "INSURANCE_COVER"
+	// TypeProviderCategory verifies evidence for one Provider category application.
+	TypeProviderCategory Type = "PROVIDER_CATEGORY"
 )
 
 // Types lists the supported verification types.
 func Types() []Type {
-	return []Type{TypeIdentity, TypeBusiness, TypePropertyAuthority, TypeProfessionalCredential, TypeOperatingCapacity, TypeInsuranceCover}
+	return []Type{TypeIdentity, TypeBusiness, TypePropertyAuthority, TypeProfessionalCredential, TypeOperatingCapacity, TypeInsuranceCover, TypeProviderCategory}
 }
 
 // SubjectType classifies what is verified.
 type SubjectType string
 
 const (
-	SubjectUser         SubjectType = "USER"
-	SubjectBusiness     SubjectType = "BUSINESS"
-	SubjectProperty     SubjectType = "PROPERTY"
-	SubjectProfessional SubjectType = "PROFESSIONAL"
+	SubjectUser             SubjectType = "USER"
+	SubjectBusiness         SubjectType = "BUSINESS"
+	SubjectProperty         SubjectType = "PROPERTY"
+	SubjectProfessional     SubjectType = "PROFESSIONAL"
+	SubjectProviderCategory SubjectType = "PROVIDER_CATEGORY"
 )
 
 // Subject is a domain-aware reference to the verified entity. The ID is
@@ -127,6 +130,7 @@ var typeSubjects = map[Type][]SubjectType{
 	TypeProfessionalCredential: {SubjectProfessional, SubjectUser},
 	TypeOperatingCapacity:      {SubjectBusiness},
 	TypeInsuranceCover:         {SubjectUser, SubjectBusiness},
+	TypeProviderCategory:       {SubjectProviderCategory},
 }
 
 // typeDomains defines which user domains may initiate each type. A domain
@@ -150,6 +154,9 @@ var typeDomains = map[Type][]platform.Domain{
 	},
 	TypeInsuranceCover: {
 		platform.DomainPropertyManager,
+	},
+	TypeProviderCategory: {
+		platform.DomainArtisan,
 	},
 }
 
@@ -205,6 +212,7 @@ var DefaultValidity = Validity{
 	TypeProfessionalCredential: 365 * 24 * time.Hour,
 	TypeOperatingCapacity:      365 * 24 * time.Hour,
 	TypeInsuranceCover:         365 * 24 * time.Hour,
+	TypeProviderCategory:       365 * 24 * time.Hour,
 }
 
 // Error codes owned by verification-service.

@@ -274,6 +274,7 @@ func (s *svc) refreshVerification(w http.ResponseWriter, r *http.Request) {
 
 // DirectoryEntry is one artisan as search shows it.
 type DirectoryEntry struct {
+	profileID       ids.ID
 	AccountID       ids.ID   `json:"account_id"`
 	DisplayName     string   `json:"display_name"`
 	Trades          []string `json:"trades"`
@@ -295,6 +296,32 @@ func (s *svc) internalSearch(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	items, err := s.searchArtisanDirectory(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (s *svc) marketplaceArtisanSearch(w http.ResponseWriter, r *http.Request) {
+	entries, err := s.searchArtisanDirectory(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	items := make([]map[string]any, 0, len(entries))
+	for _, e := range entries {
+		items = append(items, map[string]any{
+			"profile_id": e.profileID, "display_name": e.DisplayName, "trades": e.Trades,
+			"regions": e.Regions, "skills": e.Skills, "availability": e.Availability,
+			"callout_fee_minor": e.CalloutFeeMinor, "fee_currency": e.FeeCurrency,
+		})
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (s *svc) searchArtisanDirectory(r *http.Request) ([]DirectoryEntry, error) {
 	q := r.URL.Query()
 	trade, region, skill, availability := q.Get("trade"), q.Get("region"), q.Get("skill"), q.Get("availability")
 	limit, _ := strconv.Atoi(q.Get("limit"))
@@ -303,14 +330,13 @@ func (s *svc) internalSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	if trade != "" && !slices.Contains(Trades, trade) || region != "" && !regionRE.MatchString(region) || skill != "" && !skillRE.MatchString(skill) ||
 		availability != "" && availability != "AVAILABLE" && availability != "LIMITED" {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("trade ("+strings.Join(Trades, ", ")+"), region (ISO 3166), skill and availability (AVAILABLE, LIMITED) filters must be valid."))
-		return
+		return nil, apperrors.InvalidRequest("trade (" + strings.Join(Trades, ", ") + "), region (ISO 3166), skill and availability (AVAILABLE, LIMITED) filters must be valid.")
 	}
 	country := ""
 	if region != "" {
 		country = region[:2]
 	}
-	rows, err := s.rt.Pool.Query(r.Context(), `SELECT p.account_id,p.display_name,p.trades,p.regions,p.skills,p.availability,p.callout_fee_minor,p.fee_currency,
+	rows, err := s.rt.Pool.Query(r.Context(), `SELECT p.id,p.account_id,p.display_name,p.trades,p.regions,p.skills,p.availability,p.callout_fee_minor,p.fee_currency,
 		(SELECT count(*) FROM work_requests w WHERE w.artisan_account_id=p.account_id AND w.state='COMPLETED'),
 		(SELECT count(*) FROM work_requests w WHERE w.artisan_account_id=p.account_id AND w.kind='REWORK')
 		FROM artisan_profiles p JOIN domain_accounts d ON d.id=p.account_id
@@ -318,25 +344,19 @@ func (s *svc) internalSearch(w http.ResponseWriter, r *http.Request) {
 		AND ($1='' OR $1=ANY(p.trades)) AND ($2='' OR $2=ANY(p.regions) OR $3=ANY(p.regions)) AND ($4='' OR $4=ANY(p.skills)) AND ($5='' OR p.availability=$5)
 		ORDER BY p.account_id LIMIT $6`, trade, region, country, skill, availability, limit)
 	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
+		return nil, err
 	}
 	defer rows.Close()
 	items := []DirectoryEntry{}
 	for rows.Next() {
 		var e DirectoryEntry
-		if err = rows.Scan(&e.AccountID, &e.DisplayName, &e.Trades, &e.Regions, &e.Skills, &e.Availability, &e.CalloutFeeMinor, &e.FeeCurrency, &e.CompletedJobs, &e.ReworkJobs); err != nil {
-			domainkit.Fail(w, r, err)
-			return
+		if err = rows.Scan(&e.profileID, &e.AccountID, &e.DisplayName, &e.Trades, &e.Regions, &e.Skills, &e.Availability, &e.CalloutFeeMinor, &e.FeeCurrency, &e.CompletedJobs, &e.ReworkJobs); err != nil {
+			return nil, err
 		}
 		e.Verified = true
 		items = append(items, e)
 	}
-	if err = rows.Err(); err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": items})
+	return items, rows.Err()
 }
 
 // expireCredentials marks lapsed credentials EXPIRED (sweep).

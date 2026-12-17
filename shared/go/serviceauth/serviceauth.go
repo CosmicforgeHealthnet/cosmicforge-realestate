@@ -52,6 +52,7 @@ type Claims struct {
 	jwt.RegisteredClaims
 	ActorDomain       string `json:"actor_domain,omitempty"`
 	ActorID           string `json:"actor_id,omitempty"`
+	ActorSessionID    string `json:"actor_session_id,omitempty"`
 	OrganizationID    string `json:"organization_id,omitempty"`
 	OriginalRequestID string `json:"original_request_id,omitempty"`
 }
@@ -60,6 +61,7 @@ type Claims struct {
 type Delegation struct {
 	ActorDomain       platform.Domain
 	ActorID           ids.ID
+	ActorSessionID    ids.ID
 	OrganizationID    ids.ID
 	OriginalRequestID string
 }
@@ -129,6 +131,12 @@ func (s *Signer) TokenFor(audience string, d Delegation) (string, error) {
 	}, OriginalRequestID: d.OriginalRequestID}
 	if d.HasActor() {
 		c.ActorDomain, c.ActorID = string(d.ActorDomain), d.ActorID.String()
+	}
+	if !d.ActorSessionID.IsZero() {
+		if s.cfg.Service != platform.APIGateway || !d.HasActor() {
+			return "", ErrBadDelegation
+		}
+		c.ActorSessionID = d.ActorSessionID.String()
 	}
 	if !d.OrganizationID.IsZero() {
 		c.OrganizationID = d.OrganizationID.String()
@@ -260,6 +268,13 @@ func (v *Verifier) Verify(ctx context.Context, token string) (Principal, error) 
 			return Principal{}, ErrBadDelegation
 		}
 		p.Delegation.ActorDomain, p.Delegation.ActorID = platform.Domain(c.ActorDomain), id
+	}
+	if c.ActorSessionID != "" {
+		id, err := ids.ParseV7(c.ActorSessionID)
+		if err != nil || p.Service != platform.APIGateway || !p.Delegation.HasActor() {
+			return Principal{}, ErrBadDelegation
+		}
+		p.Delegation.ActorSessionID = id
 	}
 	if c.OrganizationID != "" {
 		org, err := ids.ParseV7(c.OrganizationID)

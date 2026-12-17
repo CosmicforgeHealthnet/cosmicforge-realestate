@@ -151,7 +151,7 @@ func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
 	var id ids.ID
 	var hash, status string
 	err := a.rt.Pool.QueryRow(r.Context(), `SELECT id,password_hash,status FROM domain_accounts WHERE email=$1`, email).Scan(&id, &hash, &status)
-	if errors.Is(err, pgx.ErrNoRows) {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && hash == "" {
 		_, _ = a.hasher.Verify(r.Context(), in.Password, a.dummy)
 		httpx.WriteError(w, r, apperrors.New(http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid email or password."))
 		return
@@ -170,6 +170,12 @@ func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, apperrors.New(http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid email or password."))
 		return
 	}
+	a.StartVerifiedSession(w, r, id)
+}
+
+// StartVerifiedSession issues the usual domain tokens after a caller has
+// proved control of an active local identity.
+func (a *Accounts) StartVerifiedSession(w http.ResponseWriter, r *http.Request, id ids.ID) {
 	issued, err := a.sessions.Start(r.Context(), id, sessions.Device{UserAgent: truncate(r.UserAgent(), 300)})
 	if err != nil {
 		httpx.WriteError(w, r, err)

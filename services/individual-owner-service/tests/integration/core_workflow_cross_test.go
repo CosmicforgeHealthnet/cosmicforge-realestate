@@ -13,6 +13,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/payment"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	js "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -489,6 +490,48 @@ func certifyAdditionalCoreJourneys(t *testing.T, client *payment.WalletProvision
 			t.Fatal("deposit became owner income or held liability overstated", rep)
 		}
 	})
+	t.Run("assigned_artisan_observes_confirmed_maintenance_refund", func(t *testing.T) {
+		h := newHarness(t)
+		h.app.Service.SetWalletRegistration(client)
+		j := coreJourney{h, base}
+		o := h.register(true)
+		h.verifyIdentity(o)
+		property := h.createProperty(o, "Refund Fixture Street")
+		var m usecases.MaintenanceView
+		h.post(o, "/maintenance", map[string]any{"property_id": property.ID, "title": "Repair door", "description": "Door repair refund fixture", "category": "CARPENTRY", "priority": "NORMAL"}).data(t, &m)
+		mp := "/maintenance/" + m.ID.String()
+		h.expect(h.write(o, "PATCH", mp, m.Version, map[string]any{"responsibility": "OWNER", "priority": "NORMAL", "budget_minor": 6000000}), 200, "")
+		h.expect(h.post(o, mp+"/request-quotes", map[string]any{"sourcing": "PLATFORM"}), 200, "")
+		provider := artisan()
+		h.expect(h.asProvider(provider, mp+"/provider-quotes", map[string]any{"external_quote_ref": "core-door-quote", "provider_display_name": "Test artisan", "scope": "Repair door", "amount_minor": 6000000, "currency": "NGN"}), 200, "")
+		m = h.maintenance(o, m.ID)
+		h.expect(h.post(o, mp+"/approve", map[string]any{"decision": "APPROVE", "quote_id": m.Quotes[0].ID, "payment_collection": "PLATFORM"}), 200, "")
+		m = h.maintenance(o, m.ID)
+		const kind = "maintenance_job"
+		job := m.Job.ID
+		q := j.quote(o, kind, job, "MAINTENANCE", nil)
+		i := j.collect(o, kind, job, q)
+		a := j.authority(o, q, "ARTISAN", "artisan", provider.ActorID, "LABOUR")
+		allocation := j.allocate(o, kind, job, q, a)
+		j.fixture("fund", map[string]any{"intent_id": i.ID}, nil)
+		j.reconcile(o, kind, job)
+		refund := j.refund(o, kind, job, q, allocation.Lines[0], 2000000)
+		readback := call{method: "GET", path: internal + "/maintenance-jobs/" + job.String() + "/provider-payment", as: platform.ArtisanService, delegate: provider}
+		var observed domainkit.OwnerMaintenancePayment
+		h.do(readback).data(t, &observed)
+		if !observed.RefundPending || observed.ConfirmedRefundMinor != 0 {
+			t.Fatalf("an unknown Payment refund was not pending: %+v", observed)
+		}
+		j.fixture("refund-readback", map[string]any{"refund_id": refund.ID, "unknown": false, "state": "CONFIRMED_REFUNDED"}, &refund)
+		for range 2 {
+			j.reconcile(o, kind, job)
+			h.do(readback).data(t, &observed)
+			if observed.RefundPending || observed.ConfirmedRefundMinor != 2000000 || observed.RefundObservedAt == nil {
+				t.Fatalf("confirmed refund was missing or duplicated: %+v", observed)
+			}
+		}
+	})
+
 	t.Run("maintenance_and_professional_accepted_provider_entitlements", func(t *testing.T) {
 		h := newHarness(t)
 		h.app.Service.SetWalletRegistration(client)
@@ -514,6 +557,13 @@ func certifyAdditionalCoreJourneys(t *testing.T, client *payment.WalletProvision
 		alloc := j.allocate(o, "maintenance_job", m.Job.ID, q, a)
 		j.fixture("fund", map[string]any{"intent_id": i.ID}, nil)
 		j.reconcile(o, "maintenance_job", m.Job.ID)
+		paymentPath := internal + "/maintenance-jobs/" + m.Job.ID.String() + "/provider-payment"
+		var paid domainkit.OwnerMaintenancePayment
+		h.do(call{method: "GET", path: paymentPath, as: platform.ArtisanService, delegate: provider}).data(t, &paid)
+		if paid.RequestID != m.ID || paid.CollectionMode != "PLATFORM" || paid.CollectionState != "VERIFIED_SUCCESS" || !paid.FundingConfirmed {
+			t.Fatalf("incorrect assigned provider readback: %+v", paid)
+		}
+		h.expect(h.do(call{method: "GET", path: paymentPath, as: platform.ArtisanService, delegate: artisan()}), 404, "")
 		h.expect(h.post(o, "/financial-business/"+m.Job.ID.String()+"/release-evidence", map[string]any{"business_type": "maintenance_job", "evidence_id": ids.New(), "line_id": alloc.Lines[0].ID, "condition": "ACCEPTANCE", "expires_at": time.Now().Add(time.Hour)}), 422, "AUTHORITATIVE_MILESTONE_REQUIRED")
 		job := "/maintenance-jobs/" + m.Job.ID.String() + "/provider-events"
 		h.expect(h.asProvider(provider, job, map[string]any{"event_id": "done", "event_type": "COMPLETION_SUBMITTED", "evidence_media_ids": []ids.ID{h.providerMedia(provider, "IMAGE")}}), 200, "")

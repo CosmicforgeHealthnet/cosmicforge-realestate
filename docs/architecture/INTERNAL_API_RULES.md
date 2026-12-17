@@ -25,6 +25,8 @@ Every internal request must authenticate the calling service and propagate:
 - actor_domain / token issuer when acting for a user
 - organization_id when relevant
 
+For Vendor & Artisan account routes the gateway includes `actor_session_id` in its signed assertion when the verified access token has a session. The Provider service checks that session against its own database before serving the account request. Other service callers cannot set the session claim.
+
 Knowing an internal URL is never sufficient authorization.
 
 ## Data access

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.category.eligibility_changed.v1.schema.json",
+  "title": "artisan.category.eligibility_changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.category.eligibility_changed.v1. Aggregate: category_case.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.category.eligibility_changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "category_case"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "role": {
+          "type": "string"
+        },
+        "category_key": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "role",
+        "category_key",
+        "state",
+        "version",
+        "reason"
+      ]
+    }
+  }
+}

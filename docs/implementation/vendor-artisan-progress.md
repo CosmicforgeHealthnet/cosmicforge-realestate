@@ -1,0 +1,64 @@
+# Vendor & Artisan implementation plan
+
+## Session handoff, 17 December 2026
+
+This is a partial implementation on `staging`. Read [the specification](../specifications/vendor-artisan-master-backend-v1.1.md), [the working matrix](vendor-artisan-requirements-matrix.json) and [the compatibility plan](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) before continuing. The acceptance tracker has J02 done, 15 journeys in progress and 27 open. A passing feature test does not certify a whole journey.
+
+The canonical public prefix is `/api/v1/vendor-artisan`. Preserve the legacy prefix and service identity while J39 is open. The Provider source is in `services/artisan-service`. The two web clients are in `apps/artisan/web` and `apps/marketplace/web`. The source catalogue lives in `services/artisan-service/catalogue/provider-taxonomy-1.1.0.json`. Use the Provider migration command's `catalogue --dry-run` and `catalogue --apply` after database migrations. Production publication still requires approved Admin policy and seller eligibility.
+
+**Resume at VA11, VA17 and VA47.** Marketplace captures selected cart rows and requests a 15-minute NGN goods subtotal from Provider. Read `commerce.go` in both services and shared domainkit. Quotes exclude delivery and tax. Warehouse transfers and staff-created inventory reservations are separate from buyer holds. Provider migration 00027, Marketplace migration 00009 and the shared hold request and response types are preparatory only. No buyer hold endpoint or allocation worker was implemented.
+
+1. Implement signed checkout hold, status readback and cancellation. Bind buyer, checkout, quote digest and expiry. Recheck current proof, policy, account, product version and prices. Lock lots in a consistent order, exclude customer stock and release the entire checkout on failure. Test timeout retries, simultaneous buyers, short stock, expiry and cancellation. Reconcile remote success when the local response is lost.
+2. Complete delivery, tax, payer approval, Payment confirmation, seller-specific orders and fulfilment, then returns and refunds. Keep the existing property checkout separate. Preserve active obligations across role withdrawal. Continue the other open matrix groups, including Artisan scheduling, staff permissions, rentals, custom production, mixed orders, compliance and operational gates.
+3. Keep the web clients aligned with confirmed APIs. Marketplace browsing shows product terms and availability. Buyer sign-in is in memory. Public image derivatives, full booking, payment and order management remain outstanding.
+
+**Recheck locally.** Run `python scripts/contracts/generate_domain_services.py --check`, the architecture script, and `npm ci` then `npm run build` inside each web app. Use disposable PostgreSQL and Redis instances with `CF_TEST_POSTGRES_URL`, `CF_TEST_REDIS_ADDR`, `CF_REQUIRE_INTEGRATION=1` and `GOWORK=off`. Run `go test -count=1 ./...` within each affected service and `go test -count=1 -v -run '^TestVendorArtisanPublicRouteCompatibility$' .` inside `tests/e2e`. Local Windows service binaries used `CF_E2E_NO_RACE=1`. Recheck with the CI race toolchain. Browser checks used temporary Playwright fixtures, separate from the committed real-process Go tests.
+
+Three pre-existing local changes were intentionally excluded from this push. They are `go.work.sum`, `tests/e2e/platform_test.go`, and `tests/e2e/cross_platform_test.go`. The local real-service tests used those existing port allocation changes. Preserve them in this workspace and check the pushed revision in CI.
+
+Baseline `ca288446a4edaacb7d19b73d7130635f25cc4bb2`. The requirements matrix records individual requirements and the 43 backend acceptance journeys. This page records the order of work and the next verification gate.
+
+| Work packages | Deliverable | Status |
+| --- | --- | --- |
+| 01 | Reproduce the baseline failure, establish legacy route parity, and verify migration compatibility | In progress |
+| 02–09 | Shared sign-in, legal workspaces, independent Vendor and Artisan grants, staff permissions, taxonomy, and discovery | In progress |
+| 10–22 | Vendor commerce from catalogue and inventory through orders, fulfilment, returns, and supplier operations | In progress |
+| 23–31 | Artisan service listings, quotes, scheduling, completion, warranties, and workforce | Open |
+| 32–42 | Mixed orders, Payment lifecycle, dashboards, financial administration, trust, and operations | Open |
+| 43–56 | Verify cross-service counterparts as each feature lands. Close gateway, migration and rollback, operational, and staging gates | Open |
+| Provider web | Sign-in, role onboarding and switching, Vendor storefront and order management, and Artisan work management | In progress |
+| Marketplace web | Customer discovery, product checkout and order management, and Artisan requests, quotes, and booking | In progress |
+
+For each package, record source contracts and owners, then implement the owning service and affected counterparts together. Verify database upgrades, authorization failures, retries, and successful journeys as applicable. Generate OpenAPI and Postman from the same route definitions, and record named tests and outcomes before closing a matrix row. Carry the Provider and Marketplace web flows forward as their APIs become available.
+
+The first cross-service demonstration is Owner-to-Artisan maintenance with Payment confirmation and refund verification. Vendor purchase follows. The existing `artisan-service` trust identity and `artisan_db` stay in place during the additive migration. Perform the repository and deployment rename after the compatibility cutover gate J39.
+
+## Current checkpoint
+
+- The local and GitHub `staging` commits matched the audited baseline. The checkout already had edits in `go.work.sum`, `tests/e2e/cross_platform_test.go`, and `tests/e2e/platform_test.go`.
+- `TestOwnerFunctionalJourneyWithRealServices` passed three times from a clean archive of the audited GitHub commit on Windows with isolated PostgreSQL and Redis and local service race instrumentation disabled. The GitHub CI 404 has no confirmed root cause.
+- `TestVendorArtisanPublicRouteCompatibility` passed through the real gateway, Notification and local SMTP capture, Provider, and Marketplace. It proved route parity, immediate session revocation, dual-role draft creation, sanitized discovery, and session-bound step-up. A workspace-owned business document went through Media scanning and Verification sandbox readback. A different account could not read the case.
+- `TestProviderUpgradePreservesLegacyArtisanIdentity` passed at the current tested migration head with version 4 account, profile, credentials, work, quote, and warranty rows. The fixture checks rollback to version 4 and preservation of the previously issued refresh token.
+- `TestProviderOnboardingCreatesSixIsolatedDraftPaths` covers all role/legal-type combinations, workspace selection, and adding the second role to a submitted workspace. Starting and submitting the second application leaves the first application's details and version intact. Both roles still require evidence.
+- `TestProviderWorkspaceRegistrationDraftIsPrivate` covers a second company under the same sign-in, request replay with the same workspace ID, and isolated legal names, registrations and role drafts.
+- Category evidence has its own Verification case and Media upload scope per workspace, role and requested category. The real compatibility journey passed through upload, scanning, submission and sandbox readback. It rejected reusing a legal-registration document and restricted cross-role and cross-account access. Chromium verified the Provider category upload and case readback with API fixtures. A verified proof does not activate a role or approve publication.
+- `TestProviderCatalogueImportsPinnedDraftIdempotently` passed on PostgreSQL. The dry run counted 1,455 nodes, and applying twice imported one draft per canonical leaf, 23 navigation links, and 20 unit codes. The schema enforces draft publication state.
+- The extended `TestVendorArtisanPublicRouteCompatibility` passed signed Admin intake, an assigned reviewer proposal, a separate supervisor decision with MFA, and scoped decision readback. The Artisan category received approval while the Vendor category still required evidence. Publication requires separate policy and role grants.
+- `TestCanonicalAttributeSchemas` exercised draft attributes for 1,089 canonical types and rejected unknown fields, wrong roles and stale versions. Provider catalogue endpoints support role and parent browsing, name search and schema preview.
+- `TestVendorProductDraftHistoryAndSKUOwnership` passed product versioning, SKU isolation, invalid units, cross-account denial, warehouse receipt, concurrent stock holds, customer ownership, release and worker expiry on PostgreSQL. Chromium with API fixtures verified the responsive Vendor product draft editor and minor-unit pricing. Drafts are private. Draft pricing currently accepts NGN.
+- The same PostgreSQL journey exercised versioned all-units and marginal SKU pricing, current-book lookup, rejection of superseded prices and preservation of historical subtotal previews. Browser checks with fixtures covered adding a tier, previewing a subtotal, creating a warehouse, recording a receipt, and reviewing the resulting batch on a narrow screen. Preview amounts exclude tax and delivery and have no Payment authority.
+- Provider and Marketplace production builds passed. Chromium smoke tests with API fixtures checked email login, role selection, separate company setup, adding and submitting a second role, assignment acceptance, Owner quotes, Marketplace filtering, and narrow-screen layout. Cross-service behavior is covered by the real-process tests.
+- J39 remains open. The image workflow lists 12 components, and this Windows environment has no Docker or Podman command for image certification. The physical rename remains behind the spec's J39 gate.
+- `TestPMJ10MaintenanceArtisanCollectionRealProcess` passed through delegated PM maintenance, Artisan quote, approved Owner checkout, Payment rail settlement, and the assigned Artisan's receipt. `TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess` verified off-platform payment. `TestActualOwnerFinancialCoreConsumer` passed with race checking and a local rail fixture. It verified funding, assigned-provider authorization, and an unknown refund later confirmed as a partial refund without double counting.
+
+- Admin and Provider publication policy tests covered imported type validation, distinct reviewer and supervisor, a fresh MFA decision, digest comparison, publication retry, and forward retirement. The real gateway journey also verified that a pending Vendor role stays separate from Artisan approval, pause, verified resume, and withdrawal. Withdrawal remains pending until outstanding obligations can be reconciled.
+- PostgreSQL import tests covered duplicate SKUs, dry-run rollback, stale conflicts, cross-account denial and stable commit IDs. Chromium with API fixtures covered the import dialog and role controls on a narrow screen.
+- Category expansion and scheduled proof expiry passed PostgreSQL tests. A second eligible category remains active until its own proof expires. The transfer journey tested reserved stock, in-transit balance, wrong destination, short receipt, immutable movements and duplicate handling. Chromium covered dispatch and receiving.
+- The extended gateway journey verified workspace-bound Media uploads, separate Vendor approval, a moderated product with explicitly published category policy, public product search and detail, hidden private identifiers, and immediate removal on pause. Saved items, comparisons and cart lines passed authenticated creation, duplicate rejection, update, isolation and deletion. Browser fixtures checked filter navigation, variant availability, delivery terms, buyer sign-in and cart changes. Product images remain restricted in Media pending a public derivative workflow.
+
+## Next implementation gates
+
+- Enforce effective policy and role grants on commercial actions. Continue legal and category case renewal, governed recovery, and company staff permissions.
+- Extend the combined Owner/PM on-platform journey through governed refund and allocation release. Prove the Business source separately through its own approval and payer authority.
+- Complete Vendor revocation and recall, stock allocation and fulfilment, price lock, order, and return before mixed checkout. Wire customer booking and checkout into Marketplace once the respective workflows are authorized and available.
+- Close the remaining cross-service journeys and J39 with OCI image builds and rollback evidence. Then rename the repository module and deployment component while preserving contracted legacy audiences and event producers through their compatibility window.

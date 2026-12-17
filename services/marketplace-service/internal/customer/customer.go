@@ -55,6 +55,8 @@ type Deps struct {
 	// Managers reads published manager profiles back from
 	// property-manager-service (nil: serve the projection only).
 	Managers *httpx.Client
+	// Artisans reads public-safe profiles from the Provider directory.
+	Artisans *httpx.Client
 }
 
 type svc struct {
@@ -76,6 +78,11 @@ func New(rt *domainkit.Runtime) domainkit.App {
 		if u := l.String("PROPERTY_MANAGER_SERVICE_URL", ""); u != "" && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
 			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.PropertyManagerService), Tokens: rt.Cfg.Identity.Signer, Timeout: 5 * time.Second, MaxAttempts: 2}); err == nil {
 				d.Managers = c
+			}
+		}
+		if u := l.String("VENDOR_ARTISAN_SERVICE_URL", l.String("ARTISAN_SERVICE_URL", "")); u != "" && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
+			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.ArtisanService), Tokens: rt.Cfg.Identity.Signer, Timeout: 5 * time.Second, MaxAttempts: 2}); err == nil {
+				d.Artisans = c
 			}
 		}
 	}
@@ -100,10 +107,29 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/listings/{id}/views", s.view)
 			r.Get("/managers", s.searchManagers)
 			r.Get("/managers/{id}", s.getManager)
+			r.Get("/artisans", s.searchArtisans)
+			r.Get("/catalogue/products", s.catalogueProducts)
+			r.Get("/catalogue/products/{id}", s.catalogueProducts)
 		},
 		Actor: func(r chi.Router) {
 			r.Use(domainkit.RequireRole(Role))
+			r.Get("/saved-items", s.selections("SAVED"))
+			r.Post("/saved-items", s.selections("SAVED"))
+			r.Patch("/saved-items/{id}", s.selections("SAVED"))
+			r.Delete("/saved-items/{id}", s.selections("SAVED"))
+			r.Get("/comparisons", s.selections("COMPARE"))
+			r.Post("/comparisons", s.selections("COMPARE"))
+			r.Patch("/comparisons/{id}", s.selections("COMPARE"))
+			r.Delete("/comparisons/{id}", s.selections("COMPARE"))
+			r.Get("/commerce-carts", s.selections("CART"))
+			r.Post("/commerce-carts", s.selections("CART"))
+			r.Patch("/commerce-carts/{id}", s.selections("CART"))
+			r.Delete("/commerce-carts/{id}", s.selections("CART"))
 			r.Post("/quotes", s.quote)
+			r.Post("/commerce-checkouts", s.startCommerce)
+			r.Get("/commerce-checkouts/{id}", s.readCommerce)
+			r.Post("/commerce-checkouts/{id}/quote", s.changeCommerce("quote"))
+			r.Post("/commerce-checkouts/{id}/cancel", s.changeCommerce("cancel"))
 			r.Get("/checkouts", s.listCheckouts)
 			r.Get("/checkouts/{id}", s.getCheckout)
 			r.Post("/checkouts/{id}/hold", s.hold)

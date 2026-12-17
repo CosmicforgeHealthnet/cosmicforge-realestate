@@ -8,7 +8,7 @@
   "paths": {
     "/internal/v1/cases": {
       "post": {
-        "summary": "Open a moderation, financial remedy or high-risk case (idempotent per source reference).",
+        "summary": "Open a review case by source reference. Only the Provider service may submit PROVIDER_ELIGIBILITY for a workspace, role, category and verification references.",
         "operationId": "internaladminPOST_cases",
         "security": [
           {

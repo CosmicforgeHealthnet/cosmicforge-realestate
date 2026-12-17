@@ -313,8 +313,8 @@ components:
   schemas:
     UUIDv7: {type: string, format: uuid, pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"}
     Domain: {enum: [marketplace, individual-owner, business-operations, property-manager, artisan, professional-services, admin]}
-    SubjectType: {enum: [USER, BUSINESS, PROPERTY, PROFESSIONAL]}
-    VerificationType: {enum: [IDENTITY, BUSINESS, PROPERTY_AUTHORITY, PROFESSIONAL_CREDENTIAL, OPERATING_CAPACITY, INSURANCE_COVER]}
+    SubjectType: {enum: [USER, BUSINESS, PROPERTY, PROFESSIONAL, PROVIDER_CATEGORY]}
+    VerificationType: {enum: [IDENTITY, BUSINESS, PROPERTY_AUTHORITY, PROFESSIONAL_CREDENTIAL, OPERATING_CAPACITY, INSURANCE_COVER, PROVIDER_CATEGORY]}
     Status: {enum: [DRAFT, SUBMITTED, PROCESSING, MANUAL_REVIEW, VERIFIED, REJECTED, EXPIRED]}
     Subject:
       type: object
@@ -336,6 +336,13 @@ components:
         requested_by_service: {type: string}
         organization_id: {$ref: "#/components/schemas/UUIDv7"}
         caller_reference: {type: string}
+        provider_category:
+          type: object
+          required: [workspace_id, role, category_key]
+          properties:
+            workspace_id: {$ref: "#/components/schemas/UUIDv7"}
+            role: {enum: [VENDOR, ARTISAN]}
+            category_key: {type: string}
         supersedes_verification_id: {$ref: "#/components/schemas/UUIDv7"}
         reason_code: {type: string}
         submitted_at: {type: [string, "null"], format: date-time}

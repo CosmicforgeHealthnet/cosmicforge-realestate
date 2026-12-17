@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -36,6 +37,7 @@ var capacityReference = regexp.MustCompile(`^capacity:[A-Z][A-Z0-9_]{1,63}$`)
 
 // insuranceReference binds an INSURANCE_COVER case to one cover kind.
 var insuranceReference = regexp.MustCompile(`^insurance:[A-Z][A-Z0-9_]{1,63}$`)
+var providerCategoryKey = regexp.MustCompile(`^(vendor|artisan)/[a-z0-9-]+/[a-z0-9-]+$`)
 
 // ValidateCreate checks input shape and the caller allow-list.
 func (s *Service) ValidateCreate(caller platform.Service, in CreateInput) error {
@@ -50,6 +52,15 @@ func (s *Service) ValidateCreate(caller platform.Service, in CreateInput) error 
 	}
 	if in.Type == domain.TypeInsuranceCover && !insuranceReference.MatchString(in.CallerReference) {
 		return apperrors.InvalidRequest("An insurance-cover verification needs caller_reference insurance:<KIND>.")
+	}
+	if in.Type == domain.TypeProviderCategory {
+		role, category := in.ProviderMetadata["provider_role"], in.ProviderMetadata["category_key"]
+		_, workspaceErr := ids.ParseV7(in.ProviderMetadata["workspace_id"])
+		if in.CallerReference != "provider-category:"+in.Subject.ID.String() ||
+			(role != "VENDOR" && role != "ARTISAN") || !providerCategoryKey.MatchString(category) ||
+			!strings.HasPrefix(category, strings.ToLower(role)+"/") || workspaceErr != nil {
+			return apperrors.InvalidRequest("A provider-category case needs a matching category subject, workspace, role and category key.")
+		}
 	}
 	if len(in.ProviderMetadata) > 16 {
 		return apperrors.InvalidRequest("provider_metadata has too many entries.")

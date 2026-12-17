@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/integrations/providers"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/migrations"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -642,6 +643,46 @@ func TestOperatingCapacityTypeBoundToCapacityCode(t *testing.T) {
 	r.data(t, &c)
 	if got.status != 200 || c.Type != "OPERATING_CAPACITY" || c.Reference != "capacity:HOSPITALITY" {
 		t.Fatalf("readback %d %s", got.status, got.body)
+	}
+}
+
+func TestProviderCategoryCaseScope(t *testing.T) {
+	h := newHarness(t)
+	subject, workspace := ids.New(), ids.New()
+	const category = "vendor/building-materials-construction-supplies/cement-concrete-aggregates"
+	request := func(caller platform.Service, reference, role string) result {
+		return h.do(call{method: http.MethodPost, path: "/internal/v1/verifications", as: caller, key: ids.New().String(), body: map[string]any{
+			"verification_type": "PROVIDER_CATEGORY", "caller_reference": reference,
+			"subject":           map[string]any{"subject_type": "PROVIDER_CATEGORY", "subject_domain": "artisan", "subject_id": subject},
+			"provider_metadata": map[string]string{"workspace_id": workspace.String(), "provider_role": role, "category_key": category},
+		}})
+	}
+	reference := "provider-category:" + subject.String()
+	for _, invalid := range []result{
+		request(platform.ArtisanService, "provider-category:"+ids.New().String(), "VENDOR"),
+		request(platform.ArtisanService, reference, "ARTISAN"),
+	} {
+		if invalid.status != http.StatusBadRequest {
+			t.Fatalf("mismatched scope accepted: %d %s", invalid.status, invalid.body)
+		}
+	}
+	if foreign := request(platform.MarketplaceService, reference, "VENDOR"); foreign.status != http.StatusForbidden {
+		t.Fatalf("Marketplace could create Provider evidence: %d %s", foreign.status, foreign.body)
+	}
+	created := request(platform.ArtisanService, reference, "VENDOR")
+	if created.status != http.StatusCreated {
+		t.Fatalf("category verification create: %d %s", created.status, created.body)
+	}
+	var view usecases.CaseView
+	created.data(t, &view)
+	readback := h.do(call{method: http.MethodGet, path: "/internal/v1/verifications/" + view.VerificationID.String(), as: platform.AdminService})
+	for _, response := range []result{created, readback} {
+		view = usecases.CaseView{}
+		response.data(t, &view)
+		if view.ProviderCategory == nil || view.ProviderCategory.WorkspaceID != workspace.String() ||
+			view.ProviderCategory.Role != "VENDOR" || view.ProviderCategory.CategoryKey != category || view.Subject.ID != subject {
+			t.Fatalf("category scope was lost: %d %s", response.status, response.body)
+		}
 	}
 }
 

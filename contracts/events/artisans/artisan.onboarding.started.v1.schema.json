@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.onboarding.started.v1.schema.json",
+  "title": "artisan.onboarding.started.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.onboarding.started.v1. Aggregate: onboarding_flow.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.onboarding.started.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "onboarding_flow"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "flow_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "VENDOR",
+              "ARTISAN"
+            ]
+          }
+        }
+      },
+      "required": [
+        "flow_id",
+        "workspace_id",
+        "roles"
+      ]
+    }
+  }
+}

@@ -109,22 +109,30 @@ func (s *Service) now() time.Time { return s.opts.Now().UTC().Truncate(time.Micr
 
 // CaseView is the internal API representation of a case.
 type CaseView struct {
-	VerificationID           ids.ID         `json:"verification_id"`
-	VerificationType         string         `json:"verification_type"`
-	Subject                  domain.Subject `json:"subject"`
-	Status                   string         `json:"status"`
-	Provider                 string         `json:"provider"`
-	RequestedByService       string         `json:"requested_by_service"`
-	OrganizationID           *ids.ID        `json:"organization_id,omitempty"`
-	CallerReference          *string        `json:"caller_reference,omitempty"`
-	SupersedesVerificationID *ids.ID        `json:"supersedes_verification_id,omitempty"`
-	ReasonCode               *string        `json:"reason_code,omitempty"`
-	SubmittedAt              *time.Time     `json:"submitted_at"`
-	DecidedAt                *time.Time     `json:"decided_at"`
-	ExpiresAt                *time.Time     `json:"expires_at"`
-	ExpiredAt                *time.Time     `json:"expired_at"`
-	CreatedAt                time.Time      `json:"created_at"`
-	UpdatedAt                time.Time      `json:"updated_at"`
+	VerificationID           ids.ID                 `json:"verification_id"`
+	VerificationType         string                 `json:"verification_type"`
+	Subject                  domain.Subject         `json:"subject"`
+	Status                   string                 `json:"status"`
+	Provider                 string                 `json:"provider"`
+	RequestedByService       string                 `json:"requested_by_service"`
+	OrganizationID           *ids.ID                `json:"organization_id,omitempty"`
+	CallerReference          *string                `json:"caller_reference,omitempty"`
+	ProviderCategory         *ProviderCategoryScope `json:"provider_category,omitempty"`
+	SupersedesVerificationID *ids.ID                `json:"supersedes_verification_id,omitempty"`
+	ReasonCode               *string                `json:"reason_code,omitempty"`
+	SubmittedAt              *time.Time             `json:"submitted_at"`
+	DecidedAt                *time.Time             `json:"decided_at"`
+	ExpiresAt                *time.Time             `json:"expires_at"`
+	ExpiredAt                *time.Time             `json:"expired_at"`
+	CreatedAt                time.Time              `json:"created_at"`
+	UpdatedAt                time.Time              `json:"updated_at"`
+}
+
+// ProviderCategoryScope tells a reviewer the application scope of the attached evidence.
+type ProviderCategoryScope struct {
+	WorkspaceID string `json:"workspace_id"`
+	Role        string `json:"role"`
+	CategoryKey string `json:"category_key"`
 }
 
 // PublicCaseView is what an end user may see about their own case.
@@ -165,7 +173,7 @@ type ResultView struct {
 }
 
 func toView(c db.VerificationCase) CaseView {
-	return CaseView{
+	view := CaseView{
 		VerificationID: c.VerificationID, VerificationType: c.VerificationType,
 		Subject: domain.Subject{Type: domain.SubjectType(c.SubjectType), Domain: platform.Domain(c.SubjectDomain), ID: c.SubjectID},
 		Status:  c.Status, Provider: c.Provider, RequestedByService: c.RequestedByService,
@@ -173,6 +181,11 @@ func toView(c db.VerificationCase) CaseView {
 		ReasonCode: c.ReasonCode, SubmittedAt: c.SubmittedAt, DecidedAt: c.DecidedAt, ExpiresAt: c.ExpiresAt, ExpiredAt: c.ExpiredAt,
 		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
+	if c.VerificationType == string(domain.TypeProviderCategory) {
+		meta := metadataMap(c.ProviderMetadata)
+		view.ProviderCategory = &ProviderCategoryScope{WorkspaceID: meta["workspace_id"], Role: meta["provider_role"], CategoryKey: meta["category_key"]}
+	}
+	return view
 }
 
 func toPublic(c db.VerificationCase) PublicCaseView {

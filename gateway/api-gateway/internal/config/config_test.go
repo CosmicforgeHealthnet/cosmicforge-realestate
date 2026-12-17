@@ -5,7 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/gateway/api-gateway/internal/routing"
 	sharedcfg "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 )
@@ -32,6 +34,27 @@ func TestLoadValid(t *testing.T) {
 	}
 	if len(c.Routes) != 2 || len(c.TrustedIssuers) != 1 || c.Signer == nil || !c.RateLimits["auth-sensitive"].FailClosed {
 		t.Fatalf("%+v", c)
+	}
+}
+
+func TestVendorArtisanUpstreamUsesOneAuthority(t *testing.T) {
+	m := base(t)
+	const endpoint = "http://vendor-artisan-service:8080"
+	m["GATEWAY_UPSTREAM_VENDOR_ARTISAN_SERVICE_URL"] = endpoint
+	c, err := Load(sharedcfg.FromMap(m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, prefix := range []string{"/api/v1/artisan", platform.VendorArtisanAPIPrefix} {
+		path := prefix + "/auth/otp/request"
+		route, ok := routing.Match(c.Routes, path)
+		if !ok || route.Upstream.String() != endpoint || route.Service != platform.ArtisanService || route.CategoryFor("POST", path, false) != routing.CategoryAuthSensitive {
+			t.Fatalf("route %s did not use the single Provider upstream and authentication policy", path)
+		}
+	}
+	m["GATEWAY_UPSTREAM_ARTISAN_SERVICE_URL"] = "http://unrelated-upstream:8080"
+	if _, err := Load(sharedcfg.FromMap(m)); err == nil {
+		t.Fatal("conflicting Vendor Artisan upstreams accepted")
 	}
 }
 
