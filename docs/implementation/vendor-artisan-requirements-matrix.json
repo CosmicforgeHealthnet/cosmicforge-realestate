@@ -1336,9 +1336,9 @@
       "api": "CRUD P/vendor/price-books,/promotions,/coupons; POST /vendor/products/{id}/prices; POST /vendor/quotes/preview; GET /vendor/quotes/{id}; internal /vendor-artisan/commerce/quote {buyer_ref,lines,delivery_mode,requested_currency}.",
       "events_workers": "price.version.changed, quote.locked/expired; expiration worker; Payment locked quote/policy readback.",
       "acceptance": "All-units vs graduated tier, boundary/MOQ, concurrent coupon limit, expired quote and currency mismatch, accepted price remains unchanged. J13.",
-      "code_path": "services/artisan-service/internal/usecases/prices.go",
-      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership",
-      "evidence": "All-units and marginal SKU pricing, stale price rejection and immutable subtotal preview history passed. Promotion rules, tax and delivery, payment locking and customer acceptance remain open."
+      "code_path": "services/artisan-service/internal/usecases/prices.go; services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
+      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership; TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "All-units and marginal SKU pricing, stale price rejection and immutable subtotal preview history passed. Promotion rules, tax and delivery, payment locking and customer acceptance remain open. Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA11-03",
@@ -1400,9 +1400,9 @@
         8
       ],
       "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/prices.go",
-      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership",
-      "evidence": "All-units and marginal SKU pricing, stale price rejection and immutable subtotal preview history passed. Promotion rules, tax and delivery, payment locking and customer acceptance remain open."
+      "code_path": "services/artisan-service/internal/usecases/prices.go; services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
+      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership; TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "All-units and marginal SKU pricing, stale price rejection and immutable subtotal preview history passed. Promotion rules, tax and delivery, payment locking and customer acceptance remain open. Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA11-E",
@@ -2081,14 +2081,14 @@
       "legacy_v1_sections": [
         9
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "seller_orders, order_lines, checkout_links, order_reservations, order_actions, cancellation_requests, order_receipts, fulfillment_allocations, idempotency and saga checkpoints.",
       "api": "GET P/vendor/orders,/orders/{id}; POST /orders/{id}/confirm,/cancel,/allocate,/acceptance; internal POST /commerce/quotes,/commitments/hold,/confirm,/cancel; GET /commerce/commitments/{id}; payload source_ref, quote_digest, payer_ref, stock_token, approval_ref, idempotency_key.",
       "events_workers": "order.created/confirmed/cancelled, order.line.changed; hold expiration, saga readback, abandoned checkout recovery; consume Payment authoritative status.",
       "acceptance": "Two vendors same cart, one hold fails releases other, retry after timeout not double charge, partial dispatch/cancel line, no foreign seller view, cash not settled. J19.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA17-02",
@@ -2099,14 +2099,14 @@
       "legacy_v1_sections": [
         9
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "seller_orders, order_lines, checkout_links, order_reservations, order_actions, cancellation_requests, order_receipts, fulfillment_allocations, idempotency and saga checkpoints.",
       "api": "GET P/vendor/orders,/orders/{id}; POST /orders/{id}/confirm,/cancel,/allocate,/acceptance; internal POST /commerce/quotes,/commitments/hold,/confirm,/cancel; GET /commerce/commitments/{id}; payload source_ref, quote_digest, payer_ref, stock_token, approval_ref, idempotency_key.",
       "events_workers": "order.created/confirmed/cancelled, order.line.changed; hold expiration, saga readback, abandoned checkout recovery; consume Payment authoritative status.",
       "acceptance": "Two vendors same cart, one hold fails releases other, retry after timeout not double charge, partial dispatch/cancel line, no foreign seller view, cash not settled. J19.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA17-03",
@@ -2153,14 +2153,14 @@
       "legacy_v1_sections": [
         9
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "seller_orders, order_lines, checkout_links, order_reservations, order_actions, cancellation_requests, order_receipts, fulfillment_allocations, idempotency and saga checkpoints.",
       "api": "GET P/vendor/orders,/orders/{id}; POST /orders/{id}/confirm,/cancel,/allocate,/acceptance; internal POST /commerce/quotes,/commitments/hold,/confirm,/cancel; GET /commerce/commitments/{id}; payload source_ref, quote_digest, payer_ref, stock_token, approval_ref, idempotency_key.",
       "events_workers": "order.created/confirmed/cancelled, order.line.changed; hold expiration, saga readback, abandoned checkout recovery; consume Payment authoritative status.",
       "acceptance": "Two vendors same cart, one hold fails releases other, retry after timeout not double charge, partial dispatch/cancel line, no foreign seller view, cash not settled. J19.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA17-D",
@@ -2171,10 +2171,10 @@
       "legacy_v1_sections": [
         9
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA17-A",
@@ -2185,10 +2185,10 @@
       "legacy_v1_sections": [
         9
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA17-E",
@@ -5944,9 +5944,9 @@
       "api": "GET /api/v1/marketplace/catalogue/categories,/products,/products/{id},/services,/rentals,/vendors/{id},/artisans/{id}; CRUD /saved-items,/comparisons,/commerce-carts; POST /commerce-checkouts,/checkout/{id}/quote,/hold,/pay,/confirm,/cancel; GET /orders,/bookings,/rentals; POST /orders/{id}/receive,/return,/review,/dispute; POST /service-requests,/warranty-claims,/rfqs. Separate property and supply checkout identifiers.",
       "events_workers": "Consume Provider publication, stock/availability, order/job/rental, warranty and return outcomes and Payment readback; stale projection fallback, saga reconcile, wishlist availability alert optional.",
       "acceptance": "Customer browses all 17 departments, dynamic filters, multi-vendor purchase, standalone Artisan booking, combined solar package, rental, delivery/return/warranty/review, failed checkout compensation and no cross-tenant leakage; real processes. J11–J13, J19–J22, J25, J36, J41.",
-      "code_path": "services/marketplace-service/internal/customer/selections.go; apps/marketplace/web/src/Buyer.jsx",
+      "code_path": "services/marketplace-service/internal/customer/selections.go; apps/marketplace/web/src/Buyer.jsx; services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
       "test_name": "TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "Saved variants, comparison lists and cart changes passed gateway checks covering duplicate handling, unit precision, cross-account isolation and removal. Quantity is a request, never a stock or payment commitment."
+      "evidence": "Saved variants, comparison lists and cart changes passed gateway checks covering duplicate handling, unit precision, cross-account isolation and removal. Quantity is a request, never a stock or payment commitment. Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA47-03",
@@ -5993,9 +5993,9 @@
         47
       ],
       "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/public_products.go; services/marketplace-service/internal/customer/products.go; services/marketplace-service/internal/customer/selections.go; apps/marketplace/web/src/Buyer.jsx",
+      "code_path": "services/artisan-service/internal/usecases/public_products.go; services/marketplace-service/internal/customer/products.go; services/marketplace-service/internal/customer/selections.go; apps/marketplace/web/src/Buyer.jsx; services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go",
       "test_name": "TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "Gateway checks for published product search, variant detail, hidden internal SKU and workspace, stock indication and 404 after pause. Public storefront, service catalogue and ranking requirements remain open. Saved variants, comparison lists and cart changes passed gateway checks covering duplicate handling, unit precision, cross-account isolation and removal. Quantity is a request, never a stock or payment commitment."
+      "evidence": "Gateway checks for published product search, variant detail, hidden internal SKU and workspace, stock indication and 404 after pause. Public storefront, service catalogue and ranking requirements remain open. Saved variants, comparison lists and cart changes passed gateway checks covering duplicate handling, unit precision, cross-account isolation and removal. Quantity is a request, never a stock or payment commitment. Real gateway verified a two-bag NGN subtotal, repeat quote key, private readback, account isolation and cancellation. Buyer inventory hold, delivery, tax, payment and seller order creation remain open."
     },
     {
       "id": "VA47-E",
