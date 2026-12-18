@@ -962,6 +962,10 @@ components:
           type: string
         name:
           type: string
+        preventive_plan:
+          oneOf:
+            - $ref: '#/components/schemas/PreventivePlan'
+            - type: "null"
         record_digest:
           type: string
         repeated_fault:
@@ -5476,6 +5480,28 @@ components:
           type: string
       required:
         - legal_approval_ref
+      type: object
+    PreventivePlan:
+      properties:
+        due_on:
+          type: string
+        id:
+          format: uuid
+          type: string
+        kind:
+          type: string
+        next_due_on:
+          type: string
+        state:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - version
+        - state
+        - kind
+        - due_on
       type: object
     PricingView:
       properties:

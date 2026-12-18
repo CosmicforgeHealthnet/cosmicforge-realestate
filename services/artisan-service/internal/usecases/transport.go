@@ -41,6 +41,11 @@ func (s *svc) requestDelivery(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return domainkit.Change{}, e
 		}
+		// Do not consume the shipment's exclusive delivery choice when no
+		// adapter can serve it. Pickup or vendor delivery remains possible.
+		if in.Mode == "KARRYAM" && !s.carrierAvailable() {
+			return domainkit.Change{}, apperrors.Unavailable("Carrier unavailable. Choose pickup or vendor delivery.")
+		}
 		tag, e := tx.Exec(ctx, "INSERT INTO vendor_delivery_requests(shipment_id,destination_ref,region,mode) SELECT $1,$2,$3,$4 WHERE NOT EXISTS(SELECT FROM vendor_pickup_delegations WHERE shipment_id=$1 AND revoked_at IS NULL AND used_at IS NULL) ON CONFLICT DO NOTHING", in.Shipment, in.Destination, in.Region, in.Mode)
 		if e != nil {
 			return domainkit.Change{}, e
@@ -156,6 +161,9 @@ func (s *svc) transportAction(action string) http.HandlerFunc {
 			vendor := t.Mode == "VENDOR"
 			var j transportJob
 			if action == "quote" {
+				if !vendor && !s.carrierAvailable() {
+					return domainkit.Change{}, apperrors.Unavailable("Carrier quoting is unavailable.")
+				}
 				if t.Weight < 1 || t.Weight > 1000000000 || t.Length < 1 || t.Width < 1 || t.Height < 1 || max(t.Length, t.Width, t.Height) > 100000 ||
 					!slices.Contains([]string{"BIKE", "VAN", "TRUCK", "FLATBED"}, t.Vehicle) || !jobText(t.Handling) || len(t.Handling) > 250 || t.Restricted == nil || *t.Restricted ||
 					vendor && (input.Fee == nil || *input.Fee < 0 || *input.Fee > 9000000000000000) || !vendor && input.Fee != nil {

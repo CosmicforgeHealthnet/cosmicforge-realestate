@@ -324,6 +324,8 @@ S['ProjectLineOutcome']=fields(line_id='ids.ID',request_id='ids.ID',amount_minor
 S['ProjectLineOutcome']['properties']['invoice_matches']=arr(ref('ProjectInvoiceMatch'))
 S['ProjectOutcome']=fields(grant_id='ids.ID',contract_id='ids.ID',schedule_digest='string',lines='[]ProjectLineOutcome',supply_total_minor='int64',currency='string',digest='string')
 S['ProjectHandover']=fields(id='ids.ID',version='int64',state='string',contractor_account_id='ids.ID',summary='string',inspector_account_id='ids.ID',finding='string',outcome='ProjectOutcome',digest='string')
+S['ProjectAftercareInput']=fields(acceptance_id='ids.ID',digest='string',cleaning_id='ids.ID',schedule_id='ids.ID')
+S['ProjectAftercare']=fields(project_authorization_id='ids.ID',property_id='ids.ID',linked_at='time.Time',work='ProjectAftercareInput',cleaning_state='string',schedule_state='string',interval_days='int',next_due_on='string',latest_occurrence_id='*ids.ID',latest_due_on='*string',latest_occurrence_state='*string')
 S['ProjectReceipt']=fields(handover='ProjectHandover',acceptance_id='ids.ID',accepted_at='time.Time')
 S['ProjectOutcome']['properties']['design_digest']={'type':'string','description':'Approved design digest, if supplied.'}
 S['ProjectPhoto']=fields(request_id='ids.ID',booking_id='ids.ID',report_digest='string',phase='string',index='int')
@@ -348,10 +350,20 @@ S['SupplyStatus']=fields(invoice='SupplyInvoice',id='ids.ID',command_id='ids.ID'
 S['SupplyHandover']=fields(assignment_id='ids.ID',manager_id='ids.ID',permission_version='int64',expires_at='time.Time')
 S['SupplyHandoverInput']=fields(version='int64',digest='string',action='string',target='SupplyHandover')
 S['SupplyOrder']=fields(handover='SupplyHandover',payment_approval_id='ids.ID',payment_digest='string',payment='SupplyPayment',id='ids.ID',version='int64',property_id='ids.ID',action='string',terms='ManagedTerms',digest='string',state='string',direct='bool',budget_id='ids.ID',provider='SupplyStatus',pending='SupplyDecision',observed_at='time.Time')
+S['SupplyVisit']=fields(command_id='ids.ID',request_id='ids.ID',booking_id='ids.ID',source_digest='string',version='int64',state='string',starts_at='time.Time',ends_at='time.Time',report_digest='string',report_detail='string',before_count='int',after_count='int')
+S['SupplyVisitPhoto']=fields(report_digest='string',phase='string',index='int')
+S['SupplyVisitCommand']=fields(action='string',version='int64',code='string',detail='string',report_digest='string')
+S['SupplyVisitCommand']['properties']['action']['enum']=['AUTHORIZE','REVOKE','ACCEPT','REWORK','NO_SHOW']
+S['SupplyVisitCommand']['required']=['version','action']
+S['SupplyVisitReceipt']=fields(id='ids.ID',version='int64',state='string')
+S['SupplyOrder']['properties']['last_visit_decision']=ref('SupplyVisitReceipt')
 S['SupplyOrders']=fields(items='[]SupplyOrder')
 S['SupplyCatalogue']=fields(items='[]any')
 S['ManagedTerms']['required']=['listing_id','listing_version','source_version','amount_minor','currency','deadline']
 route('GET','/supply/catalogue','maintenance:read',res='SupplyCatalogue',notes='Read published products, services, equipment or vendors in an authorized property context.')
+route('GET','/supply/orders/{id}/visit','finance:write',res='SupplyVisit',mfa=True,notes='Read booked work and the exact submitted report. Requires maintenance:write at the property.')
+route('POST','/supply/orders/{id}/visit/evidence','finance:write','SupplyVisitPhoto','ProjectPhotoLink',200,False,True,notes='Review a BEFORE or AFTER photo for the current report digest by zero-based index. Requires maintenance:write.')
+route('POST','/supply/orders/{id}/visit','finance:write','SupplyVisitCommand','SupplyVisitReceipt',200,True,True,notes='Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.')
 route('GET','/supply/orders','finance:read',res='SupplyOrders',notes='Requires property maintenance:read. Page through orders by ID cursor.')
 route('GET','/supply/orders/{id}','finance:read',res='SupplyOrder',notes='Review last known provider receipt, exact delivery and quotation history.')
 route('POST','/supply/purchase-requests','finance:write','BusinessSupplyRequest','SupplyOrder',201,True,True,notes='Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.')
@@ -369,6 +381,8 @@ route('POST',assignment+'/payment-approval','finance:approve','MaintenanceCollec
 route('POST',assignment+'/checkout','finance:write','MaintenanceCheckout','PaymentIntent',200,True,True,notes='Locks the exact maintenance approval and creates one collection via Payment.')
 route('GET',assignment+'/payment','finance:read',res='MaintenancePayment',notes='Read back the assigned maintenance collection and settlement.')
 authority='/project-authorizations'
+route('GET',authority+'/{id}/handover/aftercare','finance:read',res='ProjectAftercare',notes='Read current cleaning and preventive work including the last worker-generated occurrence. Requires projects, housekeeping and maintenance read access for this property.')
+route('POST',authority+'/{id}/handover/aftercare','finance:read','ProjectAftercareInput','ProjectAftercare',201,True,True,notes='Link the accepted handover to new DEEP_CLEAN and active preventive records for this property. Requires projects, housekeeping and maintenance write access. No spending authority is created.')
 route('POST',authority,'finance:write','ProjectAuthorityProposal','ProjectGrant',201,True,True,notes='Requires property projects:write and an active budget line for this property. Creates a pending proposal.')
 route('GET',authority+'/{id}/handover','finance:read',res='ProjectReceipt',notes='Requires property projects:read. Read live independent findings or historical acceptance.')
 route('POST',authority+'/{id}/handover/evidence','finance:read','ProjectPhoto','ProjectPhotoLink',notes='Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.')

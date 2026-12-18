@@ -288,11 +288,12 @@ func (s *svc) listCases(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Case, error) { return scanCase(row) })
+	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Case, error) { c, err := scanCase(row); return c.staffReceipt(), err })
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": items})
 }
 
@@ -306,7 +307,13 @@ func (s *svc) getCase(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	rows, err := s.rt.Pool.Query(r.Context(), `SELECT id,note,evidence_refs,created_by,created_at FROM case_notes WHERE case_id=$1 ORDER BY created_at`, id)
+	if err := c.authorizeEvidence(r.Context()); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	rows, err := s.rt.Pool.Query(r.Context(), `SELECT id,note,evidence_refs,created_by,created_at FROM case_notes WHERE case_id=$1
+ AND EXISTS(SELECT FROM review_cases WHERE id=$1 AND version=$2) ORDER BY created_at`, id, c.Version)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -345,7 +352,11 @@ func (s *svc) addNote(w http.ResponseWriter, r *http.Request) {
 		if l := len(strings.TrimSpace(in.Note)); l < 3 || l > 4000 || len(in.EvidenceRefs) > 20 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A note of 3-4000 characters and at most 20 evidence references are required.")
 		}
-		if _, err := s.loadCase(ctx, tx, id, false); err != nil {
+		c, err := s.loadCase(ctx, tx, id, true)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if err = c.authorizeEvidence(ctx); err != nil {
 			return domainkit.Change{}, err
 		}
 		if in.EvidenceRefs == nil {
@@ -553,6 +564,7 @@ func (s *svc) decide(w http.ResponseWriter, r *http.Request) {
 			return ch, err
 		}
 		ch.Events = append(append(ch.Events, ev), extra...)
+		ch.Body = dc.staffReceipt()
 		return ch, nil
 	})
 }
@@ -566,6 +578,9 @@ func (s *svc) caseChange(ctx context.Context, tx pgx.Tx, id ids.ID, action, op s
 	ev, err := s.rt.Event(ctx, "admin.case.updated.v1", "review_case", id, map[string]any{"case_id": c.ID, "kind": c.Kind, "state": c.State, "operation": op, "version": c.Version, "source_service": c.SourceService, "source_reference": c.SourceReference})
 	if err != nil {
 		return domainkit.Change{}, err
+	}
+	if op == "CLAIM" || op == "PROPOSE" || op == "RETURN" {
+		c = c.staffReceipt()
 	}
 	return domainkit.Change{Body: c, Audit: &audit.Event{Action: action, TargetType: "review_case", TargetID: id, Changes: map[string]any{"state": c.State}}, Events: []events.Envelope{ev}}, nil
 }

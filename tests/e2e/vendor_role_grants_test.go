@@ -153,7 +153,15 @@ func (j *providerJourney) exerciseDualGrants(other string, colleague *providerJo
 		actor := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: j.reviewerID}
 		body := map[string]any{"reason_code": "VALIDITY_ELAPSED"}
 		mustStatus(t, j.signedCall(platform.AdminService, platform.VerificationService, serviceauth.Delegation{}, "POST", path, body, ids.New().String()), 403)
-		mustStatus(t, j.signedCall(platform.AdminService, platform.VerificationService, actor, "POST", path, body, ids.New().String()), 200)
+		requestID := ids.New().String()
+		send := func() {
+			mustStatus(t, j.signedCall(platform.AdminService, platform.VerificationService, actor, "POST", path, body, requestID), 200)
+		}
+		if key == masonryCategory {
+			j.proofOutage(id, send)
+		} else {
+			send()
+		}
 		eventually(t, 90*time.Second, "expire grant via Verification event and Provider sweep", func() bool {
 			c := caps()[key]
 			return c["role_state"] == "EXPIRED" && c["category_state"] == "EXPIRED"

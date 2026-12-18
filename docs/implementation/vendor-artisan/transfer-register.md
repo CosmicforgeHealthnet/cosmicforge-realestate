@@ -1,0 +1,18 @@
+# Professional and source transfer register
+
+[Annex C3](../../specifications/vendor-artisan-master-backend-v1.1.md#L2140) assigns six former construction sections. The source property and project master stay in Owner or Business. Professional Services checks the principal contractor, design and independent inspector. The Provider runtime owns only the supply or trade obligations named below.
+
+| Prior section | Professional and source authority | Provider work retained in v1.1 | Check |
+| --- | --- | --- | --- |
+| 23 Contracts and tenders | Source approves the principal engagement. Professional binds the verified principal to its grant and digest. General construction tender administration belongs to Professional. | Supplier invitations, bids and supply agreements. Trade estimates and acceptance. | TestProcurement and TestOwnerProjectAuthority |
+| 24 Execution | The source owns the project. Professional owns the project schedule, dependencies, work breakdown, site diary, information requests, risks and overall subcontract coordination. | Production schedules, delivery, site quantities, booking slots, crew attendance and own evidence. | TestManufacturing and TestCompanyFieldTeams |
+| 25 Bill of quantities | Professional records the design and proposed lines. A separate inspector reviews the digest. The source approves the scope and budget. | Restricted offers, split awards, supplier orders, invoices, dispatch, delivery, consumption and waste for authorized lines. | TestProjectSupply and TestBusinessProjectAuthority |
+| 26 Subcontracting | Professional controls principal subcontracts. The source names the authorized parties. | Named trade packages, qualifications, crew changes, shifts and timesheet obligations. A trade grant cannot authorize a whole building. | TestCompanyFieldTeams and project_trade_test.go |
+| 27 Milestones and changes | Professional records independent findings. The source approves scope, variations and milestones. Payment owns financial execution. | Trade change approvals, report versions and supply remedies. Changed schedules require fresh authority. | TestProjectMaterialCompletion and TestServiceAppointments |
+| 28 Handover | Professional and source control commissioning, snag lists, overall defect liability and acceptance. | Receipt, material balance, completed trade evidence, product and installed-part cover, workmanship claims and asset references. | TestInstalledPartCoverage and project_handover_test.go |
+
+## Evidence boundary
+
+The current scoped flow is documented in [source authority](../project-supply-authority.md), [materials and trade](../project-supply.md) and [handover](../project-handover.md). TestVendorArtisanPublicRouteCompatibility invokes the real-process helpers in [project_trade_test.go](../../../tests/e2e/project_trade_test.go) and [project_handover_test.go](../../../tests/e2e/project_handover_test.go). Focused tests with signed counterparts do not establish end-to-end acceptance. Track J35 and J41 in the [matrix](../vendor-artisan-requirements-matrix.md).
+
+The full Professional-only build retains general tender administration, whole-site planning and coordination, principal subcontracts, construction programme variations, commissioning and whole-project defect liability. The supplied specification contains the six topic summaries above. It does not contain a separate full historical Professional specification. This register makes no claim about unavailable source bullets. Design references, verified authority, inspected schedules, supplier and trade evidence, source approval and actual handover readback remain in the current certification scope.

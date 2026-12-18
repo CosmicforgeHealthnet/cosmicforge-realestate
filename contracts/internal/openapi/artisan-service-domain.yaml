@@ -2452,7 +2452,7 @@
     },
     "/internal/v1/vendor-artisan/commerce/replacements": {
       "post": {
-        "summary": "Confirm a replacement as the signed buyer.",
+        "summary": "Confirm the batch and serial of a replacement as the signed buyer.",
         "operationId": "internalartisanPOST_vendor_artisan_commerce_replacements",
         "security": [
           {
@@ -2503,7 +2503,7 @@
     },
     "/internal/v1/vendor-artisan/commerce/returns": {
       "post": {
-        "summary": "Request a return for the signed buyer and original paid batch.",
+        "summary": "Request a return for the signed buyer, original batch and serial when present.",
         "operationId": "internalartisanPOST_vendor_artisan_commerce_returns",
         "security": [
           {
@@ -4869,6 +4869,408 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/visit": {
+      "get": {
+        "summary": "Signed Owner or Business with current actor, matching source and organisation. Read current appointment and inspection counts. ID identifies the booking.",
+        "operationId": "internalartisanGET_vendor_artisan_managed_supply_id_visit",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/visit/accept": {
+      "post": {
+        "summary": "Signed Owner or Business with current actor, matching source and organisation. Apply accept at the exact visit version. ID identifies the booking.",
+        "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_accept",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/visit/authorize": {
+      "post": {
+        "summary": "Signed Owner or Business with current actor, matching source and organisation. Apply authorize at the exact visit version. ID identifies the booking.",
+        "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_authorize",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/visit/evidence": {
+      "post": {
+        "summary": "Signed Owner or Business with current actor, matching source and organisation. Read one scanned photo for the current report by digest, phase and index. ID identifies the booking.",
+        "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_evidence",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/visit/no-show": {
+      "post": {
+        "summary": "Signed Owner or Business with current actor, matching source and organisation. Apply no-show at the exact visit version. ID identifies the booking.",
+        "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_no_show",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/visit/revoke": {
+      "post": {
+        "summary": "Signed Owner or Business with current actor, matching source and organisation. Apply revoke at the exact visit version. ID identifies the booking.",
+        "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_revoke",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/visit/rework": {
+      "post": {
+        "summary": "Signed Owner or Business with current actor, matching source and organisation. Apply rework at the exact visit version. ID identifies the booking.",
+        "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_rework",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ]

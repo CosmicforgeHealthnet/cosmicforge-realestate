@@ -126,3 +126,33 @@ func TestDashboard(t *testing.T) {
 	exec("UPDATE provider_staff SET state='REVOKED' WHERE id=$1", member)
 	expect(get(employee, "/dashboard"+url), 403)
 }
+
+func assertCountedInventory(t *testing.T, k *domaintest.Kit, owner, workspace, warehouse, sku ids.ID) {
+	t.Helper()
+	read := func(branch ids.ID) map[string]any {
+		t.Helper()
+		d := k.Actor(owner, "GET", "/dashboard?workspace_id="+workspace.String()+"&view=VENDOR&warehouse_id="+branch.String(), "", nil)
+		if d.Status != 200 {
+			t.Fatal(string(d.Raw))
+		}
+		return d.Data()["metrics"].(map[string]any)["vendor"].(map[string]any)["inventory"].([]any)[0].(map[string]any)
+	}
+	// 103 old unpriced units, one serial and seven left after the count.
+	// The customer, project and consigned lots are held for third parties.
+	unpriced := read(warehouse)
+	if unpriced["closing"] != 111.0 || unpriced["on_hand"] != 111.0 || unpriced["sold"] != 0.0 || unpriced["unpriced_lots"] != 3.0 || unpriced["on_hand_value_minor"] != nil {
+		t.Fatal("adjustment counted as sale, foreign stock or missing price ignored", unpriced)
+	}
+	branch := ids.New()
+	if _, e := k.RT.Pool.Exec(t.Context(), "INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'North depot','NG-LA','Branch')", branch, workspace); e != nil {
+		t.Fatal(e)
+	}
+	lot := k.Actor(owner, "POST", "/vendor/inventory/receive", ids.New().String(), map[string]any{"sku_id": sku, "warehouse_id": branch, "batch": "Costed", "qty": "3", "unit": "BAG", "owner_ref": "VENDOR", "unit_cost_minor": 540, "cost_currency": "NGN"})
+	if lot.Status != 201 {
+		t.Fatal(string(lot.Raw))
+	}
+	priced := read(branch)
+	if priced["closing"] != 3.0 || priced["on_hand_value_minor"] != 1620.0 || priced["unpriced_lots"] != 0.0 {
+		t.Fatal("incorrect cost basis", priced)
+	}
+}

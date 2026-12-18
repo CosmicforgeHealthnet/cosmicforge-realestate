@@ -100,20 +100,31 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 		match := currentLead + "=$2"
 		if buyer {
 			body = &input
-			match = "b.buyer_ref=$2"
+			match = "b.buyer_ref=$2" + marketplaceBooking
 		}
 		rebook := action == "propose-return" || action == "accept-return"
 		needsGrant := rebook || action == "authorize" || action == "check-in" || action == "start" || action == "resume" || action == "approve-change" || action == "propose-change"
 		var checks saleChecks
 		var assigned []workerCheck
 		var projectVisit bool
+		var managedDomain string
 		pre := func(ctx context.Context) error {
 			var authErr error
 			projectVisit, authErr = s.checkProjectVisit(ctx, id, action, buyer)
 			if authErr != nil {
 				return authErr
 			}
-			if projectVisit && buyer {
+			if buyer && (sourceCaller(ctx, "BUSINESS") || sourceCaller(ctx, "OWNER")) {
+				v, domain, e := s.managedVisit(ctx, id)
+				if e != nil {
+					return e
+				}
+				if input.Buyer != v.Request || projectVisit {
+					return missingBooking()
+				}
+				managedDomain = domain
+				match = "EXISTS(SELECT FROM managed_supply_requests ms JOIN artisan_job_requests j ON j.id=ms.job_id WHERE j.booking_id=b.id AND j.state='ACCEPTED' AND b.buyer_ref=ms.id AND $2::uuid IS NOT NULL)"
+			} else if projectVisit && buyer {
 				match = "EXISTS(SELECT FROM project_supply_requests ps JOIN artisan_job_requests j ON j.id=ps.job_id WHERE j.booking_id=b.id AND b.buyer_ref=ps.id AND (ps.contractor=$2 OR ps.inspector=$2))"
 			} else if buyer && !signedBuyer(ctx, input.Buyer) {
 				return missingBooking()
@@ -130,6 +141,15 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 				return visitChanged()
 			}
 			if !buyer {
+				if action == "propose-change" || action == "propose-return" {
+					var managed bool
+					if e = s.rt.Pool.QueryRow(ctx, "SELECT EXISTS(SELECT FROM managed_supply_requests ms JOIN artisan_job_requests j ON j.id=ms.job_id WHERE j.booking_id=$1)", id).Scan(&managed); e != nil {
+						return e
+					}
+					if managed {
+						return staleManaged()
+					}
+				}
 				if e = s.visitPhotos(ctx, id, workspace, action, input.Media); e != nil {
 					return e
 				}
@@ -247,6 +267,20 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			case buyer && state == "SCHEDULED" && action == "no-show" && ended:
 				state = "NO_SHOW"
 			case !buyer && (state == "CHECKED_IN" || state == "REWORK") && action == "start":
+				if state == "REWORK" {
+					// Only the worker admitted for the last intervention can
+					// continue on site. A company taking over a departed lead
+					// needs a return appointment with fresh access.
+					var admitted bool
+					e = tx.QueryRow(ctx, `SELECT coalesce((SELECT actor_ref=$2 FROM artisan_visit_history
+ WHERE booking_id=$1 AND action='check-in' ORDER BY version DESC LIMIT 1),false)`, id, actor).Scan(&admitted)
+					if e != nil {
+						return domainkit.Change{}, e
+					}
+					if !admitted {
+						return domainkit.Change{}, visitChanged()
+					}
+				}
 				state = "WORKING"
 				report = ""
 			case !buyer && state == "WORKING" && action == "pause":
@@ -339,7 +373,9 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			domain := string(platform.DomainArtisan)
 			if buyer {
 				domain = string(platform.DomainMarketplace)
-				if projectVisit {
+				if managedDomain != "" {
+					domain = managedDomain
+				} else if projectVisit {
 					domain = string(platform.DomainProfessionalServices)
 				}
 			}

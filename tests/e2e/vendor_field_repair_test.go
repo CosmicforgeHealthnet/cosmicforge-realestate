@@ -1,0 +1,129 @@
+package e2e
+
+import (
+	"bytes"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+)
+
+type plumbingEmployee struct {
+	token, member, shift string
+}
+
+func (j *plumbingJourney) staffShift(name, email string) plumbingEmployee {
+	t := j.t
+	t.Helper()
+	var worker plumbingEmployee
+	worker.member = j.request(j.owner, "POST", providerPrefix+"/workspaces/"+j.workspace+"/invitations", map[string]any{"email": email, "permissions": []string{"ARTISAN_FIELD"}}, 201)["id"].(string)
+	req := j.request("", "POST", providerPrefix+"/auth/otp/request", map[string]any{"email": email, "purpose": "ACCESS"}, 202)
+	worker.token = j.request("", "POST", providerPrefix+"/auth/otp/verify", map[string]any{"challenge_id": req["challenge_id"], "code": j.capturedCode(email)}, 200)["access_token"].(string)
+	j.request(worker.token, "POST", providerPrefix+"/invitations/"+worker.member+"/accept", map[string]int{"version": 1}, 200)
+	credential := func(kind string) ids.ID {
+		raw := append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(name+" "+kind+" fixture\n"), 50)...)
+		return j.upload(worker.token, "VERIFICATION_DOCUMENT", kind+".pdf", "application/pdf", raw, map[string]any{"document_type": kind, "access_classification": "DOMAIN_RESTRICTED"})
+	}
+	path := providerPrefix + "/memberships/" + worker.member
+	check := j.request(worker.token, "POST", path+"/qualifications", map[string]any{
+		"worker_name": name, "category_key": plumbingCategory, "identity_media_id": credential("NATIONAL_ID"), "credential_media_id": credential("PROFESSIONAL_LICENSE"),
+	}, 202)
+	now := time.Now().UTC()
+	shift := map[string]any{"qualification_id": check["id"], "region": "NG-LA", "starts_at": now.Add(-15 * time.Minute), "ends_at": now.Add(8 * time.Hour)}
+	eventually(t, 60*time.Second, "verified plumbing qualification", func() bool {
+		resp := send(t, "POST", j.gateway+path+"/shifts", worker.token, "", shift, ids.New().String())
+		if resp.status == 409 {
+			return false
+		}
+		worker.shift = j.checked(resp, 201)["id"].(string)
+		return worker.shift != ""
+	})
+	j.request(worker.token, "POST", path+"/shifts", shift, 409)
+	return worker
+}
+
+func (j *plumbingJourney) staffedRepair(request string) {
+	t := j.t
+	job := providerPrefix + "/artisan/job-requests/" + request
+	j.request(j.owner, "POST", job+"/assess", map[string]any{"version": 1, "detail": "Quote permanent pipe repair"}, 200)
+	now := time.Now().UTC()
+	estimate := domainkit.JobEstimate{Scope: "Replace leaking pipe section", Exclusions: "Full network rerouting", Warranty: "30 days", WarrantyDays: 30, Start: now.Add(5 * time.Hour), Zone: "Africa/Lagos", Duration: 60, Until: now.Add(time.Hour), Lines: []domainkit.QuoteItem{{Kind: "LABOUR", Description: "Replace and test pipe", Unit: "job", Quantity: 1, Rate: 100000}}}
+	proposal := j.request(j.owner, "POST", job+"/quotes", map[string]any{"version": 2, "estimate": estimate}, 200)
+	digest := proposal["quotes"].([]any)[0].(map[string]any)["digest"]
+	accepted := j.request(j.buyer, "POST", buyerPrefix+"/service-requests/"+request+"/accept", map[string]any{"version": 3, "digest": digest}, 200)
+	id := accepted["booking_id"].(string)
+	owner := providerPrefix + "/artisan/bookings/" + id
+	field := providerPrefix + "/artisan/jobs/" + id
+	visit := owner + "/visit/"
+	customer := buyerPrefix + "/service-bookings/" + id + "/visit/"
+	first := j.staffShift("Dani Ellis", "first-plumber@example.test")
+	lead := j.staffShift("Robin West", "lead-plumber@example.test")
+	j.visitWindow(id, false)
+	assign := func(version int, worker plumbingEmployee, status int) {
+		t.Helper()
+		j.request(j.owner, "POST", owner+"/assign-crew", map[string]any{"version": version, "shift_ids": []string{worker.shift}, "reason": "Dispatch verified plumber"}, status)
+	}
+	assign(1, first, 200)
+	replaced, closed := j.memberGrants(id, first, lead)
+	oldCode := "ab1234567890cd12"
+	j.request(j.buyer, "POST", customer+"authorize", map[string]any{"version": 2, "code": oldCode}, 200)
+	j.request(j.owner, "POST", providerPrefix+"/memberships/"+first.member+"/revoke", map[string]any{"version": 2, "reason": "Lead no longer available"}, 200)
+	assign(4, first, 409)
+	assign(4, lead, 200)
+	replaced()
+	j.request(first.token, "GET", field+"/field-status", nil, 404)
+	for actor, status := range map[string]int{first.token: 404, j.owner: 404, lead.token: 409} {
+		j.request(actor, "POST", visit+"check-in", map[string]any{"version": 5, "code": oldCode}, status)
+	}
+	device := ids.New()
+	grant := j.request(lead.token, "POST", field+"/offline-grants", map[string]any{"version": 5, "device_id": device}, 201)
+	note := map[string]any{"grant_id": grant["id"], "device_id": device, "operation_id": ids.New(), "version": 5, "kind": "PROGRESS", "observed_at": time.Now().UTC(), "detail": "Supplies unloaded"}
+	syncNote := func(status int) map[string]any {
+		return j.request(lead.token, "POST", field+"/offline-sync", note, status)
+	}
+	firstNote := syncNote(201)
+	if syncNote(200)["id"] != firstNote["id"] {
+		t.Fatal("offline replay duplicated progress")
+	}
+	note["detail"] = "Conflicting copy"
+	syncNote(409)
+	code := "ab1234567890cd34"
+	j.request(j.buyer, "POST", customer+"authorize", map[string]any{"version": 5, "code": code}, 200)
+	note["operation_id"] = ids.New()
+	conflict := syncNote(202)
+	if conflict["status"] != "CONFLICT" {
+		t.Fatal("stale progress was applied", conflict)
+	}
+	j.request(j.owner, "POST", field+"/offline-review", map[string]any{"record_id": conflict["id"], "decision": "DISMISSED", "reason": "Older supply note already recorded"}, 200)
+	j.request(lead.token, "POST", visit+"check-in", map[string]any{"version": 6, "code": code}, 200)
+	j.request(lead.token, "POST", visit+"check-in", map[string]any{"version": 7, "code": code}, 409)
+	stop := j.request(lead.token, "POST", field+"/stop-work", map[string]string{"reason": "Standing water obstructs access"}, 200)
+	syncNote(409)
+	resolve := map[string]any{"stop_id": stop["id"], "version": 8, "reason": "Site cleared and emergency valve isolated"}
+	j.request(lead.token, "POST", field+"/clear-stop", resolve, 409)
+	j.request(j.owner, "POST", field+"/clear-stop", resolve, 200)
+	syncNote(409)
+	actor := *j.providerJourney
+	actor.owner = lead.token
+	before := actor.workspaceUpload("pipe-before.png", "SERVICE_BEFORE", "", "", id)
+	start := map[string]any{"version": 9, "detail": "Check replacement pipe length", "media_ids": []string{before}}
+	j.request(lead.token, "POST", visit+"start", start, 409)
+	j.request(lead.token, "POST", field+"/safety-check", map[string]any{"version": 9, "ppe_checked": true, "hazards_controlled": true, "permits_checked": true}, 200)
+	j.request(lead.token, "POST", visit+"start", start, 200)
+	after := actor.workspaceUpload("pipe-after.png", "SERVICE_AFTER", "", "", id)
+	j.request(lead.token, "POST", visit+"submit", map[string]any{"version": 10, "detail": "Pipe replaced and tested", "media_ids": []string{after}}, 200)
+	j.reviewEvidence(id, 11)
+	j.request(j.owner, "POST", owner+"/earnings", map[string]int{"version": 11}, 409)
+	var jobs struct{ Items []domainkit.Appointment }
+	mustStatus(t, j.asUser(j.buyer, "GET", buyerPrefix+"/service-bookings", nil, ""), 200).data(t, &jobs)
+	for _, job := range jobs.Items {
+		if job.ID.String() == id && job.Visit.State == "SUBMITTED" && job.Visit.ReportDigest != "" {
+			j.request(j.buyer, "POST", customer+"accept", map[string]any{"version": 11, "digest": job.Visit.ReportDigest, "detail": "Permanent pipe repair accepted"}, 200)
+			closed()
+			j.collectVisit(id, 12, 100000, 0, 101000)
+			j.supportCase(id)
+			return
+		}
+	}
+	t.Fatal("missing replacement worker submission")
+}

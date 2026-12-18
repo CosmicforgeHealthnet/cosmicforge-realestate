@@ -1,0 +1,52 @@
+{
+  "commit": "ca288446a4edaacb7d19b73d7130635f25cc4bb2",
+  "basis": "Original canonical JSON hashes and LF-normalized SQL. Only the account status summary is excluded because Admin now owns enforcement and Business can confirm the receipt. Channel security is tested separately.",
+  "sha256": {
+    "public": {
+      "GET /api/v1/artisan/me": "78edf64e2250b01660ddf4693ddbf304c0b17a968308194160d15bc6b18d6df3",
+      "GET /api/v1/artisan/owner-work-requests": "00ea961309a86d5693a5c78958cf1e98c9dadd0737153a80deace022578a0429",
+      "GET /api/v1/artisan/owner-work-requests/{id}": "278ce5461c9a9d4411011d79a9dad40d17491ee683f6dd40407502eb7f055104",
+      "GET /api/v1/artisan/profile": "adb39d4bae84fc8fcb392808861dbdde408d62d5459a219a14d69f1ba367a423",
+      "GET /api/v1/artisan/quote-requests": "0332e0078b1bcf9265786695384f2587e78e43d83d30298c89b1e993e29dd5de",
+      "GET /api/v1/artisan/warranties": "d0b0f7ddc036a5544b5c5baf803e532653738fd69570714b54319d695dcfe7a1",
+      "GET /api/v1/artisan/work-requests": "f66214c7ca36f37613ad6a12b7f46320023c1501bb4a43ebcdf860b8943f8b68",
+      "GET /api/v1/artisan/work-requests/{id}": "e94960c2ff0e50c5c3acfc6a3f0ef2df9fd5bad3cd6173ee06a77c349ce34075",
+      "POST /api/v1/artisan/auth/login": "9a432ebbb56f3e5963ebf80dd0b021e71955e4de2e9e9a519abfe786d200646a",
+      "POST /api/v1/artisan/auth/logout": "48b3145f7ad5f0c2e2db23b1f20f9d18168e2f3c408bcd14fabec8138cbdd7e5",
+      "POST /api/v1/artisan/auth/refresh": "10c2f56771a068a51943dc46bb8f65fed184229c9208614fbe310f7de6284ac1",
+      "POST /api/v1/artisan/auth/register": "63a4abce424068d185c97142a2a9edf0367484c31675f2eb7375f7b1f950b544",
+      "POST /api/v1/artisan/owner-work-requests/{id}/job-events": "64c55206e52943a5c806e268ff4679c63ea8704a0755f78d48e5cbb867e733d5",
+      "POST /api/v1/artisan/owner-work-requests/{id}/quotes": "33d997449eabe560fbd28dc0bbaf1e4bee4ceb305e3abaf9a187f67bc0b93b1b",
+      "POST /api/v1/artisan/profile/verification": "56b967f5561acc87050a6178e7678efa14d35a368e53517202e2030900a5419d",
+      "POST /api/v1/artisan/profile/verification/refresh": "a07b1cf75e9f9369e7984452d7fcb7d8cfa178784c7e683c358cdb3ad8e977ee",
+      "POST /api/v1/artisan/quote-requests/{id}/submit": "a74379e351ffaa7ed42909b4142d11f267dcf28226607670b0528bd22c83a851",
+      "POST /api/v1/artisan/work-requests/{id}/accept": "80a5cae704ba93f8655e62c88eb6680ee5c89d5d2a51e1b31f2ce125001f8652",
+      "POST /api/v1/artisan/work-requests/{id}/arrive": "91db21e8b18ced0604bf1dd76cb94308037f3ecf0542cadaf6e4cea479cc5175",
+      "POST /api/v1/artisan/work-requests/{id}/complete": "5aa42cc2087cfce05a01d043d76d5240ed80a6b8bc2f49690e3c6a2deb05462f",
+      "POST /api/v1/artisan/work-requests/{id}/decline": "7df9b2855b1c2c7e33d10b6a8c3bfb9e78c87b1baac9138643d72bea044ec9db",
+      "POST /api/v1/artisan/work-requests/{id}/evidence": "5162fe410659fbd25d31cd16c2715cbb0f1cc42686cae9e2cb0ce9a81cd44a59",
+      "PUT /api/v1/artisan/profile": "244b27fb65b56408ef8a51019b6d422ad41e69eefe6d0f4937d1265f5b945a4f"
+    },
+    "public_components": "05c651728ffc28ea36e0b5d45ba41aaaee206f3e76b39e1835775ea182a4a686",
+    "internal": {
+      "GET /internal/v1/artisans/search": "3f24b65b77294ad613d911626907388031a1de5459e4275e8683200602de12a5",
+      "GET /internal/v1/work-requests/by-assignment/{id}": "8e97eb8287f479a11948c93d5caf54075ccc65427c1d29454e9be7b5fefdc595",
+      "POST /internal/v1/accounts/{id}/status": "79e47f4b1fea59e0de7f4b58265fd86931d0f6e510569b4c6ffd6182ff055295"
+    },
+    "internal_components": "cab0e68c133477b521eee25a24f28bf17c483da330fc0a7acc12ce9f4591006e",
+    "events": {
+      "artisan.account.registered.v1.schema.json": "363104fa94e225c2d1a83e3f779b1b01ad9c12b8a0fc623d9d47593ad7833086",
+      "artisan.credential.updated.v1.schema.json": "96da93bb13921feb093a4ed668977ce90b635f82a74bd424c8e57db8f64cbe28",
+      "artisan.job.event_recorded.v1.schema.json": "96f786410b82cb58f3f5a3f9a15b10c8a4e12cf85af221abcb4e6afaf4f6801a",
+      "artisan.quote.submitted.v1.schema.json": "4c9e1ddfbf3a89ceccc699388bb0d2818354fb3b38fb82405dfa2f3630bd93fe",
+      "artisan.quote.updated.v1.schema.json": "2a1690d308daec72e9f9c3d79faab4363a5dbf79a85b3614da3c747b4d4ebc92",
+      "artisan.work_request.updated.v1.schema.json": "fa26b5fb29b0e719c488bdec73a3146a07b232e7355ce022b12059a9ab0102ba"
+    },
+    "migrations": {
+      "00001_platform.sql": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d",
+      "00002_artisan_work.sql": "48763f5cec243c0cc3f53f2df5211de8f4dd3d3c2ae96a1ec4273021380f410f",
+      "00003_owner_work.sql": "ca193e6ffd2a7ab0f68da89a5e849ee86c469949a75a5cc9d02c044c967bb169",
+      "00004_artisan_profiles.sql": "68db015357c4d3a0ceac4677bbc75e065f34d5dd1424cb6cf39266f7afe5e65f"
+    }
+  }
+}

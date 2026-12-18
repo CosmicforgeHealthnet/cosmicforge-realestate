@@ -13,6 +13,29 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Only report an observed release when every beneficiary line is
+// identifiable and the lines together equal this authority's exact net.
+// An unknown release is distinct from a confirmed zero release.
+func beneficiaryRelease(lines []domainkit.BookingLine, net int64, recognized bool) *int64 {
+	if !recognized || net <= 0 || len(lines) == 0 {
+		return nil
+	}
+	seen := make(map[ids.ID]bool, len(lines))
+	var total int64
+	for _, line := range lines {
+		if line.ID.ValidateV7() != nil || seen[line.ID] || line.Amount <= 0 || line.Amount > net || line.Released < 0 || line.Released > line.Amount {
+			return nil
+		}
+		seen[line.ID] = true
+		net -= line.Amount
+		total += line.Released
+	}
+	if net != 0 {
+		return nil
+	}
+	return &total
+}
+
 func (s *svc) readBookingBacking(ctx context.Context, p domainkit.BookingPayment, buyer ids.ID, amount int64) (domainkit.BookingBacking, error) {
 	var response struct{ Data domainkit.BookingBacking }
 	if s.payment == nil {
@@ -69,7 +92,7 @@ func (s *svc) authorizeBookingPayment(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if d.State != "READY" || d.Intent != nil {
+		if d.State != "READY" || d.Intent != nil || d.Reversed || d.Refunded != 0 {
 			return bookingPaymentChanged()
 		}
 		return nil
@@ -84,6 +107,7 @@ func (s *svc) authorizeBookingPayment(w http.ResponseWriter, r *http.Request) {
 		}
 		tag, err := tx.Exec(ctx, `UPDATE artisan_booking_payments a SET state='PENDING',terms_digest=$3,amount_minor=$4,next_check=now()
  FROM artisan_service_bookings b WHERE a.id=$1 AND a.booking_id=$2 AND b.id=a.booking_id AND b.state='CONFIRMED' AND b.visit_state='COMPLETED'
+ AND (NOT coalesce(b.snapshot->'quote'->'demand' ? 'urgent',false) OR $4<=coalesce((b.snapshot->'quote'->'demand'->>'budget_minor')::bigint,0))
  AND b.version=a.version AND b.report_digest=a.report_digest AND a.state='READY' AND a.expires_at>clock_timestamp() AND a.workspace_id=$5`, input.Payment, id, p.Terms, input.Amount, scope.Workspace)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -102,6 +126,7 @@ type bookingCheck struct {
 	Terms, Agreement                   string
 	Intent, Allocation                 *ids.ID
 	Attempt                            int
+	Recognized                         bool
 }
 
 // Continue checking after collection. A later dispute, refund or reversal
@@ -115,7 +140,8 @@ func (s *svc) syncBookingPayments(ctx context.Context) error {
 	}
 	rows, e := s.rt.Pool.Query(ctx, `WITH due AS (SELECT id FROM artisan_booking_payments WHERE state<>'READY' AND next_check<=now() ORDER BY next_check LIMIT 20 FOR UPDATE SKIP LOCKED)
  UPDATE artisan_booking_payments a SET attempts=attempts+1,next_check=now()+least(60,1+attempts)*interval '15 seconds'
- FROM due WHERE a.id=due.id RETURNING a.id,a.booking_id,a.buyer_ref,a.labour_minor,a.materials_minor,a.callout_minor,a.amount_minor,a.terms_digest,a.agreement_digest,a.intent_ref,a.allocation_ref,a.attempts`)
+ FROM due WHERE a.id=due.id RETURNING a.id,a.booking_id,a.buyer_ref,a.labour_minor,a.materials_minor,a.callout_minor,a.amount_minor,a.terms_digest,a.agreement_digest,a.intent_ref,a.allocation_ref,a.attempts,
+ EXISTS(SELECT FROM provider_service_payment_refs p WHERE p.booking_id=a.booking_id AND p.quote_ref=a.id)`)
 	if e != nil {
 		return e
 	}
@@ -131,7 +157,7 @@ func (s *svc) syncBookingPayments(ctx context.Context) error {
 		}
 		state := "PENDING"
 		switch {
-		case d.Reversed:
+		case d.Reversed || a.Recognized && !d.Funded:
 			state = "REVIEW"
 		case d.Refunded == a.Amount:
 			state = "REFUNDED"
@@ -151,13 +177,20 @@ func (s *svc) syncBookingPayments(ctx context.Context) error {
 			if e != nil || tag.RowsAffected() == 0 {
 				return e
 			}
-			if d.Allocation == nil || !d.Funded {
+			if d.Allocation == nil || !d.Funded && !a.Recognized {
 				return nil
 			}
-			_, e = tx.Exec(ctx, `INSERT INTO provider_service_payment_refs(booking_id,quote_ref,intent_ref,allocation_ref,amount_minor,fee_minor,tax_minor,currency,refunded_minor,review_required)
- VALUES($1,$2,$3,$4,$5,$6,$7,'NGN',$8,$9)
- ON CONFLICT(booking_id) DO UPDATE SET refunded_minor=excluded.refunded_minor,review_required=excluded.review_required,observed_at=now()
- WHERE provider_service_payment_refs.quote_ref=excluded.quote_ref AND provider_service_payment_refs.allocation_ref=excluded.allocation_ref`, a.Booking, a.ID, d.Intent, d.Allocation, a.Amount-d.Tax, d.Fee, d.Tax, d.Refunded, state == "REVIEW" && (d.Reversed || d.Refunded == 0) || !d.Funded)
+			released := beneficiaryRelease(d.Lines, a.Amount-d.Tax-d.Fee, state == "FUNDED")
+			tag, e = tx.Exec(ctx, `INSERT INTO provider_service_payment_refs(booking_id,quote_ref,intent_ref,allocation_ref,amount_minor,fee_minor,tax_minor,currency,refunded_minor,review_required,funding_confirmed,reversed,released_minor)
+ VALUES($1,$2,$3,$4,$5,$6,$7,'NGN',$8,$9,$10,$11,$12)
+ ON CONFLICT(booking_id) DO UPDATE SET refunded_minor=excluded.refunded_minor,review_required=excluded.review_required,
+ funding_confirmed=excluded.funding_confirmed,reversed=excluded.reversed,released_minor=excluded.released_minor,observed_at=now()
+ WHERE provider_service_payment_refs.quote_ref=excluded.quote_ref AND provider_service_payment_refs.allocation_ref=excluded.allocation_ref
+ AND provider_service_payment_refs.intent_ref=excluded.intent_ref AND provider_service_payment_refs.fee_minor=excluded.fee_minor
+ AND provider_service_payment_refs.amount_minor=excluded.amount_minor AND provider_service_payment_refs.tax_minor=excluded.tax_minor`, a.Booking, a.ID, d.Intent, d.Allocation, a.Amount-d.Tax, d.Fee, d.Tax, d.Refunded, state == "REVIEW" && (d.Reversed || d.Refunded == 0) || !d.Funded, d.Funded, d.Reversed, released)
+			if e == nil && tag.RowsAffected() != 1 {
+				return bookingPaymentChanged()
+			}
 			return e
 		})
 		if e != nil {

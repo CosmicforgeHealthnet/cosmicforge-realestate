@@ -776,7 +776,7 @@ func (h *Handler) scheduleTurnovers(ctx context.Context, limit int) error {
 // schedule's next due date exactly once per due period.
 func (h *Handler) schedulePreventive(ctx context.Context, limit int) error {
 	return withServiceTx(ctx, h, func(ctx context.Context, tx pgx.Tx) error {
-		rows, e := tx.Query(ctx, `SELECT organisation_id,property_id,id,subject_id,title,coalesce((attributes->>'interval_days')::int,30),coalesce((attributes->>'next_due_on')::date,starts_at::date) FROM preventive_schedules WHERE state='ACTIVE' AND coalesce((attributes->>'next_due_on')::date,starts_at::date)<=current_date ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED`, limit)
+		rows, e := tx.Query(ctx, `SELECT organisation_id,property_id,id,subject_id,title,coalesce((attributes->>'interval_days')::int,30),coalesce((attributes->>'next_due_on')::date,starts_at::date) FROM preventive_schedules WHERE state='ACTIVE' AND (ends_at IS NULL OR ends_at>now()) AND coalesce((attributes->>'next_due_on')::date,starts_at::date)<=current_date ORDER BY id LIMIT $1 FOR UPDATE SKIP LOCKED`, limit)
 		if e != nil {
 			return e
 		}
@@ -796,16 +796,23 @@ func (h *Handler) schedulePreventive(ctx context.Context, limit int) error {
 			list = append(list, x)
 		}
 		rows.Close()
+		if rows.Err() != nil {
+			return rows.Err()
+		}
 		wo := opsDomains["work_order"]
 		for _, x := range list {
 			if x.interval < 1 || x.interval > 3650 {
 				x.interval = 30
 			}
 			id := ids.New()
-			if _, e = tx.Exec(ctx, `INSERT INTO work_orders(id,organisation_id,scope_kind,scope_id,property_id,subject_id,kind,state,title,attributes) VALUES($1,$2,'PROPERTY',$3,$3,$4,'PREVENTIVE','DRAFT',$5,jsonb_build_object('schedule_id',$6::text,'due_on',$7::date))`, id, x.org, x.property, x.subject, truncate("Preventive: "+x.title, 200), x.id, x.due); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO work_orders(id,organisation_id,scope_kind,scope_id,property_id,subject_id,kind,state,title,attributes) VALUES($1,$2,'PROPERTY',$3,$3,$4,'PREVENTIVE','DRAFT',$5,jsonb_build_object('schedule_id',$6::uuid::text,'due_on',$7::date))`, id, x.org, x.property, x.subject, truncate("Preventive: "+x.title, 200), x.id, x.due); e != nil {
 				return e
 			}
-			if _, e = tx.Exec(ctx, `UPDATE preventive_schedules SET attributes=attributes||jsonb_build_object('next_due_on',($2::date+$3)::text,'last_work_order_id',$4::text),version=version+1,updated_at=now() WHERE id=$1`, x.id, x.due, x.interval, id); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO preventive_occurrences(organisation_id,property_id,schedule_id,work_order_id,due_on)
+ VALUES($1,$2,$3,$4,$5)`, x.org, x.property, x.id, id, x.due); e != nil {
+				return e
+			}
+			if _, e = tx.Exec(ctx, `UPDATE preventive_schedules SET attributes=attributes||jsonb_build_object('next_due_on',($2::date+$3::integer)::text,'last_work_order_id',$4::uuid::text),version=version+1,updated_at=now() WHERE id=$1`, x.id, x.due, x.interval, id); e != nil {
 				return e
 			}
 			rec, e := opsGet[OpsRecord](ctx, tx, wo.Table, x.org, id)

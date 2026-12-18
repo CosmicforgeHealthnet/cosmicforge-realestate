@@ -45,6 +45,17 @@ Reconcile with the latest local `version` after recording a decision and to fetc
 - Service requests open a quotation on a current offering. ACCEPT_QUOTE binds the latest unexpired quotation digest and amount within the source ceiling. Acceptance runs the existing eligibility, calendar, worker and crew checks. The resulting booking reference is visible to the source. It grants no property entry. Managed jobs and rentals confer no Marketplace messaging authority.
 - CANCEL uses the order digest and a reason before goods dispatch or rental collection. SUPPLY_RETURN remains available to a manager with fresh approval to cancel an unfulfilled hold.
 
+## Source inspection of booked work
+
+After the source accepts a service quote and reconciles the booking, visit commands stay with Owner or Business. They do not inherit a manager's spending rights or expose a property buyer through Marketplace. All visit calls require recent authentication. Owner checks current verified ownership, unit status and applicable co-owner consent. Business checks current company finance write and property maintenance write access. Acceptance and rework also require maintenance approval.
+
+Under the relevant source prefix, use `GET /supply/orders/{id}/visit` for live work status, exact booking version, scheduled window, report digest, submission details and evidence counts. Use `POST /supply/orders/{id}/visit` with an idempotency key and the live visit `version`.
+
+* `AUTHORIZE` issues temporary entry during the visit window using a single-use `code`. `REVOKE` invalidates an unused code. `NO_SHOW` after the window requires a `detail`.
+* The assigned Artisan redeems the code, records scanned before photos and submits work with after photos. A managed job cannot accept unapproved price changes or return visits through the ordinary buyer flow.
+* Use `POST /supply/orders/{id}/visit/evidence` with `report_digest`, `phase` (`BEFORE` or `AFTER`) and zero-based `index`. It returns a short-lived URL for the selected photograph. A new submission invalidates the old report for new photo requests.
+* `ACCEPT` and `REWORK` require the exact `report_digest` and inspection `detail`. The provider records the source domain and delegated actor. The source order retains the latest decision receipt in `last_visit_decision`. Use the live visit read for subsequent supplier progress. A service inspection never initiates a payment.
+
 ## Replacement manager
 
 The principal retains the order after the original assignment expires or is revoked. For a delegated purchase, rental or service request, the principal may grant a replacement manager access to order status. Use POST `/orders/{id}/handover` with the current order `version`, its original `digest`, `action` set to GRANT and a `target` containing `assignment_id`, `manager_id`, `permission_version` and `expires_at`. Use the replacement Owner permission version or Business assignment version. The replacement manager and assignment must both differ from the original. The replacement must have current maintenance approval rights on this property. The grant expires within 90 days and by the end of the new appointment. A fresh authentication is required. Business staff also need finance approval and maintenance write permissions.
@@ -68,7 +79,7 @@ The initial check is due after two minutes. Inspect `property_supply_orders.last
 
 ## Remaining boundaries
 
-Equipment requests reserve inspected, operator-free equipment. Goods dispatch and service acceptance record contractual obligations. Further work includes supplier release after collection, invoice reissue on expiry, funding rentals, service entry and completion, post-delivery returns and warranty adjudication, release of commitments with unresolved obligations and transfer of fulfillment responsibility beyond the limited status read. Legacy maintenance collection is a separate workflow.
+Equipment requests reserve inspected, operator-free equipment. Goods dispatch and service acceptance record contractual obligations. Further work includes supplier release after collection, invoice reissue on expiry, funding rentals, managed service invoice collection, post-delivery returns and warranty adjudication, release of commitments with unresolved obligations and transfer of fulfillment responsibility beyond the limited status read. Legacy maintenance collection is a separate workflow.
 
 ## Business maintenance collections
 
@@ -78,7 +89,9 @@ The assigned Artisan reads `/api/v1/vendor-artisan/work-requests/{id}/payment`. 
 
 ## Regression evidence
 
-The `exerciseManagerPurchase` scenario in `TestVendorArtisanPublicRouteCompatibility` passed in an isolated local race-enabled run with a real gateway and services, before the project handover extension. It checked the Business mandate, approval, manager's supplier selection, reservation, dispatch, Business acceptance and manager's refreshed status. The run did not include invoice collection or the subsequent project handover scenario. The final revision needs its own CI result.
+`TestServiceAppointments` also exercises the managed source booking with an isolated media service double. It checks wrong organisation, unsigned actor and Marketplace isolation, access revocation, photo review, rework, stale evidence and audited completion. `TestOwnerSupplyVisit` and `TestBusinessSupplyVisit` cover the source contracts using a supplier service double. The three tests are separate from the legacy maintenance collection process runs.
+
+The `exerciseManagerPurchase` scenario in `TestVendorArtisanPublicRouteCompatibility` passed in an isolated local race-enabled run with a real gateway and services, before the project handover extension. It checked the Business mandate, approval, manager's supplier selection, reservation, dispatch, Business acceptance and manager's refreshed status. A later isolated run also completed this purchase and the [signed mixed project handover](project-handover.md), then failed during electronic register review. This evidence does not establish invoice collection or a pass on the final revision.
 
 The manager tests are `TestManagerManagedSupply`, `TestOwnerManagedSupply`, `TestBusinessManagedSupply` and `TestManagedSupply`. The three manager and source tests also cover the replacement mandate read, redaction and revocation. `TestOwnerSupplyOrder` and `TestBusinessSupplyOrder` exercise direct authority and commitments. `TestManagedDelivery` checks partial and final handovers, source decisions, stale submissions and stock reconciliation. These tests run against PostgreSQL with service doubles. `TestPartnerArtisanQuoteAssignmentEvidenceAndBinding` checks Business payment binding and a mismatched receipt. The real-process maintenance journeys are `TestPMJ10BusinessMaintenanceArtisanRealProcess`, `TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess` and `TestPMJ10MaintenanceArtisanCollectionRealProcess`. The collection tests use the actual Payment service and a disposable external rail double.
 

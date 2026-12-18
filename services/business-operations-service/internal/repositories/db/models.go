@@ -695,6 +695,16 @@ type BusinessMfaRecoveryCode struct {
 	CreatedAt  time.Time
 }
 
+type BusinessProjectAftercare struct {
+	AuthorizationID ids.ID
+	AcceptanceID    ids.ID
+	Digest          string
+	CleaningID      ids.ID
+	ScheduleID      ids.ID
+	LinkedBy        ids.ID
+	LinkedAt        time.Time
+}
+
 type BusinessProjectAuthorization struct {
 	ID                 ids.ID
 	OrganisationID     ids.ID
@@ -4757,6 +4767,14 @@ type Portfolio struct {
 	ID             ids.ID
 	OrganisationID ids.ID
 	Kind           string
+}
+
+type PreventiveOccurrence struct {
+	OrganisationID ids.ID
+	PropertyID     ids.ID
+	ScheduleID     ids.ID
+	WorkOrderID    ids.ID
+	DueOn          pgtype.Date
 }
 
 type PreventiveSchedule struct {

@@ -62,7 +62,7 @@ func (s *svc) createPickupWindow(w http.ResponseWriter, r *http.Request) {
 		}
 		var depot ids.ID
 		err := tx.QueryRow(ctx, `SELECT d.id FROM vendor_warehouses d JOIN provider_workspace_memberships m USING(workspace_id)
- WHERE d.id=$1 AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF d`, in.Warehouse, actor).Scan(&depot)
+ WHERE d.id=$1 AND d.closed_at IS NULL AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF d`, in.Warehouse, actor).Scan(&depot)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("WAREHOUSE_NOT_FOUND", "Choose your warehouse.")
 		}

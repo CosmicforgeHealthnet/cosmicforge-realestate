@@ -10,7 +10,23 @@ type UrgentRepair struct {
 	Safe     bool   `json:"safe_for_visit"`
 	Callout  int64  `json:"callout_minor"`
 }
+type EmergencyDispatch struct {
+	RespondBy  time.Time  `json:"respond_by"`
+	Guidance   string     `json:"public_emergency_guidance"`
+	Source     string     `json:"eta_source,omitempty"`
+	ETA        *time.Time `json:"estimated_arrival_at,omitempty"`
+	Visit      string     `json:"visit_state,omitempty"`
+	Cap        int64      `json:"cap_minor"`
+	Callout    int64      `json:"callout_minor"`
+	Approved   int64      `json:"approved_minor"`
+	Stopped    bool       `json:"safety_stop"`
+	Escalation string     `json:"escalation,omitempty"`
+	Report     string     `json:"report_digest,omitempty"`
+	Payment    string     `json:"payment_state,omitempty"`
+	FollowUp   *ids.ID    `json:"follow_up_request_id,omitempty"`
+}
 type JobDemand struct {
+	FollowUp    *ids.ID       `json:"follow_up_booking_id,omitempty"`
 	Urgent      *UrgentRepair `json:"urgent,omitempty"`
 	Service     ids.ID        `json:"service_id"`
 	Revision    int64         `json:"service_version"`
@@ -54,14 +70,15 @@ type JobQuote struct {
 	Digest     string    `json:"digest,omitempty"`
 }
 type JobRequest struct {
-	ID         ids.ID     `json:"id"`
-	State      string     `json:"state"`
-	Version    int64      `json:"version"`
-	Demand     JobDemand  `json:"demand"`
-	Assessment string     `json:"assessment,omitempty"`
-	Reason     string     `json:"reason,omitempty"`
-	Booking    *ids.ID    `json:"booking_id,omitempty"`
-	Quotes     []JobQuote `json:"quotes,omitempty"`
+	Dispatch   *EmergencyDispatch `json:"dispatch,omitempty"`
+	ID         ids.ID             `json:"id"`
+	State      string             `json:"state"`
+	Version    int64              `json:"version"`
+	Demand     JobDemand          `json:"demand"`
+	Assessment string             `json:"assessment,omitempty"`
+	Reason     string             `json:"reason,omitempty"`
+	Booking    *ids.ID            `json:"booking_id,omitempty"`
+	Quotes     []JobQuote         `json:"quotes,omitempty"`
 }
 type JobDecision struct {
 	Version int64  `json:"version"`

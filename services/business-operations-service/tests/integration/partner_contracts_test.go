@@ -53,10 +53,11 @@ func partnerRecord(t *testing.T, raw []byte) businesshttp.OpsRecord {
 // a different artisan, a different service or a non-allow-listed action is
 // refused, and replays are idempotent.
 func TestPartnerArtisanQuoteAssignmentEvidenceAndBinding(t *testing.T) {
-	exercisePartnerAssignment(t, false)
+	exercisePartnerAssignment(t, false, false)
 }
-func TestPartnerArtisanAssetHistory(t *testing.T) { exercisePartnerAssignment(t, true) }
-func exercisePartnerAssignment(t *testing.T, maintainAsset bool) {
+func TestPartnerArtisanAssetHistory(t *testing.T)          { exercisePartnerAssignment(t, true, false) }
+func TestPartnerArtisanPreventiveMaintenance(t *testing.T) { exercisePartnerAssignment(t, true, true) }
+func exercisePartnerAssignment(t *testing.T, maintainAsset, preventive bool) {
 	a := newAnnexD(t)
 	c := a.commercialHarness
 	artisan, other := ids.New(), ids.New()
@@ -66,7 +67,27 @@ func exercisePartnerAssignment(t *testing.T, maintainAsset bool) {
 	if maintainAsset {
 		subject = c.commercialNode("/assets", map[string]any{"parent_id": c.property.ID, "code": "BOILER-301", "name": "Boiler", "attributes": map[string]any{"serial": "HX-04", "model": "Heat-X"}}).ID
 	}
-	wo := opsRec(c, c.owner, "POST", "/work-orders", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, SubjectID: &subject, Kind: "REPAIR", Title: "Fix boiler", Reason: "Guest report"}, 201)
+	var wo, plan businesshttp.OpsRecord
+	if preventive {
+		start := time.Now().UTC().Add(-time.Hour)
+		plan = opsRec(c, c.owner, "POST", "/preventive-maintenance", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, SubjectID: &subject, Kind: "SERVICE", Title: "Boiler service", StartsAt: &start, Attributes: map[string]any{"interval_days": 30}, Reason: "Routine pressure service"}, 201)
+		for range 2 {
+			if err := c.domain.ProcessOperations(t.Context(), 50); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var work ids.ID
+		var generated int
+		if err := c.db.Pool.QueryRow(t.Context(), "SELECT work_order_id,count(*) OVER() FROM preventive_occurrences WHERE schedule_id=$1", plan.ID).Scan(&work, &generated); err != nil || generated != 1 {
+			t.Fatal("missing or duplicate occurrence", generated, err)
+		}
+		wo = commercialData[businesshttp.OpsRecordDetail](t, c.must(c.owner, "GET", "/work-orders/"+work.String(), nil, 200)).Record
+		if wo.Kind != "PREVENTIVE" || wo.State != "DRAFT" || wo.SubjectID == nil || *wo.SubjectID != subject {
+			t.Fatal("unapproved preventive work", wo)
+		}
+	} else {
+		wo = opsRec(c, c.owner, "POST", "/work-orders", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, SubjectID: &subject, Kind: "REPAIR", Title: "Fix boiler", Reason: "Guest report"}, 201)
+	}
 	wo = opsMove(c, c.owner, "/work-orders", wo, businesshttp.OpsRecordTransition{Action: "REQUEST_QUOTE", ExternalReference: "artisan-request"}, 200)
 	quote := opsRec(c, c.owner, "POST", "/work-orders/"+wo.ID.String()+"/quotes", businesshttp.OpsRecordCreate{Kind: "FIXED_PRICE", Title: "Boiler quote", CounterpartyReference: ref, Attributes: map[string]any{"scope_of_work": "Replace valve"}, Reason: "Request quote"}, 201)
 	amount := int64(120000)
@@ -119,10 +140,37 @@ func exercisePartnerAssignment(t *testing.T, maintainAsset bool) {
 		if read.Serial != "HX-04" || read.AssetID != subject || read.RequestID != wo.ID || read.WarrantyRef != "artisan-warranty-1" {
 			t.Fatal(read)
 		}
+		if preventive {
+			if read.Plan == nil || !read.Plan.Valid() || read.Plan.ID != plan.ID || read.Plan.Version != 2 || read.Plan.State != "ACTIVE" || read.Plan.Kind != "SERVICE" {
+				t.Fatal("missing source maintenance schedule", read.Plan)
+			}
+			due, _ := time.Parse(time.DateOnly, read.Plan.DueOn)
+			if read.Plan.NextDueOn != due.AddDate(0, 0, 30).Format(time.DateOnly) {
+				t.Fatal("unexpected preventive service date", read.Plan)
+			}
+		} else if read.Plan != nil {
+			t.Fatal("unrelated schedule", read.Plan)
+		}
 		report := domainkit.AssetServiceReport{AssetID: subject, Version: read.Version, Fault: "Leaking valve", Service: "Replaced valve", Checklist: "Test pressure", Part: "Valve", Batch: "ValveLot9"}
+		if preventive {
+			recommended := time.Now().UTC().AddDate(0, 0, 4)
+			report.NextDue = &recommended
+		}
 		art.post(base+"?account_id="+other.String(), report, 404)
 		for range 2 {
 			art.post(path, report, 200)
+		}
+		if preventive {
+			after := commercialData[domainkit.AssetHistory](t, art.get(path, 200))
+			if after.Plan == nil || *after.Plan != *read.Plan {
+				t.Fatal("technician overrode maintenance schedule", after.Plan)
+			}
+			plan.Version = read.Plan.Version
+			plan = opsMove(c, c.owner, "/preventive-maintenance", plan, businesshttp.OpsRecordTransition{Action: "PAUSE"}, 200)
+			paused := commercialData[domainkit.AssetHistory](t, art.get(path, 200))
+			if paused.Plan == nil || paused.Plan.State != "PAUSED" || paused.Plan.Version != plan.Version || paused.Plan.NextDueOn != "" {
+				t.Fatal("stale schedule", paused.Plan)
+			}
 		}
 		report.Batch = "Changed"
 		art.post(path, report, 409)

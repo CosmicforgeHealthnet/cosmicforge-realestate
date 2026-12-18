@@ -49,23 +49,51 @@ type AssetVisit struct {
 	Recorded time.Time          `json:"recorded_at"`
 	Report   AssetServiceReport `json:"report"`
 }
+
+// PreventivePlan identifies the Business scheduler's occurrence. A
+// technician's next-service recommendation is not a scheduling mandate.
+type PreventivePlan struct {
+	ID        ids.ID `json:"id"`
+	Version   int64  `json:"version"`
+	State     string `json:"state"`
+	Kind      string `json:"kind"`
+	DueOn     string `json:"due_on"`
+	NextDueOn string `json:"next_due_on,omitempty"`
+}
+
+func (p PreventivePlan) Valid() bool {
+	due, e := time.Parse(time.DateOnly, p.DueOn)
+	if e != nil || p.ID.ValidateV7() != nil || p.Version < 1 || p.Kind == "" {
+		return false
+	}
+	switch p.State {
+	case "ACTIVE":
+		next, e := time.Parse(time.DateOnly, p.NextDueOn)
+		return e == nil && next.After(due)
+	case "PAUSED", "RETIRED":
+		return p.NextDueOn == ""
+	}
+	return false
+}
+
 type AssetHistory struct {
-	AssetID         ids.ID       `json:"asset_id"`
-	JobID           ids.ID       `json:"job_id"`
-	RequestID       ids.ID       `json:"request_id"`
-	Version         int64        `json:"version"`
-	Name            string       `json:"name"`
-	Model           string       `json:"model,omitempty"`
-	Serial          string       `json:"serial,omitempty"`
-	Installed       string       `json:"installed_on,omitempty"`
-	WarrantyUntil   string       `json:"manufacturer_warranty_until,omitempty"`
-	Currency        string       `json:"currency"`
-	State           string       `json:"job_state"`
-	WarrantyRef     string       `json:"warranty_reference,omitempty"`
-	WarrantyState   string       `json:"warranty_state,omitempty"`
-	CoverageThrough string       `json:"workmanship_until,omitempty"`
-	ClaimState      string       `json:"claim_state,omitempty"`
-	RecordDigest    string       `json:"record_digest,omitempty"`
-	History         []AssetVisit `json:"history"`
-	RepeatedFault   bool         `json:"repeated_fault"`
+	Plan            *PreventivePlan `json:"preventive_plan,omitempty"`
+	AssetID         ids.ID          `json:"asset_id"`
+	JobID           ids.ID          `json:"job_id"`
+	RequestID       ids.ID          `json:"request_id"`
+	Version         int64           `json:"version"`
+	Name            string          `json:"name"`
+	Model           string          `json:"model,omitempty"`
+	Serial          string          `json:"serial,omitempty"`
+	Installed       string          `json:"installed_on,omitempty"`
+	WarrantyUntil   string          `json:"manufacturer_warranty_until,omitempty"`
+	Currency        string          `json:"currency"`
+	State           string          `json:"job_state"`
+	WarrantyRef     string          `json:"warranty_reference,omitempty"`
+	WarrantyState   string          `json:"warranty_state,omitempty"`
+	CoverageThrough string          `json:"workmanship_until,omitempty"`
+	ClaimState      string          `json:"claim_state,omitempty"`
+	RecordDigest    string          `json:"record_digest,omitempty"`
+	History         []AssetVisit    `json:"history"`
+	RepeatedFault   bool            `json:"repeated_fault"`
 }

@@ -39,6 +39,7 @@ type SupplyDecision struct {
 	JobDecision
 }
 type SupplyOrder struct {
+	VisitDecision   *VisitReceipt   `json:"last_visit_decision,omitempty"`
 	Handover        *SupplyHandover `json:"handover,omitempty"`
 	PaymentApproval *ids.ID         `json:"payment_approval_id,omitempty"`
 	PaymentDigest   string          `json:"payment_digest,omitempty"`

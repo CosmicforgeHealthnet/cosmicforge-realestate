@@ -43,8 +43,14 @@ func (s *svc) seriesDecision(ctx context.Context, tx pgx.Tx, root, buyer ids.ID,
 
 const contractQuery = `SELECT jsonb_build_object('id',c.id,'version',c.version,'state',c.state,'digest',root.digest,
  'previous_id',c.previous_id,'next_id',(SELECT n.id FROM artisan_service_contracts n WHERE n.previous_id=c.id),
- 'schedule',root.snapshot->'slot'->'schedule','occurrences',(SELECT jsonb_agg(jsonb_build_object('id',b.id,
+ 'time_zone',root.snapshot->'slot'->>'time_zone','schedule',root.snapshot->'slot'->'schedule','occurrences',(SELECT jsonb_agg(jsonb_build_object('id',b.id,
  'version',b.version,'state',b.state,'visit_state',b.visit_state,'starts_at',t.starts_at,'ends_at',t.ends_at,
+ 'digest',b.digest,'report_digest',b.report_digest,
+ 'missed_count',(SELECT count(*) FROM artisan_occurrence_alerts a WHERE a.booking_id=b.id AND a.kind='MISSED'),
+ 'replacement_digest',(SELECT r.digest FROM artisan_return_visits r WHERE r.booking_id=b.id AND r.state='PENDING' AND r.prior_slot=b.slot_id),
+ 'replacement_starts_at',(SELECT r.starts_at FROM artisan_return_visits r WHERE r.booking_id=b.id AND r.state='PENDING' AND r.prior_slot=b.slot_id),
+ 'invoice',(SELECT jsonb_build_object('id',i.id,'amount_minor',i.amount_minor,'currency',i.currency,'issued_at',i.issued_at,'due_at',i.due_at)
+  FROM provider_commercial_invoices i WHERE i.workspace_id=svc.workspace_id AND i.source='SERVICE' AND i.source_id=b.id AND i.issued_at IS NOT NULL),
  'alert',(SELECT a.kind FROM artisan_occurrence_alerts a WHERE a.booking_id=b.id AND a.slot_id=t.id ORDER BY a.created_at DESC LIMIT 1),
  'payment_state',coalesce((SELECT p.state FROM artisan_booking_payments p WHERE p.booking_id=b.id ORDER BY p.created_at DESC LIMIT 1),'NONE'))
  ORDER BY t.starts_at,b.id) FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id WHERE b.contract_id=c.id))

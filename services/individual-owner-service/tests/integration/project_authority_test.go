@@ -172,6 +172,7 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil {
 			t.Fatal(result)
 		}
+		assertOwnerAftercare(t, h, o, other, p.ID, final+"/aftercare", result)
 		return
 	}
 	h.expect(h.post(o, path+"/revoke", map[string]any{"version": grant.Version, "digest": grant.Digest, "reason": "Scope withdrawn"}), 200, "")

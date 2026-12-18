@@ -28,6 +28,8 @@ func (s *svc) invoiceByID(w http.ResponseWriter, r *http.Request) {
 	}
 	var raw json.RawMessage
 	e = s.rt.Pool.QueryRow(r.Context(), "SELECT "+invoiceSummary+` ||jsonb_build_object('lines',i.lines,
+ 'release',(SELECT jsonb_build_object('released_minor',r.released_minor,'checked_at',r.checked_at)
+ FROM provider_release_readbacks r WHERE r.source=i.source AND r.source_id=i.source_id AND r.released_minor IS NOT NULL),
  'credits',coalesce((SELECT jsonb_agg(to_jsonb(n)-'created_by' ORDER BY n.id) FROM provider_credit_notes n WHERE n.invoice_id=i.id),'[]'::jsonb))
  FROM provider_invoice_balances i WHERE i.id=$1 AND issuer=$2`, id, domainkit.ActorID(r.Context())).Scan(&raw)
 	if errors.Is(e, pgx.ErrNoRows) {

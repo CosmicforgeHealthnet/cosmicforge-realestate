@@ -13,11 +13,16 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  s.verified_minor,s.cash_minor,s.refunded_minor,s.inventory_cost_minor,s.source_state,
  greatest(0,s.verified_minor+s.cash_minor-greatest(s.refunded_minor,s.deposit_minor)) gross
  FROM dimensions d JOIN provider_commercial_sources s USING(source,source_id,workspace_id)
- WHERE s.direction='RECEIVABLE' AND (s.source<>'POS' OR s.eligible OR s.source_state IN ('VOID','RETURN','REFUND_PENDING','REVIEW','REFUNDED'))
+ WHERE s.direction='RECEIVABLE' AND (s.source<>'POS' OR s.eligible OR s.source_state IN ('VOID','RETURN','REFUND_PENDING','REVIEW','REFUNDED','PAYMENT_REVERSED','PAYMENT_REVIEW'))
 ), paid AS MATERIALIZED (
  SELECT *,CASE WHEN tax_minor IS NOT NULL AND fee_minor IS NOT NULL AND verified_minor+cash_minor=amount_minor AND refunded_minor<=deposit_minor
- AND source_state NOT IN ('PAYMENT_REVIEW','REFUND_PENDING','REVIEW')
+ AND source_state NOT IN ('PAYMENT_REVERSED','PAYMENT_REVIEW','REFUND_PENDING','REVIEW')
  THEN gross-tax_minor-fee_minor END net FROM facts WHERE verified_minor+cash_minor>0
+), releases AS (
+ SELECT count(*) FILTER(WHERE released_minor IS NOT NULL) known_components,count(*) FILTER(WHERE released_minor IS NULL) missing_components,
+ sum(released_minor) released_minor,sum(net-released_minor) FILTER(WHERE released_minor IS NOT NULL) unreleased_minor,
+ min(checked_at) FILTER(WHERE released_minor IS NOT NULL) oldest_check
+ FROM paid f LEFT JOIN provider_release_readbacks r USING(source,source_id) WHERE f.verified_minor>0
 ), expenses AS (
  SELECT x.role,sum(x.amount_minor) cost FROM provider_expenses x
  LEFT JOIN provider_commercial_invoices i ON i.id=x.invoice_id AND i.workspace_id=x.workspace_id
@@ -30,7 +35,8 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  coalesce(sum(refunded_minor),0) refunds_minor,coalesce(sum(deposit_minor),0) deposits_minor,
  coalesce(sum(gross),0) gross_minor,sum(fee_minor) fees_minor,sum(tax_minor) tax_minor,
  count(*) FILTER(WHERE net IS NULL) missing_net_basis,
- count(*) FILTER(WHERE source_state IN ('PAYMENT_REVIEW','REFUND_PENDING','REVIEW')) payment_reviews,
+ (SELECT count(*) FROM facts WHERE source_state IN ('PAYMENT_REVERSED','PAYMENT_REVIEW','REFUND_PENDING','REVIEW')) payment_reviews,
+ (SELECT count(*) FROM facts WHERE source_state='PAYMENT_REVERSED') reversed_components,
  CASE WHEN count(net)=count(*) THEN sum(net) END net_minor,
  coalesce(sum(inventory_cost_minor),0) manufacturing_cost_minor,
  coalesce((SELECT sum(cost) FROM expenses),0) expenses_minor,
@@ -46,12 +52,28 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  AND ($3::uuid IS NULL OR i.warehouse_id=$3) AND i.issued_at>=$5 AND i.issued_at<$6 AND ($4='' OR EXISTS(SELECT FROM dimensions d WHERE d.source=i.source AND d.source_id=i.source_id))
  GROUP BY direction
 ), returns AS (
- SELECT count(*) requests,count(*) FILTER(WHERE r.state IN ('REQUESTED','AUTHORIZED','RECEIVED','INSPECTED','PENDING_PAYMENT','FAILED')) unresolved
+ SELECT count(*) requests,count(*) FILTER(WHERE EXISTS(SELECT FROM vendor_return_followups f WHERE f.return_id=r.id AND f.escalated_at IS NOT NULL)) escalated,
+ count(*) FILTER(WHERE EXISTS(SELECT FROM vendor_return_followups f WHERE f.return_id=r.id AND f.version=r.version AND f.due_at<=now())) overdue,
+ count(*) FILTER(WHERE r.state IN ('REQUESTED','AUTHORIZED','RECEIVED','INSPECTED','PENDING_PAYMENT','FAILED')) unresolved
  FROM vendor_returns r JOIN vendor_order_lines l ON l.id=r.line_id JOIN dimensions d ON d.source='GOODS' AND d.source_id=l.order_id
 ), shipments AS (
  SELECT count(*) FILTER(WHERE x.inspected_at IS NOT NULL) inspected,count(*) FILTER(WHERE x.inspected_at>w.ends_at) late,
- count(*) FILTER(WHERE x.state IN ('DAMAGED','SHORTAGE')) exceptions
+ count(*) FILTER(WHERE x.state IN ('DAMAGED','SHORTAGE')) exceptions,
+ count(*) FILTER(WHERE j.state='DELIVERED') delivered,
+ count(*) FILTER(WHERE j.state='DELIVERED' AND j.updated_at>w.ends_at) delivery_reported_late,
+ count(*) FILTER(WHERE j.state='DELIVERED' AND x.inspected_at IS NULL) awaiting_inspection,
+ count(*) FILTER(WHERE j.state='FAILED') delivery_failed,
+ count(*) FILTER(WHERE j.state='CANCELLED') delivery_cancelled,
+ count(*) FILTER(WHERE j.state IN ('BOOKING','BOOKED','DISPATCHED','CANCELLING') AND w.ends_at<=now()) delivery_overdue,
+ coalesce((SELECT jsonb_agg(to_jsonb(queue) ORDER BY queue.window_end,queue.warehouse_id,queue.region,queue.mode,queue.state) FROM (
+ SELECT wx.warehouse_id,min(wx.ends_at) window_end,dx.mode,dx.region,tx.state,count(*) shipments
+ FROM vendor_shipments sx JOIN vendor_pickup_windows wx ON wx.id=sx.window_id
+ JOIN vendor_delivery_requests dx ON dx.shipment_id=sx.id JOIN vendor_transport_jobs tx ON tx.shipment_id=sx.id
+ JOIN dimensions a ON a.source='GOODS' AND a.source_id=sx.order_id
+ WHERE sx.state IN ('PICKED','PACKED','READY') AND tx.state IN ('BOOKED','DISPATCHED','FAILED','CANCELLED','CANCELLING','DELIVERED')
+ GROUP BY wx.warehouse_id,dx.mode,dx.region,tx.state ORDER BY min(wx.ends_at),wx.warehouse_id,dx.region,dx.mode,tx.state LIMIT 20) queue),'[]'::jsonb) delivery_queue
  FROM vendor_shipments x JOIN vendor_pickup_windows w ON w.id=x.window_id JOIN dimensions d ON d.source='GOODS' AND d.source_id=x.order_id
+ LEFT JOIN vendor_transport_jobs j ON j.shipment_id=x.id
 ), orders AS (
  SELECT count(*) orders,count(*) FILTER(WHERE o.state='COLLECTED') collected,count(*) FILTER(WHERE o.state='CANCELLED') cancelled,
  count(*) FILTER(WHERE o.state='AWAITING_SELLER' AND o.expires_at>now()) awaiting_seller,
@@ -98,7 +120,10 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  WHERE f.workspace_id=$1 AND ($2='ALL' OR f.role=$2) AND ($4='' OR c.category_key=$4) AND f.created_at>=$5 AND f.created_at<$6
 ), inventory AS (
  SELECT l.sku_id,l.unit,sum(coalesce(h.sold,0)) sold,sum(coalesce(h.opening,0)) opening,sum(coalesce(h.closing,0)) closing,
- sum(l.on_hand) on_hand
+ sum(l.on_hand) on_hand,
+ count(*) FILTER(WHERE l.on_hand>0 AND (l.unit_cost_minor IS NULL OR l.cost_currency IS DISTINCT FROM 'NGN')) unpriced_lots,
+ CASE WHEN bool_and(l.on_hand=0 OR coalesce(l.unit_cost_minor IS NOT NULL AND l.cost_currency='NGN',false))
+ THEN coalesce(sum(round(l.unit_cost_minor*l.on_hand)),0) END on_hand_value_minor
  FROM vendor_stock_lots l JOIN vendor_product_skus sku ON sku.variant_id=l.sku_id
  JOIN vendor_products p ON p.id=sku.product_id LEFT JOIN vendor_publication_reviews pr ON pr.product_id=p.id AND pr.version=p.version
  LEFT JOIN provider_category_verification_cases c ON c.id=pr.category_case_id
@@ -107,7 +132,7 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  WHERE l.workspace_id=$1 AND l.owner_ref='VENDOR' AND ($3::uuid IS NULL OR l.warehouse_id=$3) AND ($4='' OR c.category_key=$4)
  GROUP BY l.sku_id,l.unit
 ), inventory_rates AS (
- SELECT sku_id,unit,sold,opening,closing,on_hand,round(2*sold/nullif(opening+closing,0),4) turnover,
+ SELECT sku_id,unit,sold,opening,closing,on_hand,unpriced_lots,on_hand_value_minor,round(2*sold/nullif(opening+closing,0),4) turnover,
  CASE WHEN sold>0 THEN round(sold*604800/nullif(extract(epoch FROM $6::timestamptz-$5::timestamptz),0),3) END trailing_weekly_units
  FROM inventory ORDER BY sold DESC,sku_id LIMIT 50
 ), customers AS (
@@ -126,7 +151,7 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  WHERE i.workspace_id=$1 AND i.issued_at IS NOT NULL AND ((i.source='GOODS' AND i.source_id=m.order_id) OR (i.source='SERVICE' AND i.source_id=m.booking_id))) booked
 )
 SELECT jsonb_build_object('as_of',statement_timestamp(),'currency','NGN','unit','minor','source','provider_commercial_sources',
- 'financial',(SELECT to_jsonb(f) FROM finances f),'settlement','UNKNOWN','payout_available','UNKNOWN',
+ 'releases',(SELECT to_jsonb(r) FROM releases r),'financial',(SELECT to_jsonb(f) FROM finances f),'settlement','UNKNOWN','payout_available','UNKNOWN',
  'expenses_by_role',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY role) FROM expenses e),'[]'::jsonb),
  'by_role',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY role,source) FROM roles r),'[]'::jsonb),
  'obligations',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY direction) FROM receivables r),'[]'::jsonb),

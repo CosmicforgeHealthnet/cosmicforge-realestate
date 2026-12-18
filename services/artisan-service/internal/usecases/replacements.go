@@ -22,6 +22,7 @@ func (s *svc) offerReplacement(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Version int64  `json:"version"`
 		Batch   string `json:"batch"`
+		Serial  string `json:"serial,omitempty"`
 		Code    string `json:"code"`
 	}
 	s.rt.Command(w, r, "goods_return.replace", &input, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
@@ -44,8 +45,11 @@ func (s *svc) offerReplacement(w http.ResponseWriter, r *http.Request) {
 		var lot ids.ID
 		err = tx.QueryRow(ctx, `SELECT b.id FROM vendor_returns r JOIN vendor_stock_reservations orig ON orig.id=r.reservation_id
  JOIN vendor_stock_lots a ON a.id=orig.lot_id JOIN vendor_stock_lots b ON b.warehouse_id=a.warehouse_id AND b.sku_id=a.sku_id AND b.unit=a.unit
- WHERE r.id=$1 AND b.batch=$2 AND b.batch<>a.batch AND b.owner_ref='VENDOR' AND (b.expires_at IS NULL OR b.expires_at>clock_timestamp()+interval '10 minutes')
- AND `+noReplacement+" FOR UPDATE OF b", id, input.Batch).Scan(&lot)
+ WHERE r.id=$1 AND b.batch=$2 AND b.batch<>a.batch AND b.owner_ref='VENDOR'
+ AND b.serial IS NOT DISTINCT FROM nullif($3::text,'')
+ AND (a.serial IS NULL OR (b.serial IS NOT NULL AND upper(b.serial)<>upper(a.serial)))
+ AND EXISTS(SELECT FROM vendor_warehouses w WHERE w.id=b.warehouse_id AND w.closed_at IS NULL FOR SHARE) AND (b.expires_at IS NULL OR b.expires_at>clock_timestamp()+interval '10 minutes')
+ AND `+noReplacement+" FOR UPDATE OF b", id, input.Batch, input.Serial).Scan(&lot)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, returnConflict()
 		}
@@ -78,7 +82,7 @@ func (s *svc) offerReplacement(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		return s.returnChange(ctx, tx, id, shipment, version+1, "INSPECTED", map[string]any{"replacement_batch": input.Batch})
+		return s.returnChange(ctx, tx, id, shipment, version+1, "INSPECTED", map[string]any{"replacement_batch": input.Batch, "replacement_serial": input.Serial})
 	})
 }
 
@@ -109,7 +113,10 @@ func (s *svc) collectReplacement(w http.ResponseWriter, r *http.Request) {
 		err = tx.QueryRow(ctx, `SELECT h.id FROM vendor_replacements x JOIN vendor_stock_reservations h ON h.id=x.reservation_id
  JOIN vendor_stock_lots l ON l.id=h.lot_id JOIN vendor_returns r ON r.id=x.return_id
  WHERE r.id=$1 AND x.proof_hash=$2 AND x.collected_at IS NULL AND r.state='INSPECTED' AND h.state='HELD'
- AND l.batch=$3 AND l.on_hand>=h.qty FOR UPDATE OF l,h`, in.Return, hashCode("replacement:"+in.Code), in.Batch).Scan(&hold)
+ AND l.batch=$3 AND l.serial IS NOT DISTINCT FROM nullif($4::text,'') AND l.on_hand>=h.qty
+ AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
+ AND EXISTS(SELECT FROM vendor_warehouses w WHERE w.id=l.warehouse_id AND w.closed_at IS NULL FOR SHARE)
+ FOR UPDATE OF l,h`, in.Return, hashCode("replacement:"+in.Code), in.Batch, in.Serial).Scan(&hold)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, returnConflict()
 		}
@@ -134,6 +141,6 @@ func (s *svc) collectReplacement(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		return s.returnChange(ctx, tx, in.Return, shipment, version+1, "REPLACED", map[string]any{"replacement_batch": in.Batch})
+		return s.returnChange(ctx, tx, in.Return, shipment, version+1, "REPLACED", map[string]any{"replacement_batch": in.Batch, "replacement_serial": in.Serial})
 	})
 }

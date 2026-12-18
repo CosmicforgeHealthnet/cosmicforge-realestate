@@ -25,8 +25,10 @@ func TestProviderDatabaseCatalogue(t *testing.T) {
  (SELECT string_agg(a.attname || ' ' || format_type(a.atttypid,a.atttypmod) ||
   CASE WHEN a.attnotnull THEN '' ELSE '?' END, ', ' ORDER BY a.attnum)
   FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped),
- (SELECT count(*) FROM pg_index i WHERE i.indrelid=c.oid),
- (SELECT count(*) FROM pg_constraint k WHERE k.conrelid=c.oid AND k.contype='c'),
+ ARRAY(SELECT pg_get_indexdef(i.indexrelid) FROM pg_index i
+   WHERE i.indrelid=c.oid ORDER BY pg_get_indexdef(i.indexrelid) COLLATE "C"),
+ ARRAY(SELECT k.conname || ' ' || pg_get_constraintdef(k.oid) FROM pg_constraint k
+   WHERE k.conrelid=c.oid AND k.contype='c' ORDER BY k.conname COLLATE "C"),
  ARRAY(SELECT pg_get_constraintdef(k.oid) FROM pg_constraint k
   WHERE k.conrelid=c.oid AND k.contype IN ('f','p','u','x')
   ORDER BY pg_get_constraintdef(k.oid) COLLATE "C")
@@ -43,8 +45,7 @@ func TestProviderDatabaseCatalogue(t *testing.T) {
 	var content strings.Builder
 	for rows.Next() {
 		var name, kind, columns string
-		var idx, ck int
-		var defs []string
+		var idx, ck, defs []string
 		if err := rows.Scan(&name, &kind, &columns, &idx, &ck, &defs); err != nil {
 			t.Fatal(err)
 		}
@@ -55,18 +56,23 @@ func TestProviderDatabaseCatalogue(t *testing.T) {
 		} else {
 			tables++
 		}
-		indexes += idx
-		checks += ck
-		fmt.Fprintf(&content, "\n## %s\n\n%s. Index count %d. Check constraint count %d.\n\n", name, label, idx, ck)
+		indexes += len(idx)
+		checks += len(ck)
+		fmt.Fprintf(&content, "\n## %s\n\n%s. Index count %d. Check constraint count %d.\n\n", name, label, len(idx), len(ck))
 		fmt.Fprintf(&content, "%s\n", columns)
-		if len(defs) > 0 {
+		if len(defs)+len(ck)+len(idx) > 0 {
 			content.WriteString("\n")
 		}
 		for _, key := range defs {
 			if strings.HasPrefix(key, "FOREIGN KEY") {
 				keys++
 			}
-			fmt.Fprintf(&content, "- %s\n", key)
+			fmt.Fprintf(&content, "- `%s`\n", key)
+		}
+		for _, list := range [][]string{ck, idx} {
+			for _, item := range list {
+				fmt.Fprintf(&content, "- `%s`\n", strings.ReplaceAll(item, "\n", " "))
+			}
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -91,7 +97,14 @@ func TestProviderDatabaseCatalogue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.ReplaceAll(string(actual), "\r\n", "\n") != body {
+	if committed := strings.ReplaceAll(string(actual), "\r\n", "\n"); committed != body {
+		expected := strings.Split(committed, "\n")
+		for i, line := range strings.Split(body, "\n") {
+			if i >= len(expected) || expected[i] != line {
+				t.Logf("First difference at line %d. Migrated schema produced %s", i+1, line)
+				break
+			}
+		}
 		t.Fatal("schema catalogue changed. Regenerate TestProviderDatabaseCatalogue with CF_WRITE_PROVIDER_CATALOGUE=1 and review the diff")
 	}
 }

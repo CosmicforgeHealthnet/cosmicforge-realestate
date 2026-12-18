@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.commerce_quote.updated.v1.schema.json",
+  "title": "artisan.commerce_quote.updated.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.commerce_quote.updated.v1. Aggregate: commerce_quote.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.commerce_quote.updated.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "commerce_quote"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "checkout_ref": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "LOCKED",
+            "EXPIRED"
+          ]
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "checkout_ref",
+        "state",
+        "expires_at"
+      ]
+    }
+  }
+}

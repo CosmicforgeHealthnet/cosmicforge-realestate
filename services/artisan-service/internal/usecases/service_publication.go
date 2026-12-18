@@ -49,7 +49,7 @@ func offeringAccess(ctx context.Context, db querier, o offering, lock bool) (pub
 		return scope, err
 	}
 	var refs []ids.ID
-	if rule.Role != Role || !slices.Contains(rule.Modes, o.Mode) || slices.Contains(rule.RequiredProofs, "SAFETY") && len(o.Safety) == 0 ||
+	if rule.Role != Role || !dispatchPolicy(o, rule) || !slices.Contains(rule.Modes, o.Mode) || slices.Contains(rule.RequiredProofs, "SAFETY") && len(o.Safety) == 0 ||
 		slices.Contains(rule.RequiredProofs, "CERTIFICATION") && (json.Unmarshal(o.Attributes["qualification_refs"], &refs) != nil || len(refs) == 0) {
 		return scope, apperrors.Unprocessable("SERVICE_POLICY", "Check approved modes, safety and qualification requirements.")
 	}
@@ -158,12 +158,17 @@ func (s *svc) transitionOffering(action string) http.HandlerFunc {
 	}
 }
 
-const publishedServiceAccess = serviceAccess + `
+const publishedServiceJoins = serviceAccess + `
  JOIN artisan_services s ON s.workspace_id=g.workspace_id AND s.service_type_id=n.id AND s.state='PUBLISHED'
  JOIN artisan_service_versions v ON v.service_id=s.id AND v.version=s.version
- JOIN artisan_service_reviews rev ON rev.service_id=s.id AND rev.version=s.version AND rev.policy_id=p.id AND rev.category_case_id=c.id AND rev.decision='KEEP'
- WHERE g.role='ARTISAN' AND g.state='ACTIVE' AND NOT EXISTS(SELECT FROM provider_intake_paused ip WHERE ip.workspace_id=g.workspace_id AND ip.role=g.role) `
+ JOIN artisan_service_reviews rev ON rev.service_id=s.id AND rev.version=s.version AND rev.policy_id=p.id AND rev.category_case_id=c.id AND rev.decision='KEEP' `
+const publishedServiceChecks = ` WHERE g.role='ARTISAN' AND g.state='ACTIVE' AND NOT EXISTS(SELECT FROM provider_intake_paused ip WHERE ip.workspace_id=g.workspace_id AND ip.role=g.role)
+ AND (v.payload->>'mode' IS DISTINCT FROM 'EMERGENCY' OR cg.category_key='` + plumbingTrade + `' OR
+ (p.policy->'required_proofs' ?& ARRAY['SAFETY','CERTIFICATION'] AND v.payload->'safety_document_refs'->0 IS NOT NULL AND v.payload->'attributes'->'qualification_refs'->0 IS NOT NULL))
+ AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.precedence>=3 AND
+ (v.payload->'safety_document_refs' ? sig.source_id::text OR v.payload->'attributes'->'qualification_refs' ? sig.source_id::text)) `
 
+const publishedServiceAccess = publishedServiceJoins + publishedServiceChecks
 const publicOfferings = `SELECT s.id,s.version,n.label,cg.category_key,v.payload ` + publishedServiceAccess
 
 func scanPublicService(row pgx.CollectableRow) (domainkit.PublicService, error) {
@@ -191,14 +196,16 @@ func publicServiceDetails(item domainkit.PublicService, draft offeringDraft) (do
 }
 
 const directoryServices = `SELECT s.id,'ARTISAN'::text,cg.category_key,
- jsonb_build_object('id',s.id,'version',s.version,'name',n.label,'category_key',cg.category_key,'draft',v.payload)` + publishedServiceAccess + `
+ jsonb_build_object('id',s.id,'version',s.version,'name',n.label,'category_key',cg.category_key,'draft',CASE WHEN dispatch.service_id IS NULL THEN v.payload ELSE v.payload || jsonb_build_object('service_areas',dispatch.regions) END)` + publishedServiceJoins + `
+ LEFT JOIN artisan_dispatch_current dispatch ON dispatch.service_id=s.id AND v.payload->>'mode'='EMERGENCY'` + publishedServiceChecks + `
+ AND (dispatch.service_id IS NULL OR (dispatch.state='AVAILABLE' AND dispatch.service_version=s.version
+ AND dispatch.starts_at<=now() AND dispatch.ends_at>now() AND ($8='' OR $8=ANY(dispatch.regions))))
  AND ($1::uuid IS NULL OR s.id=$1)
  AND EXISTS(SELECT FROM searchable d WHERE d.policy_id=p.id AND d.type_id=s.service_type_id
  AND (d.matches OR strpos(lower(v.payload->>'scope'),lower($4))>0))
  AND ($8='' OR v.payload->'service_areas' ? $8)
  AND ($9='' OR v.payload->>'mode'=$9)
- AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.precedence>=3 AND v.payload->'safety_document_refs' ? sig.source_id::text)
- AND (NOT $10 OR s.id IN(SELECT t.service_id` + availableSlots + `
+ AND (NOT $10 OR dispatch.service_id IS NOT NULL OR s.id IN(SELECT t.service_id` + availableSlots + `
  AND (t.series_id IS NULL OR t.occurrence=1) AND ($8='' OR t.region=$8)
  AND NOT EXISTS(SELECT FROM artisan_service_bookings b WHERE b.slot_id=t.id AND (b.state='CONFIRMED' OR (b.state='HELD' AND b.expires_at>clock_timestamp())))))`
 
@@ -231,6 +238,10 @@ func (s *svc) publicServices(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			domainkit.Fail(w, r, e)
 			return
+		}
+		if item.Incident != "" {
+			item.EmergencyGuidance = publicEmergencyGuidance
+			item.ResponseMinutes = 15
 		}
 		out.Items = append(out.Items, item)
 	}

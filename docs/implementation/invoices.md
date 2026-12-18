@@ -12,6 +12,10 @@ Issue with `POST /finance/invoices/{id}/issue` after email step-up, specifying t
 
 Migration 95 keeps manufacturing installments separate and schedules a fresh signed Payment readback every ten minutes after allocation. An allocated advance can appear in the dashboard before production finishes. The final invoice still requires the production receipt and the agreed price. Only a known fee on each installment gives an aggregate fee. A missing fee remains unknown during upgrade. A reversed installment no longer reduces the receivable and puts an existing invoice into review. A refresh of a previously paid deposit cannot settle the balance. Existing payment readbacks must be retained during rollback.
 
+Migration 104 excludes reversed or explicitly unfunded service and register collections from verified receipts. A reversal sends the issued invoice to review. It does not restock goods, cancel work or initiate another charge. A confirmed partial or full refund remains a separate adjustment. A production invoice excludes only the affected installment. The rollback guard preserves known reversal and funding exceptions.
+
+An issued invoice can include `release.released_minor` and `release.checked_at` for a directly funded service visit or electronic register sale. The amount is the sum of unique beneficiary lines returned by Payment. Missing, duplicate, inconsistent or disputed lines leave release unknown. A release does not establish payout or wallet availability.
+
 `POST /finance/expenses` records a referenced cost and can assign it to a compatible invoice or warehouse. Margin is reported against recorded costs when the tax and fee bases are known. Missing bases are counted explicitly. This does not constitute inventory valuation, statutory reporting, payroll or automatic tax filing.
 
 ## Statement downloads

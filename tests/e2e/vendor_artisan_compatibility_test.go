@@ -242,7 +242,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		"expected_version": 1, "details": map[string]any{"categories": []string{artisanCategory}, "regions": []string{"NG-LA"}},
 	}, ids.New().String(), http.StatusOK)
 	call(http.MethodPut, flowPath+"/role-details/VENDOR", session.AccessToken, map[string]any{
-		"expected_version": 1, "details": map[string]any{"categories": []string{vendorCategory}, "merchant_models": []string{"RETAIL", "MANUFACTURER"}},
+		"expected_version": 1, "details": map[string]any{"categories": []string{vendorCategory, projectFurnitureCategory}, "merchant_models": []string{"RETAIL", "MANUFACTURER"}},
 	}, ids.New().String(), http.StatusOK)
 	categoryInput := map[string]any{"requirement_key": "CATEGORY_ELIGIBILITY", "role": "ARTISAN", "category_key": artisanCategory, "media_ids": []ids.ID{legalDocument}}
 	call(http.MethodPost, workspace+"/verification-cases", session.AccessToken, categoryInput, ids.New().String(), http.StatusUnprocessableEntity)
@@ -349,16 +349,27 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call(http.MethodPost, legacy+"/auth/login", "", credentials, "", http.StatusOK).data(t, &legacySession)
 	capsPath := canonical + "/capabilities?workspace_id=" + draft.WorkspaceID
 	type grant struct {
-		ID      string `json:"role_id"`
-		Role    string `json:"role"`
-		State   string `json:"role_state"`
-		Version int64  `json:"version"`
+		ID            string `json:"role_id"`
+		Role          string `json:"role"`
+		State         string `json:"role_state"`
+		Category      string `json:"category_key"`
+		CategoryState string `json:"category_state"`
+		Version       int64  `json:"version"`
 	}
 	checkRoles := func(want string) grant {
 		t.Helper()
 		var caps struct{ Items []grant }
 		call(http.MethodGet, capsPath, session.AccessToken, nil, "", 200).data(t, &caps)
-		if len(caps.Items) != 2 || caps.Items[0].Role != "ARTISAN" || caps.Items[0].State != want || caps.Items[1].State != "EVIDENCE_REQUIRED" {
+		if len(caps.Items) != 3 || caps.Items[0].Role != "ARTISAN" || caps.Items[0].Category != artisanCategory || caps.Items[0].State != want || caps.Items[1].ID == "" || caps.Items[1].ID != caps.Items[2].ID {
+			t.Fatalf("workspace grants %+v", caps)
+		}
+		for i, key := range []string{vendorCategory, projectFurnitureCategory} {
+			vendor := caps.Items[i+1]
+			if vendor.Role != "VENDOR" || vendor.Category != key || vendor.State != "EVIDENCE_REQUIRED" || vendor.CategoryState != "EVIDENCE_REQUIRED" {
+				t.Fatalf("unexpected vendor authority for %s: %+v", key, vendor)
+			}
+		}
+		if caps.Items[0].ID == caps.Items[1].ID {
 			t.Fatalf("workspace grants %+v", caps)
 		}
 		return caps.Items[0]
@@ -414,7 +425,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		t.Fatal(string(visible.body))
 	}
 	call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 200)
-	client, _ := p.domainUser(platform.DomainMarketplace, "servicebuyer@customer.cross")
+	client, serviceBuyerID := p.domainUser(platform.DomainMarketplace, "servicebuyer@customer.cross")
 	otherClient, _ := p.domainUser(platform.DomainMarketplace, "secondservicebuyer@customer.cross")
 	slotRequest := map[string]any{"version": 1, "starts_at": time.Now().UTC().Add(4 * time.Hour), "time_zone": "Africa/Lagos", "region": "NG-LA"}
 	var appointment struct{ ID string }
@@ -656,6 +667,19 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		Verification string `json:"verification_id"`
 	}
 	registry.data(t, &registrationProof)
+	checkCustomer := func(role, record, account string) {
+		t.Helper()
+		root := canonical + "/" + role + "/customers?workspace_id=" + draft.WorkspaceID
+		list := call("GET", root+"&source=PLATFORM", session.AccessToken, nil, "", 200)
+		if !bytes.Contains(list.body, []byte(record)) || bytes.Contains(list.body, []byte(account)) || bytes.Contains(list.body, []byte("@customer.cross")) {
+			t.Fatal("missing transaction or disclosed platform customer identity", role)
+		}
+		if bytes.Contains(call("GET", root+"&source=WALK_IN", session.AccessToken, nil, "", 200).body, []byte(record)) {
+			t.Fatal("platform transaction linked to walk-in contact")
+		}
+		call("GET", root+"&source=PLATFORM", legacySession.AccessToken, nil, "", 404)
+	}
+	checkCustomer("artisan", acceptedJob.Booking, serviceBuyerID.String())
 	exerciseBookingPayment(t, p, draft.WorkspaceID, session.AccessToken, client, otherClient, acceptedJob.Booking, legacySession.AccessToken, registrationProof.Verification)
 	var member struct{ ID string }
 	call("POST", workspace+"/invitations", session.AccessToken, invite, ids.New().String(), 201).data(t, &member)
@@ -735,6 +759,10 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		t.Fatalf("missing withdrawal review: %s", withdrawal.body)
 	}
 	call("POST", reviewPath, session.AccessToken, nil, ids.New().String(), 200)
+	remaining := call("GET", appointments, client, nil, "", 200)
+	if !bytes.Contains(remaining.body, []byte(acceptedJob.Booking)) || bytes.Contains(remaining.body, []byte("Morgan Edwards")) {
+		t.Fatal("withdrawal damaged an existing appointment or restored the former employee")
+	}
 	// Pause new intake while preserving the original private role and existing appointments.
 	if refreshed := checkRoles("ACTIVE"); refreshed.ID != active.ID {
 		t.Fatal("withdrawal review replaced the grant")
@@ -781,6 +809,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("POST", vendorCase+"/eligibility-review", session.AccessToken, nil, ids.New().String(), 200)
 	decide("PROVIDER_ELIGIBILITY", "APPROVED")
 	call("POST", vendorCase+"/eligibility-review", session.AccessToken, nil, ids.New().String(), 200)
+	exerciseCementImport(t, p, session.AccessToken, productInput)
 	transition("submit", 200, "UNDER_REVIEW")
 	transition("publish", 409, "")
 	decide("MODERATION", "KEEP")
@@ -832,19 +861,22 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			call("GET", current, otherCustomer, nil, "", 404)
 			var depot struct{ ID string }
 			call("POST", canonical+"/vendor/warehouses", session.AccessToken, map[string]any{"workspace_id": draft.WorkspaceID, "name": "Warehouse A", "region": "NG-LA", "address": "Local test site"}, ids.New().String(), 201).data(t, &depot)
-			invite["permissions"], invite["warehouse_id"] = []string{"VENDOR_CASHIER"}, depot.ID
+			invite["permissions"], invite["warehouse_id"] = []string{"VENDOR_CASHIER", "VENDOR_WAREHOUSE"}, depot.ID
 			call("POST", workspace+"/invitations", session.AccessToken, invite, ids.New().String(), 201).data(t, &member)
 			call("POST", canonical+"/invitations/"+member.ID+"/accept", employee.AccessToken, map[string]int{"version": 1}, ids.New().String(), 200)
 			cashier := canonical + "/memberships/" + member.ID
 			call("GET", cashier+"?view=VENDOR", employee.AccessToken, nil, "", 200)
 			call("GET", cashier+"?view=ARTISAN", employee.AccessToken, nil, "", 403)
-			exerciseManagerPurchase(t, p, supply, session.AccessToken, depot.ID, product.ID, listing.Variants[0].ID)
-			finishProject(depot.ID, product.ID, listing.Variants[0].ID)
+			managedOrder := exerciseManagerPurchase(t, p, supply, session.AccessToken, depot.ID, product.ID, listing.Variants[0].ID)
+			cabinet, cabinetSKU := publishProjectCabinet(t, p, draft.WorkspaceID, session.AccessToken, reviewer, supervisor, mfa, uploadProof, decide)
+			finishProject(depot.ID, product.ID, listing.Variants[0].ID, cabinet, cabinetSKU)
+			exerciseWarehouseControl(t, p, session.AccessToken, employee.AccessToken, draft.WorkspaceID, depot.ID, listing.Variants[0].ID)
 			exerciseElectronicRegister(t, p, session.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, draft.WorkspaceID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
 			var retail struct {
 				ID string `json:"lot_id"`
 			}
 			call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "TEST-1", "qty": "3", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 201).data(t, &retail)
+			exerciseCementCoupon(t, p, session.AccessToken, otherCustomer, product.ID, listing.Variants[0].ID)
 			key := ids.New().String()
 			for range 2 {
 				quote := call("POST", current+"/quote", customer, map[string]int{"version": 1}, key, 200)
@@ -913,7 +945,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			policy["contract_type"] = "READY_STOCK"
 			policy["product"] = "GOODS"
 			policy["release_conditions"] = []string{"ACCEPTANCE"}
-			policy["evidence_services"] = []string{string(platform.MarketplaceService)}
+			policy["evidence_services"] = []string{string(platform.MarketplaceService), string(platform.BusinessOperationsService)}
 			ruleFor := func(bearer string, bps int) []any {
 				return []any{map[string]any{"component": "GOODS", "bearer": bearer, "base": "COMPONENT_GROSS", "contract_ref": "test-only", "rate": map[string]any{"bps": bps, "rounding": "DOWN"}}}
 			}
@@ -922,6 +954,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			policyID, version := financeAdmins.draftAndSubmit(p, policy)
 			financeAdmins.approve(p, financeAdmins.approver, financeAdmins.approverMFA, policyID, version)
 			mustStatus(t, financeAdmins.call(p, financeAdmins.author, "POST", "/financial-policies/"+policyID.String()+"/activate", map[string]any{}, ""), 200)
+			exerciseManagerInvoice(t, p, supply, session.AccessToken, managedOrder, policyID)
 			var terms struct {
 				Digest     string
 				Amount     int64  `json:"amount_minor"`
@@ -1048,6 +1081,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 				return group.Orders[0].State == "PAID"
 			})
 			checkReserved("2.000000")
+			checkCustomer("vendor", group.Orders[0].ID, customerID.String())
 			sellerDB, e := pgx.Connect(t.Context(), p.dbs[platform.ArtisanService])
 			if e != nil {
 				t.Fatal(e)
@@ -1216,6 +1250,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					if !bytes.Contains(record.body, []byte("REPLACED")) || !bytes.Contains(record.body, []byte("FRESH")) || bytes.Contains(record.body, []byte("1122334455667788")) {
 						t.Fatal(string(record.body))
 					}
+					exerciseWholesalePrices(t, p, session.AccessToken, employee.AccessToken, product.ID, listing.Variants[0].ID, depot.ID, group.Orders[0].ID)
 					report := map[string]any{"version": 1, "reason": "Factory seal may fail during transport"}
 					call("POST", productPath+"recall", session.AccessToken, report, ids.New().String(), 200)
 					call("POST", productPath+"recall", session.AccessToken, report, ids.New().String(), 409)

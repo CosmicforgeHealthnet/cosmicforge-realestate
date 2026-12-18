@@ -109,6 +109,9 @@ func TestCompanyStaffAccess(t *testing.T) {
 	expect(send(), 409)
 	invite["warehouse_id"] = warehouse
 	invitation := expect(send(), 201)
+	for _, id := range []ids.ID{warehouse, elsewhere} {
+		expect(manage("/vendor/warehouses/"+id.String()+"/close", map[string]any{"version": 1, "reason": "Outstanding staff or pickup window"}), 409)
+	}
 	if invitation["warehouse_name"] != warehouse.String() {
 		t.Fatal("missing warehouse scope")
 	}

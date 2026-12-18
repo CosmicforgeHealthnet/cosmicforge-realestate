@@ -126,6 +126,9 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
 			if e != nil {
 				return domainkit.Change{}, e
 			}
+			if e = requireDispatch(ctx, tx, j.Demand, &end); e != nil {
+				return domainkit.Change{}, e
+			}
 			slot := domainkit.ServiceSlot{ID: ids.New(), Region: j.Demand.Region, Start: q.Start, End: end, Zone: q.Zone}
 			tag, e := tx.Exec(ctx, `INSERT INTO artisan_service_slots(id,service_id,service_version,worker_id,region,zone,starts_at,ends_at)
  SELECT $1,$2,$3,$4,$5,$6,$7,$8 FROM provider_eligibility_reviews r WHERE r.category_case_id=$9 AND r.expires_at>$8

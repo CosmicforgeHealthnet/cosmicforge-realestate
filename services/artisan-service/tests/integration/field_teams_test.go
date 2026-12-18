@@ -86,7 +86,12 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 		return manage(book+"/assign-crew", map[string]any{"version": 2, "shift_ids": list, "reason": "Site team assigned"})
 	}
 	expect(assign([]string{shifts[0], shifts[0]}), 409)
+	deviceGrant := expect(post(owner, "/artisan/jobs/"+path+"/offline-grants", map[string]any{"device_id": ids.New(), "version": 2}), 201)
 	expect(assign(shifts[:2]), 200)
+	var revoked bool
+	if e := k.RT.Pool.QueryRow(ctx, "SELECT revoked_at IS NOT NULL FROM artisan_field_grants WHERE id=$1", deviceGrant["id"]).Scan(&revoked); e != nil || !revoked {
+		t.Fatal("supervisor grant survived crew assignment", e)
+	}
 	verifyRemoved := exerciseCommunications(t, k, buyer, workers[0], workers[2], path)
 	expect(assign(shifts[:2]), 409)
 	calendar := k.Actor(workers[1], "GET", "/memberships/"+members[1]+"/shifts", "", nil)

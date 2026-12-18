@@ -17,6 +17,9 @@ const lotReconciliation = `WITH lot AS (
  SELECT l.id,l.on_hand,l.unit,l.version FROM vendor_stock_lots l
  JOIN provider_workspace_memberships m ON m.workspace_id=l.workspace_id
  WHERE l.id=$1 AND m.account_id=$2 AND m.membership='OWNER'
+), adjustments AS (
+ SELECT coalesce(sum(a.delta),0) adjustment FROM vendor_stock_adjustments a JOIN vendor_stock_counts c ON c.id=a.count_id
+ WHERE c.lot_id IN (SELECT id FROM lot)
 ), custom AS (
  SELECT coalesce(sum(qty),0) delivered FROM vendor_factory_deliveries WHERE lot_id IN (SELECT id FROM lot)
 ), physical AS (
@@ -53,11 +56,11 @@ const lotReconciliation = `WITH lot AS (
 )
 SELECT jsonb_build_object('lot_id',id,'version',version,'unit',unit,'checked_at',now(),
  'collected',collected::text,'received',received::text,'transferred_in',arrived::text,'transferred_out',sent::text,
- 'delivered_custom',delivered::text,'site_dispatched',site_sent::text,'pos_net_sold',sold::text,'on_hand',on_hand::text,'consumed',consumed::text,'ledger_on_hand',(received+arrived-sent-collected-consumed-delivered-sold-site_sent)::text,
+ 'count_adjustment',adjustment::text,'delivered_custom',delivered::text,'site_dispatched',site_sent::text,'pos_net_sold',sold::text,'on_hand',on_hand::text,'consumed',consumed::text,'ledger_on_hand',(received+adjustment+arrived-sent-collected-consumed-delivered-sold-site_sent)::text,
  'open_reservations',open_qty::text,'ledger_reservations',ledger::text,
  'pending_expiry',overdue::text,'reservation_mismatches',mismatches,
- 'balanced',on_hand=received+arrived-sent-collected-consumed-delivered-sold-site_sent AND ledger=open_qty AND mismatches=0 AND on_hand>=open_qty-overdue)
- FROM lot CROSS JOIN site CROSS JOIN custom CROSS JOIN till CROSS JOIN physical CROSS JOIN transfers CROSS JOIN reserved`
+ 'balanced',on_hand=received+adjustment+arrived-sent-collected-consumed-delivered-sold-site_sent AND ledger=open_qty AND mismatches=0 AND on_hand>=open_qty-overdue)
+ FROM lot CROSS JOIN adjustments CROSS JOIN site CROSS JOIN custom CROSS JOIN till CROSS JOIN physical CROSS JOIN transfers CROSS JOIN reserved`
 
 func (s *svc) reconcileLot(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)

@@ -2,6 +2,7 @@ package http
 
 import (
 	"encoding/json"
+	"net/http"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -10,6 +11,17 @@ import (
 func supplyRoutes() []Route {
 	const base = "/supply/orders"
 	const tag = "Property supply"
+	photo := Query(base+"/{id}/visit/evidence", "supplyVisitEvidence", tag, "Review a scanned photo for the current service report with recent authentication", func(c *Call, in *domainkit.SupplyVisitPhoto) (domainkit.VisitLink, error) {
+		return c.S.SupplyVisitPhoto(c.Ctx, c.Subj, c.ID("id"), *in)
+	}).SteppedUp()
+	handler := photo.handler
+	photo.handler = func(h *Handler, rt Route) http.HandlerFunc {
+		next := handler(h, rt)
+		return func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "private, no-store")
+			next(w, r)
+		}
+	}
 	return []Route{
 		Get("/managed/properties/{property_id}/supply-handovers", "managerSupplyHandovers", tagInternal, "Read redacted residual orders for the active replacement mandate", func(c *Call) ([]domainkit.SupplyHandoverStatus, error) {
 			id, e := c.QueryID("assignment_id")
@@ -46,6 +58,17 @@ func supplyRoutes() []Route {
 		Command("POST", base+"/{id}/authorize", "authorizeSupply", tag, "Authorize exact terms, accept a quote or delivery, dispute or cancel", 200, func(c *Call, in *domainkit.SupplyReview) (domainkit.SupplyOrder, error) {
 			return c.S.ReviewSupply(c.Ctx, c.Subj, c.ID("id"), *in)
 		}).SteppedUp(),
+		Get(base+"/{id}/visit", "supplyVisit", tag, "Read current booked work and report counts with recent authentication", func(c *Call) (domainkit.SupplyVisit, error) {
+			return c.S.SupplyVisit(c.Ctx, c.Subj, c.ID("id"))
+		}).SteppedUp(),
+		photo,
+		CommandPre("POST", base+"/{id}/visit", "decideSupplyVisit", tag, "Authorize or revoke entry, report no-show, accept exact work or request rework", 200,
+			func(c *Call, in *domainkit.SupplyVisitCommand) (domainkit.VisitReceipt, error) {
+				return c.S.DecideSupplyVisit(c.Ctx, c.Subj, c.ID("id"), *in, c.DownstreamKey("property-supply-visit"))
+			},
+			func(c *Call, in *domainkit.SupplyVisitCommand, out domainkit.VisitReceipt) (domainkit.VisitReceipt, error) {
+				return c.S.BindSupplyVisit(c.Ctx, c.Subj, c.ID("id"), out)
+			}).SteppedUp(),
 		Get(base+"/{id}/payment", "supplyPayment", tag, "Read current collection, funding, reversal and settlement status", func(c *Call) (domainkit.SupplyPayment, error) { return c.S.SupplyPayment(c.Ctx, c.Subj, c.ID("id")) }),
 		CommandPre("POST", base+"/{id}/checkout", "checkoutSupply", tag, "Lock the authorized supplier invoice and initiate payment", 200,
 			func(c *Call, in *domainkit.SupplyCheckout) (domainkit.SupplyCheckoutResult, error) {

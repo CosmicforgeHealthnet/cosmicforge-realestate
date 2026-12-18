@@ -245,6 +245,11 @@ func releaseCrew(ctx context.Context, tx pgx.Tx, id ids.ID, reason string) error
 	if err != nil {
 		return err
 	}
+	// A prior owner's device grant must not become usable again when a
+	// later assignment ends and the company takes back responsibility.
+	if _, err = tx.Exec(ctx, "UPDATE artisan_field_grants SET revoked_at=clock_timestamp() WHERE booking_id=$1 AND revoked_at IS NULL", id); err != nil {
+		return err
+	}
 	_, err = tx.Exec(ctx, "UPDATE artisan_visit_codes SET revoked_at=clock_timestamp() WHERE booking_id=$1 AND used_at IS NULL AND revoked_at IS NULL", id)
 	return err
 }

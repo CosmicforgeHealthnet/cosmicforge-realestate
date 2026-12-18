@@ -63,7 +63,7 @@ func planProduction(ctx context.Context, tx pgx.Tx, o factoryOrder, p *factoryPl
 	}
 	tag, e := tx.Exec(ctx, `INSERT INTO vendor_production_orders(order_id,warehouse_id,batch,route,starts_at,due_at)
  SELECT o.id,w.id,$3,$4,$5,$6 FROM vendor_custom_orders o JOIN vendor_warehouses w ON w.workspace_id=o.workspace_id
- WHERE o.id=$1 AND w.id=$2 AND $6>clock_timestamp() AND NOT EXISTS(SELECT FROM vendor_stock_lots WHERE warehouse_id=w.id AND sku_id=o.sku_id AND batch=$3)
+ WHERE o.id=$1 AND w.id=$2 AND $6>clock_timestamp() AND NOT EXISTS(SELECT FROM vendor_stock_lots WHERE warehouse_id=w.id AND sku_id=o.sku_id AND batch=$3) AND w.closed_at IS NULL FOR SHARE OF w
  ON CONFLICT DO NOTHING`, o.ID, p.Warehouse, p.Batch, p.Route, p.Start, p.Due)
 	if e != nil {
 		return e

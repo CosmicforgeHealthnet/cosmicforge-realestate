@@ -27,13 +27,16 @@ func missingJob() error {
 func jobText(s string) bool { return len(strings.TrimSpace(s)) >= 3 && len(s) <= 1500 }
 
 const jobColumns = ` j.id,j.state,j.version,j.demand,coalesce(j.assessment,''),coalesce(j.reason,''),j.booking_id,
- (SELECT jsonb_agg(q.terms ORDER BY q.revision DESC) FROM artisan_job_quotes q WHERE q.request_id=j.id) `
+ (SELECT jsonb_agg(q.terms ORDER BY q.revision DESC) FROM artisan_job_quotes q WHERE q.request_id=j.id) ` + dispatchColumn
 const providerJobs = ` FROM artisan_job_requests j JOIN artisan_services s ON s.id=j.service_id
  JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id WHERE m.account_id=$1 AND m.membership='OWNER'`
 
 func scanJob(row pgx.Row) (domainkit.JobRequest, error) {
 	var j domainkit.JobRequest
-	err := row.Scan(&j.ID, &j.State, &j.Version, &j.Demand, &j.Assessment, &j.Reason, &j.Booking, &j.Quotes)
+	err := row.Scan(&j.ID, &j.State, &j.Version, &j.Demand, &j.Assessment, &j.Reason, &j.Booking, &j.Quotes, &j.Dispatch)
+	if err == nil {
+		describeDispatch(&j, time.Now().UTC())
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return j, missingJob()
 	}
@@ -43,7 +46,7 @@ func (s *svc) listJobRequests(provider bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		actor := domainkit.ActorID(ctx)
-		query := "SELECT " + jobColumns + " FROM artisan_job_requests j WHERE buyer_ref=$1"
+		query := "SELECT " + jobColumns + " FROM artisan_job_requests j WHERE buyer_ref=$1 AND j.buyer_ref<>j.id"
 		args := []any{actor}
 		if provider {
 			workspace, e := ids.ParseV7(r.URL.Query().Get("workspace_id"))
@@ -86,6 +89,11 @@ func (s *svc) writeJob(ctx context.Context, tx pgx.Tx, j domainkit.JobRequest) (
 	}
 	j.Version++
 	if j.Demand.Urgent != nil {
+		var err error
+		j, err = scanJob(tx.QueryRow(ctx, "SELECT "+jobColumns+" FROM artisan_job_requests j WHERE j.id=$1", j.ID))
+		if err != nil {
+			return domainkit.Change{}, err
+		}
 		if e := s.emit(ctx, tx, "artisan.emergency.changed.v1", "job_request", j.ID, map[string]any{"id": j.ID, "state": j.State, "version": j.Version}); e != nil {
 			return domainkit.Change{}, e
 		}
@@ -111,7 +119,7 @@ func liveJobService(ctx context.Context, tx pgx.Tx, d domainkit.JobDemand) (doma
 	if !matchesDemand(item, d) || !slices.Contains(item.Areas, d.Region) || !slices.Contains(item.PropertyTypes, d.Property) || item.Crew > 20 {
 		return item, changedService()
 	}
-	return item, nil
+	return item, requireDispatch(ctx, tx, d, nil)
 }
 func (s *svc) requestJob(w http.ResponseWriter, r *http.Request) {
 	var in domainkit.BuyerDemand
@@ -124,6 +132,9 @@ func (s *svc) requestJob(w http.ResponseWriter, r *http.Request) {
 		}
 		if in.Urgent != nil && in.Deadline.After(s.rt.Now().Add(24*time.Hour)) {
 			return domainkit.Change{}, jobChanged()
+		}
+		if e := lockEmergencyFollowUp(ctx, tx, in); e != nil {
+			return domainkit.Change{}, e
 		}
 		if _, e := liveJobService(ctx, tx, in.JobDemand); e != nil {
 			return domainkit.Change{}, e
@@ -196,7 +207,7 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 			if e != nil {
 				return domainkit.Change{}, e
 			}
-			if j.Version != input.Version || !j.Demand.Deadline.After(s.rt.Now()) {
+			if j.Version != input.Version || !j.Demand.Deadline.After(s.rt.Now()) || j.State == "OPEN" && j.Dispatch != nil && !j.Dispatch.RespondBy.After(s.rt.Now()) {
 				return domainkit.Change{}, jobChanged()
 			}
 			switch {
@@ -236,6 +247,10 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 				}
 				if !estimate.Until.After(s.rt.Now()) || !estimate.Start.After(estimate.Until) || estimate.Start.Add(time.Duration(estimate.Duration)*time.Minute).After(j.Demand.Deadline) || len(j.Quotes) >= 20 {
 					return domainkit.Change{}, jobChanged()
+				}
+				end := estimate.Start.Add(time.Duration(estimate.Duration) * time.Minute)
+				if e = requireDispatch(ctx, tx, j.Demand, &end); e != nil {
+					return domainkit.Change{}, e
 				}
 				q := domainkit.JobQuote{CrewSize: len(input.Shifts), ID: ids.New(), JobEstimate: estimate, Revision: int64(len(j.Quotes) + 1), Request: id, Demand: j.Demand, Assessment: j.Assessment, Total: total, Currency: "NGN"}
 				raw, e := json.Marshal(q)
@@ -278,6 +293,7 @@ func (s *svc) expireRequests(ctx context.Context) error {
 	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		rows, e := tx.Query(ctx, `WITH due AS (SELECT id FROM artisan_job_requests j WHERE
  (state IN ('OPEN','ASSESSED') AND (demand->>'deadline')::timestamptz<=now()) OR
+ (state='OPEN' AND demand ? 'urgent' AND created_at<=now()-interval '15 minutes') OR
  (state='QUOTED' AND (SELECT valid_until FROM artisan_job_quotes WHERE request_id=j.id ORDER BY revision DESC LIMIT 1)<=now())
  ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED)
  UPDATE artisan_job_requests j SET state='EXPIRED',version=version+1 FROM due WHERE j.id=due.id RETURNING j.id,j.version,j.demand ? 'urgent'`)

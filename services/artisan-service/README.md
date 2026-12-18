@@ -27,6 +27,14 @@ The owner may create named staff permission bundles through `/workspaces/{id}/st
 
 For a pristine, unused seed only, `migrate catalogue --rollback-draft <sha256>` requires the full embedded digest and a database connection. Run inspection first. A changed label, relation, schema, policy or unit set stops the operation. Any recorded publication policy, listing, role application or other import blocks deletion. Foreign keys remain enabled. The command operates on the configured Provider database. Once a release has dependent records, use the [staging recovery procedure](../../docs/implementation/vendor-artisan-staging.md).
 
+## Inventory, prices and commitments
+
+Use the [warehouse guide](../../docs/implementation/vendor-artisan/inventory-and-warehouses.md) for stock ownership, independent counts and receiving discrepancies. Read the stored product schema using GET /vendor/products/{id}/schema. Appending variants requires the expected version and a new SKU per variant. The total limit is 100. Prior versions and SKU identities remain intact.
+
+The [pricing guide](../../docs/implementation/vendor-artisan/financial-policies.md) covers validity, order quantities, scope selection and checkout commitments. A register stock search takes either sku or gtin and returns the local tiers. The sale command checks the exact lot, selling period and price again. Keep buyer-specific order references private.
+
+Refer to the [operation index](../../docs/implementation/vendor-artisan/api-event-worker-inventory.md), [schema catalogue](../../docs/implementation/vendor-artisan/database-catalogue.md), [cross-service checks](../../docs/implementation/vendor-artisan/cross-service-certification.md) and [staging review](../../docs/implementation/vendor-artisan/staging-readiness.md).
+
 ## Account and authentication ownership
 
 This service owns the accounts used by its product/domain, including the domain's user records, credentials, sessions, devices, roles and permissions. There is no central Real Estate identity microservice.

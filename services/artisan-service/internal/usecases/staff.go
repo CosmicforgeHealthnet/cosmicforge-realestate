@@ -80,7 +80,7 @@ func checkStaffGrant(ctx context.Context, tx pgx.Tx, g *staffGrant) error {
 		return staffChanged()
 	}
 	if g.Warehouse != nil {
-		e := tx.QueryRow(ctx, "SELECT name FROM vendor_warehouses WHERE workspace_id=$1 AND id=$2 FOR SHARE", g.Workspace, g.Warehouse).Scan(&g.WarehouseName)
+		e := tx.QueryRow(ctx, "SELECT name FROM vendor_warehouses WHERE workspace_id=$1 AND id=$2 AND closed_at IS NULL FOR SHARE", g.Workspace, g.Warehouse).Scan(&g.WarehouseName)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return staffChanged()
 		}

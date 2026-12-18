@@ -24,7 +24,7 @@ func (s *svc) packingSlip(w http.ResponseWriter, r *http.Request) {
  'title',ol.snapshot->>'title','variant',ol.snapshot->>'variant_label','unit',ol.snapshot->>'unit',
  'delivery',(SELECT jsonb_build_object('method',d.mode,'region',d.region,'destination_ref',d.destination_ref,'version',j.version,'state',coalesce(j.state,'REQUESTED'),'fee_minor',j.fee_minor,'fee_payer','VENDOR','expires_at',j.quote_expiry,'proof_ref',j.proof_ref) FROM vendor_delivery_requests d LEFT JOIN vendor_transport_jobs j ON j.shipment_id=d.shipment_id WHERE d.shipment_id=s.id),
  'quantity',s.qty::text,'warehouse',d.name,'point',w.public_point,'state',s.state,'starts_at',w.starts_at,
- 'ends_at',w.ends_at,'lots',(SELECT jsonb_agg(jsonb_build_object('batch',l.batch,'quantity',p.qty::text,
+ 'ends_at',w.ends_at,'lots',(SELECT jsonb_agg(jsonb_build_object('batch',l.batch,'serial',l.serial,'quantity',p.qty::text,
  'expires_at',l.expires_at) ORDER BY l.expires_at NULLS LAST,l.id) FROM vendor_manifest_lots p
  JOIN vendor_stock_reservations res ON res.id=p.reservation_id JOIN vendor_stock_lots l ON l.id=res.lot_id
  WHERE p.shipment_id=s.id AND l.workspace_id=o.workspace_id))

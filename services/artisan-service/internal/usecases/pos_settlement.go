@@ -114,7 +114,7 @@ func (s *svc) syncPOS(ctx context.Context) error {
 		outcome := s.posReviewOutcome(ctx, a)
 		next := "PENDING"
 		switch {
-		case d.Reversed:
+		case d.Reversed || a.Recorded && !d.Funded:
 			next = "REVIEW"
 		case d.Refunded == a.Amount && d.Intent != nil:
 			next = "REFUNDED"
@@ -137,9 +137,10 @@ func (s *svc) syncPOS(ctx context.Context) error {
 			if _, err := tx.Exec(ctx, "SELECT id FROM vendor_pos_registers WHERE id=$1 FOR UPDATE", a.Register); err != nil {
 				return err
 			}
-			tag, err := tx.Exec(ctx, `UPDATE vendor_pos_charges SET state=$2,review_outcome=nullif($8,''),intent_ref=$3,allocation_ref=$4,refunded_minor=$5,checked_at=clock_timestamp(),
+			released := beneficiaryRelease(d.Lines, d.Goods-d.Fee, next == "SETTLED")
+			tag, err := tx.Exec(ctx, `UPDATE vendor_pos_charges SET state=$2,funding_confirmed=$9,reversed=$10,released_minor=$11,review_outcome=nullif($8,''),intent_ref=$3,allocation_ref=$4,refunded_minor=$5,checked_at=clock_timestamp(),
  next_check=CASE WHEN $2='FAILED' OR ($2='REFUNDED' AND NOT EXISTS(SELECT FROM vendor_pos_receipts WHERE id=$1)) THEN NULL WHEN $2='REFUND_PENDING' OR ($2='REVIEW' AND refund_action IS NOT NULL AND coalesce($8,'')<>'DECLINED') THEN now()+interval '15 seconds' WHEN $2='PENDING' THEN next_check ELSE now()+interval '10 minutes' END
- WHERE id=$1 AND attempts=$6 AND state=$7`, a.ID, next, d.Intent, d.Allocation, d.Refunded, a.Attempt, a.State, outcome)
+ WHERE id=$1 AND attempts=$6 AND state=$7`, a.ID, next, d.Intent, d.Allocation, d.Refunded, a.Attempt, a.State, outcome, d.Funded, d.Reversed, released)
 			if err != nil || tag.RowsAffected() == 0 {
 				return err
 			}

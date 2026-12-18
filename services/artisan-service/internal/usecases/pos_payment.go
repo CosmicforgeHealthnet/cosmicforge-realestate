@@ -108,7 +108,7 @@ func (s *svc) acceptCharge(w http.ResponseWriter, r *http.Request) {
 func requestPOSRefund(ctx context.Context, tx pgx.Tx, id, owner ids.ID, amount int64, action, reason string) (domainkit.Change, error) {
 	tag, e := tx.Exec(ctx, `UPDATE vendor_pos_charges c SET state='REFUND_PENDING',refund_shift=st.id,refund_owner=$2,refund_action=$3,refund_reason=$4,next_check=now(),attempts=attempts+1
  FROM vendor_pos_receipts r JOIN vendor_pos_shifts st ON st.register_id=r.register_id
- WHERE c.id=$1 AND r.id=c.id AND st.state='OPEN' AND c.state IN ('SETTLED','REVIEW') AND c.refund_action IS NULL AND c.amount_minor=$5
+ WHERE c.id=$1 AND r.id=c.id AND st.state='OPEN' AND c.state IN ('SETTLED','REVIEW') AND c.reversed IS DISTINCT FROM true AND c.funding_confirmed IS DISTINCT FROM false AND c.refund_action IS NULL AND c.amount_minor=$5
  AND ($3='VOID' AND st.id=r.shift_id OR $3='RETURN' AND NOT EXISTS(SELECT FROM jsonb_array_elements(r.lines) line
  WHERE r.occurred_at+coalesce((line->>'return_window_days')::int,0)*interval '1 day'<clock_timestamp()))`, id, owner, action, reason, amount)
 	if e != nil {

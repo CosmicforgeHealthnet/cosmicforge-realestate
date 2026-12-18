@@ -92,6 +92,10 @@ func TestMain(m *testing.M) {
 				if os.Getenv("CF_E2E_NO_RACE") == "1" {
 					args, cgo = []string{"build", "-o", out, "./cmd/" + cmd}, "CGO_ENABLED=0"
 				}
+				// Only the isolated process stack links the carrier fixture.
+				if c.name == string(platform.ArtisanService) && cmd != "migrate" {
+					args = append(args[:len(args)-1], "-tags=cf_carrier_e2e", "./cmd/"+cmd)
+				}
 				b := exec.Command("go", args...)
 				b.Dir = c.dir
 				b.Env = append(os.Environ(), cgo)

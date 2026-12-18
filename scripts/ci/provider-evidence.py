@@ -1,11 +1,14 @@
 """Collect GitHub push evidence for one staging SHA without changing any run."""
 import argparse
+import hashlib
+import io
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 REPO = "CosmicforgeHealthnet/cosmicforge-realestate"
 GATES = ("backend", "contracts", "security", "images", "structure")
@@ -16,6 +19,26 @@ def github(*args):
     return subprocess.check_output(["gh", *args], text=True, encoding="utf-8")
 
 
+def validate_manifest(sha, artifact):
+    # Read configuration and catalogue inputs from the commit. Only run the
+    # local checker, never executable code extracted from another revision.
+    seed = "services/artisan-service/catalogue/provider-taxonomy-1.1.0"
+    inputs = ["infrastructure/docker/staging/docker-compose.yml",
+              "infrastructure/docker/staging/.env.example",
+              "infrastructure/docker/staging/broker.conf",
+              "infrastructure/docker/service-env/*.example",
+              seed + ".json", seed + ".sha256"]
+    archive = subprocess.check_output(
+        ["git", "-c", "core.autocrlf=false", "archive", "--format=zip", sha, "--", *inputs],
+        cwd=CHECK.parents[2])
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(io.BytesIO(archive)) as files:
+        files.extractall(tmp)
+        local = Path(tmp) / "scripts/ci" / CHECK.name
+        local.parent.mkdir(parents=True)
+        local.write_bytes(CHECK.read_bytes())
+        subprocess.run([sys.executable, str(local), str(artifact.resolve())], check=True)
+
+
 def journey_results(sha, folder):
     # Use the test map committed on this SHA. Never treat a matching test
     # name in a different package as coverage, or copy raw logs to the report.
@@ -24,7 +47,10 @@ def journey_results(sha, folder):
     matrix = json.loads(raw)
     results = {}
     timings = []
+    queues = []
+    artifacts = {}
     for path in sorted(folder.rglob("test-results.jsonl")):
+        artifacts[path.relative_to(folder).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
         with path.open(encoding="utf-8") as lines:
             for line in lines:
                 record = json.loads(line)
@@ -34,7 +60,12 @@ def journey_results(sha, folder):
                     continue
                 if record.get("Action") in ("pass", "fail", "skip"):
                     results[package, test] = {"result": record["Action"], "seconds": record.get("Elapsed")}
-                if package == "services/artisan-service/tests/integration":
+                if package == "tests/e2e":
+                    match = re.search(r"outbox service=([a-z-]+) total=(\d+) pending=(\d+) dead=(\d+)", record.get("Output", ""))
+                    if match:
+                        queues.append({"test": test, "service": match[1], "total": int(match[2]),
+                                       "pending": int(match[3]), "dead": int(match[4])})
+                if package in ("services/artisan-service/tests/integration", "tests/e2e"):
                     output = record.get("Output", "")
                     if "contention=" in output:
                         timings.append(output[output.index("contention="):].strip())
@@ -53,7 +84,7 @@ def journey_results(sha, folder):
 
     return {"journeys": report(matrix["journeys"], "acceptance"),
             "requirements": report(matrix["requirements"], "requirement"),
-            "contention": timings}
+            "contention": timings, "outboxes": queues, "test_logs_sha256": artifacts}
 
 
 def collect(sha, folder):
@@ -81,7 +112,8 @@ def collect(sha, folder):
             body = artifact.read_text(encoding="utf-8")
             if body.splitlines()[:1] != [f"# staging @ {sha}"]:
                 raise SystemExit("Image manifest has a different staging commit")
-            subprocess.run([sys.executable, str(CHECK), str(artifact)], check=True)
+            validate_manifest(sha, artifact)
+            evidence["image_manifest_sha256"] = hashlib.sha256(artifact.read_bytes()).hexdigest()
             evidence["images"] = dict(line.split("=", 1) for line in body.splitlines() if line and not line.startswith("#"))
             (folder / f"{sha}.env").write_bytes(artifact.read_bytes())
     passed = all(gate["status"] == "completed" and gate.get("conclusion") == "success" for gate in gates.values())

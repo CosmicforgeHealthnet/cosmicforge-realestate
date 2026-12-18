@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.return.overdue.v1.schema.json",
+  "title": "artisan.return.overdue.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.return.overdue.v1. Aggregate: goods_return.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.return.overdue.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "goods_return"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "shipment_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "REQUESTED",
+            "AUTHORIZED",
+            "RECEIVED",
+            "INSPECTED",
+            "PENDING_PAYMENT",
+            "FAILED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "shipment_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

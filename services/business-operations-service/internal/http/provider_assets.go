@@ -74,15 +74,22 @@ func (h *Handler) assignmentAsset(w http.ResponseWriter, r *http.Request, partne
 		err = tx.QueryRow(ctx, `WITH RECURSIVE tree(id) AS (
  SELECT $3::uuid UNION SELECT g.child_id FROM tree t JOIN inventory_edges g ON g.parent_id=t.id WHERE g.organisation_id=$1 AND g.relation='CONTAINS')
  SELECT n.id,a.id,w.id,a.version,n.name,coalesce(n.attributes->>'model',''),coalesce(n.attributes->>'serial',''),coalesce(n.attributes->>'installed_at',''),coalesce(n.attributes->>'warranty_until',''),
- n.currency,a.state,coalesce(a.attributes->>'warranty_reference',''),coalesce(l.state,''),coalesce(l.ends_at::date::text,''),CASE WHEN l.last_action IN ('CLAIM','RECORD_CLAIM_OUTCOME') THEN l.last_action ELSE '' END,a.evidence_refs,w.state='VERIFIED'
+ n.currency,a.state,coalesce(a.attributes->>'warranty_reference',''),coalesce(l.state,''),coalesce(l.ends_at::date::text,''),CASE WHEN l.last_action IN ('CLAIM','RECORD_CLAIM_OUTCOME') THEN l.last_action ELSE '' END,a.evidence_refs,w.state='VERIFIED',
+ (SELECT jsonb_build_object('id',p.id,'version',p.version,'kind',p.kind,'state',p.state,'due_on',o.due_on,
+ 'next_due_on',CASE WHEN p.state='ACTIVE' THEN p.attributes->>'next_due_on' END)
+ FROM preventive_occurrences o JOIN preventive_schedules p ON p.id=o.schedule_id AND p.organisation_id=o.organisation_id AND p.property_id=o.property_id
+ WHERE o.organisation_id=w.organisation_id AND o.property_id=w.property_id AND o.work_order_id=w.id AND p.subject_id=n.id AND w.kind='PREVENTIVE')
  FROM provider_assignment_refs a JOIN work_orders w ON w.id=a.parent_id AND w.organisation_id=a.organisation_id AND w.property_id=a.property_id
  JOIN inventory_nodes n ON n.id=w.subject_id AND n.organisation_id=w.organisation_id AND n.kind='ASSET'
  JOIN tree ON tree.id=n.id
  LEFT JOIN LATERAL(SELECT id,state,ends_at,last_action FROM warranties WHERE organisation_id=a.organisation_id AND property_id=a.property_id AND subject_id=n.id AND kind='WORKMANSHIP' AND counterparty_reference=a.counterparty_reference AND attributes->>'work_order_id'=w.id::text ORDER BY created_at DESC LIMIT 1)l ON true
  WHERE a.organisation_id=$1 AND a.id=$2 AND a.kind='ARTISAN' AND a.state IN ('ACCEPTED','ON_SITE','COMPLETED') AND w.state<>'CANCELLED'
- FOR SHARE OF w,n`, org, id, pair.ScopeID).Scan(&out.AssetID, &out.JobID, &out.RequestID, &out.Version, &out.Name, &out.Model, &out.Serial, &out.Installed, &out.WarrantyUntil, &out.Currency, &out.State, &out.WarrantyRef, &out.WarrantyState, &out.CoverageThrough, &out.ClaimState, &evidence, &verified)
+ FOR SHARE OF w,n`, org, id, pair.ScopeID).Scan(&out.AssetID, &out.JobID, &out.RequestID, &out.Version, &out.Name, &out.Model, &out.Serial, &out.Installed, &out.WarrantyUntil, &out.Currency, &out.State, &out.WarrantyRef, &out.WarrantyState, &out.CoverageThrough, &out.ClaimState, &evidence, &verified, &out.Plan)
 		if err != nil {
 			return opsNotFound(err)
+		}
+		if out.Plan != nil && !out.Plan.Valid() {
+			return apperrors.Conflict("PREVENTIVE_CHANGED", "Check the current preventive schedule before recording this visit.")
 		}
 		if in != nil {
 			if !in.Valid() {

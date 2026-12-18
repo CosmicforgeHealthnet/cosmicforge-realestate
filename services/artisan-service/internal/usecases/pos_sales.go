@@ -89,7 +89,7 @@ func (c posCart) price(ctx context.Context, tx pgx.Tx, a posAccess, q domainkit.
 		if !enough {
 			return nil, apperrors.Conflict("INSUFFICIENT_STOCK", "Stock at this register is unavailable.")
 		}
-		line, e := quoteProduct(ctx, tx, l.CommerceLine, nil)
+		line, e := priceProduct(ctx, tx, l.CommerceLine, nil, pricingContext{Warehouse: &a.Warehouse})
 		if e != nil {
 			return nil, e
 		}

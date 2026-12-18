@@ -87,7 +87,7 @@ func (s *svc) readAdvance(ctx context.Context, a factoryAdvance) (domainkit.Manu
 	d := response.Data
 	if d.Order != a.Order || d.Quote != a.Payment || d.Buyer != a.Buyer || d.Agreement != a.Agreement || d.Terms != a.Terms || d.Amount != a.Amount || d.Deposit != a.Deposit || d.Currency != "NGN" ||
 		d.Refunded < 0 || d.Refunded > a.Amount || d.Fee != nil && (*d.Fee < 0 || *d.Fee >= d.Deposit || d.Protected && !d.Funded) || d.Reversed && d.Protected ||
-		a.Allocation != nil && (d.Allocation == nil || *d.Allocation != *a.Allocation || d.Intent == nil || *d.Intent != *a.Intent) {
+		a.Allocation != nil && (d.Allocation == nil || *d.Allocation != *a.Allocation || a.Intent == nil || d.Intent == nil || *d.Intent != *a.Intent) {
 		return d, factoryConflict()
 	}
 	return d, nil
@@ -153,8 +153,15 @@ func (s *svc) syncManufacturing(ctx context.Context) error {
 				continue
 			}
 		}
-		if a.State == "REFUND_PENDING" && a.RefundCase == nil && d.Refunded < a.Amount {
-			if e := s.requestFactoryRemedy(ctx, a); e != nil {
+		if a.State == "REFUND_PENDING" {
+			if a.RefundCase == nil {
+				if e := s.requestFactoryRemedy(ctx, a); e != nil {
+					continue
+				}
+				// Observe the persisted case through a subsequent lease.
+				continue
+			}
+			if !s.factoryRefundApproved(ctx, a) {
 				continue
 			}
 		}

@@ -55,7 +55,8 @@ func TestManufacturing(t *testing.T) {
 	}))
 	defer verify.Close()
 	var backing, firstInstallment atomic.Value
-	var reviews atomic.Int32
+	var reviews, decision atomic.Int32
+	var reviewed atomic.Value
 	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		reply := func(d any) { _ = json.NewEncoder(w).Encode(map[string]any{"data": d}) }
@@ -65,6 +66,33 @@ func TestManufacturing(t *testing.T) {
 				return
 			}
 			reply(backing.Load())
+			return
+		}
+		if r.URL.Path == "/internal/v1/cases/by-source" {
+			var c map[string]any
+			if e := json.Unmarshal(reviewed.Load().([]byte), &c); e != nil {
+				t.Error(e)
+				return
+			}
+			if r.Method != "GET" || r.URL.Query().Get("reference") != c["source_reference"] || r.URL.Query().Get("kind") != "FINANCIAL_REMEDY" {
+				t.Error("wrong source binding")
+			}
+			proposed := ids.New()
+			c["source_service"], c["state"], c["outcome"] = string(platform.ArtisanService), "DECIDED", "APPROVED"
+			c["proposed_by"], c["decided_by"] = proposed, ids.New()
+			switch decision.Load() {
+			case 0:
+				c["state"] = "OPEN"
+			case 1:
+				c["decided_by"] = proposed
+			case 2:
+				c["attributes"].(map[string]any)["digest"] = strings.Repeat("0", 64)
+			case 3:
+				c["attributes"].(map[string]any)["allocation_id"] = ids.New()
+			case 4:
+				c["amount_minor"] = 50000
+			}
+			reply(c)
 			return
 		}
 		var b map[string]any
@@ -78,6 +106,8 @@ func TestManufacturing(t *testing.T) {
 				t.Errorf("remedy %v", b)
 			}
 			b["id"] = ids.New()
+			encoded, _ := json.Marshal(b)
+			reviewed.Store(encoded)
 			reviews.Add(1)
 		case "/internal/v1/wallets/ensure":
 			b["wallet_id"] = ids.New()
@@ -458,7 +488,19 @@ func TestManufacturing(t *testing.T) {
 	status.Refunded = 40000
 	sweep("REFUND_PENDING")
 	status.Refunded = 51000
+	for n := int32(0); n < 5; n++ {
+		decision.Store(n)
+		sweep("REFUND_PENDING")
+	}
+	decision.Store(5)
 	sweep("CANCELLED")
+	refundDetails := expect(request(buyer, "/"+order, nil), 200)["advance"].(map[string]any)
+	if refundDetails["refund_review"] != "APPROVED" || refundDetails["refunded_minor"] != 51000.0 {
+		t.Fatal("missing approved refund readback", refundDetails)
+	}
+	if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_factory_refund_decisions SET outcome='DECLINED' WHERE payment_id=$1", order); e == nil {
+		t.Fatal("decision was mutable")
+	}
 	if reviews.Load() != 1 {
 		t.Fatalf("expected one cancellation review, got %d", reviews.Load())
 	}

@@ -153,7 +153,11 @@ func exerciseServiceTeam(t *testing.T, urgent, team bool) {
 			b["identity_id"] = identity
 			b["state"] = "ACTIVE"
 		case "/internal/v1/beneficiary-authorities":
-			if b["role"] != "ARTISAN" || b["max_minor"] != 24000.0 || len(b["components"].([]any)) != 2 {
+			maxMinor := 24000.0
+			if urgent {
+				maxMinor = 170000
+			}
+			if b["role"] != "ARTISAN" || b["max_minor"] != maxMinor || len(b["components"].([]any)) != 2 {
 				t.Errorf("wrong authority %v", b)
 			}
 		default:
@@ -170,7 +174,7 @@ func exerciseServiceTeam(t *testing.T, urgent, team bool) {
 			t.Fatal(err)
 		}
 		rt.Cfg.Loader = config.New()
-		if !team && !urgent {
+		if !team {
 			return usecases.New(rt)
 		}
 		return usecases.NewWithVerification(rt, client)
@@ -259,8 +263,15 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		request.Urgent.Incident = "BLOCKED_DRAIN"
 		expect(job("", request), 409)
 		request.Urgent.Incident = "PIPE_LEAK"
+		window := exerciseDispatchWindows(t, k, owner, service)
+		expect(job("", request), 409)
+		window(time.Hour)
 		opened := job("", request)
 		expect(opened, 200)
+		dispatch := opened.Data()["dispatch"].(map[string]any)
+		if dispatch["cap_minor"] != 175000.0 || dispatch["callout_minor"] != 150000.0 || dispatch["eta_source"] != nil || dispatch["respond_by"] == nil || !strings.Contains(dispatch["public_emergency_guidance"].(string), "public emergency services") {
+			t.Fatal(dispatch)
+		}
 		for range 3 {
 			if err := k.App.Sweep(ctx); err != nil {
 				t.Fatal(err)
@@ -281,6 +292,24 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		if calls.Load() != 2 {
 			t.Fatalf("expected one retry, got %d calls", calls.Load())
 		}
+		stale := job("", request)
+		expect(stale, 200)
+		exec("UPDATE artisan_request_alerts SET expires_at=now()-interval '1 minute' WHERE request_id=$1", stale.Data()["id"])
+		exec("UPDATE artisan_job_requests SET created_at=now()-interval '16 minutes' WHERE id=$1", stale.Data()["id"])
+		expect(k.Actor(owner, "POST", "/artisan/job-requests/"+stale.Data()["id"].(string)+"/assess", ids.New().String(), map[string]any{"version": 1, "detail": "Late assessment"}), 409)
+		if err := k.App.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+		seen := false
+		for _, x := range k.Actor(owner, "GET", "/artisan/job-requests?workspace_id="+workspace.(string), "", nil).Items() {
+			row := x.(map[string]any)
+			if row["id"] == stale.Data()["id"] && row["state"] == "EXPIRED" && row["dispatch"].(map[string]any)["escalation"] == "RESPONSE_TIMEOUT" {
+				seen = true
+			}
+		}
+		if !seen {
+			t.Fatal("missing emergency timeout")
+		}
 		tail := "/" + opened.Data()["id"].(string)
 		post := func(action string, body any) domaintest.Response {
 			return k.Actor(owner, "POST", "/artisan/job-requests"+tail+"/"+action, ids.New().String(), body)
@@ -293,11 +322,98 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		q.Lines[1].Rate = 149999
 		expect(quote(), 409)
 		q.Lines[1].Rate = 150000
+		expect(quote(), 409) // The callout ends after the offered dispatch window.
+		window(3 * time.Hour)
 		priced := quote()
 		expect(priced, 200)
+		dispatch = priced.Data()["dispatch"].(map[string]any)
+		if dispatch["eta_source"] != "PROVIDER_ESTIMATE" || dispatch["estimated_arrival_at"] == nil || dispatch["approved_minor"] != 0.0 {
+			t.Fatal(dispatch)
+		}
 		consent := domainkit.BuyerJobDecision{Buyer: buyer, JobDecision: domainkit.JobDecision{Version: 3, Digest: priced.Data()["quotes"].([]any)[0].(map[string]any)["digest"].(string)}}
-		expect(job(tail+"/accept", consent), 200)
+		window(0)
+		expect(job(tail+"/accept", consent), 409)
+		window(3 * time.Hour)
+		confirmed := job(tail+"/accept", consent)
+		window(0) // Stop new work without blocking access to confirmed repairs.
+		expect(confirmed, 200)
+		if d := confirmed.Data()["dispatch"].(map[string]any); d["approved_minor"] != 170000.0 || d["visit_state"] != "SCHEDULED" {
+			t.Fatal(d)
+		}
 		expect(job(tail+"/accept", consent), 404)
+		visitID := confirmed.Data()["booking_id"].(string)
+		exec("UPDATE artisan_service_slots SET starts_at=now()-interval '1 minute' WHERE id=(SELECT slot_id FROM artisan_service_bookings WHERE id=$1)", visitID)
+		k.Media.Reply = func(c domaintest.Call) (int, any) {
+			id := strings.TrimPrefix(c.Path, "/internal/v1/media/")
+			return 200, map[string]any{"media_id": id, "owner_domain": "artisan", "owner_type": "USER", "owner_id": owner, "media_class": "IMAGE", "access_classification": "DOMAIN_RESTRICTED", "status": "READY", "scan_status": "CLEAN"}
+		}
+		photo := func(purpose string) []ids.ID {
+			id := ids.New()
+			exec("INSERT INTO vendor_product_uploads(media_id,workspace_id,created_by,purpose,booking_id) VALUES($1,$2,$3,$4,$5)", id, workspace, owner, purpose, visitID)
+			return []ids.ID{id}
+		}
+		decision := func(action string, body any) domaintest.Response {
+			return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+visitID+"/"+action, ids.New().String(), body)
+		}
+		grant := domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: 1, Code: "1234567890abcdef"}}
+		expect(decision("visit/authorize", grant), 200)
+		path := "/artisan/bookings/" + visitID
+		attend := func(action string, in domainkit.VisitInput) {
+			t.Helper()
+			expect(k.Actor(owner, "POST", path+"/visit/"+action, ids.New().String(), in), 200)
+		}
+		attend("check-in", domainkit.VisitInput{Version: 2, Code: grant.Code})
+		attend("start", domainkit.VisitInput{Version: 3, Media: photo("SERVICE_BEFORE"), Detail: "Isolated valve"})
+		attend("submit", domainkit.VisitInput{Version: 4, Media: photo("SERVICE_AFTER"), Detail: "Temporary seal installed"})
+		var hash string
+		if e := k.RT.Pool.QueryRow(ctx, "SELECT report_digest FROM artisan_service_bookings WHERE id=$1", visitID).Scan(&hash); e != nil {
+			t.Fatal(e)
+		}
+		expect(decision("visit/accept", domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: 5, Digest: hash, Detail: "Verified intervention"}}), 200)
+		session := ids.New()
+		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
+		prepared := k.ActorSession(owner, session, "POST", path+"/earnings", ids.New().String(), map[string]int{"version": 6})
+		expect(prepared, 200)
+		terms := prepared.Data()
+		backing := domainkit.BookingBacking{Booking: ids.MustParse(visitID), Quote: ids.MustParse(terms["payment_id"].(string)), Buyer: buyer, Agreement: terms["agreement_digest"].(string), Terms: strings.Repeat("a", 64), Labour: 20000, Callout: 150000, Amount: 175001, Tax: 5001, Fee: 1000, Currency: "NGN", State: "READY"}
+		authorize := func(amount int64) domaintest.Response {
+			backing.Amount = amount
+			backing.Tax = amount - 170000
+			status.Store(backing)
+			return decision("payment", domainkit.BookingConsent{Payment: backing.Quote, Amount: amount, Terms: backing.Terms, Authorize: true})
+		}
+		expect(authorize(175001), 409)
+		expect(authorize(175000), 200)
+
+		// Separate approved listing and independent authorization for
+		// permanent work. Only one active follow-up may refer to a visit.
+		regular := ids.New()
+		payload["mode"], payload["price_model"], payload["rate_minor"] = "QUOTE", "QUOTE_ONLY", 0
+		exec(`WITH s AS (INSERT INTO artisan_services(id,workspace_id,service_type_id,version,state) VALUES($1,$2,$3,1,'PUBLISHED') RETURNING id)
+INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',$4,$5 FROM s`, regular, workspace, typ, payload, owner)
+		exec(`INSERT INTO artisan_service_reviews(service_id,version,policy_id,category_case_id,digest,admin_case,decision) VALUES($1,1,$2,$3,repeat('c',64),$4,'KEEP')`, regular, policy, c, ids.New())
+		parent := ids.MustParse(visitID)
+		next := request
+		next.FollowUp = &parent
+		expect(job("", next), 409)
+		next.Urgent = nil
+		next.Service = regular
+		next.Description = "Permanent replacement"
+		next.Region = "NG-AB"
+		expect(job("", next), 404)
+		next.Region = request.Region
+		results := concurrentRequests(t, "emergency-follow-up", 12, func(_ int) domaintest.Response { return job("", next) })
+		success := 0
+		for _, r := range results {
+			if r.Status == 200 {
+				success++
+			} else {
+				expect(r, 409)
+			}
+		}
+		if success != 1 {
+			t.Fatal("duplicate or missing permanent repair", success)
+		}
 		return
 	}
 	slotPath := "/artisan/services/" + service.String() + "/slots"
@@ -390,7 +506,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(readContract(ids.New()), 404)
 	data := readContract(buyer)
 	expect(data, 200)
-	if !strings.Contains(string(data.Raw), consent.Digest) || strings.Count(string(data.Raw), "payment_state") != 3 {
+	if !strings.Contains(string(data.Raw), consent.Digest) || !strings.Contains(string(data.Raw), `"time_zone":"Africa/Lagos"`) || strings.Count(string(data.Raw), "payment_state") != 3 {
 		t.Fatal(string(data.Raw))
 	}
 	expect(k.Actor(owner, "GET", "/artisan/contracts/"+key+"/occurrences", "", nil), 200)
@@ -461,6 +577,10 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		return hash
 	}
 	oldHash := getProposal()
+	pending := readContract(buyer)
+	if !strings.Contains(string(pending.Raw), oldHash) || !strings.Contains(string(pending.Raw), `"missed_count":1`) {
+		t.Fatal("missing replacement offer or prior missed visit", string(pending.Raw))
+	}
 	expect(recoverAction("decline-return", 4, oldHash), 200)
 	expect(propose(5, replacement.Add(time.Hour)), 200)
 	expect(recoverAction("accept-return", 6, oldHash), 409)
@@ -679,7 +799,23 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 		check("PENDING")
 		q.Funded, q.Protected = true, true
+		q.Lines = []domainkit.BookingLine{{ID: ids.New(), Amount: 22000, Released: 20000}, {ID: ids.New(), Amount: 1000, Released: 0}}
 		check("FUNDED")
+		reportPayment := func() map[string]any {
+			t.Helper()
+			r := k.Actor(owner, "GET", "/dashboard?workspace_id="+workspace.(string)+"&view=ARTISAN", "", nil)
+			expect(r, 200)
+			return r.Data()["metrics"].(map[string]any)
+		}
+		if r := reportPayment()["releases"].(map[string]any); r["released_minor"] != 20000.0 || r["unreleased_minor"] != 3000.0 || r["known_components"] != 1.0 {
+			t.Fatal("partial release mismatch", r)
+		}
+		q.Lines[1].ID = q.Lines[0].ID
+		check("FUNDED")
+		if r := reportPayment()["releases"].(map[string]any); r["released_minor"] != nil || r["unreleased_minor"] != nil || r["missing_components"] != 1.0 {
+			t.Fatal("ambiguous lines counted", r)
+		}
+		q.Lines[1].ID = ids.New()
 		q.Refunded, q.Protected = 2000, false
 		check("REVIEW")
 		q.Refunded = q.Amount
@@ -687,6 +823,15 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		var ok bool
 		if err := k.RT.Pool.QueryRow(ctx, "SELECT verified_minor=24100 AND refunded_minor=24100 AND fee_minor=1000 FROM provider_commercial_sources WHERE source='SERVICE' AND source_id=$1", q.Booking).Scan(&ok); err != nil || !ok {
 			t.Fatal("unreconciled service payment", err)
+		}
+		q.Reversed, q.Funded, q.Refunded = true, false, 0
+		check("REVIEW")
+		check("REVIEW")
+		if r := reportPayment()["financial"].(map[string]any); r["verified_minor"] != 0.0 || r["gross_minor"] != 0.0 || r["payment_reviews"] != 1.0 || r["reversed_components"] != 1.0 {
+			t.Fatal("reversed service still counted", r)
+		}
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT NOT eligible AND verified_minor=0 AND source_state='PAYMENT_REVERSED' FROM provider_commercial_sources WHERE source='SERVICE' AND source_id=$1", q.Booking).Scan(&ok); err != nil || !ok {
+			t.Fatal("reversed service still eligible", err)
 		}
 		expect(prepare(15), 409)
 	}

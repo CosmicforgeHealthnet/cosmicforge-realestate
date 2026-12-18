@@ -44,6 +44,51 @@ def operations(file):
                   for verb in methods if verb in ("get", "post", "put", "patch", "delete"))
 
 
+def legacy_fingerprints(public, internal, events, scripts, reference):
+    def fingerprint(obj):
+        data = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+    result = {}
+    for kind, document in (("public", public), ("internal", internal)):
+        result[kind] = {}
+        for op in reference[kind]:
+            method, path = op.split()
+            operation = document["paths"][path][method.lower()].copy()
+            if op == "POST /internal/v1/accounts/{id}/status":
+                # The Admin-only enforcement rule is stricter. Preserve its
+                # wire contract and separately review the changed authority.
+                operation.pop("summary")
+            result[kind][op] = fingerprint(operation)
+        result[kind + "_components"] = fingerprint(document["components"])
+    result["events"] = {name: fingerprint(event) for name, event in events.items()}
+    result["migrations"] = {name: hashlib.sha256(sql.replace("\r\n", "\n").encode()).hexdigest()
+                            for name, sql in scripts.items()}
+    return result
+
+
+def verify_legacy(matrix):
+    baseline = json.loads(read(DOC / "vendor-artisan/legacy-contracts.json"))
+    expected = baseline["sha256"]
+    if matrix["baseline_sha"] != baseline["commit"] or [len(expected[k]) for k in ("public", "internal", "events", "migrations")] != [23, 3, 6, 4]:
+        raise ValueError("Check legacy API, events and migrations against the audited commit")
+    public = json.loads(read(ROOT / "contracts/public/openapi/artisan.yaml"))
+    internal = json.loads(read(ROOT / "contracts/internal/openapi/artisan-service-domain.yaml"))
+    events = {f: json.loads(read(ROOT / "contracts/events/artisans" / f)) for f in expected["events"]}
+    scripts = {f: read(PROVIDER / "migrations" / f) for f in expected["migrations"]}
+    if legacy_fingerprints(public, internal, events, scripts, expected) != expected:
+        raise ValueError("Legacy contract mismatch. Check the original operation, components, schema or SQL.")
+    for op in expected["public"]:
+        method, path = op.split()
+        canonical = path.replace("/api/v1/artisan/", "/api/v1/vendor-artisan/", 1)
+
+        def semantics(route):
+            return {k: v for k, v in public["paths"][route][method.lower()].items() if k != "operationId"}
+
+        if semantics(path) != semantics(canonical):
+            raise ValueError(f"Compatibility alias mismatch for {op}")
+
+
 def inventory():
     public = operations("public/openapi/artisan.yaml")
     canonical = [op for op in public if " /api/v1/vendor-artisan/" in op]
@@ -66,6 +111,7 @@ def inventory():
         raise ValueError("Missing worker inventory")
     schema = migrations()
     matrix = json.loads(read(DOC / "vendor-artisan-requirements-matrix.json"))
+    verify_legacy(matrix)
     counts = {}
     for key, size in (("requirements", 428), ("journeys", 43)):
         rows = matrix[key]

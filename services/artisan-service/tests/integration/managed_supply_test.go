@@ -125,6 +125,7 @@ func managedBusinessFixture(t *testing.T, k *domaintest.Kit, action string, term
 		accept(409)
 		g.Decision = &domainkit.SupplyDecision{Action: "ACCEPT_QUOTE", ID: ids.New(), JobDecision: decision.JobDecision}
 		accept(200)
+		exerciseManagedVisit(t, k, org, decision.Buyer, seller[0])
 		var leak bool
 		if e := k.RT.Pool.QueryRow(t.Context(), "SELECT EXISTS(SELECT FROM provider_communication_resources WHERE buyer_ref=$1)", decision.Buyer).Scan(&leak); e != nil || leak {
 			t.Fatalf("marketplace grant leak %v %v", leak, e)

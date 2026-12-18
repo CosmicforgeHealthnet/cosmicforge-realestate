@@ -37,7 +37,7 @@ type posAccess struct {
 }
 
 const posFrom = ` FROM vendor_pos_registers pr
- JOIN vendor_warehouses wh ON wh.id=pr.warehouse_id JOIN provider_workspaces w ON w.id=wh.workspace_id
+ JOIN vendor_warehouses wh ON wh.id=pr.warehouse_id AND wh.closed_at IS NULL JOIN provider_workspaces w ON w.id=wh.workspace_id
  JOIN provider_role_grants gr ON gr.workspace_id=w.id AND gr.role='VENDOR' AND gr.state='ACTIVE' `
 
 // A new invitation never takes over a previous staff member's open till.
@@ -79,7 +79,7 @@ func (s *svc) newRegister(w http.ResponseWriter, r *http.Request) {
 		tag, e := tx.Exec(ctx, `INSERT INTO vendor_pos_registers(id,warehouse_id,label,created_by)
  SELECT $1,wh.id,$3,$4 FROM vendor_warehouses wh JOIN provider_workspaces w ON w.id=wh.workspace_id
  JOIN provider_role_grants g ON g.workspace_id=w.id AND g.role='VENDOR' AND g.state='ACTIVE'
- WHERE wh.id=$2 AND w.created_by=$4 FOR SHARE OF w,g ON CONFLICT DO NOTHING`, id, in.Warehouse, label, domainkit.ActorID(ctx))
+ WHERE wh.id=$2 AND wh.closed_at IS NULL AND w.created_by=$4 FOR SHARE OF w,g,wh ON CONFLICT DO NOTHING`, id, in.Warehouse, label, domainkit.ActorID(ctx))
 		if e != nil {
 			return domainkit.Change{}, e
 		}

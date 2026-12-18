@@ -184,6 +184,7 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil {
 			t.Fatal(result)
 		}
+		assertBusinessAftercare(t, c, final+"/aftercare", result)
 		return
 	}
 	c.must(c.owner, "POST", path+"/revoke", businesshttp.ProjectAuthorityDecision{Version: grant.Version, Digest: grant.Digest, Reason: "Withdrawn authority"}, 200)

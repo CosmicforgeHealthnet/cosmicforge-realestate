@@ -66,18 +66,29 @@ func (s *svc) posSKU(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sku := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("sku")))
-	if sku == "" || len(sku) > 64 {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("Specify an exact SKU."))
+	gtin := strings.TrimSpace(r.URL.Query().Get("gtin"))
+	if (sku == "") == (gtin == "") || len(sku) > 64 || gtin != "" && !validGTIN(gtin) {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Specify one exact SKU or a valid GTIN."))
 		return
 	}
 	s.privatePage(w, r, `SELECT l.id,jsonb_build_object('lot_id',l.id,'batch',l.batch,'variant_id',l.sku_id,'product_id',p.id,
- 'product_version',p.version,'sku',k.sku,'unit',l.unit,'expires_at',l.expires_at,'available',(l.on_hand-coalesce((
+ 'product_version',p.version,'sku',k.sku,'gtin',variant->'options'->>'gtin','unit',l.unit,
+ 'currency',v.payload->>'currency','price_book_id',b.id,'mode',coalesce(b.mode,'ALL_UNITS'),
+ 'minimum_qty',trim_scale(b.minimum_qty)::text,'starts_at',b.starts_at,'ends_at',b.ends_at,
+ 'tiers',coalesce(a.tiers,b.tiers,jsonb_build_array(jsonb_build_object('unit_price_minor',variant->'price_minor'))),
+ 'expires_at',l.expires_at,'available',(l.on_hand-coalesce((
  SELECT sum(qty) FROM vendor_stock_reservations WHERE lot_id=l.id AND state='HELD' AND expires_at>clock_timestamp()),0))::text)`+posFrom+`
  JOIN vendor_stock_lots l ON l.warehouse_id=wh.id JOIN vendor_product_skus k ON k.variant_id=l.sku_id
  JOIN vendor_products p ON p.id=k.product_id AND p.state='PUBLISHED' AND p.recall_state=''
- WHERE pr.id=$3 AND k.sku=$4 AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
+ JOIN vendor_product_versions v ON v.product_id=p.id AND v.version=p.version
+ CROSS JOIN LATERAL jsonb_array_elements(v.payload->'variants') AS variant
+ LEFT JOIN LATERAL (SELECT id,mode,minimum_qty,starts_at,ends_at,tiers FROM vendor_price_books
+ WHERE sku_id=l.sku_id AND product_id=p.id AND product_version=p.version ORDER BY version DESC LIMIT 1) b ON true
+ LEFT JOIN vendor_price_audiences a ON a.price_book_id=b.id AND a.warehouse_id=wh.id
+ WHERE pr.id=$3 AND variant->>'id'=k.variant_id::text AND (($4<>'' AND k.sku=$4) OR ($5<>'' AND variant->'options'->>'gtin'=$5))
+ AND k.workspace_id=wh.workspace_id AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
  AND ($2::uuid IS NULL OR l.id<$2) AND (w.created_by=$1 OR EXISTS(SELECT FROM provider_staff st WHERE st.account_id=$1
- AND st.state='ACTIVE' AND st.warehouse_id=wh.id AND 'VENDOR_CASHIER'=ANY(st.permissions))) ORDER BY l.id DESC LIMIT 51`, id, sku)
+ AND st.state='ACTIVE' AND st.warehouse_id=wh.id AND 'VENDOR_CASHIER'=ANY(st.permissions))) ORDER BY l.id DESC LIMIT 51`, id, sku, gtin)
 }
 
 func (s *svc) adjustReceipt(action string) http.HandlerFunc {

@@ -186,4 +186,5 @@ func TestProviderPrivacyClosureRealProcess(t *testing.T) {
 	}
 	j.request(owner, "GET", providerPrefix+"/me", nil, 401)
 	j.request(owner, "GET", "/api/v1/artisan/me", nil, 401)
+	j.checkProviderDelivery()
 }

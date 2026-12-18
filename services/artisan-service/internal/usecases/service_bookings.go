@@ -88,7 +88,7 @@ func (s *svc) buyerBooking(action string) http.HandlerFunc {
 				var state, digest string
 				var version int64
 				e := s.rt.Pool.QueryRow(ctx, `SELECT t.service_id,t.service_version,b.state,b.digest,b.version FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id
- WHERE b.id=$1 AND b.buyer_ref=$2`, id, in.Buyer).Scan(&service, &revision, &state, &digest, &version)
+ WHERE b.id=$1 AND b.buyer_ref=$2`+marketplaceBooking, id, in.Buyer).Scan(&service, &revision, &state, &digest, &version)
 				if errors.Is(e, pgx.ErrNoRows) {
 					return missingBooking()
 				}
@@ -139,7 +139,7 @@ func (s *svc) buyerBooking(action string) http.HandlerFunc {
 				}
 				err = tx.QueryRow(ctx, `UPDATE artisan_service_bookings b SET state=$4,version=version+1,
  accepted_at=CASE WHEN $4='CONFIRMED' THEN clock_timestamp() ELSE accepted_at END FROM artisan_service_slots t
- WHERE b.id=$1 AND b.slot_id=t.id AND b.buyer_ref=$2 AND b.version=$3 AND NOT EXISTS(SELECT FROM provider_mixed_checkouts WHERE booking_id=b.id) AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id) AND `+guard+" RETURNING "+bookingColumns,
+ WHERE b.id=$1 AND b.slot_id=t.id AND b.buyer_ref=$2`+marketplaceBooking+`AND b.version=$3 AND NOT EXISTS(SELECT FROM provider_mixed_checkouts WHERE booking_id=b.id) AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id) AND `+guard+" RETURNING "+bookingColumns,
 					args...).Scan(&b.ID, &b.Version, &b.Terms, &b.Digest, &b.State, &b.Expires, &b.Accepted)
 			}
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -262,7 +262,7 @@ func (s *svc) listBookings(provider bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		actor := domainkit.ActorID(ctx)
-		query := "SELECT " + appointmentColumns + "," + workmanshipProjection + " FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id WHERE b.buyer_ref=$1"
+		query := "SELECT " + appointmentColumns + "," + workmanshipProjection + " FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id WHERE b.buyer_ref=$1" + marketplaceBooking
 		args := []any{actor}
 		if provider {
 			workspace, e := ids.ParseV7(r.URL.Query().Get("workspace_id"))

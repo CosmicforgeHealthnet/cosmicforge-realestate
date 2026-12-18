@@ -42,7 +42,7 @@ func (s *svc) setReplenishment(w http.ResponseWriter, r *http.Request) {
  JOIN vendor_product_skus k ON k.workspace_id=w.workspace_id AND k.variant_id=$2
  JOIN vendor_products p ON p.id=k.product_id AND p.state<>'ARCHIVED'
  JOIN vendor_product_versions v ON v.product_id=p.id AND v.version=p.version
- WHERE w.id=$1 AND v.payload->'attributes'->>'unit_of_sale'=$4
+ WHERE w.id=$1 AND w.closed_at IS NULL AND v.payload->'attributes'->>'unit_of_sale'=$4
  AND v.payload->'variants' @> jsonb_build_array(jsonb_build_object('id',k.variant_id))
  FOR SHARE OF w,m,p`, in.Warehouse, in.SKU, actor, in.Unit).Scan(&workspace)
 		if errors.Is(err, pgx.ErrNoRows) {

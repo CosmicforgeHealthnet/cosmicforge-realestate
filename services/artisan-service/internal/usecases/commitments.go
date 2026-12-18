@@ -124,6 +124,9 @@ func (s *svc) changeCommitment(cancel bool) http.HandlerFunc {
 				if _, err = tx.Exec(ctx, "INSERT INTO vendor_checkout_holds(quote_id,id,state) VALUES($1,$2,$3)", in.Quote, h.ID, h.State); err != nil {
 					return domainkit.Change{}, err
 				}
+				if _, err = tx.Exec(ctx, "UPDATE vendor_commerce_quotes SET awaiting_hold=false WHERE id=$1", in.Quote); err != nil {
+					return domainkit.Change{}, err
+				}
 				if !cancel {
 					if !quote.Expires.Truncate(time.Microsecond).Equal(h.Expires) {
 						return domainkit.Change{}, staleSale()
@@ -177,7 +180,12 @@ func allocateCheckout(ctx context.Context, tx pgx.Tx, h domainkit.CommerceHold, 
 		return err
 	}
 	for _, line := range q.Lines {
-		current, err := quoteProduct(ctx, tx, line.CommerceLine, nil)
+		pricing := pricingContext{Through: q.Expires}
+		if q.Visit == nil {
+			buyer := domainkit.ActorID(ctx)
+			pricing.Buyer = &buyer
+		}
+		current, err := priceProduct(ctx, tx, line.CommerceLine, nil, pricing)
 		if err != nil {
 			return err
 		}
@@ -275,6 +283,15 @@ func (s *svc) emitCommitment(ctx context.Context, tx pgx.Tx, checkout ids.ID, h 
 	}
 	if h.State == "CANCELLED" || h.State == "EXPIRED" {
 		if err := s.closeSellerOrders(ctx, tx, h.ID, h.State); err != nil {
+			return err
+		}
+	}
+	if h.State == "HELD" || h.State == "EXPIRED" {
+		state := "LOCKED"
+		if h.State == "EXPIRED" {
+			state = "EXPIRED"
+		}
+		if err := s.quoteState(ctx, tx, h.Quote, checkout, h.Expires, state); err != nil {
 			return err
 		}
 	}

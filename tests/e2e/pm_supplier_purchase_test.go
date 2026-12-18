@@ -20,18 +20,18 @@ func supplyBusinessProperty(t *testing.T, p *crossEnv) *bizEnv {
 	}
 	p.startAPI(platform.BusinessOperationsService)
 	p.restartWorker(platform.BusinessOperationsService)
-	b := onboardBusinessAs(t, p, "Supply House", "RC6321800")
+	b := onboardBusinessAs(t, p, "Supply House", "RC6321800", "room_status:inspect")
 	b.supplyBusiness()
 	return b
 }
-func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, warehouse, product, variant string) {
+func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, warehouse, product, variant string) ids.ID {
 	t.Helper()
 	b.stepUp(b.owner)
 	b.stepUp(b.approver)
 	m := &businessManager{p: p, b: b, email: "materials@manager.cross"}
 	m.tok, m.id = p.domainUser(platform.DomainPropertyManager, m.email)
 	evidence := p.upload(b.owner.access, "DOCUMENT", "supply-mandate.pdf", "application/pdf", pdf("Maintenance material requisition"), map[string]any{"document_type": "MANAGEMENT_AGREEMENT"})
-	assignment := b.opsCreate(b.owner, "/manager-assignments", map[string]any{"scope_id": b.property, "kind": "PROPERTY_MANAGER", "title": "Materials management", "counterparty_reference": "property-manager-service:account:" + m.id.String(), "ends_at": time.Now().UTC().Add(48 * time.Hour), "attributes": map[string]any{"capabilities": []string{"maintenance:write"}, "mandate_reference": "supplies", "supply_limit_minor": 850000}})
+	assignment := b.opsCreate(b.owner, "/manager-assignments", map[string]any{"scope_id": b.property, "kind": "PROPERTY_MANAGER", "title": "Materials management", "counterparty_reference": "property-manager-service:account:" + m.id.String(), "ends_at": time.Now().UTC().Add(48 * time.Hour), "attributes": map[string]any{"capabilities": []string{"maintenance:write"}, "mandate_reference": "supplies", "supply_limit_minor": 858500}})
 	approval := b.approval("EXTERNAL_MANAGER_ACCESS", "approvals:decide", "", nil, "", map[string]any{"domain": "manager_assignment", "record_id": assignment.ID, "action": "ACTIVATE", "version": assignment.Version}, "PROPERTY", b.property)
 	m.assignment = b.opsMove(b.owner, "/manager-assignments", assignment, map[string]any{"action": "ACTIVATE", "approval_id": approval, "evidence_refs": []ids.ID{evidence}})
 	pm := func(method, path string, body any, want int) response {
@@ -59,9 +59,9 @@ func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 	if offers.Version != m.assignment.Version || !bytes.Contains(catalogue.body, []byte(product)) {
 		t.Fatalf("catalogue %s", catalogue.body)
 	}
-	terms := map[string]any{"listing_id": product, "listing_version": 1, "variant_id": variant, "unit": "BAG", "quantity": "1", "source_version": offers.Version, "amount_minor": 850000, "currency": "NGN", "deadline": time.Now().UTC().Add(10 * time.Minute)}
+	terms := map[string]any{"listing_id": product, "listing_version": 1, "variant_id": variant, "unit": "BAG", "quantity": "1", "source_version": offers.Version, "amount_minor": 858500, "goods_tax_minor": 8500, "currency": "NGN", "deadline": time.Now().UTC().Add(10 * time.Minute)}
 	var ap struct{ ID ids.ID }
-	pm("POST", "/approval-requests", map[string]any{"mandate_source": "BUSINESS", "mandate_id": m.mandate, "action": "SUPPLY_PURCHASE", "payload": terms, "amount_minor": 850000, "currency": "NGN", "summary": "Repair materials"}, 201).data(t, &ap)
+	pm("POST", "/approval-requests", map[string]any{"mandate_source": "BUSINESS", "mandate_id": m.mandate, "action": "SUPPLY_PURCHASE", "payload": terms, "amount_minor": 858500, "currency": "NGN", "summary": "Repair materials"}, 201).data(t, &ap)
 	b.stepUp(b.owner)
 	b.must(b.owner, "POST", "/manager-approval-requests/"+ap.ID.String()+"/decision", map[string]any{"decision": "APPROVE", "version": 1}, 200)
 	eventually(t, 30*time.Second, "single-use purchase approval", func() bool {
@@ -95,10 +95,12 @@ func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 	if order.State != "DISPATCHED" || order.Provider == nil || len(order.Provider.Deliveries) != 1 {
 		t.Fatal("missing delivery")
 	}
+	mustStatus(t, p.as(seller, "POST", vendor+"/managed-supply/"+reserved.ID.String()+"/invoice", map[string]any{"version": order.Provider.Version}), 409)
 	decision := dataOf[domainkit.SupplyOrder](t, b.must(b.owner, "POST", orderPath+"/approve", map[string]any{"version": order.Version, "action": "ACCEPT", "digest": order.Provider.Deliveries[0].Digest}, 200))
 	received := reconcile(decision.Version)
 	if received.State != "ACCEPTED" || received.Pending != nil || received.Provider.Deliveries[0].Decision != "ACCEPT" {
 		t.Fatal("missing accepted receipt")
 	}
 	read("ACCEPTED")
+	return rc.ID
 }

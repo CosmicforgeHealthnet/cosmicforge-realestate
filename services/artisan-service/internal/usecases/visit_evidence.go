@@ -36,7 +36,7 @@ func (s *svc) visitEvidence(w http.ResponseWriter, r *http.Request) {
 	var media ids.ID
 	err = s.rt.Pool.QueryRow(ctx, `SELECT e.media_id FROM artisan_visit_evidence e JOIN artisan_service_bookings b ON b.id=e.booking_id
  JOIN vendor_product_uploads u ON u.media_id=e.media_id AND u.booking_id=b.id
- WHERE b.id=$1 AND b.buyer_ref=$2 AND b.state='CONFIRMED' AND e.version=$3 AND u.purpose IN ('SERVICE_BEFORE','SERVICE_AFTER','SERVICE_CHANGE')
+ WHERE b.id=$1 AND b.buyer_ref=$2`+marketplaceBooking+`AND b.state='CONFIRMED' AND e.version=$3 AND u.purpose IN ('SERVICE_BEFORE','SERVICE_AFTER','SERVICE_CHANGE')
  ORDER BY e.media_id LIMIT 1 OFFSET $4`, id, actor, input.Version, input.Index).Scan(&media)
 	if errors.Is(err, pgx.ErrNoRows) {
 		domainkit.Fail(w, r, missingBooking())

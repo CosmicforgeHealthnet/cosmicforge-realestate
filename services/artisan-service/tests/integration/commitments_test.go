@@ -351,7 +351,8 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 	expect(pickup(first.Buyer, slots...), 404)
 	q = quote(a)
 	expect(hold(q), 200)
-	exec("UPDATE vendor_commerce_quotes SET expires_at=now()-interval '1 second' WHERE id=$1", q.Quote)
+	unheld := quote(b)
+	exec("UPDATE vendor_commerce_quotes SET expires_at=now()-interval '1 second' WHERE id IN ($1,$2)", q.Quote, unheld.Quote)
 	exec("UPDATE vendor_stock_reservations SET expires_at=now()-interval '1 second' WHERE state='HELD'")
 	for range 2 {
 		if err = k.App.Sweep(ctx); err != nil {
@@ -359,6 +360,14 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 		}
 	}
 	expect(cancel(q), 200)
+	for id, wantLocked := range map[ids.ID]int{unheld.Quote: 0, q.Quote: 1} {
+		var locked, expired int
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FILTER(WHERE payload->>'state'='LOCKED'),count(*) FILTER(WHERE payload->>'state'='EXPIRED')
+         FROM outbox_events WHERE event_type='artisan.commerce_quote.updated.v1' AND aggregate_id=$1`, id).Scan(&locked, &expired); err != nil || locked != wantLocked || expired != 1 {
+			t.Fatalf("quote events got %d locks and %d expiries: %v", locked, expired, err)
+		}
+	}
+	expect(hold(unheld), 409)
 	counts(0, 6, 4, 2)
 	q = quote(a)
 	exec(`INSERT INTO vendor_price_books(id,product_id,product_version,sku_id,version,currency,mode,tiers)
@@ -422,8 +431,13 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 	}
 
 	// Use verified-payment state fixtures to isolate manifest and inspection checks.
-	for i, outcome := range []string{"DAMAGED", "SHORTAGE", "ACCEPTED"} {
+	for i, outcome := range []string{"DAMAGED", "SHORTAGE", "ACCEPTED", "EXPIRY"} {
 		seller := owners[b.Variant]
+		if outcome == "ACCEPTED" {
+			// A sooner-expiring single-unit lot must be traceable from its
+			// original receipt through a different, serialized replacement.
+			expect(k.Actor(seller, "POST", "/vendor/inventory/receive", ids.New().String(), map[string]any{"warehouse_id": depots[b.Variant], "sku_id": b.Variant, "batch": "original", "serial": "KIT-100", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR", "unit_cost_minor": 70, "cost_currency": "NGN", "expires_at": time.Now().UTC().Add(24 * time.Hour)}), 201)
+		}
 		buy := quote(single)
 		expect(hold(buy), 200)
 		start := time.Now().Add(time.Duration(3+i*2) * time.Hour)
@@ -457,9 +471,15 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			t.Fatal(string(slip.Raw))
 		}
 		expect(post(url+"/pack", map[string]int{"version": 2}), 200)
-		code := strings.Repeat([]string{"f", "b", "c"}[i], 16)
+		code := strings.Repeat([]string{"f", "b", "c", "d"}[i], 16)
 		proof := map[string]any{"version": 3, "code": code}
 		expect(post(url+"/record-proof", proof), 409)
+		if outcome == "EXPIRY" {
+			checkExpiredDelivery(t, k, seller, buy, shipment, url, func(in domainkit.BuyerDelivery) domaintest.Response {
+				return call(buy.Buyer, "commitments/delivery", in)
+			})
+			continue
+		}
 		exec("UPDATE vendor_pickup_windows SET starts_at=now()-interval '1 minute' WHERE id=$1", window)
 		if i > 0 {
 			mode := "KARRYAM"
@@ -467,6 +487,16 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 				mode = "VENDOR"
 			}
 			input := domainkit.BuyerDelivery{CommerceHoldRequest: buy, DeliverySelection: domainkit.DeliverySelection{Mode: mode, Destination: ids.New(), Shipment: ids.MustParse(shipment), Region: "NG-LA"}}
+			if mode == "VENDOR" {
+				// The default build explicitly rejects unsupported carrier
+				// selection and leaves the paid shipment open for a fallback.
+				without := *k
+				without.Server = httptest.NewServer(k.RT.Handler(usecases.NewWithCarrier(k.RT, nil, nil, nil)))
+				t.Cleanup(without.Server.Close)
+				probe := input
+				probe.Mode = "KARRYAM"
+				expect(without.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buy.Buyer}, "POST", base+"commitments/delivery", ids.New().String(), probe), 503)
+			}
 			expect(call(foreign, "commitments/delivery", input), 404)
 			expect(call(buy.Buyer, "commitments/delivery", input), 201)
 			expect(call(buy.Buyer, "commitments/delivery", input), 409)
@@ -509,6 +539,7 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 				advance("DISPATCHED", 5)
 				advance("DELIVERED", 6)
 			} else {
+				checkDeliveryAdvice(t, k, seller, depots[b.Variant], input.Destination)
 				expect(post(url+"/dispatch", map[string]int{"version": 2}), 200)
 				expect(post(url+"/delivered", map[string]any{"version": 3, "proof_ref": ids.New()}), 200)
 			}
@@ -628,7 +659,16 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			}
 			claim := domainkit.BuyerReturn{CommerceHoldRequest: buy, ReturnRequest: domainkit.ReturnRequest{Shipment: report.Shipment, Batch: "wrong", Quantity: "2", Reason: "DEFECTIVE"}}
 			expect(call(buy.Buyer, "returns", claim), 404)
+			if batch != "original" || slip.Data()["lots"].([]any)[0].(map[string]any)["serial"] != "KIT-100" || !strings.Contains(string(order.Raw), "KIT-100") || strings.Contains(string(order.Raw), "unit_cost_minor") {
+				t.Fatal("missing serial or leaked unit cost")
+			}
 			claim.Batch = batch
+			claim.Quantity = "1"
+			expect(call(buy.Buyer, "returns", claim), 404)
+			claim.Serial = "KIT-999"
+			expect(call(buy.Buyer, "returns", claim), 404)
+			claim.Serial = "KIT-100"
+			claim.Quantity = "2"
 			expect(call(buy.Buyer, "returns", claim), 409)
 			claim.Quantity = "1"
 			expect(call(foreign, "returns", claim), 404)
@@ -641,10 +681,12 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			expect(r2, 409)
 			rma := "/vendor/returns/" + r1.Data()["id"].(string)
 			expect(k.Actor(sellerID, "GET", rma, "", nil), 404)
+			escalateReturn(t, k, seller, rma, r1.Data()["id"].(string))
 			expect(post(rma+"/authorize", map[string]int{"version": 1}), 200)
 			expect(post(rma+"/receive", map[string]any{"version": 2, "batch": "wrong", "quantity": "1"}), 409)
-			expect(post(rma+"/receive", map[string]any{"version": 2, "batch": batch, "quantity": "2"}), 409)
-			expect(post(rma+"/receive", map[string]any{"version": 2, "batch": batch, "quantity": "1"}), 200)
+			expect(post(rma+"/receive", map[string]any{"version": 2, "batch": batch, "serial": "KIT-100", "quantity": "2"}), 409)
+			expect(post(rma+"/receive", map[string]any{"version": 2, "batch": batch, "serial": "KIT-999", "quantity": "1"}), 409)
+			expect(post(rma+"/receive", map[string]any{"version": 2, "batch": batch, "serial": "KIT-100", "quantity": "1"}), 200)
 			inspection := map[string]any{"version": 3, "findings": "Packaging intact, unused", "disposition": "RESTOCK"}
 			expect(post(rma+"/inspect", inspection), 200)
 			expect(post(rma+"/inspect", inspection), 409)
@@ -661,19 +703,24 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			if e := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM vendor_stock_movements WHERE return_id=$1", r1.Data()["id"]).Scan(&movements); e != nil || movements != 1 {
 				t.Fatal("restock", movements, e)
 			}
-			newLot := ids.New()
-			exec(`INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand)
-SELECT $1,workspace_id,warehouse_id,sku_id,'fresh',unit,'VENDOR',1 FROM vendor_stock_lots WHERE id=$2`, newLot, lot)
-			exec("INSERT INTO vendor_stock_movements(id,lot_id,action,qty,actor_id) VALUES($1,$2,'RECEIVE',1,$3)", ids.New(), newLot, seller)
+			replacementLot := k.Actor(seller, "POST", "/vendor/inventory/receive", ids.New().String(), map[string]any{"warehouse_id": depots[b.Variant], "sku_id": b.Variant, "batch": "fresh", "serial": "KIT-101", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR", "unit_cost_minor": 76, "cost_currency": "NGN"})
+			expect(replacementLot, 201)
+			newLot := ids.MustParse(replacementLot.Data()["lot_id"].(string))
 			offer := map[string]any{"version": 4, "batch": batch, "code": "9876987698769876"}
 			expect(post(rma+"/replace", offer), 409)
 			offer["batch"] = "fresh"
+			offer["serial"] = "KIT-100"
+			expect(post(rma+"/replace", offer), 409)
+			offer["serial"] = "KIT-101"
 			expect(post(rma+"/replace", offer), 200)
 			offer["version"] = 5
 			expect(post(rma+"/replace", offer), 409)
-			exchange := domainkit.BuyerReplacement{CommerceHoldRequest: buy, ReplacementInput: domainkit.ReplacementInput{Return: ids.MustParse(r1.Data()["id"].(string)), Version: 5, Batch: "fresh", Code: "0000000000000000"}}
+			exchange := domainkit.BuyerReplacement{CommerceHoldRequest: buy, ReplacementInput: domainkit.ReplacementInput{Return: ids.MustParse(r1.Data()["id"].(string)), Version: 5, Batch: "fresh", Serial: "KIT-101", Code: "0000000000000000"}}
 			expect(call(buy.Buyer, "replacements", exchange), 409)
 			exchange.Code = offer["code"].(string)
+			exchange.Serial = "KIT-100"
+			expect(call(buy.Buyer, "replacements", exchange), 409)
+			exchange.Serial = "KIT-101"
 			expect(call(foreign, "replacements", exchange), 404)
 			go func() { ch <- call(buy.Buyer, "replacements", exchange) }()
 			x1, x2 := call(buy.Buyer, "replacements", exchange), <-ch
@@ -682,6 +729,21 @@ SELECT $1,workspace_id,warehouse_id,sku_id,'fresh',unit,'VENDOR',1 FROM vendor_s
 			}
 			expect(x1, 200)
 			expect(x2, 409)
+			after := k.Actor(seller, "GET", rma, "", nil).Data()
+			fulfilled := after["replacement"].(map[string]any)
+			if after["followup_due_at"] != nil || after["escalated_at"] != nil || after["history"].([]any)[0].(map[string]any)["escalated_at"] == nil || after["serial"] != "KIT-100" || after["unit_cost_minor"] != 70.0 || after["cost_currency"] != "NGN" || fulfilled["serial"] != "KIT-101" || fulfilled["unit_cost_minor"] != 76.0 || fulfilled["cost_currency"] != "NGN" || fulfilled["collected_at"] == nil {
+				t.Fatal("incorrect return ledger", after)
+			}
+			if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_stock_lots SET serial='irrelevant' WHERE id=$1", lot); e == nil {
+				t.Fatal("serial rewritten")
+			}
+			if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_stock_lots SET unit_cost_minor=0 WHERE id=$1", newLot); e == nil {
+				t.Fatal("cost rewritten")
+			}
+			view := k.Actor(seller, "GET", path, "", nil)
+			if !strings.Contains(string(view.Raw), "KIT-100") || !strings.Contains(string(view.Raw), "KIT-101") || strings.Contains(string(view.Raw), "unit_cost_minor") {
+				t.Fatal("missing replacement or leaked cost", string(view.Raw))
+			}
 			expect(post(rma+"/request-refund", map[string]int{"version": 6, "amount_minor": 100}), 404)
 			ledger = k.Actor(seller, "GET", "/vendor/inventory/"+newLot.String()+"/reconciliation", "", nil)
 			if ledger.Data()["balanced"] != true || ledger.Data()["on_hand"] != "0.000000" {

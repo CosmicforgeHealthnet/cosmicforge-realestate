@@ -50,7 +50,7 @@ func (s *svc) assetSource(ctx context.Context, work assignedAssetWork, in *domai
 	if e != nil {
 		return out, e
 	}
-	if out.JobID != work.Job || out.RequestID != work.Request || out.AssetID.ValidateV7() != nil || out.Version < 1 || out.State == "" || in != nil && (out.AssetID != in.AssetID || out.RecordDigest != in.Digest() || out.State != "ACCEPTED" && out.State != "COMPLETED") {
+	if out.Plan != nil && (work.Organisation == nil || !out.Plan.Valid()) || out.JobID != work.Job || out.RequestID != work.Request || out.AssetID.ValidateV7() != nil || out.Version < 1 || out.State == "" || in != nil && (out.AssetID != in.AssetID || out.RecordDigest != in.Digest() || out.State != "ACCEPTED" && out.State != "COMPLETED") {
 		return out, apperrors.Conflict("ASSET_CHANGED", "Source assignment or service record changed.")
 	}
 	return out, nil
@@ -106,8 +106,14 @@ func (s *svc) recordAsset(w http.ResponseWriter, r *http.Request) {
 		} else {
 			business = &id
 		}
+		// Business owns the preventive schedule, including pauses and
+		// retirement. Keep the report recommendation without a second alarm.
+		due := in.NextDue
+		if out.Plan != nil {
+			due = nil
+		}
 		tag, err := tx.Exec(ctx, `INSERT INTO artisan_asset_service_refs(id,owner_work_id,business_work_id,account_id,asset_id,source_job,report_digest,next_due)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`, id, owner, business, domainkit.ActorID(ctx), out.AssetID, work.Job, out.RecordDigest, in.NextDue)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`, id, owner, business, domainkit.ActorID(ctx), out.AssetID, work.Job, out.RecordDigest, due)
 		if err != nil {
 			return domainkit.Change{}, err
 		}

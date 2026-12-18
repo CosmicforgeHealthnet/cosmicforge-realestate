@@ -18,6 +18,10 @@ import (
 )
 
 func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, hold *ids.ID) (domainkit.QuotedLine, error) {
+	return priceProduct(ctx, tx, line, hold, pricingContext{})
+}
+
+func priceProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, hold *ids.ID, scope pricingContext) (domainkit.QuotedLine, error) {
 	out := domainkit.QuotedLine{CommerceLine: line}
 	rows, err := tx.Query(ctx, publicProductsSQL, line.Product, nil, "", "", "", "", "", false, nil, 1)
 	if err != nil {
@@ -61,8 +65,10 @@ func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 	if !available {
 		return out, apperrors.Conflict("INSUFFICIENT_STOCK", "Requested stock is no longer available.")
 	}
-	book := priceBook{Unit: p.Unit}
-	err = tx.QueryRow(ctx, `SELECT id,mode,tiers FROM vendor_price_books WHERE sku_id=$1 AND product_id=$2 AND product_version=$3 ORDER BY version DESC LIMIT 1`, v.ID, p.ID, p.Version).Scan(&book.ID, &book.Mode, &book.Tiers)
+	book := priceBook{Unit: p.Unit, Product: p.ID}
+	var scoped bool
+	err = tx.QueryRow(ctx, `SELECT id,mode,tiers,coalesce(trim_scale(minimum_qty)::text,''),starts_at,ends_at,
+ EXISTS(SELECT FROM vendor_price_audiences a WHERE a.price_book_id=b.id) FROM vendor_price_books b WHERE sku_id=$1 AND product_id=$2 AND product_version=$3 ORDER BY version DESC LIMIT 1`, v.ID, p.ID, p.Version).Scan(&book.ID, &book.Mode, &book.Tiers, &book.Minimum, &book.Starts, &book.Ends, &scoped)
 	if errors.Is(err, pgx.ErrNoRows) {
 		book.Mode = "ALL_UNITS"
 		book.Tiers = []volumeTier{{Price: v.Price}}
@@ -70,6 +76,19 @@ func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 	} else if err != nil {
 		return out, err
 	} else {
+		if e := book.active(time.Now()); e != nil {
+			return out, e
+		}
+		if book.Ends != nil && book.Ends.Before(scope.Through) {
+			return out, quoteExpired()
+		}
+		if scoped {
+			audience, e := book.selectTiers(ctx, tx, scope)
+			if e != nil {
+				return out, e
+			}
+			out.PriceScope = audience
+		}
 		out.Book = &book.ID
 		out.Pricing = book.Mode
 	}
@@ -93,7 +112,7 @@ func (s *svc) commerceQuote(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, apperrors.InvalidRequest("Choose distinct variants and valid quantities.")
 			}
 			seen[line.Variant] = true
-			item, err := quoteProduct(ctx, tx, line, nil)
+			item, err := priceProduct(ctx, tx, line, nil, pricingContext{Buyer: &in.Buyer, Through: quote.Expires})
 			if err != nil {
 				return domainkit.Change{}, err
 			}

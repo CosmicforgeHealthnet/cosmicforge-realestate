@@ -175,6 +175,7 @@ func TestElectronicPOS(t *testing.T) {
 		stock(1)
 		expect(get(owner, receipt), 404)
 		d.Funded, d.Protected = true, true
+		d.Lines = []domainkit.BookingLine{{ID: ids.New(), Amount: 97, Released: 25}}
 		backing.Store(d)
 		sweep()
 		sweep()
@@ -196,6 +197,18 @@ func TestElectronicPOS(t *testing.T) {
 		}
 		document := invoice("", map[string]any{"workspace_id": c["workspace_id"], "source": "POS", "source_id": id, "due_at": time.Now().UTC().Add(time.Hour)}, 201)["id"].(string)
 		invoice("/"+document+"/issue", map[string]int{"version": 1, "amount_minor": 105}, 200)
+		report := func() map[string]any {
+			t.Helper()
+			return expect(k.Actor(owner, "GET", "/dashboard?view=VENDOR&workspace_id="+c["workspace_id"].(string)+"&warehouse_id="+warehouse.String(), "", nil), 200)["metrics"].(map[string]any)
+		}
+		release := report()["releases"].(map[string]any)
+		if release["released_minor"] != 25.0 || release["unreleased_minor"] != 72.0 || release["known_components"] != 1.0 || release["oldest_check"] == nil {
+			t.Fatal("release mismatch", release)
+		}
+		issued := expect(k.Actor(owner, "GET", "/finance/invoices/"+document, "", nil), 200)
+		if issued["release"].(map[string]any)["released_minor"] != 25.0 {
+			t.Fatal("release missing from invoice", issued)
+		}
 		invoice("/"+document+"/credit-note", map[string]any{"version": 2, "reference": "REGISTER-CN", "reason": "Return of inspected goods", "amount_minor": 105, "tax_minor": 5}, 200)
 		invoiceState := func(want string) {
 			t.Helper()
@@ -237,6 +250,24 @@ func TestElectronicPOS(t *testing.T) {
 		r = expect(get(owner, receipt), 200)
 		if r["state"] != "RETURN" || r["payment_state"] != "REFUNDED" || r["refunded_minor"] != 105.0 {
 			t.Fatal(r)
+		}
+		// A later reversal leaves the already returned kit in stock and the
+		// credit document intact, but reopens invoice reconciliation.
+		d.Reversed = true
+		d.Refunded = 0
+		backing.Store(d)
+		sweep()
+		sweep()
+		invoiceState("REVIEW")
+		stock(1)
+		balance := expect(k.Actor(owner, "GET", "/finance/invoices/"+document, "", nil), 200)
+		if balance["release"] != nil || balance["verified_minor"] != 0.0 || balance["source_state"] != "PAYMENT_REVERSED" {
+			t.Fatal("reversal not reflected on invoice", balance)
+		}
+		metrics := report()
+		money := metrics["financial"].(map[string]any)
+		if money["verified_minor"] != 0.0 || money["gross_minor"] != 0.0 || money["reversed_components"] != 1.0 || money["payment_reviews"] != 1.0 || metrics["releases"].(map[string]any)["released_minor"] != nil {
+			t.Fatal("stale register balance", metrics)
 		}
 		cart["mode"], cart["shift_id"], cart["local_id"], cart["occurred_at"] = "ELECTRONIC", next, ids.New(), time.Now().UTC()
 		expired := expect(cash("electronic", offer), 201)["payment_id"].(string)

@@ -2852,6 +2852,199 @@
         }
       }
     },
+    "/api/v1/artisan/artisan/emergency/availability": {
+      "get": {
+        "summary": "Read the owner's current emergency window and publication status.",
+        "operationId": "artisanGET_artisan_emergency_availability",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Pause urgent dispatch or schedule a window of up to seven days within the approved regions. Use expected_version zero for initial setup.",
+        "operationId": "artisanPUT_artisan_emergency_availability",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "service_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "service_version": {
+                    "type": "integer"
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "state": {
+                    "enum": [
+                      "AVAILABLE",
+                      "PAUSED"
+                    ]
+                  },
+                  "regions": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "starts_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ends_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "service_id",
+                  "service_version",
+                  "expected_version",
+                  "state"
+                ],
+                "if": {
+                  "properties": {
+                    "state": {
+                      "const": "AVAILABLE"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "regions",
+                    "starts_at",
+                    "ends_at"
+                  ],
+                  "properties": {
+                    "regions": {
+                      "minItems": 1
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "regions": {
+                      "maxItems": 0
+                    }
+                  },
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "starts_at"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "ends_at"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/artisan/job-requests": {
       "get": {
         "summary": "Read workspace trade requests and quotes.",
@@ -16699,6 +16892,277 @@
         ]
       }
     },
+    "/api/v1/artisan/vendor/inventory/adjust": {
+      "post": {
+        "summary": "Owner reviews a count with step-up. Approval cannot consume held stock.",
+        "operationId": "artisanPOST_vendor_inventory_adjust",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "count_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "decision": {
+                    "enum": [
+                      "APPROVE",
+                      "DECLINE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "count_id",
+                  "decision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/inventory/counting-lots": {
+      "get": {
+        "summary": "Branch-scoped warehouse employee counts without reference balances or cost.",
+        "operationId": "artisanGET_vendor_inventory_counting_lots",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/vendor/inventory/counts": {
+      "get": {
+        "summary": "Read the owner's count discrepancy and decision queue.",
+        "operationId": "artisanGET_vendor_inventory_counts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Record an observed physical quantity and the unchanged lot version.",
+        "operationId": "artisanPOST_vendor_inventory_counts",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "lot_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "qty": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "lot_id",
+                  "version",
+                  "qty",
+                  "unit",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/vendor/inventory/receive": {
       "post": {
         "summary": "Receive a batch in the SKU's unit of sale. Quantity is a decimal string.",
@@ -16777,14 +17241,37 @@
                     "type": "string",
                     "enum": [
                       "VENDOR",
-                      "CUSTOMER"
+                      "CUSTOMER",
+                      "CONSIGNMENT",
+                      "PROJECT"
                     ]
                   },
                   "expires_at": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "custody_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "serial": {
+                    "type": "string"
+                  },
+                  "unit_cost_minor": {
+                    "type": "integer"
+                  },
+                  "cost_currency": {
+                    "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "warehouse_id",
+                  "sku_id",
+                  "qty",
+                  "unit",
+                  "batch",
+                  "owner_ref"
+                ]
               }
             }
           }
@@ -18524,7 +19011,7 @@
     },
     "/api/v1/artisan/vendor/pos/registers/{id}/stock": {
       "get": {
-        "summary": "Find batches by exact SKU at this location.",
+        "summary": "Find batches and local tier prices by either exact SKU or GTIN. Revalidate at sale.",
         "operationId": "artisanGET_vendor_pos_registers_id_stock",
         "responses": {
           "200": {
@@ -18574,10 +19061,18 @@
           {
             "name": "sku",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Supply exactly one of sku or gtin."
+          },
+          {
+            "name": "gtin",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Supply exactly one of sku or gtin."
           },
           {
             "name": "before",
@@ -22998,7 +23493,7 @@
     },
     "/api/v1/artisan/vendor/products/{id}/prices": {
       "post": {
-        "summary": "Version a SKU price book. Thresholds are inclusive. Omit the final through_qty for an unbounded tier.",
+        "summary": "Version SKU prices, minimum quantity and selling dates. Inclusive tiers can vary by cashier branch, a collected order or a completed order threshold. Omit final through_qty for an unbounded tier.",
         "operationId": "artisanPOST_vendor_products_id_prices",
         "responses": {
           "201": {
@@ -23081,6 +23576,8 @@
                   },
                   "tiers": {
                     "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
                     "items": {
                       "type": "object",
                       "properties": {
@@ -23088,12 +23585,99 @@
                           "type": "string"
                         },
                         "unit_price_minor": {
-                          "type": "integer"
+                          "type": "integer",
+                          "minimum": 1
                         }
-                      }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "unit_price_minor"
+                      ]
+                    }
+                  },
+                  "minimum_qty": {
+                    "type": "string"
+                  },
+                  "starts_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ends_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "audiences": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "warehouse_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "prior_order_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "completed_orders": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000
+                        },
+                        "tiers": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 100,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "through_qty": {
+                                "type": "string"
+                              },
+                              "unit_price_minor": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "unit_price_minor"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "tiers"
+                      ],
+                      "oneOf": [
+                        {
+                          "required": [
+                            "warehouse_id"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "prior_order_id"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "completed_orders"
+                          ]
+                        }
+                      ],
+                      "additionalProperties": false
                     }
                   }
-                }
+                },
+                "required": [
+                  "sku_id",
+                  "product_version",
+                  "expected_version",
+                  "mode",
+                  "tiers"
+                ]
               }
             }
           }
@@ -23259,6 +23843,58 @@
         }
       }
     },
+    "/api/v1/artisan/vendor/products/{id}/schema": {
+      "get": {
+        "summary": "Read the attribute schema stored with this workspace's current product revision.",
+        "operationId": "artisanGET_vendor_products_id_schema",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/vendor/products/{id}/submit": {
       "post": {
         "summary": "Submit an eligible, complete product version for moderation.",
@@ -23327,6 +23963,154 @@
                 "properties": {
                   "version": {
                     "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/products/{id}/variants": {
+      "post": {
+        "summary": "Append variants without IDs to an editable product. Validate the entire new revision, preserving previous SKU assignments.",
+        "operationId": "artisanPOST_vendor_products_id_variants",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_version": {
+                    "type": "integer"
+                  },
+                  "variants": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "sku": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "price_minor": {
+                          "type": "integer"
+                        },
+                        "options": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "STANDARD",
+                                "BUNDLE",
+                                "SAMPLE",
+                                "ACCESSORY",
+                                "ALTERNATIVE"
+                              ]
+                            },
+                            "gtin": {
+                              "type": "string"
+                            },
+                            "model": {
+                              "type": "string"
+                            },
+                            "finish": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "string"
+                            },
+                            "compatibility": {
+                              "type": "string"
+                            },
+                            "contents": {
+                              "type": "array",
+                              "maxItems": 30,
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "sku",
+                        "label",
+                        "price_minor"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 }
               }
@@ -23909,7 +24693,7 @@
     },
     "/api/v1/artisan/vendor/quotes/preview": {
       "post": {
-        "summary": "Preview a product subtotal for 15 minutes. Excludes delivery, tax and Payment authorization.",
+        "summary": "Preview the general price for up to 15 minutes within its selling period. Excludes delivery, tax and Payment authorization.",
         "operationId": "artisanPOST_vendor_quotes_preview",
         "responses": {
           "201": {
@@ -25273,7 +26057,7 @@
     },
     "/api/v1/artisan/vendor/returns/{id}/receive": {
       "post": {
-        "summary": "Check batch and quantity against the authorized return.",
+        "summary": "Check batch, quantity and any serial against the authorized return.",
         "operationId": "artisanPOST_vendor_returns_id_receive",
         "responses": {
           "200": {
@@ -25343,6 +26127,11 @@
                   "batch": {
                     "type": "string"
                   },
+                  "serial": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
                   "quantity": {
                     "type": "string"
                   }
@@ -25360,7 +26149,7 @@
     },
     "/api/v1/artisan/vendor/returns/{id}/replace": {
       "post": {
-        "summary": "Hold another batch for ten minutes at the original warehouse.",
+        "summary": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements.",
         "operationId": "artisanPOST_vendor_returns_id_replace",
         "responses": {
           "200": {
@@ -25429,6 +26218,11 @@
                   },
                   "batch": {
                     "type": "string"
+                  },
+                  "serial": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
                   },
                   "code": {
                     "type": "string"
@@ -26953,7 +27747,7 @@
         ]
       },
       "post": {
-        "summary": "Request a warehouse transfer for Vendor stock.",
+        "summary": "Request a warehouse transfer for Vendor stock with an optional arrival deadline.",
         "operationId": "artisanPOST_vendor_transfers",
         "responses": {
           "201": {
@@ -27021,8 +27815,18 @@
                   },
                   "unit": {
                     "type": "string"
+                  },
+                  "due_at": {
+                    "type": "string",
+                    "format": "date-time"
                   }
-                }
+                },
+                "required": [
+                  "lot_id",
+                  "destination_id",
+                  "qty",
+                  "unit"
+                ]
               }
             }
           }
@@ -27267,6 +28071,89 @@
         }
       }
     },
+    "/api/v1/artisan/vendor/transfers/{id}/resolve": {
+      "post": {
+        "summary": "Use step-up to record a verified loss. The actual receipt and stock remain unchanged.",
+        "operationId": "artisanPOST_vendor_transfers_id_resolve",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/vendor/warehouses": {
       "get": {
         "summary": "List warehouses in an owned workspace.",
@@ -27388,6 +28275,507 @@
                     "type": "string"
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/warehouses/{id}": {
+      "patch": {
+        "summary": "With recent step-up configure hours, service regions and maximum active bin count.",
+        "operationId": "artisanPATCH_vendor_warehouses_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "BRANCH",
+                      "WAREHOUSE",
+                      "SHOWROOM",
+                      "FACTORY",
+                      "DISTRIBUTION_CENTRE",
+                      "PICKUP_POINT"
+                    ]
+                  },
+                  "opening_hours": {
+                    "type": "string"
+                  },
+                  "coverage": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true
+                  },
+                  "bin_capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  }
+                },
+                "required": [
+                  "version",
+                  "kind",
+                  "opening_hours",
+                  "coverage",
+                  "bin_capacity"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/warehouses/{id}/bins": {
+      "get": {
+        "summary": "List storage bins and the number of occupied lots, including retired bins for audit.",
+        "operationId": "artisanGET_vendor_warehouses_id_bins",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a labelled bin within the configured layout.",
+        "operationId": "artisanPOST_vendor_warehouses_id_bins",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/warehouses/{id}/bins/retire": {
+      "post": {
+        "summary": "Retire only an empty bin in this location.",
+        "operationId": "artisanPOST_vendor_warehouses_id_bins_retire",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "bin_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "bin_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/warehouses/{id}/close": {
+      "post": {
+        "summary": "Close a vacant location after stock, assignments and commitments have been handed over. Requires step-up.",
+        "operationId": "artisanPOST_vendor_warehouses_id_close",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/warehouses/{id}/putaway": {
+      "post": {
+        "summary": "Move a whole lot to an active bin in the same warehouse using the current lot version.",
+        "operationId": "artisanPOST_vendor_warehouses_id_putaway",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "bin_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "lot_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bin_id",
+                  "lot_id",
+                  "version"
+                ]
               }
             }
           }
@@ -32931,6 +34319,199 @@
                   "version",
                   "detail"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/emergency/availability": {
+      "get": {
+        "summary": "Read the owner's current emergency window and publication status.",
+        "operationId": "vendor_artisanGET_artisan_emergency_availability",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Pause urgent dispatch or schedule a window of up to seven days within the approved regions. Use expected_version zero for initial setup.",
+        "operationId": "vendor_artisanPUT_artisan_emergency_availability",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "service_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "service_version": {
+                    "type": "integer"
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "state": {
+                    "enum": [
+                      "AVAILABLE",
+                      "PAUSED"
+                    ]
+                  },
+                  "regions": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "starts_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ends_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "service_id",
+                  "service_version",
+                  "expected_version",
+                  "state"
+                ],
+                "if": {
+                  "properties": {
+                    "state": {
+                      "const": "AVAILABLE"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "regions",
+                    "starts_at",
+                    "ends_at"
+                  ],
+                  "properties": {
+                    "regions": {
+                      "minItems": 1
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "regions": {
+                      "maxItems": 0
+                    }
+                  },
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "starts_at"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "ends_at"
+                        ]
+                      }
+                    ]
+                  }
+                }
               }
             }
           }
@@ -46784,6 +48365,277 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/vendor/inventory/adjust": {
+      "post": {
+        "summary": "Owner reviews a count with step-up. Approval cannot consume held stock.",
+        "operationId": "vendor_artisanPOST_vendor_inventory_adjust",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "count_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "decision": {
+                    "enum": [
+                      "APPROVE",
+                      "DECLINE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "count_id",
+                  "decision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/inventory/counting-lots": {
+      "get": {
+        "summary": "Branch-scoped warehouse employee counts without reference balances or cost.",
+        "operationId": "vendor_artisanGET_vendor_inventory_counting_lots",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/inventory/counts": {
+      "get": {
+        "summary": "Read the owner's count discrepancy and decision queue.",
+        "operationId": "vendor_artisanGET_vendor_inventory_counts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Record an observed physical quantity and the unchanged lot version.",
+        "operationId": "vendor_artisanPOST_vendor_inventory_counts",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "lot_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "qty": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "lot_id",
+                  "version",
+                  "qty",
+                  "unit",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/vendor/inventory/receive": {
       "post": {
         "summary": "Receive a batch in the SKU's unit of sale. Quantity is a decimal string.",
@@ -46862,14 +48714,37 @@
                     "type": "string",
                     "enum": [
                       "VENDOR",
-                      "CUSTOMER"
+                      "CUSTOMER",
+                      "CONSIGNMENT",
+                      "PROJECT"
                     ]
                   },
                   "expires_at": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "custody_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "serial": {
+                    "type": "string"
+                  },
+                  "unit_cost_minor": {
+                    "type": "integer"
+                  },
+                  "cost_currency": {
+                    "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "warehouse_id",
+                  "sku_id",
+                  "qty",
+                  "unit",
+                  "batch",
+                  "owner_ref"
+                ]
               }
             }
           }
@@ -48609,7 +50484,7 @@
     },
     "/api/v1/vendor-artisan/vendor/pos/registers/{id}/stock": {
       "get": {
-        "summary": "Find batches by exact SKU at this location.",
+        "summary": "Find batches and local tier prices by either exact SKU or GTIN. Revalidate at sale.",
         "operationId": "vendor_artisanGET_vendor_pos_registers_id_stock",
         "responses": {
           "200": {
@@ -48659,10 +50534,18 @@
           {
             "name": "sku",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Supply exactly one of sku or gtin."
+          },
+          {
+            "name": "gtin",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Supply exactly one of sku or gtin."
           },
           {
             "name": "before",
@@ -53083,7 +54966,7 @@
     },
     "/api/v1/vendor-artisan/vendor/products/{id}/prices": {
       "post": {
-        "summary": "Version a SKU price book. Thresholds are inclusive. Omit the final through_qty for an unbounded tier.",
+        "summary": "Version SKU prices, minimum quantity and selling dates. Inclusive tiers can vary by cashier branch, a collected order or a completed order threshold. Omit final through_qty for an unbounded tier.",
         "operationId": "vendor_artisanPOST_vendor_products_id_prices",
         "responses": {
           "201": {
@@ -53166,6 +55049,8 @@
                   },
                   "tiers": {
                     "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
                     "items": {
                       "type": "object",
                       "properties": {
@@ -53173,12 +55058,99 @@
                           "type": "string"
                         },
                         "unit_price_minor": {
-                          "type": "integer"
+                          "type": "integer",
+                          "minimum": 1
                         }
-                      }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "unit_price_minor"
+                      ]
+                    }
+                  },
+                  "minimum_qty": {
+                    "type": "string"
+                  },
+                  "starts_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ends_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "audiences": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "warehouse_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "prior_order_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "completed_orders": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000
+                        },
+                        "tiers": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 100,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "through_qty": {
+                                "type": "string"
+                              },
+                              "unit_price_minor": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                              "unit_price_minor"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "tiers"
+                      ],
+                      "oneOf": [
+                        {
+                          "required": [
+                            "warehouse_id"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "prior_order_id"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "completed_orders"
+                          ]
+                        }
+                      ],
+                      "additionalProperties": false
                     }
                   }
-                }
+                },
+                "required": [
+                  "sku_id",
+                  "product_version",
+                  "expected_version",
+                  "mode",
+                  "tiers"
+                ]
               }
             }
           }
@@ -53344,6 +55316,58 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/vendor/products/{id}/schema": {
+      "get": {
+        "summary": "Read the attribute schema stored with this workspace's current product revision.",
+        "operationId": "vendor_artisanGET_vendor_products_id_schema",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/vendor/products/{id}/submit": {
       "post": {
         "summary": "Submit an eligible, complete product version for moderation.",
@@ -53412,6 +55436,154 @@
                 "properties": {
                   "version": {
                     "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/products/{id}/variants": {
+      "post": {
+        "summary": "Append variants without IDs to an editable product. Validate the entire new revision, preserving previous SKU assignments.",
+        "operationId": "vendor_artisanPOST_vendor_products_id_variants",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expected_version": {
+                    "type": "integer"
+                  },
+                  "variants": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "sku": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "price_minor": {
+                          "type": "integer"
+                        },
+                        "options": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "STANDARD",
+                                "BUNDLE",
+                                "SAMPLE",
+                                "ACCESSORY",
+                                "ALTERNATIVE"
+                              ]
+                            },
+                            "gtin": {
+                              "type": "string"
+                            },
+                            "model": {
+                              "type": "string"
+                            },
+                            "finish": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "string"
+                            },
+                            "compatibility": {
+                              "type": "string"
+                            },
+                            "contents": {
+                              "type": "array",
+                              "maxItems": 30,
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "sku",
+                        "label",
+                        "price_minor"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 }
               }
@@ -53994,7 +56166,7 @@
     },
     "/api/v1/vendor-artisan/vendor/quotes/preview": {
       "post": {
-        "summary": "Preview a product subtotal for 15 minutes. Excludes delivery, tax and Payment authorization.",
+        "summary": "Preview the general price for up to 15 minutes within its selling period. Excludes delivery, tax and Payment authorization.",
         "operationId": "vendor_artisanPOST_vendor_quotes_preview",
         "responses": {
           "201": {
@@ -55358,7 +57530,7 @@
     },
     "/api/v1/vendor-artisan/vendor/returns/{id}/receive": {
       "post": {
-        "summary": "Check batch and quantity against the authorized return.",
+        "summary": "Check batch, quantity and any serial against the authorized return.",
         "operationId": "vendor_artisanPOST_vendor_returns_id_receive",
         "responses": {
           "200": {
@@ -55428,6 +57600,11 @@
                   "batch": {
                     "type": "string"
                   },
+                  "serial": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
                   "quantity": {
                     "type": "string"
                   }
@@ -55445,7 +57622,7 @@
     },
     "/api/v1/vendor-artisan/vendor/returns/{id}/replace": {
       "post": {
-        "summary": "Hold another batch for ten minutes at the original warehouse.",
+        "summary": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements.",
         "operationId": "vendor_artisanPOST_vendor_returns_id_replace",
         "responses": {
           "200": {
@@ -55514,6 +57691,11 @@
                   },
                   "batch": {
                     "type": "string"
+                  },
+                  "serial": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
                   },
                   "code": {
                     "type": "string"
@@ -57038,7 +59220,7 @@
         ]
       },
       "post": {
-        "summary": "Request a warehouse transfer for Vendor stock.",
+        "summary": "Request a warehouse transfer for Vendor stock with an optional arrival deadline.",
         "operationId": "vendor_artisanPOST_vendor_transfers",
         "responses": {
           "201": {
@@ -57106,8 +59288,18 @@
                   },
                   "unit": {
                     "type": "string"
+                  },
+                  "due_at": {
+                    "type": "string",
+                    "format": "date-time"
                   }
-                }
+                },
+                "required": [
+                  "lot_id",
+                  "destination_id",
+                  "qty",
+                  "unit"
+                ]
               }
             }
           }
@@ -57352,6 +59544,89 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/vendor/transfers/{id}/resolve": {
+      "post": {
+        "summary": "Use step-up to record a verified loss. The actual receipt and stock remain unchanged.",
+        "operationId": "vendor_artisanPOST_vendor_transfers_id_resolve",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/vendor/warehouses": {
       "get": {
         "summary": "List warehouses in an owned workspace.",
@@ -57473,6 +59748,507 @@
                     "type": "string"
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/warehouses/{id}": {
+      "patch": {
+        "summary": "With recent step-up configure hours, service regions and maximum active bin count.",
+        "operationId": "vendor_artisanPATCH_vendor_warehouses_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "BRANCH",
+                      "WAREHOUSE",
+                      "SHOWROOM",
+                      "FACTORY",
+                      "DISTRIBUTION_CENTRE",
+                      "PICKUP_POINT"
+                    ]
+                  },
+                  "opening_hours": {
+                    "type": "string"
+                  },
+                  "coverage": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true
+                  },
+                  "bin_capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  }
+                },
+                "required": [
+                  "version",
+                  "kind",
+                  "opening_hours",
+                  "coverage",
+                  "bin_capacity"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/warehouses/{id}/bins": {
+      "get": {
+        "summary": "List storage bins and the number of occupied lots, including retired bins for audit.",
+        "operationId": "vendor_artisanGET_vendor_warehouses_id_bins",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a labelled bin within the configured layout.",
+        "operationId": "vendor_artisanPOST_vendor_warehouses_id_bins",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/warehouses/{id}/bins/retire": {
+      "post": {
+        "summary": "Retire only an empty bin in this location.",
+        "operationId": "vendor_artisanPOST_vendor_warehouses_id_bins_retire",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "bin_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "bin_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/warehouses/{id}/close": {
+      "post": {
+        "summary": "Close a vacant location after stock, assignments and commitments have been handed over. Requires step-up.",
+        "operationId": "vendor_artisanPOST_vendor_warehouses_id_close",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/warehouses/{id}/putaway": {
+      "post": {
+        "summary": "Move a whole lot to an active bin in the same warehouse using the current lot version.",
+        "operationId": "vendor_artisanPOST_vendor_warehouses_id_putaway",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "bin_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "lot_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bin_id",
+                  "lot_id",
+                  "version"
+                ]
               }
             }
           }

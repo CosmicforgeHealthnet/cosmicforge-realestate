@@ -156,6 +156,29 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	if request("POST", commit, nil, 200)["product_ids"].([]any)[0] != saved["product_ids"].([]any)[0] {
 		t.Fatal("commit issued new IDs")
 	}
+	batchPath := products + "/" + saved["product_ids"].([]any)[0].(string)
+	variantPath := batchPath + "/variants"
+	schemaPath := batchPath + "/schema"
+	if result := k.Actor(other, "GET", schemaPath, "", nil); result.Status != 404 {
+		t.Fatal(result.Status)
+	}
+	variant := map[string]any{"sku": "BATCH-PLUS", "label": "White bag", "price_minor": 864000, "options": map[string]any{"kind": "STANDARD", "colour": "White", "size": "50 kg"}}
+	appendBody := map[string]any{"expected_version": 1, "variants": []any{variant}}
+	if result := k.Actor(other, "POST", variantPath, ids.New().String(), appendBody); result.Status != 404 {
+		t.Fatal(result.Status)
+	}
+	before := request("GET", batchPath, nil, 200)["variants"].([]any)[0].(map[string]any)["id"]
+	batchVariants := request("POST", variantPath, appendBody, 200)["variants"].([]any)
+	if len(batchVariants) != 2 || batchVariants[0].(map[string]any)["id"] != before || batchVariants[1].(map[string]any)["id"] == before {
+		t.Fatal(batchVariants)
+	}
+	request("POST", variantPath, appendBody, 409)
+	appendBody["expected_version"] = 2
+	request("POST", variantPath, appendBody, 400)
+	snapshot := request("GET", schemaPath, nil, 200)
+	if snapshot["schema_version"] != float64(1) || snapshot["category_type_id"] != cement || snapshot["attributes"] == nil || snapshot["product_version"] != float64(2) {
+		t.Fatal(snapshot)
+	}
 	var original string
 	if err := k.RT.Pool.QueryRow(t.Context(), `SELECT payload->>'title' FROM vendor_product_versions WHERE product_id=$1 AND version=1`, product["id"]).Scan(&original); err != nil || original != "Portland cement" {
 		t.Fatalf("historical version: %q %v", original, err)
@@ -203,6 +226,57 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	warehouse := request("POST", "/vendor/warehouses", map[string]any{"workspace_id": workspace, "name": "Warehouse A", "region": "NG-LA", "address": "Local test site"}, 201)
 	receipt := map[string]any{"warehouse_id": warehouse["id"], "sku_id": first["id"], "qty": "10", "unit": "BAG", "batch": "LOT-1", "owner_ref": "VENDOR"}
 	lot := request("POST", "/vendor/inventory/receive", receipt, 201)
+	session := ids.New()
+	if _, err := k.RT.Pool.Exec(t.Context(), "INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, account); err != nil {
+		t.Fatal(err)
+	}
+	location := func(method, path string, body any, status int) map[string]any {
+		t.Helper()
+		res := k.ActorSession(account, session, method, path, ids.New().String(), body)
+		if res.Status != status {
+			t.Fatalf("%s %s: %d %s", method, path, res.Status, res.Raw)
+		}
+		if status >= 400 {
+			return nil
+		}
+		return res.Data()
+	}
+	base := "/vendor/warehouses/" + warehouse["id"].(string)
+	configBody := map[string]any{"kind": "DISTRIBUTION_CENTRE", "coverage": []string{"NG-LA"}, "opening_hours": "Mon-Fri 09:00-17:00 Africa/Lagos", "bin_capacity": 2, "version": 1}
+	request("PATCH", base, configBody, 403)
+	location("PATCH", base, configBody, 200)
+	location("PATCH", base, configBody, 409)
+	bins := base + "/bins"
+	binA := request("POST", bins, map[string]string{"label": "A1"}, 201)["id"]
+	request("POST", bins, map[string]string{"label": "a1"}, 409)
+	binB := request("POST", bins, map[string]string{"label": "B1"}, 201)["id"]
+	request("POST", bins, map[string]string{"label": "C1"}, 409)
+	configBody["version"], configBody["bin_capacity"] = 2, 1
+	location("PATCH", base, configBody, 409)
+	place := map[string]any{"bin_id": binA, "version": 1, "lot_id": lot["lot_id"]}
+	request("POST", base+"/putaway", place, 200)
+	request("POST", bins+"/retire", map[string]any{"bin_id": binA}, 409)
+	place["bin_id"] = binB
+	request("POST", base+"/putaway", place, 409)
+	place["version"] = 2
+	request("POST", base+"/putaway", place, 200)
+	request("POST", bins+"/retire", map[string]any{"bin_id": binA}, 200)
+	if len(request("GET", bins, nil, 200)["items"].([]any)) != 2 {
+		t.Fatal("bin history")
+	}
+	if res := k.Actor(other, "GET", bins, "", nil); res.Status != 200 || len(res.Data()["items"].([]any)) != 0 {
+		t.Fatal("foreign location visible")
+	}
+	closeBody := map[string]any{"version": 2, "reason": "Consolidate depots"}
+	location("POST", base+"/close", closeBody, 409)
+	closed := request("POST", "/vendor/warehouses", map[string]any{"workspace_id": workspace, "name": "Old branch", "region": "NG-LA", "address": "Third location"}, 201)["id"].(string)
+	closedBase := "/vendor/warehouses/" + closed
+	closeBody["version"] = 1
+	location("POST", closedBase+"/close", closeBody, 200)
+	request("POST", closedBase+"/bins", map[string]string{"label": "A1"}, 404)
+	receipt["warehouse_id"] = closed
+	request("POST", "/vendor/inventory/receive", receipt, 422)
+	receipt["warehouse_id"] = warehouse["id"]
 	receipt["owner_ref"] = "CUSTOMER"
 	customer := request("POST", "/vendor/inventory/receive", receipt, 201)
 	hold := map[string]any{"lot_id": customer["lot_id"], "unit": "BAG", "qty": "7", "expires_at": time.Now().UTC().Add(time.Hour)}
@@ -265,7 +339,12 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	move := map[string]any{"lot_id": customer["lot_id"], "destination_id": dst["id"], "unit": "BAG", "qty": "6"}
 	request("POST", transfers, move, 422)
 	move["lot_id"] = lot["lot_id"]
+	move["destination_id"] = closed
+	request("POST", transfers, move, 422)
+	move["destination_id"] = dst["id"]
+	move["due_at"] = time.Now().UTC().Add(time.Hour)
 	transferID := request("POST", transfers, move, 201)["id"].(string)
+	location("POST", "/vendor/warehouses/"+dst["id"].(string)+"/close", closeBody, 409)
 	dispatch := transfers + "/" + transferID + "/dispatch"
 	dispatchBody := map[string]int{"version": 1}
 	request("POST", dispatch, dispatchBody, 409)
@@ -303,6 +382,18 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 		}
 	}
 	checkTotal(4)
+	if _, err := k.RT.Pool.Exec(t.Context(), "UPDATE vendor_transfers SET due_at=now()-interval '1 minute' WHERE id=$1", transferID); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := k.App.Sweep(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	overdue := request("GET", transfers+"?workspace_id="+workspace, nil, 200)["items"].([]any)[0].(map[string]any)
+	if overdue["overdue_at"] == nil || overdue["version"] != 2.0 {
+		t.Fatal("missing or mutated transfer", overdue)
+	}
 	readRule("4", "0")
 	rule["expected_version"], rule["threshold"] = 1, "4.5"
 	request("POST", rules, rule, 400)
@@ -325,6 +416,14 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 		t.Fatal("missing discrepancy")
 	}
 	request("POST", receive, received, 409)
+	resolve := transfers + "/" + transferID + "/resolve"
+	loss := map[string]any{"version": 3, "reason": "Damaged during transit"}
+	request("POST", resolve, loss, 403)
+	reviewed := location("POST", resolve, loss, 200)
+	if reviewed["loss_review"] != loss["reason"] || reviewed["received"] != "5" {
+		t.Fatal(reviewed)
+	}
+	location("POST", resolve, loss, 409)
 	checkTotal(9)
 	check(reconcile, "4.000000", "0.000000")
 	var dstLot ids.ID

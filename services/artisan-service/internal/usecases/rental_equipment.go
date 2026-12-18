@@ -65,7 +65,7 @@ func (s *svc) registerEquipment(w http.ResponseWriter, r *http.Request) {
  JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id AND m.account_id=$5 AND m.membership='OWNER'
  JOIN provider_publication_policies pp ON pp.id=$6
  WHERE p.id=$7 AND p.version=$8 AND v.payload->'listing_modes' ? 'RENTAL' AND pp.policy->'listing_modes' ? 'RENTAL'
- AND pp.policy->>'retired'='false' AND v.payload->>'currency'='NGN'
+ AND pp.policy->>'retired'='false' AND v.payload->>'currency'='NGN' AND d.closed_at IS NULL FOR SHARE OF d
  ON CONFLICT DO NOTHING`, id, in.Serial, in.EquipmentRates, in.Depot, domainkit.ActorID(ctx), checks.scopes[0].Policy, in.Product, in.Revision)
 		if e != nil {
 			return domainkit.Change{}, e

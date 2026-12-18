@@ -36,6 +36,14 @@ type CarrierStatus struct {
 	Expires           time.Time
 }
 
+// An ordinary build has no registered carrier. The isolated test build
+// supplies a factory for the API and worker without replacing their clients.
+var carrierFactory func(*domainkit.Runtime) (CarrierPort, []byte)
+
+func (s *svc) carrierAvailable() bool {
+	return s.carrier != nil && len(s.carrierKey) >= 32
+}
+
 // NewWithCarrier injects a controlled carrier adapter without enabling it
 // in the default API or worker.
 func NewWithCarrier(rt *domainkit.Runtime, verify *httpx.Client, port CarrierPort, key []byte) domainkit.App {
@@ -72,8 +80,36 @@ func (j *transportJob) applyCarrier(r CarrierStatus, now time.Time) bool {
 	return true
 }
 
+// Only unbooked quotes can expire locally. A pending booking may have
+// succeeded remotely, so it remains on the signed readback path.
+func (s *svc) expireTransportQuotes(ctx context.Context) error {
+	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT `+transportColumns+` FROM vendor_transport_jobs
+ WHERE state IN ('QUOTING','QUOTED') AND (quote_expiry<=$1 OR (terms->>'end')::timestamptz<=$1)
+ ORDER BY updated_at,id LIMIT 50 FOR UPDATE SKIP LOCKED`, s.rt.Now())
+		if err != nil {
+			return err
+		}
+		jobs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (transportJob, error) { return loadTransport(row) })
+		if err != nil {
+			return err
+		}
+		for _, j := range jobs {
+			j.State = "CANCELLED"
+			j.Reason = "Unbooked delivery quote expired"
+			if err := s.advanceTransport(ctx, tx, &j); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (s *svc) sweepTransport(ctx context.Context) error {
-	if s.carrier == nil || len(s.carrierKey) < 32 {
+	if err := s.expireTransportQuotes(ctx); err != nil {
+		return err
+	}
+	if !s.carrierAvailable() {
 		return nil
 	}
 	for range 20 {

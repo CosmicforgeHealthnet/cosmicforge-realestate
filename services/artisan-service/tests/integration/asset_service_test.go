@@ -17,13 +17,17 @@ import (
 func TestAssignedAssetHistoryAndMaintenance(t *testing.T) {
 	k := domaintest.New(t, platform.ArtisanService, migrations.FS, usecases.New)
 	actor, outsider := k.Account("assigned@asset.test"), k.Account("other@asset.test")
-	for _, owner := range []bool{true, false} {
+	for _, source := range []string{"OWNER", "BUSINESS", "PREVENTIVE"} {
+		owner := source == "OWNER"
 		job, request, work, asset, org := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 		now := time.Now().UTC()
 		due := now.AddDate(0, 6, 0)
 		report := domainkit.AssetServiceReport{AssetID: asset, Version: 4, Fault: "Overheating", Service: "Replaced one filter", Checklist: "Pressure and thermal cutoff tested", Part: "Filter", Serial: "FX1938", NextDue: &due}
 		out := domainkit.AssetHistory{JobID: job, RequestID: request, Version: 4, AssetID: asset, State: "COMPLETED", Name: "Generator", Serial: "GX854"}
 		var err error
+		if source == "PREVENTIVE" {
+			out.Plan = &domainkit.PreventivePlan{ID: ids.New(), Version: 2, Kind: "SERVICE", State: "ACTIVE", DueOn: now.Format(time.DateOnly), NextDueOn: now.AddDate(0, 0, 30).Format(time.DateOnly)}
+		}
 		if owner {
 			_, err = k.RT.Pool.Exec(t.Context(), `INSERT INTO owner_work_requests(id,owner_request_id,property_id,category,priority,title,status,job_id,provider_ref,owner_version)
  VALUES($1,$2,$3,'ELECTRICAL','HIGH','Heating','COMPLETED',$4,$5,4)`, work, request, ids.New(), job, actor)
@@ -64,6 +68,13 @@ func TestAssignedAssetHistoryAndMaintenance(t *testing.T) {
 		if r := k.Actor(actor, "GET", path, "", nil); r.Status != 200 || r.Data()["serial"] != "GX854" {
 			t.Fatal("readback", string(r.Raw))
 		}
+		if out.Plan != nil {
+			out.Plan.NextDueOn = out.Plan.DueOn
+			if r := k.Actor(actor, "GET", path, "", nil); r.Status != 409 {
+				t.Fatal("invalid source schedule", string(r.Raw))
+			}
+			out.Plan.NextDueOn = now.AddDate(0, 0, 30).Format(time.DateOnly)
+		}
 		path = "/artisan/jobs/" + work.String() + "/asset-record"
 		if r := k.Actor(outsider, "POST", path, ids.New().String(), report); r.Status != 404 {
 			t.Fatal("unassigned report", r.Status)
@@ -78,8 +89,12 @@ func TestAssignedAssetHistoryAndMaintenance(t *testing.T) {
 				t.Fatal("report", string(r.Raw))
 			}
 		}
+		var scheduled bool
+		if e := k.RT.Pool.QueryRow(t.Context(), "SELECT next_due IS NOT NULL FROM artisan_asset_service_refs WHERE id=$1", work).Scan(&scheduled); e != nil || scheduled != (out.Plan == nil) {
+			t.Fatal("duplicate reminder authority", e)
+		}
 	}
-	if _, e := k.RT.Pool.Exec(t.Context(), "UPDATE artisan_asset_service_refs SET next_due=now()-interval '1 minute'"); e != nil {
+	if _, e := k.RT.Pool.Exec(t.Context(), "UPDATE artisan_asset_service_refs SET next_due=now()-interval '1 minute' WHERE next_due IS NOT NULL"); e != nil {
 		t.Fatal(e)
 	}
 	for range 2 {
@@ -87,7 +102,7 @@ func TestAssignedAssetHistoryAndMaintenance(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	if events := outbox(t, k, "artisan.asset.serviced.v1"); len(events) != 4 || events[3]["state"] != "DUE" {
+	if events := outbox(t, k, "artisan.asset.serviced.v1"); len(events) != 5 || events[4]["state"] != "DUE" {
 		t.Fatal(events)
 	}
 }

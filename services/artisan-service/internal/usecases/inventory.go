@@ -58,7 +58,8 @@ func (s *svc) vendorStockList(w http.ResponseWriter, r *http.Request) {
 		WHERE w.workspace_id=$1 AND m.account_id=$2 AND m.membership='OWNER' ORDER BY w.name`
 	if strings.HasSuffix(r.URL.Path, "/inventory") {
 		query = `SELECT jsonb_build_object('lot_id',l.id,'warehouse_id',l.warehouse_id,'sku_id',l.sku_id,'batch',l.batch,
-			'owner_ref',l.owner_ref,'unit',l.unit,'on_hand',l.on_hand::text,'reserved',h.held::text,'checkout_reserved',h.checkout_qty::text,'next_checkout_expiry',h.next_expiry,'expires_at',l.expires_at,
+			'bin_id',l.bin_id,'serial',l.serial,'custody_ref',l.custody_ref,'unit_cost_minor',l.unit_cost_minor,'cost_currency',l.cost_currency,
+   'value_minor',CASE WHEN l.unit_cost_minor IS NOT NULL THEN round(l.on_hand*l.unit_cost_minor)::text END,'valued_at',now(),'owner_ref',l.owner_ref,'unit',l.unit,'on_hand',l.on_hand::text,'reserved',h.held::text,'checkout_reserved',h.checkout_qty::text,'next_checkout_expiry',h.next_expiry,'expires_at',l.expires_at,
 			'available',CASE WHEN l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())
 				THEN (l.on_hand-h.held)::text ELSE '0' END,'version',l.version)
 			FROM vendor_stock_lots l JOIN provider_workspace_memberships m ON m.workspace_id=l.workspace_id
@@ -90,25 +91,43 @@ func (s *svc) receiveStock(w http.ResponseWriter, r *http.Request) {
 		Qty       string     `json:"qty"`
 		Unit      string     `json:"unit"`
 		Owner     string     `json:"owner_ref"`
+		Serial    string     `json:"serial"`
+		Custody   *ids.ID    `json:"custody_ref"`
+		Cost      *int64     `json:"unit_cost_minor"`
+		Currency  string     `json:"cost_currency"`
 		Expiry    *time.Time `json:"expires_at"`
 	}
 	s.rt.Command(w, r, "vendor.inventory.receive", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		batch := strings.TrimSpace(in.Batch)
-		if batch == "" || len(batch) > 100 || !validStockQuantity(in.Qty, in.Unit) || (in.Owner != "VENDOR" && in.Owner != "CUSTOMER") || in.Expiry != nil && !in.Expiry.After(s.rt.Now()) {
+		if batch == "" || len(batch) > 100 || !validStockQuantity(in.Qty, in.Unit) || (in.Owner != "VENDOR" && in.Owner != "CUSTOMER" && in.Owner != "CONSIGNMENT" && in.Owner != "PROJECT") || in.Expiry != nil && !in.Expiry.After(s.rt.Now()) {
 			return domainkit.Change{}, apperrors.InvalidRequest("Check the batch, quantity, ownership and expiry.")
 		}
 		actor := domainkit.ActorID(ctx)
 		var lot ids.ID
-		err := tx.QueryRow(ctx, `INSERT INTO vendor_stock_lots AS l(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,expires_at,on_hand)
-			SELECT $1,w.workspace_id,w.id,k.variant_id,$4,$5,$6,$7,$8::text::numeric FROM vendor_warehouses w
+		if in.Serial != "" && (len(in.Serial) < 2 || len(in.Serial) > 100 || in.Serial != strings.TrimSpace(in.Serial) || in.Qty != "1" || validStockQuantity("0.5", in.Unit)) {
+			return domainkit.Change{}, apperrors.InvalidRequest("Receive a serialized item as a single indivisible unit in a distinct batch.")
+		}
+		if in.Custody != nil && (in.Custody.ValidateV7() != nil || in.Owner == "VENDOR") || in.Custody == nil && (in.Owner == "CONSIGNMENT" || in.Owner == "PROJECT") {
+			return domainkit.Change{}, apperrors.InvalidRequest("Supply the custody reference for externally owned material.")
+		}
+		if (in.Cost == nil) != (in.Currency == "") || in.Cost != nil && (*in.Cost < 0 || *in.Cost > maxCash || in.Owner != "VENDOR") {
+			return domainkit.Change{}, apperrors.InvalidRequest("Supply a vendor unit cost with its product currency.")
+		}
+		err := tx.QueryRow(ctx, `INSERT INTO vendor_stock_lots AS l(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,expires_at,on_hand,serial,serial_origin,custody_ref,unit_cost_minor,cost_currency)
+			SELECT $1,w.workspace_id,w.id,k.variant_id,$4,$5,$6,$7,$8::text::numeric,nullif($10::text,''),$10<>'',$11,$12,nullif($13::text,'') FROM vendor_warehouses w
 			JOIN provider_workspace_memberships m ON m.workspace_id=w.workspace_id AND m.account_id=$9 AND m.membership='OWNER'
 			JOIN vendor_product_skus k ON k.workspace_id=w.workspace_id AND k.variant_id=$3
 			JOIN vendor_products p ON p.id=k.product_id JOIN vendor_product_versions v ON v.product_id=p.id AND p.version=v.version
-			WHERE w.id=$2 AND p.recall_state='' AND p.state<>'ARCHIVED' AND v.payload->'attributes'->>'unit_of_sale'=$5
+			WHERE w.id=$2 AND w.closed_at IS NULL AND ($13='' OR v.payload->>'currency'=$13) AND p.recall_state='' AND p.state<>'ARCHIVED' AND v.payload->'attributes'->>'unit_of_sale'=$5
 			AND v.payload->'variants' @> jsonb_build_array(jsonb_build_object('id',k.variant_id))
-			FOR SHARE OF p ON CONFLICT (warehouse_id,sku_id,batch,owner_ref) DO UPDATE SET on_hand=l.on_hand+excluded.on_hand,version=l.version+1
-			WHERE l.unit=excluded.unit AND l.expires_at IS NOT DISTINCT FROM excluded.expires_at RETURNING id`,
-			ids.New(), in.Warehouse, in.SKU, batch, in.Unit, in.Owner, in.Expiry, in.Qty, actor).Scan(&lot)
+			FOR SHARE OF w,p ON CONFLICT (warehouse_id,sku_id,batch,owner_ref) DO UPDATE SET on_hand=l.on_hand+excluded.on_hand,version=l.version+1
+			WHERE l.unit=excluded.unit AND l.expires_at IS NOT DISTINCT FROM excluded.expires_at AND l.serial IS NULL AND excluded.serial IS NULL
+   AND l.custody_ref IS NOT DISTINCT FROM excluded.custody_ref AND l.unit_cost_minor IS NOT DISTINCT FROM excluded.unit_cost_minor
+   AND l.cost_currency IS NOT DISTINCT FROM excluded.cost_currency RETURNING id`,
+			ids.New(), in.Warehouse, in.SKU, batch, in.Unit, in.Owner, in.Expiry, in.Qty, actor, in.Serial, in.Custody, in.Cost, in.Currency).Scan(&lot)
+		if database.IsUniqueViolation(err, "vendor_serial_root") || database.IsUniqueViolation(err, "vendor_serial_present") {
+			return domainkit.Change{}, apperrors.Conflict("SERIAL_ALREADY_RECEIVED", "Check the serial and existing receipt.")
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.Unprocessable("INVALID_STOCK_RECEIPT", "Check warehouse, SKU, batch expiry and unit of sale.")
 		}

@@ -29,12 +29,14 @@ const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWA
  FROM (SELECT (ol.snapshot->>'subtotal_minor')::numeric-ol.fee_minor net,(ol.snapshot->>'quantity')::numeric qty,
  coalesce((SELECT sum(prev.qty) FROM vendor_shipments prev WHERE prev.line_id=s.line_id AND prev.state='ACCEPTED' AND prev.id<s.id),0) prior_qty
  FROM vendor_order_lines ol WHERE ol.id=s.line_id) x) END,
- 'batches',CASE WHEN s.state='ACCEPTED' THEN (SELECT jsonb_agg(jsonb_build_object('batch',l.batch,'quantity',trim_scale(m.qty)::text) ORDER BY l.id)
+ 'batches',CASE WHEN s.state='ACCEPTED' THEN (SELECT jsonb_agg(jsonb_build_object('batch',l.batch,'serial',l.serial,'quantity',trim_scale(m.qty)::text) ORDER BY l.id)
  FROM vendor_manifest_lots m JOIN vendor_stock_reservations res ON res.id=m.reservation_id JOIN vendor_stock_lots l ON l.id=res.lot_id WHERE m.shipment_id=s.id) END,
- 'returns',(SELECT jsonb_agg(jsonb_build_object('id',r.id,'quantity',trim_scale(r.qty)::text,'reason',r.reason,'batch',l.batch,
- 'amount_minor',r.amount_minor,'replacement',(SELECT jsonb_build_object('batch',b.batch,'expires_at',h.expires_at,'collected_at',x.collected_at)
+ 'returns',(SELECT jsonb_agg(jsonb_build_object('id',r.id,'quantity',trim_scale(r.qty)::text,'reason',r.reason,'batch',l.batch,'serial',l.serial,
+ 'amount_minor',r.amount_minor,'replacement',(SELECT jsonb_build_object('batch',b.batch,'serial',b.serial,'expires_at',h.expires_at,'collected_at',x.collected_at)
  FROM vendor_replacements x JOIN vendor_stock_reservations h ON h.id=x.reservation_id JOIN vendor_stock_lots b ON b.id=h.lot_id
  WHERE x.return_id=r.id AND (x.collected_at IS NOT NULL OR (h.state='HELD' AND h.expires_at>clock_timestamp()))),
+ 'followup_due_at',(SELECT due_at FROM vendor_return_followups a WHERE a.return_id=r.id AND a.version=r.version),
+ 'escalated_at',(SELECT escalated_at FROM vendor_return_followups a WHERE a.return_id=r.id AND a.version=r.version),
  'requested_minor',f.amount_minor,'refunded_minor',f.refunded_minor,'review_received',f.acknowledged_at IS NOT NULL,'state',r.state,'version',r.version,'disposition',coalesce(r.disposition,'')) ORDER BY r.id)
  FROM vendor_returns r LEFT JOIN vendor_refund_requests f ON f.return_id=r.id JOIN vendor_stock_reservations res ON res.id=r.reservation_id JOIN vendor_stock_lots l ON l.id=res.lot_id WHERE r.shipment_id=s.id),
  'delivery',(SELECT jsonb_build_object('mode',d.mode,'state',coalesce(j.state,'REQUESTED'),
@@ -190,8 +192,16 @@ func verifyHeldSale(ctx context.Context, tx pgx.Tx, q domainkit.CommerceQuote, h
 			return err
 		}
 	}
+	pricing := pricingContext{Through: q.Expires}
+	if q.Visit == nil {
+		var buyer ids.ID
+		if e := tx.QueryRow(ctx, `SELECT p.buyer_ref FROM vendor_checkout_holds h JOIN vendor_commerce_quotes p ON p.id=h.quote_id WHERE h.id=$1 AND p.id=$2`, hold, q.ID).Scan(&buyer); e != nil {
+			return e
+		}
+		pricing.Buyer = &buyer
+	}
 	for _, line := range q.Lines {
-		current, err := quoteProduct(ctx, tx, line.CommerceLine, &hold)
+		current, err := priceProduct(ctx, tx, line.CommerceLine, &hold, pricing)
 		if err != nil {
 			return err
 		}

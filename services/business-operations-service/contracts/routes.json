@@ -13773,6 +13773,42 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/business/supply/orders/{id}/visit",
+    "capability": "finance:write",
+    "request": null,
+    "response": "SupplyVisit",
+    "status": 200,
+    "idempotent": false,
+    "step_up": true,
+    "public": false,
+    "notes": "Read booked work and the exact submitted report. Requires maintenance:write at the property."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/supply/orders/{id}/visit/evidence",
+    "capability": "finance:write",
+    "request": "SupplyVisitPhoto",
+    "response": "ProjectPhotoLink",
+    "status": 200,
+    "idempotent": false,
+    "step_up": true,
+    "public": false,
+    "notes": "Review a BEFORE or AFTER photo for the current report digest by zero-based index. Requires maintenance:write."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/supply/orders/{id}/visit",
+    "capability": "finance:write",
+    "request": "SupplyVisitCommand",
+    "response": "SupplyVisitReceipt",
+    "status": 200,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/business/supply/orders",
     "capability": "finance:read",
     "request": null,
@@ -13914,6 +13950,30 @@
     "step_up": false,
     "public": false,
     "notes": "Read back the assigned maintenance collection and settlement."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/project-authorizations/{id}/handover/aftercare",
+    "capability": "finance:read",
+    "request": null,
+    "response": "ProjectAftercare",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Read current cleaning and preventive work including the last worker-generated occurrence. Requires projects, housekeeping and maintenance read access for this property."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/project-authorizations/{id}/handover/aftercare",
+    "capability": "finance:read",
+    "request": "ProjectAftercareInput",
+    "response": "ProjectAftercare",
+    "status": 201,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Link the accepted handover to new DEEP_CLEAN and active preventive records for this property. Requires projects, housekeeping and maintenance write access. No spending authority is created."
   },
   {
     "method": "POST",

@@ -345,6 +345,31 @@ func validEvidence(list []ids.ID) bool {
 	return true
 }
 
+// Only the worker advances a schedule or reports generated work. Validate
+// attributes before they reach the date and interval casts in its batch.
+func validPreventiveTerms(a map[string]any, create bool) bool {
+	if _, set := a["last_work_order_id"]; set {
+		return false
+	}
+	if v, set := a["next_due_on"]; set {
+		date, ok := v.(string)
+		if !create || !ok {
+			return false
+		}
+		if _, e := time.Parse(time.DateOnly, date); e != nil || date < "0001-01-01" {
+			return false
+		}
+	}
+	if v, set := a["interval_days"]; set {
+		raw, _ := json.Marshal(v)
+		var n int
+		if json.Unmarshal(raw, &n) != nil || n < 1 || n > 3650 {
+			return false
+		}
+	}
+	return true
+}
+
 func (h *Handler) opsDomainCreate(w http.ResponseWriter, r *http.Request, d *opsDomain) {
 	var in OpsRecordCreate
 	if !decode(w, r, &in) {
@@ -358,6 +383,9 @@ func (h *Handler) opsDomainCreate(w http.ResponseWriter, r *http.Request, d *ops
 		(in.EndsAt == nil || in.EndsAt.After(now)) && (in.AmountMinor != nil || in.Currency == "")
 	if in.Attributes == nil {
 		in.Attributes = map[string]any{}
+	}
+	if d.Key == "preventive_schedule" && !validPreventiveTerms(in.Attributes, true) {
+		ok = false
 	}
 	if raw, _ := json.Marshal(in.Attributes); len(raw) > 16384 {
 		ok = false
@@ -524,6 +552,9 @@ func (h *Handler) opsDomainTransition(w http.ResponseWriter, r *http.Request, d 
 		in.Action = forced
 	}
 	rule, known := d.Transitions[in.Action]
+	if d.Key == "preventive_schedule" && !validPreventiveTerms(in.Attributes, false) {
+		known = false
+	}
 	if !known || in.Version < 1 || !validStaffReason(in.Reason) || !validEvidence(in.EvidenceRefs) || len(in.ExternalReference) > 300 || in.AmountMinor != nil && (*in.AmountMinor < 0 || !validCurrency(in.Currency)) {
 		reply(w, r, 0, nil, apperrors.InvalidRequest("Supported action, current version, reason and valid evidence/reference/amount are required."))
 		return

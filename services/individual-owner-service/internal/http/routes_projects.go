@@ -38,6 +38,12 @@ func projectRoutes() []Route {
 		Command("POST", base+"/revoke", "revokeProject", tag, "Revoke project authority without erasing commitments", 200, func(c *Call, in *usecases.ProjectDecision) (domainkit.ProjectGrant, error) {
 			return c.S.DecideProject(c.Ctx, c.Subj, c.ID("id"), *in, true)
 		}).SteppedUp(),
+		Get(base+"/handover/aftercare", "readProjectAftercare", tag, "Read current cleaning and preventive maintenance after acceptance", func(c *Call) (domainkit.ProjectAftercare, error) {
+			return c.S.ProjectAftercare(c.Ctx, c.Subj, c.ID("id"), nil)
+		}),
+		Command("POST", base+"/handover/aftercare", "linkProjectAftercare", tag, "Link cleaning and preventive work opened for this property after acceptance", 201, func(c *Call, in *domainkit.ProjectAftercareInput) (domainkit.ProjectAftercare, error) {
+			return c.S.ProjectAftercare(c.Ctx, c.Subj, c.ID("id"), in)
+		}).SteppedUp(),
 		Get(base+"/handover", "reviewProjectHandover", tag, "Review inspected supply totals and completed site evidence or read a prior acceptance", func(c *Call) (domainkit.ProjectReceipt, error) { return c.S.ProjectHandover(c.Ctx, c.Subj, c.ID("id")) }),
 		CommandPre("POST", base+"/handover", "acceptProjectHandover", tag, "Accept exact independent findings and close project spending authority", 200,
 			func(c *Call, in *usecases.ProjectDecision) (domainkit.ProjectReceipt, error) {

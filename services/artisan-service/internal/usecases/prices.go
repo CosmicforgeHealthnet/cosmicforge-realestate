@@ -24,6 +24,7 @@ type volumeTier struct {
 }
 
 type priceBook struct {
+	sellingTerms
 	ID             ids.ID       `json:"id"`
 	Product        ids.ID       `json:"product_id"`
 	ProductVersion int64        `json:"product_version"`
@@ -38,6 +39,12 @@ type priceBook struct {
 func (b priceBook) validate() error {
 	if (b.Mode != "ALL_UNITS" && b.Mode != "MARGINAL") || len(b.Tiers) == 0 || len(b.Tiers) > 100 {
 		return apperrors.InvalidRequest("Choose ALL_UNITS or MARGINAL with one to 100 tiers.")
+	}
+	if b.Minimum != "" && !validStockQuantity(b.Minimum, b.Unit) {
+		return apperrors.InvalidRequest("Specify a minimum quantity in the SKU unit.")
+	}
+	if b.Starts != nil && b.Ends != nil && !b.Ends.After(*b.Starts) {
+		return apperrors.InvalidRequest("The selling period must end after it starts.")
 	}
 	last := new(big.Rat)
 	for i, tier := range b.Tiers {
@@ -54,6 +61,12 @@ func (b priceBook) validate() error {
 		if limit.Cmp(last) <= 0 {
 			return apperrors.InvalidRequest("Tier thresholds must increase strictly.")
 		}
+		if i == len(b.Tiers)-1 && b.Minimum != "" {
+			minimum, _ := new(big.Rat).SetString(b.Minimum)
+			if limit.Cmp(minimum) < 0 {
+				return apperrors.InvalidRequest("The final quantity must include the minimum order.")
+			}
+		}
 		last = limit
 	}
 	return nil
@@ -67,6 +80,12 @@ func (b priceBook) subtotal(quantity string) (int64, error) {
 		return 0, apperrors.InvalidRequest("Enter a positive quantity in the SKU unit.")
 	}
 	qty, _ := new(big.Rat).SetString(quantity)
+	if b.Minimum != "" {
+		minQty, _ := new(big.Rat).SetString(b.Minimum)
+		if qty.Cmp(minQty) < 0 {
+			return 0, apperrors.Unprocessable("MINIMUM_ORDER", "The requested quantity is below the minimum order.")
+		}
+	}
 	previous, total := new(big.Rat), new(big.Rat)
 	for _, tier := range b.Tiers {
 		end := qty
@@ -104,6 +123,7 @@ func (s *svc) setPrices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
+		sellingTerms
 		SKU             ids.ID       `json:"sku_id"`
 		ProductVersion  int64        `json:"product_version"`
 		ExpectedVersion int64        `json:"expected_version"`
@@ -111,7 +131,10 @@ func (s *svc) setPrices(w http.ResponseWriter, r *http.Request) {
 		Tiers           []volumeTier `json:"tiers"`
 	}
 	s.rt.Command(w, r, "vendor.prices.set", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		book := priceBook{ID: ids.New(), Product: id, ProductVersion: in.ProductVersion, SKU: in.SKU, Mode: in.Mode, Tiers: in.Tiers}
+		if in.Ends != nil && !in.Ends.After(s.rt.Now()) {
+			return domainkit.Change{}, apperrors.InvalidRequest("The price book has already expired.")
+		}
+		book := priceBook{sellingTerms: in.sellingTerms, ID: ids.New(), Product: id, ProductVersion: in.ProductVersion, SKU: in.SKU, Mode: in.Mode, Tiers: in.Tiers}
 		err := tx.QueryRow(ctx, `SELECT v.payload->>'currency',v.payload->'attributes'->>'unit_of_sale'
 			FROM vendor_products p JOIN vendor_product_versions v ON p.id=v.product_id AND v.version=p.version
 			JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id
@@ -133,8 +156,11 @@ func (s *svc) setPrices(w http.ResponseWriter, r *http.Request) {
 		if in.ExpectedVersion != book.Version-1 {
 			return domainkit.Change{}, apperrors.Conflict("PRICE_BOOK_CHANGED", "Reload the current prices before saving.")
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO vendor_price_books(id,product_id,product_version,sku_id,version,currency,mode,tiers)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, book.ID, id, book.ProductVersion, book.SKU, book.Version, book.Currency, book.Mode, book.Tiers)
+		_, err = tx.Exec(ctx, `INSERT INTO vendor_price_books(id,product_id,product_version,sku_id,version,currency,mode,tiers,minimum_qty,starts_at,ends_at)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,nullif($9::text,'')::numeric,$10,$11)`, book.ID, id, book.ProductVersion, book.SKU, book.Version, book.Currency, book.Mode, book.Tiers, book.Minimum, book.Starts, book.Ends)
+		if err == nil {
+			err = book.addAudiences(ctx, tx)
+		}
 		if err == nil {
 			err = s.emit(ctx, tx, "artisan.price_book.changed.v1", "price_book", book.ID, map[string]any{"product_id": book.Product, "product_version": book.ProductVersion, "sku_id": book.SKU, "version": book.Version})
 		}
@@ -150,7 +176,7 @@ func (s *svc) listPriceBooks(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	rows, err := s.rt.Pool.Query(ctx, `SELECT DISTINCT ON (b.sku_id) b.id,b.product_id,b.product_version,b.sku_id,b.version,
-		b.currency,b.mode,b.tiers,v.payload->'attributes'->>'unit_of_sale'
+		b.currency,b.mode,b.tiers,v.payload->'attributes'->>'unit_of_sale',`+readSellingTerms+`
 		FROM vendor_price_books b JOIN vendor_products p ON p.id=b.product_id
 		JOIN vendor_product_versions v ON v.product_id=b.product_id AND v.version=b.product_version
 		JOIN provider_workspace_memberships m ON p.workspace_id=m.workspace_id
@@ -161,7 +187,7 @@ func (s *svc) listPriceBooks(w http.ResponseWriter, r *http.Request) {
 	}
 	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (priceBook, error) {
 		var book priceBook
-		err := row.Scan(&book.ID, &book.Product, &book.ProductVersion, &book.SKU, &book.Version, &book.Currency, &book.Mode, &book.Tiers, &book.Unit)
+		err := row.Scan(&book.ID, &book.Product, &book.ProductVersion, &book.SKU, &book.Version, &book.Currency, &book.Mode, &book.Tiers, &book.Unit, &book.Minimum, &book.Starts, &book.Ends, &book.Audiences)
 		return book, err
 	})
 	if err != nil {
@@ -180,17 +206,20 @@ func (s *svc) previewPrice(w http.ResponseWriter, r *http.Request) {
 		var book priceBook
 		actor := domainkit.ActorID(ctx)
 		err := tx.QueryRow(ctx, `SELECT b.id,b.product_id,b.product_version,b.sku_id,b.version,b.currency,b.mode,b.tiers,
-			v.payload->'attributes'->>'unit_of_sale' FROM vendor_price_books b
+			v.payload->'attributes'->>'unit_of_sale',`+readSellingTerms+` FROM vendor_price_books b
 			JOIN vendor_products p ON p.id=b.product_id AND p.version=b.product_version
 			JOIN vendor_product_versions v ON v.product_id=p.id AND v.version=p.version
 			JOIN provider_workspace_memberships m ON p.workspace_id=m.workspace_id
 			WHERE b.id=$1 AND m.account_id=$2 AND m.membership='OWNER' AND p.state<>'ARCHIVED'
 			AND NOT EXISTS(SELECT 1 FROM vendor_price_books newer WHERE newer.sku_id=b.sku_id AND newer.version>b.version)`, in.PriceBook, actor).
-			Scan(&book.ID, &book.Product, &book.ProductVersion, &book.SKU, &book.Version, &book.Currency, &book.Mode, &book.Tiers, &book.Unit)
+			Scan(&book.ID, &book.Product, &book.ProductVersion, &book.SKU, &book.Version, &book.Currency, &book.Mode, &book.Tiers, &book.Unit, &book.Minimum, &book.Starts, &book.Ends, &book.Audiences)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("PRICE_BOOK_NOT_CURRENT", "Choose a current price book.")
 		}
 		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if err := book.active(s.rt.Now()); err != nil {
 			return domainkit.Change{}, err
 		}
 		total, err := book.subtotal(in.Qty)
@@ -198,6 +227,9 @@ func (s *svc) previewPrice(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, err
 		}
 		id, expiry := ids.New(), s.rt.Now().Add(15*time.Minute)
+		if book.Ends != nil && book.Ends.Before(expiry) {
+			expiry = *book.Ends
+		}
 		preview := map[string]any{"id": id, "price_book": book, "qty": in.Qty, "subtotal_minor": total, "expires_at": expiry, "kind": "PRODUCT_SUBTOTAL_PREVIEW"}
 		_, err = tx.Exec(ctx, `INSERT INTO vendor_price_previews(id,price_book_id,created_by,snapshot,expires_at) VALUES($1,$2,$3,$4,$5)`, id, book.ID, actor, preview, expiry)
 		return domainkit.Change{Status: http.StatusCreated, Body: preview}, err

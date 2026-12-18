@@ -1517,6 +1517,10 @@ components:
           type: string
         name:
           type: string
+        preventive_plan:
+          oneOf:
+            - $ref: '#/components/schemas/PreventivePlan'
+            - type: "null"
         record_digest:
           type: string
         repeated_fault:
@@ -6478,6 +6482,11 @@ components:
           type: string
         description:
           type: string
+        follow_up_booking_id:
+          format: uuid
+          type:
+            - string
+            - "null"
         property_type:
           type: string
         region:
@@ -9970,6 +9979,28 @@ components:
         - interval_days
         - first_due_on
       type: object
+    PreventivePlan:
+      properties:
+        due_on:
+          type: string
+        id:
+          format: uuid
+          type: string
+        kind:
+          type: string
+        next_due_on:
+          type: string
+        state:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - version
+        - state
+        - kind
+        - due_on
+      type: object
     PreventiveUpdateInput:
       additionalProperties: false
       properties:
@@ -10410,6 +10441,84 @@ components:
         - marketing_opt_in
         - version
         - updated_at
+      type: object
+    ProjectAftercare:
+      properties:
+        cleaning_state:
+          type: string
+        interval_days:
+          type: integer
+        latest_due_on:
+          type:
+            - string
+            - "null"
+        latest_occurrence_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        latest_occurrence_state:
+          type:
+            - string
+            - "null"
+        linked_at:
+          format: date-time
+          type: string
+        next_due_on:
+          type: string
+        project_authorization_id:
+          format: uuid
+          type: string
+        property_id:
+          format: uuid
+          type: string
+        schedule_state:
+          type: string
+        work:
+          $ref: '#/components/schemas/ProjectAftercareInput'
+      required:
+        - project_authorization_id
+        - property_id
+        - linked_at
+        - work
+        - cleaning_state
+        - schedule_state
+        - interval_days
+        - next_due_on
+      type: object
+    ProjectAftercareInput:
+      properties:
+        acceptance_id:
+          format: uuid
+          type: string
+        cleaning_id:
+          format: uuid
+          type: string
+        digest:
+          type: string
+        schedule_id:
+          format: uuid
+          type: string
+      required:
+        - acceptance_id
+        - digest
+        - cleaning_id
+        - schedule_id
+      type: object
+    ProjectAftercareInputInput:
+      additionalProperties: false
+      properties:
+        acceptance_id:
+          format: uuid
+          type: string
+        cleaning_id:
+          format: uuid
+          type: string
+        digest:
+          type: string
+        schedule_id:
+          format: uuid
+          type: string
       type: object
     ProjectDecisionInput:
       additionalProperties: false
@@ -12905,6 +13014,10 @@ components:
         id:
           format: uuid
           type: string
+        last_visit_decision:
+          oneOf:
+            - $ref: '#/components/schemas/VisitReceipt'
+            - type: "null"
         observed_at:
           format: date-time
           type:
@@ -13039,6 +13152,73 @@ components:
         - state
         - version
         - source_digest
+      type: object
+    SupplyVisit:
+      properties:
+        after_count:
+          type: integer
+        before_count:
+          type: integer
+        booking_id:
+          format: uuid
+          type: string
+        command_id:
+          format: uuid
+          type: string
+        ends_at:
+          format: date-time
+          type: string
+        report_detail:
+          type: string
+        report_digest:
+          type: string
+        request_id:
+          format: uuid
+          type: string
+        source_digest:
+          type: string
+        starts_at:
+          format: date-time
+          type: string
+        state:
+          type: string
+        version:
+          type: integer
+      required:
+        - command_id
+        - request_id
+        - booking_id
+        - source_digest
+        - version
+        - state
+        - starts_at
+        - ends_at
+        - before_count
+        - after_count
+      type: object
+    SupplyVisitCommandInput:
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        code:
+          type: string
+        detail:
+          type: string
+        report_digest:
+          type: string
+        version:
+          type: integer
+      type: object
+    SupplyVisitPhotoInput:
+      additionalProperties: false
+      properties:
+        index:
+          type: integer
+        phase:
+          type: string
+        report_digest:
+          type: string
       type: object
     TaxProfileInputInput:
       additionalProperties: false
@@ -14118,6 +14298,20 @@ components:
       required:
         - url
         - expires_at
+      type: object
+    VisitReceipt:
+      properties:
+        id:
+          format: uuid
+          type: string
+        state:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - version
+        - state
       type: object
     Wallet:
       properties:
@@ -23784,6 +23978,91 @@ paths:
       summary: Accept exact independent findings and close project spending authority
       tags:
         - Project authority
+  /api/v1/owner/project-authorizations/{id}/handover/aftercare:
+    get:
+      operationId: readProjectAftercare
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectAftercare'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Read current cleaning and preventive maintenance after acceptance
+      tags:
+        - Project authority
+    post:
+      description: Step-up required.
+      operationId: linkProjectAftercare
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectAftercareInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectAftercare'
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Link cleaning and preventive work opened for this property after acceptance
+      tags:
+        - Project authority
   /api/v1/owner/project-authorizations/{id}/handover/evidence:
     post:
       operationId: readProjectPhoto
@@ -29297,6 +29576,134 @@ paths:
       security:
         - OwnerBearer: []
       summary: Forward a durable approval and reconcile the signed supplier receipt
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders/{id}/visit:
+    get:
+      description: Step-up required.
+      operationId: supplyVisit
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyVisit'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Read current booked work and report counts with recent authentication
+      tags:
+        - Property supply
+    post:
+      description: Step-up required.
+      operationId: decideSupplyVisit
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplyVisitCommandInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VisitReceipt'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Authorize or revoke entry, report no-show, accept exact work or request rework
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders/{id}/visit/evidence:
+    post:
+      description: Step-up required.
+      operationId: supplyVisitEvidence
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplyVisitPhotoInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VisitLink'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Review a scanned photo for the current service report with recent authentication
       tags:
         - Property supply
   /api/v1/owner/tax-profile:

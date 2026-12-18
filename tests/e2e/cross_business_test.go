@@ -243,7 +243,7 @@ func onboardBusiness(t *testing.T, p *crossEnv) *bizEnv {
 
 // onboardBusinessAs registers, secures and KYB-verifies one organisation
 // (a distinct tenant per name and registration number).
-func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string) *bizEnv {
+func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string, extraApproverCapabilities ...string) *bizEnv {
 	b := &bizEnv{p: p, t: t, policies: map[string]bool{}}
 	b.owner = &bizUser{email: "owner-" + ids.New().String()[24:] + "@biz.cross", password: "correct horse battery"}
 	r := b.call(nil, "POST", "/auth/register", map[string]any{"email": b.owner.email, "password": b.owner.password, "display_name": "Ada Owner", "organisation_name": name + " Ltd"})
@@ -278,9 +278,9 @@ func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string) *bi
 	}
 	b.approver = &bizUser{email: "approver-" + ids.New().String()[24:] + "@biz.cross", password: "correct horse battery", org: b.owner.org}
 	grants := []map[string]any{}
-	for _, c := range []string{"approvals:decide", "rates:approve", "pricing:approve", "publication:approve", "channels:approve", "reservations:approve",
+	for _, c := range append([]string{"approvals:decide", "rates:approve", "pricing:approve", "publication:approve", "channels:approve", "reservations:approve",
 		"maintenance:read", "maintenance:write", "maintenance:approve", "managers:read", "managers:write", "professional:read", "professional:write",
-		"projects:read", "projects:write", "disputes:read", "disputes:write", "pms:approve", "folios:approve", "finance:approve", "guest_privacy:write", "residential:read", "residential:write"} {
+		"projects:read", "projects:write", "disputes:read", "disputes:write", "pms:approve", "folios:approve", "finance:approve", "guest_privacy:write", "residential:read", "residential:write"}, extraApproverCapabilities...) {
 		grants = append(grants, map[string]any{"capability": c, "scope_kind": "COMPANY", "scope_id": b.owner.org, "inherit": true})
 	}
 	b.must(b.owner, "POST", "/staff", map[string]any{"email": b.approver.email, "role_id": role, "grants": grants, "reason": "Independent approver for commercial controls"}, 201)

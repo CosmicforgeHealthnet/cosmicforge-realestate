@@ -19,7 +19,9 @@ type ServiceTerms struct {
 	Mode       string   `json:"mode"`
 }
 type PublicService struct {
-	Incident string `json:"incident,omitempty"`
+	EmergencyGuidance string `json:"public_emergency_guidance,omitempty"`
+	ResponseMinutes   int    `json:"response_target_minutes,omitempty"`
+	Incident          string `json:"incident,omitempty"`
 	ServiceTerms
 	ID            ids.ID   `json:"id"`
 	Version       int64    `json:"version"`

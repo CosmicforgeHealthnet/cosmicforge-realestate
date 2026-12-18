@@ -35,6 +35,7 @@ type QuoteRequest struct {
 	Lines    []CommerceLine    `json:"lines"`
 }
 type QuotedLine struct {
+	PriceScope   string          `json:"price_scope,omitempty"`
 	Options      *ProductOptions `json:"options,omitempty"`
 	Supply       *SupplyTerms    `json:"supply,omitempty"`
 	Promotion    *ids.ID         `json:"promotion_id,omitempty"`
@@ -114,6 +115,7 @@ type SellerOrderLine struct {
 	Tax     int64      `json:"tax_minor"`
 }
 type ReplacementInput struct {
+	Serial  string `json:"serial,omitempty"`
 	Return  ids.ID `json:"return_id"`
 	Version int64  `json:"version"`
 	Batch   string `json:"batch"`
@@ -124,11 +126,15 @@ type BuyerReplacement struct {
 	ReplacementInput
 }
 type Replacement struct {
+	Serial    string     `json:"serial,omitempty"`
 	Batch     string     `json:"batch"`
 	Until     time.Time  `json:"expires_at"`
 	Collected *time.Time `json:"collected_at,omitempty"`
 }
 type GoodsReturn struct {
+	FollowUp     *time.Time   `json:"followup_due_at,omitempty"`
+	Escalated    *time.Time   `json:"escalated_at,omitempty"`
+	Serial       string       `json:"serial,omitempty"`
 	Replacement  *Replacement `json:"replacement,omitempty"`
 	Requested    int64        `json:"requested_minor,omitempty"`
 	Refunded     int64        `json:"refunded_minor,omitempty"`
@@ -143,10 +149,12 @@ type GoodsReturn struct {
 	Disposition  string       `json:"disposition,omitempty"`
 }
 type ReturnedBatch struct {
+	Serial   string `json:"serial,omitempty"`
 	Batch    string `json:"batch"`
 	Quantity string `json:"quantity"`
 }
 type ReturnRequest struct {
+	Serial   string `json:"serial,omitempty"`
 	Shipment ids.ID `json:"shipment_id"`
 	Batch    string `json:"batch"`
 	Quantity string `json:"quantity"`

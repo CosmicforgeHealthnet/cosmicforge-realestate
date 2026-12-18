@@ -1584,6 +1584,16 @@ type OwnerProfile struct {
 	UpdatedAt          time.Time
 }
 
+type OwnerProjectAftercare struct {
+	AuthorizationID ids.ID
+	AcceptanceID    ids.ID
+	Digest          string
+	CleaningID      ids.ID
+	ScheduleID      ids.ID
+	LinkedBy        ids.ID
+	LinkedAt        time.Time
+}
+
 type OwnerProjectAuthorization struct {
 	ID               ids.ID
 	OwnerID          ids.ID

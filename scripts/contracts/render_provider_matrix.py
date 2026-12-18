@@ -61,10 +61,95 @@ def link(path, label):
     return f"[{label}](../../{path})"
 
 
+def trace_index(model, anchors, original):
+    from render_provider_operations import SRC, routes, read
+
+    inventory = json.loads(read(DOC / "vendor-artisan-inventory.json"))
+    sources = {p.name: read(p) for p in sorted(SRC.glob("*.go")) if not p.name.endswith("_test.go")}
+    handlers = {name: filename for filename, body in sources.items()
+                for name in re.findall(r"func \(\w+ \*svc\) (\w+)\(", body)}
+    files = model["section_sources"]
+    if {str(i) for i in range(1, 57)} != set(files):
+        raise ValueError("Missing or unexpected implementation sections")
+    registered = [(op, access, handler, internal) for internal in (False, True)
+                  for op, (access, handler) in routes(sources, internal).items()]
+    tables = {name: m["file"] for m in inventory["migrations"]["artisan-service"]
+              for name in m["tables_introduced"]}
+    sections, requirements = {}, {}
+    for number, paths in files.items():
+        if not paths or len(paths) != len(set(paths)):
+            raise ValueError(f"Check section sources {number}")
+        filenames = set()
+        for filename in paths:
+            path = ROOT / filename
+            if not path.is_file() or path.suffix != ".go" or path.stem.endswith("_test"):
+                raise ValueError(f"Check implementation file {filename}")
+            if path.parent == SRC:
+                filenames.add(path.name)
+        texts = "\n".join(sources[f] for f in sorted(filenames))
+        tokens = set(re.findall(r"\b[a-z_][a-z0-9_]+\b", texts))
+        shared = "shared/go/domainkit/runtime.go" in paths
+        if shared:
+            texts += read(ROOT / "shared/go/domainkit/accounts.go")
+        texts = texts.replace('Cfg.Area+".account.registered.v1"', 'artisan.account.registered.v1')
+        operations = {}
+        for op, access, handler, internal in registered:
+            if handlers.get(handler) not in filenames and not (shared and handler == "Shared domain runtime"):
+                continue
+            verb, relative = op.split(" ", 1)
+            prefix = "/internal/v1" if internal else "/api/v1/vendor-artisan"
+            operations[f"{verb} {prefix}{relative}"] = {"access": access, "handler": handler}
+        sections[number] = {
+            "annex_e": [re.search(r"A\d\d", link)[0] for link in original[int(number)]],
+            "files": paths,
+            "provider_operations": dict(sorted(operations.items())),
+            "provider_tables_and_first_migrations": {t: tables[t] for t in sorted(tokens.intersection(tables))},
+            "provider_event_references": [e for e in inventory["event_schemas"] if e in texts],
+            "provider_sweeps": [m for m in inventory["sweep_calls"] if handlers.get(m) in filenames],
+        }
+    for field, categories in (
+        ("provider_operations", ["public_operations", "internal_operations"]),
+        ("provider_event_references", ["event_schemas"]),
+        ("provider_sweeps", ["sweep_calls"]),
+    ):
+        expected = {value for category in categories for value in inventory[category]}
+        seen = {value for record in sections.values() for value in record[field]}
+        if expected != seen:
+            raise ValueError(f"Unmapped {field} in section_sources: {sorted(expected ^ seen)}")
+    for row in model["requirements"]:
+        key = row["id"]
+        children = {}
+        for index, part in enumerate(clauses(row), 1):
+            ident = f"{key}.{index:02}"
+            review = row.get("clause_reviews", {}).get(ident)
+            child = {"text": part, "status": row["status"], "evidence_ref": key}
+            if review:
+                if review["text"] != part or not review["evidence"].strip():
+                    raise ValueError(f"Invalid clause review for {ident}")
+                if not set(review["tests"]) <= set(row.get("test_sources", {})):
+                    raise ValueError(f"Check test mapping for {ident}")
+                child = review
+            children[ident] = child
+        if set(row.get("clause_reviews", {})) - set(children):
+            raise ValueError(f"Orphan review for {key}")
+        if row["status"] == "DONE" and any(v["status"] != "DONE" for v in children.values()):
+            raise ValueError(f"Open clause under {key}")
+        requirements[key] = {"section_ref": str(row["section"]), "source_line": anchors[key][0],
+                             "evidence": row["evidence"], "test_sources": row.get("test_sources", {}),
+                             "clauses": children}
+    return {
+        "specification": SPEC.relative_to(ROOT).as_posix(),
+        "basis": "Direct references in the mapped Provider files. Indirect calls and other services need source review. "
+                 "Access identifies entry guards only. Child rows inherit the parent assessment unless reviewed separately.",
+        "sections": sections, "requirements": requirements,
+    }
+
+
 def render():
     model = json.loads(MATRIX.read_text(encoding="utf-8"))
     rows = model["requirements"]
     anchors, original = references(SPEC.read_text(encoding="utf-8"))
+    trace = trace_index(model, anchors, original)
     tests = test_index()
     if set(anchors) != {r["id"] for r in rows} or len(rows) != len(anchors):
         raise ValueError("Specification and matrix IDs differ")
@@ -73,7 +158,8 @@ def render():
            f"The [working matrix]({MATRIX.name}) tracks {len(rows)} groups across 56 sections. "
            f"The source contains {total} review clauses under the splitting rules below. "
            "Annex E identifies 21 earlier Artisan sections. Its crosswalk is limited to the source supplied in v1.1.", "",
-           "Each clause retains the status and evidence of its parent. Periods and semicolons separate clauses. "
+           "The [clause index](vendor-artisan/acceptance-clauses.json) maps individual IDs to code, direct table and event references, handlers, access and scheduled work. "
+           "Clauses inherit the group assessment until reviewed separately. Periods and semicolons separate clauses. "
            "Lists stay with their qualifiers. A linked test identifies a check to review. Its presence does not establish a pass. "
            "Use the [staging evidence instructions](vendor-artisan-staging.md) to collect results for one commit.", "",
            "## Process journeys", "", "| Journey | Status | Expected | Evidence |", "|---|---|---|---|"]
@@ -111,22 +197,26 @@ def render():
                 if not (ROOT / path).is_file():
                     raise ValueError(f"Missing check {path}")
                 refs.append(link(path, Path(path).name))
-            parts = "<br>".join(f"**{idx}** {cell(s)}" for idx, s in enumerate(clauses(row), 1))
+            children = trace["requirements"][row["id"]]["clauses"]
+            parts = "<br>".join(f"**{ident.rsplit('.',1)[1]}** {cell(child['text'])}" +
+                                (f" ({child['status']})" if "evidence" in child else "")
+                                for ident, child in children.items())
             out.append(f"| {src} | {row['status']} | {parts} | {', '.join(refs)} | {cell(row['evidence'])} |")
         out.append("")
         out.extend(f"- {key} {link(path, path)}" for path, key in paths.items())
         out.extend(f"- {key} {link(path, name)}" for name, (key, path) in checks.items())
     print(f"{total} source clauses in {len(rows)} groups, {dict(Counter(r['status'] for r in rows))}")
-    return "\n".join(out) + "\n"
+    index = DOC / "vendor-artisan/acceptance-clauses.json"
+    return {OUT: "\n".join(out) + "\n", index: json.dumps(trace, indent=2, ensure_ascii=False) + "\n"}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    body = render()
-    if args.check:
-        if not OUT.exists() or OUT.read_text(encoding="utf-8") != body:
-            raise SystemExit("Run python scripts/contracts/render_provider_matrix.py")
-    else:
-        OUT.write_text(body, encoding="utf-8", newline="\n")
+    for path, body in render().items():
+        if args.check:
+            if not path.exists() or path.read_text(encoding="utf-8") != body:
+                raise SystemExit(f"Regenerate {path.name} with python scripts/contracts/render_provider_matrix.py")
+        else:
+            path.write_text(body, encoding="utf-8", newline="\n")

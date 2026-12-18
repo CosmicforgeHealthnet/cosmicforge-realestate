@@ -32,9 +32,34 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	}
 	state := func(id ids.ID) string { return b.opsGet("/work-orders/" + id.String()).State }
 
-	// The organisation opens the work order; the manager requests quotes.
+	// Business owns the service interval and creates a single draft occurrence.
+	// The manager may request quotes but still cannot authorize expenditure.
 	asset := dataOf[bizNode](t, b.must(b.owner, "POST", "/assets", map[string]any{"parent_id": b.property, "code": "HEATER-J32", "name": "Water heater", "attributes": map[string]any{"serial": "J32-HX-301", "model": "HX-4"}}, 201))
-	wo := b.opsCreate(b.owner, "/work-orders", map[string]any{"scope_id": b.property, "subject_id": asset.ID, "kind": "REPAIR", "title": "Replace the water heater", "reason": "Guest report"})
+	t.Log("J31 Business preventive plan and delegated approval boundary")
+	plan := b.opsCreate(b.owner, "/preventive-maintenance", map[string]any{"scope_id": b.property, "subject_id": asset.ID, "kind": "SERVICE", "title": "Water heater maintenance", "starts_at": time.Now().UTC().Add(-time.Hour), "attributes": map[string]any{"interval_days": 30}})
+	type preventiveDetails struct {
+		Record struct {
+			Version    int64 `json:"version"`
+			Attributes struct {
+				Next string `json:"next_due_on"`
+				Work string `json:"last_work_order_id"`
+			} `json:"attributes"`
+		} `json:"record"`
+	}
+	readPlan := func() preventiveDetails {
+		return dataOf[preventiveDetails](t, b.must(b.owner, "GET", "/preventive-maintenance/"+plan.ID.String(), nil, 200))
+	}
+	p.restartWorker(platform.BusinessOperationsService)
+	var generated preventiveDetails
+	eventually(t, 90*time.Second, "Business generated draft work order", func() bool {
+		generated = readPlan()
+		return generated.Record.Attributes.Work != ""
+	})
+	wo := b.opsGet("/work-orders/" + generated.Record.Attributes.Work)
+	if wo.State != "DRAFT" || generated.Record.Version != 2 || generated.Record.Attributes.Next == "" {
+		t.Fatal("unapproved preventive work", generated, wo)
+	}
+	p.restartWorker(platform.BusinessOperationsService)
 	m.committed(t, "MAINTENANCE_QUOTE_REQUEST", map[string]any{"request_id": wo.ID.String()}, "")
 	if s := state(wo.ID); s != "QUOTE_REQUESTED" {
 		t.Fatalf("quotes requested: %s", s)
@@ -163,6 +188,17 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	})
 
 	exerciseAssignedAsset(t, p.platformEnv, artisan, work, wo.ID.String(), asset.ID.String(), func() response { return b.must(b.owner, "GET", base+"/asset-service", nil, 200) })
+	assigned := p.checked(p.as(artisan, "GET", providerAssetPath(work), nil), 200)
+	contract, ok := assigned["preventive_plan"].(map[string]any)
+	if !ok || contract["id"] != plan.ID.String() || contract["state"] != "ACTIVE" || contract["next_due_on"] != generated.Record.Attributes.Next || readPlan() != generated {
+		t.Fatal("restart or technician recommendation changed the source schedule", contract, generated)
+	}
+	plan.Version = generated.Record.Version
+	b.opsMove(b.owner, "/preventive-maintenance", plan, map[string]any{"action": "PAUSE"})
+	paused := p.checked(p.as(artisan, "GET", providerAssetPath(work), nil), 200)
+	if projection, ok := paused["preventive_plan"].(map[string]any); !ok || projection["state"] != "PAUSED" || projection["next_due_on"] != nil {
+		t.Fatal("stale plan after suspension", projection)
+	}
 	now := time.Now().UTC()
 	warranty := b.opsCreate(b.owner, "/warranties", map[string]any{"scope_id": b.property, "subject_id": asset.ID, "kind": "WORKMANSHIP", "title": "Heater installation", "counterparty_reference": "artisan-service:account:" + artisanID.String(), "starts_at": now.Add(-time.Hour), "ends_at": now.AddDate(0, 3, 0), "attributes": map[string]any{"work_order_id": wo.ID.String()}})
 	warranty = b.opsMove(b.owner, "/warranties", warranty, map[string]any{"action": "CLAIM", "evidence_refs": doc("leak after fitting"), "external_reference": "heater-claim"})

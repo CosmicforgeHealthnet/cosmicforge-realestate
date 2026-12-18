@@ -143,7 +143,62 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	if q := queue(base + "?role=ARTISAN&reason=INJURY&source_kind=BOOKING"); q["id"] != id || q["severity"] != "URGENT" || q["due_at"] == nil {
 		t.Fatal(q)
 	}
-	decide(id, "RESTRICT")
+	other := k.Account("other-reviewer@admin.test")
+	step("/accounts/"+other.String()+"/roles", map[string]any{"roles": []string{"REVIEWER"}, "reason": "Assign alternate reviewer"})
+	reviewPath := "/cases/" + id
+	evidence := ids.New()
+	note := map[string]any{"note": "Confidential damage assessment", "evidence_refs": []ids.ID{evidence}}
+	private := func(r domaintest.Response, want int) {
+		t.Helper()
+		expect(r, want)
+		for _, secret := range []string{"Private information", "Confidential damage assessment", evidence.String(), digest, "Incident testimony", "Original report", "Original evidence", "New evidence provided"} {
+			if strings.Contains(string(r.Raw), secret) {
+				t.Fatal("private evidence in queue, refusal or command receipt")
+			}
+		}
+	}
+	readCase := func(who ids.ID, status int) {
+		t.Helper()
+		r := k.Actor(who, "GET", reviewPath, "", nil)
+		if status != 200 {
+			private(r, status)
+			return
+		}
+		expect(r, status)
+		if !strings.Contains(string(r.Raw), "Private information") || !strings.Contains(string(r.Raw), evidence.String()) || !strings.Contains(string(r.Raw), digest) {
+			t.Fatal("missing authorized evidence or notes")
+		}
+	}
+	private(k.Actor(rev, "GET", "/cases", "", ""), 200)
+	readCase(rev, 403)
+	readCase(sup, 403)
+	private(k.Actor(other, "POST", reviewPath+"/notes", ids.New().String(), note), 403)
+	private(k.Actor(rev, "POST", reviewPath+"/claim", ids.New().String(), map[string]any{}), 200)
+	private(k.Actor(other, "POST", reviewPath+"/notes", ids.New().String(), note), 403)
+	expect(k.Actor(rev, "POST", reviewPath+"/notes", ids.New().String(), note), 201)
+	readCase(other, 403)
+	readCase(sup, 403)
+	readCase(rev, 200)
+	propose := func() {
+		t.Helper()
+		private(k.Actor(rev, "POST", reviewPath+"/propose", ids.New().String(), map[string]any{"outcome": "RESTRICT", "rationale": "Original report reviewed"}), 200)
+	}
+	propose()
+	readCase(other, 403)
+	readCase(sup, 200)
+	private(k.Actor(sup, "POST", reviewPath+"/return", ids.New().String(), map[string]any{"reason": "Clarify the timeline"}), 200)
+	readCase(sup, 403)
+	propose()
+	private(k.ActorWithHeaders(sup, "POST", reviewPath+"/decide", ids.New().String(), map[string]any{"rationale": "Original evidence confirmed"}, map[string]string{usecases.HeaderMFA: clk.code(secret)}), 200)
+	readCase(sup, 200)
+	readCase(other, 403)
+	private(k.Actor(rev, "GET", "/cases", "", ""), 200)
+	lookup := "/cases/by-source?kind=HIGH_RISK&reference=" + report["source_reference"].(string)
+	expect(k.Service(platform.MarketplaceService, ids.Nil, "GET", lookup, "", nil), 404)
+	verified := expect(k.Service(platform.ArtisanService, ids.Nil, "GET", lookup, "", nil), 200)
+	if verified["id"] != id || verified["state"] != "DECIDED" || verified["attributes"].(map[string]any)["digest"] != digest || verified["summary"] != "Private information" || verified["proposed_by"] != rev.String() || verified["decided_by"] != sup.String() {
+		t.Fatal("source decision changed during staff redaction")
+	}
 	expect(k.Actor(rev, "POST", "/restrictions", ids.New().String(), map[string]any{"case_id": id, "subject_service": "artisan-service", "subject_account_id": ids.New(), "reason": "Wrong scope"}), 403)
 	spoof.Store(true)
 	if e := k.App.Sweep(ctx); e == nil {
@@ -166,7 +221,10 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	path := "/cases/" + id + "/appeals"
 	expect(intake(platform.MarketplaceService, path, appeal), 403)
 	aid := expect(intake(platform.ArtisanService, path, appeal), 201)["id"].(string)
+	private(k.Actor(rev, "GET", "/cases/"+aid, "", nil), 403)
+	private(k.Actor(rev, "GET", "/cases?kind=APPEAL", "", nil), 200)
 	decide(aid, "OVERTURNED")
+	private(k.Actor(other, "GET", "/cases/"+aid, "", nil), 403)
 	if e := k.App.Sweep(ctx); e != nil {
 		t.Fatal(e)
 	}
