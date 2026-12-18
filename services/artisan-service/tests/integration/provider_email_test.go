@@ -108,4 +108,69 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 		call("verify", map[string]string{"challenge_id": challenge, "code": "wrong!"}, http.StatusBadRequest)
 	}
 	call("verify", map[string]string{"challenge_id": challenge, "code": code}, http.StatusBadRequest)
+
+	ctx := t.Context()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, e := k.RT.Pool.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	expired := request("expired@example.test")
+	expiredCode := deliver()
+	exec("UPDATE provider_email_challenges SET created_at=now()-interval '12 minutes', expires_at=now()-interval '2 minutes' WHERE id=$1", expired)
+	call("verify", map[string]string{"challenge_id": expired, "code": expiredCode}, 400)
+
+	session, second := ids.New(), ids.New()
+	for _, id := range []ids.ID{session, second} {
+		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at) VALUES($1,$2,now(),now(),now()+interval '1 hour')", id, legacy)
+	}
+	act := func(sid ids.ID, path string, body any, want int) domaintest.Response {
+		t.Helper()
+		actor := legacy
+		if sid.IsZero() {
+			actor = ids.Nil
+		}
+		r := k.ActorSession(actor, sid, "POST", "/auth/"+path, "", body)
+		if r.Status != want {
+			t.Fatalf("%s got %d want %d", path, r.Status, want)
+		}
+		return r
+	}
+	const nextEmail = "changed-address@example.test"
+	destination := map[string]string{"email": nextEmail}
+	act(session, "email-change", destination, 403)
+	step := act(session, "step-up/request", nil, 202).Data()["challenge_id"].(string)
+	act(session, "step-up/verify", map[string]string{"challenge_id": step, "code": deliver()}, 200)
+	req := act(session, "email-change", destination, 202)
+	replacement := req.Data()["challenge_id"].(string)
+	if replacement != act(session, "email-change", destination, 202).Data()["challenge_id"] {
+		t.Fatal("mailbox retry changed challenge")
+	}
+	proof := map[string]string{"challenge_id": replacement, "code": deliver()}
+	call("verify", proof, 400)
+	act(second, "email-change/verify", proof, 400)
+	act(ids.Nil, "recovery/verify", proof, 400)
+	act(session, "email-change/verify", proof, 204)
+	act(session, "email-change/verify", proof, 401)
+	check := func(want int) {
+		t.Helper()
+		var n int
+		if e := k.RT.Pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM auth_sessions WHERE account_id=a.id AND revoked_at IS NULL) FROM domain_accounts a WHERE a.email=$1 AND a.id=$2 AND password_hash='' AND email_verified_at IS NOT NULL", nextEmail, legacy).Scan(&n); e != nil || n != want {
+			t.Fatalf("session count %d want %d %v", n, want, e)
+		}
+	}
+	check(0)
+	unknown := act(ids.Nil, "recovery", map[string]string{"email": "unknown@example.test"}, 202)
+	act(ids.Nil, "recovery/verify", map[string]any{"challenge_id": unknown.Data()["challenge_id"], "code": "000000"}, 400)
+	recovery := act(ids.Nil, "recovery", destination, 202)
+	if len(unknown.Data()) != len(recovery.Data()) {
+		t.Fatal("account enumeration")
+	}
+	recoverCode := map[string]any{"challenge_id": recovery.Data()["challenge_id"], "code": deliver()}
+	if act(ids.Nil, "recovery/verify", recoverCode, 200).Data()["account_id"] != legacy.String() {
+		t.Fatal("recovery changed account")
+	}
+	act(ids.Nil, "recovery/verify", recoverCode, 400)
+	check(1)
 }

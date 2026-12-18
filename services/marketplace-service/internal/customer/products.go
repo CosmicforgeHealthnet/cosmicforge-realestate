@@ -11,10 +11,10 @@ import (
 )
 
 func (s *svc) catalogueProducts(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "in_stock", "cursor", "limit"})
+	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "collection", "mode", "in_stock", "cursor", "limit"})
 }
 func (s *svc) catalogueServices(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "mode", "cursor"})
+	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "collection", "mode", "service_type_id", "available", "cursor", "limit"})
 }
 func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, detail, list any, keys []string) {
 	if s.deps.Artisans == nil {
@@ -58,5 +58,5 @@ func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, det
 }
 
 func (s *svc) storefronts(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "storefronts", &domainkit.Storefront{}, &domainkit.StorefrontResults{}, []string{"q", "cursor", "role", "category_key", "region"})
+	s.directory(w, r, "storefronts", &domainkit.Storefront{}, &domainkit.StorefrontResults{}, []string{"q", "cursor", "role", "category_key", "region", "category_type_id", "collection", "limit"})
 }

@@ -1,0 +1,100 @@
+package integration
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/internal/customer"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/migrations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
+
+func TestMarketplaceProviderDiscovery(t *testing.T) {
+	id, listing, cursor := ids.New(), ids.New(), ids.New()
+	typ := ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf")
+	var stale atomic.Bool
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method != "GET" || r.Header.Get("Authorization") == "" {
+			t.Error("unsigned provider search")
+		}
+		if stale.Load() {
+			w.WriteHeader(404)
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"code": "PROFILE_NOT_FOUND", "message": "No published profile."}})
+			return
+		}
+		name := strings.TrimPrefix(r.URL.Path, "/internal/v1/vendor-artisan/")
+		q := r.URL.Query()
+		role := "VENDOR"
+		item := map[string]any{"id": id, "version": 3, "contact": "private@example.test", "workspace_id": "private value", "stock_cost": 9912345}
+		switch name {
+		case "products":
+			if q.Get("in_stock") != "true" || q.Get("mode") != "READY_STOCK" || q.Get("category_type_id") != typ.String() {
+				t.Error(q)
+			}
+			item["category_type_id"] = typ
+			item["title"] = "Cement"
+			item["variants"] = []any{map[string]any{"id": ids.New(), "in_stock": true, "cost": "private cost"}}
+		case "services":
+			if q.Get("available") != "true" || q.Get("service_type_id") == "" {
+				t.Error(q)
+			}
+			role = "ARTISAN"
+			item["scope"] = "Fit a wall"
+			item["service_type_id"] = ids.MustParse("4dd8c099-e728-50cd-b421-e90043e61ae7")
+		case "storefronts":
+			if q.Get("role") != "VENDOR" || q.Get("category_type_id") != typ.String() {
+				t.Error(q)
+			}
+			item["listing_id"] = listing
+			item["listing_version"] = 4
+			item["category_type_id"] = typ
+			item["details"] = map[string]any{"name": "Coastal Materials", "address": "private address", "email": "private@example.test"}
+		default:
+			t.Error(name)
+		}
+		if q.Get("q") != "wall fitting" || q.Get("limit") != "1" || q.Get("collection") != "Finishing" || q.Get("cursor") != cursor.String() || q.Has("workspace_id") {
+			t.Error(q)
+		}
+		item["category_key"] = "category"
+		data := map[string]any{"items": []any{item}, "next_cursor": id, "category_facets": []any{map[string]any{"category_key": "category", "label": "Masonry", "count": 8, "role": role, "owner_id": "private value"}}}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+	}))
+	defer upstream.Close()
+	k := domaintest.New(t, platform.MarketplaceService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
+		c, e := httpx.NewClient(httpx.ClientConfig{BaseURL: upstream.URL, Audience: string(platform.ArtisanService), Tokens: rt.Cfg.Identity.Signer})
+		if e != nil {
+			t.Fatal(e)
+		}
+		return customer.NewWith(rt, customer.Deps{Artisans: c})
+	})
+	for name, filter := range map[string]string{
+		"products":    "in_stock=true&mode=READY_STOCK&category_type_id=" + typ.String(),
+		"services":    "available=true&service_type_id=4dd8c099-e728-50cd-b421-e90043e61ae7",
+		"storefronts": "role=VENDOR&category_type_id=" + typ.String()} {
+		r := k.Actor(ids.Nil, "GET", "/catalogue/"+name+"?q=wall+fitting&limit=1&collection=Finishing&workspace_id=hidden&cursor="+cursor.String()+"&"+filter, "", nil)
+		if r.Status != 200 || strings.Contains(string(r.Raw), "private") || strings.Contains(string(r.Raw), "stock_cost") || strings.Contains(string(r.Raw), "workspace_id") {
+			t.Fatal(name, r.Status, string(r.Raw))
+		}
+		page := r.Data()
+		if page["next_cursor"] != id.String() || page["category_facets"].([]any)[0].(map[string]any)["count"] != float64(8) {
+			t.Fatal(page)
+		}
+		it := r.Items()[0].(map[string]any)
+		if it["id"] != id.String() || name == "storefronts" && (it["listing_id"] != listing.String() || it["listing_version"] != float64(4)) {
+			t.Fatal(it)
+		}
+	}
+	stale.Store(true)
+	if r := k.Actor(ids.Nil, "GET", "/catalogue/storefronts/"+id.String(), "", nil); r.Status != 404 {
+		t.Fatal(r.Status, string(r.Raw))
+	}
+}

@@ -1,0 +1,47 @@
+# Project supply handover
+
+This extends [project authority](project-supply-authority.md) and [material orders and trade packages](project-supply.md). The existing property, budget, principal contractor, independent inspector, approved schedule and acceptance chain remain authoritative. There is no new land registry, construction permit, design certification, title transfer or project master.
+
+Apply Provider migration 87, Professional Services 6, Owner 36 and Business 54 after their preceding migrations. Keep the signed service URLs and authorization setup from the earlier project workflows. Each service uses its own database. The source and Professional Services must still be able to read current authority, the approved schedule and live credentials during handover. Use a fresh Idempotency-Key for each new action. Retry an ambiguous command with its original key and unchanged body.
+
+## Physical evidence
+
+The Professional service retrieves `GET /internal/v1/vendor-artisan/project-supply/contracts/{id}/completion?digest=...` with the approved schedule digest. Provider asks Professional Services to check the schedule with the source. It evaluates every line in approved order and reports a stable digest over the resulting evidence. A caller cannot provide its own price, quantity, evidence or authority in this read.
+
+* For a material line, awarded quantities must fill the approved line, including split orders. Each contributing order must be dispatched and fully received. The site must account for the entire quantity and record actual consumption. Consumption, waste, loss and returns appear separately. A digest covers the supporting order, offer and site entries. A residual hold, undelivered award, missing receipt or unexplained balance prevents completion.
+* For a trade, the assigned Artisan or crew must complete the booked visit and submit the report through the visit workflow. The named independent inspector accepts the report. Provider checks the inspector's recorded action and exact matching report digest. The result exposes the booking reference and digest. Worker names and raw photos stay within their scoped evidence workflows.
+
+A completed line contributes the agreed material or trade price. The total is in minor units. No payment, tax, platform revenue or principal contract settlement is inferred from this report.
+
+## Contractor and inspection
+
+Use `/api/v1/professional-services/project-contracts/{id}/handover`. Only the verified contractor and separate inspector named in the current grant can read this view. The service rechecks the approved source schedule, live professional credentials and matching Provider evidence before acting.
+
+1. GET returns the current contract `version`, `outcome` and the latest handover decision when present. Review the project supply records and the evidence referenced by each line.
+2. The contractor sends POST with the current `version`, the `outcome.digest` as `digest` and a `reason` summarizing completion. Professional Services assigns a handover identifier and binds the report to the immutable approved schedule.
+3. The inspector sends POST to `/review` below this endpoint. Use the proposed handover's `version` and `digest`, a `decision` of APPROVED or RETURNED and the `reason` containing the independent finding. The contractor cannot sign this decision. A returned report permits a new proposal and inspection. Old proposal digests cannot authorize a revised report.
+4. Approval enables the matching property source to read the report through the signed `/internal/v1/professionals/project-contracts/{id}/handover` endpoint. It rechecks current authority and outcomes. Professional Services preserves each version, actor and decision and emits `professional.project_handover.changed.v1` without report content.
+
+## Trade photography
+
+The assigned inspector can POST to `/api/v1/professional-services/project-supply/evidence` while the trade visit is submitted or completed. The contractor cannot read photographs through this endpoint. For a completed package with independent handover approval pending source acceptance, the authorized primary Owner or Business property reviewer can POST to `/api/v1/owner/project-authorizations/{id}/handover/evidence` or `/api/v1/business/project-authorizations/{id}/handover/evidence`. Business requires both finance and property project read access.
+
+Use the trade line's `request_id`, `booking_id` and `evidence_digest` from the outcome. Send the latter as `report_digest`. Choose `phase` of BEFORE or AFTER and a zero-based `index` from 0 to 7. The inspector can also obtain the booking ID and report digest from the trade request's visit before accepting it. Only the latest submitted work and its associated start qualify, excluding earlier rework photographs.
+
+The API returns `url` and `expires_at` with private, no-store caching. New links require fresh grant, credential and schedule checks, the source must match the inspected trade, and the link must expire within grant validity. No raw media IDs are accepted and no link is stored in a replay record. Prior signed URLs remain subject to Media's expiry and revocation policy. Closing the grant prevents issuance of new links.
+
+## Property acceptance
+
+Use `/api/v1/owner/project-authorizations/{id}/handover` or `/api/v1/business/project-authorizations/{id}/handover` with the original grant ID. GET returns the independent report in `handover`. A stale grant, wrong inspector, changed schedule, incorrect amount, missing line or mismatch in evidence blocks acceptance.
+
+POST the reviewed handover's `version` and `digest`. The primary Owner needs recent authentication and current ownership and consent. Business also requires `reason`, company finance approval, property project write access, current budget and authority, and a separate `approval_id`. The independent COMMERCIAL_EXPENSE_APPROVAL must use the exact NGN supply total and an operation with `project_authorization_id`, `digest`, `budget_id`, `budget_line_no` and `decision` set to handover.
+
+A successful command records the final evidence, approver, `acceptance_id` and `accepted_at`. Re-read GET for the stored result. The accepted version is protected against rewriting and the source denies new delegated spending on this grant. The existing budget commitment remains held for financial reconciliation. No funds are released.
+
+## Verification and remaining scope
+
+`TestProjectSupply` and `TestProjectMaterialCompletion` cover partial receipt, expiry, full split-order reconciliation, usage, waste and changed schedule denial. `TestIndependentProjectApproval` exercises return, resubmission, self-certification denial, fresh findings, wrong-source denial and stale credentials. `TestOwnerProjectHandover` and `TestBusinessProjectHandover` cover source acceptance, altered inspector denial, replay, restricted access and retained commitment. These are service-level integration tests with PostgreSQL and HTTP test doubles.
+
+The `exerciseProjectHandover` scenario in `tests/e2e/project_handover_test.go` extends `TestVendorArtisanPublicRouteCompatibility`. It reuses the verified Business property with a separate capital budget and two independently registered professionals. The scenario covers signed grant and schedule approval, a private materials bid, award, dispatch, site receipt and consumption, independent inspection and Business acceptance. It checks that an inspector cannot accept the contractor's role, a principal cannot certify their own work, and dispatched goods alone cannot support handover. This describes the scenario's coverage. Consult the CI run for the tested revision and result.
+
+A full land-to-home process run covering land verification, design, materials and furniture, installation, final inspection, cleaning and recurring maintenance remains separate. These endpoints close approved supply and trade obligations. Post-handover recurring appointments and warranty work need their own authority. Budget release, milestone settlement and broader construction management are outside this handover command.

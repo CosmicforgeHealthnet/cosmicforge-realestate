@@ -18,7 +18,7 @@ Issue with `POST /finance/invoices/{id}/issue` after email step-up, specifying t
 
 ## Payment readback and payouts
 
-`GET /finance/wallet-readback?workspace_id=…&authority_id=…` checks the local earnings authorization, owner, role and step-up. Payment independently checks the signed account or organization, wallet identity, beneficiary authority and current verification. Only the referenced allocation lines and their payout attempts are returned. This prevents a personal wallet shared across workspaces from leaking unrelated transactions. Ready-stock seller orders, manufacturing installments and rental authorities are supported. Standalone Artisan earnings require their own approved service authority before payout.
+`GET /finance/wallet-readback?workspace_id=…&authority_id=…` checks the local earnings authorization, owner, role and step-up. Payment independently checks the signed account or organization, wallet identity, beneficiary authority and current verification. Only the referenced allocation lines and their payout attempts are returned. This prevents a personal wallet shared across workspaces from leaking unrelated transactions. Supported authorities include ready-stock seller orders, manufacturing installments, rentals, combined service bookings, direct paid Artisan visits, authorized managed supply invoices and allocated electronic register sales. A cash receipt has no Payment authority. A service visit needs its own approved authority before payout.
 
 `POST /finance/payout-requests` accepts a workspace, authority, line, Payment approval, approved payout account and amount. The wallet is resolved from the verified authority. Payment checks the line, current funds, recovery, destination, policy, verification, approval chain and one-use approval. The operation key is stable across retries for the same approval. An unknown outcome remains unknown until Payment reconciles it. No bank or provider recipient details are exposed. These endpoints do not edit beneficiaries or destinations.
 
@@ -26,4 +26,12 @@ Issue with `POST /finance/invoices/{id}/issue` after email step-up, specifying t
 
 Focused race tests cover `TestCommercialInvoices` and `TestManufacturing` in Provider, and `TestManufacturingAdvanceRefund`, `TestManufacturingBalanceRefund` and `TestManufacturingCompanyPayout` in Payment. Provider tests use service doubles. Payment tests exercise the real financial lifecycle against PostgreSQL with an isolated transfer adapter. The company scenario rejects missing chain approval and revoked verification, checks generic wallet isolation and confirms a single transfer after three requests.
 
-A joined multi-process J38 run, broader standalone service payout authorities and full package profitability still require independent evidence. Missing upstream financial facts remain unknown. No production provider was activated.
+Direct visit and register payment tests cover company payouts separately. Migration 90 reconciles an issued register document once a full credit and tax credit match the actual full receipt adjustment. An electronic refund also requires the recorded dual Admin approval and confirmed Payment outcome. A restored lot does not permit a second invoice against the returned receipt.
+
+The joined gateway scenario `TestVendorArtisanPublicRouteCompatibility` includes the following financial checks.
+
+- The accepted company service visit uses the current business verification, scoped earnings authority and an approved fee policy. The fixture checks a rejected destination reference, missing corporate approval chain, insufficient session step-up and an unrelated allocation. The signed Verification and Admin commands authorize a test recipient and one withdrawal. The gateway request is replayed. A separately verified transfer must match the released amount and appear once in the wallet readback.
+- The production invoice is issued after the balance quote locks and before settlement. It checks the allocated advance, outstanding balance and subsequent collection.
+- The register sale separates a credit note from a refund, then verifies a confirmed refund and an unrelated external cash sale in a warehouse statement. A cost in another currency and a duplicate expense must be rejected.
+
+The transfer double is enabled only in that isolated compatibility test. This scenario uses service-signed destination and withdrawal commands. It does not certify external bank onboarding, production rails, automated tax filing or full package profitability.

@@ -4,8 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -57,9 +59,38 @@ func TestOutboxMigrationFromEmptyDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if version != 47 {
-		t.Fatalf("version=%d want=47", version)
+	files, err := fs.Glob(migrations.FS, "*.sql")
+	if err != nil {
+		t.Fatal(err)
 	}
+	// Never permit removal of a required migration or an untested gap.
+	for i, file := range files {
+		if !strings.HasPrefix(file, fmt.Sprintf("%05d_", i+1)) {
+			t.Fatalf("missing or duplicate migration before %s", file)
+		}
+	}
+	if len(files) < 54 || version != int64(len(files)) {
+		t.Fatalf("version=%d, embedded migrations=%d, require at least 54", version, len(files))
+	}
+	var applied int
+	if err = testDB.QueryRowContext(ctx, "SELECT count(DISTINCT version_id) FROM goose_db_version WHERE is_applied AND version_id>0").Scan(&applied); err != nil || applied != len(files) {
+		t.Fatalf("applied=%d, embedded=%d, err=%v", applied, len(files), err)
+	}
+	for _, query := range []string{
+		"SELECT handover, handover_by, handover_at, handover_approval_id FROM business_project_authorizations LIMIT 0",
+		"SELECT 1 FROM business_maintenance_collections LIMIT 0",
+		"SELECT sync_after, sync_failures FROM property_supply_orders LIMIT 0",
+		"SELECT 1 FROM provider_asset_service_records LIMIT 0",
+	} {
+		if _, err = testDB.ExecContext(ctx, query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var guard bool
+	if err = testDB.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM pg_constraint WHERE conrelid='public.property_supply_orders'::regclass AND conname='handover_only_for_replacement')").Scan(&guard); err != nil || !guard {
+		t.Fatalf("handover constraint missing: %v", err)
+	}
+
 	var exists bool
 	if err := testDB.QueryRowContext(ctx, "SELECT to_regclass('public.outbox_events') IS NOT NULL").Scan(&exists); err != nil {
 		t.Fatal(err)

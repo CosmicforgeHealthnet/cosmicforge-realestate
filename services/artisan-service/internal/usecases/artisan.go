@@ -107,6 +107,8 @@ func (s *svc) app() domainkit.App {
 		ActorMiddleware: s.requireActiveProviderSession,
 		AccountView:     s.providerAccountView,
 		Public: func(r chi.Router) {
+			r.Post("/auth/recovery", s.mailboxRequest("RECOVERY"))
+			r.Post("/auth/recovery/verify", s.mailboxVerify("RECOVERY"))
 			r.Post("/auth/otp/request", s.requestEmailCode)
 			r.Post("/auth/otp/verify", s.verifyEmailCode)
 		},
@@ -114,8 +116,11 @@ func (s *svc) app() domainkit.App {
 			r.Get("/auth/sessions", s.listProviderSessions)
 			r.Delete("/auth/sessions/{id}", s.revokeProviderSession)
 			r.Post("/auth/logout-all", s.revokeAllProviderSessions)
+			r.Post("/auth/email-change", s.mailboxRequest("EMAIL_CHANGE"))
+			r.Post("/auth/email-change/verify", s.mailboxVerify("EMAIL_CHANGE"))
 			r.Post("/auth/step-up/request", s.requestProviderStepUp)
 			r.Post("/auth/step-up/verify", s.verifyProviderStepUp)
+			r.Get("/onboarding/{id}/requirements", s.onboardingRequirements)
 			r.Get("/onboarding/options", s.getOnboardingOptions)
 			r.Get("/categories", s.categories)
 			r.Get("/categories/{id}/children", s.categories)
@@ -331,6 +336,9 @@ func (s *svc) app() domainkit.App {
 			r.Get("/artisan/assets/{id}/service-history", s.assetHistory)
 			r.Post("/artisan/jobs/{id}/asset-record", s.recordAsset)
 			r.Get("/artisan/warranties", s.artisanWarranties)
+			r.Get("/artisan/service-warranties", s.serviceWarranties(false))
+			r.Post("/artisan/jobs/{id}/service-warranties", s.offerWarranty)
+			r.Post("/artisan/service-warranties/{id}/extend", s.extendWarranty)
 			r.Post("/artisan/claims/{id}/revisit", s.workmanshipRevisit)
 			r.Post("/artisan/claims/{id}/diagnose", s.decideClaim("inspect", true))
 			r.Post("/artisan/claims/{id}/resolve", s.decideClaim("resolve", true))
@@ -446,6 +454,7 @@ func (s *svc) app() domainkit.App {
 			r.Get("/workspaces/{id}/verification-uploads/{media_id}", s.getWorkspaceVerificationUpload)
 			r.Post("/workspaces/{id}/verification-uploads/{media_id}/complete", s.completeWorkspaceVerificationUpload)
 			r.Get("/verification-cases/{id}", s.getWorkspaceVerification)
+			r.Post("/verification-cases/{id}/reapply", s.replaceEvidence)
 			r.Post("/verification-cases/{id}/submit", s.submitWorkspaceVerification)
 			r.Post("/verification-cases/{id}/refresh", s.refreshWorkspaceVerification)
 			r.Post("/verification-cases/{id}/eligibility-review", s.reviewEligibility)
@@ -481,6 +490,8 @@ func (s *svc) app() domainkit.App {
 		},
 		InternalCallers: []platform.Service{platform.ProfessionalServicesService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService, platform.MarketplaceService},
 		Internal: func(r chi.Router) {
+			r.Get("/vendor-artisan/project-supply/contracts/{id}/completion", onlyCallers(s.projectCompletion, platform.ProfessionalServicesService))
+			r.Post("/vendor-artisan/project-supply/evidence", onlyCallers(s.projectPhoto, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.BusinessOperationsService))
 			r.Post("/vendor-artisan/project-supply/requests", onlyCallers(s.requestProject(false), platform.ProfessionalServicesService))
 			r.Post("/vendor-artisan/artisan/work-packages/requests", onlyCallers(s.requestProject(true), platform.ProfessionalServicesService))
 			r.Get("/vendor-artisan/project-supply/{id}", onlyCallers(s.readSupply, platform.ProfessionalServicesService))
@@ -522,6 +533,8 @@ func (s *svc) app() domainkit.App {
 			r.Post("/vendor-artisan/bookings/{id}/visit/no-show", onlyCallers(s.visitAction("no-show", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/visit/accept", onlyCallers(s.visitAction("accept", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/visit/rework", onlyCallers(s.visitAction("rework", true), platform.MarketplaceService))
+			r.Get("/vendor-artisan/service-warranties", onlyCallers(s.serviceWarranties(true), platform.MarketplaceService))
+			r.Post("/vendor-artisan/service-warranties/{id}/actions", onlyCallers(s.buyerWarranty, platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/claims", onlyCallers(s.workmanshipClaim, platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/visit/accept-return", onlyCallers(s.visitAction("accept-return", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/visit/decline-return", onlyCallers(s.visitAction("decline-return", true), platform.MarketplaceService))

@@ -95,6 +95,7 @@ func (s *svc) app() domainkit.App {
 			r.Get("/communications/contexts/{id}", s.rt.CommunicationHandler(s.provider, "read"))
 			r.Post("/communications/contexts/{id}/participants/revoke", s.rt.CommunicationHandler(s.provider, "leave"))
 			r.Post("/project-supply/requests", s.supplyCommand("requests"))
+			r.Post("/project-supply/evidence", s.projectPhoto)
 			r.Post("/project-supply/work-packages", s.supplyCommand("work-packages"))
 			r.Get("/project-supply/{id}", s.supplyCommand("read"))
 			r.Post("/project-supply/{id}/awards", s.supplyCommand("awards"))
@@ -110,6 +111,9 @@ func (s *svc) app() domainkit.App {
 			r.Post("/project-contracts", s.acceptProject)
 			r.Post("/project-contracts/{id}/boq", s.projectAction(false))
 			r.Post("/project-contracts/{id}/review", s.projectAction(true))
+			r.Get("/project-contracts/{id}/handover", s.readInspection(false))
+			r.Post("/project-contracts/{id}/handover", s.handoverProject(false))
+			r.Post("/project-contracts/{id}/handover/review", s.handoverProject(true))
 			r.Get("/owner-engagements", s.listOwnerEngagements)
 			r.Get("/owner-engagements/{id}", s.getOwnerEngagement)
 			r.Post("/owner-engagements/{id}/updates", s.sendOwnerUpdate)
@@ -117,6 +121,7 @@ func (s *svc) app() domainkit.App {
 		InternalCallers: []platform.Service{platform.ArtisanService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService},
 		Internal: func(r chi.Router) {
 			r.Get("/professionals/project-contracts/{id}/schedule", s.projectReadback)
+			r.Get("/professionals/project-contracts/{id}/handover", s.readInspection(true))
 			r.Get("/professionals/search", s.internalSearch)
 			r.Get("/professionals/{id}/credential", s.internalCredential)
 			r.Post("/accounts/{id}/status", s.internalAccountStatus)

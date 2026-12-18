@@ -66,6 +66,48 @@
         ]
       }
     },
+    "/internal/v1/professionals/project-contracts/{id}/handover": {
+      "get": {
+        "summary": "Only the matching signed property source can retrieve the current independently approved handover.",
+        "operationId": "internalprofessional_servicesGET_professionals_project_contracts_id_handover",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/professionals/project-contracts/{id}/schedule": {
       "get": {
         "summary": "Read an independently reviewed schedule as its signed property source. Provider also requires live approval of the exact digest from that source.",

@@ -1,0 +1,120 @@
+package usecases
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/jackc/pgx/v5"
+)
+
+// A fresh local case gives Verification and Admin separate idempotency
+// and moderation identities. It cannot change the prior decision.
+func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var input struct {
+		Proof  ids.ID   `json:"verification_id"`
+		Media  []ids.ID `json:"media_ids"`
+		Reason string   `json:"reason"`
+	}
+	var previous, next workspaceVerification
+	stale := apperrors.Conflict("PROOF_CHANGED", "Reload the current verification case before submitting replacement evidence.")
+	pre := func(ctx context.Context) error {
+		var e error
+		previous, e = s.ownedWorkspaceVerification(ctx, id)
+		if e != nil {
+			return e
+		}
+		if previous.VerificationID == nil || *previous.VerificationID != input.Proof {
+			return stale
+		}
+		if !jobText(input.Reason) || len(input.Reason) > 500 {
+			return apperrors.InvalidRequest("Explain the reason for the new application.")
+		}
+		if e = s.readWorkspaceVerification(ctx, &previous); e != nil {
+			return e
+		}
+		if !slices.Contains([]string{"REJECTED", "EXPIRED", "VERIFIED"}, previous.Status) {
+			return stale
+		}
+		next = previous
+		next.ID = ids.New()
+		next.VerificationID = nil
+		next.RegistryStatus = ""
+		next.ExpiresAt = nil
+		next.Status = "DRAFT"
+		next.evidence = input.Media
+		if next.Requirement == categoryEligibility {
+			next.subjectID = next.ID
+		}
+		var fresh bool
+		for _, m := range input.Media {
+			if !slices.Contains(previous.evidence, m) {
+				fresh = true
+			}
+		}
+		if !fresh {
+			return apperrors.Unprocessable("FRESH_EVIDENCE_REQUIRED", "Add new evidence to support the application.")
+		}
+		return s.verifyWorkspaceEvidence(ctx, next)
+	}
+	s.rt.CommandWithPre(w, r, "provider.verification.replace", &input, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if e := requireStaffStepUp(ctx, tx); e != nil {
+			return domainkit.Change{}, e
+		}
+		var current bool
+		if e := tx.QueryRow(ctx, `SELECT closed_at IS NULL AND created_by=$2 FROM provider_workspaces WHERE id=$1 FOR UPDATE`, previous.WorkspaceID, domainkit.ActorID(ctx)).Scan(&current); e != nil {
+			return domainkit.Change{}, e
+		}
+		if !current {
+			return domainkit.Change{}, stale
+		}
+		if previous.Status == "VERIFIED" {
+			// Only an expired review or lost evidence justifies replacing a
+			// still-verified proof. Active category denials require Admin review.
+			var invalid bool
+			e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_eligibility_reviews WHERE category_case_id=$1 AND expires_at<=now() AND state<>'REJECTED')
+ OR EXISTS(SELECT FROM provider_evidence_signals WHERE source_kind='media' AND source_id=ANY($2::uuid[]) AND precedence>=3)`, id, previous.evidence).Scan(&invalid)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			if !invalid {
+				return domainkit.Change{}, stale
+			}
+		}
+		sql := "UPDATE provider_workspace_verification_cases SET superseded_by=$1 WHERE id=$2 AND verification_id=$3 AND superseded_by IS NULL"
+		if previous.Requirement == categoryEligibility {
+			sql = "UPDATE provider_category_verification_cases SET superseded_by=$1 WHERE id=$2 AND verification_id=$3 AND superseded_by IS NULL"
+		}
+		tag, e := tx.Exec(ctx, sql, next.ID, id, input.Proof)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if tag.RowsAffected() != 1 {
+			return domainkit.Change{}, stale
+		}
+		if _, e = tx.Exec(ctx, "UPDATE provider_eligibility_reviews SET expires_at=least(expires_at,clock_timestamp()) WHERE legal_case_id=$1 OR category_case_id=$1", id); e != nil {
+			return domainkit.Change{}, e
+		}
+		if previous.Requirement == categoryEligibility {
+			if _, e = s.openCategoryVerification(ctx, tx, next); e != nil {
+				return domainkit.Change{}, e
+			}
+		} else {
+			if _, e = tx.Exec(ctx, `INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,evidence_media_ids)
+ VALUES($1,$2,$3,$4,$5,$6)`, next.ID, next.WorkspaceID, next.Requirement, next.subjectID, next.openedBy, next.evidence); e != nil {
+				return domainkit.Change{}, e
+			}
+		}
+		return domainkit.Change{Status: http.StatusCreated, Body: next, Audit: &audit.Event{Action: "provider.verification.resubmission", TargetType: "verification_case", TargetID: next.ID, Changes: map[string]any{"previous_case": id, "reason": strings.TrimSpace(input.Reason)}}}, nil
+	})
+}

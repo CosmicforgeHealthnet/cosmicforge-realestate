@@ -69,12 +69,8 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 		if i == 0 {
 			attempts = 100
 		}
-		responses := make(chan domaintest.Response, attempts)
-		for range attempts {
-			go func() { responses <- post(worker, base+"/shifts", shift) }()
-		}
-		for range attempts {
-			r := <-responses
+		responses := concurrentRequests(t, "crew", attempts, func(_ int) domaintest.Response { return post(worker, base+"/shifts", shift) })
+		for _, r := range responses {
 			if r.Status == 201 {
 				shifts = append(shifts, r.Data()["id"].(string))
 			} else {
@@ -275,4 +271,80 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	exec("UPDATE artisan_service_slots SET starts_at=now()-interval '1 minute' WHERE id=(SELECT slot_id FROM artisan_service_bookings WHERE id=$1)", tradeBooking)
 	expect(project(contractor, visitRoute+"authorize", grant), 200)
 	expect(project(contractor, visitRoute+"accept", domainkit.VisitInput{Version: 2}), 404)
+	completionPath := "project-supply/contracts/" + plan.Grant.Contract.String() + "/completion?digest=" + plan.Digest
+	expect(project(inspector, completionPath, nil), 409)
+	var leadShift string
+	if e := k.RT.Pool.QueryRow(ctx, "SELECT shift_id::text FROM artisan_crew_assignments WHERE booking_id=$1 AND lead_worker AND released_at IS NULL", tradeBooking).Scan(&leadShift); e != nil {
+		t.Fatal(e)
+	}
+	var lead ids.ID
+	for i, shift := range shifts {
+		if shift == leadShift {
+			lead = workers[i]
+		}
+	}
+	if lead.IsZero() {
+		t.Fatal("missing project lead")
+	}
+	visitPath := "/artisan/bookings/" + tradeBooking + "/visit/"
+	expect(post(lead, visitPath+"check-in", domainkit.VisitInput{Version: 2, Code: grant.Code}), 200)
+	k.Media.Reply = func(c domaintest.Call) (int, any) {
+		if strings.HasSuffix(c.Path, "/download-url") {
+			media := strings.TrimSuffix(strings.TrimPrefix(c.Path, "/internal/v1/media/"), "/download-url")
+			return 200, map[string]any{"media_id": media, "method": "GET", "url": "https://storage.example.test/" + media, "expires_at": time.Now().UTC().Add(time.Minute)}
+		}
+		return 200, domainkit.MediaRef{ID: ids.MustParse(strings.TrimPrefix(c.Path, "/internal/v1/media/")), OwnerDomain: "artisan", OwnerType: "BUSINESS", OwnerID: ids.MustParse(workspace), Class: "IMAGE", Classification: "DOMAIN_RESTRICTED", Status: "READY", ScanStatus: "CLEAN"}
+	}
+	proof := func(purpose string) []ids.ID {
+		id := ids.New()
+		exec("INSERT INTO vendor_product_uploads(media_id,workspace_id,created_by,purpose,booking_id,field_actor) VALUES($1,$2,$3,$4,$5,$6)", id, workspace, owner, purpose, tradeBooking, lead)
+		return []ids.ID{id}
+	}
+	before, after := proof("SERVICE_BEFORE"), proof("SERVICE_AFTER")
+	expect(post(lead, visitPath+"start", domainkit.VisitInput{Version: 3, Detail: "Access and safety checked", Media: before}), 200)
+	expect(post(lead, visitPath+"submit", domainkit.VisitInput{Version: 4, Detail: "Masonry work finished and checked", Media: after}), 200)
+	submitted := expect(project(inspector, route, nil), 200)["visit"].(map[string]any)
+	report := domainkit.VisitInput{Version: 5, Detail: "Inspected the completed repair", Digest: submitted["report_digest"].(string)}
+	photo := domainkit.ProjectPhoto{Request: ids.MustParse(trade), Booking: ids.MustParse(tradeBooking), Digest: report.Digest, Phase: "BEFORE"}
+	photoPath := "project-supply/evidence"
+	inspect := func(actor ids.ID, p domainkit.ProjectPhoto) domaintest.Response {
+		return project(actor, photoPath, domainkit.ProjectPhotoScope{Photo: p})
+	}
+	sourcePhoto := func(service platform.Service, grantID ids.ID) domaintest.Response {
+		return k.Service(service, ids.Nil, "POST", "/vendor-artisan/"+photoPath, "", domainkit.ProjectPhotoScope{Photo: photo, Grant: &grantID})
+	}
+	checkPhoto := func(r domaintest.Response, id ids.ID) {
+		t.Helper()
+		link := expect(r, 200)["link"].(map[string]any)
+		if link["url"] != "https://storage.example.test/"+id.String() {
+			t.Fatal("incorrect evidence URL")
+		}
+	}
+	expect(inspect(contractor, photo), 404)
+	expect(inspect(ids.New(), photo), 404)
+	expect(sourcePhoto(platform.BusinessOperationsService, plan.Grant.ID), 404)
+	checkPhoto(inspect(inspector, photo), before[0])
+	photo.Phase = "AFTER"
+	checkPhoto(inspect(inspector, photo), after[0])
+	wrong := photo
+	wrong.Digest = strings.Repeat("a", 64)
+	expect(inspect(inspector, wrong), 404)
+	wrong = photo
+	wrong.Index = 1
+	expect(inspect(inspector, wrong), 404)
+	expect(project(contractor, visitRoute+"accept", report), 404)
+	expect(project(inspector, visitRoute+"accept", report), 200)
+	expect(sourcePhoto(platform.IndividualOwnerService, plan.Grant.ID), 404)
+	expect(sourcePhoto(platform.BusinessOperationsService, ids.New()), 404)
+	checkPhoto(sourcePhoto(platform.BusinessOperationsService, plan.Grant.ID), after[0])
+	stale.Store(true)
+	expect(inspect(inspector, photo), 409)
+	expect(sourcePhoto(platform.BusinessOperationsService, plan.Grant.ID), 409)
+	stale.Store(false)
+	final := expect(project(inspector, completionPath, nil), 200)
+	evidence := final["lines"].([]any)[0].(map[string]any)
+	if evidence["booking_id"] != tradeBooking || evidence["evidence_digest"] != report.Digest {
+		t.Fatal(final)
+	}
+
 }

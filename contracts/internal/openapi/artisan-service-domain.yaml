@@ -5089,6 +5089,216 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/project-supply/contracts/{id}/completion": {
+      "get": {
+        "summary": "Professional Services only. Read complete usage and independent visit evidence for every approved line. Requires exact schedule digest.",
+        "operationId": "internalartisanGET_vendor_artisan_project_supply_contracts_id_completion",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "digest",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/project-supply/evidence": {
+      "post": {
+        "summary": "Resolve an exact submitted trade photo after live project verification. Requires the delegated Professional inspector or an active Owner or Business grant and completed trade.",
+        "operationId": "internalartisanPOST_vendor_artisan_project_supply_evidence",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "photo": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "request_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "booking_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "report_digest": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "phase": {
+                              "type": "string",
+                              "enum": [
+                                "BEFORE",
+                                "AFTER"
+                              ]
+                            },
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 7
+                            }
+                          },
+                          "required": [
+                            "request_id",
+                            "booking_id",
+                            "report_digest",
+                            "phase",
+                            "index"
+                          ]
+                        },
+                        "link": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "expires_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "expires_at"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "photo",
+                        "link"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "photo": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "booking_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "report_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "phase": {
+                        "type": "string",
+                        "enum": [
+                          "BEFORE",
+                          "AFTER"
+                        ]
+                      },
+                      "index": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 7
+                      }
+                    },
+                    "required": [
+                      "request_id",
+                      "booking_id",
+                      "report_digest",
+                      "phase",
+                      "index"
+                    ]
+                  },
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "photo"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/project-supply/requests": {
       "post": {
         "summary": "Professional Services only. Open a private material tender against the source-approved BOQ line.",
@@ -6819,6 +7029,97 @@
           }
         },
         "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/service-warranties": {
+      "get": {
+        "summary": "Read coverage and offers as the signed beneficiary or proposed recipient.",
+        "operationId": "internalartisanGET_vendor_artisan_service_warranties",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/vendor-artisan/service-warranties/{id}/actions": {
+      "post": {
+        "summary": "Record beneficiary approval, transfer, claim or response after Marketplace checks evidence.",
+        "operationId": "internalartisanPOST_vendor_artisan_service_warranties_id_actions",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",

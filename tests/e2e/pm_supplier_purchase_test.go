@@ -95,4 +95,5 @@ func exerciseManagerPurchase(t *testing.T, p *crossEnv, seller, warehouse, produ
 		t.Fatal("missing accepted receipt")
 	}
 	read("ACCEPTED")
+	exerciseProjectHandover(t, p, b, seller, warehouse, product, variant)
 }

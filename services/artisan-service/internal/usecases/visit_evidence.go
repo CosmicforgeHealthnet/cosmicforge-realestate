@@ -1,8 +1,8 @@
 package usecases
 
 import (
+	"context"
 	"errors"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"net/http"
 	"time"
 
@@ -10,6 +10,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -45,9 +46,18 @@ func (s *svc) visitEvidence(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	if s.rt.Media == nil {
-		domainkit.Fail(w, r, apperrors.Unavailable("Media unavailable."))
+	link, err := s.visitLink(ctx, media, "Buyer evidence review for booking "+id.String())
+	if err != nil {
+		domainkit.Fail(w, r, err)
 		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, 200, link)
+}
+
+func (s *svc) visitLink(ctx context.Context, media ids.ID, purpose string) (domainkit.VisitLink, error) {
+	if s.rt.Media == nil {
+		return domainkit.VisitLink{}, apperrors.Unavailable("Media unavailable.")
 	}
 	var out struct {
 		Data struct {
@@ -60,16 +70,13 @@ func (s *svc) visitEvidence(w http.ResponseWriter, r *http.Request) {
 	// Media accepts the owning service principal. Keep the buyer binding in
 	// the booking query and correlate the Media audit record to that booking.
 	mediaCtx := requestcontext.WithActor(ctx, requestcontext.Actor{})
-	err = s.rt.Media.Do(mediaCtx, httpx.Request{Method: "POST", Path: "/internal/v1/media/" + media.String() + "/download-url", Body: map[string]string{"purpose": "Buyer evidence review for booking " + id.String()}}, &out)
+	err := s.rt.Media.Do(mediaCtx, httpx.Request{Method: "POST", Path: "/internal/v1/media/" + media.String() + "/download-url", Body: map[string]string{"purpose": purpose}}, &out)
 	if err != nil {
-		domainkit.Fail(w, r, httpx.ToAppError(err))
-		return
+		return domainkit.VisitLink{}, httpx.ToAppError(err)
 	}
 	link := domainkit.VisitLink{URL: out.Data.URL, Expires: out.Data.Expires}
 	if out.Data.Media != media || out.Data.Method != "GET" || !link.Valid(s.rt.Now()) {
-		domainkit.Fail(w, r, apperrors.Unavailable("Invalid evidence link."))
-		return
+		return domainkit.VisitLink{}, apperrors.Unavailable("Invalid evidence link.")
 	}
-	w.Header().Set("Cache-Control", "private, no-store")
-	domainkit.Data(w, 200, link)
+	return link, nil
 }

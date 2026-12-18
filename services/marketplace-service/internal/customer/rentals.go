@@ -19,7 +19,7 @@ import (
 func (s *svc) providerPage(path string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.deps.Artisans == nil {
-			domainkit.Fail(w, r, apperrors.Unavailable("Rental service unavailable."))
+			domainkit.Fail(w, r, apperrors.Unavailable("Provider records unavailable."))
 			return
 		}
 		var env struct{ Data json.RawMessage }

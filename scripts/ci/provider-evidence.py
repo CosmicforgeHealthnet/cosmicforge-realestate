@@ -16,6 +16,40 @@ def github(*args):
     return subprocess.check_output(["gh", *args], text=True, encoding="utf-8")
 
 
+def journey_results(sha, folder):
+    # Use the test map committed on this SHA. Never treat a matching test
+    # name in a different package as coverage, or copy raw logs to the report.
+    source = "docs/implementation/vendor-artisan-requirements-matrix.json"
+    raw = subprocess.check_output(["git", "show", f"{sha}:{source}"], cwd=CHECK.parents[2])
+    journeys = json.loads(raw)["journeys"]
+    results = {}
+    timings = []
+    for path in sorted(folder.rglob("test-results.jsonl")):
+        with path.open(encoding="utf-8") as lines:
+            for line in lines:
+                record = json.loads(line)
+                package = record.get("Package", "").removeprefix("github.com/" + REPO + "/")
+                test = record.get("Test")
+                if not test:
+                    continue
+                if record.get("Action") in ("pass", "fail", "skip"):
+                    results[package, test] = {"result": record["Action"], "seconds": record.get("Elapsed")}
+                if package == "services/artisan-service/tests/integration":
+                    output = record.get("Output", "")
+                    if "contention=" in output:
+                        timings.append(output[output.index("contention="):].strip())
+    report = []
+    for journey in journeys:
+        tests = {}
+        for test, path in journey.get("test_sources", {}).items():
+            package = Path(path).parent.as_posix()
+            tests[test] = {"source": path, **results.get((package, test), {"result": "missing"})}
+        report.append({"id": journey["id"], "expected": journey["acceptance"],
+                       "status_in_reviewed_matrix": journey["status"], "tests": tests,
+                       "all_named_tests_passed": bool(tests) and all(t["result"] == "pass" for t in tests.values())})
+    return {"journeys": report, "contention": timings}
+
+
 def collect(sha, folder):
     if not re.fullmatch("[0-9a-f]{40}", sha):
         raise SystemExit("Supply the full lowercase staging SHA")
@@ -46,6 +80,12 @@ def collect(sha, folder):
             (folder / f"{sha}.env").write_bytes(artifact.read_bytes())
     passed = all(gate["status"] == "completed" and gate.get("conclusion") == "success" for gate in gates.values())
     evidence["five_gates_passed"] = passed and len(evidence.get("images", {})) == 12
+    if gates["backend"].get("conclusion") == "success":
+        with tempfile.TemporaryDirectory() as tmp:
+            github("run", "download", str(gates["backend"]["id"]), "--repo", REPO,
+                   "--pattern", "backend-tests-*", "--dir", tmp)
+            evidence.update(journey_results(sha, Path(tmp)))
+        print("Named test results are supporting evidence. Review each journey against its acceptance criteria.")
     path = folder / f"{sha}.json"
     path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(path)

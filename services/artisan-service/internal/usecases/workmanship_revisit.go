@@ -36,13 +36,13 @@ func (s *svc) workmanshipRevisit(w http.ResponseWriter, r *http.Request) {
 		var warranty ids.ID
 		var version int64
 		err := tx.QueryRow(ctx, `UPDATE vendor_warranty_claims c SET version=c.version+1
- FROM artisan_workmanship_warranties w JOIN artisan_service_bookings b ON b.id=w.booking_id
+ FROM artisan_warranty_jobs w JOIN artisan_service_bookings b ON b.id=w.booking_id
  JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_services s ON s.id=t.service_id
  JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id
- WHERE c.id=$1 AND c.workmanship_id=w.id AND m.account_id=$2 AND m.membership='OWNER'
+ WHERE c.id=$1 AND (c.workmanship_id=w.workmanship_id OR c.service_warranty_id=w.service_warranty_id) AND m.account_id=$2 AND m.membership='OWNER'
  AND c.state='INSPECTED' AND c.version=$3 AND c.submitted_at<=$4
  AND NOT EXISTS(SELECT FROM artisan_claim_revisits v WHERE v.claim_id=c.id AND v.occurred_at>=$4)
- RETURNING w.id,c.version`, id, domainkit.ActorID(ctx), input.Version, input.Occurred).Scan(&warranty, &version)
+ RETURNING coalesce(c.workmanship_id,c.service_warranty_id),c.version`, id, domainkit.ActorID(ctx), input.Version, input.Occurred).Scan(&warranty, &version)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, claimConflict()
 		}

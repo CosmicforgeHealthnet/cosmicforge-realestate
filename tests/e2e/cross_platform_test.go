@@ -46,12 +46,13 @@ import (
 // it initialises a hosted checkout, lets the test "pay" a reference, and
 // answers verification and customer reads like the provider API.
 type paystackDouble struct {
-	mu          sync.Mutex
-	merchant    int64
-	charges     map[string]map[string]any
-	settlements []map[string]any
-	settled     map[string][]string
-	server      *httptest.Server
+	mu           sync.Mutex
+	vendorPayout *vendorTransferDouble
+	merchant     int64
+	charges      map[string]map[string]any
+	settlements  []map[string]any
+	settled      map[string][]string
+	server       *httptest.Server
 }
 
 func newPaystackDouble(t *testing.T) *paystackDouble {
@@ -69,6 +70,9 @@ func (d *paystackDouble) serve(w http.ResponseWriter, r *http.Request) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	reply := func(v any) { _ = json.NewEncoder(w).Encode(map[string]any{"status": true, "data": v}) }
+	if d.vendorPayout != nil && d.vendorPayout.serve(r, d.merchant, reply) {
+		return
+	}
 	switch {
 	case r.Method == "POST" && r.URL.Path == "/transaction/initialize":
 		var in map[string]any
@@ -92,6 +96,9 @@ func (d *paystackDouble) serve(w http.ResponseWriter, r *http.Request) {
 		var total int64
 		for _, st := range d.settlements {
 			total += st["total_amount"].(int64)
+		}
+		if d.vendorPayout != nil && d.vendorPayout.paid {
+			total -= d.vendorPayout.amount
 		}
 		reply([]map[string]any{{"currency": "NGN", "balance": total}})
 	case r.Method == "GET" && r.URL.Path == "/settlement":

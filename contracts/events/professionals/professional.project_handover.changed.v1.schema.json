@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.project_handover.changed.v1.schema.json",
+  "title": "professional.project_handover.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.project_handover.changed.v1. Aggregate: project_handover.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.project_handover.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "project_handover"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "report_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "PROPOSED",
+            "RETURNED",
+            "APPROVED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "report_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

@@ -158,6 +158,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/service-bookings/{id}/visit/accept", s.visit("accept"))
 			r.Post("/service-bookings/{id}/visit/rework", s.visit("rework"))
 			r.Post("/service-bookings/{id}/claims", s.workmanshipClaim)
+			r.Get("/service-warranties", s.providerPage("service-warranties"))
+			r.Post("/service-warranties/{id}/actions", s.warrantyResponse)
 			r.Post("/service-bookings/{id}/visit/accept-return", s.visit("accept-return"))
 			r.Post("/service-bookings/{id}/visit/decline-return", s.visit("decline-return"))
 			r.Post("/service-bookings/{id}/visit/approve-change", s.visit("approve-change"))

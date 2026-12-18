@@ -5002,6 +5002,79 @@
           }
         },
         {
+          "name": "GET /service-warranties",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-warranties",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-warranties"
+              ]
+            },
+            "description": "Read your approved coverage, transfer offers and claim timelines."
+          }
+        },
+        {
+          "name": "POST /service-warranties/{id}/actions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-warranties/{{id}}/actions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-warranties",
+                "{{id}}",
+                "actions"
+              ]
+            },
+            "description": "Approve or decline an issuer offer, transfer coverage, file a claim or respond to a decision.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"\",\n  \"version\": 1,\n  \"recipient_id\": \"{{recipient_id}}\",\n  \"detail\": \"\",\n  \"media_id\": \"{{media_id}}\",\n  \"claim_id\": \"{{claim_id}}\",\n  \"claim_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /service-bookings/{id}/claims",
           "request": {
             "method": "POST",
@@ -6981,7 +7054,7 @@
                 "services"
               ]
             },
-            "description": "Search published Artisan services by trade, mode and region."
+            "description": "Search by approved alias, collection, trade, mode, region and open appointment. Return canonical category facets."
           }
         },
         {
@@ -7034,7 +7107,7 @@
                 "storefronts"
               ]
             },
-            "description": "Search eligible storefronts by name, role, region and category. Use the next cursor to continue."
+            "description": "Search eligible profiles by name, approved alias, collection, role, region and category. Return canonical category facets."
           }
         },
         {
@@ -7087,7 +7160,7 @@
                 "products"
               ]
             },
-            "description": "Search approved and effective Vendor listings by title, brand, condition, region, category and availability."
+            "description": "Search approved listings by title, alias, collection, brand, condition, region, mode, category and availability. Return canonical category facets."
           }
         },
         {
@@ -98657,6 +98730,165 @@
               ]
             },
             {
+              "name": "Review a photograph for the inspected report before accepting handover",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover/evidence",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "project-authorizations",
+                    "{{id}}",
+                    "handover",
+                    "evidence"
+                  ]
+                },
+                "description": "Review a photograph for the inspected report before accepting handover.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"expires_at\": \"2026-12-01T10:00:00Z\",\n    \"url\": \"example\"\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover/evidence"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover/evidence"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover/evidence"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover/evidence"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover/evidence"
+                  },
+                  "status": "Not Found"
+                }
+              ]
+            },
+            {
               "name": "Approve the exact scope and commit one spending ceiling",
               "event": [
                 {
@@ -99015,6 +99247,333 @@
                   "originalRequest": {
                     "method": "POST",
                     "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/revoke"
+                  },
+                  "status": "Conflict"
+                }
+              ]
+            },
+            {
+              "name": "Review inspected supply totals and completed site evidence or read a prior acceptance",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "project-authorizations",
+                    "{{id}}",
+                    "handover"
+                  ]
+                },
+                "description": "Review inspected supply totals and completed site evidence or read a prior acceptance.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"contractor_account_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"digest\": \"example\",\n      \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"outcome\": {\n        \"contract_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n        \"currency\": \"example\",\n        \"digest\": \"example\",\n        \"grant_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n        \"lines\": [],\n        \"schedule_digest\": \"example\",\n        \"supply_total_minor\": 0\n      },\n      \"state\": \"example\",\n      \"summary\": \"example\",\n      \"version\": 0\n    }\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "Not Found"
+                }
+              ]
+            },
+            {
+              "name": "Accept exact independent findings and close project spending authority",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "project-authorizations",
+                    "{{id}}",
+                    "handover"
+                  ]
+                },
+                "description": "Accept exact independent findings and close project spending authority. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"string\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"contractor_account_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"digest\": \"example\",\n      \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"outcome\": {\n        \"contract_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n        \"currency\": \"example\",\n        \"digest\": \"example\",\n        \"grant_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n        \"lines\": [],\n        \"schedule_digest\": \"example\",\n        \"supply_total_minor\": 0\n      },\n      \"state\": \"example\",\n      \"summary\": \"example\",\n      \"version\": 0\n    }\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/project-authorizations/{{id}}/handover"
                   },
                   "status": "Conflict"
                 }
@@ -607374,6 +607933,1620 @@
               ]
             },
             {
+              "name": "GET /api/v1/business/project-authorizations/{id}/handover",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{$guid}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "business",
+                    "project-authorizations",
+                    "{{business_id}}",
+                    "handover"
+                  ]
+                },
+                "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{business_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "Committed success",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Committed success",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\",\n      \"contractor_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"summary\": \"example\",\n      \"inspector_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"finding\": \"example\",\n      \"outcome\": {\n        \"grant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"contract_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"schedule_digest\": \"example\",\n        \"lines\": [\n          {\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"amount_minor\": 1,\n            \"evidence_digest\": \"example\",\n            \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"received_orders\": 1,\n            \"consumed\": \"example\",\n            \"waste\": \"example\",\n            \"loss\": \"example\",\n            \"returned\": \"example\"\n          }\n        ],\n        \"supply_total_minor\": 1,\n        \"currency\": \"example\",\n        \"digest\": \"example\"\n      },\n      \"digest\": \"example\"\n    },\n    \"acceptance_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"accepted_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                },
+                {
+                  "name": "Invalid request fields.",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Invalid request fields.",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request fields.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Authentication required.",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Authentication required.",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Authentication required.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Capability or scope denied.",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Capability or scope denied.",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Capability or scope denied.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Resource not found.",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Resource not found.",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Version changed or idempotency conflicts.",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Version changed or idempotency conflicts.",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"VERSION_CONFLICT\",\n    \"message\": \"Version changed or idempotency conflicts.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Try again later.",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Try again later.",
+                  "code": 429,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"RATE_LIMITED\",\n    \"message\": \"Try again later.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Required provider is unavailable.",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read. Read live independent findings or historical acceptance.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "Required provider is unavailable.",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"SERVICE_UNAVAILABLE\",\n    \"message\": \"Required provider is unavailable.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.environment.get(\"business_idempotency_key\")) pm.environment.set(\"business_idempotency_key\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Documented status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Consistent envelope\", () => pm.expect(body).to.have.property(pm.response.code < 300 ? \"data\" : \"error\"));",
+                      "if (pm.response.code < 300) { const d = body.data; const tokens = d.tokens || d; if (tokens.access_token) pm.environment.set(\"business_access_token\", tokens.access_token); if (tokens.refresh_token) pm.environment.set(\"business_refresh_token\", tokens.refresh_token); for (const k of [\"account_id\",\"organisation_id\",\"session_id\",\"device_id\",\"method_id\",\"role_id\",\"staff_id\",\"invitation_id\",\"capacity_id\",\"capability_pack_id\",\"delegation_id\",\"break_glass_id\",\"mfa_token\",\"verification_id\",\"handover_id\",\"import_id\",\"mapping_id\",\"media_link_id\",\"space_graph_id\"]) if (d[k]) pm.environment.set(\"business_\"+k,d[k]); if (d.handover_id) pm.environment.set(\"business_handover_id\",d.handover_id); if (d.id) pm.environment.set(\"business_id\",d.id); if (d.approval) pm.environment.set(\"business_approval_id\",d.approval.approval_id || d.approval.id); if (d.policy) pm.environment.set(\"business_policy_id\",d.policy.policy_id || d.policy.id); if (d.version) pm.environment.set(\"business_version\",d.version); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST /api/v1/business/project-authorizations/{id}/handover/evidence",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{$guid}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "business",
+                    "project-authorizations",
+                    "{{business_id}}",
+                    "handover",
+                    "evidence"
+                  ]
+                },
+                "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{business_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "Committed success",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover",
+                        "evidence"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Committed success",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"data\": {\n    \"url\": \"example\",\n    \"expires_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                },
+                {
+                  "name": "Invalid request fields.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover",
+                        "evidence"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Invalid request fields.",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request fields.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Authentication required.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover",
+                        "evidence"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Authentication required.",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Authentication required.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Capability or scope denied.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover",
+                        "evidence"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Capability or scope denied.",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Capability or scope denied.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Resource not found.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover",
+                        "evidence"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Resource not found.",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Version changed or idempotency conflicts.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover",
+                        "evidence"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Version changed or idempotency conflicts.",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"VERSION_CONFLICT\",\n    \"message\": \"Version changed or idempotency conflicts.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Try again later.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover",
+                        "evidence"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Try again later.",
+                  "code": 429,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"RATE_LIMITED\",\n    \"message\": \"Try again later.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Required provider is unavailable.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover/evidence",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover",
+                        "evidence"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"request_id\": \"{{business_request_id}}\",\n  \"booking_id\": \"{{business_booking_id}}\",\n  \"report_digest\": \"example\",\n  \"phase\": \"example\",\n  \"index\": 1\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Required provider is unavailable.",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"SERVICE_UNAVAILABLE\",\n    \"message\": \"Required provider is unavailable.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.environment.get(\"business_idempotency_key\")) pm.environment.set(\"business_idempotency_key\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Documented status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Consistent envelope\", () => pm.expect(body).to.have.property(pm.response.code < 300 ? \"data\" : \"error\"));",
+                      "if (pm.response.code < 300) { const d = body.data; const tokens = d.tokens || d; if (tokens.access_token) pm.environment.set(\"business_access_token\", tokens.access_token); if (tokens.refresh_token) pm.environment.set(\"business_refresh_token\", tokens.refresh_token); for (const k of [\"account_id\",\"organisation_id\",\"session_id\",\"device_id\",\"method_id\",\"role_id\",\"staff_id\",\"invitation_id\",\"capacity_id\",\"capability_pack_id\",\"delegation_id\",\"break_glass_id\",\"mfa_token\",\"verification_id\",\"handover_id\",\"import_id\",\"mapping_id\",\"media_link_id\",\"space_graph_id\"]) if (d[k]) pm.environment.set(\"business_\"+k,d[k]); if (d.handover_id) pm.environment.set(\"business_handover_id\",d.handover_id); if (d.id) pm.environment.set(\"business_id\",d.id); if (d.approval) pm.environment.set(\"business_approval_id\",d.approval.approval_id || d.approval.id); if (d.policy) pm.environment.set(\"business_policy_id\",d.policy.policy_id || d.policy.id); if (d.version) pm.environment.set(\"business_version\",d.version); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST /api/v1/business/project-authorizations/{id}/handover",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{$guid}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{business_idempotency_key}}",
+                    "description": "Set a new stable value per intended command; reuse only for exact retries."
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "business",
+                    "project-authorizations",
+                    "{{business_id}}",
+                    "handover"
+                  ]
+                },
+                "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{business_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "Committed success",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{business_idempotency_key}}",
+                        "description": "Set a new stable value per intended command; reuse only for exact retries."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Committed success",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\",\n      \"contractor_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"summary\": \"example\",\n      \"inspector_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"finding\": \"example\",\n      \"outcome\": {\n        \"grant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"contract_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"schedule_digest\": \"example\",\n        \"lines\": [\n          {\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"amount_minor\": 1,\n            \"evidence_digest\": \"example\",\n            \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"received_orders\": 1,\n            \"consumed\": \"example\",\n            \"waste\": \"example\",\n            \"loss\": \"example\",\n            \"returned\": \"example\"\n          }\n        ],\n        \"supply_total_minor\": 1,\n        \"currency\": \"example\",\n        \"digest\": \"example\"\n      },\n      \"digest\": \"example\"\n    },\n    \"acceptance_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"accepted_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                },
+                {
+                  "name": "Invalid request fields.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{business_idempotency_key}}",
+                        "description": "Set a new stable value per intended command; reuse only for exact retries."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Invalid request fields.",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Invalid request fields.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Authentication required.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{business_idempotency_key}}",
+                        "description": "Set a new stable value per intended command; reuse only for exact retries."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Authentication required.",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Authentication required.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Capability or scope denied.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{business_idempotency_key}}",
+                        "description": "Set a new stable value per intended command; reuse only for exact retries."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Capability or scope denied.",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Capability or scope denied.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Resource not found.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{business_idempotency_key}}",
+                        "description": "Set a new stable value per intended command; reuse only for exact retries."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Resource not found.",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"RESOURCE_NOT_FOUND\",\n    \"message\": \"Resource not found.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Version changed or idempotency conflicts.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{business_idempotency_key}}",
+                        "description": "Set a new stable value per intended command; reuse only for exact retries."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Version changed or idempotency conflicts.",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"VERSION_CONFLICT\",\n    \"message\": \"Version changed or idempotency conflicts.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Try again later.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{business_idempotency_key}}",
+                        "description": "Set a new stable value per intended command; reuse only for exact retries."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Try again later.",
+                  "code": 429,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"RATE_LIMITED\",\n    \"message\": \"Try again later.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                },
+                {
+                  "name": "Required provider is unavailable.",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "X-Request-ID",
+                        "value": "{{$guid}}"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Idempotency-Key",
+                        "value": "{{business_idempotency_key}}",
+                        "description": "Set a new stable value per intended command; reuse only for exact retries."
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/v1/business/project-authorizations/{{business_id}}/handover",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "v1",
+                        "business",
+                        "project-authorizations",
+                        "{{business_id}}",
+                        "handover"
+                      ]
+                    },
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.",
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{business_access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"version\": 1,\n  \"digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"approval_id\": \"{{business_approval_id}}\",\n  \"reason\": \"Works review signed\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Required provider is unavailable.",
+                  "code": 503,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": {\n    \"code\": \"SERVICE_UNAVAILABLE\",\n    \"message\": \"Required provider is unavailable.\",\n    \"request_id\": \"example-request\"\n  }\n}"
+                }
+              ],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (!pm.environment.get(\"business_idempotency_key\")) pm.environment.set(\"business_idempotency_key\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Documented status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                      "const body = pm.response.json();",
+                      "pm.test(\"Consistent envelope\", () => pm.expect(body).to.have.property(pm.response.code < 300 ? \"data\" : \"error\"));",
+                      "if (pm.response.code < 300) { const d = body.data; const tokens = d.tokens || d; if (tokens.access_token) pm.environment.set(\"business_access_token\", tokens.access_token); if (tokens.refresh_token) pm.environment.set(\"business_refresh_token\", tokens.refresh_token); for (const k of [\"account_id\",\"organisation_id\",\"session_id\",\"device_id\",\"method_id\",\"role_id\",\"staff_id\",\"invitation_id\",\"capacity_id\",\"capability_pack_id\",\"delegation_id\",\"break_glass_id\",\"mfa_token\",\"verification_id\",\"handover_id\",\"import_id\",\"mapping_id\",\"media_link_id\",\"space_graph_id\"]) if (d[k]) pm.environment.set(\"business_\"+k,d[k]); if (d.handover_id) pm.environment.set(\"business_handover_id\",d.handover_id); if (d.id) pm.environment.set(\"business_id\",d.id); if (d.approval) pm.environment.set(\"business_approval_id\",d.approval.approval_id || d.approval.id); if (d.policy) pm.environment.set(\"business_policy_id\",d.policy.policy_id || d.policy.id); if (d.version) pm.environment.set(\"business_version\",d.version); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "POST /api/v1/business/project-authorizations/{id}/approve",
               "request": {
                 "method": "POST",
@@ -719625,6 +721798,85 @@
           }
         },
         {
+          "name": "POST /auth/recovery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/recovery",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "recovery"
+              ]
+            },
+            "description": "Recover only the same active identity through its existing email.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/recovery/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/recovery/verify",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "recovery",
+                "verify"
+              ]
+            },
+            "description": "Revoke prior sessions and issue a new verified session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /auth/otp/request",
           "request": {
             "method": "POST",
@@ -719804,6 +722056,93 @@
           }
         },
         {
+          "name": "POST /auth/email-change",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/email-change",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "email-change"
+              ]
+            },
+            "description": "Request a new address code after current mailbox step-up.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/email-change/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/email-change/verify",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "email-change",
+                "verify"
+              ]
+            },
+            "description": "Confirm the new mailbox, retire password access and sign out all sessions.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /auth/step-up/request",
           "request": {
             "method": "POST",
@@ -719880,6 +722219,37 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "GET /onboarding/{id}/requirements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/onboarding/{{id}}/requirements",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "onboarding",
+                "{{id}}",
+                "requirements"
+              ]
+            },
+            "description": "Read missing and verified common and category evidence for this application."
           }
         },
         {
@@ -732971,6 +735341,50 @@
           }
         },
         {
+          "name": "POST /verification-cases/{id}/reapply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/verification-cases/{{id}}/reapply",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "verification-cases",
+                "{{id}}",
+                "reapply"
+              ]
+            },
+            "description": "After step-up, replace expired or rejected evidence with a fresh draft. Existing decisions remain historical.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verification_id\": \"{{verification_id}}\",\n  \"media_ids\": [],\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /verification-cases/{id}/submit",
           "request": {
             "method": "POST",
@@ -733858,6 +736272,126 @@
           }
         },
         {
+          "name": "GET /artisan/service-warranties",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/service-warranties",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "service-warranties"
+              ]
+            },
+            "description": "Read supplemental coverage, claim evidence, response deadlines and recurrence."
+          }
+        },
+        {
+          "name": "POST /artisan/jobs/{id}/service-warranties",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/jobs/{{id}}/service-warranties",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "jobs",
+                "{{id}}",
+                "service-warranties"
+              ]
+            },
+            "description": "Offer additional workmanship or traceable installed part coverage for buyer approval after job acceptance.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": \"\",\n  \"part\": \"\",\n  \"serial\": \"\",\n  \"batch\": \"\",\n  \"terms\": \"\",\n  \"exclusions\": \"\",\n  \"transferable\": true,\n  \"days\": 1,\n  \"response_hours\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /artisan/service-warranties/{id}/extend",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/service-warranties/{{id}}/extend",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "service-warranties",
+                "{{id}}",
+                "extend"
+              ]
+            },
+            "description": "Offer a longer term on an active warranty without reducing coverage.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"ends_at\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /artisan/warranties",
           "request": {
             "method": "GET",
@@ -734190,6 +736724,85 @@
               }
             },
             {
+              "name": "POST /auth/recovery",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/recovery",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "recovery"
+                  ]
+                },
+                "description": "Recover only the same active identity through its existing email.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/recovery/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/recovery/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "recovery",
+                    "verify"
+                  ]
+                },
+                "description": "Revoke prior sessions and issue a new verified session.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /auth/otp/request",
               "request": {
                 "method": "POST",
@@ -734369,6 +736982,93 @@
               }
             },
             {
+              "name": "POST /auth/email-change",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/email-change",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "email-change"
+                  ]
+                },
+                "description": "Request a new address code after current mailbox step-up.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/email-change/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/email-change/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "email-change",
+                    "verify"
+                  ]
+                },
+                "description": "Confirm the new mailbox, retire password access and sign out all sessions.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /auth/step-up/request",
               "request": {
                 "method": "POST",
@@ -734445,6 +737145,37 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "GET /onboarding/{id}/requirements",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/onboarding/{{id}}/requirements",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "onboarding",
+                    "{{id}}",
+                    "requirements"
+                  ]
+                },
+                "description": "Read missing and verified common and category evidence for this application."
               }
             },
             {
@@ -747536,6 +750267,50 @@
               }
             },
             {
+              "name": "POST /verification-cases/{id}/reapply",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/verification-cases/{{id}}/reapply",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "verification-cases",
+                    "{{id}}",
+                    "reapply"
+                  ]
+                },
+                "description": "After step-up, replace expired or rejected evidence with a fresh draft. Existing decisions remain historical.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verification_id\": \"{{verification_id}}\",\n  \"media_ids\": [],\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /verification-cases/{id}/submit",
               "request": {
                 "method": "POST",
@@ -748414,6 +751189,126 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"asset_id\": \"{{asset_id}}\",\n  \"version\": 1,\n  \"fault\": \"\",\n  \"service\": \"\",\n  \"checklist\": \"\",\n  \"part\": \"\",\n  \"part_serial\": \"\",\n  \"batch\": \"\",\n  \"recommendation\": \"\",\n  \"estimated_minor\": 1,\n  \"next_due\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /artisan/service-warranties",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/service-warranties",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "service-warranties"
+                  ]
+                },
+                "description": "Read supplemental coverage, claim evidence, response deadlines and recurrence."
+              }
+            },
+            {
+              "name": "POST /artisan/jobs/{id}/service-warranties",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/jobs/{{id}}/service-warranties",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "jobs",
+                    "{{id}}",
+                    "service-warranties"
+                  ]
+                },
+                "description": "Offer additional workmanship or traceable installed part coverage for buyer approval after job acceptance.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scope\": \"\",\n  \"part\": \"\",\n  \"serial\": \"\",\n  \"batch\": \"\",\n  \"terms\": \"\",\n  \"exclusions\": \"\",\n  \"transferable\": true,\n  \"days\": 1,\n  \"response_hours\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /artisan/service-warranties/{id}/extend",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/service-warranties/{{id}}/extend",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "service-warranties",
+                    "{{id}}",
+                    "extend"
+                  ]
+                },
+                "description": "Offer a longer term on an active warranty without reducing coverage.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"ends_at\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -749439,6 +752334,126 @@
           }
         },
         {
+          "name": "GET /project-contracts/{id}/handover",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-contracts/{{id}}/handover",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-contracts",
+                "{{id}}",
+                "handover"
+              ]
+            },
+            "description": "Read current reconciled supply outcomes, contract version and handover findings as contractor or inspector."
+          }
+        },
+        {
+          "name": "POST /project-contracts/{id}/handover",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-contracts/{{id}}/handover",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-contracts",
+                "{{id}}",
+                "handover"
+              ]
+            },
+            "description": "Principal contractor proposes handover against the current contract version and live outcome digest.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /project-contracts/{id}/handover/review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-contracts/{{id}}/handover/review",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-contracts",
+                "{{id}}",
+                "handover",
+                "review"
+              ]
+            },
+            "description": "Independent inspector approves or returns the exact proposal with findings.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"decision\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /project-contracts/{id}/review",
           "request": {
             "method": "POST",
@@ -749716,6 +752731,45 @@
               ]
             },
             "description": "Read project offers, work or project material balances."
+          }
+        },
+        {
+          "name": "POST /project-supply/evidence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-supply/evidence",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-supply",
+                "evidence"
+              ]
+            },
+            "description": "Assigned inspector only. Read a temporary link for the current report and a zero-based photo index within BEFORE or AFTER.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"booking_id\": \"{{booking_id}}\",\n  \"report_digest\": \"{{report_digest}}\",\n  \"phase\": \"AFTER\",\n  \"index\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

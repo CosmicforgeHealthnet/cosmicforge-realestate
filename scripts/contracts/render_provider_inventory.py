@@ -72,6 +72,16 @@ def inventory():
         if len(rows) != size or len({r["id"] for r in rows}) != size:
             raise ValueError(f"Unexpected {key} matrix")
         counts[key] = dict(sorted(Counter(r["status"] for r in rows).items()))
+    for row in matrix["requirements"]:
+        for source in row["code_path"].split(";"):
+            if not (ROOT / source.strip()).exists():
+                raise ValueError(f"Missing implementation path for {row['id']}")
+    for row in matrix["journeys"]:
+        if set(row["test_sources"]) != set(row["test_name"].split(", ")):
+            raise ValueError(f"Missing journey mappings for {row['id']}")
+        for name, source in row["test_sources"].items():
+            if not source.endswith("_test.go") or f"func {name}(" not in read(ROOT / source):
+                raise ValueError(f"Review {row['id']} test {name}")
     return {
         "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
         "counts": {**counts, "public_per_prefix": len(canonical), "internal": len(internal),

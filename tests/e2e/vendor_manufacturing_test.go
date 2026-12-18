@@ -57,8 +57,17 @@ func exerciseFactoryPayment(t *testing.T, p *crossEnv, provider, buyer, other, p
 		consent := map[string]any{"version": terms["version"], "amount_minor": base, "deposit_minor": base, "agreement_digest": approved, "terms_digest": terms["terms_digest"], "authorize_payment": true}
 		act(phase, consent, 409)
 		consent["amount_minor"] = terms["amount_minor"]
-		intent := fundProviderCharge(t, p, buyer, path, consent)
+		var invoice string
+		intent := fundProviderCharge(t, p, buyer, path, consent, func() {
+			if phase == "balance" {
+				invoice = issueProviderInvoice(t, p, provider, template["workspace_id"].(string), "MANUFACTURING", id, 242400)
+				checkProviderInvoice(t, p, provider, invoice, "PARTIAL", 50500, 0, 191900)
+			}
+		})
 		eventually(t, 90*time.Second, "seller verifies "+phase, func() bool { return detail()["state"] == state })
+		if invoice != "" {
+			checkProviderInvoice(t, p, provider, invoice, "COLLECTED", 242400, 0, 0)
+		}
 		return intent
 	}
 	first := pay("deposit", "APPROVED", 5, 50000)

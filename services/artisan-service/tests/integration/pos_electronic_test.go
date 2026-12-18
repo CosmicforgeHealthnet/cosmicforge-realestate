@@ -190,6 +190,21 @@ func TestElectronicPOS(t *testing.T) {
 		if c := expect(cash(closePath, count), 200); c["state"] != "CLOSED" {
 			t.Fatal(c)
 		}
+		invoice := func(path string, data any, status int) map[string]any {
+			t.Helper()
+			return expect(k.ActorSession(owner, session, "POST", "/finance/invoices"+path, ids.New().String(), data), status)
+		}
+		document := invoice("", map[string]any{"workspace_id": c["workspace_id"], "source": "POS", "source_id": id, "due_at": time.Now().UTC().Add(time.Hour)}, 201)["id"].(string)
+		invoice("/"+document+"/issue", map[string]int{"version": 1, "amount_minor": 105}, 200)
+		invoice("/"+document+"/credit-note", map[string]any{"version": 2, "reference": "REGISTER-CN", "reason": "Return of inspected goods", "amount_minor": 105, "tax_minor": 5}, 200)
+		invoiceState := func(want string) {
+			t.Helper()
+			v := expect(k.Actor(owner, "GET", "/finance/invoices/"+document, "", nil), 200)
+			if v["state"] != want {
+				t.Fatal(v)
+			}
+		}
+		invoiceState("REVIEW")
 		next := expect(cash("shifts", start), 201)["id"].(string)
 		adjustment := map[string]any{"amount_minor": 105, "reason": "Inspected returned item"}
 		sale := "sales/" + id.String()
@@ -211,12 +226,14 @@ func TestElectronicPOS(t *testing.T) {
 		backing.Store(d)
 		sweep()
 		stock(0)
+		invoiceState("REVIEW")
 		approve.Store(true)
 		d.Refunded = 105
 		backing.Store(d)
 		sweep()
 		sweep()
 		stock(1)
+		invoiceState("CREDITED")
 		r = expect(get(owner, receipt), 200)
 		if r["state"] != "RETURN" || r["payment_state"] != "REFUNDED" || r["refunded_minor"] != 105.0 {
 			t.Fatal(r)

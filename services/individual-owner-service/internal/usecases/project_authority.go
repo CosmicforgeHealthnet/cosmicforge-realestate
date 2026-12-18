@@ -122,13 +122,14 @@ func (s *Service) loadProject(ctx context.Context, subj authz.Subject, id ids.ID
 	if internal && (subj.Service != platform.ProfessionalServicesService || write) {
 		return p, apperrors.PermissionDenied("Signed Professional Services authorization required.")
 	}
-	sql := `SELECT grant_data,authority_id,owner_id,authority_version,schedule FROM owner_project_authorizations WHERE id=$1`
+	var closed bool
+	sql := `SELECT grant_data,authority_id,owner_id,authority_version,schedule,handover IS NOT NULL FROM owner_project_authorizations WHERE id=$1`
 	if write {
 		sql += " FOR UPDATE"
 	} else {
 		sql += " FOR SHARE"
 	}
-	e := s.dbq(ctx).QueryRow(ctx, sql, id).Scan(&p.Grant, &p.Authority, &p.Owner, &p.Revision, &p.Schedule)
+	e := s.dbq(ctx).QueryRow(ctx, sql, id).Scan(&p.Grant, &p.Authority, &p.Owner, &p.Revision, &p.Schedule, &closed)
 	if isNoRows(e) {
 		return p, notFound("project_authorization")
 	}
@@ -136,6 +137,9 @@ func (s *Service) loadProject(ctx context.Context, subj authz.Subject, id ids.ID
 		return p, e
 	}
 	g := p.Grant
+	if internal && closed {
+		return p, projectChanged()
+	}
 	if !internal {
 		if accountOf(subj) != p.Owner {
 			if write {
@@ -150,6 +154,9 @@ func (s *Service) loadProject(ctx context.Context, subj authz.Subject, id ids.ID
 			if !coowner {
 				return p, notFound("project_authorization")
 			}
+		}
+		if write && closed {
+			return p, projectChanged()
 		}
 		if write && !s.stepUpFresh(subj) {
 			return p, apperrors.PermissionDenied("Reauthenticate before changing project authority.")

@@ -304,7 +304,7 @@
     },
     "/api/v1/marketplace/catalogue/products": {
       "get": {
-        "summary": "Search approved and effective Vendor listings by title, brand, condition, region, category and availability.",
+        "summary": "Search approved listings by title, alias, collection, brand, condition, region, mode, category and availability. Return canonical category facets.",
         "operationId": "marketplaceGET_catalogue_products",
         "responses": {
           "200": {
@@ -385,6 +385,22 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -515,7 +531,7 @@
     },
     "/api/v1/marketplace/catalogue/services": {
       "get": {
-        "summary": "Search published Artisan services by trade, mode and region.",
+        "summary": "Search by approved alias, collection, trade, mode, region and open appointment. Return canonical category facets.",
         "operationId": "marketplaceGET_catalogue_services",
         "responses": {
           "200": {
@@ -574,11 +590,36 @@
             }
           },
           {
+            "name": "service_type_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "mode",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "available",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -588,6 +629,16 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
             }
           }
         ]
@@ -739,7 +790,7 @@
     },
     "/api/v1/marketplace/catalogue/storefronts": {
       "get": {
-        "summary": "Search eligible storefronts by name, role, region and category. Use the next cursor to continue.",
+        "summary": "Search eligible profiles by name, approved alias, collection, role, region and category. Return canonical category facets.",
         "operationId": "marketplaceGET_catalogue_storefronts",
         "responses": {
           "200": {
@@ -776,6 +827,7 @@
           {
             "name": "q",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -783,6 +835,7 @@
           {
             "name": "role",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -790,6 +843,7 @@
           {
             "name": "region",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -797,6 +851,24 @@
           {
             "name": "category_key",
             "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_type_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -804,8 +876,20 @@
           {
             "name": "cursor",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
             }
           }
         ]
@@ -11586,6 +11670,154 @@
                   "version",
                   "reason"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/service-warranties": {
+      "get": {
+        "summary": "Read your approved coverage, transfer offers and claim timelines.",
+        "operationId": "marketplaceGET_service_warranties",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER."
+      }
+    },
+    "/api/v1/marketplace/service-warranties/{id}/actions": {
+      "post": {
+        "summary": "Approve or decline an issuer offer, transfer coverage, file a claim or respond to a decision.",
+        "operationId": "marketplacePOST_service_warranties_id_actions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "approve",
+                      "decline",
+                      "transfer",
+                      "cancel_transfer",
+                      "submit",
+                      "appeal",
+                      "accept_claim"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "recipient_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "detail": {
+                    "type": "string"
+                  },
+                  "media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "claim_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "claim_version": {
+                    "type": "integer"
+                  }
+                }
               }
             }
           }

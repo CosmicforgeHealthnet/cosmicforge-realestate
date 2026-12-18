@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,13 +15,19 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestOwnerProjectAuthority(t *testing.T) {
+func TestOwnerProjectAuthority(t *testing.T) { exerciseOwnerProject(t, false) }
+func TestOwnerProjectHandover(t *testing.T)  { exerciseOwnerProject(t, true) }
+func exerciseOwnerProject(t *testing.T, complete bool) {
 	h := newHarness(t)
 	o := h.register(true)
 	other := h.register(true)
 	h.secure(o)
 	h.verifyIdentity(o)
-	p := h.createProperty(o, "3 Project Court")
+	category, kind := "RESIDENTIAL", "APARTMENT"
+	if complete {
+		category, kind = "LAND", "RESIDENTIAL_PLOT"
+	}
+	p := h.propertyOf(o, "3 Project Court", category, kind)
 	h.verifyProperty(o, p.ID)
 	body := map[string]any{"property_id": p.ID, "contractor_account_id": ids.New(), "inspector_account_id": ids.New(), "scope": "Install irrigation and drainage", "currency": "NGN", "budget_minor": 100000, "expires_at": h.clock.now().Add(48 * time.Hour)}
 	r := h.post(o, "/project-authorizations", body)
@@ -45,8 +53,40 @@ func TestOwnerProjectAuthority(t *testing.T) {
 		t.Fatal("grant or commitment")
 	}
 	schedule := domainkit.ProjectSchedule{Grant: grant, Version: 1, Lines: []domainkit.ProjectLine{{ID: ids.New(), Type: ids.New(), Kind: "MATERIAL", Unit: "BAG", Quantity: "10", Ceiling: 100000, Specification: "Cement"}}}
+	schedule.Lines[0].Ceiling = 60000
+	schedule.Lines = append(schedule.Lines, domainkit.ProjectLine{ID: ids.New(), Type: ids.New(), Kind: "TRADE", Unit: "HOUR", Quantity: "1", Ceiling: 10000, Specification: "One hour drainage repair"})
 	schedule.Digest = schedule.ComputeDigest()
+	booking := ids.New()
+	photo := domainkit.ProjectPhoto{Request: ids.New(), Booking: booking, Digest: strings.Repeat("b", 64), Phase: "AFTER"}
+	outcome := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: schedule.Digest, Currency: grant.Currency, Total: 65000, Lines: []domainkit.ProjectLineOutcome{
+		{Line: schedule.Lines[0].ID, Request: ids.New(), Amount: 55000, Evidence: strings.Repeat("a", 64), Orders: 2, Consumed: "9", Waste: "1", Loss: "0", Returned: "0"},
+		{Line: schedule.Lines[1].ID, Request: photo.Request, Booking: &booking, Evidence: photo.Digest, Amount: 10000},
+	}}
+	outcome.Digest = outcome.ComputeDigest()
+	report := domainkit.ProjectHandover{ID: ids.New(), Version: 6, State: "APPROVED", Contractor: grant.Contractor, Inspector: &grant.Inspector, Finding: "Nine bags consumed, one damaged", Summary: "Works complete", Outcome: outcome}
+	report.Digest = report.ComputeDigest()
+	var forged atomic.Bool
 	review := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" && r.URL.Path == "/internal/v1/vendor-artisan/project-supply/evidence" {
+			var input domainkit.ProjectPhotoScope
+			if e := json.NewDecoder(r.Body).Decode(&input); e != nil || input.Grant == nil || *input.Grant != grant.ID || input.Photo != photo || r.Header.Get("Authorization") == "" {
+				t.Error("unbound source evidence request")
+			}
+			link := domainkit.VisitLink{URL: "https://media.example.test/inspection", Expires: h.clock.now().Add(time.Minute)}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"photo": input.Photo, "link": link}})
+			return
+		}
+		if r.Method == "GET" && r.URL.Path == "/internal/v1/professionals/project-contracts/"+grant.Contract.String()+"/handover" && r.Header.Get("Authorization") != "" {
+			v := report
+			if forged.Load() {
+				v.Inspector = &grant.Contractor
+				v.Digest = v.ComputeDigest()
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": v})
+			return
+		}
 		if r.Method != "GET" || r.URL.Path != "/internal/v1/professionals/project-contracts/"+grant.Contract.String()+"/schedule" || r.Header.Get("Authorization") == "" {
 			t.Error("wrong signed review path")
 		}
@@ -59,6 +99,10 @@ func TestOwnerProjectAuthority(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	h.app.Service.Suppliers, err = httpx.NewClient(httpx.ClientConfig{BaseURL: review.URL, Tokens: h.app.Cfg.Identity.Signer, Audience: string(platform.ArtisanService)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	suffix := "/schedule?digest=" + schedule.Digest
 	h.expect(signed(platform.ProfessionalServicesService, suffix), 409, "")
 	h.expect(h.get(o, path+"/schedule"), 200, "")
@@ -66,6 +110,37 @@ func TestOwnerProjectAuthority(t *testing.T) {
 	h.expect(h.post(o, path+"/schedule", map[string]any{"version": 1, "digest": schedule.Digest}), 200, "")
 	h.expect(signed(platform.ProfessionalServicesService, suffix), 200, "")
 	h.expect(signed(platform.ProfessionalServicesService, "/schedule?digest=bad"), 409, "")
+	if complete {
+		final := path + "/handover"
+		evidence := final + "/evidence"
+		wrong := photo
+		wrong.Booking = ids.New()
+		h.expect(h.post(other, evidence, photo), 404, "")
+		h.expect(h.post(o, evidence, wrong), 404, "")
+		h.expect(h.post(o, evidence, photo), 200, "")
+		forged.Store(true)
+		h.expect(h.get(o, final), 409, "")
+		forged.Store(false)
+		h.expect(h.get(other, final), 404, "")
+		h.expect(h.get(o, final), 200, "")
+		input := map[string]any{"version": report.Version, "digest": schedule.Digest}
+		h.expect(h.post(o, final, input), 409, "")
+		input["digest"] = report.Digest
+		h.expect(h.post(o, final, input), 200, "")
+		h.expect(h.post(o, evidence, photo), 404, "")
+		h.expect(h.post(o, final, input), 409, "")
+		h.expect(h.post(other, path+"/revoke", map[string]any{"version": grant.Version, "digest": grant.Digest, "reason": "Foreign grant"}), 404, "")
+		h.expect(signed(platform.ProfessionalServicesService, suffix), 409, "")
+		h.expect(h.post(o, path+"/revoke", map[string]any{"version": grant.Version, "digest": grant.Digest, "reason": "Already accepted"}), 409, "")
+		r := h.get(o, final)
+		h.expect(r, 200, "")
+		var result domainkit.ProjectReceipt
+		r.data(t, &result)
+		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil {
+			t.Fatal(result)
+		}
+		return
+	}
 	h.expect(h.post(o, path+"/revoke", map[string]any{"version": grant.Version, "digest": grant.Digest, "reason": "Scope withdrawn"}), 200, "")
 	h.expect(signed(platform.ProfessionalServicesService, ""), 409, "")
 	h.expect(signed(platform.ProfessionalServicesService, suffix), 409, "")

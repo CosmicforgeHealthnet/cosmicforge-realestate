@@ -122,6 +122,7 @@ func (j *providerJourney) decideCase(id, outcome string) {
 // account session revocation through the gateway against independent owners.
 func TestProviderPrivacyClosureRealProcess(t *testing.T) {
 	j := startProviderJourney(t, false)
+	exerciseProviderRegistration(t, j)
 	owner := j.owner
 	privacy := providerPrefix + "/privacy"
 	prefs := map[string]any{"version": 1, "accessible_format": "SCREEN_READER", "optional_consent": false}

@@ -9,7 +9,6 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"net/http"
 	"regexp"
@@ -210,51 +209,51 @@ func (s *svc) changeProfile(action string) http.HandlerFunc {
 	}
 }
 
-func (s *svc) profileDirectory(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	var id, cursor *ids.ID
-	var err error
-	for k, p := range map[string]**ids.ID{"cursor": &cursor, "id": &id} {
-		v := q.Get(k)
-		if k == "id" {
-			v = chi.URLParam(r, "id")
-		}
-		if v != "" {
-			x, e := ids.ParseV7(v)
-			if e != nil {
-				domainkit.Fail(w, r, apperrors.InvalidRequest("Use a profile ID or valid cursor."))
-				return
-			}
-			*p = &x
-		}
-	}
-	rows, err := s.rt.Pool.Query(r.Context(), `SELECT f.id,f.role,f.version,v.attributes,v.listing_id,cat.category_key,rv.published_at,er.expires_at`+profileListing+`
+const directoryProfiles = `SELECT f.id,f.role,cat.category_key,
+ jsonb_build_object('id',f.id,'role',f.role,'version',f.version,'details',v.attributes,'listing_id',v.listing_id,'listing_version',v.listing_version,
+ 'category_type_id',d.type_id,'category_key',cat.category_key,'published_at',rv.published_at,'verified_until',er.expires_at)` + profileListing + `
  JOIN provider_category_grants cat ON cat.category_case_id=v.category_case_id
  JOIN provider_eligibility_reviews er ON er.category_case_id=cat.category_case_id
+ JOIN searchable d ON d.policy_id=v.policy_id
  WHERE f.state='PUBLISHED' AND rv.decision='KEEP' AND ($1::uuid IS NULL OR f.id=$1)
- AND ($2::uuid IS NULL OR f.id>$2) AND ($3='' OR f.role=$3) AND ($4='' OR v.attributes->>'region'=$4)
- AND ($5='' OR cat.category_key=$5) AND ($6='' OR strpos(lower(v.attributes->>'name'),lower($6))>0)`+profileAuthority+` ORDER BY f.id LIMIT 21`, id, cursor, q.Get("role"), q.Get("region"), q.Get("category_key"), q.Get("q"))
-	if err != nil {
-		domainkit.Fail(w, r, err)
+ AND ($8='' OR v.attributes->>'region'=$8) AND ($9='' OR f.role=$9)
+ AND (d.matches OR strpos(lower(v.attributes->>'name'),lower($4))>0)
+ AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.precedence>=3 AND (
+ (f.role='VENDOR' AND EXISTS(SELECT FROM vendor_product_versions pv WHERE pv.product_id=v.listing_id AND pv.version=v.listing_version
+ AND (pv.payload->'media_ids' ? sig.source_id::text OR pv.payload->'attributes'->'safety_document_refs' ? sig.source_id::text OR pv.payload->'attributes'->'certification_refs' ? sig.source_id::text)))
+ OR (f.role='ARTISAN' AND EXISTS(SELECT FROM artisan_service_versions sv WHERE sv.service_id=v.listing_id AND sv.version=v.listing_version
+ AND sv.payload->'safety_document_refs' ? sig.source_id::text))))` + profileAuthority
+
+func (s *svc) profileDirectory(w http.ResponseWriter, r *http.Request) {
+	q, e := parseDiscovery(r, 20, "category_type_id")
+	if e != nil {
+		domainkit.Fail(w, r, e)
 		return
 	}
-	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[domainkit.Storefront])
-	if err != nil {
-		domainkit.Fail(w, r, err)
+	role := strings.ToUpper(r.URL.Query().Get("role"))
+	if q.ID != nil {
+		role = ""
+	}
+	if role != "" && role != "ARTISAN" && role != "VENDOR" {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose Vendor or Artisan."))
 		return
 	}
-	if id != nil {
-		if len(items) != 1 {
+	var out domainkit.StorefrontResults
+	if e = s.discover(r, q, directoryProfiles, &out.Items, &out.Facets, role); e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	if q.ID != nil {
+		if len(out.Items) != 1 {
 			domainkit.Fail(w, r, apperrors.NotFound("PROFILE_NOT_FOUND", "No published profile."))
 			return
 		}
-		domainkit.Data(w, 200, items[0])
+		domainkit.Data(w, 200, out.Items[0])
 		return
 	}
-	out := domainkit.StorefrontResults{Items: items}
-	if len(items) > 20 {
-		out.Next = items[19].ID.String()
-		out.Items = items[:20]
+	if len(out.Items) > q.Limit {
+		out.Next = out.Items[q.Limit-1].ID.String()
+		out.Items = out.Items[:q.Limit]
 	}
 	domainkit.Data(w, 200, out)
 }

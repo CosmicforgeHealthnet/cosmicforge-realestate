@@ -196,7 +196,7 @@ func exerciseServiceTeam(t *testing.T, urgent, team bool) {
 	}
 	policy := ids.New()
 	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
- VALUES($1,$2,1,1,now(),'{"retired":false}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
+ VALUES($1,$2,1,1,now(),'{"retired":false,"aliases":["Wall fitting"],"collections":["Finishing"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
 	owner := k.Account("artisan-calendar@example.test")
 	exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
 	legalType := "INDIVIDUAL"
@@ -306,6 +306,15 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	slot := schedule()
 	expect(slot, 201)
 	expect(schedule(), 409)
+	available := func(want int) {
+		t.Helper()
+		r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/services?q=Wall+Fitting&region=ng-la&mode=BOOKING&available=true&collection=finishing&service_type_id="+typ.String(), "", nil)
+		expect(r, 200)
+		if len(r.Items()) != want || len(r.Data()["category_facets"].([]any)) != want || strings.Contains(string(r.Raw), workspace.(string)) {
+			t.Fatal(string(r.Raw))
+		}
+	}
+	available(1)
 	slotID := ids.MustParse(slot.Data()["id"].(string))
 	call := func(buyer ids.ID, path string, input domainkit.BookingInput) domaintest.Response {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+path, ids.New().String(), domainkit.BuyerBooking{BookingInput: input, Buyer: buyer})
@@ -332,6 +341,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 	}
 	expect(winner.resp, 200)
+	available(0)
 	exec("UPDATE artisan_service_bookings SET expires_at=now()-interval '1 minute'")
 	second := call(buyer, "hold", hold)
 	expect(second, 200)

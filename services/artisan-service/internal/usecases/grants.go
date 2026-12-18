@@ -39,9 +39,10 @@ func (s *svc) reconcileGrant(ctx context.Context, tx pgx.Tx, caseID ids.ID, d el
 	}
 	var version int64
 	err = tx.QueryRow(ctx, `INSERT INTO provider_category_grants AS g(role_id,workspace_id,role,category_key,state,category_case_id)
- SELECT $1,$2,$3,$4,$5,c.id FROM provider_category_verification_cases c WHERE c.id=$6 AND c.workspace_id=$2 AND c.provider_role=$3 AND c.category_key=$4
- ON CONFLICT(role_id,category_key) DO UPDATE SET state=excluded.state,version=g.version+1
- WHERE g.category_case_id=excluded.category_case_id AND g.state<>excluded.state AND g.state IN ('UNDER_REVIEW','EVIDENCE_REQUIRED','EXPIRED')
+ SELECT $1,$2,$3,$4,$5,c.id FROM provider_category_verification_cases c WHERE c.id=$6 AND c.superseded_by IS NULL AND c.workspace_id=$2 AND c.provider_role=$3 AND c.category_key=$4
+ ON CONFLICT(role_id,category_key) DO UPDATE SET state=excluded.state,version=g.version+1,category_case_id=excluded.category_case_id
+ WHERE (g.category_case_id=excluded.category_case_id AND g.state<>excluded.state AND g.state IN ('UNDER_REVIEW','EVIDENCE_REQUIRED','EXPIRED'))
+ OR (g.state='EXPIRED' AND EXISTS(SELECT FROM provider_category_verification_cases previous WHERE previous.id=g.category_case_id AND previous.superseded_by IS NOT NULL))
  RETURNING version`, id, scope.Workspace, scope.Role, scope.Category, state, caseID).Scan(&version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

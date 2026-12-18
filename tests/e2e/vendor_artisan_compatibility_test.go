@@ -22,8 +22,12 @@ import (
 func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	p := startCrossPlatform(t)
 	// Only the disposable test rail accepts these goods, visit, manufacturing and register charges.
+	p.paystack.mu.Lock()
+	p.paystack.vendorPayout = &vendorTransferDouble{}
+	p.paystack.mu.Unlock()
 	p.stopAPI(platform.PaymentService)
 	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
+		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"capabilities":["COLLECTION"]`, `"capabilities":["COLLECTION","TRANSFER"],"payout_approved":true,"payout_fee_approved":true,"payout_approval_ref":"disposable-register-fixture","payout_fee_minor":0`, 1)
 		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","VENDOR_GOODS","ARTISAN_SERVICE","VENDOR_MANUFACTURING","COMMERCE_POS"`, 1)
 	}
 	p.startAPI(platform.PaymentService)
@@ -86,6 +90,8 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call(http.MethodGet, canonical+"/me", session.AccessToken, nil, "", http.StatusUnauthorized)
 
 	{
+		p.apiEnv[platform.MarketplaceService]["MEDIA_SERVICE_URL"] = p.internal[platform.MediaDocumentService]
+		p.env[platform.MarketplaceService]["MEDIA_SERVICE_URL"] = p.internal[platform.MediaDocumentService]
 		p.apiEnv[platform.MarketplaceService]["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
 		p.env[platform.MarketplaceService]["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
 		p.restartWorker(platform.MarketplaceService)
@@ -117,6 +123,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	otpKey := base64.RawURLEncoding.EncodeToString(security.RandomBytes(32))
 	for _, env := range []map[string]string{p.apiEnv[platform.ArtisanService], p.env[platform.ArtisanService]} {
 		env["VENDOR_ARTISAN_OTP_KEY"] = otpKey
+		env["PROFESSIONAL_SERVICES_SERVICE_URL"] = p.internal[platform.ProfessionalServicesService]
 		env["ARTISAN_LEGACY_SELF_REGISTRATION"] = "false"
 		env["NOTIFICATION_SERVICE_URL"] = p.internal[platform.NotificationService]
 		env["MEDIA_SERVICE_URL"] = p.internal[platform.MediaDocumentService]
@@ -273,11 +280,37 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	reviewer, _ := p.domainUser(platform.DomainAdmin, "reviewer@admin.cross")
 	supervisor, _ := p.domainUser(platform.DomainAdmin, "supervisor@admin.cross")
 	mfa := p.adminMFA(supervisor)
-	p.run(string(platform.ArtisanService)+"-migrate", map[string]string{"DATABASE_URL": p.dbs[platform.ArtisanService]}, "catalogue", "--apply")
+	for pass := 1; pass <= 2; pass++ {
+		p.run(string(platform.ArtisanService)+"-migrate", map[string]string{"DATABASE_URL": p.dbs[platform.ArtisanService]}, "catalogue", "--apply")
+		db, err := pgx.Connect(t.Context(), p.dbs[platform.ArtisanService])
+		if err != nil {
+			t.Fatal(err)
+		}
+		var counts [6]int
+		err = db.QueryRow(t.Context(), `SELECT count(*),count(*) FILTER(WHERE level='DEPARTMENT'),count(*) FILTER(WHERE level='CATEGORY'),count(*) FILTER(WHERE level='CROSS_LINK'),(SELECT count(*) FROM provider_taxonomy_schema_drafts),(SELECT count(*) FROM provider_taxonomy_seed_units) FROM provider_taxonomy_nodes`).Scan(&counts[0], &counts[1], &counts[2], &counts[3], &counts[4], &counts[5])
+		_ = db.Close(t.Context())
+		if err != nil || counts != [6]int{1455, 17, 122, 23, 1089, 20} {
+			t.Fatalf("catalogue pass %d counts %v: %v", pass, counts, err)
+		}
+	}
+	for role, want := range map[string]int{"VENDOR": 9, "ARTISAN": 8} {
+		var departments struct{ Items []struct{ Role string } }
+		call("GET", canonical+"/categories?role="+role, session.AccessToken, nil, "", 200).data(t, &departments)
+		if len(departments.Items) != want {
+			t.Fatalf("wrong %s department count %d", role, len(departments.Items))
+		}
+		for _, dept := range departments.Items {
+			if dept.Role != role {
+				t.Fatal("department role mismatch")
+			}
+		}
+	}
+
 	policy := map[string]any{
 		"category_type_id": "0b274e69-abc0-55ce-bb9f-bb9fee0863bf", "role": "VENDOR", "schema_version": 1, "version": 1,
 		"effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"},
 		"conditions": []string{"NEW"}, "required_proofs": []string{"LEGAL", "CATEGORY"},
+		"aliases": []string{"Grey binder"}, "collections": []string{"Foundation"},
 	}
 	var rule struct{ ID, Digest, State string }
 	const policyPath = "/vendor-artisan/categories/"
@@ -364,7 +397,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("GET", servicePath, legacySession.AccessToken, nil, "", 404)
 	revision := map[string]int{"version": 1}
 	call("POST", servicePath+"/submit", session.AccessToken, revision, ids.New().String(), 403)
-	tradePolicy := map[string]any{"category_type_id": tradeLeaf, "role": "ARTISAN", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"BOOKING", "QUOTE"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"}}
+	tradePolicy := map[string]any{"aliases": []string{"Wall fitting"}, "collections": []string{"Finishing"}, "category_type_id": tradeLeaf, "role": "ARTISAN", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"BOOKING", "QUOTE"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"}}
 	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", policyPath+"drafts", tradePolicy, "", ids.New().String()), 201).data(t, &rule)
 	tradeRule := policyPath + rule.ID
 	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", tradeRule+"/submit", map[string]string{"digest": rule.Digest}, "", ids.New().String()), 200)
@@ -374,6 +407,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("POST", servicePath+"/publish", session.AccessToken, revision, ids.New().String(), 409)
 	decide("MODERATION", "KEEP")
 	call("POST", servicePath+"/publish", session.AccessToken, revision, ids.New().String(), 200)
+	checkHiddenService := exerciseProviderDirectory(t, p, session.AccessToken, reviewer, draft.WorkspaceID, "ARTISAN", work.ID, tradeLeaf, "Wall fitting", "Finishing", decide)
 	const serviceDirectory = "/api/v1/marketplace/catalogue/services"
 	visible := call("GET", serviceDirectory+"?region=NG-LA&q=block&mode=BOOKING", "", nil, "", 200)
 	if bytes.Contains(visible.body, []byte(serviceProof.String())) || !bytes.Contains(visible.body, []byte(work.ID)) || bytes.Contains(visible.body, []byte(draft.WorkspaceID)) {
@@ -443,6 +477,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("POST", appointmentPath+"/cancel", client, consent, ids.New().String(), 200)
 	call("POST", canonical+"/artisan/slots/"+appointment.ID+"/close", session.AccessToken, nil, ids.New().String(), 200)
 	call("POST", servicePath+"/pause", session.AccessToken, revision, ids.New().String(), 200)
+	checkHiddenService()
 	trade["expected_version"] = 1
 	trade["price_model"] = "QUOTE_ONLY"
 	trade["mode"] = "QUOTE"
@@ -456,6 +491,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("POST", servicePath+"/submit", session.AccessToken, revision, ids.New().String(), 200)
 	decide("MODERATION", "KEEP")
 	call("POST", servicePath+"/publish", session.AccessToken, revision, ids.New().String(), 200)
+	checkHiddenService() // A new listing revision needs a fresh storefront decision.
 	quoteService := call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 200)
 	if !bytes.Contains(quoteService.body, []byte("QUOTE_ONLY")) || bytes.Contains(quoteService.body, []byte("150000")) {
 		t.Fatal(string(quoteService.body))
@@ -616,7 +652,11 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		return fresh != code
 	})
 	call("POST", canonical+"/auth/step-up/verify", session.AccessToken, map[string]string{"challenge_id": challenge.ID, "code": fresh}, "", 200)
-	exerciseBookingPayment(t, p, draft.WorkspaceID, session.AccessToken, client, otherClient, acceptedJob.Booking)
+	var registrationProof struct {
+		Verification string `json:"verification_id"`
+	}
+	registry.data(t, &registrationProof)
+	exerciseBookingPayment(t, p, draft.WorkspaceID, session.AccessToken, client, otherClient, acceptedJob.Booking, legacySession.AccessToken, registrationProof.Verification)
 	var member struct{ ID string }
 	call("POST", workspace+"/invitations", session.AccessToken, invite, ids.New().String(), 201).data(t, &member)
 	invitationMail := regexp.MustCompile("staff invitation")
@@ -711,7 +751,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 
 	photo := uploadProof("cement.png", "IMAGE", "")
 	productInput := map[string]any{"workspace_id": draft.WorkspaceID, "category_type_id": policy["category_type_id"], "schema_version": 1,
-		"title": "Portland cement", "description": "Sealed 50 kg bags", "currency": "NGN", "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "media_ids": []ids.ID{photo},
+		"title": "Portland cement", "description": "Sealed 50 kg bags", "currency": "NGN", "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "supply": map[string]any{"lead_days": 2, "backorder": "DENY"}, "media_ids": []ids.ID{photo},
 		"attributes": map[string]any{"brand": "Test Cement", "unit_of_sale": "BAG", "condition": "NEW", "grade": "42.5", "bag_weight_kg": 50, "certification_refs": []ids.ID{productDocument}},
 		"variants":   []map[string]any{{"sku": "CEMENT-50", "label": "50 kg bag", "price_minor": 850000}},
 		"region":     "NG-LA", "delivery_terms": "Pickup only", "return_terms": "Return unopened bags within 14 days", "warranty_terms": "Manufacturer terms apply", "warranty_days": 30, "warranty_issuer": "Test manufacturer", "return_window_days": 14}
@@ -744,6 +784,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	transition("publish", 409, "")
 	decide("MODERATION", "KEEP")
 	transition("publish", 200, "PUBLISHED")
+	checkHiddenVendor := exerciseProviderDirectory(t, p, session.AccessToken, reviewer, draft.WorkspaceID, "VENDOR", product.ID, policy["category_type_id"].(string), "Grey binder", "Foundation", decide)
 	const directory = "/api/v1/marketplace/catalogue/products"
 	found := call("GET", directory+"?q=cement&region=NG-LA&condition=NEW", "", nil, "", 200)
 	if !bytes.Contains(found.body, []byte(product.ID)) || bytes.Contains(found.body, []byte(draft.WorkspaceID)) || bytes.Contains(found.body, []byte("CEMENT-50")) {
@@ -797,7 +838,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			call("GET", cashier+"?view=VENDOR", employee.AccessToken, nil, "", 200)
 			call("GET", cashier+"?view=ARTISAN", employee.AccessToken, nil, "", 403)
 			exerciseManagerPurchase(t, p, session.AccessToken, depot.ID, product.ID, listing.Variants[0].ID)
-			exerciseElectronicRegister(t, p, legacySession.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
+			exerciseElectronicRegister(t, p, legacySession.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, draft.WorkspaceID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
 			var retail struct {
 				ID string `json:"lot_id"`
 			}
@@ -1194,6 +1235,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		call("DELETE", path+"/"+line.ID, customer, nil, ids.New().String(), 200)
 	}
 	transition("pause", 200, "PAUSED")
+	checkHiddenVendor()
 	call("GET", directory+"/"+product.ID, "", nil, "", 404)
 	transition("archive", 200, "ARCHIVED")
 	transition("publish", 409, "")

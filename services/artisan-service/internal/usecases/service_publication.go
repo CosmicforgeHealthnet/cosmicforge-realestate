@@ -7,14 +7,12 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -174,6 +172,10 @@ func scanPublicService(row pgx.CollectableRow) (domainkit.PublicService, error) 
 	if err := row.Scan(&item.ID, &item.Version, &item.Name, &item.Category, &draft); err != nil {
 		return item, err
 	}
+	return publicServiceDetails(item, draft)
+}
+
+func publicServiceDetails(item domainkit.PublicService, draft offeringDraft) (domainkit.PublicService, error) {
 	item.ServiceTerms = draft.ServiceTerms
 	if item.Mode == "EMERGENCY" && item.Model == "CALLOUT" && item.Rate > 0 && string(draft.Attributes["emergency_available"]) == "true" {
 		item.Incident = incidentType(item)
@@ -187,46 +189,62 @@ func scanPublicService(row pgx.CollectableRow) (domainkit.PublicService, error) 
 	}
 	return item, nil
 }
+
+const directoryServices = `SELECT s.id,'ARTISAN'::text,cg.category_key,
+ jsonb_build_object('id',s.id,'version',s.version,'name',n.label,'category_key',cg.category_key,'draft',v.payload)` + publishedServiceAccess + `
+ AND ($1::uuid IS NULL OR s.id=$1)
+ AND EXISTS(SELECT FROM searchable d WHERE d.policy_id=p.id AND d.type_id=s.service_type_id
+ AND (d.matches OR strpos(lower(v.payload->>'scope'),lower($4))>0))
+ AND ($8='' OR v.payload->'service_areas' ? $8)
+ AND ($9='' OR v.payload->>'mode'=$9)
+ AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.precedence>=3 AND v.payload->'safety_document_refs' ? sig.source_id::text)
+ AND (NOT $10 OR s.id IN(SELECT t.service_id` + availableSlots + `
+ AND (t.series_id IS NULL OR t.occurrence=1) AND ($8='' OR t.region=$8)
+ AND NOT EXISTS(SELECT FROM artisan_service_bookings b WHERE b.slot_id=t.id AND (b.state='CONFIRMED' OR (b.state='HELD' AND b.expires_at>clock_timestamp())))))`
+
 func (s *svc) publicServices(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	q := r.URL.Query()
-	var cursor, id ids.ID
-	var e error
-	if chi.URLParam(r, "id") != "" {
-		id, e = pathID(r)
-	} else if q.Get("cursor") != "" {
-		cursor, e = ids.ParseV7(q.Get("cursor"))
+	q, e := parseDiscovery(r, 25, "service_type_id")
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
 	}
-	region := strings.ToUpper(q.Get("region"))
-	if e != nil || len(q.Get("q")) > 100 || region != "" && !regionRE.MatchString(region) {
+	available := r.URL.Query().Get("available")
+	if q.ID != nil {
+		available = ""
+	}
+	if len(q.Text) > 100 || available != "" && available != "true" && available != "false" {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Check the service search filters."))
 		return
 	}
-	rows, e := s.rt.Pool.Query(ctx, publicOfferings+` AND ($1::uuid IS NULL OR s.id=$1) AND ($2::uuid IS NULL OR s.id>$2)
- AND ($3='' OR v.payload->'service_areas' ? $3) AND ($4='' OR cg.category_key=$4)
- AND ($5='' OR strpos(lower(n.label||' '||(v.payload->>'scope')),lower($5))>0)
- AND ($6='' OR v.payload->>'mode'=$6) ORDER BY s.id LIMIT 26`, id, cursor, region, q.Get("category_key"), strings.TrimSpace(q.Get("q")), q.Get("mode"))
-	if e != nil {
+	var list []struct {
+		domainkit.PublicService
+		Draft offeringDraft `json:"draft"`
+	}
+	var out domainkit.ServiceResults
+	if e = s.discover(r, q, directoryServices, &list, &out.Facets, q.Mode, available == "true"); e != nil {
 		domainkit.Fail(w, r, e)
 		return
 	}
-	list, e := pgx.CollectRows(rows, scanPublicService)
-	if e != nil {
-		domainkit.Fail(w, r, e)
-		return
+	out.Items = make([]domainkit.PublicService, 0, len(list))
+	for _, record := range list {
+		item, e := publicServiceDetails(record.PublicService, record.Draft)
+		if e != nil {
+			domainkit.Fail(w, r, e)
+			return
+		}
+		out.Items = append(out.Items, item)
 	}
-	if !id.IsZero() {
-		if len(list) != 1 {
+	if q.ID != nil {
+		if len(out.Items) != 1 {
 			domainkit.Fail(w, r, missingService())
 			return
 		}
-		domainkit.Data(w, 200, list[0])
+		domainkit.Data(w, 200, out.Items[0])
 		return
 	}
-	out := domainkit.ServiceResults{Items: list}
-	if len(list) > 25 {
-		out.Next = &list[24].ID
-		out.Items = list[:25]
+	if len(out.Items) > q.Limit {
+		out.Next = &out.Items[q.Limit-1].ID
+		out.Items = out.Items[:q.Limit]
 	}
 	domainkit.Data(w, 200, out)
 }

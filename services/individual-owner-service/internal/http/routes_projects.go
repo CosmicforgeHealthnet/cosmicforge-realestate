@@ -1,6 +1,8 @@
 package http
 
 import (
+	"net/http"
+
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 )
@@ -8,6 +10,17 @@ import (
 func projectRoutes() []Route {
 	const base = "/project-authorizations/{id}"
 	const tag = "Project authority"
+	photo := Query(base+"/handover/evidence", "readProjectPhoto", tag, "Review a photograph for the inspected report before accepting handover", func(c *Call, in *domainkit.ProjectPhoto) (domainkit.VisitLink, error) {
+		return c.S.ProjectPhoto(c.Ctx, c.Subj, c.ID("id"), *in)
+	})
+	handler := photo.handler
+	photo.handler = func(h *Handler, rt Route) http.HandlerFunc {
+		next := handler(h, rt)
+		return func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "private, no-store")
+			next(w, r)
+		}
+	}
 	read := func(c *Call) (domainkit.ProjectGrant, error) { return c.S.ReadProject(c.Ctx, c.Subj, c.ID("id")) }
 	schedule := func(c *Call) (domainkit.ProjectSchedule, error) {
 		return c.S.ProjectSchedule(c.Ctx, c.Subj, c.ID("id"), c.Query("digest"))
@@ -18,12 +31,21 @@ func projectRoutes() []Route {
 			return c.S.ProposeProject(c.Ctx, c.Subj, *in)
 		}).SteppedUp(),
 		Get(base, "readProject", tag, "Review an exact project proposal or decision", read),
+		photo,
 		Command("POST", base+"/approve", "approveProject", tag, "Approve the exact scope and commit one spending ceiling", 200, func(c *Call, in *usecases.ProjectDecision) (domainkit.ProjectGrant, error) {
 			return c.S.DecideProject(c.Ctx, c.Subj, c.ID("id"), *in, false)
 		}).SteppedUp(),
 		Command("POST", base+"/revoke", "revokeProject", tag, "Revoke project authority without erasing commitments", 200, func(c *Call, in *usecases.ProjectDecision) (domainkit.ProjectGrant, error) {
 			return c.S.DecideProject(c.Ctx, c.Subj, c.ID("id"), *in, true)
 		}).SteppedUp(),
+		Get(base+"/handover", "reviewProjectHandover", tag, "Review inspected supply totals and completed site evidence or read a prior acceptance", func(c *Call) (domainkit.ProjectReceipt, error) { return c.S.ProjectHandover(c.Ctx, c.Subj, c.ID("id")) }),
+		CommandPre("POST", base+"/handover", "acceptProjectHandover", tag, "Accept exact independent findings and close project spending authority", 200,
+			func(c *Call, in *usecases.ProjectDecision) (domainkit.ProjectReceipt, error) {
+				return c.S.ProjectHandover(c.Ctx, c.Subj, c.ID("id"))
+			},
+			func(c *Call, in *usecases.ProjectDecision, receipt domainkit.ProjectReceipt) (domainkit.ProjectReceipt, error) {
+				return c.S.AcceptProjectHandover(c.Ctx, c.Subj, c.ID("id"), *in, receipt)
+			}).SteppedUp(),
 		Get(base+"/schedule", "reviewProjectSchedule", tag, "Review the inspector-checked bill of quantities", schedule),
 		CommandPre("POST", base+"/schedule", "approveProjectSchedule", tag, "Approve the exact version and digest of the inspector-checked schedule", 200,
 			func(c *Call, in *usecases.ProjectDecision) (domainkit.ProjectSchedule, error) {

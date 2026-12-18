@@ -33,7 +33,8 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	state := func(id ids.ID) string { return b.opsGet("/work-orders/" + id.String()).State }
 
 	// The organisation opens the work order; the manager requests quotes.
-	wo := b.opsCreate(b.owner, "/work-orders", map[string]any{"scope_id": b.property, "subject_id": b.unit, "kind": "REPAIR", "title": "Replace the water heater", "reason": "Guest report"})
+	asset := dataOf[bizNode](t, b.must(b.owner, "POST", "/assets", map[string]any{"parent_id": b.property, "code": "HEATER-J32", "name": "Water heater", "attributes": map[string]any{"serial": "J32-HX-301", "model": "HX-4"}}, 201))
+	wo := b.opsCreate(b.owner, "/work-orders", map[string]any{"scope_id": b.property, "subject_id": asset.ID, "kind": "REPAIR", "title": "Replace the water heater", "reason": "Guest report"})
 	m.committed(t, "MAINTENANCE_QUOTE_REQUEST", map[string]any{"request_id": wo.ID.String()}, "")
 	if s := state(wo.ID); s != "QUOTE_REQUESTED" {
 		t.Fatalf("quotes requested: %s", s)
@@ -160,6 +161,21 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 		view := readback()
 		return view["assignment_id"] == pa.ID.String() && view["funding_confirmed"] == true && view["settlement_state"] == "SETTLED"
 	})
+
+	exerciseAssignedAsset(t, p.platformEnv, artisan, work, wo.ID.String(), asset.ID.String(), func() response { return b.must(b.owner, "GET", base+"/asset-service", nil, 200) })
+	now := time.Now().UTC()
+	warranty := b.opsCreate(b.owner, "/warranties", map[string]any{"scope_id": b.property, "subject_id": asset.ID, "kind": "WORKMANSHIP", "title": "Heater installation", "counterparty_reference": "artisan-service:account:" + artisanID.String(), "starts_at": now.Add(-time.Hour), "ends_at": now.AddDate(0, 3, 0), "attributes": map[string]any{"work_order_id": wo.ID.String()}})
+	warranty = b.opsMove(b.owner, "/warranties", warranty, map[string]any{"action": "CLAIM", "evidence_refs": doc("leak after fitting"), "external_reference": "heater-claim"})
+	checkWarranty := func(expected, action string) {
+		t.Helper()
+		history := p.checked(p.as(artisan, "GET", providerAssetPath(work), nil), 200)
+		if history["warranty_state"] != expected || history["claim_state"] != action {
+			t.Fatal("warranty readback", history)
+		}
+	}
+	checkWarranty("CLAIMED", "CLAIM")
+	b.opsMove(b.owner, "/warranties", warranty, map[string]any{"action": "RECORD_CLAIM_OUTCOME", "evidence_refs": doc("pressure test after revisit")})
+	checkWarranty("ACTIVE", "RECORD_CLAIM_OUTCOME")
 
 	// Revoked, the manager can no longer act on the organisation's work.
 	cur2 := b.opsGet("/manager-assignments/" + m.assignment.ID.String())

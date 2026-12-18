@@ -38,10 +38,10 @@ const categoryEligibility = "CATEGORY_ELIGIBILITY"
 
 const workspaceVerificationCases = `(
 	SELECT id,workspace_id,requirement_key,'' AS provider_role,'' AS category_key,subject_id,opened_by,
-		verification_id,evidence_media_ids,created_at FROM provider_workspace_verification_cases
+		verification_id,evidence_media_ids,created_at FROM provider_workspace_verification_cases WHERE superseded_by IS NULL
 	UNION ALL
 	SELECT id,workspace_id,'CATEGORY_ELIGIBILITY',provider_role,category_key,id AS subject_id,opened_by,
-		verification_id,evidence_media_ids,created_at FROM provider_category_verification_cases
+		verification_id,evidence_media_ids,created_at FROM provider_category_verification_cases WHERE superseded_by IS NULL
 )`
 
 type verificationView struct {
@@ -165,7 +165,7 @@ func (s *svc) openWorkspaceVerification(w http.ResponseWriter, r *http.Request) 
 			return s.openCategoryVerification(ctx, tx, c)
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,evidence_media_ids)
-			VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (workspace_id,requirement_key) DO NOTHING`, c.ID, c.WorkspaceID, c.Requirement, c.subjectID, account, c.evidence)
+			VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (workspace_id,requirement_key) WHERE superseded_by IS NULL DO NOTHING`, c.ID, c.WorkspaceID, c.Requirement, c.subjectID, account, c.evidence)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -183,7 +183,7 @@ func (s *svc) openCategoryVerification(ctx context.Context, tx pgx.Tx, c workspa
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO provider_category_verification_cases
 		(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,evidence_media_ids)
-		VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (workspace_id,provider_role,category_key) DO NOTHING`,
+		VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (workspace_id,provider_role,category_key) WHERE superseded_by IS NULL DO NOTHING`,
 		c.ID, c.WorkspaceID, flow, c.Role, c.Category, c.openedBy, c.evidence)
 	if err != nil {
 		return domainkit.Change{}, err

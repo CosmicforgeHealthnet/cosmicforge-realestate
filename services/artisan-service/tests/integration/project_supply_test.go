@@ -40,7 +40,9 @@ func projectFixture(t *testing.T, items ...domainkit.ProjectLine) (domainkit.Pro
 	return p, &changed
 }
 
-func TestProjectSupply(t *testing.T) {
+func TestProjectSupply(t *testing.T)             { exerciseSupplyProject(t, false) }
+func TestProjectMaterialCompletion(t *testing.T) { exerciseSupplyProject(t, true) }
+func exerciseSupplyProject(t *testing.T, complete bool) {
 	item := domainkit.ProjectLine{ID: ids.New(), Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Kind: "MATERIAL", Unit: "BAG", Specification: "Sealed cement", Quantity: "1000", Ceiling: 100000}
 	p, changed := projectFixture(t, item)
 	exerciseCommerce(t, func(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {
@@ -124,6 +126,31 @@ func TestProjectSupply(t *testing.T) {
 		read := expect(call(p.Grant.Contractor, "GET", id, nil), 200)
 		if read["committed_minor"] != float64(100000) {
 			t.Fatal(read)
+		}
+		proof := "contracts/" + p.Grant.Contract.String() + "/completion?digest=" + p.Digest
+		expect(call(p.Grant.Contractor, "GET", proof, nil), 409)
+		if complete {
+			send["order_id"] = undelivered
+			expect(k.Actor(other, "POST", path+"/dispatch", ids.New().String(), send), 200)
+			for _, line := range []struct {
+				id      string
+				version int
+				qty     string
+			}{{order, 5, "100"}, {undelivered, 2, "400"}} {
+				entry["order_id"], entry["version"], entry["quantity"], entry["reference"], entry["action"] = line.id, line.version, line.qty, ids.New(), "RECEIVE"
+				expect(post(id+"/receipts", entry), 200)
+				entry["version"], entry["reference"], entry["action"] = line.version+1, ids.New(), "CONSUME"
+				expect(post(id+"/usage", entry), 200)
+			}
+			changed.Store(true)
+			expect(call(p.Grant.Contractor, "GET", proof, nil), 409)
+			changed.Store(false)
+			result := expect(call(p.Grant.Inspector, "GET", proof, nil), 200)
+			lineOutcome := result["lines"].([]any)[0].(map[string]any)
+			if result["supply_total_minor"] != float64(100000) || lineOutcome["consumed"] != "995" || lineOutcome["waste"] != "5" || lineOutcome["received_orders"] != float64(2) {
+				t.Fatal(result)
+			}
+			return
 		}
 		if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_stock_reservations SET expires_at=now()-interval '1 second' WHERE id=(SELECT reservation_id FROM project_supply_orders WHERE id=$1)", undelivered); e != nil {
 			t.Fatal(e)

@@ -1,0 +1,62 @@
+package usecases
+
+import (
+	"net/http"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+)
+
+// The signed Professional caller checks its current principal/inspector or
+// property source. Re-read the approved schedule before disclosing outcomes.
+func (s *svc) projectCompletion(w http.ResponseWriter, r *http.Request) {
+	id, e := pathID(r)
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	ctx := r.Context()
+	plan, e := s.approvedSchedule(ctx, id, r.URL.Query().Get("digest"))
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	g := plan.Grant
+	rows, e := s.rt.Pool.Query(ctx, `SELECT payload FROM provider_project_outcomes
+ WHERE contract_id=$1 AND source_domain=$2 AND grant_id=$3 AND contractor=$4 AND inspector=$5 AND digest=$6`, g.Contract, g.Source, g.ID, g.Contractor, g.Inspector, plan.Digest)
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	defer rows.Close()
+	byLine := map[ids.ID]domainkit.ProjectLineOutcome{}
+	for rows.Next() {
+		var x domainkit.ProjectLineOutcome
+		if e = rows.Scan(&x); e != nil {
+			domainkit.Fail(w, r, e)
+			return
+		}
+		byLine[x.Line] = x
+	}
+	if e = rows.Err(); e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	out := domainkit.ProjectOutcome{Grant: g.ID, Contract: g.Contract, Schedule: plan.Digest, Currency: g.Currency}
+	for _, line := range plan.Lines {
+		x, ok := byLine[line.ID]
+		if !ok || x.Amount > line.Ceiling {
+			domainkit.Fail(w, r, staleProject())
+			return
+		}
+		out.Total += x.Amount
+		out.Lines = append(out.Lines, x)
+	}
+	out.Digest = out.ComputeDigest()
+	if len(byLine) != len(plan.Lines) || !out.Valid(plan, s.rt.Now()) {
+		domainkit.Fail(w, r, staleProject())
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, out)
+}

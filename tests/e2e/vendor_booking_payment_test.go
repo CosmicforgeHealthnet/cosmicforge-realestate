@@ -15,6 +15,9 @@ func providerTestPolicy(t *testing.T, p *crossEnv, key, contract, product, compo
 	finance := p.policyAdmins()
 	policy := hotelPolicyDraft(key+"-test-v1", time.Now().UTC().Add(-time.Hour))
 	policy["policy_key"], policy["contract_type"], policy["product"] = key, contract, product
+	if key == "ARTISAN_SERVICE" {
+		policy["withdrawal_limit_minor"], policy["dual_approval_above_minor"] = 150000, 1
+	}
 	policy["release_conditions"] = []string{"ACCEPTANCE"}
 	policy["evidence_services"] = []string{string(platform.MarketplaceService)}
 	rule := func(bearer string, bps int) []any {
@@ -45,7 +48,7 @@ func providerRoute(t *testing.T, p *crossEnv, token, method, path string, body a
 
 // First collect and allocate. Only a separate verified settlement can make
 // the payment available for release or for production to start.
-func fundProviderCharge(t *testing.T, p *crossEnv, buyer, path string, consent map[string]any) string {
+func fundProviderCharge(t *testing.T, p *crossEnv, buyer, path string, consent map[string]any, beforeFunding ...func()) string {
 	t.Helper()
 	key := ids.New().String()
 	purchase := func() map[string]any {
@@ -60,6 +63,9 @@ func fundProviderCharge(t *testing.T, p *crossEnv, buyer, path string, consent m
 	}
 	if purchase()["intent_id"] != intent {
 		t.Fatal("checkout replay changed intent")
+	}
+	for _, before := range beforeFunding {
+		before()
 	}
 	ref := strings.TrimPrefix(url, "https://checkout.paystack.test/")
 	if !p.paystack.pay(ref, "success") {
@@ -82,7 +88,7 @@ func fundProviderCharge(t *testing.T, p *crossEnv, buyer, path string, consent m
 	return intent
 }
 
-func exerciseBookingPayment(t *testing.T, p *crossEnv, workspace, provider, buyer, other, booking string) {
+func exerciseBookingPayment(t *testing.T, p *crossEnv, workspace, provider, buyer, other, booking, unverifiedSession, verificationRef string) {
 	t.Helper()
 	t.Log("Direct repair payment after acceptance")
 	providerTestPolicy(t, p, "ARTISAN_SERVICE", "VISIT", "SERVICE", "LABOUR")
@@ -118,5 +124,7 @@ func exerciseBookingPayment(t *testing.T, p *crossEnv, workspace, provider, buye
 		t.Fatal("wrong workspace or earnings after fee", wallet)
 	}
 	providerRoute(t, p, provider, "POST", owner+"/earnings", map[string]int{"version": 10}, 409)
+	exerciseServiceInvoice(t, p, provider, unverifiedSession, workspace, booking, verificationRef, walletPath, wallet)
 	t.Log("Direct repair payment released")
+	exerciseServiceWarranty(t, p, provider, buyer, other, booking)
 }

@@ -36,6 +36,7 @@ type ProjectAuthorityDecision struct {
 	Reason   string `json:"reason"`
 }
 type businessProject struct {
+	Receipt              *domainkit.ProjectReceipt
 	Organisation, Budget ids.ID
 	Line                 int
 	Grant                domainkit.ProjectGrant
@@ -118,14 +119,14 @@ func (h *Handler) projectPropose(w http.ResponseWriter, r *http.Request) {
 
 func projectLookup(ctx context.Context, tx pgx.Tx, id, org ids.ID, write bool) (businessProject, error) {
 	var p businessProject
-	sql := `SELECT organisation_id,budget_id,budget_line_no,grant_data,schedule FROM business_project_authorizations
+	sql := `SELECT organisation_id,budget_id,budget_line_no,grant_data,schedule,handover FROM business_project_authorizations
  WHERE id=$1 AND organisation_id=$2`
 	if write {
 		sql += " FOR UPDATE"
 	} else {
 		sql += " FOR SHARE"
 	}
-	e := tx.QueryRow(ctx, sql, id, org).Scan(&p.Organisation, &p.Budget, &p.Line, &p.Grant, &p.Schedule)
+	e := tx.QueryRow(ctx, sql, id, org).Scan(&p.Organisation, &p.Budget, &p.Line, &p.Grant, &p.Schedule, &p.Receipt)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return p, projectMissing()
 	}
@@ -170,6 +171,9 @@ func (h *Handler) projectSnapshot(ctx context.Context, id ids.ID, internal bool)
 			if _, _, err = h.authorize(ctx, tx, "projects:read", "PROPERTY", p.Grant.Property, false); err != nil {
 				return err
 			}
+		}
+		if internal && p.Receipt != nil {
+			return projectConflict()
 		}
 		if internal || p.Grant.State == "APPROVED" {
 			if !p.Grant.Valid(h.Auth.Service.Now()) {
@@ -280,7 +284,7 @@ func (h *Handler) decideProject(action string) http.HandlerFunc {
 			if _, _, e = h.authorize(ctx, tx, "projects:write", "PROPERTY", g.Property, true); e != nil {
 				return 0, nil, e
 			}
-			if g.State == "REVOKED" || action != "schedule" && (input.Version != g.Version || input.Digest != g.Digest) {
+			if p.Receipt != nil || g.State == "REVOKED" || action != "schedule" && (input.Version != g.Version || input.Digest != g.Digest) {
 				return 0, nil, projectConflict()
 			}
 			if action == "revoke" {

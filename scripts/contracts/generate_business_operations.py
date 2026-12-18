@@ -316,6 +316,12 @@ S['ProjectGrant']['properties']['approval_id']['type']=['string','null']
 S['ProjectGrant']['properties']['source_domain']={'const':'business-operations'}
 S['ProjectLine']=fields(id='ids.ID',kind='string',specification='string',quantity='string',unit='string',ceiling_minor='int64')
 S['ProjectLine']['properties']['type_id']={'type':'string','format':'uuid','example':UID}
+S['ProjectLineOutcome']=fields(line_id='ids.ID',request_id='ids.ID',amount_minor='int64',evidence_digest='string',booking_id='ids.ID',received_orders='int',consumed='string',waste='string',loss='string',returned='string')
+S['ProjectOutcome']=fields(grant_id='ids.ID',contract_id='ids.ID',schedule_digest='string',lines='[]ProjectLineOutcome',supply_total_minor='int64',currency='string',digest='string')
+S['ProjectHandover']=fields(id='ids.ID',version='int64',state='string',contractor_account_id='ids.ID',summary='string',inspector_account_id='ids.ID',finding='string',outcome='ProjectOutcome',digest='string')
+S['ProjectReceipt']=fields(handover='ProjectHandover',acceptance_id='ids.ID',accepted_at='time.Time')
+S['ProjectPhoto']=fields(request_id='ids.ID',booking_id='ids.ID',report_digest='string',phase='string',index='int')
+S['ProjectPhotoLink']=fields(url='string',expires_at='time.Time')
 S['ProjectSchedule']=fields(grant='ProjectGrant',boq_version='int64',lines='[]ProjectLine',digest='string')
 for model in ('ProjectGrant','ProjectLine','ProjectSchedule'):
  S[model]['required']=list(S[model]['properties'])
@@ -358,6 +364,9 @@ route('POST',assignment+'/checkout','finance:write','MaintenanceCheckout','Payme
 route('GET',assignment+'/payment','finance:read',res='MaintenancePayment',notes='Read back the assigned maintenance collection and settlement.')
 authority='/project-authorizations'
 route('POST',authority,'finance:write','ProjectAuthorityProposal','ProjectGrant',201,True,True,notes='Requires property projects:write and an active budget line for this property. Creates a pending proposal.')
+route('GET',authority+'/{id}/handover','finance:read',res='ProjectReceipt',notes='Requires property projects:read. Read live independent findings or historical acceptance.')
+route('POST',authority+'/{id}/handover/evidence','finance:read','ProjectPhoto','ProjectPhotoLink',notes='Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL.')
+route('POST',authority+'/{id}/handover','finance:approve','ProjectAuthorityDecision','ProjectReceipt',200,True,True,notes='Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version.')
 for action in ('approve','schedule','revoke'):
  route('POST',authority+'/{id}/'+action,'finance:approve','ProjectAuthorityDecision','ProjectSchedule' if action=='schedule' else 'ProjectGrant',200,True,True,notes='Requires property projects:write. '+('Withdraw current authority by exact grant digest and version.' if action=='revoke' else 'Consume an independent COMMERCIAL_EXPENSE_APPROVAL for the precise digest and line. Use the BOQ version for schedule and the pending grant version for approve.'))
 for part,model in [('/{id}','ProjectGrant'),('/{id}/schedule','ProjectSchedule')]:

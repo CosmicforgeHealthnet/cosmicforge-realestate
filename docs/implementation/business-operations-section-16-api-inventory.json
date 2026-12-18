@@ -1,5 +1,5 @@
 {
- "total": 1091,
+ "total": 1094,
  "annex_e_required": 213,
  "annex_e_registered": 213,
  "routes": [
@@ -310,7 +310,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "getOrganisation",
-   "source": "internal/http/organisation.go:67",
+   "source": "internal/http/organisation.go:70",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -323,7 +323,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "getOrganisation",
-   "source": "internal/http/organisation.go:71",
+   "source": "internal/http/organisation.go:74",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -336,7 +336,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "updateOrganisation",
-   "source": "internal/http/organisation.go:72",
+   "source": "internal/http/organisation.go:75",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -349,7 +349,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "getKYB",
-   "source": "internal/http/organisation.go:73",
+   "source": "internal/http/organisation.go:76",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -362,7 +362,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "effectiveCapabilities",
-   "source": "internal/http/organisation.go:74",
+   "source": "internal/http/organisation.go:77",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -375,7 +375,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "updateOrganisation",
-   "source": "internal/http/organisation.go:68",
+   "source": "internal/http/organisation.go:71",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -388,7 +388,7 @@
    "step_up": true,
    "idempotent": false,
    "handler": "createKYB",
-   "source": "internal/http/organisation.go:75",
+   "source": "internal/http/organisation.go:78",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -401,7 +401,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "getKYB",
-   "source": "internal/http/organisation.go:76",
+   "source": "internal/http/organisation.go:79",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -414,7 +414,7 @@
    "step_up": true,
    "idempotent": false,
    "handler": "renewKYB",
-   "source": "internal/http/organisation.go:79",
+   "source": "internal/http/organisation.go:82",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -427,7 +427,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "refreshKYB",
-   "source": "internal/http/organisation.go:77",
+   "source": "internal/http/organisation.go:80",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -440,7 +440,7 @@
    "step_up": true,
    "idempotent": false,
    "handler": "submitKYB",
-   "source": "internal/http/organisation.go:78",
+   "source": "internal/http/organisation.go:81",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -453,7 +453,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "attachKYBEvidence",
-   "source": "internal/http/organisation.go:80",
+   "source": "internal/http/organisation.go:83",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -466,7 +466,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "capacities",
-   "source": "internal/http/organisation.go:81",
+   "source": "internal/http/organisation.go:84",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14091,6 +14091,45 @@
    "idempotent": true,
    "handler": "projectPropose",
    "source": "internal/http/organisation.go:46",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/project-authorizations/{id}/handover",
+   "group": "Managers/professionals",
+   "capability": "finance:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "projectHandover",
+   "source": "internal/http/organisation.go:52",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/project-authorizations/{id}/handover/evidence",
+   "group": "Managers/professionals",
+   "capability": "finance:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "projectPhoto",
+   "source": "internal/http/organisation.go:53",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/project-authorizations/{id}/handover",
+   "group": "Managers/professionals",
+   "capability": "finance:approve",
+   "step_up": true,
+   "idempotent": true,
+   "handler": "acceptProjectHandover",
+   "source": "internal/http/organisation.go:54",
    "annex_e": false,
    "openapi": true,
    "postman": true

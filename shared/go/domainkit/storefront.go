@@ -21,16 +21,19 @@ type StorefrontDetails struct {
 	Radius        int      `json:"radius_km"`
 }
 type Storefront struct {
-	ID         ids.ID            `json:"id"`
-	Role       string            `json:"role"`
-	Version    int64             `json:"version"`
-	Details    StorefrontDetails `json:"details"`
-	Listing    ids.ID            `json:"listing_id"`
-	Category   string            `json:"category_key"`
-	Published  time.Time         `json:"published_at"`
-	ValidUntil time.Time         `json:"verified_until"`
+	ID             ids.ID            `json:"id"`
+	Role           string            `json:"role"`
+	Version        int64             `json:"version"`
+	Details        StorefrontDetails `json:"details"`
+	Listing        ids.ID            `json:"listing_id"`
+	ListingVersion int64             `json:"listing_version"`
+	Type           ids.ID            `json:"category_type_id"`
+	Category       string            `json:"category_key"`
+	Published      time.Time         `json:"published_at"`
+	ValidUntil     time.Time         `json:"verified_until"`
 }
 type StorefrontResults struct {
-	Items []Storefront `json:"items"`
-	Next  string       `json:"next_cursor,omitempty"`
+	Facets []CategoryFacet `json:"category_facets"`
+	Items  []Storefront    `json:"items"`
+	Next   string          `json:"next_cursor,omitempty"`
 }

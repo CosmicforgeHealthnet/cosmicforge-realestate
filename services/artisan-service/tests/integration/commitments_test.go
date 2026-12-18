@@ -28,7 +28,8 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, pauseRead atomic.Bool
-	reading, resume := make(chan struct{}), make(chan struct{})
+	const inFlight = 8
+	reading, resume := make(chan struct{}, inFlight), make(chan struct{})
 	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if len(finance) > 0 && r.URL.Path == "/internal/v1/financial-attestations" {
 			finance[0].ServeHTTP(w, r)
@@ -43,8 +44,8 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 		for key, val := range p {
 			data[key] = val
 		}
-		if pauseRead.Swap(false) {
-			close(reading)
+		if pauseRead.Load() {
+			reading <- struct{}{}
 			select {
 			case <-resume:
 			case <-r.Context().Done():
@@ -96,7 +97,7 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 	typ := ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf")
 	policy := ids.New()
 	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
- VALUES($1,$2,1,1,now(),'{"retired":false}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
+ VALUES($1,$2,1,1,now(),'{"retired":false,"aliases":["Grey binder"],"collections":["Foundation"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
 	owners := map[ids.ID]ids.ID{}
 	depots := map[ids.ID]ids.ID{}
 	seller := func(email string) domainkit.CommerceLine {
@@ -179,17 +180,32 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 	expect(hold(q), 409)
 	revoked.Store(false)
 	// Pause while a proof read is in flight, after the initial eligibility snapshot.
+	contenders := []domainkit.CommerceHoldRequest{q}
+	for len(contenders) < inFlight {
+		contenders = append(contenders, quote(a, b))
+	}
 	pauseRead.Store(true)
-	paused := make(chan domaintest.Response, 1)
-	go func() { paused <- hold(q) }()
-	select {
-	case <-reading:
-	case <-time.After(5 * time.Second):
-		t.Fatal("missing proof check")
+	paused := make(chan domaintest.Response, inFlight)
+	for _, req := range contenders {
+		go func() { paused <- hold(req) }()
+	}
+	for range inFlight {
+		select {
+		case <-reading:
+		case <-time.After(5 * time.Second):
+			pauseRead.Store(false)
+			close(resume)
+			t.Fatal("missing proof check")
+		}
 	}
 	exec("UPDATE provider_role_grants SET state='PAUSED' WHERE role='VENDOR'")
+	pauseRead.Store(false)
 	close(resume)
-	expect(<-paused, 409)
+	for range inFlight {
+		expect(<-paused, 409)
+	}
+	counts(0, 0, 0, 0)
+	t.Logf("role pause blocked %d outstanding holds with no reservation or stock movement", inFlight)
 	exec("UPDATE provider_role_grants SET state='ACTIVE' WHERE role='VENDOR'")
 	exec("UPDATE vendor_products SET state='PAUSED' WHERE id=$1", b.Product)
 	expect(hold(q), 409)
@@ -336,25 +352,15 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 	for i := range requests {
 		requests[i] = quote(a)
 	}
-	type result struct {
-		idx      int
-		response domaintest.Response
-	}
-	start := make(chan struct{})
-	results := make(chan result, len(requests))
-	for i, r := range requests {
-		go func() { <-start; results <- result{i, hold(r)} }()
-	}
-	close(start)
+	results := concurrentRequests(t, "stock", len(requests), func(i int) domaintest.Response { return hold(requests[i]) })
 	winner := -1
-	for range requests {
-		r := <-results
-		if r.response.Status == 200 && winner < 0 {
-			winner = r.idx
+	for i, r := range results {
+		if r.Status == 200 && winner < 0 {
+			winner = i
 			continue
 		}
-		if r.response.Status != 409 || !strings.Contains(string(r.response.Raw), "INSUFFICIENT_STOCK") {
-			t.Errorf("buyer %d: %s", r.idx, r.response.Raw)
+		if r.Status != 409 || !strings.Contains(string(r.Raw), "INSUFFICIENT_STOCK") {
+			t.Errorf("buyer %d: %s", i, r.Raw)
 		}
 	}
 	if winner < 0 {

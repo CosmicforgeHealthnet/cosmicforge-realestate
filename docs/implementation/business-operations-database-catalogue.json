@@ -1,5 +1,5 @@
 {
-  "latest_migration": "00053_provider_asset_reports.sql",
+  "latest_migration": "00054_project_handover.sql",
   "specification": "CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0",
   "aliases": {
     "credentials": "business_credentials",
@@ -7224,7 +7224,9 @@
         "immutable": false,
         "unique_constraint_count": 5,
         "check_constraint_count": 5,
-        "altered_in": []
+        "altered_in": [
+          "00054_project_handover.sql"
+        ]
       },
       "repository": "internal/repositories/db (SQLC); internal/finance owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",

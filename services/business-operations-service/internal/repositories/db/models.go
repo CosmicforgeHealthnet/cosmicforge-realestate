@@ -711,6 +711,10 @@ type BusinessProjectAuthorization struct {
 	State              string
 	CreatedAt          time.Time
 	RevokedReason      *string
+	Handover           []byte
+	HandoverBy         *ids.ID
+	HandoverAt         *time.Time
+	HandoverApprovalID *ids.ID
 }
 
 type BusinessProjectCommitment struct {

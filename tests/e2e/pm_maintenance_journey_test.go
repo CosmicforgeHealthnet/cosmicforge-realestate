@@ -46,7 +46,15 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 		return res
 	}
 
-	created := committed("MAINTENANCE_CREATE", map[string]any{"title": "Leaking kitchen pipe", "description": "Water under the sink", "category": "PLUMBING", "priority": "HIGH"})
+	request := map[string]any{"title": "Leaking kitchen pipe", "description": "Water under the sink", "category": "PLUMBING", "priority": "HIGH"}
+	var assetID string
+	if collection == "OFF_PLATFORM" {
+		asset := dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/properties/"+m.propertyID.String()+"/assets", map[string]any{
+			"asset_type": "PLUMBING", "name": "Sink plumbing", "model": "HX-4", "serial_number": "J32-HX-301", "installed_on": "2024-06-02"}, ids.New().String()), 201)
+		assetID = asset["id"].(string)
+		request["asset_id"] = assetID
+	}
+	created := committed("MAINTENANCE_CREATE", request)
 	rid := created["id"].(string)
 	mr := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/maintenance/"+rid, nil, ""), 200)
 	dataMap(t, p.ifMatch(m.tok, "PATCH", "/api/v1/owner/maintenance/"+rid, versionOf(mr), map[string]any{"priority": "HIGH", "responsibility": "OWNER", "budget_minor": 5000000}), 200)
@@ -58,6 +66,9 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 		return work != nil && work["owner_request_id"] == rid && work["accepting_quotes"] == true
 	}, "the request never reached artisan-service")
 	wid := work["id"].(string)
+	if assetID != "" {
+		mustStatus(t, p.asUser(artTok, "GET", providerAssetPath(wid), nil, ""), 404)
+	}
 	dataMap(t, p.asUser(artTok, "POST", "/api/v1/artisan/owner-work-requests/"+wid+"/quotes", map[string]any{"scope": "Replace trap and seal", "amount_minor": 1500000,
 		"currency": "NGN", "warranty_days": 90, "valid_until": time.Now().UTC().Add(72 * time.Hour)}, ids.New().String()), 201)
 	var quoteID string
@@ -119,6 +130,20 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 	payment := dataMap(t, p.asUser(artTok, "GET", paymentPath, nil, ""), 200)
 	if payment["request_id"] != rid || payment["collection_mode"] != collection || payment["funding_confirmed"] != false {
 		t.Fatalf("unexpected provider payment readback: %v", payment)
+	}
+	if assetID != "" {
+		path := "/api/v1/owner/maintenance/" + rid
+		exerciseAssignedAsset(t, p, artTok, wid, rid, assetID, func() response { return p.asUser(m.tok, "GET", path+"/asset-service", nil, "") })
+		claim := map[string]any{"description": "Leaking joint after repair", "evidence_media_ids": []ids.ID{p.upload(t, m.tok, "IMAGE", "image/jpeg", "", jpeg("leaking joint "))}}
+		linked := dataMap(t, p.asUser(m.tok, "POST", path+"/warranty-claim", claim, ids.New().String()), 201)
+		if linked["responsibility"] != "WARRANTY" || linked["warranty_of_request_id"] != rid {
+			t.Fatal("wrong warranty link", linked)
+		}
+		mustStatus(t, p.asUser(m.tok, "POST", path+"/warranty-claim", claim, ids.New().String()), 409)
+		history := dataMap(t, p.asUser(artTok, "GET", providerAssetPath(wid), nil, ""), 200)
+		if history["claim_state"] != linked["status"] || history["warranty_state"] != "CLAIMED" {
+			t.Fatal("missing linked claim", history)
+		}
 	}
 	if collection == "PLATFORM" {
 		p.collectOwnerMaintenanceJob(t, m.tok, jobID)

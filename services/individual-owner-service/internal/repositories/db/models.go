@@ -1598,6 +1598,9 @@ type OwnerProjectAuthorization struct {
 	Schedule         []byte
 	CreatedAt        time.Time
 	RevokedReason    *string
+	Handover         []byte
+	HandoverBy       *ids.ID
+	HandoverAt       *time.Time
 }
 
 type OwnerProjectCommitment struct {

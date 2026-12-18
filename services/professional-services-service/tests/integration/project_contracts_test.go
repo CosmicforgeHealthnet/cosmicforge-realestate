@@ -166,11 +166,77 @@ func TestIndependentProjectApproval(t *testing.T) {
 	if attempts.Load() != 2 {
 		t.Fatalf("request count %d", attempts.Load())
 	}
+	booking := ids.New()
+	report := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: p.Digest, Total: 490000, Currency: "NGN", Lines: []domainkit.ProjectLineOutcome{
+		{Line: lines[0].ID, Request: requestID, Amount: 400000, Evidence: strings.Repeat("a", 64), Orders: 2, Consumed: "995", Waste: "5", Loss: "0", Returned: "0"},
+		{Line: lines[1].ID, Request: ids.New(), Amount: 90000, Evidence: strings.Repeat("b", 64), Booking: &booking},
+	}}
+	photo := domainkit.ProjectPhoto{Request: report.Lines[1].Request, Booking: booking, Digest: report.Lines[1].Evidence, Phase: "AFTER"}
+	var substitute atomic.Bool
+	k.Provider.Reply = func(c domaintest.Call) (int, any) {
+		if c.Caller != platform.ProfessionalServicesService || c.Actor != inspector || c.Path != "/internal/v1/vendor-artisan/project-supply/evidence" || c.Body["grant_id"] != nil || c.Body["photo"].(map[string]any)["booking_id"] != booking.String() {
+			t.Error("incorrect inspector delegation")
+		}
+		selected := photo
+		if substitute.Load() {
+			selected.Request = ids.New()
+		}
+		return 200, map[string]any{"photo": selected, "link": domainkit.VisitLink{URL: "https://media.example.test/evidence", Expires: time.Now().UTC().Add(time.Minute)}}
+	}
+	readPhoto := func() domaintest.Response { return k.Actor(inspector, "POST", "/project-supply/evidence", "", photo) }
+	expect(readPhoto(), 200)
+	substitute.Store(true)
+	expect(readPhoto(), 503)
+	report.Digest = report.ComputeDigest()
+	var incomplete atomic.Bool
+	k.Provider.Reply = func(c domaintest.Call) (int, any) {
+		if c.Method != "GET" || c.Path != "/internal/v1/vendor-artisan/project-supply/contracts"+root+"/completion" || !strings.Contains(c.Query, p.Digest) || c.Caller != platform.ProfessionalServicesService {
+			t.Errorf("unexpected completion read %+v", c)
+		}
+		out := report
+		if incomplete.Load() {
+			out.Lines = out.Lines[:1]
+			out.Total = 400000
+			out.Digest = out.ComputeDigest()
+		}
+		return 200, out
+	}
+	path := root + "/handover"
+	final := func(svc platform.Service) domaintest.Response {
+		return k.Service(svc, ids.Nil, "GET", "/professionals/project-contracts"+path, "", nil)
+	}
+	show := func() domaintest.Response { return k.Actor(inspector, "GET", "/project-contracts"+path, "", nil) }
+	incomplete.Store(true)
+	expect(show(), 409)
+	incomplete.Store(false)
+	expect(show(), 200)
+	hand := map[string]any{"version": 5, "digest": report.Digest, "reason": "Site quantities and report ready"}
+	expect(post(inspector, path, hand), 403)
+	proposed := expect(post(contractor, path, hand), 200)
+	assess := map[string]any{"version": 6, "decision": "RETURNED", "reason": "Clarify disposal of recorded waste", "digest": proposed["digest"]}
+	expect(post(contractor, path+"/review", assess), 403)
+	expect(post(inspector, path+"/review", assess), 200)
+	expect(final(platform.IndividualOwnerService), 403)
+	hand["version"], hand["reason"] = 7, "Disposal confirmed against site records"
+	second := expect(post(contractor, path, hand), 200)
+	assess["version"], assess["decision"], assess["reason"] = 8, "APPROVED", "Checked trade report and material reconciliation"
+	expect(post(inspector, path+"/review", assess), 409)
+	assess["digest"] = second["digest"]
+	verified := expect(post(inspector, path+"/review", assess), 200)
+	expect(final(platform.BusinessOperationsService), 403)
+	expect(final(platform.ArtisanService), 403)
+	if r := expect(final(platform.IndividualOwnerService), 200); r["digest"] != verified["digest"] {
+		t.Fatal(r)
+	}
+	revoked.Store(true)
+	expect(final(platform.IndividualOwnerService), 403)
+	revoked.Store(false)
 	stale := p
 	stale.Grant.Version++
 	stale.Grant.Digest = stale.Grant.ComputeDigest()
 	stale.Digest = stale.ComputeDigest()
 	schedule.Store(stale)
+	expect(final(platform.IndividualOwnerService), 403)
 	// Even a signed source response cannot substitute a different approval.
 	expect(read(platform.ArtisanService), 403)
 	approved.Store(false)

@@ -211,10 +211,13 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 		who  ids.ID
 		resp domaintest.Response
 	}
-	ch := make(chan result, 2)
-	go func() { ch <- result{buyer, reserve(buyer, a)} }()
-	go func() { ch <- result{other, reserve(other, b)} }()
-	x, y := <-ch, <-ch
+	race := concurrentRequests(t, "rental", 2, func(i int) domaintest.Response {
+		if i == 0 {
+			return reserve(buyer, a)
+		}
+		return reserve(other, b)
+	})
+	x, y := result{buyer, race[0]}, result{other, race[1]}
 	if y.resp.Status == 200 {
 		x, y = y, x
 	}

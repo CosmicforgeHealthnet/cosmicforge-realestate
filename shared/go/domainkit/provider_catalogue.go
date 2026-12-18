@@ -37,8 +37,9 @@ type PublicVariant struct {
 	Stock   bool            `json:"in_stock"`
 }
 type ProductResults struct {
-	Items []PublicProduct `json:"items"`
-	Next  string          `json:"next_cursor,omitempty"`
+	Facets []CategoryFacet `json:"category_facets"`
+	Items  []PublicProduct `json:"items"`
+	Next   string          `json:"next_cursor,omitempty"`
 }
 
 var stockQuantity = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})(\.[0-9]{1,6})?$`)

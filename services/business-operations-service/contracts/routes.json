@@ -13928,6 +13928,42 @@
     "notes": "Requires property projects:write and an active budget line for this property. Creates a pending proposal."
   },
   {
+    "method": "GET",
+    "path": "/api/v1/business/project-authorizations/{id}/handover",
+    "capability": "finance:read",
+    "request": null,
+    "response": "ProjectReceipt",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Requires property projects:read. Read live independent findings or historical acceptance."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/project-authorizations/{id}/handover/evidence",
+    "capability": "finance:read",
+    "request": "ProjectPhoto",
+    "response": "ProjectPhotoLink",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Requires property projects:read and a live inspected handover before acceptance. Use the matching report digest, BEFORE or AFTER and a zero-based index 0 to 7. Never store the signed URL."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/project-authorizations/{id}/handover",
+    "capability": "finance:approve",
+    "request": "ProjectAuthorityDecision",
+    "response": "ProjectReceipt",
+    "status": 200,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Requires property projects:write and COMMERCIAL_EXPENSE_APPROVAL bound to the exact handover digest, grant, budget, line and actual supply total. Use the reviewed handover version."
+  },
+  {
     "method": "POST",
     "path": "/api/v1/business/project-authorizations/{id}/approve",
     "capability": "finance:approve",

@@ -49,7 +49,7 @@ func (s *svc) eligibilityProofs(ctx context.Context, id ids.ID) (workspaceVerifi
 	if category.Requirement != categoryEligibility {
 		return category, legal, apperrors.InvalidRequest("Choose a category verification case.")
 	}
-	err = s.rt.Pool.QueryRow(ctx, `SELECT id FROM provider_workspace_verification_cases WHERE workspace_id=$1`, category.WorkspaceID).Scan(&legal.ID)
+	err = s.rt.Pool.QueryRow(ctx, `SELECT id FROM provider_workspace_verification_cases WHERE workspace_id=$1 AND superseded_by IS NULL`, category.WorkspaceID).Scan(&legal.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return category, legal, apperrors.Unprocessable("LEGAL_PROOF_REQUIRED", "Complete legal verification first.")
 	}
@@ -135,7 +135,7 @@ func (s *svc) reviewEligibility(w http.ResponseWriter, r *http.Request) {
 			(category_case_id,legal_case_id,admin_case_id,legal_verification_id,category_verification_id,state,admin_version,expires_at)
 			SELECT c.id,l.id,$3,l.verification_id,c.verification_id,$6,$7,$8
 			FROM provider_category_verification_cases c JOIN provider_workspace_verification_cases l ON l.workspace_id=c.workspace_id
-			WHERE c.id=$1 AND l.id=$2 AND l.verification_id=$4 AND c.verification_id=$5 AND $8>now()
+			WHERE c.id=$1 AND l.id=$2 AND l.superseded_by IS NULL AND c.superseded_by IS NULL AND l.verification_id=$4 AND c.verification_id=$5 AND $8>now()
 			ON CONFLICT (category_case_id) DO UPDATE SET state=excluded.state,admin_version=excluded.admin_version,
 			expires_at=excluded.expires_at,updated_at=now()
 			WHERE existing.admin_case_id=excluded.admin_case_id AND existing.admin_version<=excluded.admin_version
@@ -176,7 +176,7 @@ func (s *svc) workspaceRoles(w http.ResponseWriter, r *http.Request) {
 		ELSE coalesce(review.state,'EVIDENCE_REQUIRED') END
 		FROM provider_onboarding_flows f JOIN provider_role_applications a ON a.flow_id=f.id
 		CROSS JOIN LATERAL jsonb_array_elements_text(nullif(a.details->'categories','null'::jsonb)) requested(key)
-		LEFT JOIN provider_category_verification_cases c ON c.application_flow_id=f.id AND c.provider_role=a.role AND c.category_key=requested.key
+		LEFT JOIN provider_category_verification_cases c ON c.application_flow_id=f.id AND c.superseded_by IS NULL AND c.provider_role=a.role AND c.category_key=requested.key
 		LEFT JOIN provider_eligibility_reviews review ON review.category_case_id=c.id
 		WHERE f.workspace_id=$1 AND f.account_id=$2 ORDER BY a.role,requested.key`, workspace, domainkit.ActorID(ctx))
 	if err != nil {

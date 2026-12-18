@@ -34,6 +34,7 @@ type PublicService struct {
 	WarrantyDays  int      `json:"warranty_days"`
 }
 type ServiceResults struct {
-	Items []PublicService `json:"items"`
-	Next  *ids.ID         `json:"next_cursor,omitempty"`
+	Facets []CategoryFacet `json:"category_facets"`
+	Items  []PublicService `json:"items"`
+	Next   *ids.ID         `json:"next_cursor,omitempty"`
 }

@@ -57,6 +57,8 @@ func (s *svc) getOnboardingOptions(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusOK, map[string]any{
 		"categories":      categories,
 		"merchant_models": merchantModels,
+		"paths":           registrationPaths(),
+		"role_fields":     map[string][]string{vendorRole: {"categories", "merchant_models"}, Role: {"categories", "regions", "skills", "crew_capacity"}},
 		"roles": []map[string]string{
 			{"key": vendorRole, "label": "Vendor", "description": "Sell or rent goods and equipment."},
 			{"key": Role, "label": "Artisan", "description": "Offer trade work, installation, repairs and property services."},

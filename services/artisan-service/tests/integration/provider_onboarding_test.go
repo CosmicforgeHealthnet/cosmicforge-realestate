@@ -26,6 +26,13 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 		if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE domain_accounts SET email_verified_at=now(),roles='{}' WHERE id=$1`, account); err != nil {
 			t.Fatal(err)
 		}
+		options := k.Actor(account, "GET", "/onboarding/options", "", nil)
+		if options.Status != 200 || len(options.Data()["paths"].([]any)) != 6 || len(options.Data()["roles"].([]any)) != 2 {
+			t.Fatal("expected six paths and only two roles")
+		}
+		if r := k.Actor(account, "POST", "/onboarding", ids.New().String(), map[string]any{"legal_type": "BUSINESS", "roles": []string{"BOTH"}}); r.Status != 400 {
+			t.Fatalf("third role: %d", r.Status)
+		}
 		for _, legalType := range []string{"INDIVIDUAL", "BUSINESS"} {
 			body["legal_type"] = legalType
 			created := k.Actor(account, http.MethodPost, "/onboarding", ids.New().String(), body)
@@ -75,6 +82,28 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 			for role, app := range submitted.Data()["applications"].(map[string]any) {
 				if app.(map[string]any)["state"] != "EVIDENCE_REQUIRED" {
 					t.Fatalf("role %s bypassed evidence", role)
+				}
+			}
+			checklist := "/onboarding/" + flow + "/requirements"
+			if r := k.Actor(other, "GET", checklist, "", nil); r.Status != 404 {
+				t.Fatalf("foreign checklist: %d", r.Status)
+			}
+			r := k.Actor(account, "GET", checklist, "", nil)
+			if r.Status != 200 {
+				t.Fatalf("checklist: %s", r.Raw)
+			}
+			requirements := r.Data()["items"].([]any)
+			common := "IDENTITY"
+			if legalType == "BUSINESS" {
+				common = "BUSINESS_REGISTRATION"
+			}
+			if len(requirements) != 1+len(roles) || requirements[0].(map[string]any)["requirement_key"] != common {
+				t.Fatalf("wrong common proof: %v", requirements)
+			}
+			for index, raw := range requirements {
+				it := raw.(map[string]any)
+				if it["state"] != "MISSING" || index > 0 && (it["requirement_key"] != "CATEGORY_ELIGIBILITY" || !slices.Contains(roles, it["role"].(string))) {
+					t.Fatalf("incorrect proof: %v", it)
 				}
 			}
 			workspaceID := created.Data()["workspace_id"].(string)

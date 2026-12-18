@@ -1,20 +1,16 @@
 package usecases
 
 import (
-	"errors"
+	"net/http"
+	"strings"
+
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/go-chi/chi/v5"
-	"github.com/jackc/pgx/v5"
-	"net/http"
-	"strconv"
-	"strings"
 )
 
 // Read through the latest effective policy, never a cached publication flag.
 // A policy change hides the old version until the seller submits a new one.
-const publicProductsSQL = `SELECT jsonb_build_object(
+const publicProductFields = `jsonb_build_object(
  'id',p.id,'version',p.version,'category_type_id',p.category_type_id,'category_key',c.category_key,
  'supply',v.payload->'supply','title',v.payload->>'title','description',v.payload->>'description','brand',v.payload->'attributes'->>'brand',
  'pack_quantity',v.payload->'attributes'->>'pack_quantity','condition',v.payload->'attributes'->>'condition','unit',v.payload->'attributes'->>'unit_of_sale',
@@ -22,7 +18,8 @@ const publicProductsSQL = `SELECT jsonb_build_object(
  'delivery_terms',v.payload->>'delivery_terms','return_terms',v.payload->>'return_terms','warranty_terms',v.payload->>'warranty_terms',
  'warranty_issuer',v.payload->>'warranty_issuer','warranty_days',v.payload->'warranty_days','return_window_days',v.payload->'return_window_days',
  'variants',listed.variants)
- FROM vendor_products p
+`
+const publicProductSource = ` FROM vendor_products p
  JOIN vendor_product_versions v ON v.product_id=p.id AND v.version=p.version
  JOIN vendor_publication_reviews pr ON pr.product_id=p.id AND pr.version=p.version AND pr.decision='KEEP'
  JOIN provider_category_grants c ON c.category_case_id=pr.category_case_id AND c.workspace_id=p.workspace_id AND c.state='ACTIVE'
@@ -42,7 +39,10 @@ const publicProductsSQL = `SELECT jsonb_build_object(
  ) listed
  WHERE p.state='PUBLISHED' AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.precedence>=3
  AND (v.payload->'media_ids' ? sig.source_id::text OR v.payload->'attributes'->'safety_document_refs' ? sig.source_id::text OR v.payload->'attributes'->'certification_refs' ? sig.source_id::text)) AND NOT EXISTS(SELECT FROM provider_intake_paused ip WHERE ip.workspace_id=g.workspace_id AND ip.role=g.role) AND p.recall_state='' AND rule.id=pr.policy_id AND rule.policy->>'retired'='false'
- AND ($1::uuid IS NULL OR p.id=$1) AND ($2::uuid IS NULL OR p.id>$2)
+`
+
+// Checkout and managed supply still use this exact projection and signature.
+const publicProductsSQL = `SELECT ` + publicProductFields + publicProductSource + ` AND ($1::uuid IS NULL OR p.id=$1) AND ($2::uuid IS NULL OR p.id>$2)
  AND ($3='' OR strpos(lower(v.payload->>'title'),lower($3))>0)
  AND ($4='' OR v.payload->>'region'=$4)
  AND ($5='' OR lower(v.payload->'attributes'->>'brand')=lower($5))
@@ -51,70 +51,47 @@ const publicProductsSQL = `SELECT jsonb_build_object(
  AND ($9::uuid IS NULL OR p.category_type_id=$9)
  ORDER BY p.id LIMIT $10`
 
+const directoryProducts = `SELECT p.id,'VENDOR'::text,c.category_key,` + publicProductFields + publicProductSource + `
+ AND ($1::uuid IS NULL OR p.id=$1)
+ AND EXISTS(SELECT FROM searchable d WHERE d.policy_id=pr.policy_id AND d.type_id=p.category_type_id
+ AND (d.matches OR strpos(lower(v.payload->>'title'),lower($4))>0 OR strpos(lower(v.payload->'attributes'->>'brand'),lower($4))>0))
+ AND ($8='' OR v.payload->>'region'=$8)
+ AND ($9='' OR lower(v.payload->'attributes'->>'brand')=lower($9))
+ AND ($10='' OR v.payload->'attributes'->>'condition'=$10)
+ AND (NOT $11 OR listed.available)
+ AND ($12='' OR v.payload->'listing_modes' ? $12)`
+
 func (s *svc) publicProducts(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	limit := 20
-	var id, cursor, typ *ids.ID
-	var err error
-	invalid := func() { domainkit.Fail(w, r, apperrors.InvalidRequest("Check the product filters and cursor.")) }
-	if v := chi.URLParam(r, "id"); v != "" {
-		value, e := ids.ParseV7(v)
-		if e != nil {
-			invalid()
-			return
-		}
-		id = &value
-		q = nil
-	}
-	if v := q.Get("limit"); v != "" {
-		limit, err = strconv.Atoi(v)
-	}
-	if err != nil || limit < 1 || limit > 50 || len(q.Get("q")) > 150 || len(q.Get("brand")) > 150 || q.Get("in_stock") != "" && q.Get("in_stock") != "true" && q.Get("in_stock") != "false" {
-		invalid()
-		return
-	}
-	if v := q.Get("cursor"); v != "" {
-		value, e := ids.ParseV7(v)
-		if e != nil {
-			invalid()
-			return
-		}
-		cursor = &value
-	}
-	if v := q.Get("category_type_id"); v != "" {
-		value, e := ids.Parse(v)
-		if e != nil || value.Version() != 5 {
-			invalid()
-			return
-		}
-		typ = &value
-	}
-	rows, err := s.rt.Pool.Query(r.Context(), publicProductsSQL, id, cursor, strings.TrimSpace(q.Get("q")), strings.ToUpper(q.Get("region")), q.Get("brand"), strings.ToUpper(q.Get("condition")), q.Get("category_key"), q.Get("in_stock") == "true", typ, limit+1)
+	q, err := parseDiscovery(r, 20, "category_type_id")
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	if id != nil {
-		p, err := pgx.CollectOneRow(rows, pgx.RowTo[domainkit.PublicProduct])
-		if errors.Is(err, pgx.ErrNoRows) {
-			err = apperrors.NotFound("PRODUCT_NOT_FOUND", "Product not found.")
-		}
-		if err != nil {
-			domainkit.Fail(w, r, err)
-			return
-		}
-		domainkit.Data(w, http.StatusOK, p)
+	v := r.URL.Query()
+	if q.ID != nil {
+		v = nil
+	}
+	stock := v.Get("in_stock")
+	if len(v.Get("brand")) > 150 || stock != "" && stock != "true" && stock != "false" {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a brand or stock filter."))
 		return
 	}
-	items, err := pgx.CollectRows(rows, pgx.RowTo[domainkit.PublicProduct])
-	if err != nil {
+	var out domainkit.ProductResults
+	if err = s.discover(r, q, directoryProducts, &out.Items, &out.Facets, v.Get("brand"), strings.ToUpper(v.Get("condition")), stock == "true", q.Mode); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	result := domainkit.ProductResults{Items: items}
-	if len(items) > limit {
-		result.Next = items[limit-1].ID.String()
-		result.Items = items[:limit]
+	if q.ID != nil {
+		if len(out.Items) != 1 {
+			domainkit.Fail(w, r, apperrors.NotFound("PRODUCT_NOT_FOUND", "Product not found."))
+			return
+		}
+		domainkit.Data(w, http.StatusOK, out.Items[0])
+		return
 	}
-	domainkit.Data(w, http.StatusOK, result)
+	if len(out.Items) > q.Limit {
+		out.Next = out.Items[q.Limit-1].ID.String()
+		out.Items = out.Items[:q.Limit]
+	}
+	domainkit.Data(w, http.StatusOK, out)
 }

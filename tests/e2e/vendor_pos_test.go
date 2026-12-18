@@ -11,7 +11,7 @@ import (
 
 // Use one private batch. A final cash sale consumes the returned unit so
 // the following online checkout has exactly its own stock available.
-func exerciseElectronicRegister(t *testing.T, p *crossEnv, owner, cashier, buyer, other string, buyerID ids.ID, warehouse, product, sku, reviewer, supervisor string, mfa *bizUser) {
+func exerciseElectronicRegister(t *testing.T, p *crossEnv, owner, cashier, buyer, other string, buyerID ids.ID, workspace, warehouse, product, sku, reviewer, supervisor string, mfa *bizUser) {
 	t.Helper()
 	t.Log("Electronic register and offline cash reconciliation")
 	policy := providerTestPolicy(t, p, "COMMERCE_POS", "RETAIL", "POS", "GOODS")
@@ -60,6 +60,12 @@ func exerciseElectronicRegister(t *testing.T, p *crossEnv, owner, cashier, buyer
 	if d["mode"] != "ELECTRONIC" || d["amount_minor"] != 858500.0 || d["included_tax_minor"] != 8500.0 {
 		t.Fatal("incorrect receipt", d)
 	}
+	invoice := issueProviderInvoice(t, p, owner, workspace, "POS", id, 858500)
+	checkProviderInvoice(t, p, owner, invoice, "COLLECTED", 858500, 0, 0)
+	note := map[string]any{"version": 2, "reference": "POS-CREDIT-01", "reason": "Return of inspected goods", "amount_minor": 858500, "tax_minor": 8500}
+	providerRoute(t, p, owner, "POST", invoice+"/credit-note", note, 200)
+	providerRoute(t, p, owner, "POST", invoice+"/credit-note", note, 409)
+	checkProviderInvoice(t, p, owner, invoice, "REVIEW", 858500, 0, 0)
 	adjustment := map[string]any{"amount_minor": 858500, "reason": "Inspected unopened bag"}
 	post(cashier, "sales/"+id+"/return", adjustment, 403)
 	post(owner, "sales/"+id+"/return", adjustment, 202)
@@ -69,6 +75,9 @@ func exerciseElectronicRegister(t *testing.T, p *crossEnv, owner, cashier, buyer
 		d := providerRoute(t, p, owner, "GET", receipt, nil, 200)
 		return d["state"] == "RETURN" && d["payment_state"] == "REFUNDED" && d["refunded_minor"] == 858500.0
 	})
+	if r := checkProviderInvoice(t, p, owner, invoice, "CREDITED", 858500, 0, 0); r["refunded_minor"] != 858500.0 || r["credit_minor"] != 858500.0 {
+		t.Fatal("refund and credit", r)
+	}
 	cart["local_id"], cart["occurred_at"] = ids.New(), time.Now().UTC()
 	external := post(cashier, "sync", cart, 201)
 	if external["number"] != 2.0 || external["payment_id"] != nil || post(cashier, "sync", cart, 200)["id"] != external["id"] {
@@ -86,6 +95,7 @@ func exerciseElectronicRegister(t *testing.T, p *crossEnv, owner, cashier, buyer
 	if v := providerRoute(t, p, owner, "GET", vendor+"/inventory/"+lot+"/reconciliation", nil, 200); v["balanced"] != true {
 		t.Fatal("register lot mismatch", v)
 	}
+	exerciseCashInvoice(t, p, owner, cashier, workspace, warehouse, external["id"].(string))
 	t.Log("Electronic refund confirmed and external register count approved")
 }
 

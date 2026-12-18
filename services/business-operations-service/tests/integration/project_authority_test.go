@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,7 +17,9 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestBusinessProjectAuthority(t *testing.T) {
+func TestBusinessProjectAuthority(t *testing.T) { exerciseBusinessProject(t, false) }
+func TestBusinessProjectHandover(t *testing.T)  { exerciseBusinessProject(t, true) }
+func exerciseBusinessProject(t *testing.T, complete bool) {
 	c, _ := newS15(t)
 	now := time.Now().UTC()
 	type reference struct {
@@ -63,8 +67,40 @@ func TestBusinessProjectAuthority(t *testing.T) {
 	c.must(c.owner, "POST", "/project-authorizations", proposal, 409)
 
 	schedule := domainkit.ProjectSchedule{Grant: grant, Version: 1, Lines: []domainkit.ProjectLine{{ID: ids.New(), Type: ids.New(), Kind: "MATERIAL", Unit: "BAG", Quantity: "10", Ceiling: 70000, Specification: "Cement"}}}
+	schedule.Lines[0].Ceiling = 60000
+	schedule.Lines = append(schedule.Lines, domainkit.ProjectLine{ID: ids.New(), Type: ids.New(), Kind: "TRADE", Unit: "HOUR", Quantity: "1", Ceiling: 10000, Specification: "One hour drainage repair"})
 	schedule.Digest = schedule.ComputeDigest()
+	booking := ids.New()
+	photo := domainkit.ProjectPhoto{Request: ids.New(), Booking: booking, Digest: strings.Repeat("b", 64), Phase: "AFTER"}
+	outcome := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: schedule.Digest, Currency: grant.Currency, Total: 65000, Lines: []domainkit.ProjectLineOutcome{
+		{Line: schedule.Lines[0].ID, Request: ids.New(), Amount: 55000, Evidence: strings.Repeat("a", 64), Orders: 2, Consumed: "9", Waste: "1", Loss: "0", Returned: "0"},
+		{Line: schedule.Lines[1].ID, Request: photo.Request, Booking: &booking, Evidence: photo.Digest, Amount: 10000},
+	}}
+	outcome.Digest = outcome.ComputeDigest()
+	report := domainkit.ProjectHandover{ID: ids.New(), Version: 6, State: "APPROVED", Contractor: grant.Contractor, Inspector: &grant.Inspector, Finding: "Nine bags consumed, one damaged", Summary: "Works complete", Outcome: outcome}
+	report.Digest = report.ComputeDigest()
+	var forged atomic.Bool
 	review := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" && r.URL.Path == "/internal/v1/vendor-artisan/project-supply/evidence" {
+			var input domainkit.ProjectPhotoScope
+			if e := json.NewDecoder(r.Body).Decode(&input); e != nil || input.Grant == nil || *input.Grant != grant.ID || input.Photo != photo || r.Header.Get("Authorization") == "" {
+				t.Error("unbound source evidence request")
+			}
+			link := domainkit.VisitLink{URL: "https://media.example.test/inspection", Expires: time.Now().Add(time.Minute)}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"photo": input.Photo, "link": link}})
+			return
+		}
+		if r.Method == "GET" && r.URL.Path == "/internal/v1/professionals/project-contracts/"+grant.Contract.String()+"/handover" && r.Header.Get("Authorization") != "" {
+			v := report
+			if forged.Load() {
+				v.Inspector = &grant.Contractor
+				v.Digest = v.ComputeDigest()
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": v})
+			return
+		}
 		if r.Method != "GET" || r.URL.Path != "/internal/v1/professionals/project-contracts/"+grant.Contract.String()+"/schedule" || r.Header.Get("Authorization") == "" {
 			t.Error("wrong signed review path")
 		}
@@ -74,6 +110,10 @@ func TestBusinessProjectAuthority(t *testing.T) {
 	defer review.Close()
 	var err error
 	c.domain.Projects, err = httpx.NewClient(httpx.ClientConfig{BaseURL: review.URL, Tokens: c.supplySigner(platform.BusinessOperationsService), Audience: string(platform.ProfessionalServicesService)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.domain.Suppliers, err = httpx.NewClient(httpx.ClientConfig{BaseURL: review.URL, Tokens: c.supplySigner(platform.BusinessOperationsService), Audience: string(platform.ArtisanService)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,6 +127,32 @@ func TestBusinessProjectAuthority(t *testing.T) {
 	c.must(c.owner, "POST", path+"/schedule", decision, 200)
 	signed(professional, suffix, 200)
 	signed(professional, "/schedule?digest=bad", 409)
+	if complete {
+		final := path + "/handover"
+		evidence := final + "/evidence"
+		wrong := photo
+		wrong.Booking = ids.New()
+		c.must(c.owner, "POST", evidence, wrong, 404)
+		c.must(c.owner, "POST", evidence, photo, 200)
+		forged.Store(true)
+		c.must(c.owner, "GET", final, nil, 409)
+		forged.Store(false)
+		c.must(c.owner, "GET", final, nil, 200)
+		decision.Version, decision.Digest, decision.Approval = report.Version, report.Digest, ids.Nil
+		c.must(c.owner, "POST", final, decision, 403)
+		decision.Approval = c.companyApproval("COMMERCIAL_EXPENSE_APPROVAL", "finance:approve", &outcome.Total, "NGN", map[string]any{"project_authorization_id": pending.ID, "digest": report.Digest, "budget_id": budget.ID, "budget_line_no": 1, "decision": "handover"})
+		c.must(c.owner, "POST", final, decision, 200)
+		c.must(c.owner, "POST", evidence, photo, 404)
+		c.must(c.owner, "POST", final, decision, 409)
+		signed(professional, suffix, 409)
+		c.must(c.owner, "POST", path+"/revoke", businesshttp.ProjectAuthorityDecision{Version: grant.Version, Digest: grant.Digest, Reason: "Already accepted"}, 409)
+		c.must(c.owner, "POST", "/expense-requests", overspend, 409)
+		result := commercialData[domainkit.ProjectReceipt](t, c.must(c.owner, "GET", final, nil, 200))
+		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil {
+			t.Fatal(result)
+		}
+		return
+	}
 	c.must(c.owner, "POST", path+"/revoke", businesshttp.ProjectAuthorityDecision{Version: grant.Version, Digest: grant.Digest, Reason: "Withdrawn authority"}, 200)
 	signed(professional, "", 409)
 	signed(professional, suffix, 409)

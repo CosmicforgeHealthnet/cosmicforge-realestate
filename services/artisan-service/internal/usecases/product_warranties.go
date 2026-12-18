@@ -89,7 +89,7 @@ func (s *svc) claimChange(ctx context.Context, tx pgx.Tx, warranty, claim ids.ID
 	}
 	body := map[string]any{"id": claim, "warranty_id": warranty, "version": version, "state": state}
 	var service bool
-	if err = tx.QueryRow(ctx, "SELECT workmanship_id IS NOT NULL FROM vendor_warranty_claims WHERE id=$1", claim).Scan(&service); err != nil {
+	if err = tx.QueryRow(ctx, "SELECT workmanship_id IS NOT NULL OR service_warranty_id IS NOT NULL FROM vendor_warranty_claims WHERE id=$1", claim).Scan(&service); err != nil {
 		return domainkit.Change{}, err
 	}
 	event, kind := "artisan.product_claim.changed.v1", "product_claim"
@@ -188,7 +188,7 @@ func (s *svc) decideClaim(action string, workmanship bool) http.HandlerFunc {
  JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_seller_orders o ON o.id=s.order_id JOIN provider_workspace_memberships m ON m.workspace_id=o.workspace_id
  WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF c`
 			if workmanship {
-				query = `SELECT w.id,c.state,c.version FROM vendor_warranty_claims c JOIN artisan_workmanship_warranties w ON w.id=c.workmanship_id JOIN artisan_service_bookings b ON b.id=w.booking_id JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_services s ON s.id=t.service_id JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF c`
+				query = `SELECT coalesce(c.workmanship_id,c.service_warranty_id),c.state,c.version FROM vendor_warranty_claims c JOIN artisan_warranty_jobs w ON c.workmanship_id=w.workmanship_id OR c.service_warranty_id=w.service_warranty_id JOIN artisan_service_bookings b ON b.id=w.booking_id JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_services s ON s.id=t.service_id JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF c`
 			}
 			err := tx.QueryRow(ctx, query, id, domainkit.ActorID(ctx)).Scan(&warranty, &state, &version)
 			if errors.Is(err, pgx.ErrNoRows) {
