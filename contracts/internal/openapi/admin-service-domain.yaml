@@ -8,7 +8,7 @@
   "paths": {
     "/internal/v1/cases": {
       "post": {
-        "summary": "Open a review case by source reference. Only the Provider service may submit PROVIDER_ELIGIBILITY for a workspace, role, category and verification references.",
+        "summary": "Open a review case by source reference. Provider alone may submit PROVIDER_ELIGIBILITY with verification references or a nonfinancial ORDER_DISPUTE bound to a paid order, line and digest.",
         "operationId": "internaladminPOST_cases",
         "security": [
           {

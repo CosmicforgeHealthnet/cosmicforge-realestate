@@ -13,6 +13,7 @@ import (
 func checkExpiredDelivery(t *testing.T, k *domaintest.Kit, seller ids.ID, buy domainkit.CommerceHoldRequest, shipment, url string, request func(domainkit.BuyerDelivery) domaintest.Response) {
 	t.Helper()
 	input := domainkit.BuyerDelivery{CommerceHoldRequest: buy, DeliverySelection: domainkit.DeliverySelection{Mode: "VENDOR", Destination: ids.New(), Shipment: ids.MustParse(shipment), Region: "NG-LA"}}
+	input.Site = &domainkit.SiteDelivery{DeliveryAppointment: domainkit.DeliveryAppointment{Start: time.Now().UTC().Add(9*time.Hour + 5*time.Minute), End: time.Now().UTC().Add(9*time.Hour + 45*time.Minute), Loading: "VENDOR", Unloading: "VENDOR", Payer: "VENDOR"}, Consent: true, Instructions: "Meet the site supervisor"}
 	if r := request(input); r.Status != 201 {
 		t.Fatal(string(r.Raw))
 	}
@@ -29,6 +30,10 @@ func checkExpiredDelivery(t *testing.T, k *domaintest.Kit, seller ids.ID, buy do
 		if err := worker.Sweep(t.Context()); err != nil {
 			t.Fatal(err)
 		}
+	}
+	var purged bool
+	if err := k.RT.Pool.QueryRow(t.Context(), "SELECT NOT EXISTS(SELECT FROM vendor_delivery_instructions WHERE shipment_id=$1)", shipment).Scan(&purged); err != nil || !purged {
+		t.Fatal("expired instructions retained", err)
 	}
 	r := k.Actor(seller, "GET", url, "", nil)
 	if r.Status != 200 || r.Data()["state"] != "PACKED" {

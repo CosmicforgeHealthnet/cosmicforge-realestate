@@ -27,14 +27,14 @@ func (s *svc) requestDelivery(w http.ResponseWriter, r *http.Request) {
 		if in.Destination.ValidateV7() != nil || !regionRE.MatchString(in.Region) || !slices.Contains([]string{"VENDOR", "KARRYAM"}, in.Mode) {
 			return domainkit.Change{}, apperrors.InvalidRequest("Specify a destination, region and delivery method.")
 		}
-		var ok bool
-		e := tx.QueryRow(ctx, `SELECT true FROM vendor_shipments h JOIN vendor_seller_orders o ON o.id=h.order_id
+		var start, end time.Time
+		e := tx.QueryRow(ctx, `SELECT w.starts_at,w.ends_at FROM vendor_shipments h JOIN vendor_seller_orders o ON o.id=h.order_id
  JOIN vendor_checkout_holds c ON c.id=o.hold_id JOIN vendor_commerce_quotes q ON q.id=c.quote_id
  JOIN vendor_pickup_windows w ON w.id=h.window_id
  WHERE h.id=$1 AND h.state IN ('PICKED','PACKED') AND c.state='PAID' AND q.buyer_ref=$2 AND q.checkout_ref=$3 AND q.digest=$4 AND q.id=$5
  AND o.state IN ('PAID','PARTIAL') AND w.ends_at>now()
  AND NOT EXISTS(SELECT FROM vendor_pickup_delegations d WHERE d.shipment_id=h.id AND d.revoked_at IS NULL AND d.used_at IS NULL)
- FOR UPDATE OF o,h`, in.Shipment, in.Buyer, in.Checkout, in.Digest, in.Quote).Scan(&ok)
+ FOR UPDATE OF o,h FOR SHARE OF w`, in.Shipment, in.Buyer, in.Checkout, in.Digest, in.Quote).Scan(&start, &end)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return domainkit.Change{}, missingOrder()
 		}
@@ -46,14 +46,33 @@ func (s *svc) requestDelivery(w http.ResponseWriter, r *http.Request) {
 		if in.Mode == "KARRYAM" && !s.carrierAvailable() {
 			return domainkit.Change{}, apperrors.Unavailable("Carrier unavailable. Choose pickup or vendor delivery.")
 		}
-		tag, e := tx.Exec(ctx, "INSERT INTO vendor_delivery_requests(shipment_id,destination_ref,region,mode) SELECT $1,$2,$3,$4 WHERE NOT EXISTS(SELECT FROM vendor_pickup_delegations WHERE shipment_id=$1 AND revoked_at IS NULL AND used_at IS NULL) ON CONFLICT DO NOTHING", in.Shipment, in.Destination, in.Region, in.Mode)
+		var appointment *domainkit.DeliveryAppointment
+		if in.Site != nil {
+			if !validSiteAppointment(in.Site, in.Mode, start, end, s.rt.Now()) {
+				return domainkit.Change{}, apperrors.InvalidRequest("Choose a site appointment within the reserved window, valid handling responsibilities and explicit access consent.")
+			}
+			appointment = &in.Site.DeliveryAppointment
+		}
+		tag, e := tx.Exec(ctx, "INSERT INTO vendor_delivery_requests(shipment_id,destination_ref,region,mode,appointment) SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS(SELECT FROM vendor_pickup_delegations WHERE shipment_id=$1 AND revoked_at IS NULL AND used_at IS NULL) ON CONFLICT DO NOTHING", in.Shipment, in.Destination, in.Region, in.Mode, appointment)
 		if e != nil {
 			return domainkit.Change{}, e
 		}
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, shipmentConflict()
 		}
-		return domainkit.Change{Status: 201, Body: map[string]any{"shipment_id": in.Shipment, "mode": in.Mode}, Audit: &audit.Event{Action: "delivery.request", TargetType: "shipment", TargetID: in.Shipment}}, nil
+		receipt := map[string]any{"shipment_id": in.Shipment, "mode": in.Mode}
+		if appointment != nil {
+			tag, e = tx.Exec(ctx, `INSERT INTO vendor_delivery_instructions(shipment_id,instructions,expires_at)
+ SELECT $1,$2,$3 WHERE $3::timestamptz>clock_timestamp()`, in.Shipment, in.Site.Instructions, appointment.End)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			if tag.RowsAffected() != 1 {
+				return domainkit.Change{}, shipmentConflict()
+			}
+			receipt["appointment"] = appointment
+		}
+		return domainkit.Change{Status: 201, Body: receipt, Audit: &audit.Event{Action: "delivery.request", TargetType: "shipment", TargetID: in.Shipment}}, nil
 	})
 }
 
@@ -68,6 +87,7 @@ type freight struct {
 }
 
 type TransportTerms struct {
+	Appointment *domainkit.DeliveryAppointment `json:"appointment,omitempty"`
 	freight
 	ID          ids.ID    `json:"id"`
 	Shipment    ids.ID    `json:"shipment_id"`
@@ -107,6 +127,11 @@ func (s *svc) transportRecord(ctx context.Context, tx pgx.Tx, j transportJob) er
 	if e != nil {
 		return e
 	}
+	if j.State == "DELIVERED" || j.State == "FAILED" || j.State == "CANCELLED" {
+		if _, e = tx.Exec(ctx, "DELETE FROM vendor_delivery_instructions WHERE shipment_id=$1", j.Terms.Shipment); e != nil {
+			return e
+		}
+	}
 	return s.emit(ctx, tx, "artisan.transport.changed.v1", "transport_job", j.Terms.ID, map[string]any{"id": j.Terms.ID, "shipment_id": j.Terms.Shipment, "state": j.State, "version": j.Version})
 }
 func (s *svc) advanceTransport(ctx context.Context, tx pgx.Tx, j *transportJob) error {
@@ -139,16 +164,22 @@ func (s *svc) transportAction(action string) http.HandlerFunc {
 		s.rt.Command(w, r, "transport."+action, &input, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			actor := domainkit.ActorID(ctx)
 			t := TransportTerms{ID: ids.New(), Shipment: id, freight: input.freight}
-			e := tx.QueryRow(ctx, `SELECT o.id,d.mode,d.destination_ref,d.region,w.warehouse_id,w.starts_at,w.ends_at,h.qty::text,l.snapshot->>'unit'
+			e := tx.QueryRow(ctx, `SELECT o.id,d.mode,d.destination_ref,d.region,w.warehouse_id,w.starts_at,w.ends_at,h.qty::text,l.snapshot->>'unit',d.appointment
  FROM vendor_shipments h JOIN vendor_delivery_requests d ON d.shipment_id=h.id JOIN vendor_seller_orders o ON o.id=h.order_id
  JOIN vendor_order_lines l ON l.id=h.line_id JOIN vendor_pickup_windows w ON w.id=h.window_id JOIN provider_workspaces a ON a.id=o.workspace_id
  JOIN vendor_checkout_holds c ON c.id=o.hold_id
- WHERE h.id=$1 AND a.created_by=$2 AND c.state='PAID' AND h.state='PACKED' AND o.state IN ('PAID','PARTIAL') FOR UPDATE OF o,h`, id, actor).Scan(&t.Order, &t.Mode, &t.Destination, &t.Region, &t.Origin, &t.Start, &t.End, &t.Qty, &t.Unit)
+ WHERE h.id=$1 AND a.created_by=$2 AND c.state='PAID' AND h.state='PACKED' AND o.state IN ('PAID','PARTIAL') FOR UPDATE OF o,h`, id, actor).Scan(&t.Order, &t.Mode, &t.Destination, &t.Region, &t.Origin, &t.Start, &t.End, &t.Qty, &t.Unit, &t.Appointment)
 			if errors.Is(e, pgx.ErrNoRows) {
 				return domainkit.Change{}, missingOrder()
 			}
 			if e != nil {
 				return domainkit.Change{}, e
+			}
+			if t.Appointment != nil {
+				t.Start, t.End = t.Appointment.Start, t.Appointment.End
+				if action == "delivered" && s.rt.Now().Before(t.Start) {
+					return domainkit.Change{}, shipmentConflict()
+				}
 			}
 			if action != "cancel_transport" && action != "fail" {
 				if !s.rt.Now().Before(t.End) {

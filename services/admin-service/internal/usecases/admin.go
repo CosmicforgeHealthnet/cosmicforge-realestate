@@ -55,6 +55,7 @@ const HeaderMFA = "X-MFA-Code"
 
 // outcomes allowed per case kind.
 var outcomes = map[string][]string{
+	"ORDER_DISPUTE":    {"UPHELD", "PARTIALLY_UPHELD", "REJECTED"},
 	"DISPUTE":          {"UPHELD", "PARTIALLY_UPHELD", "REJECTED"},
 	"MODERATION":       {"REMOVE", "KEEP"},
 	"FINANCIAL_REMEDY": {"APPROVED", "DECLINED"},
@@ -606,10 +607,24 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 	caller, _ := serviceCaller(r)
 	var in intakeInput
 	s.rt.Command(w, r, "case.intake", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if in.Kind == "ORDER_DISPUTE" {
+			if caller != string(platform.ArtisanService) {
+				return domainkit.Change{}, apperrors.PermissionDenied("Only the Provider service may submit order disputes.")
+			}
+			digest, _ := in.Attributes["digest"].(string)
+			raw, _ := in.Attributes["line_id"].(string)
+			_, lineErr := ids.ParseV7(raw)
+			raw, _ = in.Attributes["order_id"].(string)
+			_, orderErr := ids.ParseV7(raw)
+			_, refErr := ids.ParseV7(strings.TrimPrefix(in.SourceReference, "vendor-dispute:"))
+			if !strings.HasPrefix(in.SourceReference, "vendor-dispute:") || refErr != nil || orderErr != nil || lineErr != nil || len(digest) != 64 || in.AmountMinor != nil || in.Currency != nil || in.SubjectService != nil || in.SubjectAccountID != nil {
+				return domainkit.Change{}, apperrors.InvalidRequest("Supply an exact nonfinancial order dispute reference and evidence.")
+			}
+		}
 		if in.Kind == "PROVIDER_ELIGIBILITY" && caller != string(platform.ArtisanService) {
 			return domainkit.Change{}, apperrors.PermissionDenied("Only the Provider service may submit eligibility cases.")
 		}
-		if !slices.Contains([]string{"MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST", "PROVIDER_ELIGIBILITY"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
+		if !slices.Contains([]string{"ORDER_DISPUTE", "MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST", "PROVIDER_ELIGIBILITY"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A moderation, financial remedy or high-risk case with a source reference and title is required.")
 		}
 		if slices.Contains(pmKinds, in.Kind) && caller != string(platform.PropertyManagerService) && !providerPrivacy(in, caller) {
@@ -683,6 +698,12 @@ func (s *svc) appeal(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("NOT_APPEALABLE", "Only a decided, non-appeal case can be appealed.")
 		}
 		attrs := map[string]any{}
+		if parent.Kind == "ORDER_DISPUTE" {
+			if in.AppellantReference != parent.SourceReference || len(in.Digest) != 64 || parent.Outcome == nil || *parent.Outcome != "REJECTED" {
+				return domainkit.Change{}, apperrors.InvalidRequest("Appeal the exact rejected order dispute with bound evidence.")
+			}
+			attrs["appellant_reference"], attrs["digest"], attrs["role"] = in.AppellantReference, in.Digest, "VENDOR"
+		}
 		if parent.SourceService == string(platform.ArtisanService) && parent.Kind == "PROVIDER_ELIGIBILITY" {
 			if parent.Outcome == nil || *parent.Outcome != "REJECTED" || !strings.HasPrefix(parent.SourceReference, "provider-category:") || in.AppellantReference != parent.SourceReference || len(in.Digest) != 64 {
 				return domainkit.Change{}, apperrors.InvalidRequest("Choose the exact rejected category and bound appeal.")

@@ -398,6 +398,24 @@ func TestMixedCheckout(t *testing.T) {
 	update("SUBMITTED")
 	call(root+"/release", goods, 409)
 	update("ACCEPTED")
+	dispute := domainkit.OrderDispute{ID: ids.New(), Order: order, Line: ship.Line, Version: 1, Reason: "DELIVERY", Created: now}
+	setDispute := func(state string) {
+		v := *stored.Load()
+		v.Orders = append([]domainkit.SellerOrder(nil), v.Orders...)
+		v.Orders[0].Lines = append([]domainkit.SellerOrderLine(nil), v.Orders[0].Lines...)
+		dispute.State = state
+		v.Orders[0].Lines[0].Disputes = []domainkit.OrderDispute{dispute}
+		stored.Store(&v)
+	}
+	for _, state := range []string{"PENDING", "APPEALED", "UPHELD", "PARTIALLY_UPHELD"} {
+		setDispute(state)
+		call(root+"/release", goods, 409)
+	}
+	if goodsCalls.Load() != 0 {
+		t.Fatal("unresolved line reached Payment")
+	}
+	dispute.Decision, dispute.Version, dispute.Resolved = "UPHELD", 3, &now
+	setDispute("RESOLVED")
 	call(root+"/release", goods, 503)
 	if _, e := k.RT.Pool.Exec(t.Context(), "UPDATE commerce_goods_releases SET expires_at=now()-interval '1 minute' WHERE shipment_id=$1", shipment); e != nil {
 		t.Fatal(e)

@@ -48,6 +48,9 @@ func (s *Service) supplyAuthority(ctx context.Context, rec domainkit.SupplyRecor
 			return supplyDenied()
 		}
 	}
+	if e := s.checkRFQAward(ctx, rec); e != nil {
+		return e
+	}
 	if consent && o.Direct {
 		ok, _, e := s.consentSatisfied(ctx, o.Property, "PROPERTY_SUPPLY", o.ID, rec.Principal)
 		if e != nil {
@@ -62,7 +65,7 @@ func (s *Service) supplyAuthority(ctx context.Context, rec domainkit.SupplyRecor
 func (s *Service) ProposeSupply(ctx context.Context, subj authz.Subject, in domainkit.SupplyInput) (domainkit.SupplyOrder, error) {
 	var rec domainkit.SupplyRecord
 	e := s.InTx(ctx, func(ctx context.Context) error {
-		if !s.stepUpFresh(subj) || !in.Valid(s.now()) || in.Terms.RFQ != nil {
+		if !s.stepUpFresh(subj) || !in.Valid(s.now()) {
 			return domainkit.SupplyConflict()
 		}
 		if _, e := s.authorize(ctx, subj, authz.Do(authz.CapOwnershipManage), in.Property); e != nil {

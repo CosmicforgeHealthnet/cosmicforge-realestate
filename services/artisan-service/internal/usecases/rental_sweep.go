@@ -12,8 +12,9 @@ import (
 
 func (s *svc) sweepRentals(ctx context.Context) error {
 	return errors.Join(s.syncRentalRemedies(ctx), s.syncRentalPayments(ctx), database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		rows, e := tx.Query(ctx, `SELECT agreement FROM vendor_rentals WHERE (state IN ('HELD','QUOTED') AND expires_at<=now())
- OR (state='OUT' AND ends_at<=now()) ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED`)
+		now := s.rt.Now().UTC()
+		rows, e := tx.Query(ctx, `SELECT agreement FROM vendor_rentals WHERE (state IN ('HELD','QUOTED') AND expires_at<=$1)
+ OR (state='OUT' AND ends_at<=$1) OR pending_return_at<=$1 ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED`, now)
 		if e != nil {
 			return e
 		}
@@ -22,16 +23,23 @@ func (s *svc) sweepRentals(ctx context.Context) error {
 			return e
 		}
 		for _, b := range bookings {
-			if b.State == "OUT" {
+			action := "sweep"
+			if b.State == "OUT" && b.EarlyReturn != nil && !b.EarlyReturn.Accepted {
+				b.EarlyReturn = nil
+				action = "expire-early-return"
+				if !b.DueAt().After(now) {
+					b.State = "OVERDUE"
+				}
+			} else if b.State == "OUT" {
 				b.State = "OVERDUE"
 			} else {
 				b.State = "EXPIRED"
 			}
 			b.Version++
-			if _, e = tx.Exec(ctx, "UPDATE vendor_rentals SET state=$2,version=$3,agreement=$4 WHERE id=$1", b.ID, b.State, b.Version, b); e != nil {
+			if _, e = tx.Exec(ctx, "UPDATE vendor_rentals SET state=$2,version=$3,agreement=$4,pending_return_at=NULL WHERE id=$1", b.ID, b.State, b.Version, b); e != nil {
 				return e
 			}
-			if _, e = s.rentalEvent(ctx, tx, b, "sweep", "SYSTEM", "", nil); e != nil {
+			if _, e = s.rentalEvent(ctx, tx, b, action, "SYSTEM", "", nil); e != nil {
 				return e
 			}
 		}

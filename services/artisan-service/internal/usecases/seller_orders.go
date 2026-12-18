@@ -17,9 +17,11 @@ import (
 // Both callers bind the audience explicitly. The seller keeps only the
 // claim history from its own servicing period.
 const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWAITING_PAYMENT') AND o.expires_at<=clock_timestamp() THEN 'EXPIRED' ELSE o.state END,
- o.version,o.expires_at,EXISTS(SELECT FROM vendor_order_authorities a WHERE a.order_id=o.id),o.pickup,(SELECT jsonb_agg(jsonb_build_object('id',l.id,'state',prog.state,'accepted_qty',prog.accepted_qty,'returned_qty',prog.returned_qty,'cancellation',prog.cancellation,'recall_state',(SELECT recall_state FROM vendor_products WHERE id=(l.snapshot->>'product_id')::uuid),'product',l.snapshot,'seller_fee_minor',l.fee_minor,'tax_minor',l.tax_minor) ORDER BY l.id)
+ o.version,o.expires_at,EXISTS(SELECT FROM vendor_order_authorities a WHERE a.order_id=o.id),o.pickup,(SELECT jsonb_agg(jsonb_build_object('id',l.id,'state',prog.state,'accepted_qty',prog.accepted_qty,'returned_qty',prog.returned_qty,'cancellation',prog.cancellation,
+ 'disputes',(SELECT jsonb_agg(d.summary ORDER BY d.id) FROM vendor_order_dispute_status d WHERE d.line_id=l.id),'recall_state',(SELECT recall_state FROM vendor_products WHERE id=(l.snapshot->>'product_id')::uuid),'product',l.snapshot,'seller_fee_minor',l.fee_minor,'tax_minor',l.tax_minor) ORDER BY l.id)
  FROM vendor_order_lines l JOIN vendor_order_line_progress prog ON prog.id=l.id WHERE l.order_id=o.id),
  (SELECT jsonb_agg(jsonb_build_object('id',s.id,'window_id',s.window_id,'line_id',s.line_id,'quantity',s.qty::text,
+ 'handover_evidence_recorded',(SELECT count(*)=2 FROM vendor_inspection_media e WHERE e.shipment_id=s.id),
  'warranty',(SELECT jsonb_build_object('id',w.id,'issuer',w.issuer,'terms',w.terms,
  'handover',(SELECT jsonb_build_object('handover_id',v.handover_id,'terms_digest',v.terms_digest,'servicing_name',v.servicing_name)
  FROM vendor_warranty_proposals v WHERE audience.buyer AND v.warranty_id=w.id ORDER BY v.handover_id LIMIT 1),
@@ -49,7 +51,7 @@ const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWA
  'escalated_at',(SELECT escalated_at FROM vendor_return_followups a WHERE a.return_id=r.id AND a.version=r.version),
  'requested_minor',f.amount_minor,'refunded_minor',f.refunded_minor,'review_received',f.acknowledged_at IS NOT NULL,'state',r.state,'version',r.version,'disposition',coalesce(r.disposition,'')) ORDER BY r.id)
  FROM vendor_returns r LEFT JOIN vendor_refund_requests f ON f.return_id=r.id JOIN vendor_stock_reservations res ON res.id=r.reservation_id JOIN vendor_stock_lots l ON l.id=res.lot_id WHERE r.shipment_id=s.id),
- 'delivery',(SELECT jsonb_build_object('mode',d.mode,'state',coalesce(j.state,'REQUESTED'),
+ 'delivery',(SELECT jsonb_build_object('mode',d.mode,'appointment',d.appointment,'state',coalesce(j.state,'REQUESTED'),
  'version',coalesce(j.version,0),'updated_at',coalesce(j.updated_at,d.requested_at))
  FROM vendor_delivery_requests d LEFT JOIN vendor_transport_jobs j ON j.shipment_id=d.shipment_id WHERE d.shipment_id=s.id),
  'state',s.state,'proof_until',s.proof_until,'inspected_at',s.inspected_at) ORDER BY s.id) FROM vendor_shipments s WHERE s.order_id=o.id)

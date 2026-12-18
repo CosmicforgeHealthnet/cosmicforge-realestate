@@ -46,7 +46,34 @@ type RentalReplacement struct {
 	Digest           string    `json:"digest"`
 }
 
+// RentalEarlyReturn is a mutual change to the return deadline only.
+// It preserves prepaid extensions, deposit protection and inspection rights.
+type RentalEarlyReturn struct {
+	ReturnBy   time.Time `json:"return_by"`
+	AgreedRent int64     `json:"agreed_rent_minor"`
+	Detail     string    `json:"detail"`
+	Digest     string    `json:"digest"`
+	Accepted   bool      `json:"accepted"`
+}
+
+// EarlyReturnTerms binds the active serial and all prepaid units to the
+// request version. An identical later request requires fresh consent.
+func (b Rental) EarlyReturnTerms(version int64, by time.Time, detail string) RentalEarlyReturn {
+	t := RentalEarlyReturn{ReturnBy: by.UTC().Truncate(time.Microsecond), AgreedRent: b.Terms.Rent + int64(b.AdditionalUnits)*b.Terms.Rate, Detail: detail}
+	p, _ := json.Marshal(struct {
+		ID        ids.ID
+		Terms     string
+		Equipment ids.ID
+		PriorEnd  time.Time
+		Version   int64
+		Request   RentalEarlyReturn
+	}{b.ID, b.Digest, b.ActiveEquipment(), b.DueAt(), version, t})
+	t.Digest = security.SHA256Hex(p)
+	return t
+}
+
 type Rental struct {
+	EarlyReturn         *RentalEarlyReturn `json:"early_return,omitempty"`
 	RemedyID            *ids.ID            `json:"remedy_id,omitempty"`
 	RemedyState         string             `json:"remedy_state,omitempty"`
 	DispatchedAt        *time.Time         `json:"dispatched_at,omitempty"`
@@ -73,6 +100,9 @@ type Rental struct {
 }
 
 func (b Rental) DueAt() time.Time {
+	if b.EarlyReturn != nil && b.EarlyReturn.Accepted {
+		return b.EarlyReturn.ReturnBy
+	}
 	if b.RevisedEnd != nil {
 		return *b.RevisedEnd
 	}
@@ -87,19 +117,23 @@ func (b Rental) ActiveEquipment() ids.ID {
 }
 
 type RentalInput struct {
-	Destination       *ids.ID   `json:"destination_ref,omitempty"`
-	ReplacementDigest string    `json:"replacement_digest,omitempty"`
-	ExtensionDigest   string    `json:"extension_digest,omitempty"`
-	Equipment         ids.ID    `json:"equipment_id,omitempty"`
-	Operator          *ids.ID   `json:"operator_booking_id,omitempty"`
-	Start             time.Time `json:"starts_at,omitempty"`
-	Units             int       `json:"units,omitempty"`
-	Version           int64     `json:"version,omitempty"`
-	Digest            string    `json:"digest,omitempty"`
-	Payment           *ids.ID   `json:"payment_quote_id,omitempty"`
-	Detail            string    `json:"detail,omitempty"`
-	Damage            *int64    `json:"damage_minor,omitempty"`
-	Usage             *int64    `json:"usage_minutes,omitempty"`
+	ReturnBy          *time.Time `json:"return_by,omitempty"`
+	AgreedRent        *int64     `json:"agreed_rent_minor,omitempty"`
+	EarlyDigest       string     `json:"early_return_digest,omitempty"`
+	ApproveEarly      *bool      `json:"approve_early_return,omitempty"`
+	Destination       *ids.ID    `json:"destination_ref,omitempty"`
+	ReplacementDigest string     `json:"replacement_digest,omitempty"`
+	ExtensionDigest   string     `json:"extension_digest,omitempty"`
+	Equipment         ids.ID     `json:"equipment_id,omitempty"`
+	Operator          *ids.ID    `json:"operator_booking_id,omitempty"`
+	Start             time.Time  `json:"starts_at,omitempty"`
+	Units             int        `json:"units,omitempty"`
+	Version           int64      `json:"version,omitempty"`
+	Digest            string     `json:"digest,omitempty"`
+	Payment           *ids.ID    `json:"payment_quote_id,omitempty"`
+	Detail            string     `json:"detail,omitempty"`
+	Damage            *int64     `json:"damage_minor,omitempty"`
+	Usage             *int64     `json:"usage_minutes,omitempty"`
 }
 
 // RentalBacking is a limited Payment projection. Never include wallet details,

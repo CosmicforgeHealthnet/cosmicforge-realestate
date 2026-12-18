@@ -74,6 +74,17 @@ func TestRentalCheckoutPayment(t *testing.T) {
 			}
 			locked = d
 			reply(d)
+		case path + "/request-early-return":
+			result := rental
+			result.State = "OUT"
+			result.Version = 11
+			result.CurrentEquipment = &spare
+			if d["agreed_rent_minor"] != 6000.0 || d["digest"] != terms.Digest() || d["version"] != 10.0 {
+				t.Error("lost early termination mandate")
+			}
+			proposal := result.EarlyReturnTerms(10, now.Add(4*time.Hour), "Cutting finished early")
+			result.EarlyReturn = &proposal
+			reply(result)
 		case path + "/remedy":
 			result := rental
 			result.State = "DISPUTED"
@@ -166,6 +177,14 @@ func TestRentalCheckoutPayment(t *testing.T) {
 	}
 	swap["replacement_digest"] = "exact"
 	if r := k.Actor(buyer, "POST", url+"/accept-replacement", ids.New().String(), swap); r.Status != 200 {
+		t.Fatal(string(r.Raw))
+	}
+	early := map[string]any{"digest": terms.Digest(), "version": 10, "detail": "Cutting finished early", "agreed_rent_minor": 6000, "return_by": now.Add(3 * time.Hour)}
+	if r := k.Actor(buyer, "POST", url+"/request-early-return", ids.New().String(), early); r.Status != 409 {
+		t.Fatal("substituted deadline", string(r.Raw))
+	}
+	early["return_by"] = now.Add(4 * time.Hour)
+	if r := k.Actor(buyer, "POST", url+"/request-early-return", ids.New().String(), early); r.Status != 200 {
 		t.Fatal(string(r.Raw))
 	}
 	remedy := map[string]any{"version": 15, "digest": terms.Digest(), "damage_minor": 1400, "detail": "Review inspection"}

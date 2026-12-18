@@ -104,7 +104,7 @@ func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award 
 			return staleManaged()
 		}
 		t := g.Terms
-		if (t.RFQ != nil) != award || award && (in.Source != "BUSINESS" || in.Organisation == nil || g.Assignment != g.Command || g.Action != domainkit.ManagedPurchase) {
+		if (t.RFQ != nil) != award || award && (g.Assignment != g.Command || g.Action != domainkit.ManagedPurchase) {
 			return staleManaged()
 		}
 		if g.Decision != nil {

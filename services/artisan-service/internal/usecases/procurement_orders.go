@@ -88,16 +88,8 @@ func (s *svc) purchaseAction(action string) http.HandlerFunc {
 				}
 				// Recompute net receipts from the immutable ledger as well as checking
 				// the cached accepted quantity. Never create a payable for rejected goods.
-				tag, err := tx.Exec(ctx, `INSERT INTO vendor_invoice_matches(order_id,workspace_id,reference,qty,amount_minor,matched_by)
- SELECT o.id,$2,$3,o.qty,o.amount_minor,$4 FROM vendor_purchase_orders o WHERE o.id=$1 AND o.state='RECEIVED'
- AND o.qty=$5::text::numeric AND o.accepted=o.qty AND o.amount_minor=$6 AND o.qty=(
- SELECT sum(CASE WHEN action='RETURN' THEN -accepted ELSE accepted END) FROM vendor_goods_receipts WHERE order_id=o.id)
- ON CONFLICT DO NOTHING`, id, o.Workspace, in.Ref, actor, in.Quantity, in.Amount)
-				if err != nil {
-					return domainkit.Change{}, err
-				}
-				if tag.RowsAffected() != 1 {
-					return domainkit.Change{}, procurementStale()
+				if err := matchPurchase(ctx, tx, id, o.Workspace, actor, in.Ref, in.Quantity, in.Amount, nil); err != nil {
+					return domainkit.Change{}, procurementErr(err)
 				}
 				o.State = "MATCHED"
 				_, e = tx.Exec(ctx, "UPDATE vendor_purchase_orders SET state='MATCHED',version=version+1 WHERE id=$1", id)
@@ -207,6 +199,6 @@ func (s *svc) expireProcurement(ctx context.Context) error {
 				}
 			}
 		}
-		return nil
+		return s.reconcilePurchases(ctx, tx)
 	})
 }

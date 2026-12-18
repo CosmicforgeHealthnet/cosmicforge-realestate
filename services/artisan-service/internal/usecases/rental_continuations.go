@@ -47,7 +47,7 @@ func (s *svc) rentalContinuation(w http.ResponseWriter, r *http.Request) {
 		}
 		original := rec.Terms
 		total := original.Units + rec.AdditionalUnits
-		if rec.State != "OUT" || rec.Version != input.Version || rec.Digest != input.Digest || input.Units <= 0 || input.Units > original.Maximum-total {
+		if rec.State != "OUT" || rec.EarlyReturn != nil || rec.Version != input.Version || rec.Digest != input.Digest || input.Units <= 0 || input.Units > original.Maximum-total {
 			return rentalConflict()
 		}
 		t := original
@@ -79,7 +79,7 @@ func (s *svc) rentalContinuation(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return domainkit.Change{}, e
 		}
-		if rec.State != "OUT" || rec.Version != input.Version || rec.Digest != input.Digest || !b.Expires.After(s.rt.Now()) {
+		if rec.State != "OUT" || rec.EarlyReturn != nil || rec.Version != input.Version || rec.Digest != input.Digest || !b.Expires.After(s.rt.Now()) {
 			return domainkit.Change{}, rentalConflict()
 		}
 		t := b.Terms
@@ -102,7 +102,7 @@ func (s *svc) verifyContinuation(ctx context.Context, b rentalRecord, vendor boo
 	if e != nil {
 		return e
 	}
-	if parent.Buyer != b.Buyer || parent.Workspace != b.Workspace || parent.ActiveEquipment() != b.Terms.Equipment || parent.State != "OUT" && parent.State != "OVERDUE" || !parent.DueAt().Equal(b.Terms.Start) {
+	if parent.EarlyReturn != nil || parent.Buyer != b.Buyer || parent.Workspace != b.Workspace || parent.ActiveEquipment() != b.Terms.Equipment || parent.State != "OUT" && parent.State != "OVERDUE" || !parent.DueAt().Equal(b.Terms.Start) {
 		return rentalConflict()
 	}
 	return s.protectedRental(ctx, parent)
@@ -121,6 +121,9 @@ func (s *svc) applyContinuation(ctx context.Context, tx pgx.Tx, b rentalRecord, 
 	}
 	if err != nil {
 		return err
+	}
+	if parent.EarlyReturn != nil {
+		return rentalConflict()
 	}
 	if next != "CLOSED" {
 		return nil

@@ -503,8 +503,14 @@ func exerciseManufacturing(t *testing.T, variations bool) {
 		book := func(path string, in domainkit.BookingInput) domaintest.Response {
 			return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+path, ids.New().String(), domainkit.BuyerBooking{BookingInput: in, Buyer: buyer})
 		}
+		exec("INSERT INTO provider_metric_projections(workspace_id,next_build) SELECT workspace_id,now()+interval '1 hour' FROM artisan_services WHERE id=$1 ON CONFLICT DO NOTHING", service)
 		held := expect(book("hold", domainkit.BookingInput{Service: service, Revision: 1, Slot: slot, Property: "RESIDENTIAL"}), 200)
 		booking := held["id"].(string)
+		var invalidated bool
+		if e := k.RT.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_metric_invalidations i JOIN outbox_events e USING(event_id)
+ JOIN artisan_services s ON s.id=$1 AND s.workspace_id=i.workspace_id WHERE e.aggregate_id=$2 AND e.event_type='artisan.booking.changed.v1')`, service, booking).Scan(&invalidated); e != nil || !invalidated {
+			t.Fatalf("missing booking invalidation: %v", e)
+		}
 		install := map[string]any{"version": 30, "booking_id": booking}
 		expect(act("installation", install), 404)
 		expect(book(booking+"/accept", domainkit.BookingInput{Version: 1, Digest: held["digest"].(string)}), 200)

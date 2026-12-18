@@ -89,11 +89,15 @@ func (s *svc) inspectAsDelegate(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, missingOrder()
 		}
-		result, e := s.finishInspection(ctx, tx, in)
+		result, e := s.finishInspection(ctx, tx, in, &d.Permit)
 		if e != nil {
 			return domainkit.Change{}, e
 		}
-		result.Body = map[string]any{"shipment_id": d.Shipment, "state": d.Outcome}
+		receipt := map[string]any{"shipment_id": d.Shipment, "state": d.Outcome}
+		if evidence, ok := result.Body.(map[string]any)["evidence_digest"]; ok {
+			receipt["evidence_digest"] = evidence
+		}
+		result.Body = receipt
 		return result, nil
 	})
 }

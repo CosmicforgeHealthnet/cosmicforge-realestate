@@ -143,7 +143,7 @@ func (s *svc) supplyList(w http.ResponseWriter, r *http.Request) {
 	s.privatePage(w, r, `SELECT a.id,jsonb_build_object('id',a.id,'order_id',o.id,'order_version',a.order_version,'terms',a.terms,
  'state',CASE WHEN o.state='CANCELLED' THEN 'CANCELLED' WHEN a.state='PROPOSED' AND a.order_version<>o.version THEN 'STALE' ELSE a.state END,
  'decided_at',a.decided_at,'reason',a.reason,'schedule',(SELECT jsonb_agg(jsonb_build_object('quantity',trim_scale(d.qty)::text,
- 'due_at',d.due_at,'delivered',o.accepted>=d.cumulative) ORDER BY d.due_at) FROM
+ 'due_at',d.due_at,'delivered',o.accepted>=d.cumulative,'overdue_at',(SELECT observed_at FROM vendor_schedule_alerts WHERE agreement_id=a.id AND due_at=d.due_at)) ORDER BY d.due_at) FROM
  (SELECT qty,due_at,sum(qty) OVER (ORDER BY due_at) cumulative FROM vendor_scheduled_deliveries WHERE agreement_id=a.id) d))
  FROM vendor_supply_agreements a JOIN vendor_purchase_orders o ON o.id=a.order_id JOIN vendor_supplier_bids b ON b.id=o.bid_id
  WHERE ($2::uuid IS NULL OR a.id<$2) AND (a.proposer=$1 OR b.submitted_by=$1) ORDER BY a.id DESC LIMIT 51`)

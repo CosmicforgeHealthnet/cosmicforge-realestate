@@ -41,3 +41,9 @@ Overturning a category decision permits fresh evidence under `/verification-case
 - [Privacy and closure](../privacy-closure.md) explains preservation holds, assisted access and pseudonymization. A hold prevents destructive action. A closed role does not remove another workspace or erase an obligation.
 
 For an access incident, preserve the actor, command ID, evidence IDs and timestamps. Revoke the relevant session, role, device or membership through its owning service. Inspect the audit trail without printing private documents or signed download URLs. Verify a fresh request through each affected prefix and a signed caller after revocation. Route a correction through the original review and appeal process. Never restore access by editing a projection or replaying a positive proof event.
+
+## Company authority and quotation privacy
+
+Branch, department and team changes require an owner session with recent step-up. A team placement checks the active membership, permission grants, branch region and current placement version. It leaves access scopes unchanged. Move employees before retiring a team. Revoke a membership to close its assignment immediately. History remains in the workspace. A company changing its representatives must submit both new authority documents and a complete business dossier. A delayed review cannot extend the prior proof.
+
+Customer quotation requests identify eligible sellers by published product and revision. Provider resolves private workspace identifiers. The buyer's budget, account and other invitations stay out of supplier lists and outbox payloads. A supplier must own the invited revision. Buyer reads use a signed Marketplace delegation and verify request and offer scope. The quotation is indicative. Ordinary checkout still requires a current quote, stock hold and payment consent.

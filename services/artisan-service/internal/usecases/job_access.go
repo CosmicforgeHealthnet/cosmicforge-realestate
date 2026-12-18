@@ -20,6 +20,15 @@ func omitJobAccess(j *domainkit.JobRequest) {
 	}
 }
 
+type privateJobAccess struct {
+	Booking ids.ID   `json:"booking_id"`
+	Version int64    `json:"version"`
+	Access  string   `json:"access_requirements"`
+	Serial  string   `json:"asset_serial,omitempty"`
+	Buyer   ids.ID   `json:"-"`
+	Media   []ids.ID `json:"-"`
+}
+
 // Never cache access instructions on a command receipt. Revalidate the
 // current assignment, signed qualification and customer access grant.
 func (s *svc) jobAccess(w http.ResponseWriter, r *http.Request) {
@@ -29,16 +38,19 @@ func (s *svc) jobAccess(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
-	ctx := r.Context()
-	proof, e := s.fieldProof(ctx, id)
+	out, e := s.currentJobAccess(r.Context(), id)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return
 	}
-	var out struct {
-		Booking ids.ID `json:"booking_id"`
-		Version int64  `json:"version"`
-		Access  string `json:"access_requirements"`
+	domainkit.Data(w, http.StatusOK, out)
+}
+
+func (s *svc) currentJobAccess(ctx context.Context, id ids.ID) (privateJobAccess, error) {
+	var out privateJobAccess
+	proof, e := s.fieldProof(ctx, id)
+	if e != nil {
+		return out, e
 	}
 	e = database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		f, e := proof.lock(ctx, tx, id)
@@ -48,21 +60,19 @@ func (s *svc) jobAccess(w http.ResponseWriter, r *http.Request) {
 		if !f.Lead {
 			return missingBooking()
 		}
-		e = tx.QueryRow(ctx, `SELECT b.id,b.version,j.demand->>'access_requirements'
+		e = tx.QueryRow(ctx, `SELECT b.id,b.version,j.demand->>'access_requirements',b.buyer_ref,coalesce(vt.asset_serial,''),
+ ARRAY(SELECT vf.media_id FROM artisan_job_triage_files vf WHERE vf.request_id=vt.request_id ORDER BY vf.file_index)
  FROM artisan_service_bookings b JOIN artisan_job_requests j ON j.booking_id=b.id AND j.state='ACCEPTED'
  JOIN artisan_service_slots t ON t.id=b.slot_id
+ LEFT JOIN artisan_job_triage vt ON vt.request_id=j.id AND vt.share_with_lead AND vt.digest=j.demand->'triage_summary'->>'digest' AND b.buyer_ref=j.buyer_ref
  WHERE b.id=$1 AND b.state='CONFIRMED' AND b.accepted_at IS NOT NULL AND t.starts_at<=clock_timestamp()
  AND t.ends_at>clock_timestamp() AND t.closed_at IS NULL AND j.demand ? 'access_requirements'
  AND (b.visit_state IN ('CHECKED_IN','WORKING') OR (b.visit_state='SCHEDULED' AND EXISTS(
- SELECT FROM artisan_visit_codes v WHERE v.booking_id=b.id AND v.used_at IS NULL AND v.revoked_at IS NULL AND v.expires_at>clock_timestamp())))`, id).Scan(&out.Booking, &out.Version, &out.Access)
+ SELECT FROM artisan_visit_codes v WHERE v.booking_id=b.id AND v.used_at IS NULL AND v.revoked_at IS NULL AND v.expires_at>clock_timestamp())))`, id).Scan(&out.Booking, &out.Version, &out.Access, &out.Buyer, &out.Serial, &out.Media)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return missingBooking()
 		}
 		return e
 	})
-	if e != nil {
-		domainkit.Fail(w, r, e)
-		return
-	}
-	domainkit.Data(w, http.StatusOK, out)
+	return out, e
 }

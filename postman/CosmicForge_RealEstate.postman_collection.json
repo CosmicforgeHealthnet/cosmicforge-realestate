@@ -2904,6 +2904,50 @@
           }
         },
         {
+          "name": "POST /commerce-checkouts/{id}/order-disputes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/commerce-checkouts/{{id}}/order-disputes",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "commerce-checkouts",
+                "{{id}}",
+                "order-disputes"
+              ]
+            },
+            "description": "Open a paid line dispute, appeal a rejection or acknowledge an accepted resolution. No authority to transfer money.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"line_id\": \"{{line_id}}\",\n  \"order_version\": 1,\n  \"action\": \"\",\n  \"reason\": \"\",\n  \"detail\": \"\",\n  \"evidence_media_ids\": [],\n  \"dispute_id\": \"{{dispute_id}}\",\n  \"dispute_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /commerce-checkouts/{id}/line-cancellations",
           "request": {
             "method": "POST",
@@ -3114,7 +3158,7 @@
             "description": "Ask the seller to deliver an uncollected shipment.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shipment_id\": \"{{shipment_id}}\",\n  \"destination_ref\": \"{{destination_ref}}\",\n  \"region\": \"\",\n  \"mode\": \"\"\n}",
+              "raw": "{\n  \"shipment_id\": \"{{shipment_id}}\",\n  \"destination_ref\": \"{{destination_ref}}\",\n  \"region\": \"\",\n  \"mode\": \"\",\n  \"site\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3243,10 +3287,10 @@
                 "inspection"
               ]
             },
-            "description": "Inspect as the named recipient with the active permit and current seller code.",
+            "description": "Inspect as the named recipient with the active permit and current seller code. Optional private photo and signature evidence needs both media IDs and affirmative consent.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shipment_id\": \"{{shipment_id}}\",\n  \"outcome\": \"\",\n  \"code\": \"\"\n}",
+              "raw": "{\n  \"photo_media_id\": \"{{photo_media_id}}\",\n  \"signature_media_id\": \"{{signature_media_id}}\",\n  \"confirm_signature\": \"\",\n  \"shipment_id\": \"{{shipment_id}}\",\n  \"outcome\": \"\",\n  \"code\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3287,10 +3331,10 @@
                 "inspection"
               ]
             },
-            "description": "Inspect a paid pickup with a short-lived seller code. Accept goods or report an exception without releasing funds.",
+            "description": "Inspect a paid pickup with a short-lived seller code. Accept goods or report an exception without releasing funds. Optional private photo and signature evidence needs both media IDs and affirmative consent.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shipment_id\": \"{{shipment_id}}\",\n  \"outcome\": \"\",\n  \"code\": \"\"\n}",
+              "raw": "{\n  \"photo_media_id\": \"{{photo_media_id}}\",\n  \"signature_media_id\": \"{{signature_media_id}}\",\n  \"confirm_signature\": \"\",\n  \"shipment_id\": \"{{shipment_id}}\",\n  \"outcome\": \"\",\n  \"code\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3716,6 +3760,116 @@
           }
         },
         {
+          "name": "POST /service-requests/triage-uploads",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-requests/triage-uploads",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-requests",
+                "triage-uploads"
+              ]
+            },
+            "description": "Start a dedicated private photo or MP4 upload for service triage.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"size_bytes\": 1,\n  \"checksum_sha256\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /service-requests/triage-uploads/{id}/complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-requests/triage-uploads/{{id}}/complete",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-requests",
+                "triage-uploads",
+                "{{id}}",
+                "complete"
+              ]
+            },
+            "description": "Complete your private request upload. Wait for a clean scan before submitting."
+          }
+        },
+        {
+          "name": "GET /service-requests/triage-uploads/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-requests/triage-uploads/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-requests",
+                "triage-uploads",
+                "{{id}}"
+              ]
+            },
+            "description": "Read scan status for your private service request upload."
+          }
+        },
+        {
           "name": "GET /service-requests",
           "request": {
             "method": "GET",
@@ -3774,10 +3928,10 @@
                 "service-requests"
               ]
             },
-            "description": "Request a private trade assessment or a separately priced follow-up to completed emergency work.",
+            "description": "Request a private trade assessment or a separately priced follow-up to completed emergency work. Private intake requires consent to share with the assigned lead.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"follow_up_booking_id\": \"{{follow_up_booking_id}}\",\n  \"service_id\": \"{{service_id}}\",\n  \"service_version\": 1,\n  \"property_type\": \"\",\n  \"region\": \"\",\n  \"description\": \"\",\n  \"access_requirements\": \"\",\n  \"deadline\": \"\",\n  \"budget_minor\": 1,\n  \"urgent\": \"\"\n}",
+              "raw": "{\n  \"triage\": \"\",\n  \"follow_up_booking_id\": \"{{follow_up_booking_id}}\",\n  \"service_id\": \"{{service_id}}\",\n  \"service_version\": 1,\n  \"property_type\": \"\",\n  \"region\": \"\",\n  \"description\": \"\",\n  \"access_requirements\": \"\",\n  \"deadline\": \"\",\n  \"budget_minor\": 1,\n  \"urgent\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3866,6 +4020,151 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /rfqs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/rfqs",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "rfqs"
+              ]
+            },
+            "description": "Page through your own private quotation requests by descending ID."
+          }
+        },
+        {
+          "name": "POST /rfqs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/rfqs",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "rfqs"
+              ]
+            },
+            "description": "Invite suppliers by current RFQ listing revision for a private NGN quotation. One product per vendor, matching category and unit. No checkout or payment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"products\": [],\n  \"region\": \"\",\n  \"unit\": \"\",\n  \"quantity\": \"\",\n  \"budget_minor\": 1,\n  \"deadline\": \"\",\n  \"due_at\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /rfqs/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/rfqs/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "rfqs",
+                "{{id}}"
+              ]
+            },
+            "description": "Read your request and current qualifying stock offers. Quotes do not reserve stock."
+          }
+        },
+        {
+          "name": "POST /rfqs/{id}/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/rfqs/{{id}}/cancel",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "rfqs",
+                "{{id}}",
+                "cancel"
+              ]
+            },
+            "description": "Cancel your open quote request with its exact version and digest.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"digest\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7018,6 +7317,50 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"destination_ref\": \"{{destination_ref}}\",\n  \"detail\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /rentals/{id}/request-early-return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/rentals/{{id}}/request-early-return",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "rentals",
+                "{{id}}",
+                "request-early-return"
+              ]
+            },
+            "description": "Request a shorter return deadline at the original agreed rent including paid extensions. Custody and deposit remain active.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"detail\": \"\",\n  \"return_by\": \"\",\n  \"agreed_rent_minor\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -100711,6 +101054,703 @@
           "description": "Generated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
           "item": [
             {
+              "name": "Propose a property tender and request consent from active co-owners",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/supply/rfqs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "supply",
+                    "rfqs"
+                  ]
+                },
+                "description": "Propose a property tender and request consent from active co-owners. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"approval_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"budget_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 0,\n      \"budget_minor\": 0,\n      \"deadline\": \"2026-12-01T10:00:00Z\",\n      \"digest\": \"example\",\n      \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"invite\": [],\n      \"lines\": [],\n      \"organisation_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"source_version\": 0\n    },\n    \"state\": \"example\",\n    \"version\": 0\n  }\n}",
+                  "code": 201,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — Created",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs"
+                  },
+                  "status": "Created"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs"
+                  },
+                  "status": "Conflict"
+                }
+              ]
+            },
+            {
+              "name": "Read an authorized tender or inspect the pending terms for consent",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));",
+                      "const pick = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);",
+                      "if (pm.response.code < 300) {",
+                      "  const body = pm.response.json();",
+                      "  if (pick(body, 'data.version') != null) pm.environment.set('id_version', String(pick(body, 'data.version')));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "supply",
+                    "rfqs",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Read an authorized tender or inspect the pending terms for consent.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"approval_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"budget_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 0,\n      \"budget_minor\": 0,\n      \"deadline\": \"2026-12-01T10:00:00Z\",\n      \"digest\": \"example\",\n      \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"invite\": [],\n      \"lines\": [],\n      \"organisation_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"source_version\": 0\n    },\n    \"state\": \"example\",\n    \"version\": 0\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}"
+                  },
+                  "status": "Not Found"
+                }
+              ]
+            },
+            {
+              "name": "Authorize the exact tender digest after current ownership and co-owner checks",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/authorize",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "supply",
+                    "rfqs",
+                    "{{id}}",
+                    "authorize"
+                  ]
+                },
+                "description": "Authorize the exact tender digest after current ownership and co-owner checks. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"approval_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"budget_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 0,\n      \"budget_minor\": 0,\n      \"deadline\": \"2026-12-01T10:00:00Z\",\n      \"digest\": \"example\",\n      \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"invite\": [],\n      \"lines\": [],\n      \"organisation_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"source_version\": 0\n    },\n    \"state\": \"example\",\n    \"version\": 0\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/authorize"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/authorize"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/authorize"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/authorize"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/authorize"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/authorize"
+                  },
+                  "status": "Conflict"
+                }
+              ]
+            },
+            {
+              "name": "Publish an approved tender and confirm the current signed offers",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/reconcile",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "supply",
+                    "rfqs",
+                    "{{id}}",
+                    "reconcile"
+                  ]
+                },
+                "description": "Publish an approved tender and confirm the current signed offers. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"approval_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"budget_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 0,\n      \"budget_minor\": 0,\n      \"deadline\": \"2026-12-01T10:00:00Z\",\n      \"digest\": \"example\",\n      \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"invite\": [],\n      \"lines\": [],\n      \"organisation_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"source_version\": 0\n    },\n    \"state\": \"example\",\n    \"version\": 0\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/reconcile"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/reconcile"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/reconcile"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/reconcile"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/reconcile"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/supply/rfqs/{{id}}/reconcile"
+                  },
+                  "status": "Conflict"
+                }
+              ]
+            },
+            {
               "name": "Grant or revoke status visibility for a replacement manager",
               "event": [
                 {
@@ -102744,6 +103784,151 @@
           "name": "_Supply authority",
           "description": "Generated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
           "item": [
+            {
+              "name": "Read the approved owner tender through the signed supplier service",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{individual_owner_service_url}}/internal/v1/owner/procurement/requests/{{id}}",
+                  "host": [
+                    "{{individual_owner_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "owner",
+                    "procurement",
+                    "requests",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Read the approved owner tender through the signed supplier service.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"approval_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"budget_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"budget_line_no\": 0,\n    \"budget_minor\": 0,\n    \"deadline\": \"2026-12-01T10:00:00Z\",\n    \"digest\": \"example\",\n    \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"invite\": [],\n    \"lines\": [],\n    \"organisation_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"property_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"region\": \"example\",\n    \"source_version\": 0\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/procurement/requests/{{id}}"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/procurement/requests/{{id}}"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/procurement/requests/{{id}}"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/procurement/requests/{{id}}"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/procurement/requests/{{id}}"
+                  },
+                  "status": "Not Found"
+                }
+              ]
+            },
             {
               "name": "Assigned supply command for the signed Artisan service",
               "event": [
@@ -588511,7 +589696,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_version\": 1,\n      \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 1,\n      \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"budget_minor\": 1,\n      \"deadline\": \"2026-10-30T12:00:00Z\",\n      \"invite\": [\n        \"019a5fb0-0000-7000-8000-000000000001\"\n      ],\n      \"lines\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"specification\": \"example\",\n          \"quantity\": \"example\",\n          \"unit\": \"example\",\n          \"allowed_brands\": [\n            \"example\"\n          ],\n          \"allowed_grades\": [\n            \"example\"\n          ],\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ],\n      \"digest\": \"example\"\n    },\n    \"state\": \"example\",\n    \"version\": 1,\n    \"supplier\": {\n      \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"committed_minor\": 1,\n      \"offers\": [\n        {\n          \"rfq\": {\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_version\": 1,\n            \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"bid_version\": 1,\n            \"offer_digest\": \"example\"\n          },\n          \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_version\": 1,\n          \"unit\": \"example\",\n          \"quantity\": \"example\",\n          \"unit_minor\": 1,\n          \"tax_per_unit_minor\": 1,\n          \"shipping_per_unit_minor\": 1,\n          \"brand\": \"example\",\n          \"grade\": \"example\",\n          \"lead_days\": 1,\n          \"warranty\": \"example\",\n          \"terms\": \"example\",\n          \"expires_at\": \"2026-10-30T12:00:00Z\",\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ]\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"replacement\": {\n        \"asset_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_version\": 1,\n      \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 1,\n      \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"budget_minor\": 1,\n      \"deadline\": \"2026-10-30T12:00:00Z\",\n      \"invite\": [\n        \"019a5fb0-0000-7000-8000-000000000001\"\n      ],\n      \"lines\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"specification\": \"example\",\n          \"quantity\": \"example\",\n          \"unit\": \"example\",\n          \"allowed_brands\": [\n            \"example\"\n          ],\n          \"allowed_grades\": [\n            \"example\"\n          ],\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ],\n      \"digest\": \"example\"\n    },\n    \"state\": \"example\",\n    \"version\": 1,\n    \"supplier\": {\n      \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"committed_minor\": 1,\n      \"offers\": [\n        {\n          \"rfq\": {\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_version\": 1,\n            \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"bid_version\": 1,\n            \"offer_digest\": \"example\"\n          },\n          \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_version\": 1,\n          \"unit\": \"example\",\n          \"quantity\": \"example\",\n          \"unit_minor\": 1,\n          \"tax_per_unit_minor\": 1,\n          \"shipping_per_unit_minor\": 1,\n          \"brand\": \"example\",\n          \"grade\": \"example\",\n          \"lead_days\": 1,\n          \"warranty\": \"example\",\n          \"terms\": \"example\",\n          \"expires_at\": \"2026-10-30T12:00:00Z\",\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ]\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -589068,7 +590253,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_version\": 1,\n      \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 1,\n      \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"budget_minor\": 1,\n      \"deadline\": \"2026-10-30T12:00:00Z\",\n      \"invite\": [\n        \"019a5fb0-0000-7000-8000-000000000001\"\n      ],\n      \"lines\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"specification\": \"example\",\n          \"quantity\": \"example\",\n          \"unit\": \"example\",\n          \"allowed_brands\": [\n            \"example\"\n          ],\n          \"allowed_grades\": [\n            \"example\"\n          ],\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ],\n      \"digest\": \"example\"\n    },\n    \"state\": \"example\",\n    \"version\": 1,\n    \"supplier\": {\n      \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"committed_minor\": 1,\n      \"offers\": [\n        {\n          \"rfq\": {\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_version\": 1,\n            \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"bid_version\": 1,\n            \"offer_digest\": \"example\"\n          },\n          \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_version\": 1,\n          \"unit\": \"example\",\n          \"quantity\": \"example\",\n          \"unit_minor\": 1,\n          \"tax_per_unit_minor\": 1,\n          \"shipping_per_unit_minor\": 1,\n          \"brand\": \"example\",\n          \"grade\": \"example\",\n          \"lead_days\": 1,\n          \"warranty\": \"example\",\n          \"terms\": \"example\",\n          \"expires_at\": \"2026-10-30T12:00:00Z\",\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ]\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"replacement\": {\n        \"asset_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_version\": 1,\n      \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 1,\n      \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"budget_minor\": 1,\n      \"deadline\": \"2026-10-30T12:00:00Z\",\n      \"invite\": [\n        \"019a5fb0-0000-7000-8000-000000000001\"\n      ],\n      \"lines\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"specification\": \"example\",\n          \"quantity\": \"example\",\n          \"unit\": \"example\",\n          \"allowed_brands\": [\n            \"example\"\n          ],\n          \"allowed_grades\": [\n            \"example\"\n          ],\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ],\n      \"digest\": \"example\"\n    },\n    \"state\": \"example\",\n    \"version\": 1,\n    \"supplier\": {\n      \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"committed_minor\": 1,\n      \"offers\": [\n        {\n          \"rfq\": {\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_version\": 1,\n            \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"bid_version\": 1,\n            \"offer_digest\": \"example\"\n          },\n          \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_version\": 1,\n          \"unit\": \"example\",\n          \"quantity\": \"example\",\n          \"unit_minor\": 1,\n          \"tax_per_unit_minor\": 1,\n          \"shipping_per_unit_minor\": 1,\n          \"brand\": \"example\",\n          \"grade\": \"example\",\n          \"lead_days\": 1,\n          \"warranty\": \"example\",\n          \"terms\": \"example\",\n          \"expires_at\": \"2026-10-30T12:00:00Z\",\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ]\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -589564,7 +590749,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_version\": 1,\n      \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 1,\n      \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"budget_minor\": 1,\n      \"deadline\": \"2026-10-30T12:00:00Z\",\n      \"invite\": [\n        \"019a5fb0-0000-7000-8000-000000000001\"\n      ],\n      \"lines\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"specification\": \"example\",\n          \"quantity\": \"example\",\n          \"unit\": \"example\",\n          \"allowed_brands\": [\n            \"example\"\n          ],\n          \"allowed_grades\": [\n            \"example\"\n          ],\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ],\n      \"digest\": \"example\"\n    },\n    \"state\": \"example\",\n    \"version\": 1,\n    \"supplier\": {\n      \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"committed_minor\": 1,\n      \"offers\": [\n        {\n          \"rfq\": {\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_version\": 1,\n            \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"bid_version\": 1,\n            \"offer_digest\": \"example\"\n          },\n          \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_version\": 1,\n          \"unit\": \"example\",\n          \"quantity\": \"example\",\n          \"unit_minor\": 1,\n          \"tax_per_unit_minor\": 1,\n          \"shipping_per_unit_minor\": 1,\n          \"brand\": \"example\",\n          \"grade\": \"example\",\n          \"lead_days\": 1,\n          \"warranty\": \"example\",\n          \"terms\": \"example\",\n          \"expires_at\": \"2026-10-30T12:00:00Z\",\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ]\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"replacement\": {\n        \"asset_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_version\": 1,\n      \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 1,\n      \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"budget_minor\": 1,\n      \"deadline\": \"2026-10-30T12:00:00Z\",\n      \"invite\": [\n        \"019a5fb0-0000-7000-8000-000000000001\"\n      ],\n      \"lines\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"specification\": \"example\",\n          \"quantity\": \"example\",\n          \"unit\": \"example\",\n          \"allowed_brands\": [\n            \"example\"\n          ],\n          \"allowed_grades\": [\n            \"example\"\n          ],\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ],\n      \"digest\": \"example\"\n    },\n    \"state\": \"example\",\n    \"version\": 1,\n    \"supplier\": {\n      \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"committed_minor\": 1,\n      \"offers\": [\n        {\n          \"rfq\": {\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_version\": 1,\n            \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"bid_version\": 1,\n            \"offer_digest\": \"example\"\n          },\n          \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_version\": 1,\n          \"unit\": \"example\",\n          \"quantity\": \"example\",\n          \"unit_minor\": 1,\n          \"tax_per_unit_minor\": 1,\n          \"shipping_per_unit_minor\": 1,\n          \"brand\": \"example\",\n          \"grade\": \"example\",\n          \"lead_days\": 1,\n          \"warranty\": \"example\",\n          \"terms\": \"example\",\n          \"expires_at\": \"2026-10-30T12:00:00Z\",\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ]\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -590165,7 +591350,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_version\": 1,\n      \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 1,\n      \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"budget_minor\": 1,\n      \"deadline\": \"2026-10-30T12:00:00Z\",\n      \"invite\": [\n        \"019a5fb0-0000-7000-8000-000000000001\"\n      ],\n      \"lines\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"specification\": \"example\",\n          \"quantity\": \"example\",\n          \"unit\": \"example\",\n          \"allowed_brands\": [\n            \"example\"\n          ],\n          \"allowed_grades\": [\n            \"example\"\n          ],\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ],\n      \"digest\": \"example\"\n    },\n    \"state\": \"example\",\n    \"version\": 1,\n    \"supplier\": {\n      \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"committed_minor\": 1,\n      \"offers\": [\n        {\n          \"rfq\": {\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_version\": 1,\n            \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"bid_version\": 1,\n            \"offer_digest\": \"example\"\n          },\n          \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_version\": 1,\n          \"unit\": \"example\",\n          \"quantity\": \"example\",\n          \"unit_minor\": 1,\n          \"tax_per_unit_minor\": 1,\n          \"shipping_per_unit_minor\": 1,\n          \"brand\": \"example\",\n          \"grade\": \"example\",\n          \"lead_days\": 1,\n          \"warranty\": \"example\",\n          \"terms\": \"example\",\n          \"expires_at\": \"2026-10-30T12:00:00Z\",\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ]\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"grant\": {\n      \"replacement\": {\n        \"asset_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_version\": 1,\n      \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"budget_line_no\": 1,\n      \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"region\": \"example\",\n      \"budget_minor\": 1,\n      \"deadline\": \"2026-10-30T12:00:00Z\",\n      \"invite\": [\n        \"019a5fb0-0000-7000-8000-000000000001\"\n      ],\n      \"lines\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"specification\": \"example\",\n          \"quantity\": \"example\",\n          \"unit\": \"example\",\n          \"allowed_brands\": [\n            \"example\"\n          ],\n          \"allowed_grades\": [\n            \"example\"\n          ],\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ],\n      \"digest\": \"example\"\n    },\n    \"state\": \"example\",\n    \"version\": 1,\n    \"supplier\": {\n      \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"committed_minor\": 1,\n      \"offers\": [\n        {\n          \"rfq\": {\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_version\": 1,\n            \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"bid_version\": 1,\n            \"offer_digest\": \"example\"\n          },\n          \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"product_version\": 1,\n          \"unit\": \"example\",\n          \"quantity\": \"example\",\n          \"unit_minor\": 1,\n          \"tax_per_unit_minor\": 1,\n          \"shipping_per_unit_minor\": 1,\n          \"brand\": \"example\",\n          \"grade\": \"example\",\n          \"lead_days\": 1,\n          \"warranty\": \"example\",\n          \"terms\": \"example\",\n          \"expires_at\": \"2026-10-30T12:00:00Z\",\n          \"due_at\": \"2026-10-30T12:00:00Z\"\n        }\n      ]\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -593209,7 +594394,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"items\": [\n      {\n        \"grant\": {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"source_version\": 1,\n          \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"budget_line_no\": 1,\n          \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"region\": \"example\",\n          \"budget_minor\": 1,\n          \"deadline\": \"2026-10-30T12:00:00Z\",\n          \"invite\": [\n            \"019a5fb0-0000-7000-8000-000000000001\"\n          ],\n          \"lines\": [\n            {\n              \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"specification\": \"example\",\n              \"quantity\": \"example\",\n              \"unit\": \"example\",\n              \"allowed_brands\": [\n                \"example\"\n              ],\n              \"allowed_grades\": [\n                \"example\"\n              ],\n              \"due_at\": \"2026-10-30T12:00:00Z\"\n            }\n          ],\n          \"digest\": \"example\"\n        },\n        \"state\": \"example\",\n        \"version\": 1,\n        \"supplier\": {\n          \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"source_digest\": \"example\",\n          \"state\": \"example\",\n          \"version\": 1,\n          \"committed_minor\": 1,\n          \"offers\": [\n            {\n              \"rfq\": {\n                \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"request_version\": 1,\n                \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"bid_version\": 1,\n                \"offer_digest\": \"example\"\n              },\n              \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"product_version\": 1,\n              \"unit\": \"example\",\n              \"quantity\": \"example\",\n              \"unit_minor\": 1,\n              \"tax_per_unit_minor\": 1,\n              \"shipping_per_unit_minor\": 1,\n              \"brand\": \"example\",\n              \"grade\": \"example\",\n              \"lead_days\": 1,\n              \"warranty\": \"example\",\n              \"terms\": \"example\",\n              \"expires_at\": \"2026-10-30T12:00:00Z\",\n              \"due_at\": \"2026-10-30T12:00:00Z\"\n            }\n          ]\n        },\n        \"observed_at\": \"2026-10-30T12:00:00Z\"\n      }\n    ]\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"items\": [\n      {\n        \"grant\": {\n          \"replacement\": {\n            \"asset_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"version\": 1\n          },\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"source_version\": 1,\n          \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"budget_line_no\": 1,\n          \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"region\": \"example\",\n          \"budget_minor\": 1,\n          \"deadline\": \"2026-10-30T12:00:00Z\",\n          \"invite\": [\n            \"019a5fb0-0000-7000-8000-000000000001\"\n          ],\n          \"lines\": [\n            {\n              \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"specification\": \"example\",\n              \"quantity\": \"example\",\n              \"unit\": \"example\",\n              \"allowed_brands\": [\n                \"example\"\n              ],\n              \"allowed_grades\": [\n                \"example\"\n              ],\n              \"due_at\": \"2026-10-30T12:00:00Z\"\n            }\n          ],\n          \"digest\": \"example\"\n        },\n        \"state\": \"example\",\n        \"version\": 1,\n        \"supplier\": {\n          \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"source_digest\": \"example\",\n          \"state\": \"example\",\n          \"version\": 1,\n          \"committed_minor\": 1,\n          \"offers\": [\n            {\n              \"rfq\": {\n                \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"request_version\": 1,\n                \"bid_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"bid_version\": 1,\n                \"offer_digest\": \"example\"\n              },\n              \"seller_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"product_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"variant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"product_version\": 1,\n              \"unit\": \"example\",\n              \"quantity\": \"example\",\n              \"unit_minor\": 1,\n              \"tax_per_unit_minor\": 1,\n              \"shipping_per_unit_minor\": 1,\n              \"brand\": \"example\",\n              \"grade\": \"example\",\n              \"lead_days\": 1,\n              \"warranty\": \"example\",\n              \"terms\": \"example\",\n              \"expires_at\": \"2026-10-30T12:00:00Z\",\n              \"due_at\": \"2026-10-30T12:00:00Z\"\n            }\n          ]\n        },\n        \"observed_at\": \"2026-10-30T12:00:00Z\"\n      }\n    ]\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -711206,7 +712391,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"source_version\": 1,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"budget_line_no\": 1,\n    \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"region\": \"example\",\n    \"budget_minor\": 1,\n    \"deadline\": \"2026-10-30T12:00:00Z\",\n    \"invite\": [\n      \"019a5fb0-0000-7000-8000-000000000001\"\n    ],\n    \"lines\": [\n      {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"specification\": \"example\",\n        \"quantity\": \"example\",\n        \"unit\": \"example\",\n        \"allowed_brands\": [\n          \"example\"\n        ],\n        \"allowed_grades\": [\n          \"example\"\n        ],\n        \"due_at\": \"2026-10-30T12:00:00Z\"\n      }\n    ],\n    \"digest\": \"example\"\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"replacement\": {\n      \"asset_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"organisation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"source_version\": 1,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"budget_line_no\": 1,\n    \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"region\": \"example\",\n    \"budget_minor\": 1,\n    \"deadline\": \"2026-10-30T12:00:00Z\",\n    \"invite\": [\n      \"019a5fb0-0000-7000-8000-000000000001\"\n    ],\n    \"lines\": [\n      {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"type_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"specification\": \"example\",\n        \"quantity\": \"example\",\n        \"unit\": \"example\",\n        \"allowed_brands\": [\n          \"example\"\n        ],\n        \"allowed_grades\": [\n          \"example\"\n        ],\n        \"due_at\": \"2026-10-30T12:00:00Z\"\n      }\n    ],\n    \"digest\": \"example\"\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -735071,6 +736256,38 @@
           }
         },
         {
+          "name": "GET /privacy/requests/{id}/rental-custody",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/privacy/requests/{{id}}/rental-custody",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "privacy",
+                "requests",
+                "{{id}}",
+                "rental-custody"
+              ]
+            },
+            "description": "Owner-only, cursor-paginated physical return obligations and archived equipment status for this closure."
+          }
+        },
+        {
           "name": "GET /privacy/requests/{id}/export",
           "request": {
             "method": "GET",
@@ -735408,6 +736625,51 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"role\": \"\",\n  \"category_key\": \"\",\n  \"membership_id\": \"{{membership_id}}\",\n  \"cover_kind\": \"\",\n  \"issuer\": \"\",\n  \"policy_number\": \"\",\n  \"limit_minor\": 1,\n  \"currency\": \"\",\n  \"exclusions\": \"\",\n  \"starts_at\": \"\",\n  \"ends_at\": \"\",\n  \"media_id\": \"{{media_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /artisan/jobs/{id}/triage-evidence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/jobs/{{id}}/triage-evidence",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "jobs",
+                "{{id}}",
+                "triage-evidence"
+              ]
+            },
+            "description": "Issue a temporary private link to a customer-authorized attachment for the active lead during a live access grant.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"index\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -736900,6 +738162,51 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"media_id\": \"{{media_id}}\",\n  \"detail\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /vendor/rentals/{id}/decide-early-return",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/rentals/{{id}}/decide-early-return",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "rentals",
+                "{{id}}",
+                "decide-early-return"
+              ]
+            },
+            "description": "Approve or decline the exact early return request. No release of equipment or funds.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"detail\": \"\",\n  \"early_return_digest\": \"\",\n  \"approve_early_return\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -738844,6 +740151,238 @@
           }
         },
         {
+          "name": "POST /vendor/procurement/purchase-orders/{id}/changes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{{id}}/changes",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "procurement",
+                "purchase-orders",
+                "{{id}}",
+                "changes"
+              ]
+            },
+            "description": "The original direct purchase proposer may request a smaller quantity before delivery. Retain the current approved unit rate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"quantity\": \"\",\n  \"amount_minor\": 1,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /vendor/procurement/purchase-orders/{id}/changes/decide",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{{id}}/changes/decide",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "procurement",
+                "purchase-orders",
+                "{{id}}",
+                "changes",
+                "decide"
+              ]
+            },
+            "description": "Approve or decline an exact direct purchase reduction as an independently authenticated owner. No change after receipt or an agreed schedule.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"change_id\": \"{{change_id}}\",\n  \"quantity\": \"\",\n  \"amount_minor\": 1,\n  \"approve\": true,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /vendor/procurement/purchase-orders/{id}/reorder",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{{id}}/reorder",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "procurement",
+                "purchase-orders",
+                "{{id}}",
+                "reorder"
+              ]
+            },
+            "description": "Start a fresh direct request for a matched purchase. New supplier pricing and separate approval remain mandatory.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"quantity\": \"\",\n  \"deadline\": \"\",\n  \"due_at\": \"\",\n  \"budget_minor\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /vendor/procurement/purchase-orders/{id}/invoice-requests",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{{id}}/invoice-requests",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "procurement",
+                "purchase-orders",
+                "{{id}}",
+                "invoice-requests"
+              ]
+            },
+            "description": "Authorize a bounded invoice match for this order, quantity and amount. Reconciliation requires complete verified net receipts and current owner authority. No payment is executed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"reference\": \"\",\n  \"quantity\": \"\",\n  \"amount_minor\": 1,\n  \"valid_until\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /vendor/procurement/purchase-orders/{id}/invoice-requests/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{{id}}/invoice-requests/cancel",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "procurement",
+                "purchase-orders",
+                "{{id}}",
+                "invoice-requests",
+                "cancel"
+              ]
+            },
+            "description": "Withdraw a pending invoice instruction before a three-way match.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"request_id\": \"{{request_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /vendor/procurement/purchase-orders",
           "request": {
             "method": "GET",
@@ -739881,6 +741420,393 @@
               ]
             },
             "description": "Read recent service alert status. Use scope=activity for operational notices."
+          }
+        },
+        {
+          "name": "GET /workspaces/{id}/branches",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/branches",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "branches"
+              ]
+            },
+            "description": "Read current company branches as owner."
+          }
+        },
+        {
+          "name": "POST /workspaces/{id}/branches",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/branches",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "branches"
+              ]
+            },
+            "description": "Create a company branch with a verified owner session and region code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"\",\n  \"region\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /workspaces/{id}/departments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/departments",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "departments"
+              ]
+            },
+            "description": "Read current company departments as owner."
+          }
+        },
+        {
+          "name": "POST /workspaces/{id}/departments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/departments",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "departments"
+              ]
+            },
+            "description": "Create a company department with a verified owner session and branch parent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"\",\n  \"parent_id\": \"{{parent_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /workspaces/{id}/teams",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/teams",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "teams"
+              ]
+            },
+            "description": "Read current company teams as owner."
+          }
+        },
+        {
+          "name": "POST /workspaces/{id}/teams",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/teams",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "teams"
+              ]
+            },
+            "description": "Create a company team with a verified owner session and department parent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"\",\n  \"parent_id\": \"{{parent_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /staff-units/{id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/staff-units/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "staff-units",
+                "{{id}}"
+              ]
+            },
+            "description": "Rename a branch, department or team after owner step-up.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /staff-units/{id}/retire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/staff-units/{{id}}/retire",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "staff-units",
+                "{{id}}",
+                "retire"
+              ]
+            },
+            "description": "Retire an empty unit. Reassign active employees and retire its children first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /workspaces/{id}/employees",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/employees",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "employees"
+              ]
+            },
+            "description": "Read active memberships and current branch, department and team as owner."
+          }
+        },
+        {
+          "name": "PUT /memberships/{id}/team",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/memberships/{{id}}/team",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "memberships",
+                "{{id}}",
+                "team"
+              ]
+            },
+            "description": "Place or move an active employee after owner step-up. Start placement_version at zero. This grants no additional permissions.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"team_id\": \"{{team_id}}\",\n  \"membership_version\": 1,\n  \"placement_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
@@ -742602,6 +744528,38 @@
           }
         },
         {
+          "name": "GET /vendor/shipments/{id}/delivery-instructions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/shipments/{{id}}/delivery-instructions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "shipments",
+                "{{id}}",
+                "delivery-instructions"
+              ]
+            },
+            "description": "Read the buyer-authorized site instructions as the stepped-up seller owner during an active delivery booking."
+          }
+        },
+        {
           "name": "POST /vendor/shipments/{id}/delivered",
           "request": {
             "method": "POST",
@@ -743014,6 +744972,83 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /vendor/orders/{id}/notes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/orders/{{id}}/notes",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "orders",
+                "{{id}}",
+                "notes"
+              ]
+            },
+            "description": "Read owner-only internal order notes. Optional before UUID cursor."
+          }
+        },
+        {
+          "name": "POST /vendor/orders/{id}/notes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/orders/{{id}}/notes",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "orders",
+                "{{id}}",
+                "notes"
+              ]
+            },
+            "description": "Record an internal fulfilment note visible only to this seller owner.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_version\": 1,\n  \"note\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -745044,6 +747079,105 @@
               ]
             },
             "description": "List lots with exact quantities, current holds and available stock."
+          }
+        },
+        {
+          "name": "POST /workspaces/{id}/inventory-valuations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/inventory-valuations",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "inventory-valuations"
+              ]
+            },
+            "description": "After owner step-up, capture current stock by original lot cost, currency and UTC period. Uncosted and external lots count separately."
+          }
+        },
+        {
+          "name": "GET /workspaces/{id}/inventory-valuations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/inventory-valuations",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "inventory-valuations"
+              ]
+            },
+            "description": "Read your immutable inventory valuation history, newest first."
+          }
+        },
+        {
+          "name": "GET /vendor/inventory/valuations/{id}/lines",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/inventory/valuations/{{id}}/lines",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "inventory",
+                "valuations",
+                "{{id}}",
+                "lines"
+              ]
+            },
+            "description": "Read frozen lot values and held quantities as the workspace owner."
           }
         },
         {
@@ -751690,6 +753824,38 @@
               }
             },
             {
+              "name": "GET /privacy/requests/{id}/rental-custody",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/privacy/requests/{{id}}/rental-custody",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "privacy",
+                    "requests",
+                    "{{id}}",
+                    "rental-custody"
+                  ]
+                },
+                "description": "Owner-only, cursor-paginated physical return obligations and archived equipment status for this closure."
+              }
+            },
+            {
               "name": "GET /privacy/requests/{id}/export",
               "request": {
                 "method": "GET",
@@ -752027,6 +754193,51 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"role\": \"\",\n  \"category_key\": \"\",\n  \"membership_id\": \"{{membership_id}}\",\n  \"cover_kind\": \"\",\n  \"issuer\": \"\",\n  \"policy_number\": \"\",\n  \"limit_minor\": 1,\n  \"currency\": \"\",\n  \"exclusions\": \"\",\n  \"starts_at\": \"\",\n  \"ends_at\": \"\",\n  \"media_id\": \"{{media_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /artisan/jobs/{id}/triage-evidence",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/jobs/{{id}}/triage-evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "jobs",
+                    "{{id}}",
+                    "triage-evidence"
+                  ]
+                },
+                "description": "Issue a temporary private link to a customer-authorized attachment for the active lead during a live access grant.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"index\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -753519,6 +755730,51 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"media_id\": \"{{media_id}}\",\n  \"detail\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /vendor/rentals/{id}/decide-early-return",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/rentals/{{id}}/decide-early-return",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "rentals",
+                    "{{id}}",
+                    "decide-early-return"
+                  ]
+                },
+                "description": "Approve or decline the exact early return request. No release of equipment or funds.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"detail\": \"\",\n  \"early_return_digest\": \"\",\n  \"approve_early_return\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -755463,6 +757719,238 @@
               }
             },
             {
+              "name": "POST /vendor/procurement/purchase-orders/{id}/changes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/procurement/purchase-orders/{{id}}/changes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "procurement",
+                    "purchase-orders",
+                    "{{id}}",
+                    "changes"
+                  ]
+                },
+                "description": "The original direct purchase proposer may request a smaller quantity before delivery. Retain the current approved unit rate.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"quantity\": \"\",\n  \"amount_minor\": 1,\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /vendor/procurement/purchase-orders/{id}/changes/decide",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/procurement/purchase-orders/{{id}}/changes/decide",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "procurement",
+                    "purchase-orders",
+                    "{{id}}",
+                    "changes",
+                    "decide"
+                  ]
+                },
+                "description": "Approve or decline an exact direct purchase reduction as an independently authenticated owner. No change after receipt or an agreed schedule.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"change_id\": \"{{change_id}}\",\n  \"quantity\": \"\",\n  \"amount_minor\": 1,\n  \"approve\": true,\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /vendor/procurement/purchase-orders/{id}/reorder",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/procurement/purchase-orders/{{id}}/reorder",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "procurement",
+                    "purchase-orders",
+                    "{{id}}",
+                    "reorder"
+                  ]
+                },
+                "description": "Start a fresh direct request for a matched purchase. New supplier pricing and separate approval remain mandatory.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"quantity\": \"\",\n  \"deadline\": \"\",\n  \"due_at\": \"\",\n  \"budget_minor\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /vendor/procurement/purchase-orders/{id}/invoice-requests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/procurement/purchase-orders/{{id}}/invoice-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "procurement",
+                    "purchase-orders",
+                    "{{id}}",
+                    "invoice-requests"
+                  ]
+                },
+                "description": "Authorize a bounded invoice match for this order, quantity and amount. Reconciliation requires complete verified net receipts and current owner authority. No payment is executed.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"reference\": \"\",\n  \"quantity\": \"\",\n  \"amount_minor\": 1,\n  \"valid_until\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /vendor/procurement/purchase-orders/{id}/invoice-requests/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/procurement/purchase-orders/{{id}}/invoice-requests/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "procurement",
+                    "purchase-orders",
+                    "{{id}}",
+                    "invoice-requests",
+                    "cancel"
+                  ]
+                },
+                "description": "Withdraw a pending invoice instruction before a three-way match.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"request_id\": \"{{request_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /vendor/procurement/purchase-orders",
               "request": {
                 "method": "GET",
@@ -756500,6 +758988,393 @@
                   ]
                 },
                 "description": "Read recent service alert status. Use scope=activity for operational notices."
+              }
+            },
+            {
+              "name": "GET /workspaces/{id}/branches",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/branches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "branches"
+                  ]
+                },
+                "description": "Read current company branches as owner."
+              }
+            },
+            {
+              "name": "POST /workspaces/{id}/branches",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/branches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "branches"
+                  ]
+                },
+                "description": "Create a company branch with a verified owner session and region code.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"label\": \"\",\n  \"region\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /workspaces/{id}/departments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/departments",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "departments"
+                  ]
+                },
+                "description": "Read current company departments as owner."
+              }
+            },
+            {
+              "name": "POST /workspaces/{id}/departments",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/departments",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "departments"
+                  ]
+                },
+                "description": "Create a company department with a verified owner session and branch parent.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"label\": \"\",\n  \"parent_id\": \"{{parent_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /workspaces/{id}/teams",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/teams",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "teams"
+                  ]
+                },
+                "description": "Read current company teams as owner."
+              }
+            },
+            {
+              "name": "POST /workspaces/{id}/teams",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/teams",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "teams"
+                  ]
+                },
+                "description": "Create a company team with a verified owner session and department parent.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"label\": \"\",\n  \"parent_id\": \"{{parent_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PATCH /staff-units/{id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/staff-units/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "staff-units",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Rename a branch, department or team after owner step-up.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"label\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /staff-units/{id}/retire",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/staff-units/{{id}}/retire",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "staff-units",
+                    "{{id}}",
+                    "retire"
+                  ]
+                },
+                "description": "Retire an empty unit. Reassign active employees and retire its children first.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /workspaces/{id}/employees",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/employees",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "employees"
+                  ]
+                },
+                "description": "Read active memberships and current branch, department and team as owner."
+              }
+            },
+            {
+              "name": "PUT /memberships/{id}/team",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/memberships/{{id}}/team",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "memberships",
+                    "{{id}}",
+                    "team"
+                  ]
+                },
+                "description": "Place or move an active employee after owner step-up. Start placement_version at zero. This grants no additional permissions.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"team_id\": \"{{team_id}}\",\n  \"membership_version\": 1,\n  \"placement_version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {
@@ -759221,6 +762096,38 @@
               }
             },
             {
+              "name": "GET /vendor/shipments/{id}/delivery-instructions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/shipments/{{id}}/delivery-instructions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "shipments",
+                    "{{id}}",
+                    "delivery-instructions"
+                  ]
+                },
+                "description": "Read the buyer-authorized site instructions as the stepped-up seller owner during an active delivery booking."
+              }
+            },
+            {
               "name": "POST /vendor/shipments/{id}/delivered",
               "request": {
                 "method": "POST",
@@ -759633,6 +762540,83 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /vendor/orders/{id}/notes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/orders/{{id}}/notes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "orders",
+                    "{{id}}",
+                    "notes"
+                  ]
+                },
+                "description": "Read owner-only internal order notes. Optional before UUID cursor."
+              }
+            },
+            {
+              "name": "POST /vendor/orders/{id}/notes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/orders/{{id}}/notes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "orders",
+                    "{{id}}",
+                    "notes"
+                  ]
+                },
+                "description": "Record an internal fulfilment note visible only to this seller owner.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_version\": 1,\n  \"note\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -761663,6 +764647,105 @@
                   ]
                 },
                 "description": "List lots with exact quantities, current holds and available stock."
+              }
+            },
+            {
+              "name": "POST /workspaces/{id}/inventory-valuations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/inventory-valuations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "inventory-valuations"
+                  ]
+                },
+                "description": "After owner step-up, capture current stock by original lot cost, currency and UTC period. Uncosted and external lots count separately."
+              }
+            },
+            {
+              "name": "GET /workspaces/{id}/inventory-valuations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/inventory-valuations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "inventory-valuations"
+                  ]
+                },
+                "description": "Read your immutable inventory valuation history, newest first."
+              }
+            },
+            {
+              "name": "GET /vendor/inventory/valuations/{id}/lines",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/inventory/valuations/{{id}}/lines",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "inventory",
+                    "valuations",
+                    "{{id}}",
+                    "lines"
+                  ]
+                },
+                "description": "Read frozen lot values and held quantities as the workspace owner."
               }
             },
             {

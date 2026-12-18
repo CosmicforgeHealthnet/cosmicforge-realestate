@@ -81,6 +81,7 @@ func (s *svc) inspectDelegate(w http.ResponseWriter, r *http.Request) {
 	var input domainkit.PickupInspection
 	var out struct {
 		Data struct {
+			Evidence string `json:"evidence_digest,omitempty"`
 			Shipment ids.ID `json:"shipment_id"`
 			State    string `json:"state"`
 		}
@@ -88,6 +89,10 @@ func (s *svc) inspectDelegate(w http.ResponseWriter, r *http.Request) {
 	pre := func(ctx context.Context) error {
 		if input.Shipment.ValidateV7() != nil {
 			return checkoutChanged()
+		}
+		evidence, e := s.inspectionEvidence(ctx, input, permit)
+		if e != nil {
+			return e
 		}
 		if s.deps.Artisans == nil {
 			return apperrors.Unavailable("Collection unavailable.")
@@ -97,7 +102,7 @@ func (s *svc) inspectDelegate(w http.ResponseWriter, r *http.Request) {
 		if err := s.deps.Artisans.Do(ctx, req, &out); err != nil {
 			return httpx.ToAppError(err)
 		}
-		if out.Data.Shipment != input.Shipment || out.Data.State != input.Outcome {
+		if out.Data.Shipment != input.Shipment || out.Data.State != input.Outcome || out.Data.Evidence != evidence {
 			return checkoutChanged()
 		}
 		return nil

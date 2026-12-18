@@ -140,10 +140,30 @@ func liveJobService(ctx context.Context, tx pgx.Tx, d domainkit.JobDemand) (doma
 }
 func (s *svc) requestJob(w http.ResponseWriter, r *http.Request) {
 	var in domainkit.BuyerDemand
-	s.rt.Command(w, r, "job.request", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+	var summary *domainkit.JobTriageSummary
+	pre := func(ctx context.Context) error {
 		if !signedBuyer(ctx, in.Buyer) {
-			return domainkit.Change{}, missingJob()
+			return missingJob()
 		}
+		if in.Triage != nil {
+			return apperrors.InvalidRequest("Supply request triage details only.")
+		}
+		var err error
+		summary, err = in.Intake.Summary(in.Buyer, in.Urgent != nil)
+		if err != nil {
+			return err
+		}
+		if in.Intake != nil {
+			for _, media := range in.Intake.Files {
+				if err = s.checkTriageMedia(ctx, in.Buyer, media); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	s.rt.CommandWithPre(w, r, "job.request", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		in.Triage = summary
 		if !jobText(in.Description) || !jobText(in.Access) || in.Budget < 0 || in.Budget > 9000000000000000 || !in.Deadline.After(s.rt.Now()) || in.Deadline.After(s.rt.Now().AddDate(1, 0, 0)) {
 			return domainkit.Change{}, apperrors.InvalidRequest("Describe the work and access requirements, and choose a future deadline within a year.")
 		}
@@ -159,6 +179,9 @@ func (s *svc) requestJob(w http.ResponseWriter, r *http.Request) {
 		j := domainkit.JobRequest{ID: ids.New(), State: "OPEN", Demand: in.JobDemand}
 		_, e := tx.Exec(ctx, `INSERT INTO artisan_job_requests(id,buyer_ref,service_id,service_version,demand,state) VALUES($1,$2,$3,$4,$5,'OPEN')`, j.ID, in.Buyer, in.Service, in.Revision, j.Demand)
 		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if e = saveTriage(ctx, tx, j.ID, summary, in.Intake); e != nil {
 			return domainkit.Change{}, e
 		}
 		if e = queueRequestAlerts(ctx, tx, j.ID); e != nil {

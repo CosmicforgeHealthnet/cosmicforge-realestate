@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/jackc/pgx/v5"
@@ -15,12 +16,33 @@ func (s *svc) publishBusinessRFQ(w http.ResponseWriter, r *http.Request) {
 	var in domainkit.SupplyRFQDispatch
 	var g domainkit.SupplyRFQ
 	pre := func(ctx context.Context) error {
-		if !sourceCaller(ctx, "BUSINESS") || in.Request.ValidateV7() != nil || in.Organisation.ValidateV7() != nil {
+		if in.Request.ValidateV7() != nil {
 			return procurementInput()
 		}
 		ctx = requestcontext.WithActor(ctx, requestcontext.Actor{})
-		if e := s.rt.CallBusiness(ctx, in.Organisation, "GET", "/procurement/requests/"+in.Request.String(), "", nil, &g); e != nil {
-			return e
+		path := "/procurement/requests/" + in.Request.String()
+		if in.Owner != nil {
+			if !sourceCaller(ctx, "OWNER") || !in.Organisation.IsZero() || in.Owner.ValidateV7() != nil || s.rt.Owner == nil {
+				return procurementInput()
+			}
+			var envelope struct{ Data domainkit.SupplyRFQ }
+			if e := s.rt.Owner.Do(ctx, httpx.Request{Method: "GET", Path: domainkit.OwnerPrefix + path}, &envelope); e != nil {
+				return httpx.ToAppError(e)
+			}
+			g = envelope.Data
+			if g.Owner == nil || *g.Owner != *in.Owner {
+				return procurementStale()
+			}
+		} else {
+			if !sourceCaller(ctx, "BUSINESS") || in.Organisation.ValidateV7() != nil {
+				return procurementInput()
+			}
+			if e := s.rt.CallBusiness(ctx, in.Organisation, "GET", path, "", nil, &g); e != nil {
+				return e
+			}
+			if g.Owner != nil {
+				return procurementStale()
+			}
 		}
 		if !g.Valid(s.rt.Now()) || g.Organisation != in.Organisation || g.ID != in.Request || g.Approval.ValidateV7() != nil {
 			return procurementStale()
@@ -32,8 +54,8 @@ func (s *svc) publishBusinessRFQ(w http.ResponseWriter, r *http.Request) {
 		if len(g.Sellers) == 1 {
 			access = "PRIVATE"
 		}
-		tag, e := tx.Exec(ctx, `INSERT INTO vendor_rfqs(id,business_id,source_digest,source_region,access,deadline,currency,budget)
- SELECT $1,$2,$3,$4,$5,$6,'NGN',$7 WHERE $6::timestamptz>clock_timestamp() ON CONFLICT DO NOTHING`, g.ID, g.Organisation, g.Digest, g.Region, access, g.Deadline, g.Ceiling)
+		tag, e := tx.Exec(ctx, `INSERT INTO vendor_rfqs(id,business_id,owner_account_id,source_digest,source_region,access,deadline,currency,budget)
+ SELECT $1,CASE WHEN $8::uuid IS NULL THEN $2::uuid END,$8,$3,$4,$5,$6,'NGN',$7 WHERE $6::timestamptz>clock_timestamp() ON CONFLICT DO NOTHING`, g.ID, g.Organisation, g.Digest, g.Region, access, g.Deadline, g.Ceiling, g.Owner)
 		if e != nil {
 			return domainkit.Change{}, e
 		}
@@ -78,8 +100,21 @@ func (t supplyTerms) businessOffer(ref domainkit.SupplyAwardRef, seller ids.ID, 
 
 func (s *svc) readBusinessRFQ(w http.ResponseWriter, r *http.Request) {
 	id, e := pathID(r)
-	org, err := ids.ParseV7(r.URL.Query().Get("organisation_id"))
-	if e != nil || err != nil || !sourceCaller(r.Context(), "BUSINESS") {
+	var org, owner *ids.ID
+	query := r.URL.Query()
+	switch {
+	case sourceCaller(r.Context(), "BUSINESS") && !query.Has("owner_account_id") && len(query["organisation_id"]) == 1:
+		who, err := ids.ParseV7(query.Get("organisation_id"))
+		if err == nil {
+			org = &who
+		}
+	case sourceCaller(r.Context(), "OWNER") && !query.Has("organisation_id") && len(query["owner_account_id"]) == 1:
+		who, err := ids.ParseV7(query.Get("owner_account_id"))
+		if err == nil {
+			owner = &who
+		}
+	}
+	if e != nil || org == nil && owner == nil {
 		domainkit.Fail(w, r, procurementMissing())
 		return
 	}
@@ -91,7 +126,7 @@ func (s *svc) readBusinessRFQ(w http.ResponseWriter, r *http.Request) {
  LEFT JOIN LATERAL (SELECT b.line_id,b.id bid_id,b.version,b.seller_id,l.unit,l.due_at,q.terms FROM vendor_supplier_bids b
  JOIN vendor_bid_versions q ON q.bid_id=b.id AND q.version=b.version JOIN vendor_rfq_lines l ON l.id=b.line_id
  WHERE b.rfq_id=r.id AND b.state='SUBMITTED' AND q.expires_at>clock_timestamp() AND `+activeRFQ+`)v ON TRUE
- WHERE r.id=$1 AND r.business_id=$2 ORDER BY v.bid_id`, id, org)
+ WHERE r.id=$1 AND (r.business_id=$2 OR r.owner_account_id=$3) ORDER BY v.bid_id`, id, org, owner)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return

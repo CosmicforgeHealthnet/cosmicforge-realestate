@@ -326,6 +326,14 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 				}
 				b.State = "OUT"
 				newEquipment = "OUT"
+			case "request-early-return":
+				if e = requestEarlyReturn(ctx, tx, &b, in, now); e != nil {
+					return domainkit.Change{}, e
+				}
+			case "decide-early-return":
+				if e = decideEarlyReturn(&b, in, now); e != nil {
+					return domainkit.Change{}, e
+				}
 			case "report-damage", "breakdown":
 				if b.State != "OUT" && b.State != "OVERDUE" || !jobText(in.Detail) {
 					return domainkit.Change{}, rentalConflict()
@@ -404,15 +412,31 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 					return domainkit.Change{}, e
 				}
 			}
+			var pendingReturn *time.Time
+			if t := b.EarlyReturn; t != nil && !t.Accepted {
+				if b.State == "OUT" {
+					pendingReturn = &t.ReturnBy
+				} else {
+					// Breakdown or physical return supersedes an unanswered request.
+					b.EarlyReturn = nil
+				}
+			}
 			b.Version++
 			_, e = tx.Exec(ctx, `UPDATE vendor_rentals SET state=$2,version=$3,agreement=$4,ends_at=$5,payment_quote=$6,
  confirmed_at=CASE WHEN $2='CONFIRMED' AND confirmed_at IS NULL OR $2='CLOSED' AND continuation_of IS NOT NULL THEN clock_timestamp() ELSE confirmed_at END,
- handed_at=CASE WHEN $2='OUT' THEN clock_timestamp() ELSE handed_at END,
- returned_at=CASE WHEN $2='RETURNED' THEN clock_timestamp() ELSE returned_at END WHERE id=$1`, id, b.State, b.Version, b, b.DueAt(), cur.Payment)
+ pending_return_at=$7, handed_at=CASE WHEN $2='OUT' AND handed_at IS NULL THEN clock_timestamp() ELSE handed_at END,
+ returned_at=CASE WHEN $2='RETURNED' AND returned_at IS NULL THEN clock_timestamp() ELSE returned_at END WHERE id=$1`, id, b.State, b.Version, b, b.DueAt(), cur.Payment, pendingReturn)
 			if e != nil {
 				return domainkit.Change{}, e
 			}
-			return s.rentalEvent(ctx, tx, b, action, kind, in.Detail, in.Media)
+			entry := action
+			if action == "decide-early-return" {
+				entry = "decline-early-return"
+				if b.EarlyReturn != nil {
+					entry = "approve-early-return"
+				}
+			}
+			return s.rentalEvent(ctx, tx, b, entry, kind, in.Detail, in.Media)
 		})
 	}
 }

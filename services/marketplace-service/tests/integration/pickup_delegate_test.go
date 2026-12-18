@@ -20,6 +20,7 @@ import (
 func TestPickupDelegate(t *testing.T) {
 	shipment, order, permit := ids.New(), ids.New(), ids.New()
 	revoked := ids.New()
+	photo, signature, foreign, unsafe, otherType, buyerPhoto, buyerSignature := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	var buyer, delegate ids.ID
 	q := domainkit.CommerceQuote{ID: ids.New(), Checkout: order, Digest: strings.Repeat("b", 64)}
 	vendor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -27,12 +28,43 @@ func TestPickupDelegate(t *testing.T) {
 			t.Error("unsigned command")
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/delivery") {
+			var d domainkit.BuyerDelivery
+			if err := json.NewDecoder(r.Body).Decode(&d); err != nil || d.Buyer != buyer || d.Checkout != order || d.Quote != q.ID || d.Digest != q.Digest || d.Site == nil || !d.Site.Consent || d.Site.Instructions != "Meet at the rear gate" {
+				t.Error("wrong site authority", err)
+				return
+			}
+			if d.Shipment != shipment {
+				d.Site.Unloading = "VENDOR"
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"shipment_id": d.Shipment, "mode": d.Mode, "appointment": d.Site.DeliveryAppointment}})
+			return
+		}
 		if strings.HasSuffix(r.URL.Path, "/delegate-inspection") {
 			var d domainkit.DelegatedInspection
 			if json.NewDecoder(r.Body).Decode(&d) != nil || d.Permit != permit || d.Shipment != shipment || d.Delegate != delegate || d.Outcome != "ACCEPTED" {
 				t.Error("delegate binding")
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"shipment_id": shipment, "state": d.Outcome}})
+			digest, ok := d.EvidenceDigest(delegate, permit)
+			if !ok {
+				t.Error("bad delegate evidence")
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"shipment_id": shipment, "state": d.Outcome, "evidence_digest": digest}})
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/inspection") {
+			var d domainkit.BuyerInspection
+			if json.NewDecoder(r.Body).Decode(&d) != nil || d.Buyer != buyer || d.Checkout != order || d.Photo == nil || *d.Photo != buyerPhoto || d.Signature == nil || *d.Signature != buyerSignature {
+				t.Error("customer evidence binding")
+			}
+			digest, ok := d.EvidenceDigest(buyer, order)
+			if !ok {
+				t.Error("bad customer evidence")
+			}
+			if d.Shipment != shipment {
+				digest = strings.Repeat("x", 64)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"shipment_id": d.Shipment, "state": d.Outcome, "evidence_digest": digest}})
 			return
 		}
 		var d domainkit.PickupAuthorization
@@ -76,10 +108,46 @@ func TestPickupDelegate(t *testing.T) {
 			t.Fatalf("%s %d expected %d %s", path, r.Status, expect, r.Raw)
 		}
 	}
+	k.Media.Reply = func(c domaintest.Call) (int, any) {
+		id := strings.TrimPrefix(c.Path, "/internal/v1/media/")
+		actor, scan, class := delegate, "CLEAN", "IMAGE"
+		switch id {
+		case foreign.String(), buyerPhoto.String(), buyerSignature.String():
+			actor = buyer
+		case unsafe.String():
+			scan = "PENDING"
+		case otherType.String():
+			class = "DOCUMENT"
+		}
+		return 200, map[string]any{"media_id": id, "owner_domain": "marketplace", "owner_type": "USER", "owner_id": actor, "media_class": class, "access_classification": "DOMAIN_RESTRICTED", "status": "READY", "scan_status": scan}
+	}
 	prefix := "/commerce-checkouts/" + order.String()
 	send(delegate, prefix+"/delegate", domainkit.PickupAuthority{Shipment: shipment, Delegate: buyer}, 404)
 	send(buyer, prefix+"/delegate", domainkit.PickupAuthority{Shipment: shipment, Delegate: ids.New()}, 409)
 	send(buyer, prefix+"/delegate", domainkit.PickupAuthority{Shipment: shipment, Delegate: delegate}, 200)
 	send(buyer, prefix+"/revoke-delegate", map[string]any{"shipment_id": shipment, "revoke_id": revoked}, 200)
 	send(delegate, "/pickup-permits/"+permit.String()+"/inspection", domainkit.PickupInspection{Shipment: shipment, Code: strings.Repeat("b", 16), Outcome: "ACCEPTED"}, 200)
+	path := "/pickup-permits/" + permit.String() + "/inspection"
+	proof := domainkit.PickupInspection{Shipment: shipment, Code: strings.Repeat("b", 16), Outcome: "ACCEPTED", Photo: &photo, Signature: &signature}
+	send(delegate, path, proof, 400)
+	proof.ConfirmSignature = true
+	proof.Signature = &photo
+	send(delegate, path, proof, 400)
+	for _, media := range []ids.ID{foreign, unsafe, otherType} {
+		proof.Signature = &media
+		send(delegate, path, proof, 422)
+	}
+	proof.Signature = &signature
+	send(delegate, path, proof, 200)
+	proof.Photo, proof.Signature = &buyerPhoto, &buyerSignature
+	send(buyer, prefix+"/inspection", proof, 200)
+	proof.Shipment = ids.New()
+	send(buyer, prefix+"/inspection", proof, 409)
+	delivery := domainkit.DeliverySelection{Mode: "VENDOR", Destination: ids.New(), Shipment: shipment, Region: "NG-LA", Site: &domainkit.SiteDelivery{DeliveryAppointment: domainkit.DeliveryAppointment{Start: time.Now().UTC().Add(time.Hour), End: time.Now().UTC().Add(2 * time.Hour), Loading: "VENDOR", Unloading: "RECIPIENT", Payer: "VENDOR"}, Instructions: "Meet at the rear gate"}}
+	send(buyer, prefix+"/delivery", delivery, 400)
+	delivery.Site.Consent = true
+	send(delegate, prefix+"/delivery", delivery, 404)
+	send(buyer, prefix+"/delivery", delivery, 201)
+	delivery.Shipment = ids.New()
+	send(buyer, prefix+"/delivery", delivery, 409)
 }

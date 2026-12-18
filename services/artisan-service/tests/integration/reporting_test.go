@@ -139,6 +139,42 @@ func exerciseDashboard(t *testing.T, advisor *testAdvisor) {
 	if e := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM outbox_events WHERE event_type IN ('artisan.report.ready.v1','artisan.metric_projection.updated.v1')").Scan(&ready); e != nil || ready != 2 {
 		t.Fatal(ready, e)
 	}
+	if advisor == nil {
+		// A new POS receipt should invalidate the previously built dashboard
+		// immediately. Multiple new events coalesce and the export stays frozen.
+		var register, shift, device ids.ID
+		if e := k.RT.Pool.QueryRow(ctx, "SELECT register_id,id,device_id FROM vendor_pos_shifts WHERE cashier=$1", owner).Scan(&register, &shift, &device); e != nil {
+			t.Fatal(e)
+		}
+		receipt := ids.New()
+		exec(`INSERT INTO vendor_pos_receipts(id,shift_id,register_id,device_id,local_id,digest,number,mode,occurred_at,amount_minor,currency,lines,discount_minor)
+ VALUES($1,$2,$3,$4,$5,'d',2,'CASH',now(),400,'NGN','[]',0)`, receipt, shift, register, device, ids.New())
+		emitReceipt := func(aggregate ids.ID) {
+			exec(`INSERT INTO outbox_events(event_id,event_type,producer,aggregate_id,aggregate_type,payload,subject,occurred_at)
+ VALUES($1,'artisan.pos.receipt_changed.v1','artisan-service',$2,'pos_receipt',$3,'realestate.artisan.pos.receipt_changed.v1',now())`, ids.New(), aggregate, map[string]any{"id": aggregate, "state": "RECORDED"})
+		}
+		emitReceipt(ids.New())
+		emitReceipt(receipt)
+		emitReceipt(receipt)
+		assertProjection := func(version, cash, pending int) {
+			t.Helper()
+			var ok bool
+			if err := k.RT.Pool.QueryRow(ctx, `SELECT revision=$2 AND next_build>now() AND (snapshot#>>'{metrics,financial,cash_minor}')::bigint=$3
+ AND (SELECT count(*) FROM provider_metric_invalidations WHERE workspace_id=$1)=$4 FROM provider_metric_projections WHERE workspace_id=$1`, workspace, version, cash, pending).Scan(&ok); err != nil || !ok {
+				t.Fatalf("expected revision %d with cash %d and %d pending: %v", version, cash, pending, err)
+			}
+		}
+		assertProjection(1, 300, 2)
+		for range 2 {
+			if e := k.App.Sweep(ctx); e != nil {
+				t.Fatal(e)
+			}
+		}
+		assertProjection(2, 700, 0)
+		if financial(expect(download(), 200))["cash_minor"] != 300.0 {
+			t.Fatal("old export mutated")
+		}
+	}
 	exec("UPDATE provider_report_requests SET valid_until=now() WHERE id=$1", export)
 	expect(download(), 404)
 	exec("UPDATE provider_staff SET state='REVOKED' WHERE id=$1", member)

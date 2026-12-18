@@ -23,6 +23,21 @@ func supplyRoutes() []Route {
 		}
 	}
 	return []Route{
+		Get("/procurement/requests/{id}", "readOwnerRFQGrant", "_Supply authority", "Read the approved owner tender through the signed supplier service", func(c *Call) (domainkit.SupplyRFQ, error) { return c.S.RFQGrant(c.Ctx, c.Subj, c.ID("id")) }).Internal(),
+		Command("POST", "/supply/rfqs", "proposeOwnerRFQ", tag, "Propose a property tender and request consent from active co-owners", 201, func(c *Call, in *usecases.OwnerRFQInput) (usecases.OwnerRFQ, error) {
+			return c.S.ProposeRFQ(c.Ctx, c.Subj, *in)
+		}).SteppedUp(),
+		Get("/supply/rfqs/{id}", "readOwnerRFQ", tag, "Read an authorized tender or inspect the pending terms for consent", func(c *Call) (usecases.OwnerRFQ, error) { return c.S.ReadRFQ(c.Ctx, c.Subj, c.ID("id")) }),
+		Command("POST", "/supply/rfqs/{id}/authorize", "approveOwnerRFQ", tag, "Authorize the exact tender digest after current ownership and co-owner checks", 200, func(c *Call, in *usecases.RFQApproval) (usecases.OwnerRFQ, error) {
+			return c.S.ApproveRFQ(c.Ctx, c.Subj, c.ID("id"), *in)
+		}).SteppedUp(),
+		CommandPre("POST", "/supply/rfqs/{id}/reconcile", "reconcileOwnerRFQ", tag, "Publish an approved tender and confirm the current signed offers", 200,
+			func(c *Call, in *usecases.SupplyRefresh) (*domainkit.SupplyRFQStatus, error) {
+				return c.S.FetchRFQ(c.Ctx, c.Subj, c.ID("id"), *in)
+			},
+			func(c *Call, in *usecases.SupplyRefresh, p *domainkit.SupplyRFQStatus) (usecases.OwnerRFQ, error) {
+				return c.S.ObserveRFQ(c.Ctx, c.Subj, c.ID("id"), *in, p)
+			}).SteppedUp(),
 		Get("/managed/properties/{property_id}/supply-handovers", "managerSupplyHandovers", tagInternal, "Read redacted residual orders for the active replacement mandate", func(c *Call) ([]domainkit.SupplyHandoverStatus, error) {
 			id, e := c.QueryID("assignment_id")
 			if e != nil {

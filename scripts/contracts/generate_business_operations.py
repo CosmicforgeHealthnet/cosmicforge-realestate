@@ -336,14 +336,15 @@ for model in ('ProjectGrant','ProjectLine','ProjectSchedule'):
 S['SupplyAwardRef']=fields(request_id='ids.ID',line_id='ids.ID',request_version='int64',bid_id='ids.ID',bid_version='int64',offer_digest='string')
 S['RFQLineInput']=fields(type_id='ids.ID',specification='string',quantity='string',unit='string',allowed_brands='[]string',allowed_grades='[]string',due_at='time.Time')
 S['SupplyRFQLine']=fields(id='ids.ID',type_id='ids.ID',specification='string',quantity='string',unit='string',allowed_brands='[]string',allowed_grades='[]string',due_at='time.Time')
-S['RFQProposal']=fields(property_id='ids.ID',source_version='int64',budget_id='ids.ID',budget_line_no='int',region='string',budget_minor='int64',deadline='time.Time',invite='[]ids.ID',lines='[]RFQLineInput')
-S['SupplyRFQ']=fields(id='ids.ID',organisation_id='ids.ID',property_id='ids.ID',source_version='int64',budget_id='ids.ID',budget_line_no='int',approval_id='ids.ID',region='string',budget_minor='int64',deadline='time.Time',invite='[]ids.ID',lines='[]SupplyRFQLine',digest='string')
+S['SupplyReplacement']=fields(asset_id='ids.ID',version='int64')
+S['RFQProposal']=fields(replacement='SupplyReplacement',property_id='ids.ID',source_version='int64',budget_id='ids.ID',budget_line_no='int',region='string',budget_minor='int64',deadline='time.Time',invite='[]ids.ID',lines='[]RFQLineInput')
+S['SupplyRFQ']=fields(replacement='SupplyReplacement',id='ids.ID',organisation_id='ids.ID',property_id='ids.ID',source_version='int64',budget_id='ids.ID',budget_line_no='int',approval_id='ids.ID',region='string',budget_minor='int64',deadline='time.Time',invite='[]ids.ID',lines='[]SupplyRFQLine',digest='string')
 S['SupplyOffer']=fields(rfq='SupplyAwardRef',seller_id='ids.ID',product_id='ids.ID',variant_id='ids.ID',product_version='int64',unit='string',quantity='string',unit_minor='int64',tax_per_unit_minor='int64',shipping_per_unit_minor='int64',brand='string',grade='string',lead_days='int',warranty='string',terms='string',expires_at='time.Time',due_at='time.Time')
 S['SupplyRFQStatus']=fields(request_id='ids.ID',source_digest='string',state='string',version='int64',committed_minor='int64',offers='[]SupplyOffer')
 S['CorporateRFQ']=fields(grant='SupplyRFQ',state='string',version='int64',supplier='SupplyRFQStatus',observed_at='time.Time')
 S['RFQApproval']=fields(version='int64',digest='string',approval_id='ids.ID')
-for model in ('RFQProposal','RFQApproval','SupplyAwardRef','RFQLineInput'):
- S[model]['required']=[name for name in S[model]['properties'] if name not in ('allowed_brands','allowed_grades')]
+for model in ('SupplyReplacement','RFQProposal','RFQApproval','SupplyAwardRef','RFQLineInput'):
+ S[model]['required']=[name for name in S[model]['properties'] if name not in ('allowed_brands','allowed_grades','replacement')]
 S['ManagedTerms']=fields(rfq='SupplyAwardRef',claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
 S['SupplyOrigin']=fields(order_id='ids.ID',assignment_id='ids.ID',source_digest='string')
 S['ManagedGrant']=fields(command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')

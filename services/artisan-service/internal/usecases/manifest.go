@@ -22,7 +22,7 @@ func (s *svc) packingSlip(w http.ResponseWriter, r *http.Request) {
 	var out json.RawMessage
 	err = s.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('id',s.id,'order_id',o.id,'line_id',ol.id,
  'title',ol.snapshot->>'title','variant',ol.snapshot->>'variant_label','unit',ol.snapshot->>'unit',
- 'delivery',(SELECT jsonb_build_object('method',d.mode,'region',d.region,'destination_ref',d.destination_ref,'version',j.version,'state',coalesce(j.state,'REQUESTED'),'fee_minor',j.fee_minor,'fee_payer','VENDOR','expires_at',j.quote_expiry,'proof_ref',j.proof_ref) FROM vendor_delivery_requests d LEFT JOIN vendor_transport_jobs j ON j.shipment_id=d.shipment_id WHERE d.shipment_id=s.id),
+ 'delivery',(SELECT jsonb_build_object('method',d.mode,'region',d.region,'appointment',d.appointment,'destination_ref',d.destination_ref,'version',j.version,'state',coalesce(j.state,'REQUESTED'),'fee_minor',j.fee_minor,'fee_payer','VENDOR','expires_at',j.quote_expiry,'proof_ref',j.proof_ref) FROM vendor_delivery_requests d LEFT JOIN vendor_transport_jobs j ON j.shipment_id=d.shipment_id WHERE d.shipment_id=s.id),
  'quantity',s.qty::text,'warehouse',d.name,'point',w.public_point,'state',s.state,'starts_at',w.starts_at,
  'ends_at',w.ends_at,'lots',(SELECT jsonb_agg(jsonb_build_object('batch',l.batch,'serial',l.serial,'quantity',p.qty::text,
  'expires_at',l.expires_at) ORDER BY l.expires_at NULLS LAST,l.id) FROM vendor_manifest_lots p

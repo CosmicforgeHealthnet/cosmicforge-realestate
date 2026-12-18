@@ -3379,9 +3379,66 @@
                     "type": "string"
                   },
                   "mode": {
-                    "type": "string"
+                    "enum": [
+                      "VENDOR",
+                      "KARRYAM"
+                    ]
+                  },
+                  "site": {
+                    "type": "object",
+                    "properties": {
+                      "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "loading_by": {
+                        "enum": [
+                          "VENDOR",
+                          "CARRIER"
+                        ]
+                      },
+                      "unloading_by": {
+                        "enum": [
+                          "VENDOR",
+                          "CARRIER",
+                          "RECIPIENT"
+                        ]
+                      },
+                      "fee_payer": {
+                        "const": "VENDOR"
+                      },
+                      "instructions": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 3,
+                        "maxLength": 500
+                      },
+                      "allow_seller_access": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "starts_at",
+                      "ends_at",
+                      "loading_by",
+                      "unloading_by",
+                      "fee_payer",
+                      "instructions",
+                      "allow_seller_access"
+                    ],
+                    "additionalProperties": false
                   }
-                }
+                },
+                "required": [
+                  "shipment_id",
+                  "destination_ref",
+                  "region",
+                  "mode"
+                ]
               }
             }
           }
@@ -3474,7 +3531,7 @@
     },
     "/api/v1/marketplace/commerce-checkouts/{id}/inspection": {
       "post": {
-        "summary": "Inspect a paid pickup with a short-lived seller code. Accept goods or report an exception without releasing funds.",
+        "summary": "Inspect a paid pickup with a short-lived seller code. Accept goods or report an exception without releasing funds. Optional private photo and signature evidence needs both media IDs and affirmative consent.",
         "operationId": "marketplacePOST_commerce_checkouts_id_inspection",
         "responses": {
           "200": {
@@ -3539,6 +3596,17 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "photo_media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "signature_media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "confirm_signature": {
+                    "const": true
+                  },
                   "shipment_id": {
                     "type": "string",
                     "format": "uuid"
@@ -3559,9 +3627,23 @@
                 },
                 "required": [
                   "shipment_id",
-                  "outcome",
-                  "code"
-                ]
+                  "code",
+                  "outcome"
+                ],
+                "dependentRequired": {
+                  "photo_media_id": [
+                    "signature_media_id",
+                    "confirm_signature"
+                  ],
+                  "signature_media_id": [
+                    "photo_media_id",
+                    "confirm_signature"
+                  ],
+                  "confirm_signature": [
+                    "photo_media_id",
+                    "signature_media_id"
+                  ]
+                }
               }
             }
           }
@@ -3665,6 +3747,185 @@
                   "reason",
                   "amount_minor"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/commerce-checkouts/{id}/order-disputes": {
+      "post": {
+        "summary": "Open a paid line dispute, appeal a rejection or acknowledge an accepted resolution. No authority to transfer money.",
+        "operationId": "marketplacePOST_commerce_checkouts_id_order_disputes",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "line_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "order_version": {
+                    "type": "integer"
+                  },
+                  "action": {
+                    "enum": [
+                      "OPEN",
+                      "APPEAL",
+                      "ACKNOWLEDGE"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "QUALITY",
+                      "DELIVERY",
+                      "PAYMENT",
+                      "WARRANTY",
+                      "COUNTERFEIT",
+                      "FRAUD",
+                      "CONTRACT",
+                      "RETURN",
+                      "MIXED"
+                    ]
+                  },
+                  "detail": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 1500
+                  },
+                  "evidence_media_ids": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "dispute_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "dispute_version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "line_id",
+                  "order_version",
+                  "action",
+                  "detail"
+                ],
+                "if": {
+                  "properties": {
+                    "action": {
+                      "const": "OPEN"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "reason"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "dispute_id"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "dispute_version"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "else": {
+                  "required": [
+                    "dispute_id",
+                    "dispute_version"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "reason"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "evidence_media_ids"
+                        ]
+                      }
+                    ]
+                  }
+                }
               }
             }
           }
@@ -8056,7 +8317,7 @@
     },
     "/api/v1/marketplace/pickup-permits/{id}/inspection": {
       "post": {
-        "summary": "Inspect as the named recipient with the active permit and current seller code.",
+        "summary": "Inspect as the named recipient with the active permit and current seller code. Optional private photo and signature evidence needs both media IDs and affirmative consent.",
         "operationId": "marketplacePOST_pickup_permits_id_inspection",
         "responses": {
           "200": {
@@ -8121,6 +8382,17 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "photo_media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "signature_media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "confirm_signature": {
+                    "const": true
+                  },
                   "shipment_id": {
                     "type": "string",
                     "format": "uuid"
@@ -8141,9 +8413,23 @@
                 },
                 "required": [
                   "shipment_id",
-                  "outcome",
-                  "code"
-                ]
+                  "code",
+                  "outcome"
+                ],
+                "dependentRequired": {
+                  "photo_media_id": [
+                    "signature_media_id",
+                    "confirm_signature"
+                  ],
+                  "signature_media_id": [
+                    "photo_media_id",
+                    "confirm_signature"
+                  ],
+                  "confirm_signature": [
+                    "photo_media_id",
+                    "signature_media_id"
+                  ]
+                }
               }
             }
           }
@@ -9621,6 +9907,103 @@
         }
       }
     },
+    "/api/v1/marketplace/rentals/{id}/request-early-return": {
+      "post": {
+        "summary": "Request a shorter return deadline at the original agreed rent including paid extensions. Custody and deposit remain active.",
+        "operationId": "marketplacePOST_rentals_id_request_early_return",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "detail": {
+                    "type": "string"
+                  },
+                  "return_by": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "agreed_rent_minor": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "detail",
+                  "return_by",
+                  "agreed_rent_minor"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/rentals/{id}/reserve": {
       "post": {
         "summary": "Hold a quoted time interval and operator until expiry.",
@@ -9992,6 +10375,286 @@
                 "required": [
                   "detail"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/rfqs": {
+      "get": {
+        "summary": "Page through your own private quotation requests by descending ID.",
+        "operationId": "marketplaceGET_rfqs",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER."
+      },
+      "post": {
+        "summary": "Invite suppliers by current RFQ listing revision for a private NGN quotation. One product per vendor, matching category and unit. No checkout or payment.",
+        "operationId": "marketplacePOST_rfqs",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "products": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "product_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "product_version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "product_id",
+                        "product_version"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "string"
+                  },
+                  "budget_minor": {
+                    "type": "integer"
+                  },
+                  "deadline": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "due_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/rfqs/{id}": {
+      "get": {
+        "summary": "Read your request and current qualifying stock offers. Quotes do not reserve stock.",
+        "operationId": "marketplaceGET_rfqs_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/rfqs/{id}/cancel": {
+      "post": {
+        "summary": "Cancel your open quote request with its exact version and digest.",
+        "operationId": "marketplacePOST_rfqs_id_cancel",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -12483,7 +13146,7 @@
         "description": "Requires an ACTIVE account with role CUSTOMER."
       },
       "post": {
-        "summary": "Request a private trade assessment or a separately priced follow-up to completed emergency work.",
+        "summary": "Request a private trade assessment or a separately priced follow-up to completed emergency work. Private intake requires consent to share with the assigned lead.",
         "operationId": "marketplacePOST_service_requests",
         "responses": {
           "200": {
@@ -12539,6 +13202,59 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "triage": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "assessment_mode",
+                      "responsible_payer",
+                      "payer_confirmed",
+                      "safe_for_visit"
+                    ],
+                    "properties": {
+                      "assessment_mode": {
+                        "enum": [
+                          "ON_SITE",
+                          "REMOTE_FIRST",
+                          "DISPATCH"
+                        ]
+                      },
+                      "responsible_payer": {
+                        "const": "CUSTOMER"
+                      },
+                      "payer_confirmed": {
+                        "const": true
+                      },
+                      "safe_for_visit": {
+                        "const": true
+                      },
+                      "asset_model": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "asset_serial": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 80
+                      },
+                      "fault_history": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "media_ids": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "uniqueItems": true
+                      },
+                      "share_with_assigned_lead": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
                   "follow_up_booking_id": {
                     "type": "string",
                     "format": "uuid"
@@ -12591,6 +13307,7 @@
                   }
                 },
                 "required": [
+                  "triage",
                   "service_id",
                   "service_version",
                   "property_type",
@@ -12603,6 +13320,197 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/marketplace/service-requests/triage-uploads": {
+      "post": {
+        "summary": "Start a dedicated private photo or MP4 upload for service triage.",
+        "operationId": "marketplacePOST_service_requests_triage_uploads",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "filename": {
+                    "type": "string"
+                  },
+                  "mime_type": {
+                    "type": "string"
+                  },
+                  "size_bytes": {
+                    "type": "integer"
+                  },
+                  "checksum_sha256": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/service-requests/triage-uploads/{id}": {
+      "get": {
+        "summary": "Read scan status for your private service request upload.",
+        "operationId": "marketplaceGET_service_requests_triage_uploads_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/service-requests/triage-uploads/{id}/complete": {
+      "post": {
+        "summary": "Complete your private request upload. Wait for a clean scan before submitting.",
+        "operationId": "marketplacePOST_service_requests_triage_uploads_id_complete",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/marketplace/service-requests/{id}/accept": {

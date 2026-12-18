@@ -1621,6 +1621,22 @@ type OwnerProjectCommitment struct {
 	CommittedAt time.Time
 }
 
+type OwnerSupplyRfq struct {
+	ID             ids.ID
+	PrincipalID    ids.ID
+	PropertyID     ids.ID
+	AuthorityID    ids.ID
+	ApprovalID     *ids.ID
+	GrantData      []byte
+	State          string
+	Version        int64
+	SupplierStatus []byte
+	ObservedAt     *time.Time
+	SyncAfter      time.Time
+	Failures       int32
+	CreatedAt      time.Time
+}
+
 type OwnershipChangeCase struct {
 	ID                 ids.ID
 	PropertyID         ids.ID

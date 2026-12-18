@@ -3,17 +3,13 @@ package businesshttp
 import (
 	"context"
 	"net/http"
-	"net/url"
-	"slices"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/workforce"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
-	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -30,12 +26,29 @@ type RFQApproval struct {
 	Approval ids.ID `json:"approval_id"`
 }
 
+func rfqReplacement(ctx context.Context, tx pgx.Tx, g domainkit.SupplyRFQ) error {
+	a := g.Replacement
+	if a == nil {
+		return nil
+	}
+	var ok bool
+	if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM inventory_nodes n WHERE n.organisation_id=$1 AND n.id=$2 AND n.version=$3 AND n.kind='ASSET' AND n.state='ACTIVE' AND business_graph_property($1,n.id)=$4 FOR SHARE OF n)`, g.Organisation, a.Asset, a.Version, g.Property).Scan(&ok); e != nil {
+		return e
+	}
+	if !ok {
+		return domainkit.SupplyConflict()
+	}
+	return nil
+}
 func (h *Handler) rfqScope(ctx context.Context, tx pgx.Tx, t tenant, g domainkit.SupplyRFQ, checkBudget bool) error {
 	deadline := g.Deadline
 	for _, l := range g.Lines {
 		if l.Due.After(deadline) {
 			deadline = l.Due
 		}
+	}
+	if e := rfqReplacement(ctx, tx, g); e != nil {
+		return e
 	}
 	return h.supplyScope(ctx, tx, t, domainkit.SupplyRecord{Line: &g.Line, Order: domainkit.SupplyOrder{Direct: true, Property: g.Property, Budget: &g.Budget, Terms: domainkit.ManagedTerms{SourceVersion: g.SourceVersion, Currency: "NGN", Deadline: deadline, Amount: g.Ceiling}}}, checkBudget)
 }
@@ -81,7 +94,7 @@ func (h *Handler) proposeRFQ(w http.ResponseWriter, r *http.Request) {
 		if _, _, e := h.authorize(ctx, tx, "maintenance:write", "PROPERTY", in.Property, true); e != nil {
 			return 0, nil, e
 		}
-		if !in.ID.IsZero() || !in.Approval.IsZero() || !in.Organisation.IsZero() || in.Digest != "" {
+		if in.Owner != nil || !in.ID.IsZero() || !in.Approval.IsZero() || !in.Organisation.IsZero() || in.Digest != "" {
 			return 0, nil, domainkit.SupplyConflict()
 		}
 		g := in
@@ -260,66 +273,11 @@ func (h *Handler) checkRFQAward(ctx context.Context, tx pgx.Tx, t tenant, o doma
 		g.Budget != *o.Budget || g.Line != line || g.Property != o.Property || g.SourceVersion != o.Terms.SourceVersion || !g.Valid(now) {
 		return domainkit.SupplyConflict()
 	}
-	var qty string
-	for _, l := range g.Lines {
-		if l.ID == ref.Line && l.Unit == o.Terms.Unit && l.Due.Equal(o.Terms.Deadline) {
-			qty = l.Quantity
-			break
-		}
+	if e = rfqReplacement(ctx, tx, g); e != nil {
+		return e
 	}
-	if qty == "" {
-		return domainkit.SupplyConflict()
-	}
-	for _, offer := range q.Supplier.Offers {
-		if !offer.Matches(o.Terms, now) {
-			continue
-		}
-		var valid bool
-		e = tx.QueryRow(ctx, `SELECT coalesce(sum(amount_minor),0)<=$3 AND coalesce(sum((grant_data->'terms'->>'quantity')::numeric) FILTER (WHERE grant_data#>>'{terms,rfq,line_id}'=$4),0)+$5::text::numeric<=$6::text::numeric
- AND count(*) FILTER(WHERE grant_data#>>'{terms,rfq,bid_id}'=$7 OR (grant_data#>>'{terms,rfq,request_version}')::bigint >= $9)=0
- FROM property_supply_orders WHERE principal_id=$1 AND grant_data#>>'{terms,rfq,request_id}'=$2
- AND approval_id IS NOT NULL AND id<>$8`, t.Organisation, g.ID.String(), g.Ceiling-o.Terms.Amount, ref.Line.String(), o.Terms.Quantity, qty, ref.Bid.String(), o.ID, ref.Version).Scan(&valid)
-		if e != nil {
-			return e
-		}
-		if valid {
-			return nil
-		}
-	}
-	return domainkit.SupplyConflict()
+	return g.CheckApprovedOffer(ctx, tx, t.Organisation, q.Supplier, o, now)
 }
-
-// Read the signed projection even if the publication response was lost.
-// Both interactive and automatic recovery use the original command key.
 func (h *Handler) fetchRFQ(ctx context.Context, q CorporateRFQ) (*domainkit.SupplyRFQStatus, error) {
-	g := q.Grant
-	id := g.ID
-	ctx = requestcontext.WithActor(ctx, requestcontext.Actor{})
-	var submitted error
-	if q.State == "APPROVED" {
-		submitted = h.Suppliers.Do(ctx, httpx.Request{Method: "POST", Path: domainkit.ProcurementPrefix + "/requests", Body: domainkit.SupplyRFQDispatch{Request: id, Organisation: g.Organisation}, IdempotencyKey: "rfq-" + id.String()}, nil)
-	}
-	var out struct{ Data domainkit.SupplyRFQStatus }
-	e := h.Suppliers.Do(ctx, httpx.Request{Method: "GET", Path: domainkit.ProcurementPrefix + "/requests/" + id.String(), Query: url.Values{"organisation_id": {g.Organisation.String()}}}, &out)
-	if e != nil {
-		if submitted != nil {
-			e = submitted
-		}
-		return nil, httpx.ToAppError(e)
-	}
-	v := out.Data
-	if v.Request != id || v.Digest != g.Digest || v.Version < 1 || v.Committed < 0 || v.Committed > g.Ceiling || len(v.Offers) > 100 || q.Supplier != nil && v.Version < q.Supplier.Version {
-		return nil, domainkit.SupplyConflict()
-	}
-	seen := map[ids.ID]bool{}
-	for _, b := range v.Offers {
-		line := slices.IndexFunc(g.Lines, func(l domainkit.SupplyRFQLine) bool {
-			return l.ID == b.Award.Line && l.Unit == b.Unit && l.Due.Equal(b.Due) && (len(l.Brands) == 0 || slices.Contains(l.Brands, b.Brand)) && (len(l.Grades) == 0 || slices.Contains(l.Grades, b.Grade))
-		})
-		if line < 0 || seen[b.Award.Bid] || !slices.Contains(g.Sellers, b.Seller) || b.Product.ValidateV7() != nil || b.Variant.ValidateV7() != nil || b.Revision < 1 || !domainkit.ValidStockQuantity(b.Quantity, b.Unit) || !b.Award.Valid() || b.Award.Request != id || b.Award.Version != v.Version || b.Award.Digest != b.ComputeDigest() {
-			return nil, domainkit.SupplyConflict()
-		}
-		seen[b.Award.Bid] = true
-	}
-	return &v, nil
+	return domainkit.FetchSupplyRFQ(ctx, h.Suppliers, q.Grant, q.State == "APPROVED", q.Supplier)
 }

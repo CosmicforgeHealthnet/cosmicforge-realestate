@@ -88,7 +88,7 @@ func (p SupplyPoller) read(ctx context.Context, s *SupplyRecord) (bool, error) {
 	}
 	// Only a directly authorized corporate award may be resubmitted.
 	// The provider requires a fresh signed grant and the original command key.
-	submit := p.Domain == platform.DomainBusinessOperations && o.Direct && o.State == "AUTHORIZED" && o.Action == ManagedPurchase && o.Terms.RFQ != nil && o.Provider == nil && o.Pending == nil
+	submit := o.Direct && o.State == "AUTHORIZED" && o.Action == ManagedPurchase && o.Terms.RFQ != nil && o.Provider == nil && o.Pending == nil
 	status, e := reconcileSupply(ctx, p.Provider, dispatch, o, submit)
 	if e != nil {
 		return false, e

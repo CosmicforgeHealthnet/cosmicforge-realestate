@@ -106,6 +106,10 @@ func (s *svc) expireTransportQuotes(ctx context.Context) error {
 }
 
 func (s *svc) sweepTransport(ctx context.Context) error {
+	if _, e := s.rt.Pool.Exec(ctx, `DELETE FROM vendor_delivery_instructions WHERE shipment_id IN
+ (SELECT shipment_id FROM vendor_delivery_instructions WHERE expires_at<=now() ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED)`); e != nil {
+		return e
+	}
 	if err := s.expireTransportQuotes(ctx); err != nil {
 		return err
 	}

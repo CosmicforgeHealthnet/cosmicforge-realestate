@@ -436,6 +436,7 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 	}
 
 	var remainingCoverage func()
+	var previousPhoto *ids.ID
 	// Use verified-payment state fixtures to isolate manifest and inspection checks.
 	for i, outcome := range []string{"DAMAGED", "SHORTAGE", "ACCEPTED", "EXPIRY"} {
 		if servicing && outcome != "ACCEPTED" {
@@ -506,8 +507,31 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 				probe.Mode = "KARRYAM"
 				expect(without.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buy.Buyer}, "POST", base+"commitments/delivery", ids.New().String(), probe), 503)
 			}
+			sellerSession, foreignSession := ids.New(), ids.New()
+			instructions := func(who, session ids.ID) domaintest.Response {
+				return k.ActorSession(who, session, "GET", url+"/delivery-instructions", "", nil)
+			}
+			if i == 1 {
+				exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now()),($3,$4,now(),now(),now()+interval '1 hour',now())", sellerSession, seller, foreignSession, sellerID)
+				input.Site = &domainkit.SiteDelivery{DeliveryAppointment: domainkit.DeliveryAppointment{Start: time.Now().UTC().Add(-time.Second), End: time.Now().UTC().Add(45 * time.Minute), Loading: "VENDOR", Unloading: "RECIPIENT", Payer: "VENDOR"}, Instructions: "Meet site foreman at loading ramp 6"}
+				expect(call(buy.Buyer, "commitments/delivery", input), 400)
+				input.Site.Consent = true
+				input.Site.Payer = "RECIPIENT"
+				expect(call(buy.Buyer, "commitments/delivery", input), 400)
+				input.Site.Payer = "VENDOR"
+				input.Site.End = time.Now().UTC().Add(18 * time.Hour)
+				expect(call(buy.Buyer, "commitments/delivery", input), 400)
+				input.Site.End = time.Now().UTC().Add(45 * time.Minute)
+			}
 			expect(call(foreign, "commitments/delivery", input), 404)
-			expect(call(buy.Buyer, "commitments/delivery", input), 201)
+			delivery := call(buy.Buyer, "commitments/delivery", input)
+			expect(delivery, 201)
+			if i == 1 {
+				if strings.Contains(string(delivery.Raw), input.Site.Instructions) || delivery.Data()["appointment"].(map[string]any)["unloading_by"] != "RECIPIENT" {
+					t.Fatal("invalid confirmation", string(delivery.Raw))
+				}
+				expect(instructions(seller, sellerSession), 404)
+			}
 			expect(call(buy.Buyer, "commitments/delivery", input), 409)
 			expect(post(url+"/record-proof", proof), 409)
 			freight := map[string]any{"weight_grams": 50000, "length_mm": 400, "width_mm": 300, "height_mm": 100, "vehicle": "VAN", "handling": "Carry under cover", "restricted": true}
@@ -549,8 +573,29 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 				advance("DELIVERED", 6)
 			} else {
 				checkDeliveryAdvice(t, k, seller, depots[b.Variant], input.Destination)
+				expect(k.Actor(seller, "GET", url+"/delivery-instructions", "", nil), 403)
+				expect(instructions(sellerID, foreignSession), 404)
+				note := instructions(seller, sellerSession)
+				expect(note, 200)
+				if note.Data()["instructions"] != input.Site.Instructions {
+					t.Fatal("missing authorized instruction")
+				}
+				slip := k.Actor(seller, "GET", url, "", nil)
+				if strings.Contains(string(slip.Raw), input.Site.Instructions) || !strings.Contains(string(slip.Raw), "unloading_by") {
+					t.Fatal("incorrect manifest", string(slip.Raw))
+				}
+				var bound bool
+				if err := k.RT.Pool.QueryRow(ctx, `SELECT NOT (terms::text LIKE '%loading ramp%') AND terms#>>'{appointment,fee_payer}'='VENDOR'
+ AND terms#>>'{appointment,loading_by}'='VENDOR' AND (terms->>'end')::timestamptz=$2 FROM vendor_transport_jobs WHERE shipment_id=$1`, shipment, input.Site.End).Scan(&bound); err != nil || !bound {
+					t.Fatal("unbound site terms", err)
+				}
 				expect(post(url+"/dispatch", map[string]int{"version": 2}), 200)
 				expect(post(url+"/delivered", map[string]any{"version": 3, "proof_ref": ids.New()}), 200)
+				expect(instructions(seller, sellerSession), 404)
+				var purged bool
+				if e := k.RT.Pool.QueryRow(ctx, "SELECT NOT EXISTS(SELECT FROM vendor_delivery_instructions WHERE shipment_id=$1)", shipment).Scan(&purged); e != nil || !purged {
+					t.Fatal("private instruction retained", e)
+				}
 			}
 			status := k.Actor(seller, "GET", path, "", nil)
 			expect(status, 200)
@@ -563,6 +608,12 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 		}
 		expect(post(url+"/record-proof", proof), 200)
 		report := domainkit.BuyerInspection{CommerceHoldRequest: buy, PickupInspection: domainkit.PickupInspection{Shipment: ids.MustParse(shipment), Code: code, Outcome: outcome}}
+		photo, signature := ids.New(), ids.New()
+		report.Photo = &photo
+		expect(call(buy.Buyer, "commitments/inspection", report), 409)
+		report.Signature, report.ConfirmSignature = &photo, true
+		expect(call(buy.Buyer, "commitments/inspection", report), 409)
+		report.Signature = &signature
 		expect(call(foreign, "commitments/inspection", report), 404)
 		if i == 0 {
 			exec("UPDATE vendor_shipments SET proof_until=now()-interval '1 minute' WHERE id=$1", shipment)
@@ -596,15 +647,39 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 			delegated.Code = code
 			result := call(foreign, "commitments/delegate-inspection", delegated)
 			expect(result, 200)
-			if len(result.Data()) != 2 || result.Data()["state"] != outcome {
+			digest, _ := delegated.EvidenceDigest(foreign, delegated.Permit)
+			if len(result.Data()) != 3 || result.Data()["state"] != outcome || result.Data()["evidence_digest"] != digest {
 				t.Fatal("delegate response exposed order details")
 			}
 			expect(call(foreign, "commitments/delegate-inspection", delegated), 404)
 		} else {
-			expect(call(buy.Buyer, "commitments/inspection", report), 200)
+			if previousPhoto != nil {
+				report.Signature = previousPhoto
+				expect(call(buy.Buyer, "commitments/inspection", report), 409)
+				report.Signature = &signature
+			}
+			direct := call(buy.Buyer, "commitments/inspection", report)
+			expect(direct, 200)
+			digest, _ := report.EvidenceDigest(buy.Buyer, buy.Checkout)
+			if direct.Data()["evidence_digest"] != digest {
+				t.Fatal("unbound proof")
+			}
 		}
 		expect(call(buy.Buyer, "commitments/inspection", report), 404)
+		previousPhoto = &photo
 		order := k.Actor(seller, "GET", path, "", nil)
+		if strings.Contains(string(order.Raw), photo.String()) || strings.Contains(string(order.Raw), signature.String()) || !strings.Contains(string(order.Raw), `"handover_evidence_recorded":true`) {
+			t.Fatal("evidence disclosure or missing confirmation", string(order.Raw))
+		}
+		var bound bool
+		recipient := buy.Buyer
+		if i == 0 {
+			recipient = foreign
+		}
+		if e := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=2 AND count(DISTINCT digest)=1 AND bool_and(recipient_ref=$2 AND (permit_id IS NOT NULL)=$3 AND outcome=$4)
+ FROM vendor_inspection_media WHERE shipment_id=$1`, shipment, recipient, i == 0, outcome).Scan(&bound); e != nil || !bound {
+			t.Fatal("invalid inspection evidence", e)
+		}
 		if outcome == "ACCEPTED" {
 			if order.Data()["state"] != "COLLECTED" {
 				t.Fatal(string(order.Raw))

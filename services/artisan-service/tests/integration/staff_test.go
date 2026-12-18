@@ -154,9 +154,71 @@ func TestCompanyStaffAccess(t *testing.T) {
 		t.Fatalf("cashier scope leaked: %v", counts)
 	}
 	expect(k.Actor(employee, "POST", "/vendor/warehouses", ids.New().String(), map[string]any{"workspace_id": workspace, "name": "New", "region": "NG-LA", "address": "Another address"}), 403)
+	branch := map[string]any{"label": "Central", "region": "NG-LA"}
+	expect(k.Actor(owner, "POST", base+"/branches", ids.New().String(), branch), 403)
+	expect(k.Actor(employee, "POST", base+"/branches", ids.New().String(), branch), 404)
+	main := expect(manage(base+"/branches", branch), 201)["id"].(string)
+	branch["label"] = "central"
+	expect(manage(base+"/branches", branch), 409)
+	branch["region"] = "NG-FC"
+	branch["label"] = "Capital"
+	elsewhereBranch := expect(manage(base+"/branches", branch), 201)["id"].(string)
+	makeUnit := func(group, parent, name string, want int) map[string]any {
+		t.Helper()
+		return expect(manage(base+"/"+group, map[string]any{"label": name, "parent_id": parent}), want)
+	}
+	makeUnit("teams", main, "Billing", 409)
+	makeUnit("departments", ids.New().String(), "Sales", 404)
+	dep := makeUnit("departments", main, "Sales", 201)["id"].(string)
+	east := makeUnit("teams", dep, "East", 201)["id"].(string)
+	west := makeUnit("teams", dep, "West", 201)["id"].(string)
+	wrong := makeUnit("teams", makeUnit("departments", elsewhereBranch, "Sales", 201)["id"].(string), "East", 201)["id"].(string)
+	retire := func(ref string, v int, want int) {
+		t.Helper()
+		expect(manage("/staff-units/"+ref+"/retire", map[string]any{"version": v}), want)
+	}
+	rename := map[string]any{"version": 1, "label": "East counter"}
+	expect(k.ActorSession(owner, session, "PATCH", "/staff-units/"+east, ids.New().String(), rename), 200)
+	expect(k.ActorSession(owner, session, "PATCH", "/staff-units/"+east, ids.New().String(), rename), 409)
+	retire(main, 1, 409)
+	retire(dep, 1, 409)
+	place := func(team string, version int, key string, want int) {
+		t.Helper()
+		expect(k.ActorSession(owner, session, "PUT", path+"/team", key, map[string]any{"membership_version": 2, "placement_version": version, "team_id": team}), want)
+	}
+	place(wrong, 0, ids.New().String(), 409)
+	placementKey := ids.New().String()
+	place(east, 0, placementKey, 200)
+	place(east, 0, placementKey, 200)
+	place(west, 0, ids.New().String(), 409)
+	retire(east, 2, 409)
+	place(west, 1, ids.New().String(), 200)
+	retire(east, 2, 200)
+	expect(get(base+"/employees"), 404)
+	roster := k.Actor(owner, "GET", base+"/employees", "", nil)
+	expect(roster, 200)
+	if len(roster.Items()) != 1 {
+		t.Fatal("roster size")
+	}
+	person := roster.Items()[0].(map[string]any)
+	if person["membership_id"] != id || person["branch_id"] != main || person["department_id"] != dep || person["team_id"] != west || person["placement_version"] != float64(2) {
+		t.Fatal("placement scope")
+	}
+	expect(get(path+"?view=ARTISAN"), 403)
 	expect(manage(path+"/revoke", version), 409)
 	expect(manage(path+"/revoke", map[string]any{"version": 2, "reason": "Staff departed"}), 200)
 	expect(get(path+"?view=VENDOR"), 404)
+	place(west, 2, ids.New().String(), 404)
+	if len(k.Actor(owner, "GET", base+"/employees", "", nil).Items()) != 0 {
+		t.Fatal("departed employee still visible")
+	}
+	retire(west, 1, 200)
+	retire(dep, 1, 200)
+	retire(main, 1, 200)
+	var ended int
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FROM provider_staff_placements WHERE membership_id=$1 AND ended_at IS NOT NULL`, id).Scan(&ended); err != nil || ended != 2 {
+		t.Fatal("incomplete placement history", err)
+	}
 	var audits, events, leaked int
 	if err := k.RT.Pool.QueryRow(ctx, `SELECT
 		(SELECT count(*) FROM audit_events WHERE target_id=$1 AND target_type='staff_membership'),

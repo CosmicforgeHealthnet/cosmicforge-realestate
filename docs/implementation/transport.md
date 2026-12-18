@@ -6,6 +6,22 @@ Vendor dispatch requires a booked job against a current quote, an unchanged fee 
 
 The worker cancels an unbooked quote once its quoted deadline or delivery window ends. This also applies to an unanswered quote with an expired window when the carrier adapter is absent. The shipment stays packed. A successful cancellation permits a fresh pick after shipment cancellation, subject to valid warehouse and collection windows. Pending bookings, active jobs and cancellation requests remain on the signed readback path.
 
+## Site delivery appointments
+
+Migration 137 adds an optional `site` object to `POST /commerce-checkouts/{id}/delivery`. Supply a start and end inside the reserved window, a loading party, an unloading party, the vendor as fee payer, a short instruction and explicit `allow_seller_access` consent. The end must be in the future and within 30 days. The vendor may load and unload, the recipient may unload, and a carrier may handle either task when the buyer selected the carrier method and an authorized adapter is available. Signing the request cannot change the paid order amount.
+
+The agreed times and responsibilities are recorded on the shipment and bound to the seller quote. The Marketplace receipt must match them exactly. Site access text is stored separately and excluded from the order, manifest, transport terms, carrier exchange and event bodies. During `BOOKED` or `DISPATCHED`, the seller owner may read `GET /vendor/shipments/{id}/delivery-instructions` with a current step-up. A terminal transport transition erases the instructions immediately. Otherwise access ends at the appointment deadline and the worker removes expired text in bounded batches. Preserve the immutable buyer appointment and order records through rollback.
+
+`TestPickupDelegate` checks consent, checkout ownership and refusal of altered unloading responsibility. `TestMultiSellerCommitments` checks appointment bounds, payer, quote scope, ownership and step-up, seller access during a booking, immediate removal on delivery and purge on quote expiry. Multi-drop routing and a separate customer-paid freight charge remain outside this flow.
+
+## Private recipient evidence
+
+`POST /commerce-checkouts/{id}/inspection` and `POST /pickup-permits/{id}/inspection` still require the one-time code and an inspection outcome. The authenticated buyer or authorized delegate can also supply `photo_media_id`, `signature_media_id` and `confirm_signature` set to true together. Marketplace verifies two different private, scanned image records owned by that recipient. This records the authenticated recipient's explicit attestation. It does not evaluate handwriting or establish biometric identity.
+
+Provider migration 136 binds the references, actual recipient, optional permit, outcome and digest to the shipment in the same transaction as the code check. Each media reference can be used once across both roles. Invalid evidence cannot consume a delegation, change stock, reopen inspection or release funds. A supplied pair returns a digest bound to the submitting account, checkout or permit, shipment and outcome. Marketplace verifies that receipt. The order indicates whether paired evidence was recorded and omits the private references. Keep the table through rollback when any evidence exists.
+
+`TestPickupDelegate` covers the previous code-only contract, buyer and named delegate evidence, foreign media, unscanned files, invalid file classes and mismatched receipts. `TestMultiSellerCommitments` checks revoked and expired credentials, duplicate media across shipments, exact recipient ownership, hidden references and inspection outcomes.
+
 ## Carrier boundary
 
 The injected CarrierPort supports QUOTE, BOOK, STATUS and CANCEL using stable operation keys. The local adapter tests authenticate the returned status with HMAC over the serialized response. Job ID, terms digest, increasing remote version, immutable fee and external references must agree before the update commits. A leased worker can retry after outages. Stale, conflicting or unauthenticated responses cannot advance the job. Cancellation requests can race a genuine dispatch or delivery.

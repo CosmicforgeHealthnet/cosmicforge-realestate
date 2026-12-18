@@ -287,6 +287,31 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	if e := k.App.Sweep(ctx); e != nil || !delivered.Load() {
 		t.Fatal("undelivered", e)
 	}
+	ref := "vendor-dispute:" + ids.New().String()
+	orderCase := map[string]any{"kind": "ORDER_DISPUTE", "source_reference": ref, "title": "Delivery dispute", "attributes": map[string]any{"digest": strings.Repeat("c", 64), "line_id": ids.New(), "order_id": ids.New(), "facts": map[string]any{"role": "VENDOR", "source_kind": "ORDER_LINE", "signal": "DELIVERY", "provenance": map[string]string{"severity": "STANDARD"}}}}
+	expect(intake(platform.MarketplaceService, "/cases", orderCase), 403)
+	orderCase["amount_minor"] = 1
+	expect(intake(platform.ArtisanService, "/cases", orderCase), 400)
+	delete(orderCase, "amount_minor")
+	orderID := expect(intake(platform.ArtisanService, "/cases", orderCase), 201)["id"].(string)
+	if q := queue(base + "?role=VENDOR&reason=DELIVERY&source_kind=ORDER_LINE"); q["id"] != orderID || q["due_at"] == nil || q["kind"] != "ORDER_DISPUTE" {
+		t.Fatal(q)
+	}
+	decide(orderID, "REJECTED")
+	readOrder := func(kind, key string) map[string]any {
+		return expect(k.Service(platform.ArtisanService, ids.Nil, "GET", "/cases/by-source?kind="+kind+"&reference="+key, "", nil), 200)
+	}
+	if d := readOrder("ORDER_DISPUTE", ref); d["id"] != orderID || d["outcome"] != "REJECTED" || d["proposed_by"] == d["decided_by"] || d["attributes"].(map[string]any)["digest"] != strings.Repeat("c", 64) {
+		t.Fatal(d)
+	}
+	appealCase := map[string]any{"grounds": "Evidence overlooked at handover", "appellant_reference": ref, "digest": strings.Repeat("d", 64)}
+	casePath := "/cases/" + orderID + "/appeals"
+	expect(intake(platform.MarketplaceService, casePath, appealCase), 403)
+	orderAppeal := expect(intake(platform.ArtisanService, casePath, appealCase), 201)["id"].(string)
+	decide(orderAppeal, "OVERTURNED")
+	if d := readOrder("APPEAL", "appeal:"+orderID); d["id"] != orderAppeal || d["parent_case_id"] != orderID || d["outcome"] != "OVERTURNED" || d["attributes"].(map[string]any)["appellant_reference"] != ref {
+		t.Fatal(d)
+	}
 	decide(review, "REJECTED")
 	challenge := map[string]any{"appellant_reference": "provider-category:" + ids.New().String(), "grounds": "Review counter-evidence supplied", "digest": digest}
 	appealPath := "/cases/" + review + "/appeals"

@@ -161,6 +161,11 @@ func (s *svc) completeClosure(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, e
 			}
 		}
+		if role != "ARTISAN" {
+			if e = retainRentalCustody(ctx, tx, id, workspace); e != nil {
+				return domainkit.Change{}, e
+			}
+		}
 		if e = s.closeListings(ctx, tx, workspace, role); e != nil {
 			return domainkit.Change{}, e
 		}

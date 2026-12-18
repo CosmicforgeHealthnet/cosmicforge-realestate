@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.placement.changed.v1.schema.json",
+  "title": "artisan.placement.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.placement.changed.v1. Aggregate: staff_placement.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.placement.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "staff_placement"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "ASSIGNED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "workspace_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

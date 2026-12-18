@@ -26,9 +26,9 @@ func (s *svc) awardBusinessStock(ctx context.Context, tx pgx.Tx, rec *managedRec
 	var due time.Time
 	e := tx.QueryRow(ctx, `SELECT b.seller_id,v.terms,l.unit,l.due_at FROM vendor_rfqs r JOIN vendor_rfq_lines l ON l.rfq_id=r.id
  JOIN vendor_supplier_bids b ON b.line_id=l.id JOIN vendor_bid_versions v ON v.bid_id=b.id AND v.version=b.version
- WHERE r.id=$1 AND r.business_id=$2 AND r.version=$3 AND l.id=$4 AND b.id=$5 AND b.version=$6
+ WHERE r.id=$1 AND (($7='BUSINESS' AND r.business_id=$2) OR ($7='OWNER' AND r.owner_account_id=$8)) AND r.version=$3 AND l.id=$4 AND b.id=$5 AND b.version=$6
  AND v.expires_at>clock_timestamp() AND b.state='SUBMITTED' AND `+activeRFQ+` FOR UPDATE OF r,l,b`,
-		ref.Request, in.Organisation, ref.Version, ref.Line, ref.Bid, ref.BidVersion).Scan(&seller, &terms, &unit, &due)
+		ref.Request, in.Organisation, ref.Version, ref.Line, ref.Bid, ref.BidVersion, in.Source, g.Actor).Scan(&seller, &terms, &unit, &due)
 	if e != nil {
 		return procurementErr(e)
 	}

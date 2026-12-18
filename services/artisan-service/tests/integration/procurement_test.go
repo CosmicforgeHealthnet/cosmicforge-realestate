@@ -17,10 +17,13 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
 func TestProcurement(t *testing.T)         { exerciseProcurement(t, "scheduled") }
 func TestProcurementStock(t *testing.T)    { exerciseProcurement(t, "stock") }
+func TestPrivateCustomerRFQ(t *testing.T)  { exerciseProcurement(t, "customer") }
+func TestOwnerProcurement(t *testing.T)    { exerciseProcurement(t, "owner") }
 func TestBusinessProcurement(t *testing.T) { exerciseProcurement(t, "business") }
 func exerciseProcurement(t *testing.T, mode string) {
 	ctx := t.Context()
@@ -152,10 +155,73 @@ func exerciseProcurement(t *testing.T, mode string) {
 	bid := func(s domainkit.CommerceLine, price int, v int) domaintest.Response {
 		return post(s.Variant, path+"/bids", offer(s, price, v))
 	}
-	if mode == "business" {
-		asBusiness := func(method, path string, data any, want int) map[string]any {
+	if mode == "customer" {
+		const route = "/vendor-artisan/customer-rfqs"
+		customer, other := ids.New(), ids.New()
+		do := func(who ids.ID, method, endpoint, key string, in any) domaintest.Response {
+			return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: who}, method, route+endpoint, key, in)
+		}
+		input := domainkit.CustomerRFQ{Products: []domainkit.RFQProduct{{ID: c.Product, Version: 1}, {ID: b.Product, Version: 1}}, Budget: 700, Quantity: "7", Unit: "BAG", Region: "NG-LA", Deadline: now.Add(time.Hour), Due: now.Add(4 * 24 * time.Hour)}
+		expect(k.Service(platform.BusinessOperationsService, ids.Nil, "POST", route, ids.New().String(), input), 403)
+		input.Products[0].Version = 2
+		expect(do(customer, "POST", "", ids.New().String(), input), 404)
+		input.Products[0].Version = 1
+		key := ids.New().String()
+		received := expect(do(customer, "POST", "", key, input), 201)
+		id := received["id"].(string)
+		if received["digest"] != input.Digest(customer) || expect(do(customer, "POST", "", key, input), 201)["id"] != id {
+			t.Fatal("request binding or replay")
+		}
+		if len(do(customer, "GET", "", "", nil).Items()) != 1 || len(do(other, "GET", "", "", nil).Items()) != 0 || len(do(customer, "GET", "?before="+id, "", nil).Items()) != 0 {
+			t.Fatal("customer request history not isolated")
+		}
+		path = "rfqs/" + id
+		sellerView := list(b.Variant, "rfqs")
+		if strings.Contains(string(list(outsider.Variant, "rfqs").Raw), id) || strings.Contains(string(sellerView.Raw), c.Product.String()) || strings.Contains(string(sellerView.Raw), customer.String()) || !strings.Contains(string(sellerView.Raw), b.Product.String()) || strings.Contains(string(sellerView.Raw), "budget_minor") {
+			t.Fatal("private invitation exposure")
+		}
+		for _, row := range sellerView.Items() {
+			if row := row.(map[string]any); row["id"] == id {
+				lineID = row["lines"].([]any)[0].(map[string]any)["id"]
+			}
+		}
+		expect(do(other, "GET", "/"+id, "", nil), 404)
+		for _, item := range []domainkit.CommerceLine{b, c} {
+			stock := body{"warehouse_id": depots[item.Variant], "sku_id": item.Variant, "batch": "Buyer", "qty": "5", "unit": "BAG", "owner_ref": "VENDOR"}
+			expect(k.ActorSession(owners[item.Variant], sessions[owners[item.Variant]], "POST", "/vendor/inventory/receive", ids.New().String(), stock), 201)
+			entry := offer(item, 85, 0)
+			entry["offer"].(body)["basis"] = "STOCK"
+			expect(post(item.Variant, path+"/bids", entry), 201)
+		}
+		read := func(n int, state string) {
 			t.Helper()
-			return expect(k.Service(platform.BusinessOperationsService, ids.ID{}, method, "/vendor-artisan/procurement"+path, ids.New().String(), data), want)
+			r := do(customer, "GET", "/"+id, "", nil)
+			v := expect(r, 200)
+			if v["digest"] != input.Digest(customer) || v["state"] != state || len(v["offers"].([]any)) != n || strings.Contains(string(r.Raw), workspaces[b.Variant]) || strings.Contains(string(r.Raw), "seller_id") {
+				t.Fatalf("offer readback: %s", r.Raw)
+			}
+		}
+		read(2, "OPEN")
+		// One remaining unit is not enough to quote a five-unit lot.
+		exec("UPDATE vendor_stock_lots SET on_hand=1 WHERE sku_id=$1", b.Variant)
+		read(1, "OPEN")
+		cancel := body{"version": 1, "digest": input.Digest(customer)}
+		expect(do(other, "POST", "/"+id+"/cancel", ids.New().String(), cancel), 409)
+		cancel["version"] = 2
+		expect(do(customer, "POST", "/"+id+"/cancel", ids.New().String(), cancel), 409)
+		cancel["version"] = 1
+		expect(do(customer, "POST", "/"+id+"/cancel", ids.New().String(), cancel), 200)
+		read(0, "CANCELLED")
+		return
+	}
+	if mode == "business" || mode == "owner" {
+		source, prefix, authority := platform.BusinessOperationsService, domainkit.BusinessPrefix, k.Business
+		if mode == "owner" {
+			source, prefix, authority = platform.IndividualOwnerService, domainkit.OwnerPrefix, k.Owner
+		}
+		asSource := func(method, path string, data any, want int) map[string]any {
+			t.Helper()
+			return expect(k.Service(source, ids.ID{}, method, "/vendor-artisan/procurement"+path, ids.New().String(), data), want)
 		}
 		sellerB, err := ids.ParseV7(workspaces[b.Variant])
 		if err != nil {
@@ -166,29 +232,38 @@ func exerciseProcurement(t *testing.T, mode string) {
 			t.Fatal(err)
 		}
 		grant := domainkit.SupplyRFQ{ID: ids.New(), Organisation: ids.New(), Property: ids.New(), SourceVersion: 1, Budget: ids.New(), Line: 1, Approval: ids.New(), Region: "NG-LA", Ceiling: 700, Deadline: now.Add(15 * time.Minute), Sellers: []ids.ID{sellerB, sellerC}, Lines: []domainkit.SupplyRFQLine{{ID: ids.New(), Type: typ, Specification: "Approved Portland cement", Quantity: "7", Unit: "BAG", Grades: []string{"42.5"}, Due: now.Add(35 * time.Minute).Truncate(time.Microsecond)}}}
+		principal := grant.Organisation
+		selector := "organisation_id"
+		if mode == "owner" {
+			grant.Owner = &principal
+			grant.Organisation = ids.Nil
+			grant.Budget = ids.Nil
+			grant.Line = 0
+			selector = "owner_account_id"
+		}
 		grant.Digest = grant.ComputeDigest()
 		var approval domainkit.ManagedGrant
-		k.Business.Reply = func(call domaintest.Call) (int, any) {
+		authority.Reply = func(call domaintest.Call) (int, any) {
 			if call.Org != grant.Organisation {
 				t.Error("wrong corporate delegation")
 			}
 			switch call.Path {
-			case domainkit.BusinessPrefix + "/procurement/requests/" + grant.ID.String():
+			case prefix + "/procurement/requests/" + grant.ID.String():
 				return 200, grant
-			case domainkit.BusinessPrefix + "/managed-supply/" + approval.Command.String():
+			case prefix + "/managed-supply/" + approval.Command.String():
 				return 200, approval
 			default:
 				t.Error(call.Path)
 				return 404, nil
 			}
 		}
-		dispatch := domainkit.SupplyRFQDispatch{Request: grant.ID, Organisation: grant.Organisation}
+		dispatch := domainkit.SupplyRFQDispatch{Request: grant.ID, Organisation: grant.Organisation, Owner: grant.Owner}
 		canonical := grant.Digest
 		grant.Digest = strings.Repeat("0", 64)
-		asBusiness("POST", "/requests", dispatch, 409)
+		asSource("POST", "/requests", dispatch, 409)
 		grant.Digest = canonical
-		asBusiness("POST", "/requests", dispatch, 201)
-		asBusiness("POST", "/requests", dispatch, 409)
+		asSource("POST", "/requests", dispatch, 201)
+		asSource("POST", "/requests", dispatch, 409)
 		lineID = grant.Lines[0].ID
 		path = "rfqs/" + grant.ID.String()
 		if strings.Contains(string(list(outsider.Variant, "rfqs").Raw), grant.ID.String()) || !strings.Contains(string(list(b.Variant, "rfqs").Raw), grant.ID.String()) {
@@ -210,10 +285,13 @@ func exerciseProcurement(t *testing.T, mode string) {
 		if len(list(b.Variant, path+"/bids").Items()) != 1 {
 			t.Fatal("competitor terms exposed")
 		}
-		readPath := "/requests/" + grant.ID.String() + "?organisation_id="
-		asBusiness("GET", readPath+ids.New().String(), nil, 404)
+		readPath := "/requests/" + grant.ID.String() + "?" + selector + "="
+		if mode == "owner" {
+			expect(k.Service(platform.BusinessOperationsService, ids.ID{}, "GET", "/vendor-artisan/procurement/requests/"+grant.ID.String()+"?organisation_id="+principal.String(), ids.New().String(), nil), 404)
+		}
+		asSource("GET", readPath+ids.New().String(), nil, 404)
 		supplier := func() domainkit.SupplyRFQStatus {
-			data := asBusiness("GET", readPath+grant.Organisation.String(), nil, 200)
+			data := asSource("GET", readPath+principal.String(), nil, 200)
 			raw, _ := json.Marshal(data)
 			var result domainkit.SupplyRFQStatus
 			if e := json.Unmarshal(raw, &result); e != nil {
@@ -234,17 +312,23 @@ func exerciseProcurement(t *testing.T, mode string) {
 			approval = domainkit.ManagedGrant{Command: ids.New(), Property: grant.Property, Actor: ids.New(), Approval: ids.New(), Action: domainkit.ManagedPurchase, Digest: strings.Repeat("c", 64), Terms: domainkit.ManagedTerms{Listing: v.Product, Revision: v.Revision, SourceVersion: 1, Variant: &v.Variant, Quantity: v.Quantity, Unit: v.Unit, Amount: gross, Tax: tax, Currency: "NGN", Deadline: v.Due, RFQ: &v.Award}}
 			approval.Assignment, approval.Manager = approval.Command, approval.Actor
 			cmd := domainkit.ManagedDispatch{Organisation: &grant.Organisation, Command: approval.Command, Source: "BUSINESS"}
+			if mode == "owner" {
+				cmd.Organisation = nil
+				cmd.Source = "OWNER"
+				asSource("POST", "/awards", cmd, 409)
+				approval.Actor, approval.Manager = principal, principal
+			}
 			approval.Terms.Amount++
-			asBusiness("POST", "/awards", cmd, 409)
+			asSource("POST", "/awards", cmd, 409)
 			approval.Terms.Amount--
 			approval.Terms.RFQ.Version++
-			asBusiness("POST", "/awards", cmd, 409)
+			asSource("POST", "/awards", cmd, 409)
 			approval.Terms.RFQ.Version--
-			accepted := asBusiness("POST", "/awards", cmd, 201)
+			accepted := asSource("POST", "/awards", cmd, 201)
 			if accepted["state"] != "RESERVED" {
 				t.Fatal("missing PO hold")
 			}
-			asBusiness("POST", "/awards", cmd, 409)
+			asSource("POST", "/awards", cmd, 409)
 		}
 		if v := supplier(); v.Committed != 700 || v.State != "AWARDED" || len(v.Offers) != 0 {
 			t.Fatal(v)
@@ -422,6 +506,18 @@ func exerciseProcurement(t *testing.T, mode string) {
 	if len(list(c.Variant, "supply-agreements").Items()) != 2 || len(list(b.Variant, "supply-agreements").Items()) != 0 || !strings.Contains(string(list(a.Variant, "supply-agreements").Raw), "SUPERSEDED") {
 		t.Fatal("supply decision history")
 	}
+	clock := k.RT.Now
+	k.RT.Now = func() time.Time { return now.AddDate(0, 0, 5) }
+	for range 2 {
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+	}
+	k.RT.Now = clock
+	var overdue int
+	if e := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FROM vendor_schedule_alerts x JOIN vendor_supply_agreements a ON a.id=x.agreement_id WHERE a.order_id=$1 AND a.state='AGREED' AND x.expected_qty=2 AND x.observed_qty=0`, next["id"]).Scan(&overdue); e != nil || overdue != 1 {
+		t.Fatal("expected one due phase", overdue, e)
+	}
 	expect(post(a.Variant, "purchase-orders/"+next["id"].(string)+"/cancel", body{"version": 3, "note": "Changed requirements"}), 200)
 	if len(list(a.Variant, "supplier-performance").Items()) != 2 || len(list(c.Variant, "supplier-performance").Items()) != 0 {
 		t.Fatal("private supplier performance")
@@ -523,4 +619,68 @@ func exerciseProcurement(t *testing.T, mode string) {
  AND (SELECT count(*) FROM vendor_invoice_matches)=1`, expired, purchase["id"]).Scan(&ok); err != nil || !ok {
 		t.Fatalf("expiry and match: %v %v", ok, err)
 	}
+	// No supplier profile erasure while the original order is outstanding.
+	expect(crmPost(sp+"/erase", body{"version": 1}), 409)
+	replacement := direct()
+	changed := expect(award(replacement, 1, 1, "4", 400), 201)
+	orderPath := "purchase-orders/" + changed["id"].(string)
+	change := body{"version": 1, "quantity": "3", "amount_minor": 300, "reason": "Reduce remaining demand"}
+	expect(post(a.Variant, orderPath+"/changes", change), 404)
+	staffPost := func(suffix string, payload body) domaintest.Response {
+		return k.Actor(staff, "POST", base+orderPath+suffix, ids.New().String(), payload)
+	}
+	pending := expect(staffPost("/changes", change), 201)
+	expect(staffPost("/changes", change), 409)
+	changeDecision := body{"version": 1, "change_id": pending["change_id"], "quantity": "2", "amount_minor": 200, "approve": true, "reason": "Confirm exact reduction"}
+	expect(staffPost("/changes/decide", changeDecision), 404)
+	expect(post(a.Variant, orderPath+"/changes/decide", changeDecision), 409)
+	changeDecision["quantity"] = "3"
+	changeDecision["amount_minor"] = 300
+	expect(post(a.Variant, orderPath+"/changes/decide", changeDecision), 200)
+	expect(post(a.Variant, orderPath+"/changes/decide", changeDecision), 409)
+	if e := k.RT.Pool.QueryRow(ctx, `SELECT r.committed=300 AND l.awarded=3 AND o.qty=3 AND o.amount_minor=300 AND o.version=2
+ FROM vendor_rfqs r JOIN vendor_rfq_lines l ON l.rfq_id=r.id JOIN vendor_supplier_bids b ON b.line_id=l.id
+ JOIN vendor_purchase_orders o ON o.bid_id=b.id WHERE o.id=$1`, changed["id"]).Scan(&ok); e != nil || !ok {
+		t.Fatal("change did not reconcile", e)
+	}
+	reorder := body{"version": 2, "quantity": "3", "budget_minor": 350, "deadline": now.Add(time.Hour), "due_at": now.AddDate(0, 0, 4)}
+	expect(post(a.Variant, orderPath+"/reorder", reorder), 409)
+	invoicePath := orderPath + "/invoice-requests"
+	instruction := body{"version": 2, "reference": "INV-REDUCED", "quantity": "3", "amount_minor": 301, "valid_until": time.Now().UTC().Add(time.Hour)}
+	expect(post(a.Variant, invoicePath, instruction), 409)
+	instruction["amount_minor"] = 300
+	expect(staffPost("/invoice-requests", instruction), 404)
+	queued := expect(post(a.Variant, invoicePath, instruction), 201)
+	expect(post(a.Variant, invoicePath+"/cancel", body{"version": 3, "request_id": queued["request_id"]}), 200)
+	instruction["version"] = 4
+	expect(post(a.Variant, invoicePath, instruction), 201)
+	expect(post(a.Variant, orderPath+"/receive", body{"version": 5, "reference": "GR-REDUCED", "quantity": "2", "rejected": "1", "note": "One torn bag"}), 200)
+	if e := k.App.Sweep(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if e := k.RT.Pool.QueryRow(ctx, "SELECT NOT EXISTS(SELECT FROM vendor_invoice_matches WHERE order_id=$1)", changed["id"]).Scan(&ok); e != nil || !ok {
+		t.Fatal("partial receipt created a payable", e)
+	}
+	change["version"] = 6
+	expect(staffPost("/changes", change), 409)
+	expect(post(a.Variant, orderPath+"/receive", body{"version": 6, "reference": "GR-REPLACED", "quantity": "1", "rejected": "0", "note": "Accepted replacement"}), 200)
+	expect(post(a.Variant, orderPath+"/match-invoice", body{"version": 7, "quantity": "3", "reference": "INV-REDUCED", "amount_minor": 300}), 409)
+	for range 2 {
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if e := k.RT.Pool.QueryRow(ctx, `SELECT i.qty=3 AND i.amount_minor=300 AND o.state='MATCHED' AND o.version=8 AND
+ (SELECT count(*) FROM vendor_invoice_requests WHERE order_id=i.order_id AND state='MATCHED')=1
+ FROM vendor_invoice_matches i JOIN vendor_purchase_orders o ON o.id=i.order_id WHERE o.id=$1`, changed["id"]).Scan(&ok); e != nil || !ok {
+		t.Fatal("invoice worker did not converge", e)
+	}
+	reorder["version"] = 8
+	repeatRFQ := expect(post(a.Variant, orderPath+"/reorder", reorder), 201)
+	expect(post(a.Variant, orderPath+"/reorder", reorder), 409)
+	if e := k.RT.Pool.QueryRow(ctx, `SELECT r.committed=0 AND l.awarded=0 AND l.qty=3 AND o.supplier_id=$2 AND l.replenishment_version=2
+ FROM vendor_rfqs r JOIN vendor_rfq_lines l ON l.rfq_id=r.id JOIN vendor_purchase_reorders o ON o.rfq_id=r.id WHERE r.id=$1`, repeatRFQ["id"], supplier["id"]).Scan(&ok); e != nil || !ok {
+		t.Fatal("reorder issued unauthorized spend", e)
+	}
+	expect(list(a.Variant, "purchase-orders"), 200)
 }

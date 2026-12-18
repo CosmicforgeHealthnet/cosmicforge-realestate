@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/internal/customer"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/migrations"
@@ -22,8 +23,27 @@ func TestBuyerLineCancellation(t *testing.T) {
 	in := domainkit.LineCancellationInput{Line: ids.New(), Order: ids.New(), Reason: "DELIVERY_DELAY", Version: 4, Amount: 220}
 	var buyer ids.ID
 	id := ids.New()
-	var requests atomic.Int32
+	var requests, disputes atomic.Int32
+	filing := domainkit.OrderDisputeInput{Action: "OPEN", Order: in.Order, Line: in.Line, Version: 4, Reason: "QUALITY", Detail: "Paint mismatch on delivery"}
 	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/internal/v1/vendor-artisan/commerce/order-disputes" {
+			var input domainkit.BuyerOrderDispute
+			if e := json.NewDecoder(r.Body).Decode(&input); e != nil || input.Buyer != buyer || input.Checkout != q.Checkout || input.Quote != q.ID || input.Digest != q.Digest || input.Order != in.Order || input.Line != in.Line || input.Detail != filing.Detail || input.Reason != filing.Reason || r.Header.Get("Authorization") == "" || r.Header.Get("Idempotency-Key") == "" {
+				t.Error("dispute binding", input, e)
+			}
+			out := domainkit.OrderDispute{ID: id, Order: input.Order, Line: input.Line, Version: 1, State: "PENDING", Reason: input.Reason, Created: time.Now()}
+			switch disputes.Add(1) {
+			case 1:
+				out.Order = ids.New()
+			case 2:
+				out.Line = ids.New()
+			case 3:
+				out.State = "UPHELD"
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": out})
+			return
+		}
 		if r.URL.Path != "/internal/v1/vendor-artisan/commerce/line-cancellations" || r.Header.Get("Authorization") == "" || r.Header.Get("Idempotency-Key") == "" {
 			t.Error("wrong route or authority")
 		}
@@ -78,6 +98,24 @@ func TestBuyerLineCancellation(t *testing.T) {
 		if r := send(buyer, key, in, 200); r.Data()["id"] != id.String() {
 			t.Fatal(r.Data())
 		}
+	}
+	path := "/commerce-checkouts/" + q.Checkout.String() + "/order-disputes"
+	if k.Actor(k.Account("other@dispute.test"), "POST", path, ids.New().String(), filing).Status != 404 {
+		t.Fatal("foreign dispute")
+	}
+	for range 3 {
+		if r := k.Actor(buyer, "POST", path, ids.New().String(), filing); r.Status != 409 {
+			t.Fatalf("expected rejected receipt, got %d: %s", r.Status, r.Raw)
+		}
+	}
+	key = ids.New().String()
+	for range 2 {
+		if r := k.Actor(buyer, "POST", path, key, filing); r.Status != 200 || r.Data()["id"] != id.String() {
+			t.Fatalf("incorrect filing receipt %d: %s", r.Status, r.Raw)
+		}
+	}
+	if disputes.Load() != 4 {
+		t.Fatal("unexpected repeat dispute", disputes.Load())
 	}
 	if requests.Load() != 5 {
 		t.Fatal("duplicate cancellation reached Provider", requests.Load())

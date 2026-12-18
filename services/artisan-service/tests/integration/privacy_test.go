@@ -20,12 +20,15 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestProviderPrivacyAndClosure(t *testing.T) {
-	ctx := t.Context()
+type privacyAuthorities struct {
+	legalHold, paymentBlocked, wrong, spoof atomic.Bool
+}
+
+func (flags *privacyAuthorities) handler(t *testing.T) http.Handler {
 	type body = map[string]any
 	var cases sync.Map
-	var legalHold, paymentBlocked, wrong, spoof atomic.Bool
-	authority := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
 			t.Error("unsigned authority readback")
 		}
@@ -57,14 +60,14 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 			for k, x := range v.(body) {
 				d[k] = x
 			}
-			if spoof.Load() {
+			if flags.spoof.Load() {
 				d["decided_by"] = d["proposed_by"]
 			}
 		case r.URL.Path == "/internal/v1/vendor-artisan/holds":
-			d = body{"subject_ref": r.URL.Query().Get("subject_ref"), "held": legalHold.Load()}
+			d = body{"subject_ref": r.URL.Query().Get("subject_ref"), "held": flags.legalHold.Load()}
 		case strings.HasPrefix(r.URL.Path, "/internal/v1/provider-clearance/"):
-			d = body{"account_id": strings.TrimPrefix(r.URL.Path, "/internal/v1/provider-clearance/"), "vendor_blocked": paymentBlocked.Load(), "artisan_blocked": paymentBlocked.Load()}
-			if wrong.Load() {
+			d = body{"account_id": strings.TrimPrefix(r.URL.Path, "/internal/v1/provider-clearance/"), "vendor_blocked": flags.paymentBlocked.Load(), "artisan_blocked": flags.paymentBlocked.Load()}
+			if flags.wrong.Load() {
 				d["account_id"] = ids.New()
 			}
 		default:
@@ -74,7 +77,14 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(body{"data": d})
-	}))
+	})
+
+}
+func TestProviderPrivacyAndClosure(t *testing.T) {
+	ctx := t.Context()
+	type body = map[string]any
+	var flags privacyAuthorities
+	authority := httptest.NewServer(flags.handler(t))
 	defer authority.Close()
 	t.Setenv("ADMIN_SERVICE_URL", authority.URL)
 	t.Setenv("PAYMENT_SERVICE_URL", authority.URL)
@@ -176,17 +186,17 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	if d := expect(request(worker, "GET", req, nil), 200); d["reason"] != nil || d["commitments"] != nil || d["admin_case_id"] != nil {
 		t.Fatal("assistant saw sensitive data")
 	}
-	spoof.Store(true)
+	flags.spoof.Store(true)
 	if k.App.Sweep(ctx) == nil || read(req)["state"] != "PENDING_ADMIN" {
 		t.Fatal("accepted same maker and checker")
 	}
-	spoof.Store(false)
-	legalHold.Store(true)
+	flags.spoof.Store(false)
+	flags.legalHold.Store(true)
 	sweep()
 	if d := read(req); d["reason"] != "LEGAL_HOLD" {
 		t.Fatal(d)
 	}
-	legalHold.Store(false)
+	flags.legalHold.Store(false)
 	sweep()
 	if d := read(req); d["reason"] != "OPEN_COMMITMENTS" || len(d["commitments"].([]any)) != 1 {
 		t.Fatal(d)
@@ -217,18 +227,18 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
  SELECT $1,id,$2,$3,buyer_ref,$4,$5,1,now()+interval '10 minutes',repeat('c',64),repeat('d',64),15000,0,0 FROM artisan_service_bookings WHERE id=$6`, ids.New(), workspace, owner, ids.New(), ids.New(), booking)
 	finalize(409)
 	exec("UPDATE artisan_booking_payments SET state='EXPIRED' WHERE booking_id=$1", booking)
-	legalHold.Store(true)
+	flags.legalHold.Store(true)
 	finalize(409)
-	legalHold.Store(false)
-	paymentBlocked.Store(true)
+	flags.legalHold.Store(false)
+	flags.paymentBlocked.Store(true)
 	finalize(409)
-	paymentBlocked.Store(false)
-	spoof.Store(true)
+	flags.paymentBlocked.Store(false)
+	flags.spoof.Store(true)
 	finalize(409)
-	spoof.Store(false)
-	wrong.Store(true)
+	flags.spoof.Store(false)
+	flags.wrong.Store(true)
 	finalize(503)
-	wrong.Store(false)
+	flags.wrong.Store(false)
 	finalize(200)
 	assertSQL("SELECT closed_at IS NOT NULL FROM provider_workspaces WHERE id=$1", workspace)
 	assertSQL("SELECT state='REVOKED' FROM provider_staff WHERE workspace_id=$1", workspace)
@@ -290,7 +300,7 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	if d := read(prefs); d["optional_consent"] != false || d["restricted"] != true || d["assistant_id"] != nil {
 		t.Fatal(d)
 	}
-	legalHold.Store(true)
+	flags.legalHold.Store(true)
 	erasure := personal("ERASE")
 	if d := read(erasure); d["reason"] != "LEGAL_HOLD" {
 		t.Fatal(d)
@@ -299,7 +309,7 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	sweep()
 	assertSQL("SELECT proposed_name IS NOT NULL FROM provider_privacy_requests WHERE action='CORRECT'")
 	exec("UPDATE provider_privacy_requests SET scrub_at=now() WHERE action='CORRECT'")
-	legalHold.Store(false)
+	flags.legalHold.Store(false)
 	sweep()
 	assertSQL("SELECT proposed_name IS NULL AND detail IS NULL FROM provider_privacy_requests WHERE action='CORRECT'")
 	assertSQL("SELECT display_name='Former provider' FROM domain_accounts WHERE id=$1", owner)

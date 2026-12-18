@@ -2541,6 +2541,57 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/commerce/order-disputes": {
+      "post": {
+        "summary": "Marketplace delegated customer. Open, appeal or acknowledge a dispute for one exact paid order line.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_order_disputes",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/commerce/quotes": {
       "post": {
         "summary": "Marketplace requests a signed product subtotal for the buyer and checkout. No reservation, tax, shipping or payment.",
@@ -4193,6 +4244,188 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/customer-rfqs": {
+      "get": {
+        "summary": "Marketplace only. List requests for the delegated buyer.",
+        "operationId": "internalartisanGET_vendor_artisan_customer_rfqs",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Signed Marketplace buyer only. Invite the active sellers behind public RFQ listings.",
+        "operationId": "internalartisanPOST_vendor_artisan_customer_rfqs",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/customer-rfqs/{id}": {
+      "get": {
+        "summary": "Signed Marketplace buyer only. Read the bound request and competing current quotes.",
+        "operationId": "internalartisanGET_vendor_artisan_customer_rfqs_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/customer-rfqs/{id}/cancel": {
+      "post": {
+        "summary": "Signed Marketplace buyer only. Cancel the unchanged open request.",
+        "operationId": "internalartisanPOST_vendor_artisan_customer_rfqs_id_cancel",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/equipment": {
       "get": {
         "summary": "Browse inspected rental equipment. Quote a period to check availability.",
@@ -5733,7 +5966,7 @@
     },
     "/internal/v1/vendor-artisan/procurement/awards": {
       "post": {
-        "summary": "Signed Business only. Revalidate the exact approved bid and atomically reserve its stock as a property order.",
+        "summary": "Signed Business or Owner only. Revalidate the exact approved bid and atomically reserve stock for the matching property order.",
         "operationId": "internalartisanPOST_vendor_artisan_procurement_awards",
         "security": [
           {
@@ -5784,7 +6017,7 @@
     },
     "/internal/v1/vendor-artisan/procurement/requests": {
       "post": {
-        "summary": "Signed Business only. Publish the exact approved request after verifying the source grant and current budget.",
+        "summary": "Signed Business or Owner only. Publish an approved request against current property authority and spending ceiling.",
         "operationId": "internalartisanPOST_vendor_artisan_procurement_requests",
         "security": [
           {
@@ -5835,7 +6068,7 @@
     },
     "/internal/v1/vendor-artisan/procurement/requests/{id}": {
       "get": {
-        "summary": "Signed Business only. Read current competing offers for the matching organisation and request.",
+        "summary": "Signed Business or Owner only. Match the organisation_id or owner_account_id and exact tender before returning current offers.",
         "operationId": "internalartisanGET_vendor_artisan_procurement_requests_id",
         "security": [
           {
@@ -7759,6 +7992,66 @@
       "post": {
         "summary": "Refer the inspected deposit for independent review.",
         "operationId": "internalartisanPOST_vendor_artisan_rentals_id_remedy",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/rentals/{id}/request-early-return": {
+      "post": {
+        "summary": "Request a shorter return deadline at the original agreed rent including paid extensions. Custody and deposit remain active.",
+        "operationId": "internalartisanPOST_vendor_artisan_rentals_id_request_early_return",
         "security": [
           {
             "serviceToken": []

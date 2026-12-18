@@ -110,6 +110,13 @@ func (s *svc) releaseGoods(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		for _, d := range sale.Disputes {
+			if d.Line != sale.ID || d.Order != order || d.ID.ValidateV7() != nil || (d.State != "REJECTED" && d.State != "RESOLVED") ||
+				d.State == "REJECTED" && (d.Decision != "REJECTED" || d.Decided == nil || d.Appealed != nil && d.AppealDecision != "UPHELD") ||
+				d.State == "RESOLVED" && (d.Resolved == nil || (d.Decision != "UPHELD" && d.Decision != "PARTIALLY_UPHELD" && d.AppealDecision != "OVERTURNED")) {
+				return checkoutChanged()
+			}
+		}
 		if sale.Recall != "" || sale.ID.IsZero() || input.Amount > sale.Product.Amount-sale.Fee {
 			return checkoutChanged()
 		}

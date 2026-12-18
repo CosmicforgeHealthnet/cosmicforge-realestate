@@ -98,6 +98,24 @@ func exerciseInventoryControls(t *testing.T, k *domaintest.Kit, owner, other, wa
 	id := expect(post(worker, "/counts", count), 201)["id"]
 	stale := expect(post(worker, "/counts", count), 201)["id"]
 	held := expect(post(owner, "/reserve", map[string]any{"lot_id": lot, "unit": "BAG", "qty": "9", "expires_at": time.Now().UTC().Add(time.Hour)}), 201)["id"].(string)
+	valuations := "/workspaces/" + workspace.String() + "/inventory-valuations"
+	expect(k.Actor(worker, "POST", valuations, ids.New().String(), nil), 404)
+	expect(k.Actor(owner, "POST", valuations, ids.New().String(), nil), 403)
+	capture := func(key string) map[string]any {
+		t.Helper()
+		return expect(k.ActorSession(owner, session, "POST", valuations, key, nil), 201)
+	}
+	key := ids.New().String()
+	// The four seeded lots include one customer lot and three uncosted vendor lots.
+	first := capture(key)
+	snapshot := first["id"].(string)
+	if capture(key)["id"] != snapshot || first["totals"].(map[string]any)["NGN"] != "6500" || first["external_lots"] != float64(3) || first["uncosted_lots"] != float64(3) || first["lot_count"] != float64(8) {
+		t.Fatal("unexpected valuation", first)
+	}
+	lines := "/valuations/" + snapshot + "/lines"
+	if len(get(worker, lines).Items()) != 0 || len(k.Actor(other, "GET", valuations, "", nil).Items()) != 0 {
+		t.Fatal("valuation leaked")
+	}
 	approval := map[string]any{"count_id": id, "decision": "APPROVE", "reason": "Verified breakage"}
 	decide := func() domaintest.Response {
 		return k.ActorSession(owner, session, "POST", root+"/adjust", ids.New().String(), approval)
@@ -112,6 +130,26 @@ func exerciseInventoryControls(t *testing.T, k *domaintest.Kit, owner, other, wa
 	expect(decide(), 409)
 	approval["decision"] = "DECLINE"
 	expect(decide(), 200)
+	second := capture(ids.New().String())
+	if second["totals"].(map[string]any)["NGN"] != "4000" || len(k.Actor(owner, "GET", valuations, "", nil).Items()) != 2 {
+		t.Fatal("adjustment not reflected", second)
+	}
+	frozen := false
+	for _, entry := range get(owner, lines).Items() {
+		line := entry.(map[string]any)
+		if line["lot_id"] == lot {
+			frozen = line["value_minor"] == "6000" && line["on_hand"] == "12.000000" && line["held"] == "9.000000"
+		}
+		if line["owner_ref"] != "VENDOR" && line["value_minor"] != nil {
+			t.Fatal("third-party stock valued")
+		}
+	}
+	if !frozen {
+		t.Fatal("valuation history drift")
+	}
+	if _, err := k.RT.Pool.Exec(ctx, "UPDATE vendor_valuation_lines SET on_hand=on_hand WHERE snapshot_id=$1", snapshot); err == nil {
+		t.Fatal("rewrote frozen stock")
+	}
 	check := expect(get(owner, "/"+lot+"/reconciliation"), 200)
 	if check["balanced"] != true || check["on_hand"] != "7.000000" || check["count_adjustment"] != "-5.000000" {
 		t.Fatal(check)

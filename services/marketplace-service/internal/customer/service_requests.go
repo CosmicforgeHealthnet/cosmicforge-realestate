@@ -37,9 +37,12 @@ func (s *svc) serviceDemand(action string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		path := demandPath
 		var id ids.ID
-		var demand domainkit.JobDemand
+		var intake struct {
+			domainkit.JobDemand
+			Intake *domainkit.JobTriage `json:"triage,omitempty"`
+		}
 		var decision domainkit.JobDecision
-		var input any = &demand
+		var input any = &intake
 		if action != "request" {
 			var err error
 			id, err = pathID(r)
@@ -56,8 +59,22 @@ func (s *svc) serviceDemand(action string) http.HandlerFunc {
 				return apperrors.Unavailable("Service requests unavailable.")
 			}
 			actor := domainkit.ActorID(ctx)
-			var payload any = domainkit.BuyerDemand{Buyer: actor, JobDemand: demand}
-			if action != "request" {
+			demand := intake.JobDemand
+			var payload any
+			if action == "request" {
+				if demand.Triage != nil {
+					return apperrors.InvalidRequest("Supply request triage details only.")
+				}
+				summary, err := intake.Intake.Summary(actor, demand.Urgent != nil)
+				if err != nil {
+					return err
+				}
+				if err = s.shareJobTriage(ctx, actor, intake.Intake); err != nil {
+					return err
+				}
+				payload = domainkit.BuyerDemand{Buyer: actor, JobDemand: demand, Intake: intake.Intake}
+				demand.Triage = summary
+			} else {
 				payload = domainkit.BuyerJobDecision{Buyer: actor, JobDecision: decision}
 			}
 			token := security.SHA256Hex([]byte(actor.String() + ":" + path + ":" + r.Header.Get("Idempotency-Key")))

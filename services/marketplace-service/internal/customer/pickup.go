@@ -95,6 +95,21 @@ func (s *svc) pickup(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *svc) inspectionEvidence(ctx context.Context, in domainkit.PickupInspection, scope ids.ID) (string, error) {
+	digest, valid := in.EvidenceDigest(domainkit.ActorID(ctx), scope)
+	if !valid {
+		return "", apperrors.InvalidRequest("Supply a distinct photo and signature image and confirm your signature together.")
+	}
+	if digest != "" {
+		for _, file := range []ids.ID{*in.Photo, *in.Signature} {
+			if e := s.customerEvidence(ctx, file, "IMAGE"); e != nil {
+				return "", e
+			}
+		}
+	}
+	return digest, nil
+}
+
 func (s *svc) inspectPickup(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
@@ -104,6 +119,7 @@ func (s *svc) inspectPickup(w http.ResponseWriter, r *http.Request) {
 	var input domainkit.PickupInspection
 	var out struct {
 		Data struct {
+			Evidence string `json:"evidence_digest,omitempty"`
 			Shipment ids.ID `json:"shipment_id"`
 			State    string `json:"state"`
 		}
@@ -116,6 +132,10 @@ func (s *svc) inspectPickup(w http.ResponseWriter, r *http.Request) {
 		if c.State != "PAID" || c.Quote == nil || input.Shipment.ValidateV7() != nil {
 			return checkoutChanged()
 		}
+		evidence, e := s.inspectionEvidence(ctx, input, id)
+		if e != nil {
+			return e
+		}
 		if s.deps.Artisans == nil {
 			return apperrors.Unavailable("Collection unavailable.")
 		}
@@ -124,7 +144,7 @@ func (s *svc) inspectPickup(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return httpx.ToAppError(e)
 		}
-		if out.Data.Shipment != input.Shipment || out.Data.State != input.Outcome {
+		if out.Data.Shipment != input.Shipment || out.Data.State != input.Outcome || out.Data.Evidence != evidence {
 			return checkoutChanged()
 		}
 		return nil
@@ -320,8 +340,9 @@ func (s *svc) selectDelivery(w http.ResponseWriter, r *http.Request) {
 	var input domainkit.DeliverySelection
 	var out struct {
 		Data struct {
-			Shipment ids.ID `json:"shipment_id"`
-			Mode     string `json:"mode"`
+			Appointment *domainkit.DeliveryAppointment `json:"appointment,omitempty"`
+			Shipment    ids.ID                         `json:"shipment_id"`
+			Mode        string                         `json:"mode"`
 		}
 	}
 	pre := func(ctx context.Context) error {
@@ -335,12 +356,17 @@ func (s *svc) selectDelivery(w http.ResponseWriter, r *http.Request) {
 		if s.deps.Artisans == nil {
 			return apperrors.Unavailable("Collection unavailable.")
 		}
+		if input.Site != nil && !input.Site.Consent {
+			return apperrors.InvalidRequest("Confirm access for the seller before sharing instructions.")
+		}
 		body := domainkit.BuyerDelivery{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: domainkit.ActorID(ctx), Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, DeliverySelection: input}
 		e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: commitmentPath + "delivery", Body: body, IdempotencyKey: security.SHA256Hex([]byte("delivery:" + id.String() + ":" + r.Header.Get("Idempotency-Key")))}, &out)
 		if e != nil {
 			return httpx.ToAppError(e)
 		}
-		if out.Data.Shipment != input.Shipment || out.Data.Mode != input.Mode {
+		a, site := out.Data.Appointment, input.Site
+		if out.Data.Shipment != input.Shipment || out.Data.Mode != input.Mode || (a == nil) != (site == nil) ||
+			a != nil && (a.Payer != "VENDOR" || a.Payer != site.Payer || a.Loading != site.Loading || a.Unloading != site.Unloading || !a.Start.Equal(site.Start) || !a.End.Equal(site.End)) {
 			return checkoutChanged()
 		}
 		return nil

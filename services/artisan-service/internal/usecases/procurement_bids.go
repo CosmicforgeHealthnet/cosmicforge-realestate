@@ -150,7 +150,7 @@ func (s *svc) supplyBid(direct bool) http.HandlerFunc {
 			filter := ` (r.access='OPEN' OR EXISTS(SELECT FROM vendor_rfq_invitations i WHERE i.rfq_id=r.id AND i.seller_id=$4)) AND EXISTS(SELECT FROM provider_workspaces WHERE id=$4 AND created_by=$1) `
 			party := in.Seller
 			if direct {
-				filter = `r.access='DIRECT' AND EXISTS(SELECT FROM vendor_supplier_profiles sp WHERE sp.id=$4 AND sp.workspace_id=r.workspace_id) AND ` + directStaff
+				filter = `r.access='DIRECT' AND EXISTS(SELECT FROM vendor_supplier_profiles sp WHERE sp.id=$4 AND sp.workspace_id=r.workspace_id) AND NOT EXISTS(SELECT FROM vendor_purchase_reorders x WHERE x.rfq_id=r.id AND x.supplier_id<>$4) AND ` + directStaff
 				party = in.Supplier
 			}
 			e = tx.QueryRow(ctx, `SELECT r.workspace_id,l.unit FROM vendor_rfqs r JOIN vendor_rfq_lines l ON l.rfq_id=r.id WHERE r.id=$2 AND l.id=$3 AND r.created_by IS DISTINCT FROM $1 AND `+activeRFQ+" AND "+filter+" FOR UPDATE OF r", actor, id, in.Line, party).Scan(&buyer, &unit)
@@ -166,6 +166,18 @@ func (s *svc) supplyBid(direct bool) http.HandlerFunc {
 				}
 			} else if direct || in.Terms.Basis != "STOCK" {
 				return domainkit.Change{}, procurementInput()
+			} else {
+				// A private customer invited a specific published revision, not every
+				// other product that this supplier might sell in the same category.
+				var allowed bool
+				e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_rfq_invitations i WHERE i.rfq_id=$1 AND i.seller_id=$2
+ AND (i.product_id IS NULL OR (i.product_id=$3 AND i.product_version=$4)))`, id, in.Seller, in.Terms.Product, in.Terms.Revision).Scan(&allowed)
+				if e != nil {
+					return domainkit.Change{}, e
+				}
+				if !allowed {
+					return domainkit.Change{}, procurementStale()
+				}
 			}
 			b := in.Terms
 			if _, e = b.amount(unit, b.Quantity); e != nil {

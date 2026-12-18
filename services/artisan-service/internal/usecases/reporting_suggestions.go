@@ -15,9 +15,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const suggestionRules = "provider-operations-2"
+const suggestionRules = "provider-operations-3"
 
-func localSuggestions(ctx context.Context, tx pgx.Tx, id ids.ID, filters reportFilters) (json.RawMessage, error) {
+func localSuggestions(ctx context.Context, tx pgx.Tx, id ids.ID, filters reportFilters, owner bool) (json.RawMessage, error) {
 	metrics, e := queryReport(ctx, tx, filters)
 	if e != nil {
 		return nil, e
@@ -28,6 +28,12 @@ func localSuggestions(ctx context.Context, tx pgx.Tx, id ids.ID, filters reportF
  SELECT 'REVIEW_STOCK' action,jsonb_build_object('sku_id',row->'sku_id','unit',row->'unit','weekly_units',row->'trailing_weekly_units','on_hand',row->'on_hand') evidence
  FROM data CROSS JOIN LATERAL jsonb_array_elements(coalesce(nullif(m#>'{vendor,inventory}','null'::jsonb),'[]')) row
  WHERE (row->>'trailing_weekly_units')::numeric>(row->>'on_hand')::numeric
+ UNION ALL SELECT 'FORECAST_STOCK',jsonb_build_object('sku_id',row->'sku_id','unit',row->'unit',
+ 'horizon_days',7,'basis','TRAILING_SALES_RATE','sample_units',row->'sold','expected_demand',row->'trailing_weekly_units',
+ 'physical_stock',row->'on_hand','projected_shortfall',greatest(0,(row->>'trailing_weekly_units')::numeric-(row->>'on_hand')::numeric),
+ 'days_of_stock',round(7*(row->>'on_hand')::numeric/nullif((row->>'trailing_weekly_units')::numeric,0),2))
+ FROM data CROSS JOIN LATERAL jsonb_array_elements(coalesce(nullif(m#>'{vendor,inventory}','null'::jsonb),'[]')) row
+ WHERE (row->>'trailing_weekly_units')::numeric>0 AND $4::timestamptz BETWEEN now()-interval '1 day' AND now()
  UNION ALL SELECT 'REVIEW_SLOW_MOVERS',jsonb_build_object('skus',m#>'{vendor,slow_skus}') FROM data WHERE (m#>>'{vendor,slow_skus}')::int>0
  UNION ALL SELECT 'REVIEW_PICKUP_ROUTE',m#>'{vendor,shipments}' FROM data WHERE (m#>>'{vendor,shipments,late}')::int>0
  UNION ALL SELECT 'REVIEW_DELIVERY_ROUTE',jsonb_build_object('warehouse_id',row->'warehouse_id','region',row->'region',
@@ -44,7 +50,10 @@ func localSuggestions(ctx context.Context, tx pgx.Tx, id ids.ID, filters reportF
  UNION ALL SELECT 'REVIEW_FINANCIAL_BASIS',jsonb_build_object('components',m#>'{financial,missing_net_basis}') FROM data WHERE (m#>>'{financial,missing_net_basis}')::int>0
  )
  SELECT jsonb_build_object('advisory_only',true,'engine','DETERMINISTIC','version',$2::text,'id',$3::uuid,'as_of',m->'as_of',
- 'items',coalesce((SELECT jsonb_agg(jsonb_build_object('action',action,'evidence',evidence) ORDER BY action,evidence::text) FROM suggestions),'[]'::jsonb)) FROM data`, metrics, suggestionRules, id).Scan(&result)
+ 'items',coalesce((SELECT jsonb_agg(jsonb_build_object('action',action,'evidence',evidence) ORDER BY action,evidence::text) FROM suggestions),'[]'::jsonb)) FROM data`, metrics, suggestionRules, id, filters.Until).Scan(&result)
+	if e == nil && owner && (filters.View == "ARTISAN" || filters.View == "ALL") && filters.Warehouse == nil {
+		return suggestCrewWindows(ctx, tx, filters, result)
+	}
 	return result, e
 }
 
@@ -69,8 +78,10 @@ func (s *svc) recommendations(w http.ResponseWriter, r *http.Request) {
 	}
 	actor := domainkit.ActorID(r.Context())
 	var consent int64
+	var owner bool
 	e = database.WithTx(r.Context(), s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		access, e := authorizeReport(ctx, tx, actor, &in.reportFilters)
+		owner = access.Owner
 		if e == nil && in.Consent {
 			consent, e = advisoryConsent(ctx, tx, actor, access)
 		}
@@ -81,6 +92,9 @@ func (s *svc) recommendations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	scope := "report.recommendations:" + in.View
+	if owner {
+		scope += ":owner"
+	}
 	if in.Warehouse != nil {
 		scope += ":" + in.Warehouse.String()
 	}
@@ -105,7 +119,7 @@ func (s *svc) recommendations(w http.ResponseWriter, r *http.Request) {
 			if current != consent {
 				return reportForbidden()
 			}
-			raw, e := localSuggestions(ctx, tx, id, in.reportFilters)
+			raw, e := localSuggestions(ctx, tx, id, in.reportFilters, access.Owner)
 			if e != nil {
 				return e
 			}
@@ -125,7 +139,7 @@ func (s *svc) recommendations(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return domainkit.Change{}, e
 		}
-		result, e := localSuggestions(ctx, tx, id, in.reportFilters)
+		result, e := localSuggestions(ctx, tx, id, in.reportFilters, access.Owner)
 		if e != nil {
 			return domainkit.Change{}, e
 		}

@@ -6745,6 +6745,115 @@ components:
         - assignment_id
         - source_digest
       type: object
+    SupplyRFQ:
+      properties:
+        approval_id:
+          format: uuid
+          type: string
+        budget_id:
+          format: uuid
+          type: string
+        budget_line_no:
+          type: integer
+        budget_minor:
+          type: integer
+        deadline:
+          format: date-time
+          type: string
+        digest:
+          type: string
+        id:
+          format: uuid
+          type: string
+        invite:
+          items:
+            format: uuid
+            type: string
+          type: array
+        lines:
+          items:
+            $ref: '#/components/schemas/SupplyRFQLine'
+          type: array
+        organisation_id:
+          format: uuid
+          type: string
+        owner_account_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        property_id:
+          format: uuid
+          type: string
+        region:
+          type: string
+        replacement:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyReplacement'
+            - type: "null"
+        source_version:
+          type: integer
+      required:
+        - id
+        - organisation_id
+        - property_id
+        - source_version
+        - budget_id
+        - budget_line_no
+        - approval_id
+        - region
+        - budget_minor
+        - deadline
+        - invite
+        - lines
+        - digest
+      type: object
+    SupplyRFQLine:
+      properties:
+        allowed_brands:
+          items:
+            type: string
+          type: array
+        allowed_grades:
+          items:
+            type: string
+          type: array
+        due_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        quantity:
+          type: string
+        specification:
+          type: string
+        type_id:
+          format: uuid
+          type: string
+        unit:
+          type: string
+      required:
+        - id
+        - type_id
+        - specification
+        - quantity
+        - unit
+        - allowed_brands
+        - allowed_grades
+        - due_at
+      type: object
+    SupplyReplacement:
+      properties:
+        asset_id:
+          format: uuid
+          type: string
+        version:
+          type: integer
+      required:
+        - asset_id
+        - version
+      type: object
     TemplateClause:
       properties:
         code:
@@ -11159,6 +11268,41 @@ paths:
       summary: Approve or reject an ownership transfer under review
       tags:
         - _Admin
+  /internal/v1/owner/procurement/requests/{id}:
+    get:
+      operationId: readOwnerRFQGrant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyRFQ'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Read the approved owner tender through the signed supplier service
+      tags:
+        - _Supply authority
   /internal/v1/owner/professional-appointments/{appointment_id}/provider-updates:
     post:
       operationId: professionalUpdateAppointment

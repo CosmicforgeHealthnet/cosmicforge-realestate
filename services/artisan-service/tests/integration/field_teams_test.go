@@ -226,6 +226,30 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	}
 	demand := domainkit.BuyerDemand{Buyer: buyer, JobDemand: domainkit.JobDemand{Service: service, Revision: 1, Region: "NG-LA", Property: "RESIDENTIAL", Description: "Repair rear wall", Access: "Ground floor", Deadline: time.Now().UTC().Add(8 * time.Hour)}}
 	request := expect(job("", demand), 200)["id"].(string)
+	checkMatches := func(want bool) {
+		t.Helper()
+		r := manage("/analytics/recommendations", map[string]any{"workspace_id": workspace, "view": "ARTISAN", "category_key": category})
+		items := expect(r, 200)["items"].([]any)
+		found := false
+		for _, item := range items {
+			row := item.(map[string]any)
+			if row["action"] != "REVIEW_CREW_WINDOW" {
+				continue
+			}
+			ev := row["evidence"].(map[string]any)
+			if ev["required_workers"] != 20.0 || ev["available_workers"].(float64) < 20 || ev["request_id"] != request || ev["recheck_required"] != true || ev["starts_at"] == nil {
+				t.Fatalf("invalid crew window %v", ev)
+			}
+			found = true
+		}
+		if found != want || strings.Contains(string(r.Raw), shifts[0]) || strings.Contains(string(r.Raw), workers[0].String()) || strings.Contains(string(r.Raw), demand.Description) {
+			t.Fatalf("wanted match %v without worker or demand disclosure: %s", want, r.Raw)
+		}
+	}
+	checkMatches(true)
+	exec("UPDATE artisan_worker_shifts SET withdrawn_at=now() WHERE id IN ($1,$2)", shifts[1], shifts[2])
+	checkMatches(false)
+	exec("UPDATE artisan_worker_shifts SET withdrawn_at=NULL WHERE id IN ($1,$2)", shifts[1], shifts[2])
 	root := "/artisan/job-requests/" + request
 	expect(manage(root+"/assess", map[string]any{"version": 1, "detail": "Staffed shift"}), 200)
 	estimate := domainkit.JobEstimate{Scope: "Repair wall", Exclusions: "Painting", Warranty: "30 days", WarrantyDays: 30, Start: time.Now().UTC().Add(3 * time.Hour), Duration: 30, Zone: "Africa/Lagos", Until: time.Now().UTC().Add(30 * time.Minute), Lines: []domainkit.QuoteItem{{Kind: "LABOUR", Description: "Joint repairs", Unit: "workers", Quantity: 20, Rate: 10000}}}
@@ -233,6 +257,7 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	expect(manage(root+"/quotes", proposal), 409)
 	proposal["shift_ids"] = shifts[:20]
 	priced := manage(root+"/quotes", proposal)
+	checkMatches(false)
 	first := expect(priced, 200)["quotes"].([]any)[0].(map[string]any)
 	if first["crew_size"] != float64(20) || strings.Contains(string(priced.Raw), shifts[0]) {
 		t.Fatal("crew terms or privacy")

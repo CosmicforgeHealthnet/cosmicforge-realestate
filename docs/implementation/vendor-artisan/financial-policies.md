@@ -32,3 +32,11 @@ The seller preview is a subtotal. It expires after at most fifteen minutes. Chec
 Use the original line and authority reference. Check the inspected quantity, decision, approved destination, prior attempts and remaining amount. Re-read the Payment outcome before recording a credit. Keep evidence, approval, adjustment and ledger references distinct. Repeating a callback or command must preserve the cumulative result. A reported cash refund, approved case, bank instruction, carrier delivery or worker retry alone cannot prove settlement.
 
 Focused cases include TestPromotionReservations, TestSolarPackage, TestCommercialInvoices, TestElectronicPOS and TestReferredPartialRentalRefund. [The acceptance report](../vendor-artisan-requirements-matrix.md) records the current real-process evidence for J19, J21, J23 and J38. The external activation register is in [the staging handoff](../vendor-artisan-staging.md).
+
+## Inventory valuation
+
+An owner with a current step-up can capture a workspace inventory statement. Each capture records the database statement time and UTC calendar month. It describes stock physically present at that instant. It cannot be backdated. It excludes dispatched stock until receipt, and retains held quantities separately within on-hand stock.
+
+The method is specific lot cost. Multiply the exact decimal quantity by the recorded unit cost in minor units. Round each nonnegative lot value once to the nearest minor unit, rounding half units up. Sum the results separately by currency. API totals use decimal strings to avoid precision loss. An explicit zero cost contributes zero. Positive lots without a cost are counted as uncosted. Customer, project and consigned lots are counted separately and excluded from vendor value. An expired lot remains visible for physical review. This statement does not post an accounting entry, calculate impairment or authorize a sale.
+
+Use the capture ID to retrieve the frozen lot quantities, units, ownership, expiry flag and cost basis. Later adjustments affect the next statement. TestWarehouseInventoryControls verifies owner isolation, idempotent capture, frozen details and an approved adjustment.

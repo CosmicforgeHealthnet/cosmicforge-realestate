@@ -40,9 +40,15 @@ func businessPurchase(t *testing.T, tender bool) {
 	if tender {
 		seller := ids.New()
 		request := domainkit.SupplyRFQ{Property: c.property.ID, SourceVersion: version, Budget: budget.ID, Line: 1, Region: "NG-LA", Ceiling: 75000, Deadline: now.Add(10 * time.Minute), Sellers: []ids.ID{seller}, Lines: []domainkit.SupplyRFQLine{{Type: ids.New(), Specification: "Approved Portland cement", Unit: "BAG", Quantity: "2", Grades: []string{"42.5"}, Due: now.Add(45 * time.Minute)}}}
+		asset := c.commercialNode("/assets", map[string]any{"parent_id": c.property.ID, "code": "BOILER-301", "name": "Boiler", "attributes": map[string]any{"serial": "HX-04", "model": "Heat-X"}})
+		request.Replacement = &domainkit.SupplyReplacement{Asset: asset.ID, Version: int64(asset.Version)}
+		c.must(c.owner, "POST", "/supply/rfqs", request, 409)
+		asset = c.activateNode(asset)
+		c.must(c.owner, "POST", "/supply/rfqs", request, 409)
+		request.Replacement.Version = int64(asset.Version)
 		q := commercialData[businesshttp.CorporateRFQ](t, c.must(c.owner, "POST", "/supply/rfqs", request, 201))
 		g := q.Grant
-		if !g.Valid(now) || g.Organisation != c.owner.registered.OrganisationID || q.Version != 1 || q.State != "PROPOSED" {
+		if !g.Valid(now) || g.Replacement == nil || *g.Replacement != *request.Replacement || g.Organisation != c.owner.registered.OrganisationID || q.Version != 1 || q.State != "PROPOSED" {
 			t.Fatal("incorrect source request")
 		}
 		root := "/supply/rfqs/" + g.ID.String()

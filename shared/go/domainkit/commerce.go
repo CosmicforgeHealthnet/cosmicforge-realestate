@@ -132,6 +132,7 @@ type LineCancellation struct {
 	Released *time.Time `json:"released_at,omitempty"`
 }
 type SellerOrderLine struct {
+	Disputes     []OrderDispute    `json:"disputes,omitempty"`
 	State        string            `json:"state,omitempty"`
 	Accepted     string            `json:"accepted_qty,omitempty"`
 	Returned     string            `json:"returned_qty,omitempty"`
@@ -257,31 +258,36 @@ type BuyerClaim struct {
 
 // DeliveryProgress deliberately omits commercial terms, destination, job and proof identifiers.
 type DeliveryProgress struct {
-	Mode      string    `json:"mode"`
-	State     string    `json:"state"`
-	Version   int64     `json:"version"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Appointment *DeliveryAppointment `json:"appointment,omitempty"`
+	Mode        string               `json:"mode"`
+	State       string               `json:"state"`
+	Version     int64                `json:"version"`
+	UpdatedAt   time.Time            `json:"updated_at"`
 }
 
 type Shipment struct {
-	Delivery     *DeliveryProgress `json:"delivery,omitempty"`
-	Warranty     *ProductWarranty  `json:"warranty,omitempty"`
-	SellerAmount int64             `json:"seller_amount_minor,omitempty"`
-	Released     bool              `json:"released,omitempty"`
-	Batches      []ReturnedBatch   `json:"batches,omitempty"`
-	Returns      []GoodsReturn     `json:"returns,omitempty"`
-	ID           ids.ID            `json:"id"`
-	Line         ids.ID            `json:"line_id"`
-	Window       ids.ID            `json:"window_id"`
-	Quantity     string            `json:"quantity"`
-	State        string            `json:"state"`
-	ProofUntil   *time.Time        `json:"proof_until,omitempty"`
-	Inspected    *time.Time        `json:"inspected_at,omitempty"`
+	HandoverEvidence bool              `json:"handover_evidence_recorded,omitempty"`
+	Delivery         *DeliveryProgress `json:"delivery,omitempty"`
+	Warranty         *ProductWarranty  `json:"warranty,omitempty"`
+	SellerAmount     int64             `json:"seller_amount_minor,omitempty"`
+	Released         bool              `json:"released,omitempty"`
+	Batches          []ReturnedBatch   `json:"batches,omitempty"`
+	Returns          []GoodsReturn     `json:"returns,omitempty"`
+	ID               ids.ID            `json:"id"`
+	Line             ids.ID            `json:"line_id"`
+	Window           ids.ID            `json:"window_id"`
+	Quantity         string            `json:"quantity"`
+	State            string            `json:"state"`
+	ProofUntil       *time.Time        `json:"proof_until,omitempty"`
+	Inspected        *time.Time        `json:"inspected_at,omitempty"`
 }
 type PickupInspection struct {
-	Shipment ids.ID `json:"shipment_id"`
-	Code     string `json:"code"`
-	Outcome  string `json:"outcome"`
+	Photo            *ids.ID `json:"photo_media_id,omitempty"`
+	Signature        *ids.ID `json:"signature_media_id,omitempty"`
+	ConfirmSignature bool    `json:"confirm_signature,omitempty"`
+	Shipment         ids.ID  `json:"shipment_id"`
+	Code             string  `json:"code"`
+	Outcome          string  `json:"outcome"`
 }
 type BuyerInspection struct {
 	CommerceHoldRequest

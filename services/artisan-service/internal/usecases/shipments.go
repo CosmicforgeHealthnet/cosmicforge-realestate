@@ -186,11 +186,20 @@ func (s *svc) inspectPickup(w http.ResponseWriter, r *http.Request) {
 		if !signedBuyer(ctx, in.Buyer) {
 			return domainkit.Change{}, missingOrder()
 		}
-		return s.finishInspection(ctx, tx, in)
+		return s.finishInspection(ctx, tx, in, nil)
 	})
 }
 
-func (s *svc) finishInspection(ctx context.Context, tx pgx.Tx, in domainkit.BuyerInspection) (domainkit.Change, error) {
+func (s *svc) finishInspection(ctx context.Context, tx pgx.Tx, in domainkit.BuyerInspection, permit *ids.ID) (domainkit.Change, error) {
+	scope := in.Checkout
+	if permit != nil {
+		scope = *permit
+	}
+	actor := domainkit.ActorID(ctx)
+	evidence, valid := in.EvidenceDigest(actor, scope)
+	if !valid {
+		return domainkit.Change{}, shipmentConflict()
+	}
 	if !pickupCode.MatchString(in.Code) || (in.Outcome != "ACCEPTED" && in.Outcome != "DAMAGED" && in.Outcome != "SHORTAGE") {
 		return domainkit.Change{}, shipmentConflict()
 	}
@@ -217,6 +226,16 @@ func (s *svc) finishInspection(ctx context.Context, tx pgx.Tx, in domainkit.Buye
 	}
 	if tag.RowsAffected() != 1 {
 		return domainkit.Change{}, shipmentConflict()
+	}
+	if evidence != "" {
+		tag, err = tx.Exec(ctx, `INSERT INTO vendor_inspection_media(shipment_id,kind,media_ref,recipient_ref,permit_id,outcome,digest)
+ VALUES($1,'PHOTO',$2,$4,$5,$6,$7),($1,'SIGNATURE',$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`, in.Shipment, *in.Photo, *in.Signature, actor, permit, in.Outcome, evidence)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if tag.RowsAffected() != 2 {
+			return domainkit.Change{}, shipmentConflict()
+		}
 	}
 	// Exceptions retain the goods at the collection point pending inspection.
 	if in.Outcome == "ACCEPTED" {
@@ -255,5 +274,9 @@ func (s *svc) finishInspection(ctx context.Context, tx pgx.Tx, in domainkit.Buye
 			return domainkit.Change{}, err
 		}
 	}
-	return s.shipmentChange(ctx, tx, order, in.Checkout, in.Shipment, in.Outcome)
+	change, err := s.shipmentChange(ctx, tx, order, in.Checkout, in.Shipment, in.Outcome)
+	if err == nil && evidence != "" {
+		change.Body.(map[string]any)["evidence_digest"] = evidence
+	}
+	return change, err
 }

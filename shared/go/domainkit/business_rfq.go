@@ -1,8 +1,14 @@
 package domainkit
 
 import (
+	"context"
 	"encoding/json"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
+	"github.com/jackc/pgx/v5"
 	"math/big"
+	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,20 +28,29 @@ type SupplyRFQLine struct {
 	Grades        []string  `json:"allowed_grades"`
 	Due           time.Time `json:"due_at"`
 }
+
+// SupplyReplacement pins the source asset without exporting its serial, history or location to bidders.
+type SupplyReplacement struct {
+	Asset   ids.ID `json:"asset_id"`
+	Version int64  `json:"version"`
+}
+
 type SupplyRFQ struct {
-	ID            ids.ID          `json:"id"`
-	Organisation  ids.ID          `json:"organisation_id"`
-	Property      ids.ID          `json:"property_id"`
-	SourceVersion int64           `json:"source_version"`
-	Budget        ids.ID          `json:"budget_id"`
-	Line          int             `json:"budget_line_no"`
-	Approval      ids.ID          `json:"approval_id"`
-	Region        string          `json:"region"`
-	Ceiling       int64           `json:"budget_minor"`
-	Deadline      time.Time       `json:"deadline"`
-	Sellers       []ids.ID        `json:"invite"`
-	Lines         []SupplyRFQLine `json:"lines"`
-	Digest        string          `json:"digest"`
+	Replacement   *SupplyReplacement `json:"replacement,omitempty"`
+	Owner         *ids.ID            `json:"owner_account_id,omitempty"`
+	ID            ids.ID             `json:"id"`
+	Organisation  ids.ID             `json:"organisation_id"`
+	Property      ids.ID             `json:"property_id"`
+	SourceVersion int64              `json:"source_version"`
+	Budget        ids.ID             `json:"budget_id"`
+	Line          int                `json:"budget_line_no"`
+	Approval      ids.ID             `json:"approval_id"`
+	Region        string             `json:"region"`
+	Ceiling       int64              `json:"budget_minor"`
+	Deadline      time.Time          `json:"deadline"`
+	Sellers       []ids.ID           `json:"invite"`
+	Lines         []SupplyRFQLine    `json:"lines"`
+	Digest        string             `json:"digest"`
 }
 
 func (g SupplyRFQ) ComputeDigest() string {
@@ -45,7 +60,17 @@ func (g SupplyRFQ) ComputeDigest() string {
 	return security.SHA256Hex(raw)
 }
 func (g SupplyRFQ) Valid(now time.Time) bool {
-	if g.ID.ValidateV7() != nil || g.Organisation.ValidateV7() != nil || g.Property.ValidateV7() != nil || g.Budget.ValidateV7() != nil || g.SourceVersion < 1 || g.Line <= 0 || g.Ceiling < 1 || g.Ceiling > 9000000000000000 || len(g.Region) < 2 || len(g.Region) > 32 || !g.Deadline.After(now) || g.Deadline.After(now.AddDate(0, 0, 29)) || len(g.Sellers) < 1 || len(g.Sellers) > 10 || len(g.Lines) < 1 || len(g.Lines) > 10 || g.Digest != g.ComputeDigest() {
+	if g.Replacement != nil && (g.Replacement.Asset.ValidateV7() != nil || g.Replacement.Version < 1) {
+		return false
+	}
+	if g.Owner == nil {
+		if g.Organisation.ValidateV7() != nil || g.Budget.ValidateV7() != nil || g.Line <= 0 {
+			return false
+		}
+	} else if g.Owner.ValidateV7() != nil || !g.Organisation.IsZero() || !g.Budget.IsZero() || g.Line != 0 {
+		return false
+	}
+	if g.ID.ValidateV7() != nil || g.Property.ValidateV7() != nil || g.SourceVersion < 1 || g.Ceiling < 1 || g.Ceiling > 9000000000000000 || len(g.Region) < 2 || len(g.Region) > 32 || !g.Deadline.After(now) || g.Deadline.After(now.AddDate(0, 0, 29)) || len(g.Sellers) < 1 || len(g.Sellers) > 10 || len(g.Lines) < 1 || len(g.Lines) > 10 || g.Digest != g.ComputeDigest() {
 		return false
 	}
 	seen := map[ids.ID]bool{}
@@ -75,8 +100,9 @@ func (g SupplyRFQ) Valid(now time.Time) bool {
 }
 
 type SupplyRFQDispatch struct {
-	Request      ids.ID `json:"request_id"`
-	Organisation ids.ID `json:"organisation_id"`
+	Owner        *ids.ID `json:"owner_account_id,omitempty"`
+	Request      ids.ID  `json:"request_id"`
+	Organisation ids.ID  `json:"organisation_id"`
 }
 type SupplyAwardRef struct {
 	Request    ids.ID `json:"request_id"`
@@ -141,4 +167,83 @@ type SupplyRFQStatus struct {
 	Version   int64         `json:"version"`
 	Committed int64         `json:"committed_minor"`
 	Offers    []SupplyOffer `json:"offers"`
+}
+
+// Read the signed projection even if the publication response was lost.
+// Both interactive and automatic recovery use the original command key.
+func FetchSupplyRFQ(ctx context.Context, supplier *httpx.Client, g SupplyRFQ, publish bool, current *SupplyRFQStatus) (*SupplyRFQStatus, error) {
+	if supplier == nil {
+		return nil, SupplyConflict()
+	}
+	query := url.Values{"organisation_id": {g.Organisation.String()}}
+	if g.Owner != nil {
+		query = url.Values{"owner_account_id": {g.Owner.String()}}
+	}
+	id := g.ID
+	ctx = requestcontext.WithActor(ctx, requestcontext.Actor{})
+	var submitted error
+	if publish {
+		submitted = supplier.Do(ctx, httpx.Request{Method: "POST", Path: ProcurementPrefix + "/requests", Body: SupplyRFQDispatch{Request: id, Organisation: g.Organisation, Owner: g.Owner}, IdempotencyKey: "rfq-" + id.String()}, nil)
+	}
+	var out struct{ Data SupplyRFQStatus }
+	e := supplier.Do(ctx, httpx.Request{Method: "GET", Path: ProcurementPrefix + "/requests/" + id.String(), Query: query}, &out)
+	if e != nil {
+		if submitted != nil {
+			e = submitted
+		}
+		return nil, httpx.ToAppError(e)
+	}
+	v := out.Data
+	if v.Request != id || v.Digest != g.Digest || v.Version < 1 || v.Committed < 0 || v.Committed > g.Ceiling || len(v.Offers) > 100 || current != nil && v.Version < current.Version {
+		return nil, SupplyConflict()
+	}
+	seen := map[ids.ID]bool{}
+	for _, b := range v.Offers {
+		line := slices.IndexFunc(g.Lines, func(l SupplyRFQLine) bool {
+			return l.ID == b.Award.Line && l.Unit == b.Unit && l.Due.Equal(b.Due) && (len(l.Brands) == 0 || slices.Contains(l.Brands, b.Brand)) && (len(l.Grades) == 0 || slices.Contains(l.Grades, b.Grade))
+		})
+		if line < 0 || seen[b.Award.Bid] || !slices.Contains(g.Sellers, b.Seller) || b.Product.ValidateV7() != nil || b.Variant.ValidateV7() != nil || b.Revision < 1 || !ValidStockQuantity(b.Quantity, b.Unit) || !b.Award.Valid() || b.Award.Request != id || b.Award.Version != v.Version || b.Award.Digest != b.ComputeDigest() {
+			return nil, SupplyConflict()
+		}
+		seen[b.Award.Bid] = true
+	}
+	return &v, nil
+}
+
+// CheckApprovedOffer runs while the owning service holds the source RFQ
+// lock. Each approval consumes its exact offer and tender revision once.
+func (g SupplyRFQ) CheckApprovedOffer(ctx context.Context, tx pgx.Tx, principal ids.ID, supplier *SupplyRFQStatus, o SupplyOrder, now time.Time) error {
+	ref := o.Terms.RFQ
+	if ref == nil || supplier == nil || supplier.Request != g.ID || supplier.Digest != g.Digest ||
+		ref.Request != g.ID || supplier.Version != ref.Version || g.Property != o.Property || g.SourceVersion != o.Terms.SourceVersion ||
+		(supplier.State != "OPEN" && supplier.State != "PARTIALLY_AWARDED") || !g.Valid(now) {
+		return SupplyConflict()
+	}
+	var qty string
+	for _, l := range g.Lines {
+		if l.ID == ref.Line && l.Unit == o.Terms.Unit && l.Due.Equal(o.Terms.Deadline) {
+			qty = l.Quantity
+			break
+		}
+	}
+	if qty == "" {
+		return SupplyConflict()
+	}
+	for _, offer := range supplier.Offers {
+		if !offer.Matches(o.Terms, now) {
+			continue
+		}
+		var valid bool
+		e := tx.QueryRow(ctx, `SELECT coalesce(sum(amount_minor),0)<=$3 AND coalesce(sum((grant_data->'terms'->>'quantity')::numeric) FILTER (WHERE grant_data#>>'{terms,rfq,line_id}'=$4),0)+$5::text::numeric<=$6::text::numeric
+ AND count(*) FILTER(WHERE grant_data#>>'{terms,rfq,bid_id}'=$7 OR (grant_data#>>'{terms,rfq,request_version}')::bigint >= $9)=0
+ FROM property_supply_orders WHERE principal_id=$1 AND grant_data#>>'{terms,rfq,request_id}'=$2
+ AND approval_id IS NOT NULL AND id<>$8`, principal, g.ID.String(), g.Ceiling-o.Terms.Amount, ref.Line.String(), o.Terms.Quantity, qty, ref.Bid.String(), o.ID, ref.Version).Scan(&valid)
+		if e != nil {
+			return e
+		}
+		if valid {
+			return nil
+		}
+	}
+	return SupplyConflict()
 }

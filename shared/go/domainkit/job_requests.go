@@ -26,16 +26,17 @@ type EmergencyDispatch struct {
 	FollowUp   *ids.ID    `json:"follow_up_request_id,omitempty"`
 }
 type JobDemand struct {
-	FollowUp    *ids.ID       `json:"follow_up_booking_id,omitempty"`
-	Urgent      *UrgentRepair `json:"urgent,omitempty"`
-	Service     ids.ID        `json:"service_id"`
-	Revision    int64         `json:"service_version"`
-	Region      string        `json:"region"`
-	Property    string        `json:"property_type"`
-	Description string        `json:"description"`
-	Access      string        `json:"access_requirements"`
-	Deadline    time.Time     `json:"deadline"`
-	Budget      int64         `json:"budget_minor,omitempty"`
+	Triage      *JobTriageSummary `json:"triage_summary,omitempty"`
+	FollowUp    *ids.ID           `json:"follow_up_booking_id,omitempty"`
+	Urgent      *UrgentRepair     `json:"urgent,omitempty"`
+	Service     ids.ID            `json:"service_id"`
+	Revision    int64             `json:"service_version"`
+	Region      string            `json:"region"`
+	Property    string            `json:"property_type"`
+	Description string            `json:"description"`
+	Access      string            `json:"access_requirements"`
+	Deadline    time.Time         `json:"deadline"`
+	Budget      int64             `json:"budget_minor,omitempty"`
 }
 type QuoteItem struct {
 	Kind        string `json:"kind"`
@@ -90,7 +91,8 @@ type JobDecision struct {
 	Reason  string `json:"reason,omitempty"`
 }
 type BuyerDemand struct {
-	Buyer ids.ID `json:"buyer_ref"`
+	Intake *JobTriage `json:"triage,omitempty"`
+	Buyer  ids.ID     `json:"buyer_ref"`
 	JobDemand
 }
 type BuyerJobDecision struct {

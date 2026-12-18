@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
@@ -95,15 +96,52 @@ func TestRecallReview(t *testing.T) {
 			}
 		}
 		read(200)
+		receive(201)
+		var lot, workspace ids.ID
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT id,workspace_id FROM vendor_stock_lots WHERE batch='recall-review' AND sku_id=$1", line.Variant).Scan(&lot, &workspace); err != nil {
+			t.Fatal(err)
+		}
+		checkSale := func(allowed bool) {
+			t.Helper()
+			res := k.Actor(owner, "GET", "/vendor/inventory?workspace_id="+workspace.String(), "", nil)
+			expect(res, 200)
+			var reply struct {
+				Data struct {
+					Items []struct {
+						Lot       ids.ID `json:"lot_id"`
+						Available string `json:"available"`
+					} `json:"items"`
+				} `json:"data"`
+			}
+			if err := json.Unmarshal(res.Raw, &reply); err != nil {
+				t.Fatal(err)
+			}
+			for _, item := range reply.Data.Items {
+				if item.Lot != lot {
+					continue
+				}
+				if (strings.Trim(item.Available, "0.") != "") != allowed {
+					t.Fatalf("lot availability %q, allowed %t", item.Available, allowed)
+				}
+				if !allowed {
+					expect(k.Actor(owner, "POST", "/vendor/inventory/reserve", ids.New().String(), body{"lot_id": lot, "unit": line.Unit, "qty": "1", "expires_at": time.Now().UTC().Add(time.Minute)}), 422)
+				}
+				return
+			}
+			t.Fatal("missing existing stock lot")
+		}
+		checkSale(true)
 		report(other, 404)
 		report(owner, 200)
 		report(owner, 409)
+		checkSale(false)
 		for _, invalid := range []string{"self", "foreign"} {
 			review(invalid, true)
 			read(404)
 			receive(422)
 		}
 		review("keep", false)
+		checkSale(true)
 		read(200)
 		receive(201)
 		report(owner, 200)
@@ -111,6 +149,7 @@ func TestRecallReview(t *testing.T) {
 		review("keep", false)
 		read(404)
 		receive(422)
+		checkSale(false)
 		var history bool
 		if e := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=2 AND count(DISTINCT admin_case)=2
  AND count(*) FILTER(WHERE state='CLEARED')=1 AND count(*) FILTER(WHERE state='RECALLED')=1

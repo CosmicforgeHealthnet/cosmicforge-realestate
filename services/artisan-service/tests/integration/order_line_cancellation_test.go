@@ -17,6 +17,12 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
+func TestPaidOrderDispute(t *testing.T) {
+	exerciseCommerce(t, func(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {
+		exercisePaidLineCancellation(t, k, owner, other, warehouse, line, "DISPUTE")
+	})
+}
+
 func TestPaidLineCancellation(t *testing.T) {
 	for _, decision := range []string{"REFER", "DECLINE"} {
 		t.Run(decision, func(t *testing.T) {
@@ -103,6 +109,162 @@ func exercisePaidLineCancellation(t *testing.T, k *domaintest.Kit, owner, other,
 	report := domainkit.BuyerInspection{CommerceHoldRequest: buy, PickupInspection: domainkit.PickupInspection{Shipment: ids.MustParse(shipped), Code: code, Outcome: "ACCEPTED"}}
 	expect(customer(buy.Buyer, "commitments/inspection", ids.New().String(), report), 200)
 	check("SELECT state='PARTIAL' AND version=5 FROM vendor_seller_orders WHERE id=$1", order)
+	if outcome == "DISPUTE" {
+		exec("INSERT INTO provider_metric_projections(workspace_id,next_build) VALUES($1,now()+interval '1 hour') ON CONFLICT DO NOTHING", workspace)
+		forecast := expect(k.Actor(owner, "POST", "/analytics/recommendations", ids.New().String(), body{"workspace_id": workspace, "view": "VENDOR", "warehouse_id": warehouse}), 200)
+		predicted := false
+		for _, item := range forecast["items"].([]any) {
+			row := item.(body)
+			if row["action"] != "FORECAST_STOCK" {
+				continue
+			}
+			ev := row["evidence"].(body)
+			if ev["sku_id"] == line.Variant.String() && ev["sample_units"] == 1.0 && ev["horizon_days"] == 7.0 && ev["expected_demand"] == 0.233 && ev["projected_shortfall"] == 0.0 {
+				predicted = true
+			}
+		}
+		if !predicted {
+			t.Fatal("missing one-sale forecast", forecast)
+		}
+		note := body{"order_version": 5, "note": "Internal loading ramp 7"}
+		notes := root + "/notes"
+		expect(k.Actor(other, "POST", notes, ids.New().String(), note), 404)
+		expect(k.Actor(other, "GET", notes, "", nil), 404)
+		key := ids.New().String()
+		for range 2 {
+			expect(k.Actor(owner, "POST", notes, key, note), 201)
+		}
+		list := k.Actor(owner, "GET", notes, "", nil)
+		expect(list, 200)
+		if len(list.Items()) != 1 || list.Items()[0].(body)["note"] != note["note"] {
+			t.Fatal(string(list.Raw))
+		}
+		in := domainkit.BuyerOrderDispute{CommerceHoldRequest: buy, OrderDisputeInput: domainkit.OrderDisputeInput{Action: "OPEN", Order: order, Line: first, Version: 5, Reason: "DELIVERY", Detail: "Obscured parcel label"}}
+		submit := func(key string, want int) body { return expect(customer(buy.Buyer, "order-disputes", key, in), want) }
+		expect(customer(ids.New(), "order-disputes", ids.New().String(), in), 404)
+		in.Checkout = ids.New()
+		submit(ids.New().String(), 404)
+		in.Checkout = buy.Checkout
+		in.Line = ids.New()
+		submit(ids.New().String(), 404)
+		in.Line = first
+		in.Version = 4
+		submit(ids.New().String(), 409)
+		in.Version = 5
+		key = ids.New().String()
+		opened := submit(key, 200)
+		dispute := ids.MustParse(opened["id"].(string))
+		check("SELECT EXISTS(SELECT FROM provider_metric_invalidations i JOIN outbox_events e USING(event_id) WHERE i.workspace_id=$1 AND e.aggregate_id=$2 AND e.event_type='artisan.seller_order.updated.v1')", workspace, order)
+		if opened["state"] != "PENDING" || submit(key, 200)["id"] != dispute.String() {
+			t.Fatal(opened)
+		}
+		in.Version = 6
+		submit(ids.New().String(), 409)
+		expect(seller(notes, note), 409)
+		in.Action, in.Case, in.CaseVersion, in.Reason = "ACKNOWLEDGE", &dispute, 1, ""
+		submit(ids.New().String(), 409)
+		check("SELECT EXISTS(SELECT FROM provider_open_commitments WHERE workspace_id=$1 AND kind='ORDER_DISPUTE' AND resource_id=$2)", workspace, dispute)
+		check("SELECT EXISTS(SELECT FROM provider_communication_resources WHERE workspace_id=$1 AND kind='DISPUTE' AND resource_id=$2 AND buyer_ref=$3)", workspace, dispute, buy.Buyer)
+		read := k.Actor(owner, "GET", root, "", nil)
+		expect(read, 200)
+		if !strings.Contains(string(read.Raw), dispute.String()) || strings.Contains(string(read.Raw), in.Detail) || strings.Contains(string(read.Raw), note["note"].(string)) {
+			t.Fatal("incorrect seller disclosure", string(read.Raw))
+		}
+		check("SELECT NOT EXISTS(SELECT FROM vendor_order_dispute_status WHERE line_id=$1)", second)
+		admin, appeal, maker, checker := ids.New(), ids.New(), ids.New(), ids.New()
+		ref := "vendor-dispute:" + dispute.String()
+		var digest, grounds, mode atomic.Value
+		remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") == "" {
+				t.Error("unsigned review")
+			}
+			var d body
+			path := r.URL.Path
+			if r.Method == "POST" {
+				if err := json.NewDecoder(r.Body).Decode(&d); err != nil {
+					t.Error(err)
+					return
+				}
+				switch path {
+				case "/internal/v1/cases":
+					a := d["attributes"].(body)
+					if d["kind"] != "ORDER_DISPUTE" || d["amount_minor"] != nil || d["source_reference"] != ref || a["order_id"] != order.String() || a["line_id"] != first.String() || r.Header.Get("Idempotency-Key") != ref {
+						t.Error("invalid order case", d)
+					}
+					digest.Store(a["digest"].(string))
+				case "/internal/v1/cases/" + admin.String() + "/appeals":
+					if d["appellant_reference"] != ref || r.Header.Get("Idempotency-Key") != "appeal:"+admin.String() {
+						t.Error("wrong appeal", d)
+					}
+					grounds.Store(d["digest"].(string))
+				default:
+					t.Error("wrong admin route", path)
+				}
+			} else if path == "/internal/v1/cases/by-source" {
+				a := body{"digest": digest.Load(), "line_id": first, "order_id": order}
+				d = body{"id": admin, "kind": "ORDER_DISPUTE", "source_service": string(platform.ArtisanService), "source_reference": ref, "state": "DECIDED", "outcome": "REJECTED", "proposed_by": maker, "decided_by": checker, "version": 4, "attributes": a}
+				if r.URL.Query().Get("kind") == "APPEAL" {
+					d["kind"], d["id"], d["outcome"], d["parent_case_id"], d["source_reference"] = "APPEAL", appeal, "OVERTURNED", admin, "appeal:"+admin.String()
+					d["attributes"] = body{"digest": grounds.Load(), "appellant_reference": ref}
+				}
+				if r.URL.Query().Get("reference") != d["source_reference"] {
+					t.Error("wrong case reference")
+				}
+				switch mode.Load() {
+				case "open":
+					d["state"] = "OPEN"
+				case "same":
+					d["decided_by"] = maker
+				case "line":
+					a["line_id"] = second
+				case "spoof":
+					a["digest"] = strings.Repeat("x", 64)
+				case "case":
+					d["id"] = ids.New()
+				case "parent":
+					d["parent_case_id"] = ids.New()
+				}
+			} else {
+				t.Error("unexpected route", path)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(body{"data": d})
+		}))
+		defer remote.Close()
+		t.Setenv("ADMIN_SERVICE_URL", remote.URL)
+		k.RT.Cfg.Loader = config.New()
+		worker := usecases.New(k.RT)
+		sweep := func(as string, fail bool) {
+			t.Helper()
+			mode.Store(as)
+			exec("UPDATE vendor_order_disputes SET next_check=now() WHERE id=$1", dispute)
+			if e := worker.Sweep(ctx); (e != nil) != fail {
+				t.Fatalf("%s error=%v", as, e)
+			}
+		}
+		sweep("open", false)
+		for _, m := range []string{"same", "line", "spoof", "case"} {
+			sweep(m, true)
+		}
+		check("SELECT state='PENDING' AND version=1 AND admin_case=$2 FROM vendor_order_disputes WHERE id=$1", dispute, admin)
+		sweep("valid", false)
+		check("SELECT state='REJECTED' AND version=2 FROM vendor_order_disputes WHERE id=$1", dispute)
+		in.Action, in.Version, in.CaseVersion, in.Detail = "APPEAL", 7, 2, "Photo shows the delivery label"
+		submit(ids.New().String(), 200)
+		sweep("parent", true)
+		sweep("valid", false)
+		check("SELECT state='UPHELD' AND version=4 AND appeal_case=$2 AND appeal_outcome='OVERTURNED' FROM vendor_order_disputes WHERE id=$1", dispute, appeal)
+		in.Action, in.Version, in.CaseVersion, in.Detail = "ACKNOWLEDGE", 9, 4, "Seller replaced the missing label"
+		if d := submit(ids.New().String(), 200); d["state"] != "RESOLVED" {
+			t.Fatal(d)
+		}
+		check("SELECT NOT EXISTS(SELECT FROM provider_open_commitments WHERE kind='ORDER_DISPUTE' AND resource_id=$1)", dispute)
+		check("SELECT NOT EXISTS(SELECT FROM provider_communication_resources WHERE kind='DISPUTE' AND resource_id=$1)", dispute)
+		check("SELECT state='PARTIAL' AND version=10 FROM vendor_seller_orders WHERE id=$1", order)
+		check("SELECT count(*)=2 FROM vendor_stock_reservations WHERE commerce_hold=$1 AND state='HELD'", hold)
+		check("SELECT amount_minor=330 AND payment_state='VERIFIED_SUCCESS' FROM vendor_payment_operations WHERE hold_id=$1", hold)
+		return
+	}
 	in := domainkit.BuyerLineCancellation{CommerceHoldRequest: buy, LineCancellationInput: domainkit.LineCancellationInput{Order: order, Line: first, Version: 5, Reason: "DELIVERY_DELAY", Amount: 110}}
 	submit := func(key string) domaintest.Response { return customer(buy.Buyer, "line-cancellations", key, in) }
 	expect(submit(ids.New().String()), 409)

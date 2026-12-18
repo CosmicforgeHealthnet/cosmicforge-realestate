@@ -141,8 +141,15 @@ func (s *svc) refreshReports(ctx context.Context) error {
 		if _, e := tx.Exec(ctx, "DELETE FROM provider_metric_projections WHERE requested_at<now()-interval '24 hours'"); e != nil {
 			return e
 		}
+		// Invalidations belong to active dashboards only. Orphans can remain
+		// after authorization loss or a concurrent expiry until this bounded cleanup.
+		if _, e := tx.Exec(ctx, `DELETE FROM provider_metric_invalidations WHERE event_id IN
+ (SELECT event_id FROM provider_metric_invalidations WHERE created_at<now()-interval '24 hours' ORDER BY created_at LIMIT 500 FOR UPDATE SKIP LOCKED)`); e != nil {
+			return e
+		}
 		rows, e := tx.Query(ctx, `SELECT p.workspace_id,w.created_by,p.revision FROM provider_metric_projections p JOIN provider_workspaces w ON w.id=p.workspace_id
- WHERE p.next_build<=now() ORDER BY p.next_build LIMIT 3 FOR UPDATE OF p SKIP LOCKED`)
+ WHERE p.next_build<=now() OR EXISTS(SELECT FROM provider_metric_invalidations i WHERE i.workspace_id=p.workspace_id)
+ ORDER BY p.next_build,p.workspace_id LIMIT 3 FOR UPDATE OF p SKIP LOCKED`)
 		if e != nil {
 			return e
 		}
@@ -155,6 +162,11 @@ func (s *svc) refreshReports(ctx context.Context) error {
 			return e
 		}
 		for _, job := range batch {
+			// Consume only visible events before reading authoritative metrics.
+			// Anything committed later stays queued. A failed rebuild rolls both back.
+			if _, e = tx.Exec(ctx, "DELETE FROM provider_metric_invalidations WHERE workspace_id=$1", job.ID); e != nil {
+				return e
+			}
 			f := reportFilters{Workspace: job.ID}
 			if e = f.normalize(s.rt.Now().UTC()); e != nil {
 				return e

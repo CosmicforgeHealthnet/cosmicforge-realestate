@@ -21,6 +21,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
+func TestEarlyRentalTermination(t *testing.T)       { exerciseEquipmentRental(t, "early") }
 func TestEquipmentRental(t *testing.T)              { exerciseEquipmentRental(t, "depot") }
 func TestSiteDeliveredEquipmentRental(t *testing.T) { exerciseEquipmentRental(t, "site") }
 func TestFailedRentalDelivery(t *testing.T)         { exerciseEquipmentRental(t, "failed") }
@@ -43,7 +44,12 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	var revoked, licenseLost, expiredCover atomic.Bool
 	var policyProof atomic.Value
 	policyCheck, policyDocument := ids.New(), ids.New()
+	privacy := new(privacyAuthorities).handler(t)
 	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if mode == "early" && (strings.HasPrefix(r.URL.Path, "/internal/v1/cases") || strings.HasPrefix(r.URL.Path, "/internal/v1/provider-clearance/") || r.URL.Path == "/internal/v1/vendor-artisan/holds") {
+			privacy.ServeHTTP(w, r)
+			return
+		}
 		if r.Header.Get("Authorization") == "" {
 			t.Error("unsigned readback")
 		}
@@ -150,7 +156,7 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
 	}))
 	defer verify.Close()
-	if site || partial {
+	if site || partial || mode == "early" {
 		t.Setenv("ADMIN_SERVICE_URL", verify.URL)
 	}
 	t.Setenv("PAYMENT_SERVICE_URL", verify.URL)
@@ -438,6 +444,9 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	body := map[string]any{"version": 1, "digest": additional["digest"]}
 	expect(call(guest, additionalID+"/reserve", body), 404)
 	expect(call(buyer, additionalID+"/reserve", body), 200)
+	if mode == "early" {
+		op("request-early-return", false, 8, map[string]any{"return_by": start.Add(time.Hour), "detail": "Work is complete", "agreed_rent_minor": 8000}, 409)
+	}
 	body["version"] = 2
 	expect(vendor("rentals/"+additionalID+"/earnings", body), 200)
 	body["version"], body["payment_quote_id"] = 3, additionalID
@@ -457,6 +466,150 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	var extended bool
 	if err = k.RT.Pool.QueryRow(ctx, `SELECT ends_at=$2 AND version=$4 AND agreement->>'digest'=$3 AND agreement->'terms'->>'deposit_minor'='5000' FROM vendor_rentals WHERE id=$1`, id, start.AddDate(0, 0, 3).Truncate(time.Microsecond), payment.Digest, expectedVersion).Scan(&extended); err != nil || !extended {
 		t.Fatal("extension payment did not preserve original charge", err)
+	}
+	if mode == "early" {
+		var handed time.Time
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT handed_at FROM vendor_rentals WHERE id=$1", id).Scan(&handed); err != nil {
+			t.Fatal(err)
+		}
+		by := start.Add(time.Hour)
+		req := map[string]any{"return_by": by, "detail": "Finished cutting the second lawn", "agreed_rent_minor": 8000}
+		op("request-early-return", false, 9, req, 409) // Excludes the paid continuation.
+		req["agreed_rent_minor"] = 12000
+		req["return_by"] = start.AddDate(0, 0, 3)
+		op("request-early-return", false, 9, req, 409)
+		req["return_by"] = by
+		expect(call(guest, id+"/request-early-return", req), 404)
+		request := func(version int) string {
+			t.Helper()
+			res := op("request-early-return", false, version, req, 200)
+			offer := res["early_return"].(map[string]any)
+			if res["state"] != "OUT" || offer["accepted"] != false || offer["agreed_rent_minor"] != 12000.0 {
+				t.Fatal(res)
+			}
+			return offer["digest"].(string)
+		}
+		first := request(9)
+		decision := map[string]any{"early_return_digest": "wrong", "approve_early_return": true, "detail": "Depot staffed for earlier return"}
+		op("decide-early-return", true, 10, decision, 409)
+		decision["early_return_digest"] = first
+		decision["approve_early_return"] = false
+		decision["detail"] = "Depot closed at the requested time"
+		op("decide-early-return", true, 10, decision, 200)
+		second := request(11)
+		if second == first {
+			t.Fatal("superseded request digest reused")
+		}
+		op("decide-early-return", true, 12, decision, 409)
+		offset.Store(int64(70 * time.Minute))
+		decision["early_return_digest"] = second
+		op("decide-early-return", true, 12, decision, 409)
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+		by = start.Add(2 * time.Hour)
+		req["return_by"] = by
+		decision["early_return_digest"] = request(13)
+		decision["approve_early_return"] = true
+		decision["detail"] = "Agreed new depot return time"
+		accepted := op("decide-early-return", true, 14, decision, 200)
+		if accepted["early_return"].(map[string]any)["accepted"] != true || accepted["state"] != "OUT" || accepted["digest"] != payment.Digest {
+			t.Fatal(accepted)
+		}
+		op("continuations", true, 15, map[string]any{"units": 1}, 409)
+		op("close", true, 15, map[string]any{}, 409)
+		offset.Store(int64(130 * time.Minute))
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+		var overdue bool
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT r.state='OVERDUE' AND r.ends_at=$2 AND r.pending_return_at IS NULL
+ AND r.handed_at=$3 AND r.returned_at IS NULL AND e.state='OUT'
+ AND (SELECT count(*) FROM vendor_rental_history h WHERE h.rental_id=r.id AND h.action='request-early-return' AND h.actor_kind='BUYER')=3
+ FROM vendor_rentals r JOIN vendor_equipment e ON r.equipment_id=e.id WHERE r.id=$1`, id, by.Truncate(time.Microsecond), handed).Scan(&overdue); err != nil || !overdue {
+			t.Fatal("custody lost on late return", err)
+		}
+		assertClosureGuard(t, k, workspace, "VENDOR", "RENTAL", id, true)
+		var version int64
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT version FROM provider_workspaces WHERE id=$1", workspace).Scan(&version); err != nil {
+			t.Fatal(err)
+		}
+		session := ids.New()
+		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '5 hours',now())", session, owner)
+		closure := func(path string, data map[string]any, want int) map[string]any {
+			t.Helper()
+			return expect(k.ActorSession(owner, session, "POST", path, ids.New().String(), data), want)
+		}
+		requestID := closure("/workspaces/"+workspace+"/closure-requests", map[string]any{"version": version, "detail": "Closing garden equipment hire"}, 202)["id"].(string)
+		path := "/privacy/requests/" + requestID
+		check := func(state string) any {
+			t.Helper()
+			exec("UPDATE provider_privacy_requests SET next_check=now() WHERE id=$1", requestID)
+			if e := k.App.Sweep(ctx); e != nil {
+				t.Fatal(e)
+			}
+			res := expect(k.Actor(owner, "GET", path, "", nil), 200)
+			if res["state"] != state {
+				t.Fatal("closure", res)
+			}
+			return res["version"]
+		}
+		inspectRecord := func(archived bool, state string) {
+			t.Helper()
+			history := path + "/rental-custody"
+			if r := k.Actor(k.Account("other-return-"+ids.New().String()+"@example.test"), "GET", history, "", nil); r.Status != 200 || len(r.Items()) != 0 {
+				t.Fatal("foreign custody data", string(r.Raw))
+			}
+			r := k.Actor(owner, "GET", history, "", nil)
+			if r.Status != 200 || len(r.Items()) != 1 || strings.Contains(string(r.Raw), buyer.String()) || strings.Contains(string(r.Raw), equipment) || strings.Contains(string(r.Raw), "serial") {
+				t.Fatal("unexpected custody scope", string(r.Raw))
+			}
+			row := r.Items()[0].(map[string]any)
+			if row["rental_id"] != id || row["return_outstanding"] != !archived || row["archived"] != archived || row["state"] != state ||
+				!archived && row["equipment_state"] != "OUT" ||
+				archived && (row["returned_at"] == nil || row["equipment_state"] == "OUT") {
+				t.Fatal("wrong custody", row)
+			}
+		}
+		blocked := check("BLOCKED")
+		closure(path+"/complete", map[string]any{"version": blocked}, 409)
+		inspectRecord(false, "OVERDUE")
+		op("return", true, 16, map[string]any{"detail": "Received at depot", "usage_minutes": 65}, 200)
+		op("inspect", true, 17, map[string]any{"media_id": photo(), "detail": "Condition unchanged", "damage_minor": 0, "safe": true}, 200)
+		op("close", true, 18, map[string]any{}, 409)
+		assertClosureGuard(t, k, workspace, "VENDOR", "RENTAL", id, true)
+		payment.Refund, payment.Protected = 5000, false
+		funding.Store(payment)
+		closed := op("close", true, 18, map[string]any{}, 200)
+		if closed["state"] != "CLOSED" || closed["refunded_minor"] != 5000.0 || closed["damage_minor"] != 0.0 {
+			t.Fatal(closed)
+		}
+		assertClosureGuard(t, k, workspace, "VENDOR", "RENTAL", id, false)
+		ready := check("READY")
+		closure(path+"/complete", map[string]any{"version": ready}, 200)
+		inspectRecord(true, "CLOSED")
+		// Reversal can reopen the deposit independently of workspace status.
+		for _, rev := range []bool{true, false} {
+			if rev {
+				payment.Refund, payment.Protected = 0, true
+			} else {
+				payment.Refund, payment.Protected = 5000, false
+			}
+			funding.Store(payment)
+			exec("UPDATE vendor_rentals SET next_payment_check=now() WHERE id=$1", id)
+			if e := k.App.Sweep(ctx); e != nil {
+				t.Fatal(e)
+			}
+			if rev {
+				inspectRecord(true, "REFUND_DUE")
+			} else {
+				inspectRecord(true, "CLOSED")
+			}
+		}
+		if _, err := k.RT.Pool.Exec(ctx, "UPDATE vendor_rental_closure_receipts SET equipment_state='OUT' WHERE request_id=$1", requestID); err == nil {
+			t.Fatal("archived custody was changed")
+		}
+		return
 	}
 	op("breakdown", false, 9, map[string]any{"detail": "Bent blade"}, 200)
 	registration["serial"] = "M-21"

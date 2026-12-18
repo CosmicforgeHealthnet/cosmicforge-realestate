@@ -658,11 +658,19 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	if !team && !urgent {
 		exerciseServiceClarifications(t, k, owner, workspace.(string), demand)
 	}
+	var triage *intakeCheck
+	if !urgent && !team {
+		triage = exerciseTriage(t, k, &demand, job)
+	}
 	expect(job(winner.buyer, "", demand), 404)
 	opened := job(buyer, "", demand)
 	expect(opened, 200)
 	if !strings.Contains(string(opened.Raw), demand.Access) {
 		t.Fatal("buyer snapshot lost access requirements")
+	}
+	if triage != nil {
+		triage.privateScope(t, opened)
+		expect(job(buyer, "", demand), 409)
 	}
 	requestPath := "/" + opened.Data()["id"].(string)
 	post := func(action string, body any) domaintest.Response {
@@ -681,6 +689,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(priced, 200)
 	inbox := k.Actor(owner, "GET", "/artisan/job-requests?workspace_id="+workspace.(string), "", nil)
 	expect(inbox, 200)
+	if triage != nil {
+		triage.privateScope(t, priced, inbox)
+	}
 	if strings.Contains(string(priced.Raw), demand.Access) || strings.Contains(string(inbox.Raw), demand.Access) {
 		t.Fatal("private access escaped into provider quote")
 	}
@@ -771,6 +782,12 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		t.Helper()
 		r := k.Actor(actor, "GET", "/artisan/jobs/"+visitID+"/access-instructions", "", nil)
 		expect(r, status)
+		if triage != nil {
+			if (status == 200) != strings.Contains(string(r.Raw), triage.private.Serial) {
+				t.Fatal("serial visibility", status)
+			}
+			triage.checkAccess(t, k, actor, visitID, status)
+		}
 		if (status == 200) != strings.Contains(string(r.Raw), demand.Access) {
 			t.Fatal("access instruction disclosure mismatch", status)
 		}

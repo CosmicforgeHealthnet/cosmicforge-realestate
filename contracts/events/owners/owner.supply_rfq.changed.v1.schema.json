@@ -1,0 +1,47 @@
+{
+  "$defs": {
+    "ProjectChange": {
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "state"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.cosmicforge.realestate/events/owners/owner.supply_rfq.changed.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "description": "Property tender proposed, approved or observed without disclosing bids. Producer: individual-owner-service. Consumers: Vendor & Artisan. Aggregate: supply_rfq. Generated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+  "properties": {
+    "aggregate_type": {
+      "const": "supply_rfq"
+    },
+    "event_type": {
+      "const": "owner.supply_rfq.changed.v1"
+    },
+    "payload": {
+      "$ref": "#/$defs/ProjectChange"
+    },
+    "producer": {
+      "const": "individual-owner-service"
+    }
+  },
+  "title": "owner.supply_rfq.changed.v1"
+}

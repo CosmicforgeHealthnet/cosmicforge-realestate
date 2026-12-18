@@ -36,3 +36,7 @@ The sweeper leases up to 20 due requests per pass. Failed checks retry after one
 `TestProviderPrivacyClosureRealProcess` runs through the gateway against separate Admin, Provider and Payment processes. It exercises OTP registration and step-up, consent version conflicts, a proposed and activated hold, independent Admin approval, export during preservation, lifting, closure and rejected requests through both public prefixes after session revocation.
 
 Additional source-specific exports and assignment transfer approval from external counterparties require their own verification. The local retention periods and accessible-format settings describe backend behavior. They do not certify legal sufficiency or client rendering.
+
+## Equipment returns
+
+Provider 129 adds owner-only `GET /privacy/requests/{id}/rental-custody`. The `before` cursor pages through up to 50 physical hires for a Vendor or workspace closure. The active view identifies outstanding returns. On successful closure a minimal receipt points to the exact returned hire version. Its equipment state and return time stay fixed and the rental state still follows Payment reconciliation. Other accounts, assistants and proposed successors receive no records. No serial numbers, addresses, financial details, customer references or media appear. A recorded handover intent alone cannot release custody or clear a deposit.

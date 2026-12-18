@@ -60,6 +60,9 @@ func (s *svc) changeRental(action string) http.HandlerFunc {
 			if action == "confirm" && b.Terms.ContinuationOf != nil && b.Terms.Deposit == 0 {
 				expected["confirm"] = "CLOSED"
 			}
+			if action == "request-early-return" && b.EarlyReturn != nil && in.ReturnBy != nil && in.AgreedRent != nil && b.EarlyReturn.AgreedRent == *in.AgreedRent && *b.EarlyReturn == b.EarlyReturnTerms(in.Version, *in.ReturnBy, in.Detail) && b.EarlyReturn.ReturnBy.Before(b.DueAt()) {
+				expected[action] = "OUT"
+			}
 			if action == "receive" && b.ReceivedAt != nil && b.DispatchedAt != nil && in.Destination != nil && b.Terms.Destination != nil && *in.Destination == *b.Terms.Destination {
 				expected["receive"] = "OUT"
 			}

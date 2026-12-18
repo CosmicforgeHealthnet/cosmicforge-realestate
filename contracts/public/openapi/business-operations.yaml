@@ -61884,6 +61884,10 @@
                 },
                 "example": {
                   "data": {
+                    "replacement": {
+                      "asset_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "version": 1
+                    },
                     "id": "019a5fb0-0000-7000-8000-000000000001",
                     "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
                     "property_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -228684,6 +228688,10 @@
                 "example": {
                   "data": {
                     "grant": {
+                      "replacement": {
+                        "asset_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1
+                      },
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
                       "property_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -228993,6 +229001,10 @@
                     "items": [
                       {
                         "grant": {
+                          "replacement": {
+                            "asset_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "version": 1
+                          },
                           "id": "019a5fb0-0000-7000-8000-000000000001",
                           "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
                           "property_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -229241,6 +229253,10 @@
                 "example": {
                   "data": {
                     "grant": {
+                      "replacement": {
+                        "asset_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1
+                      },
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
                       "property_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -229497,6 +229513,10 @@
                 "example": {
                   "data": {
                     "grant": {
+                      "replacement": {
+                        "asset_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1
+                      },
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
                       "property_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -229768,6 +229788,10 @@
                 "example": {
                   "data": {
                     "grant": {
+                      "replacement": {
+                        "asset_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1
+                      },
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
                       "property_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -262684,6 +262708,9 @@
       "RFQProposal": {
         "type": "object",
         "properties": {
+          "replacement": {
+            "$ref": "#/components/schemas/SupplyReplacement"
+          },
           "property_id": {
             "type": "string",
             "format": "uuid",
@@ -270605,6 +270632,9 @@
       "SupplyRFQ": {
         "type": "object",
         "properties": {
+          "replacement": {
+            "$ref": "#/components/schemas/SupplyReplacement"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -270751,6 +270781,26 @@
           }
         },
         "additionalProperties": true
+      },
+      "SupplyReplacement": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "asset_id",
+          "version"
+        ]
       },
       "SupplyStatus": {
         "type": "object",

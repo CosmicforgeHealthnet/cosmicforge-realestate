@@ -60,10 +60,12 @@ func (s *svc) vendorStockList(w http.ResponseWriter, r *http.Request) {
 		query = `SELECT jsonb_build_object('lot_id',l.id,'warehouse_id',l.warehouse_id,'sku_id',l.sku_id,'batch',l.batch,
 			'bin_id',l.bin_id,'serial',l.serial,'custody_ref',l.custody_ref,'unit_cost_minor',l.unit_cost_minor,'cost_currency',l.cost_currency,
    'value_minor',CASE WHEN l.unit_cost_minor IS NOT NULL THEN round(l.on_hand*l.unit_cost_minor)::text END,'valued_at',now(),'owner_ref',l.owner_ref,'unit',l.unit,'on_hand',l.on_hand::text,'reserved',h.held::text,'checkout_reserved',h.checkout_qty::text,'next_checkout_expiry',h.next_expiry,'expires_at',l.expires_at,
-			'available',CASE WHEN l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())
+			'available',CASE WHEN p.recall_state='' AND p.state<>'ARCHIVED' AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())
 				THEN (l.on_hand-h.held)::text ELSE '0' END,'version',l.version)
 			FROM vendor_stock_lots l JOIN provider_workspace_memberships m ON m.workspace_id=l.workspace_id
-			CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held,
+			JOIN vendor_product_skus sk ON sk.variant_id=l.sku_id AND sk.workspace_id=l.workspace_id
+            JOIN vendor_products p ON p.id=sk.product_id
+            CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held,
                 coalesce(sum(qty) FILTER(WHERE commerce_hold IS NOT NULL),0) checkout_qty,
                 min(expires_at) FILTER(WHERE commerce_hold IS NOT NULL AND isfinite(expires_at)) next_expiry FROM vendor_stock_reservations
 				WHERE lot_id=l.id AND state='HELD' AND expires_at>now()) h
@@ -157,8 +159,11 @@ func (s *svc) reserveStock(w http.ResponseWriter, r *http.Request) {
 		// so concurrent receipts and holds are visible at READ COMMITTED.
 		var lot ids.ID
 		err := tx.QueryRow(ctx, `SELECT l.id FROM vendor_stock_lots l JOIN provider_workspace_memberships m ON m.workspace_id=l.workspace_id
-			WHERE l.id=$1 AND m.account_id=$2 AND m.membership='OWNER' AND l.owner_ref='VENDOR' AND l.unit=$3
-			AND (l.expires_at IS NULL OR l.expires_at>=$4) FOR UPDATE OF l`, in.Lot, actor, in.Unit, in.Expiry).Scan(&lot)
+			JOIN vendor_product_skus sk ON sk.variant_id=l.sku_id AND sk.workspace_id=l.workspace_id
+            JOIN vendor_products p ON p.id=sk.product_id
+            WHERE l.id=$1 AND m.account_id=$2 AND m.membership='OWNER' AND l.owner_ref='VENDOR' AND l.unit=$3
+            AND p.recall_state='' AND p.state<>'ARCHIVED'
+			AND (l.expires_at IS NULL OR l.expires_at>=$4) FOR SHARE OF p FOR UPDATE OF l`, in.Lot, actor, in.Unit, in.Expiry).Scan(&lot)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.Unprocessable("LOT_UNAVAILABLE", "This lot is unavailable for the requested hold.")
 		}

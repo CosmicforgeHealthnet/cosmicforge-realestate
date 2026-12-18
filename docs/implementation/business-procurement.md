@@ -24,6 +24,12 @@ Authorize the resulting order through a separate `COMMERCIAL_EXPENSE_APPROVAL` f
 
 The approved order uses the existing managed supply dispatch, delivery acceptance, invoicing, payment verification and claim routes. A reservation alone cannot mark an invoice paid or authorize seller release.
 
+## Asset replacement
+
+An optional `replacement` object identifies the current `asset_id` and `version`. The asset must be active in the buying organisation and its containment chain must resolve to the requested property. The source binds this reference into the tender digest and checks it at publication and again before committing an award. Registrations with another organisation, property or version cannot authorize spending. Suppliers see the approved commercial specification. The source retains serial numbers and asset history.
+
+[Individual owners](owner-procurement.md) follow their own property consent workflow.
+
 ## Verification
 
 - `TestBusinessRFQ` exercises source creation, independent approval, wrong-service denial, forged seller rejection, refresh replay, modified price rejection, exact authorization and duplicate purchase prevention.

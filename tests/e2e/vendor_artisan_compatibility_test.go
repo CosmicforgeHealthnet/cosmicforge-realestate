@@ -317,7 +317,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 
 	policy := map[string]any{
 		"category_type_id": "0b274e69-abc0-55ce-bb9f-bb9fee0863bf", "role": "VENDOR", "schema_version": 1, "version": 1,
-		"effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"},
+		"effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER", "RFQ"},
 		"conditions": []string{"NEW"}, "required_proofs": []string{"LEGAL", "CATEGORY"},
 		"aliases": []string{"Grey binder"}, "collections": []string{"Foundation"},
 	}
@@ -789,7 +789,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 
 	photo := uploadProof("cement.png", "IMAGE", "")
 	productInput := map[string]any{"workspace_id": draft.WorkspaceID, "category_type_id": policy["category_type_id"], "schema_version": 1,
-		"title": "Portland cement", "description": "Sealed 50 kg bags", "currency": "NGN", "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "supply": map[string]any{"lead_days": 2, "backorder": "DENY"}, "media_ids": []ids.ID{photo},
+		"title": "Portland cement", "description": "Sealed 50 kg bags", "currency": "NGN", "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER", "RFQ"}, "supply": map[string]any{"lead_days": 2, "backorder": "DENY"}, "media_ids": []ids.ID{photo},
 		"attributes": map[string]any{"brand": "Test Cement", "unit_of_sale": "BAG", "condition": "NEW", "grade": "42.5", "bag_weight_kg": 50, "certification_refs": []ids.ID{productDocument}},
 		"variants":   []map[string]any{{"sku": "CEMENT-50", "label": "50 kg bag", "price_minor": 850000}},
 		"region":     "NG-LA", "delivery_terms": "Pickup only", "return_terms": "Return unopened bags within 14 days", "warranty_terms": "Manufacturer terms apply", "warranty_days": 30, "warranty_issuer": "Test manufacturer", "return_window_days": 14}
@@ -893,6 +893,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 				ID string `json:"lot_id"`
 			}
 			call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "TEST-1", "qty": "3", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 201).data(t, &retail)
+			exerciseCustomerRFQ(t, p, session.AccessToken, customer, otherCustomer, draft.WorkspaceID, product.ID, listing.Variants[0].ID)
 			exerciseCementCoupon(t, p, session.AccessToken, otherCustomer, product.ID, listing.Variants[0].ID)
 			key := ids.New().String()
 			for range 2 {
