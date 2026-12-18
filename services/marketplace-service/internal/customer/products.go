@@ -11,11 +11,17 @@ import (
 )
 
 func (s *svc) catalogueProducts(w http.ResponseWriter, r *http.Request) {
+	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "in_stock", "cursor", "limit"})
+}
+func (s *svc) catalogueServices(w http.ResponseWriter, r *http.Request) {
+	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "mode", "cursor"})
+}
+func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, detail, list any, keys []string) {
 	if s.deps.Artisans == nil {
-		domainkit.Fail(w, r, apperrors.Unavailable("Product catalogue unavailable."))
+		domainkit.Fail(w, r, apperrors.Unavailable("Catalogue unavailable."))
 		return
 	}
-	path := "/internal/v1/vendor-artisan/products"
+	path := "/internal/v1/vendor-artisan/" + kind
 	query := url.Values{}
 	var data any
 	if chi.URLParam(r, "id") != "" {
@@ -25,14 +31,14 @@ func (s *svc) catalogueProducts(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		path += "/" + id.String()
-		data = &domainkit.PublicProduct{}
+		data = detail
 	} else {
-		for _, key := range []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "in_stock", "cursor", "limit"} {
+		for _, key := range keys {
 			if value := r.URL.Query().Get(key); value != "" {
 				query.Set(key, value)
 			}
 		}
-		data = &domainkit.ProductResults{}
+		data = list
 	}
 	result := struct {
 		Data any `json:"data"`
@@ -44,7 +50,7 @@ func (s *svc) catalogueProducts(w http.ResponseWriter, r *http.Request) {
 			domainkit.Fail(w, r, httpx.ToAppError(err))
 			return
 		}
-		domainkit.Fail(w, r, apperrors.Unavailable("Product catalogue unavailable."))
+		domainkit.Fail(w, r, apperrors.Unavailable("Catalogue unavailable."))
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

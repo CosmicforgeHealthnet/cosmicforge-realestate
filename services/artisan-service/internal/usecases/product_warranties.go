@@ -1,0 +1,227 @@
+package usecases
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/jackc/pgx/v5"
+)
+
+func (s *svc) issueProductWarranty(ctx context.Context, tx pgx.Tx, shipment ids.ID) error {
+	id := ids.New()
+	tag, err := tx.Exec(ctx, `INSERT INTO vendor_product_warranties(id,shipment_id,issuer,terms,starts_at,ends_at,state)
+ SELECT $1,s.id,ol.snapshot->>'warranty_issuer',ol.snapshot->>'warranty_terms',s.inspected_at,
+ s.inspected_at+(ol.snapshot->>'warranty_days')::integer*interval '24 hours','ACTIVE'
+ FROM vendor_shipments s JOIN vendor_order_lines ol ON ol.id=s.line_id WHERE s.id=$2 AND s.state='ACCEPTED'
+ AND (ol.snapshot->>'warranty_days')::integer>0 AND length(ol.snapshot->>'warranty_issuer')>0 AND length(ol.snapshot->>'warranty_terms')>0`, id, shipment)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	return s.emit(ctx, tx, "artisan.product_warranty.changed.v1", "product_warranty", id, map[string]any{"shipment_id": shipment, "state": "ACTIVE", "version": 1})
+}
+
+func (s *svc) expireProductWarranties(ctx context.Context) error {
+	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `WITH due AS (SELECT id FROM vendor_product_warranties WHERE state='ACTIVE' AND ends_at<=now() ORDER BY ends_at LIMIT 100 FOR UPDATE SKIP LOCKED)
+ UPDATE vendor_product_warranties w SET state='EXPIRED',version=version+1 FROM due WHERE w.id=due.id RETURNING w.id,w.shipment_id,w.version`)
+		if err != nil {
+			return err
+		}
+		type change struct {
+			ID, Shipment ids.ID
+			Version      int64
+		}
+		items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[change])
+		if err != nil {
+			return err
+		}
+		for _, item := range items {
+			if err = s.emit(ctx, tx, "artisan.product_warranty.changed.v1", "product_warranty", item.ID, map[string]any{"shipment_id": item.Shipment, "state": "EXPIRED", "version": item.Version}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (s *svc) productWarranties(w http.ResponseWriter, r *http.Request) {
+	workspace, err := ids.ParseV7(r.URL.Query().Get("workspace_id"))
+	if err != nil {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a workspace."))
+		return
+	}
+	rows, err := s.rt.Pool.Query(r.Context(), `SELECT jsonb_build_object('id',w.id,'order_id',o.id,'shipment_id',s.id,'title',ol.snapshot->>'title',
+ 'issuer',w.issuer,'terms',w.terms,'starts_at',w.starts_at,'ends_at',w.ends_at,'state',CASE WHEN w.ends_at<=now() THEN 'EXPIRED' ELSE w.state END,
+ 'open_claims',(SELECT count(*) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND c.state<>'ACCEPTED'))
+ FROM vendor_product_warranties w JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_order_lines ol ON ol.id=s.line_id
+ JOIN vendor_seller_orders o ON o.id=ol.order_id JOIN provider_workspace_memberships m ON m.workspace_id=o.workspace_id
+ WHERE o.workspace_id=$1 AND m.account_id=$2 AND m.membership='OWNER' ORDER BY w.id DESC LIMIT 100`, workspace, domainkit.ActorID(r.Context()))
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowTo[json.RawMessage])
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": list})
+}
+
+func claimConflict() error {
+	return apperrors.Conflict("CLAIM_CHANGED", "Review the batch, coverage period and current claim status.")
+}
+func missingWarranty() error {
+	return apperrors.NotFound("WARRANTY_NOT_FOUND", "Coverage not found.")
+}
+func (s *svc) claimChange(ctx context.Context, tx pgx.Tx, warranty, claim ids.ID, version int64, state, detail string) (domainkit.Change, error) {
+	_, err := tx.Exec(ctx, `INSERT INTO vendor_claim_history(claim_id,version,actor_ref,state,detail) VALUES($1,$2,$3,$4,$5)`, claim, version, domainkit.ActorID(ctx), state, detail)
+	if err != nil {
+		return domainkit.Change{}, err
+	}
+	body := map[string]any{"id": claim, "warranty_id": warranty, "version": version, "state": state}
+	var service bool
+	if err = tx.QueryRow(ctx, "SELECT workmanship_id IS NOT NULL FROM vendor_warranty_claims WHERE id=$1", claim).Scan(&service); err != nil {
+		return domainkit.Change{}, err
+	}
+	event, kind := "artisan.product_claim.changed.v1", "product_claim"
+	if service {
+		event, kind = "artisan.workmanship_claim.changed.v1", "workmanship_claim"
+	}
+	if err = s.emit(ctx, tx, event, kind, claim, body); err != nil {
+		return domainkit.Change{}, err
+	}
+	return domainkit.Change{Body: body, Audit: &audit.Event{Action: kind + "." + strings.ToLower(state), TargetType: kind, TargetID: claim}}, nil
+}
+
+func (s *svc) buyerProductClaim(w http.ResponseWriter, r *http.Request) {
+	var in domainkit.BuyerClaim
+	s.rt.Command(w, r, "product_claim.buyer", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if !signedBuyer(ctx, in.Buyer) {
+			return domainkit.Change{}, missingWarranty()
+		}
+		var shipment ids.ID
+		var current bool
+		err := tx.QueryRow(ctx, `SELECT s.id,w.state='ACTIVE' AND clock_timestamp()<w.ends_at FROM vendor_product_warranties w
+ JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_seller_orders o ON o.id=s.order_id JOIN vendor_checkout_holds h ON h.id=o.hold_id
+ JOIN vendor_commerce_quotes q ON q.id=h.quote_id
+ WHERE w.id=$1 AND s.buyer_ref=$2 AND q.buyer_ref=$2 AND q.id=$3 AND q.checkout_ref=$4 AND q.digest=$5 FOR UPDATE OF w`, in.Warranty, in.Buyer, in.Quote, in.Checkout, in.Digest).Scan(&shipment, &current)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domainkit.Change{}, missingWarranty()
+		}
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		detail := strings.TrimSpace(in.Detail)
+		if len(detail) < 3 || len(detail) > 1000 {
+			return domainkit.Change{}, apperrors.InvalidRequest("Supply 3 to 1000 bytes describing the claim or response.")
+		}
+		if in.Action == "submit" {
+			if !current || in.Claim != nil || in.Version != 0 {
+				return domainkit.Change{}, claimConflict()
+			}
+			claim := ids.New()
+			tag, e := tx.Exec(ctx, `INSERT INTO vendor_warranty_claims(id,warranty_id,batch,issue,state)
+ SELECT $1,$2,$3,$4,'SUBMITTED' WHERE EXISTS(SELECT FROM vendor_manifest_lots m JOIN vendor_stock_reservations res ON res.id=m.reservation_id
+ JOIN vendor_stock_lots l ON l.id=res.lot_id WHERE m.shipment_id=$5 AND l.batch=$3) ON CONFLICT DO NOTHING`, claim, in.Warranty, in.Batch, detail, shipment)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			if tag.RowsAffected() != 1 {
+				return domainkit.Change{}, claimConflict()
+			}
+			return s.claimChange(ctx, tx, in.Warranty, claim, 1, "SUBMITTED", detail)
+		}
+		// Existing timely claims remain actionable after expiry.
+		state := map[string]string{"accept": "ACCEPTED", "appeal": "APPEALED"}[in.Action]
+		if state == "" || in.Claim == nil {
+			return domainkit.Change{}, claimConflict()
+		}
+		tag, e := tx.Exec(ctx, `UPDATE vendor_warranty_claims SET state=$4,version=version+1
+ WHERE warranty_id=$1 AND id=$2 AND version=$3 AND (state='PROPOSED' OR (state='REJECTED' AND $4='APPEALED'))`, in.Warranty, *in.Claim, in.Version, state)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if tag.RowsAffected() != 1 {
+			return domainkit.Change{}, claimConflict()
+		}
+		return s.claimChange(ctx, tx, in.Warranty, *in.Claim, in.Version+1, state, detail)
+	})
+}
+
+func (s *svc) decideProductClaim(action string) http.HandlerFunc {
+	return s.decideClaim(action, false)
+}
+func (s *svc) decideClaim(action string, workmanship bool) http.HandlerFunc {
+	kind := "product_claim"
+	if workmanship {
+		kind = "workmanship_claim"
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := pathID(r)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		var input struct {
+			Version int64  `json:"version"`
+			Detail  string `json:"detail"`
+			Remedy  string `json:"remedy,omitempty"`
+		}
+		s.rt.Command(w, r, kind+"."+action, &input, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			detail := strings.TrimSpace(input.Detail)
+			if len(detail) < 3 || len(detail) > 1000 {
+				return domainkit.Change{}, apperrors.InvalidRequest("Supply 3 to 1000 bytes describing the inspection or decision.")
+			}
+			var warranty ids.ID
+			var state string
+			var version int64
+			query := `SELECT w.id,c.state,c.version FROM vendor_warranty_claims c JOIN vendor_product_warranties w ON w.id=c.warranty_id
+ JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_seller_orders o ON o.id=s.order_id JOIN provider_workspace_memberships m ON m.workspace_id=o.workspace_id
+ WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF c`
+			if workmanship {
+				query = `SELECT w.id,c.state,c.version FROM vendor_warranty_claims c JOIN artisan_workmanship_warranties w ON w.id=c.workmanship_id JOIN artisan_service_bookings b ON b.id=w.booking_id JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_services s ON s.id=t.service_id JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF c`
+			}
+			err := tx.QueryRow(ctx, query, id, domainkit.ActorID(ctx)).Scan(&warranty, &state, &version)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return domainkit.Change{}, missingWarranty()
+			}
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			if version != input.Version {
+				return domainkit.Change{}, claimConflict()
+			}
+			switch {
+			case (state == "SUBMITTED" || state == "APPEALED") && action == "inspect":
+				state = "INSPECTED"
+			case state == "INSPECTED" && action == "reject":
+				state = "REJECTED"
+			case state == "INSPECTED" && action == "resolve":
+				switch input.Remedy {
+				case "REPAIR", "REPLACEMENT", "REWORK", "REVISIT":
+				default:
+					return domainkit.Change{}, claimConflict()
+				}
+				state = "PROPOSED"
+			default:
+				return domainkit.Change{}, claimConflict()
+			}
+			_, err = tx.Exec(ctx, `UPDATE vendor_warranty_claims SET version=version+1,state=$2,
+ diagnosis=CASE WHEN $2='INSPECTED' THEN $3 ELSE diagnosis END, decision=CASE WHEN $2<>'INSPECTED' THEN $3 END,
+ remedy=CASE WHEN $2='PROPOSED' THEN $4 END WHERE id=$1`, id, state, detail, input.Remedy)
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			return s.claimChange(ctx, tx, warranty, id, version+1, state, detail)
+		})
+	}
+}

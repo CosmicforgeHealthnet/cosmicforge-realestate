@@ -12,11 +12,11 @@ import (
 	"time"
 )
 
-func TestCategoryPoliciesAllEighteenFamiliesAndApprovalGates(t *testing.T) {
+func TestCategoryPoliciesAllFamiliesAndApprovalGates(t *testing.T) {
 	f := setup(t)
 	l := lifecycle.New(f.s)
 	families := lifecycle.Families()
-	if len(families) != 18 {
+	if len(families) != 29 {
 		t.Fatal(len(families))
 	}
 	keys := map[string]bool{}

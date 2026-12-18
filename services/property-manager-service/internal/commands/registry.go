@@ -81,6 +81,10 @@ func (a Action) NeedsStepUp(source string, payload map[string]any) bool {
 
 // Registry is the minimum typed action registry (spec §22).
 var Registry = []Action{
+	act("SUPPLY_PURCHASE", "MAINTENANCE", firms.CapMaintenance, "maintenance.approve", "maintenance:write", f("source_version", "listing_id", "listing_version", "amount_minor", "currency", "deadline"), "listing_id", true, always, true),
+	act("SUPPLY_SERVICE", "MAINTENANCE", firms.CapMaintenance, "maintenance.approve", "maintenance:write", f("source_version", "listing_id", "listing_version", "amount_minor", "currency", "deadline"), "listing_id", true, always, true),
+	act("SUPPLY_RENTAL", "MAINTENANCE", firms.CapMaintenance, "maintenance.approve", "maintenance:write", f("source_version", "listing_id", "listing_version", "amount_minor", "currency", "deadline"), "listing_id", true, always, true),
+	act("SUPPLY_RETURN", "MAINTENANCE", firms.CapMaintenance, "maintenance.approve", "maintenance:write", f("source_version", "listing_id", "listing_version", "amount_minor", "currency", "deadline"), "listing_id", true, always, true),
 	businessMFA(act("LISTING_CREATE", "LISTING", firms.CapListing, "listing.manage", "content:write", f("property_id", "title"), "", false, none, false)),
 	businessMFA(act("LISTING_EDIT", "LISTING", firms.CapListing, "listing.manage", "content:write", f("listing_id"), "listing_id", false, none, false)),
 	businessMFA(act("LISTING_PUBLISH", "LISTING", firms.CapListing, "listing.publish", "content:write", f("listing_id"), "listing_id", false, none, false)),

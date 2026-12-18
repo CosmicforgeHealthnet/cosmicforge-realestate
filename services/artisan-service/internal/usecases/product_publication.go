@@ -36,12 +36,16 @@ type moderationCase struct {
 	Maker      ids.ID `json:"proposed_by"`
 	Checker    ids.ID `json:"decided_by"`
 	Attributes struct {
-		Scope publicationScope `json:"scope"`
+		Recall recallScope      `json:"recall"`
+		Scope  publicationScope `json:"scope"`
 	} `json:"attributes"`
 }
 
 func publicationRequirements(p productView, rule domainkit.ProviderPolicy) error {
-	var condition string
+	var condition, brand string
+	if len(rule.Brands) > 0 && (json.Unmarshal(p.Attributes["brand"], &brand) != nil || !slices.Contains(rule.Brands, brand)) {
+		return apperrors.Unprocessable("BRAND_RESTRICTED", "Choose a permitted brand for this type.")
+	}
 	if rule.Retired || rule.TypeID != p.Type || rule.Role != vendorRole || rule.SchemaVersion != p.SchemaVersion ||
 		json.Unmarshal(p.Attributes["condition"], &condition) != nil || !slices.Contains(rule.Conditions, condition) || !policySelection(p.Modes, rule.Modes) {
 		return apperrors.Unprocessable("PUBLICATION_RESTRICTED", "Check the effective condition, listing modes and schema for this product type.")
@@ -94,13 +98,16 @@ func publicationAccess(ctx context.Context, db querier, p productView, lock bool
 }
 
 func (s *svc) moderateProduct(ctx context.Context, p productView, scope publicationScope, submit bool) (moderationCase, error) {
+	ref := "vendor-product:" + p.ID.String() + ":" + strconv.FormatInt(p.Version, 10) + ":" + scope.Policy.String()
+	return s.moderationReview(ctx, ref, "Review Vendor product", p.Title, map[string]any{"scope": scope, "product": p.productDraft}, scope, submit)
+}
+func (s *svc) moderationReview(ctx context.Context, ref, title, summary string, attributes map[string]any, scope publicationScope, submit bool) (moderationCase, error) {
 	var response struct{ Data moderationCase }
 	if s.admin == nil {
 		return response.Data, apperrors.Unavailable("Admin is unavailable.")
 	}
-	ref := "vendor-product:" + p.ID.String() + ":" + strconv.FormatInt(p.Version, 10) + ":" + scope.Policy.String()
 	if submit {
-		body := map[string]any{"kind": "MODERATION", "source_reference": ref, "title": "Review Vendor product", "summary": p.Title, "attributes": map[string]any{"scope": scope, "product": p.productDraft}}
+		body := map[string]any{"kind": "MODERATION", "source_reference": ref, "title": title, "summary": summary, "attributes": attributes}
 		if err := s.admin.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/cases", IdempotencyKey: ref, Body: body}, nil); err != nil {
 			return response.Data, httpx.ToAppError(err)
 		}
@@ -110,7 +117,7 @@ func (s *svc) moderateProduct(ctx context.Context, p productView, scope publicat
 	}
 	d := response.Data
 	if d.ID.ValidateV7() != nil || d.Reference != ref || d.Source != string(platform.ArtisanService) || d.Kind != "MODERATION" || d.Attributes.Scope != scope {
-		return d, apperrors.PermissionDenied("The moderation decision does not match this product version.")
+		return d, apperrors.PermissionDenied("The moderation decision does not match this listing version.")
 	}
 	if !submit && (d.State != "DECIDED" || d.Checker.ValidateV7() != nil || d.Maker.ValidateV7() != nil || d.Maker == d.Checker || (d.Outcome != "KEEP" && d.Outcome != "REMOVE")) {
 		return d, apperrors.Conflict("MODERATION_PENDING", "A separate reviewer and supervisor must complete moderation.")
@@ -186,7 +193,7 @@ func (s *svc) productTransition(action string) http.HandlerFunc {
 			if err != nil {
 				return domainkit.Change{}, err
 			}
-			if current.Version != p.Version || current.State != p.State {
+			if current.Recall != "" && (action == "submit" || action == "publish") || current.Version != p.Version || current.State != p.State {
 				return domainkit.Change{}, changed
 			}
 			if action == "submit" || action == "publish" {

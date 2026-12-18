@@ -66,6 +66,7 @@ func (d *paymentDouble) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == "GET" && path == "/financial-policy-families":
 		reply(200, map[string]any{"data": []map[string]any{
+			{"policy_key": "MIXED_GOODS_SERVICES", "release_conditions": []string{"ACCEPTANCE"}, "fee_components": []string{"MATERIALS", "LABOUR"}},
 			{"policy_key": "HOTEL", "release_conditions": []string{"RATE_PLAN", "FOLIO", "CHECK_IN", "CHECK_OUT", "EXTRAS", "NO_SHOW"}, "regulated_partner_required": false, "enabled": false},
 			{"policy_key": "REGULATED_FINANCE", "release_conditions": []string{"PARTNER_CONTRACT", "PARTNER_APPROVAL"}, "regulated_partner_required": true, "enabled": false},
 		}})
@@ -440,6 +441,50 @@ func TestFinancialPolicyAuthoringMakerCheckerActivationAndRevocation(t *testing.
 		t.Fatalf("revoked policy still effective %s", e.Raw)
 	}
 
+	t.Run("component fees", func(t *testing.T) {
+		mixed := hotelDraft("mix-v1", clk.Now().Add(-time.Hour))
+		mixed["policy_key"] = "MIXED_GOODS_SERVICES"
+		mixed["contract_type"] = "INSTALLATION"
+		mixed["product"] = "SOLAR"
+		mixed["release_conditions"] = []string{"ACCEPTANCE"}
+		fee := map[string]any{"component": "DEPOSIT", "base": "COMPONENT_GROSS", "bearer": "BENEFICIARY", "contract_ref": "fixture-materials", "rate": map[string]any{"bps": 1000, "rounding": "DOWN"}}
+		mixed["component_fees"] = []any{fee}
+		mixed["component_taxes"] = []any{map[string]any{"component": "MATERIALS", "base": "COMPONENT_GROSS", "bearer": "PAYER", "contract_ref": "test-only-tax", "rate": map[string]any{"bps": 100, "rounding": "DOWN"}}}
+		if r := k.Actor(author, "POST", "/financial-policies", "reject-deposit", mixed); r.Status != 422 || !strings.Contains(string(r.Raw), "INVALID_COMPONENT_FEE") {
+			t.Fatalf("invalid fee %d %s", r.Status, r.Raw)
+		}
+		fee["component"] = "MATERIALS"
+		created := k.Actor(author, "POST", "/financial-policies", "mix-create", mixed)
+		if created.Status != 201 {
+			t.Fatalf("draft %s", created.Raw)
+		}
+		path := "/financial-policies/" + created.Data()["id"].(string)
+		preview := k.Actor(approver, "GET", path+"/preview", "", nil)
+		if preview.Status != 200 || !strings.Contains(string(preview.Raw), "fixture-materials") {
+			t.Fatalf("preview %s", preview.Raw)
+		}
+		if r := k.Actor(author, "POST", path+"/submit", "mix-submit", map[string]any{"version": 1}); r.Status != 200 {
+			t.Fatal(string(r.Raw))
+		}
+		decision := map[string]any{"version": 2, "content_digest": preview.Data()["content_digest"], "rationale": "Reviewed the materials fee contract"}
+		if r := step(author, path+"/approve", "mix-self", decision, clk.code(authorSecret)); r.Status != 403 {
+			t.Fatalf("self approval %d", r.Status)
+		}
+		if r := step(approver, path+"/approve", "mix-approve", decision, clk.code(approverSecret)); r.Status != 200 {
+			t.Fatal(string(r.Raw))
+		}
+		if r := k.Actor(author, "POST", path+"/activate", "mix-activate", map[string]any{}); r.Status != 200 || r.Data()["state"] != "ACTIVE" {
+			t.Fatalf("activation %d %s", r.Status, r.Raw)
+		}
+		pay.mu.Lock()
+		defer pay.mu.Unlock()
+		for _, p := range pay.policies {
+			if p["policy_key"] == "MIXED_GOODS_SERVICES" && p["component_fees"] != nil && p["component_taxes"] != nil {
+				return
+			}
+		}
+		t.Fatal("missing component fees in Payment readback")
+	})
 	// History, audit and events; database invariants.
 	if h := k.Actor(author, "GET", "/financial-policies/"+v1+"/history", "", nil).Items(); len(h) < 6 {
 		t.Fatalf("history %d", len(h))

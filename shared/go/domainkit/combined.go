@@ -1,0 +1,45 @@
+package domainkit
+
+import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+
+// A published package contains a product and an independently priced visit.
+// Neither its public snapshot nor the quote includes provider verification IDs.
+type MixedPackage struct {
+	ID           ids.ID        `json:"id"`
+	Version      int64         `json:"version"`
+	Name         string        `json:"name"`
+	Cancellation string        `json:"cancellation_terms"`
+	Dependency   string        `json:"dependency"`
+	Goods        QuotedLine    `json:"goods"`
+	Service      PublicService `json:"service"`
+}
+
+type MixedSelection struct {
+	Package  ids.ID `json:"package_id"`
+	Version  int64  `json:"package_version"`
+	Slot     ids.ID `json:"slot_id"`
+	Property string `json:"property_type"`
+}
+
+type MixedQuoteRequest struct {
+	MixedSelection
+	Checkout ids.ID `json:"checkout_ref"`
+	Buyer    ids.ID `json:"buyer_ref"`
+}
+
+type MixedVisit struct {
+	Package      ids.ID       `json:"package_id"`
+	Version      int64        `json:"package_version"`
+	Name         string       `json:"name"`
+	Cancellation string       `json:"cancellation_terms"`
+	Dependency   string       `json:"dependency"`
+	Booking      ids.ID       `json:"booking_id"`
+	Terms        BookingTerms `json:"terms"`
+}
+
+type MixedCharge struct {
+	Booking ids.ID `json:"booking_id"`
+	Amount  int64  `json:"labour_minor"`
+	Fee     int64  `json:"service_fee_minor"`
+	Tax     int64  `json:"tax_minor"`
+}

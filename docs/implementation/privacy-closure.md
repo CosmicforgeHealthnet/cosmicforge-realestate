@@ -1,0 +1,35 @@
+# Provider privacy and closure
+
+Sections VA41-03 through VA41-05, VA49, VA51 and J40 cover these staging backend paths. Broader safety, offline operation, communication and gateway journey evidence must be verified separately.
+
+## Setup and rollback
+
+Apply the Admin hold migration 10 and Provider migration 68 after communications migration 67. Provider migration 72 adds service payment attempts to the closure check. Use the existing service signing configuration, Admin, Payment and Media clients and the Provider sweeper. Both Provider API prefixes use the same handlers. Keep the Payment clearance route, Admin holds and Provider history readable during rollback. Down migrations reject disposing of existing request and hold history. No insurer, notification channel or live payment rail is enabled here.
+
+## Privacy workflow
+
+1. Read and update `/privacy/preferences` with optimistic version checking. Optional consent defaults off. Accessible formats are `STANDARD`, `SCREEN_READER`, `PLAIN_TEXT` and `LARGE_PRINT`. Owners can authorize an active invited staff member for up to 24 hours after step-up. The member sees only closure progress for that workspace. Every read checks the membership again. Clearing the grant or ending membership cuts off access.
+2. After step-up, post one of `ACCESS`, `EXPORT`, `CORRECT`, `RESTRICT` or `ERASE` to `/privacy/requests` with a reason. Only a correction accepts a display name. Check `/privacy/requests/{id}` for progress. The Provider sends a digest, pseudonymous subject reference, action, policy and role to Admin. The requester’s free text, new name and private attachments stay in Provider storage.
+3. Admin uses `/vendor-artisan/privacy` and the existing case claim, proposal and independent MFA decision commands. The Provider worker verifies the exact signed source, case, policy, action, role, digest, subject, version and distinct actors. Rejections are terminal. An unreachable authority or inconsistent decision keeps the request pending. No worker grants its own approval.
+4. An approved access or export opens a 15-minute window on `/privacy/requests/{id}/export` after owner step-up. The summary contains account, consent and format details, up to 50 owned workspaces and 50 personal policy references. A full export request also permits `/privacy/requests/{id}/document?policy_id=…`. Only matching personal policy evidence with clean, ready, domain-restricted Media metadata is eligible. The HTTPS download must expire within the approved window. Signed URLs are excluded from audit, command replay and events. Responses disable caching.
+5. Restriction unlists the personal profile, clears assistance and optional consent and prevents re-listing. Erasure waits for outstanding work, open workspaces and active employment to end. It pseudonymizes personal display and profile details. Login identity, original agreements, evidence, financial records and audits remain available to their owning services. Corrections change the account display name only.
+
+## Holds, retention and closure
+
+A reviewer can propose a hold through `/vendor-artisan/privacy/{case_id}/holds` with the policy, reason and future deadline. A proposal pauses destructive changes for up to 24 hours. An independent supervisor decides through `/vendor-artisan/holds/{hold_id}/decide` using a fresh MFA code and the current version. Active holds expire at their deadline or by a recorded lift. Provider checks the pseudonymous subject through a signed call. It receives no case narratives. Access and restriction can proceed during a preservation hold.
+
+A stepped-up owner submits `POST /workspaces/{id}/closure-requests` or `POST /roles/{id}/withdraw` with the current version. These asynchronous commands return HTTP 202 and a privacy request ID. Public sales and listing availability for that scope pause during review. Existing claims, warranties and fulfillment remain recorded. The `provider_open_commitments` view covers open orders, jobs, rentals, stock holds, claims, disputes, invoices, service payment attempts and related obligations. Owners see up to 100 blockers per request. The final transaction checks all blockers regardless of the display limit.
+
+For an eligible open commitment, post `/privacy/requests/{id}/handovers` with the resource, kind and successor workspace. The successor owner reads `/privacy/handovers` and acknowledges or declines through `/privacy/handovers/{id}/decide` after step-up. An acknowledgement records coordination only. The original authority must still complete or transfer the obligation. No private customer details, money, worker grants or warranties pass to the successor by acknowledgement.
+
+When the request reaches `READY`, confirm with `POST /privacy/requests/{id}/complete` using the request version. Provider rechecks the exact Admin approval, legal hold and signed Payment clearance for the relevant individual or business and role. A mismatched account, outstanding allocation, pending payout or unavailable authority prevents completion. The local transaction locks the workspace and role grants and checks for newly created commitments. It withdraws the selected grants, pauses listings, ends affected staff permissions, revokes sessions and records immutable role history. Withdrawing one role preserves unrelated permissions and the other role. Whole-workspace closure additionally timestamps the workspace. A closure cannot erase a liability or override a suspension.
+
+The sweeper leases up to 20 due requests per pass. Failed checks retry after one minute. Blocked requests recheck within five minutes. Resolved requests schedule local free-text and proposed-name scrubbing after 30 days under `PROVIDER_MINIMIZATION_V1`. A hold or unavailable authority postpones scrubbing and retries hourly. Inspect request ID, status, reason, next check and authority health when a request stalls. Avoid logging names, documents, user text or signed URLs. The request event includes only ID, state and version. Retention for source records belongs to their owning services.
+
+## Evidence and limits
+
+- Provider `TestProviderPrivacyAndClosure` exercises signed service doubles, role and workspace closure, independent review, hold and late payment blocks, residual obligations, handover privacy, stale versions, staff revocation, personal export, expired Media links and retention.
+- Admin `TestProviderGovernanceQueuesAndReceipts` exercises real case intake, independent approval, proposal, activation, readback and lifting. `TestPropertyManagerCasesDecidedAndEnforced` checks the other source for privacy cases.
+- Payment `TestRentalBackingDepositRefund` checks service and actor scope plus separate Vendor and Artisan clearance using the Payment lifecycle.
+
+These suites use separate service databases. End-to-end gateway evidence, any additional source-specific exports and assignment transfer approval from external counterparties require their own verification. The local retention periods and accessible-format settings describe backend behavior. They do not certify legal sufficiency or client rendering.

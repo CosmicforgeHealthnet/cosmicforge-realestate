@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine) (domainkit.QuotedLine, error) {
+func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, hold *ids.ID) (domainkit.QuotedLine, error) {
 	out := domainkit.QuotedLine{CommerceLine: line}
 	rows, err := tx.Query(ctx, publicProductsSQL, line.Product, nil, "", "", "", "", "", false, nil, 1)
 	if err != nil {
@@ -35,12 +35,25 @@ func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine) (
 	if index < 0 || p.Version != line.Revision || p.Unit != line.Unit || p.Currency != "NGN" || !slices.Contains(p.Modes, "READY_STOCK") {
 		return out, changed
 	}
+	if line.RequestedUnit != "" || line.RequestedQuantity != "" {
+		conversion, ok := domainkit.ConvertStock(line.RequestedQuantity, line.RequestedUnit, p.Unit, p.PackQuantity)
+		if !ok || conversion.Result != line.Quantity {
+			return out, changed
+		}
+		out.Conversion = &conversion
+	} else if p.PackQuantity != "" {
+		conversion, ok := domainkit.ConvertStock(line.Quantity, p.Unit, p.Unit, p.PackQuantity)
+		if !ok {
+			return out, changed
+		}
+		out.Conversion = &conversion
+	}
 	v := p.Variants[index]
 	var available bool
 	err = tx.QueryRow(ctx, `SELECT coalesce(sum(l.on_hand-h.held),0)>=$2::text::numeric FROM vendor_stock_lots l
  CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held FROM vendor_stock_reservations
- WHERE lot_id=l.id AND state='HELD' AND expires_at>now()) h
- WHERE l.sku_id=$1 AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())`, v.ID, line.Quantity).Scan(&available)
+ WHERE lot_id=l.id AND ($4::uuid IS NULL OR commerce_hold IS DISTINCT FROM $4) AND state='HELD' AND expires_at>now()) h
+ WHERE l.sku_id=$1 AND l.owner_ref='VENDOR' AND l.unit=$3 AND (l.expires_at IS NULL OR l.expires_at>now())`, v.ID, line.Quantity, line.Unit, hold).Scan(&available)
 	if err != nil {
 		return out, err
 	}
@@ -59,6 +72,7 @@ func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine) (
 		out.Book = &book.ID
 		out.Pricing = book.Mode
 	}
+	out.ReturnDays, out.WarrantyDays, out.Issuer = p.ReturnDays, p.WarrantyDays, p.Issuer
 	out.Title, out.Label, out.Delivery, out.Returns, out.Warranty = p.Title, v.Label, p.Delivery, p.Returns, p.Warranty
 	out.Amount, err = book.subtotal(line.Quantity)
 	return out, err
@@ -67,25 +81,35 @@ func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine) (
 func (s *svc) commerceQuote(w http.ResponseWriter, r *http.Request) {
 	var in domainkit.QuoteRequest
 	s.rt.Command(w, r, "vendor.commerce.quote", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		if in.Buyer.ValidateV7() != nil || in.Checkout.ValidateV7() != nil || len(in.Lines) == 0 || len(in.Lines) > 50 || in.Currency != "NGN" || in.Delivery != "UNSELECTED" {
+		if !signedBuyer(ctx, in.Buyer) || in.Checkout.ValidateV7() != nil || len(in.Lines) == 0 || len(in.Lines) > 50 || in.Currency != "NGN" || in.Delivery != "UNSELECTED" {
 			return domainkit.Change{}, apperrors.InvalidRequest("Choose a buyer, checkout and up to 50 NGN product lines for a subtotal.")
 		}
-		quote := domainkit.CommerceQuote{ID: ids.New(), Checkout: in.Checkout, Kind: "PRODUCT_SUBTOTAL", Currency: in.Currency, Expires: s.rt.Now().UTC().Add(15 * time.Minute)}
+		quote := domainkit.CommerceQuote{ID: ids.New(), Checkout: in.Checkout, Kind: "PRODUCT_SUBTOTAL", Currency: in.Currency, Expires: s.rt.Now().UTC().Truncate(time.Microsecond).Add(15 * time.Minute)}
 		seen := map[ids.ID]bool{}
+		applied := 0
 		for _, line := range in.Lines {
 			if line.Product.ValidateV7() != nil || line.Variant.ValidateV7() != nil || seen[line.Variant] || !validStockQuantity(line.Quantity, line.Unit) {
 				return domainkit.Change{}, apperrors.InvalidRequest("Choose distinct variants and valid quantities.")
 			}
 			seen[line.Variant] = true
-			item, err := quoteProduct(ctx, tx, line)
+			item, err := quoteProduct(ctx, tx, line, nil)
 			if err != nil {
 				return domainkit.Change{}, err
+			}
+			if code, ok := in.Coupons[line.Variant.String()]; ok {
+				if err = discountLine(ctx, tx, &item, in.Buyer, code, nil, quote.Expires, nil); err != nil {
+					return domainkit.Change{}, err
+				}
+				applied++
 			}
 			if item.Amount > math.MaxInt64-quote.Amount {
 				return domainkit.Change{}, apperrors.InvalidRequest("Subtotal exceeds the supported range.")
 			}
 			quote.Lines = append(quote.Lines, item)
 			quote.Amount += item.Amount
+		}
+		if applied != len(in.Coupons) {
+			return domainkit.Change{}, promoChanged()
 		}
 		payload, err := json.Marshal(quote)
 		if err != nil {

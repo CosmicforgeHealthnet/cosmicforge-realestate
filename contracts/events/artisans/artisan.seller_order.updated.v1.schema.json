@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.seller_order.updated.v1.schema.json",
+  "title": "artisan.seller_order.updated.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.seller_order.updated.v1. Aggregate: seller_order.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.seller_order.updated.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "seller_order"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "checkout_ref": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "AWAITING_SELLER",
+            "AWAITING_PAYMENT",
+            "CANCELLED",
+            "EXPIRED",
+            "PAYMENT_PENDING",
+            "PAID",
+            "PARTIAL",
+            "COLLECTED",
+            "EXCEPTION"
+          ]
+        }
+      },
+      "required": [
+        "checkout_ref",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

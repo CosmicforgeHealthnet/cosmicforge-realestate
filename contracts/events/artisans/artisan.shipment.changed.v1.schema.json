@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.shipment.changed.v1.schema.json",
+  "title": "artisan.shipment.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.shipment.changed.v1. Aggregate: shipment.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.shipment.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "shipment"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "shipment_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "order_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "PICKED",
+            "PACKED",
+            "READY",
+            "ACCEPTED",
+            "SHORTAGE",
+            "DAMAGED",
+            "CANCELLED"
+          ]
+        }
+      },
+      "required": [
+        "shipment_id",
+        "order_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

@@ -1,0 +1,92 @@
+package integration
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/app"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity/identitytest"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+)
+
+type managedDirectory struct {
+	t  *testing.T
+	id ids.ID
+}
+
+func (d managedDirectory) Do(ctx context.Context, req httpx.Request, out any) error {
+	var body any
+	if req.Method == "POST" {
+		b := req.Body.(domainkit.ManagedDispatch)
+		if req.Path != "/internal/v1/vendor-artisan/managed-supply" || b.Source != "OWNER" || b.Organisation != nil || req.IdempotencyKey != "managed-supply:"+b.Command.String() {
+			d.t.Error("bad supplier request")
+		}
+		body = domainkit.ManagedResult{ID: d.id, Command: b.Command, State: "RESERVED", Version: 1}
+	} else if strings.HasPrefix(req.Path, "/internal/v1/vendor-artisan/managed-supply/") && len(req.Path) == len("/internal/v1/vendor-artisan/managed-supply/")+36 {
+		id, e := ids.ParseV7(req.Path[len(req.Path)-36:])
+		if e != nil {
+			return e
+		}
+		body = domainkit.ManagedResult{ID: d.id, Command: id, State: "RESERVED", Version: 1}
+	} else {
+		body = map[string]any{"items": []any{map[string]any{"id": d.id}}}
+	}
+	raw, _ := json.Marshal(map[string]any{"data": body})
+	return json.Unmarshal(raw, out)
+}
+func TestManagerManagedSupply(t *testing.T) {
+	mail := &identitytest.Capture{}
+	offer := ids.New()
+	k := build(t, app.Deps{Artisans: managedDirectory{t, offer}, Identity: identity.Deps{Mailer: mail}}, mail, nil)
+	mgr := k.Account("manager@pm.test")
+	k.stepUp(mgr, "manager@pm.test")
+	src := newSourceDouble()
+	src.answer["SUPPLY_PURCHASE"] = committed(map[string]any{"state": "APPROVED"})
+	k.Owner.Reply = src.reply
+	assignment, property := ids.New(), ids.New()
+	payload := assignmentPayload(assignment, property, mgr, "ACTIVE", 1, time.Now().UTC().Add(60*24*time.Hour))
+	payload["capabilities"] = []string{"maintenance.request", "property.view", "maintenance.approve"}
+	if e := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.created.v1", assignment, payload)); e != nil {
+		t.Fatal(e)
+	}
+	mandate := k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, assignment).(string)
+	q := "?mandate_source=OWNER&mandate_id=" + mandate
+	if r := k.Actor(mgr, "GET", "/supply-offers"+q, "", nil); r.Status != 200 || len(r.Items()) != 1 {
+		t.Fatalf("offers %d %s", r.Status, r.Raw)
+	}
+	terms := map[string]any{"listing_id": offer, "listing_version": 1, "variant_id": ids.New(), "unit": "BAG", "quantity": "1", "source_version": 1, "amount_minor": 100, "currency": "NGN", "deadline": time.Now().UTC().Add(5 * time.Minute)}
+	approval := k.Actor(mgr, "POST", "/approval-requests", "ap-supply", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "SUPPLY_PURCHASE", "payload": terms, "amount_minor": 100, "currency": "NGN", "summary": "Replacement materials"})
+	if approval.Status != 201 {
+		t.Fatalf("approval %d %s", approval.Status, approval.Raw)
+	}
+	request := map[string]any{"mandate_source": "OWNER", "approval_request_id": approval.Data()["id"], "payload": terms}
+	path := "/mandates/" + mandate
+	terms["quantity"] = "2"
+	if r := k.Actor(mgr, "POST", path+"/purchase-requests", "supply-wrong", request); r.Status != 409 {
+		t.Fatalf("stale digest %d %s", r.Status, r.Raw)
+	}
+	terms["quantity"] = "1"
+	r := k.Actor(mgr, "POST", path+"/purchase-requests", "supply-good", request)
+	if r.Status != 201 || r.Data()["state"] != "COMMITTED" {
+		t.Fatalf("purchase %d %s", r.Status, r.Raw)
+	}
+	detail := path + "/supply-commands/" + r.Data()["id"].(string)
+	if r = k.Actor(mgr, "GET", detail, "", nil); r.Status != 200 || r.Data()["dispatch_state"] != "ACCEPTED" {
+		t.Fatalf("dispatch %d %s", r.Status, r.Raw)
+	}
+	if r = k.Actor(mgr, "GET", "/orders"+q, "", nil); r.Status != 200 || len(r.Items()) != 1 {
+		t.Fatalf("orders %d %s", r.Status, r.Raw)
+	}
+	if _, e := k.RT.Pool.Exec(t.Context(), `UPDATE owner_mandates SET owner_status='REVOKED',version=version+1 WHERE id=$1`, mandate); e != nil {
+		t.Fatal(e)
+	}
+	if r = k.Actor(mgr, "GET", detail, "", nil); r.Status != 403 {
+		t.Fatalf("revoked %d %s", r.Status, r.Raw)
+	}
+}

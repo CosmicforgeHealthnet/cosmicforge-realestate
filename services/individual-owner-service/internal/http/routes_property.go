@@ -16,7 +16,7 @@ func DomainRoutes() []Route {
 	for _, group := range [][]Route{financialWalletRoutes(), coreFinancialRoutes(), accountRoutes(), bankingRoutes(), propertyRoutes(), ownershipRoutes(), delegationRoutes(), listingRoutes(),
 		leadRoutes(), viewingRoutes(), applicationRoutes(), customerRoutes(), agreementRoutes(), tenancyRoutes(), utilityRoutes(), tenancyInternalRoutes(),
 		commercialRoutes(), saleRoutes(), commercialSaleInternalRoutes(), shortletRoutes(), shortletInternalRoutes(),
-		maintenanceRoutes(), professionalRoutes(), providerInternalRoutes(), oversightRoutes(), oversightAdminRoutes(), partnerRoutes(), accessRoutes(),
+		supplyRoutes(), projectRoutes(), maintenanceRoutes(), professionalRoutes(), providerInternalRoutes(), oversightRoutes(), oversightAdminRoutes(), partnerRoutes(), accessRoutes(),
 		propertyInternalRoutes(), listingInternalRoutes(), shortletPropertyRoutes(), closureRoutes(), closureAdminRoutes()} {
 		rs = append(rs, group...)
 	}

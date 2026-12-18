@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.combined_checkout.changed.v1.schema.json",
+  "title": "artisan.combined_checkout.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.combined_checkout.changed.v1. Aggregate: commerce_hold.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.combined_checkout.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "commerce_hold"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "checkout_ref": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "checkout_ref",
+        "state"
+      ]
+    }
+  }
+}

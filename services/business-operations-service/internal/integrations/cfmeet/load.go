@@ -1,6 +1,7 @@
 package cfmeet
 
 import (
+	"net/http"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
@@ -20,6 +21,7 @@ func Load(l *config.Loader) (API, error) {
 	env := l.Environment()
 	cfg := Config{
 		BaseURL:         base,
+		HTTP:            &http.Client{Timeout: 8 * time.Second},
 		Credential:      l.Required("CFMEET_API_CREDENTIAL"),
 		ActingPrincipal: l.Required("CFMEET_ACTING_PRINCIPAL_ID"),
 		ContextClass:    l.OneOf("CFMEET_CONTEXT_CLASS", "ENTERPRISE", "ENTERPRISE", "SUPPORT", "TRANSACTION", "GROUP"),
@@ -32,6 +34,6 @@ func Load(l *config.Loader) (API, error) {
 	if err != nil {
 		return nil, err
 	}
-	client.http.Timeout = 8 * time.Second
+
 	return client, nil
 }

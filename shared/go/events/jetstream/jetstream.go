@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -75,6 +76,10 @@ func Connect(cfg Config) (*Conn, error) {
 			}
 		}),
 		nats.ReconnectHandler(func(*nats.Conn) { log.Info("nats reconnected") }),
+	}
+	// Restrict JetStream replies and pull deliveries to this worker identity.
+	if strings.HasSuffix(cfg.Name, "-service-worker") {
+		opts = append(opts, nats.CustomInboxPrefix("_INBOX."+cfg.Name))
 	}
 	if cfg.CredsFile != "" {
 		opts = append(opts, nats.UserCredentials(cfg.CredsFile))

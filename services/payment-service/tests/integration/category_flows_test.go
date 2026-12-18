@@ -10,7 +10,7 @@ import (
 )
 
 func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
-	for _, key := range []string{"PROPERTY_PURCHASE", "LAND_PURCHASE", "COMMERCIAL_LEASE", "LAND_LEASE", "SHORT_LET", "HOTEL", "EVENT_VENUE", "MAINTENANCE", "PROFESSIONAL_SERVICE", "MANAGER_FEE", "UTILITIES", "PROMOTION_SUBSCRIPTION"} {
+	for _, key := range []string{"PROPERTY_PURCHASE", "LAND_PURCHASE", "COMMERCIAL_LEASE", "LAND_LEASE", "SHORT_LET", "HOTEL", "EVENT_VENUE", "MAINTENANCE", "PROFESSIONAL_SERVICE", "MANAGER_FEE", "UTILITIES", "PROMOTION_SUBSCRIPTION", "VENDOR_GOODS", "VENDOR_WHOLESALE", "VENDOR_RENTAL", "VENDOR_MANUFACTURING", "ARTISAN_SERVICE", "ARTISAN_RECURRING", "ARTISAN_MANPOWER", "ARTISAN_TRADE", "MIXED_GOODS_SERVICES", "COMMERCE_DELIVERY", "COMMERCE_POS"} {
 		t.Run(key, func(t *testing.T) {
 			f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 			f.fund(t)
@@ -21,6 +21,9 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 				}
 			}
 			policy := makePolicy(key)
+			if len(family.FeeComponents) > 0 {
+				policy.ComponentTaxes = []lifecycle.ComponentFee{fixtureTax(family.Components[0], 0)}
+			}
 			policy.Conditions = []string{family.Conditions[0]}
 			if _, e := f.l.PutPolicy(admin(), policy); e != nil {
 				t.Fatal(e)
@@ -33,13 +36,13 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 			case "CORPORATE_OWNER", "HOSPITALITY":
 				domain = "business-operations"
 				partyKind = "ORGANIZATION"
-			case "ARTISAN":
+			case "ARTISAN", "VENDOR":
 				domain = "artisan"
 			case "PROFESSIONAL":
 				domain = "professional-services"
 			case "MANAGER":
 				domain = "property-manager"
-			case "SERVICE_COMPANY":
+			case "SERVICE_COMPANY", "VENDOR_COMPANY":
 				domain = "artisan"
 				partyKind = "ORGANIZATION"
 			case "PLATFORM":
@@ -70,6 +73,10 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 				if e = f.s.Verification(verifier(), w.IdentityID, "category-kyc", "VERIFIED", time.Now().Add(48*time.Hour)); e != nil {
 					t.Fatal(e)
 				}
+				if domain == "artisan" && key != "MAINTENANCE" && key != "UTILITIES" {
+					source = serviceCtx
+					authority.Domain = domain
+				}
 				authority.WalletID = &w.WalletID
 				authority.LegalPartyRef = domain + ":" + account.String()
 			}
@@ -80,7 +87,14 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 			q.ID = ids.New()
 			q.PolicyID = policy.ID
 			q.PayerType = family.Payers[0]
+			if len(family.FeeComponents) > 0 {
+				expires := time.Now().Add(time.Minute)
+				q.ExpiresAt = &expires
+			}
 			q.Components = []lifecycle.Component{{Ref: "accepted-component", Kind: family.Components[0], AmountMinor: 10000, PayerRef: q.LegalPartyRef, Recurrence: "ONE_TIME"}}
+			if len(family.FeeComponents) > 0 {
+				q.Components[0].Beneficiary = &authority.ID
+			}
 			invalid := q
 			invalid.Components = append([]lifecycle.Component(nil), q.Components...)
 			invalid.Components[0].Kind = "UNCONFIGURED_COMPONENT"

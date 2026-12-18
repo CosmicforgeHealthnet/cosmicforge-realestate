@@ -1,0 +1,628 @@
+package integration
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/migrations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
+)
+
+func TestServiceAppointments(t *testing.T)           { exerciseAppointments(t, false) }
+func TestUrgentRepairs(t *testing.T)                 { exerciseAppointments(t, true) }
+func TestCompanyFieldTeams(t *testing.T)             { exerciseServiceTeam(t, false, true) }
+func exerciseAppointments(t *testing.T, urgent bool) { exerciseServiceTeam(t, urgent, false) }
+func exerciseServiceTeam(t *testing.T, urgent, team bool) {
+	ctx := t.Context()
+	proofs := map[string]map[string]any{}
+	var revoked, licenseLost atomic.Bool
+	var workerProofs sync.Map
+	buyer := ids.New()
+	var plan domainkit.ProjectSchedule
+	var stale *atomic.Bool
+	if team {
+		communicationFixture(t, buyer)
+		plan, stale = projectFixture(t, domainkit.ProjectLine{ID: ids.New(), Type: ids.MustParse("4dd8c099-e728-50cd-b421-e90043e61ae7"), Kind: "TRADE", Unit: "HOUR", Specification: "Repair wall", Quantity: "20", Ceiling: 200000})
+	}
+	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/internal/v1/financial-attestations" {
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+				return
+			}
+			body["state"] = "ATTESTED"
+			body["expires_at"] = time.Now().UTC().Add(24 * 8 * time.Hour)
+			body["attestation_id"] = ids.New()
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": body})
+			return
+		}
+		key := strings.TrimPrefix(r.URL.Path, "/internal/v1/verifications/")
+		if team && r.Method == "POST" {
+			var body map[string]any
+			if r.URL.Path == "/internal/v1/verifications" {
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Error(err)
+					return
+				}
+				ref := ids.New().String()
+				body["verification_id"] = ref
+				workerProofs.Store(ref, body)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": body})
+			return
+		}
+		p := proofs[key]
+		if x, ok := workerProofs.Load(key); ok {
+			p = x.(map[string]any)
+		}
+		if p == nil {
+			http.NotFound(w, r)
+			return
+		}
+		data := map[string]any{"expires_at": time.Now().UTC().Add(60 * 24 * time.Hour), "status": "VERIFIED"}
+		for key, val := range p {
+			data[key] = val
+		}
+		if revoked.Load() || licenseLost.Load() && p["verification_type"] == "PROFESSIONAL_CREDENTIAL" {
+			data["status"] = "REVOKED"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+	}))
+	defer verify.Close()
+	var calls atomic.Int32
+	var firstKey, receipt atomic.Value
+	if urgent {
+		mailer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == "GET" {
+				snapshot := receipt.Load().(map[string]any)
+				if r.URL.Path != "/internal/v1/notifications/"+snapshot["notification_id"].(ids.ID).String() {
+					t.Error("wrong notification lookup")
+				}
+				snapshot["deliveries"] = []any{map[string]string{"status": "SENT"}}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": snapshot})
+				return
+			}
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+				return
+			}
+			raw, _ := json.Marshal(body)
+			key := r.Header.Get("Idempotency-Key")
+			if r.Header.Get("Authorization") == "" || key == "" || key != body["caller_reference"] || body["template_key"] != "artisan.urgent_request" || strings.Contains(string(raw), "leaking pipe") || strings.Contains(string(raw), "Ground floor") {
+				t.Error("invalid alert")
+			}
+			if calls.Add(1) == 1 {
+				firstKey.Store(key)
+				w.WriteHeader(503)
+				return
+			}
+			if key != firstKey.Load() {
+				t.Error("alert retry key changed")
+			}
+			body["notification_id"] = ids.New()
+			body["deliveries"] = []any{map[string]string{"status": "QUEUED"}}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": body})
+			receipt.Store(body)
+		}))
+		defer mailer.Close()
+		t.Setenv("NOTIFICATION_SERVICE_URL", mailer.URL)
+	}
+	var status atomic.Value
+
+	wallet, identity := ids.New(), ids.New()
+	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == "GET" && strings.Contains(r.URL.Path, "booking-backing/") {
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": status.Load()})
+			return
+		}
+		var b map[string]any
+		if e := json.NewDecoder(r.Body).Decode(&b); e != nil {
+			t.Error(e)
+			return
+		}
+		switch r.URL.Path {
+		case "/internal/v1/wallets/ensure":
+			b["wallet_id"] = wallet
+			b["identity_id"] = identity
+			b["state"] = "ACTIVE"
+		case "/internal/v1/beneficiary-authorities":
+			if b["role"] != "ARTISAN" || b["max_minor"] != 24000.0 || len(b["components"].([]any)) != 2 {
+				t.Errorf("wrong authority %v", b)
+			}
+		default:
+			t.Errorf("unexpected financial command %s", r.URL.Path)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": b})
+	}))
+	defer payment.Close()
+	t.Setenv("VERIFICATION_SERVICE_URL", verify.URL)
+	t.Setenv("PAYMENT_SERVICE_URL", payment.URL)
+	k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
+		client, err := httpx.NewClient(httpx.ClientConfig{BaseURL: verify.URL, Audience: string(platform.VerificationService), Tokens: rt.Cfg.Identity.Signer})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rt.Cfg.Loader = config.New()
+		if !team && !urgent {
+			return usecases.New(rt)
+		}
+		return usecases.NewWithVerification(rt, client)
+	})
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := k.RT.Pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seed, err := catalogue.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = seed.Apply(ctx, k.RT.Pool); err != nil {
+		t.Fatal(err)
+	}
+	category := "artisan/building-construction-trades/masonry-bricklaying"
+	typ := ids.MustParse("4dd8c099-e728-50cd-b421-e90043e61ae7")
+	if urgent {
+		category = "artisan/plumbing-water-sanitation/plumbing"
+		typ = ids.MustParse("f0482de1-fcd3-5848-ba56-491d87900b04")
+	}
+	policy := ids.New()
+	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
+ VALUES($1,$2,1,1,now(),'{"retired":false}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
+	owner := k.Account("artisan-calendar@example.test")
+	exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
+	legalType := "INDIVIDUAL"
+	if team {
+		legalType = "BUSINESS"
+	}
+	draft := k.Actor(owner, "POST", "/onboarding", ids.New().String(), map[string]any{"legal_type": legalType, "roles": []string{"ARTISAN"}})
+	if draft.Status != 201 {
+		t.Fatal(string(draft.Raw))
+	}
+	workspace, flow := draft.Data()["workspace_id"], draft.Data()["id"]
+	legal, proof, role, c, v := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+	if team {
+		exec("UPDATE provider_workspaces SET legal_name='Example Ltd',registration_country='NG',registration_registry='CAC',registration_number='ABC123' WHERE id=$1", workspace)
+		exec(`INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,'BUSINESS_REGISTRATION',$2,$3,$4,ARRAY[$5]::uuid[])`, legal, workspace, owner, proof, ids.New())
+		exec("INSERT INTO provider_verified_business_registrations(country,registry,registration_no,workspace_id,verification_id) VALUES('NG','CAC','ABC123',$1,$2)", workspace, proof)
+	} else {
+		exec(`INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,'IDENTITY',$3,$3,$4,ARRAY[$5]::uuid[])`, legal, workspace, owner, proof, ids.New())
+	}
+	exec(`INSERT INTO provider_role_grants(id,workspace_id,role,state) VALUES($1,$2,'ARTISAN','ACTIVE')`, role, workspace)
+	exec(`INSERT INTO provider_category_verification_cases(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,$3,'ARTISAN',$4,$5,$6,ARRAY[$7]::uuid[])`, c, workspace, flow, category, owner, v, ids.New())
+	exec(`INSERT INTO provider_eligibility_reviews(category_case_id,legal_case_id,admin_case_id,legal_verification_id,category_verification_id,state,admin_version,expires_at)
+ VALUES($1,$2,$3,$4,$5,'APPROVED',1,now()+interval '60 days')`, c, legal, ids.New(), proof, v)
+	exec(`INSERT INTO provider_category_grants(role_id,workspace_id,role,category_key,state,category_case_id) VALUES($1,$2,'ARTISAN',$3,'ACTIVE',$4)`, role, workspace, category, c)
+	proofs[proof.String()] = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + legal.String(), "verification_type": "IDENTITY", "subject": map[string]any{"subject_id": owner, "subject_type": "USER", "subject_domain": "artisan"}}
+	if team {
+		proofs[proof.String()]["verification_type"] = "BUSINESS"
+		proofs[proof.String()]["subject"] = map[string]any{"subject_type": "BUSINESS", "subject_domain": "artisan", "subject_id": workspace}
+	}
+	proofs[v.String()] = map[string]any{"verification_id": v, "caller_reference": "provider-category:" + c.String(), "verification_type": "PROVIDER_CATEGORY", "subject": map[string]any{"subject_id": c, "subject_type": "PROVIDER_CATEGORY", "subject_domain": "artisan"}, "provider_category": map[string]any{"workspace_id": workspace, "role": "ARTISAN", "category_key": category}}
+	expect := func(r domaintest.Response, status int) {
+		t.Helper()
+		if r.Status != status {
+			t.Fatalf("expected %d, got %d: %s", status, r.Status, r.Raw)
+		}
+	}
+
+	service := ids.New()
+	payload := map[string]any{"workspace_id": workspace, "service_type_id": typ, "capacity": 1, "service_areas": []string{"NG-LA"}, "price_model": "FIXED", "mode": "BOOKING", "rate_minor": 150000, "currency": "NGN", "scope": "Repairs", "attributes": map[string]any{"duration_minutes": 50, "recurring_available": true, "property_type": []string{"RESIDENTIAL"}}}
+	if urgent {
+		payload["mode"] = "EMERGENCY"
+		payload["price_model"] = "CALLOUT"
+		payload["scope"] = "Leak response"
+		payload["attributes"].(map[string]any)["emergency_available"] = true
+	}
+	exec(`WITH s AS (INSERT INTO artisan_services(id,workspace_id,service_type_id,version,state) VALUES($1,$2,$3,1,'PUBLISHED') RETURNING id)
+INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',$4,$5 FROM s`, service, workspace, typ, payload, owner)
+	exec(`INSERT INTO artisan_service_reviews(service_id,version,policy_id,category_case_id,digest,admin_case,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, service, policy, c, ids.New())
+	if urgent {
+		buyer := ids.New()
+		job := func(tail string, input any) domaintest.Response {
+			return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/job-requests"+tail, ids.New().String(), input)
+		}
+		request := domainkit.BuyerDemand{Buyer: buyer, JobDemand: domainkit.JobDemand{Service: service, Revision: 1, Region: "NG-LA", Property: "RESIDENTIAL", Description: "Repair leaking pipe", Access: "Ground floor", Budget: 175000, Deadline: time.Now().UTC().Add(4 * time.Hour), Urgent: &domainkit.UrgentRepair{Incident: "PIPE_LEAK", Callout: 150000}}}
+		expect(job("", request), 409)
+		request.Urgent.Safe = true
+		request.Urgent.Incident = "BLOCKED_DRAIN"
+		expect(job("", request), 409)
+		request.Urgent.Incident = "PIPE_LEAK"
+		opened := job("", request)
+		expect(opened, 200)
+		for range 3 {
+			if err := k.App.Sweep(ctx); err != nil {
+				t.Fatal(err)
+			}
+			exec("UPDATE artisan_request_alerts SET next_attempt=now()")
+		}
+		var result string
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT delivery_state FROM artisan_request_alerts WHERE request_id=$1", opened.Data()["id"]).Scan(&result); err != nil || result != "SENT" {
+			t.Fatal(result, err)
+		}
+		for _, actor := range []ids.ID{owner, k.Account("another-provider@example.test")} {
+			status := k.Actor(actor, "GET", "/notifications/status", "", nil)
+			expect(status, 200)
+			if strings.Contains(string(status.Raw), opened.Data()["id"].(string)) != (actor == owner) {
+				t.Fatal("incorrect alert recipient")
+			}
+		}
+		if calls.Load() != 2 {
+			t.Fatalf("expected one retry, got %d calls", calls.Load())
+		}
+		tail := "/" + opened.Data()["id"].(string)
+		post := func(action string, body any) domaintest.Response {
+			return k.Actor(owner, "POST", "/artisan/job-requests"+tail+"/"+action, ids.New().String(), body)
+		}
+		expect(post("assess", map[string]any{"version": 1, "detail": "Temporary repair assessment"}), 200)
+		q := domainkit.JobEstimate{Scope: "Temporary repair and follow-up review", Exclusions: "Full replacement", Warranty: "No coverage", Start: time.Now().UTC().Add(45 * time.Minute), Zone: "Africa/Lagos", Duration: 30, Until: time.Now().UTC().Add(5 * time.Minute), Lines: []domainkit.QuoteItem{{Kind: "LABOUR", Description: "Repairs", Unit: "job", Quantity: 1, Rate: 26000}, {Kind: "CALL_OUT", Description: "Published callout", Unit: "visit", Quantity: 1, Rate: 150000}}}
+		quote := func() domaintest.Response { return post("quotes", map[string]any{"version": 2, "estimate": q}) }
+		expect(quote(), 409)
+		q.Lines[0].Rate = 20000
+		q.Lines[1].Rate = 149999
+		expect(quote(), 409)
+		q.Lines[1].Rate = 150000
+		priced := quote()
+		expect(priced, 200)
+		consent := domainkit.BuyerJobDecision{Buyer: buyer, JobDecision: domainkit.JobDecision{Version: 3, Digest: priced.Data()["quotes"].([]any)[0].(map[string]any)["digest"].(string)}}
+		expect(job(tail+"/accept", consent), 200)
+		expect(job(tail+"/accept", consent), 404)
+		return
+	}
+	slotPath := "/artisan/services/" + service.String() + "/slots"
+	request := map[string]any{"version": 1, "region": "NG-LA", "starts_at": time.Now().UTC().Add(time.Hour), "time_zone": "Africa/Lagos"}
+	schedule := func() domaintest.Response { return k.Actor(owner, "POST", slotPath, ids.New().String(), request) }
+	slot := schedule()
+	expect(slot, 201)
+	expect(schedule(), 409)
+	slotID := ids.MustParse(slot.Data()["id"].(string))
+	call := func(buyer ids.ID, path string, input domainkit.BookingInput) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+path, ids.New().String(), domainkit.BuyerBooking{BookingInput: input, Buyer: buyer})
+	}
+	hold := domainkit.BookingInput{Service: service, Revision: 1, Slot: slotID, Property: "RESIDENTIAL"}
+	type outcome struct {
+		buyer ids.ID
+		resp  domaintest.Response
+	}
+	results := make(chan outcome, 20)
+	for range 20 {
+		go func() { buyer := ids.New(); results <- outcome{buyer, call(buyer, "hold", hold)} }()
+	}
+	var winner outcome
+	for range 20 {
+		x := <-results
+		if x.resp.Status == 200 {
+			if !winner.buyer.IsZero() {
+				t.Fatal("double booked")
+			}
+			winner = x
+		} else {
+			expect(x.resp, 409)
+		}
+	}
+	expect(winner.resp, 200)
+	exec("UPDATE artisan_service_bookings SET expires_at=now()-interval '1 minute'")
+	second := call(buyer, "hold", hold)
+	expect(second, 200)
+	accept := domainkit.BookingInput{Digest: second.Data()["digest"].(string), Version: 1}
+	path := second.Data()["id"].(string)
+	expect(call(winner.buyer, path+"/accept", accept), 404)
+	revoked.Store(true)
+	expect(call(buyer, path+"/accept", accept), 409)
+	revoked.Store(false)
+	accepted := call(buyer, path+"/accept", accept)
+	expect(accepted, 200)
+	expect(call(buyer, path+"/accept", accept), 409)
+	if team {
+		exerciseCrewLifecycle(t, k, owner, workspace.(string), category, path, buyer, &licenseLost, plan, stale)
+		return
+	}
+	originalTime := request["starts_at"]
+	request["starts_at"] = time.Now().UTC().Add(48 * time.Hour)
+	request["repeat"] = domainkit.RepeatRule{Count: 3, Frequency: "WEEKLY", Checklist: "Check masonry", SLA: "Within two hours"}
+	recurring := schedule()
+	expect(recurring, 201)
+	expect(schedule(), 409)
+	seriesHold := hold
+	seriesHold.Slot = ids.MustParse(recurring.Data()["id"].(string))
+	contract := call(buyer, "hold", seriesHold)
+	expect(contract, 200)
+	if !strings.Contains(string(contract.Raw), `"total_minor":450000`) {
+		t.Fatal(string(contract.Raw))
+	}
+	expect(call(winner.buyer, "hold", seriesHold), 409)
+	key := contract.Data()["id"].(string)
+	consent := domainkit.BookingInput{Version: 1, Digest: contract.Data()["digest"].(string)}
+	expect(call(buyer, key+"/accept", consent), 200)
+	expect(call(buyer, key+"/accept", consent), 409)
+	countState := func(state string, want int) {
+		var n int
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM artisan_service_bookings WHERE contract_id=$1 AND state=$2", key, state).Scan(&n); err != nil || n != want {
+			t.Fatalf("%s count %d want %d %v", state, n, want, err)
+		}
+	}
+	countState("CONFIRMED", 3)
+	exec("UPDATE artisan_service_slots SET starts_at=now()-interval '2 hours',ends_at=now()-interval '1 hour' WHERE id=$1", seriesHold.Slot)
+	var future string
+	if err := k.RT.Pool.QueryRow(ctx, "SELECT id::text,digest FROM artisan_service_bookings WHERE contract_id=$1 AND id<>$1 LIMIT 1", key).Scan(&future, &consent.Digest); err != nil {
+		t.Fatal(err)
+	}
+	consent.Version = 2
+	expect(call(buyer, future+"/cancel", consent), 200)
+	countState("CANCELLED", 2)
+	countState("CONFIRMED", 1)
+	recoverAction := func(action string, version int64, digest string) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+key+"/visit/"+action, ids.New().String(), domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: version, Detail: "Review missed appointment", Digest: digest}})
+	}
+	expect(recoverAction("no-show", 2, ""), 200)
+	propose := func(version int64, start time.Time) domaintest.Response {
+		return k.Actor(owner, "POST", "/artisan/bookings/"+key+"/visit/propose-return", ids.New().String(), domainkit.VisitInput{Version: version, Start: &start, Detail: "Replacement visit without additional cost"})
+	}
+	expect(propose(3, originalTime.(time.Time)), 409)
+	replacement := time.Now().UTC().Add(24 * time.Hour)
+	expect(propose(3, replacement), 200)
+	getProposal := func() string {
+		var hash string
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT digest FROM artisan_return_visits WHERE booking_id=$1 AND state='PENDING'", key).Scan(&hash); err != nil {
+			t.Fatal(err)
+		}
+		return hash
+	}
+	oldHash := getProposal()
+	expect(recoverAction("decline-return", 4, oldHash), 200)
+	expect(propose(5, replacement.Add(time.Hour)), 200)
+	expect(recoverAction("accept-return", 6, oldHash), 409)
+	expect(recoverAction("accept-return", 6, getProposal()), 200)
+	expect(recoverAction("authorize", 7, ""), 409)
+	countState("CONFIRMED", 1)
+	delete(request, "repeat")
+	request["starts_at"] = originalTime
+	// A separately published quote-only offer shares the same worker calendar.
+	quoteService := ids.New()
+	payload["mode"] = "QUOTE"
+	payload["price_model"] = "QUOTE_ONLY"
+	payload["rate_minor"] = 0
+	exec(`WITH s AS (INSERT INTO artisan_services(id,workspace_id,service_type_id,version,state) VALUES($1,$2,$3,1,'PUBLISHED') RETURNING id)
+INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',$4,$5 FROM s`, quoteService, workspace, typ, payload, owner)
+	exec(`INSERT INTO artisan_service_reviews(service_id,version,policy_id,category_case_id,digest,admin_case,decision) VALUES($1,1,$2,$3,repeat('c',64),$4,'KEEP')`, quoteService, policy, c, ids.New())
+	job := func(actor ids.ID, tail string, body any) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: actor}, "POST", "/vendor-artisan/job-requests"+tail, ids.New().String(), body)
+	}
+	demand := domainkit.BuyerDemand{Buyer: buyer, JobDemand: domainkit.JobDemand{Service: quoteService, Revision: 1, Region: "NG-LA", Property: "RESIDENTIAL", Description: "Repair rear wall", Access: "Ground floor", Deadline: time.Now().UTC().Add(8 * time.Hour)}}
+	if !team {
+		managedBusinessFixture(t, k, domainkit.ManagedService, domainkit.ManagedTerms{SourceVersion: 1, Listing: quoteService, Revision: 1, Currency: "NGN", Amount: 200000, Deadline: demand.Deadline, Scope: demand.Description, Region: demand.Region, PropertyType: demand.Property}, owner)
+	}
+	expect(job(winner.buyer, "", demand), 404)
+	opened := job(buyer, "", demand)
+	expect(opened, 200)
+	requestPath := "/" + opened.Data()["id"].(string)
+	post := func(action string, body any) domaintest.Response {
+		return k.Actor(owner, "POST", "/artisan/job-requests"+requestPath+"/"+action, ids.New().String(), body)
+	}
+	estimate := domainkit.JobEstimate{Scope: "Repair wall", Exclusions: "Painting", Warranty: "30 days", WarrantyDays: 30, Start: request["starts_at"].(time.Time), Duration: 30, Zone: "Africa/Lagos", Until: time.Now().UTC().Add(time.Minute * 30), Lines: []domainkit.QuoteItem{{Kind: "LABOUR", Description: "Joint repairs", Unit: "hours", Quantity: 2, Rate: 10000}, {Kind: "MATERIAL", Description: "Mortar mix", Unit: "bag", Quantity: 1, Rate: 1000}}}
+	quote := func(version int) domaintest.Response {
+		return post("quotes", map[string]any{"version": version, "estimate": estimate})
+	}
+	expect(quote(1), 409)
+	expect(post("assess", map[string]any{"version": 1, "detail": "Needs repointing"}), 200)
+	expect(quote(2), 400)
+	estimate.Lines[1].Brand = "Example"
+	estimate.Lines[1].Grade = "M5"
+	priced := quote(2)
+	expect(priced, 200)
+	digest := func(r domaintest.Response) string {
+		return r.Data()["quotes"].([]any)[0].(map[string]any)["digest"].(string)
+	}
+	decision := domainkit.BuyerJobDecision{Buyer: buyer, JobDecision: domainkit.JobDecision{Version: 3, Digest: digest(priced)}}
+	confirm := func() domaintest.Response { return job(buyer, requestPath+"/accept", decision) }
+	expect(confirm(), 409)
+	estimate.Start = estimate.Start.Add(2 * time.Hour)
+	revised := quote(3)
+	expect(revised, 200)
+	decision.Version = 4
+	expect(confirm(), 409)
+	decision.Digest = digest(revised)
+	res := confirm()
+	expect(res, 200)
+	if !strings.Contains(string(res.Raw), `"total_minor":21000`) || res.Data()["booking_id"] == nil {
+		t.Fatal(string(res.Raw))
+	}
+	expect(confirm(), 404)
+	expect(post("withdraw", map[string]any{"version": 5, "detail": "Too late"}), 409)
+	visitID := res.Data()["booking_id"].(string)
+	buyerAction := func(action string, version int64, code string) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+visitID+"/visit/"+action, ids.New().String(), domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: version, Code: code}})
+	}
+	proofCode := "abcdabcd12341234"
+	expect(buyerAction("authorize", 1, proofCode), 409)
+	exec("UPDATE artisan_service_slots SET starts_at=now()-interval '1 minute' WHERE id=(SELECT slot_id FROM artisan_service_bookings WHERE id=$1)", visitID)
+	arrival := func(actor ids.ID, v int, at time.Time, key string) domaintest.Response {
+		return k.Actor(actor, "POST", "/artisan/bookings/"+visitID+"/visit/report-arrival", key, map[string]any{"version": v, "observed_at": at})
+	}
+	observed := time.Now().UTC().Add(-time.Second)
+	expect(arrival(k.Account("visitor@example.test"), 1, observed, ids.New().String()), 404)
+	expect(arrival(owner, 2, observed, ids.New().String()), 409)
+	expect(arrival(owner, 1, observed.Add(time.Minute), ids.New().String()), 409)
+	expect(arrival(owner, 1, observed.Add(-time.Hour), ids.New().String()), 409)
+	arrivalKey := ids.New().String()
+	for range 2 {
+		expect(arrival(owner, 1, observed, arrivalKey), 200)
+	}
+	expect(arrival(owner, 1, observed, ids.New().String()), 409)
+	expect(buyerAction("authorize", 1, proofCode), 200)
+	checkIn := func(actor ids.ID, version int, code string) domaintest.Response {
+		return k.Actor(actor, "POST", "/artisan/bookings/"+visitID+"/visit/check-in", ids.New().String(), map[string]any{"code": code, "version": version})
+	}
+	expect(checkIn(k.Account("otherworker@example.test"), 2, proofCode), 404)
+	expect(buyerAction("revoke", 2, ""), 200)
+	expect(checkIn(owner, 3, proofCode), 409)
+	expect(buyerAction("authorize", 3, proofCode), 409)
+	proofCode = "1234567890abcdef"
+	expect(buyerAction("authorize", 3, proofCode), 200)
+	expect(checkIn(owner, 4, proofCode), 200)
+	expect(checkIn(owner, 5, proofCode), 409)
+	expect(k.Actor(owner, "POST", "/artisan/bookings/"+visitID+"/visit/start", ids.New().String(), map[string]any{"version": 5, "detail": "Safety checked"}), 400)
+
+	media := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/download-url") {
+			target := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/internal/v1/media/"), "/download-url")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"media_id": target, "url": "https://storage.example.test/restricted", "method": "GET", "expires_at": time.Now().UTC().Add(time.Minute)}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.MediaRef{ID: ids.MustParse(strings.TrimPrefix(r.URL.Path, "/internal/v1/media/")), OwnerDomain: "artisan", OwnerType: "USER", OwnerID: owner, Class: "IMAGE", Classification: "DOMAIN_RESTRICTED", Status: "READY", ScanStatus: "CLEAN"}})
+	}))
+	defer media.Close()
+	k.RT.Media, err = httpx.NewClient(httpx.ClientConfig{BaseURL: media.URL, Audience: string(platform.MediaDocumentService), Tokens: k.RT.Cfg.Identity.Signer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	photo := func(purpose string) ids.ID {
+		id := ids.New()
+		exec("INSERT INTO vendor_product_uploads(media_id,workspace_id,created_by,purpose,booking_id) VALUES($1,$2,$3,$4,$5)", id, workspace, owner, purpose, visitID)
+		return id
+	}
+	record := func(action string, version int64, photos ...ids.ID) domaintest.Response {
+		return k.Actor(owner, "POST", "/artisan/bookings/"+visitID+"/visit/"+action, ids.New().String(), domainkit.VisitInput{Version: version, Media: photos, Detail: "Wall inspected and site cleared"})
+	}
+	before := photo("SERVICE_BEFORE")
+	expect(record("start", 5, ids.New()), 409)
+	expect(record("start", 5, before), 200)
+	expect(record("pause", 6), 200)
+	expect(record("propose-change", 7), 400)
+	change := domainkit.VisitInput{Version: 7, Amount: 3000, Detail: "Add a reinforcement layer", Media: []ids.ID{photo("SERVICE_CHANGE")}}
+	expect(k.Actor(owner, "POST", "/artisan/bookings/"+visitID+"/visit/propose-change", ids.New().String(), change), 200)
+	expect(record("resume", 8), 409)
+	var amendment string
+	var revisedAmount int64
+	if e := k.RT.Pool.QueryRow(ctx, "SELECT digest,revised_minor FROM artisan_job_changes WHERE booking_id=$1", visitID).Scan(&amendment, &revisedAmount); e != nil || revisedAmount != 24000 {
+		t.Fatal(e, revisedAmount)
+	}
+	approve := func(actor ids.ID, digest string) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: actor}, "POST", "/vendor-artisan/bookings/"+visitID+"/visit/approve-change", ids.New().String(), domainkit.BuyerVisit{Buyer: actor, VisitInput: domainkit.VisitInput{Version: 8, Digest: digest, Detail: "Additional work accepted"}})
+	}
+	expect(approve(winner.buyer, amendment), 404)
+	expect(approve(buyer, "wrong"), 409)
+	expect(approve(buyer, amendment), 200)
+	expect(approve(buyer, amendment), 409)
+	expect(record("resume", 9), 200)
+	expect(record("submit", 10, before), 409)
+	expect(record("submit", 10, photo("SERVICE_AFTER")), 200)
+	review := func(action string, version int64, digest string) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+visitID+"/visit/"+action, ids.New().String(), domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: version, Digest: digest, Detail: "Reviewed wall repairs"}})
+	}
+	report := func() string {
+		var hash string
+		if e := k.RT.Pool.QueryRow(ctx, "SELECT report_digest FROM artisan_service_bookings WHERE id=$1", visitID).Scan(&hash); e != nil {
+			t.Fatal(e)
+		}
+		return hash
+	}
+	first := report()
+	expect(review("rework", 11, first), 200)
+	expect(record("start", 12, before), 409)
+	expect(record("start", 12, photo("SERVICE_BEFORE")), 200)
+	expect(record("submit", 13, photo("SERVICE_AFTER")), 200)
+	expect(review("accept", 14, first), 409)
+	expect(review("accept", 14, report()), 200)
+	expect(review("accept", 14, report()), 409)
+	if !team {
+		session := ids.New()
+		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
+		earnings := "/artisan/bookings/" + visitID + "/earnings"
+		prepare := func(version int) domaintest.Response {
+			return k.ActorSession(owner, session, "POST", earnings, ids.New().String(), map[string]int{"version": version})
+		}
+		expect(k.Actor(owner, "POST", earnings, ids.New().String(), map[string]int{"version": 15}), 403)
+		expect(prepare(14), 409)
+		prepared := prepare(15)
+		expect(prepared, 200)
+		expect(prepare(15), 409)
+		terms := prepared.Data()
+		if terms["labour_minor"] != 23000.0 || terms["materials_minor"] != 1000.0 {
+			t.Fatal(terms)
+		}
+		pay := func(actor ids.ID, method string, b any) domaintest.Response {
+			return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: actor}, method, "/vendor-artisan/bookings/"+visitID+"/payment", ids.New().String(), b)
+		}
+		expect(pay(winner.buyer, "GET", nil), 404)
+		expect(pay(buyer, "GET", nil), 200)
+		q := domainkit.BookingBacking{Booking: ids.MustParse(visitID), Quote: ids.MustParse(terms["payment_id"].(string)), Buyer: buyer, Agreement: terms["agreement_digest"].(string), Terms: strings.Repeat("a", 64), Labour: 23000, Materials: 1000, Amount: 24100, Fee: 1000, Tax: 100, Currency: "NGN", State: "READY"}
+		status.Store(q)
+		consent := domainkit.BookingConsent{Payment: q.Quote, Amount: 24100, Terms: strings.Repeat("b", 64), Authorize: true}
+		expect(pay(buyer, "POST", consent), 409)
+		consent.Terms = q.Terms
+		expect(pay(winner.buyer, "POST", consent), 404)
+		expect(pay(buyer, "POST", consent), 200)
+		expect(pay(buyer, "POST", consent), 409)
+		intent, allocation := ids.New(), ids.New()
+		q.Intent, q.Allocation, q.State = &intent, &allocation, "VERIFIED_SUCCESS"
+		check := func(expected string) {
+			t.Helper()
+			status.Store(q)
+			exec("UPDATE artisan_booking_payments SET next_check=now() WHERE id=$1", q.Quote)
+			if e := k.App.Sweep(ctx); e != nil {
+				t.Fatal(e)
+			}
+			result := pay(buyer, "GET", nil)
+			expect(result, 200)
+			if result.Data()["state"] != expected {
+				t.Fatal(result.Data(), expected)
+			}
+		}
+		check("PENDING")
+		q.Funded, q.Protected = true, true
+		check("FUNDED")
+		q.Refunded, q.Protected = 2000, false
+		check("REVIEW")
+		q.Refunded = q.Amount
+		check("REFUNDED")
+		var ok bool
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT verified_minor=24100 AND refunded_minor=24100 AND fee_minor=1000 FROM provider_commercial_sources WHERE source='SERVICE' AND source_id=$1", q.Booking).Scan(&ok); err != nil || !ok {
+			t.Fatal("unreconciled service payment", err)
+		}
+		expect(prepare(15), 409)
+	}
+
+	evidence := func(actor ids.ID, index int) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: actor}, "POST", "/vendor-artisan/bookings/"+visitID+"/evidence", ids.New().String(), domainkit.VisitPhoto{Version: 6, Index: index})
+	}
+	expect(evidence(winner.buyer, 0), 404)
+	expect(evidence(buyer, 1), 404)
+	expect(evidence(buyer, 0), 200)
+	calendar := k.Actor(owner, "GET", "/artisan/bookings?workspace_id="+workspace.(string), "", nil)
+	expect(calendar, 200)
+	if !strings.Contains(string(calendar.Raw), "ACTIVE") || strings.Contains(string(calendar.Raw), before.String()) {
+		t.Fatal(string(calendar.Raw))
+	}
+	exec("UPDATE provider_role_grants SET state='PAUSED' WHERE id=$1", role)
+	accept.Version = 2
+	expect(call(buyer, path+"/cancel", accept), 200)
+	expect(call(buyer, "hold", hold), 409)
+}

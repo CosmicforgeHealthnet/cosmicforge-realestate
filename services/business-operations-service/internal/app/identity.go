@@ -13,6 +13,8 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/verification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/webhooks"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"time"
 )
 
@@ -65,6 +67,20 @@ func (a *App) EnableIdentity(loader *config.Loader) error {
 			return err
 		}
 		domain.Media = client
+	}
+	if endpoint := loader.String("PROFESSIONAL_SERVICES_SERVICE_URL", ""); endpoint != "" {
+		client, e := httpx.NewClient(httpx.ClientConfig{BaseURL: endpoint, Tokens: identity.Signer, Audience: string(platform.ProfessionalServicesService), Timeout: 8 * time.Second})
+		if e != nil {
+			return e
+		}
+		domain.Projects = client
+	}
+	if endpoint := loader.String("VENDOR_ARTISAN_SERVICE_URL", loader.String("ARTISAN_SERVICE_URL", "")); endpoint != "" {
+		client, e := httpx.NewClient(httpx.ClientConfig{BaseURL: endpoint, Tokens: identity.Signer, Audience: string(platform.ArtisanService), Timeout: 8 * time.Second})
+		if e != nil {
+			return e
+		}
+		domain.Suppliers = client
 	}
 	if endpoint := loader.String("PROPERTY_MANAGER_SERVICE_URL", ""); endpoint != "" {
 		client, e := manager.New(endpoint, identity.Signer, 8*time.Second)

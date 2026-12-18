@@ -135,6 +135,9 @@ func (s *svc) setPrices(w http.ResponseWriter, r *http.Request) {
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO vendor_price_books(id,product_id,product_version,sku_id,version,currency,mode,tiers)
 			VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, book.ID, id, book.ProductVersion, book.SKU, book.Version, book.Currency, book.Mode, book.Tiers)
+		if err == nil {
+			err = s.emit(ctx, tx, "artisan.price_book.changed.v1", "price_book", book.ID, map[string]any{"product_id": book.Product, "product_version": book.ProductVersion, "sku_id": book.SKU, "version": book.Version})
+		}
 		return domainkit.Change{Body: book, Status: http.StatusCreated, Audit: &audit.Event{Action: "vendor.prices.saved", TargetType: "price_book", TargetID: book.ID}}, err
 	})
 }

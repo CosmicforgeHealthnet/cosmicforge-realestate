@@ -7,7 +7,7 @@ toolchain go1.26.12
 require (
 	github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go v0.0.0
 	github.com/alicebob/miniredis/v2 v2.39.0
-	github.com/go-chi/chi/v5 v5.4.0
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/redis/go-redis/v9 v9.23.0
 	golang.org/x/time v0.16.0
 )

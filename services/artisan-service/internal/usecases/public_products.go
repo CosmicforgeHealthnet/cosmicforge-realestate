@@ -17,9 +17,10 @@ import (
 const publicProductsSQL = `SELECT jsonb_build_object(
  'id',p.id,'version',p.version,'category_type_id',p.category_type_id,'category_key',c.category_key,
  'title',v.payload->>'title','description',v.payload->>'description','brand',v.payload->'attributes'->>'brand',
- 'condition',v.payload->'attributes'->>'condition','unit',v.payload->'attributes'->>'unit_of_sale',
+ 'pack_quantity',v.payload->'attributes'->>'pack_quantity','condition',v.payload->'attributes'->>'condition','unit',v.payload->'attributes'->>'unit_of_sale',
  'region',v.payload->>'region','listing_modes',v.payload->'listing_modes','currency',v.payload->>'currency',
  'delivery_terms',v.payload->>'delivery_terms','return_terms',v.payload->>'return_terms','warranty_terms',v.payload->>'warranty_terms',
+ 'warranty_issuer',v.payload->>'warranty_issuer','warranty_days',v.payload->'warranty_days','return_window_days',v.payload->'return_window_days',
  'variants',listed.variants)
  FROM vendor_products p
  JOIN vendor_product_versions v ON v.product_id=p.id AND v.version=p.version
@@ -36,10 +37,10 @@ const publicProductsSQL = `SELECT jsonb_build_object(
  bool_or(stock.available) available
  FROM jsonb_array_elements(v.payload->'variants') WITH ORDINALITY AS x(variant,pos)
  CROSS JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM vendor_stock_lots l WHERE l.sku_id=(variant->>'id')::uuid
- AND l.workspace_id=p.workspace_id AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())
+ AND l.workspace_id=p.workspace_id AND l.unit=v.payload->'attributes'->>'unit_of_sale' AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())
  AND l.on_hand>(SELECT coalesce(sum(qty),0) FROM vendor_stock_reservations h WHERE h.lot_id=l.id AND h.state='HELD' AND h.expires_at>now())) available) stock
  ) listed
- WHERE p.state='PUBLISHED' AND rule.id=pr.policy_id AND rule.policy->>'retired'='false'
+ WHERE p.state='PUBLISHED' AND NOT EXISTS(SELECT FROM provider_intake_paused ip WHERE ip.workspace_id=g.workspace_id AND ip.role=g.role) AND p.recall_state='' AND rule.id=pr.policy_id AND rule.policy->>'retired'='false'
  AND ($1::uuid IS NULL OR p.id=$1) AND ($2::uuid IS NULL OR p.id>$2)
  AND ($3='' OR strpos(lower(v.payload->>'title'),lower($3))>0)
  AND ($4='' OR v.payload->>'region'=$4)

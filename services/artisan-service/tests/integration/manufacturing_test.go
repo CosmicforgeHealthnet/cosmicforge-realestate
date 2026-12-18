@@ -1,0 +1,396 @@
+package integration
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/migrations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
+)
+
+func TestManufacturing(t *testing.T) {
+	ctx := t.Context()
+	proofs := map[string]map[string]any{}
+	var revoked atomic.Bool
+	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/internal/v1/financial-attestations" {
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+				return
+			}
+			body["state"] = "ATTESTED"
+			body["expires_at"] = time.Now().UTC().Add(24 * time.Hour)
+			body["attestation_id"] = ids.New()
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": body})
+			return
+		}
+		p := proofs[strings.TrimPrefix(r.URL.Path, "/internal/v1/verifications/")]
+		if p == nil {
+			http.NotFound(w, r)
+			return
+		}
+		data := map[string]any{"expires_at": time.Now().UTC().Add(time.Hour), "status": "VERIFIED"}
+		for key, val := range p {
+			data[key] = val
+		}
+		if revoked.Load() {
+			data["status"] = "REVOKED"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+	}))
+	defer verify.Close()
+	var backing, firstInstallment atomic.Value
+	var reviews atomic.Int32
+	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		reply := func(d any) { _ = json.NewEncoder(w).Encode(map[string]any{"data": d}) }
+		if strings.HasPrefix(r.URL.Path, "/internal/v1/manufacturing-backing/") {
+			if d, ok := firstInstallment.Load().(domainkit.ManufacturingBacking); ok && strings.HasSuffix(r.URL.Path, d.Quote.String()) {
+				reply(d)
+				return
+			}
+			reply(backing.Load())
+			return
+		}
+		var b map[string]any
+		if e := json.NewDecoder(r.Body).Decode(&b); e != nil {
+			t.Error(e)
+			return
+		}
+		switch r.URL.Path {
+		case "/internal/v1/cases":
+			if b["amount_minor"] != 51000.0 || b["kind"] != "FINANCIAL_REMEDY" || b["source_reference"] != r.Header.Get("Idempotency-Key") {
+				t.Errorf("remedy %v", b)
+			}
+			b["id"] = ids.New()
+			reviews.Add(1)
+		case "/internal/v1/wallets/ensure":
+			b["wallet_id"] = ids.New()
+			b["identity_id"] = ids.New()
+			b["state"] = "ACTIVE"
+		case "/internal/v1/beneficiary-authorities":
+			if (b["max_minor"] != 50000.0 && b["max_minor"] != 190000.0) || b["components"].([]any)[0] != "MANUFACTURING" {
+				t.Errorf("invalid authority %v", b)
+			}
+		default:
+			t.Errorf("unexpected payment operation %s", r.URL.Path)
+		}
+		reply(b)
+	}))
+	defer payment.Close()
+	t.Setenv("VERIFICATION_SERVICE_URL", verify.URL)
+	t.Setenv("PAYMENT_SERVICE_URL", payment.URL)
+	t.Setenv("ADMIN_SERVICE_URL", payment.URL)
+
+	k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
+		rt.Cfg.Loader = config.New()
+		return usecases.New(rt)
+	})
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := k.RT.Pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seed, err := catalogue.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = seed.Apply(ctx, k.RT.Pool); err != nil {
+		t.Fatal(err)
+	}
+	const category = "vendor/furniture-home-accessories-interior-living/furniture"
+	typ := ids.MustParse("c0570dc0-aa38-5a05-88de-ed21cf3d4873")
+	policy := ids.New()
+	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
+ VALUES($1,$2,1,1,now(),'{"retired":false,"listing_modes":["MADE_TO_ORDER","READY_STOCK"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
+	owner := k.Account("factory@example.test")
+	exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
+	draft := k.Actor(owner, "POST", "/onboarding", ids.New().String(), map[string]any{"legal_type": "INDIVIDUAL", "roles": []string{"VENDOR"}})
+	if draft.Status != 201 {
+		t.Fatal(string(draft.Raw))
+	}
+	workspace, flow := draft.Data()["workspace_id"], draft.Data()["id"]
+	legal, proof, role, c, v := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+	exec(`INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,'IDENTITY',$3,$3,$4,ARRAY[$5]::uuid[])`, legal, workspace, owner, proof, ids.New())
+	exec(`INSERT INTO provider_role_grants(id,workspace_id,role,state) VALUES($1,$2,'VENDOR','ACTIVE')`, role, workspace)
+	exec(`INSERT INTO provider_category_verification_cases(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,$3,'VENDOR',$4,$5,$6,ARRAY[$7]::uuid[])`, c, workspace, flow, category, owner, v, ids.New())
+	exec(`INSERT INTO provider_eligibility_reviews(category_case_id,legal_case_id,admin_case_id,legal_verification_id,category_verification_id,state,admin_version,expires_at)
+ VALUES($1,$2,$3,$4,$5,'APPROVED',1,now()+interval '1 hour')`, c, legal, ids.New(), proof, v)
+	exec(`INSERT INTO provider_category_grants(role_id,workspace_id,role,category_key,state,category_case_id) VALUES($1,$2,'VENDOR',$3,'ACTIVE',$4)`, role, workspace, category, c)
+	proofs[proof.String()] = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + legal.String(), "verification_type": "IDENTITY", "subject": map[string]any{"subject_id": owner, "subject_type": "USER", "subject_domain": "artisan"}}
+	proofs[v.String()] = map[string]any{"verification_id": v, "caller_reference": "provider-category:" + c.String(), "verification_type": "PROVIDER_CATEGORY", "subject": map[string]any{"subject_id": c, "subject_type": "PROVIDER_CATEGORY", "subject_domain": "artisan"}, "provider_category": map[string]any{"workspace_id": workspace, "role": "VENDOR", "category_key": category}}
+	product, sku, depot := ids.New(), ids.New(), ids.New()
+	exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
+ INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Cabinet", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "PIECE"}, "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+	exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
+	exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,'CABINET',$3)`, workspace, product, sku)
+	exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)
+
+	exec(`UPDATE provider_role_applications SET details='{"merchant_models":["MANUFACTURER"]}' WHERE flow_id=$1`, flow)
+	raw, lot, buyer := ids.New(), ids.New(), ids.New()
+	exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,'SHEETS',$3)`, workspace, product, raw)
+	exec(`INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand)
+ VALUES($1,$2,$3,$4,'plywood','M2','VENDOR',5)`, lot, workspace, depot, raw)
+	exec(`INSERT INTO vendor_stock_movements(id,lot_id,action,qty,actor_id) VALUES($1,$2,'RECEIVE',5,$3)`, ids.New(), lot, owner)
+	expect := func(r domaintest.Response, want int) map[string]any {
+		t.Helper()
+		if r.Status != want {
+			t.Fatalf("expected %d, got %d: %s", want, r.Status, r.Raw)
+		}
+		return r.Data()
+	}
+	post := func(path string, body any) domaintest.Response {
+		return k.Actor(owner, "POST", "/vendor"+path, ids.New().String(), body)
+	}
+	request := func(customer ids.ID, path string, body any) domaintest.Response {
+		method, key := "POST", ids.New().String()
+		if body == nil {
+			method, key = "GET", ""
+		}
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: customer}, method, "/vendor-artisan/custom-orders"+path, key, body)
+	}
+	brief := map[string]any{"product_id": product, "product_version": 1, "sku_id": sku, "quantity": "1", "unit": "PIECE", "brief": "Fitted cabinet"}
+	order := expect(request(buyer, "", brief), 201)["id"].(string)
+	root := "/custom-orders/" + order
+	prod := "/production-orders/" + order
+	act := func(op string, body any) domaintest.Response { return request(buyer, "/"+order+"/"+op, body) }
+	expect(request(ids.New(), "/"+order, nil), 404)
+	expect(k.Actor(k.Account("other@example.test"), "GET", "/vendor"+root, "", nil), 404)
+	design := map[string]any{"version": 1, "width_mm": 1600, "height_mm": 1000, "depth_mm": 660, "material": "oak", "finish": "satin", "sample_reference": "OAK-02", "design": "double door cabinet with a drawer"}
+	digest := expect(post(root+"/specifications", design), 200)["digest"]
+	quote := map[string]any{"version": 2, "design_digest": digest, "total_minor": 240000, "deposit_minor": 50000, "currency": "NGN", "lead_days": 2, "terms": "No installation included", "valid_until": time.Now().UTC().Add(time.Hour)}
+	expect(post(root+"/quote", quote), 409)
+	expect(act("approve-design", map[string]any{"version": 2, "digest": digest}), 200)
+	quote["version"] = 3
+	old := expect(post(root+"/quote", quote), 200)["digest"]
+	design["width_mm"] = 1500
+	design["version"] = 4
+	updated := expect(post(root+"/changes", design), 200)["digest"]
+	expect(act("accept", map[string]any{"version": 5, "digest": old}), 409)
+	expect(act("approve-design", map[string]any{"version": 5, "digest": digest}), 409)
+	expect(act("approve-design", map[string]any{"version": 5, "digest": updated}), 200)
+	quote["version"] = 6
+	expect(post(root+"/quote", quote), 409)
+	quote["design_digest"] = updated
+	current := expect(post(root+"/quote", quote), 200)["digest"]
+	expect(act("accept", map[string]any{"version": 7, "digest": old}), 409)
+	expect(act("accept", map[string]any{"version": 7, "digest": current}), 200)
+	expect(post(root+"/earnings", map[string]int{"version": 8}), 200)
+	initial := domainkit.ManufacturingConsent{Version: 9, Amount: 51000, Deposit: 50000, Agreement: current.(string), Terms: strings.Repeat("e", 64), Authorize: true}
+	expect(act("authorize-deposit", initial), 200)
+	initialIntent, initialAllocation := ids.New(), ids.New()
+	firstInstallment.Store(domainkit.ManufacturingBacking{Order: ids.MustParse(order), Quote: ids.MustParse(order), Buyer: buyer, Agreement: initial.Agreement, Terms: initial.Terms, Amount: initial.Amount, Deposit: initial.Deposit, Currency: "NGN", Intent: &initialIntent, Allocation: &initialAllocation, State: "VERIFIED_SUCCESS", Protected: true})
+	if e := k.App.Sweep(ctx); e != nil {
+		t.Fatal(e)
+	}
+	line := map[string]any{"lot_id": lot, "unit": "M2", "quantity": "4.5", "cost_minor": 900}
+	plan := map[string]any{"order_id": order, "version": 11, "warehouse_id": depot, "batch": "cabinets-05", "starts_at": time.Now().UTC().Add(-time.Minute), "due_at": time.Now().UTC().Add(2 * time.Hour), "materials": []any{line}, "route": []string{"Cut panels", "Assemble"}}
+	revoked.Store(true)
+	expect(post("/production-orders", plan), 409)
+	revoked.Store(false)
+	expect(post("/production-orders", plan), 200)
+	var hold string
+	if err = k.RT.Pool.QueryRow(ctx, "SELECT reservation_id::text FROM vendor_production_materials WHERE order_id=$1", order).Scan(&hold); err != nil {
+		t.Fatal(err)
+	}
+	expect(post("/reservations/"+hold+"/release", nil), 404)
+	second := expect(post("/custom-orders", brief), 201)["id"].(string)
+	plan["order_id"] = second
+	plan["version"] = 1
+	plan["batch"] = "second"
+	expect(post("/production-orders", plan), 409)
+	consume := map[string]any{"version": 12, "waste_by_lot": map[string]string{lot.String(): "0.25"}}
+	expect(post(prod+"/consume", consume), 200)
+	consume["version"] = 13
+	expect(post(prod+"/consume", consume), 409)
+	step := map[string]any{"version": 13, "step": 2, "labour_cost_minor": 500, "equipment_cost_minor": 50, "operator": "Operator One", "equipment": "Panel saw", "note": "Cut materials"}
+	expect(post(prod+"/steps", step), 409)
+	step["step"] = 1
+	expect(post(prod+"/steps", step), 200)
+	step["version"] = 14
+	step["step"] = 2
+	expect(post(prod+"/steps", step), 200)
+	qc := map[string]any{"version": 15, "outcome": "REJECT", "report": "Rough edges"}
+	expect(post(prod+"/quality-check", qc), 200)
+	finish := map[string]any{"version": 16, "reason": "Factory finish"}
+	expect(post(prod+"/complete", finish), 409)
+	step["version"] = 16
+	step["note"] = "Sand rough edges"
+	expect(post(prod+"/steps", step), 200)
+	qc["version"] = 17
+	qc["outcome"] = "PASS"
+	qc["report"] = "Edges smooth"
+	expect(post(prod+"/quality-check", qc), 200)
+	finish["version"] = 18
+	expect(post(prod+"/complete", finish), 409)
+	view := request(buyer, "/"+order, nil)
+	d := expect(view, 200)
+	for _, secret := range []string{"Operator One", "labour_cost_minor", "allocations", "workspace_id", "plywood", "Panel saw", lot.String()} {
+		if strings.Contains(string(view.Raw), secret) {
+			t.Fatalf("buyer saw %s", secret)
+		}
+	}
+	expect(act("inspect", map[string]any{"version": 18, "digest": d["digest"]}), 200)
+	finish["version"] = 19
+	responses := make(chan domaintest.Response, 10)
+	for range 10 {
+		go func() { responses <- post(prod+"/complete", finish) }()
+	}
+	won := 0
+	for range 10 {
+		r := <-responses
+		if r.Status == 200 {
+			won++
+		} else {
+			expect(r, 409)
+		}
+	}
+	if won != 1 {
+		t.Fatalf("finished %d times", won)
+	}
+	var output string
+	var cost int
+	if err = k.RT.Pool.QueryRow(ctx, "SELECT l.id::text,g.total_cost_minor FROM vendor_production_receipts g JOIN vendor_stock_lots l ON l.id=g.lot_id WHERE g.order_id=$1 AND l.owner_ref='CUSTOMER' AND l.on_hand=1", order).Scan(&output, &cost); err != nil || cost != 2550 {
+		t.Fatalf("receipt cost %d: %v", cost, err)
+	}
+	dispatch := map[string]any{"version": 20, "tracking_reference": "ship-42", "valid_until": time.Now().UTC().Add(time.Hour), "code": "0e10e01100aaa777"}
+	expect(post(root+"/dispatch", dispatch), 409)
+	expect(post(root+"/earnings", map[string]int{"version": 20}), 200)
+	balanceOrder := expect(request(buyer, "/"+order, nil), 200)
+	paymentID := ids.MustParse(balanceOrder["payment_id"].(string))
+	if paymentID.String() == order {
+		t.Fatal("balance must have a separate authority")
+	}
+	pay := domainkit.ManufacturingConsent{Version: 21, Amount: 190000, Deposit: 190000, Agreement: current.(string), Terms: strings.Repeat("a", 64), Authorize: true}
+	expect(act("authorize-deposit", pay), 409)
+	expect(act("authorize-balance", pay), 200)
+	session := ids.New()
+	exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
+	invoice := expect(k.Actor(owner, "POST", "/finance/invoices", ids.New().String(), map[string]any{"workspace_id": workspace, "source": "MANUFACTURING", "source_id": order, "due_at": time.Now().UTC().Add(time.Hour)}), 201)["id"].(string)
+	bill := "/finance/invoices/" + invoice
+	expect(k.ActorSession(owner, session, "POST", bill+"/issue", ids.New().String(), map[string]int{"version": 1, "amount_minor": 241000}), 200)
+	if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "PARTIAL" || v["outstanding_minor"] != 190000.0 || v["inventory_cost_minor"] != 2550.0 {
+		t.Fatal("partial collection", v)
+	}
+	advance, share := ids.New(), ids.New()
+	paid := domainkit.ManufacturingBacking{Order: ids.MustParse(order), Quote: paymentID, Buyer: buyer, Agreement: pay.Agreement, Terms: pay.Terms, Amount: pay.Amount, Deposit: pay.Deposit, Currency: "NGN", Intent: &advance, Allocation: &share, State: "VERIFIED_SUCCESS", Protected: true}
+	backing.Store(paid)
+	if e := k.App.Sweep(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "COLLECTED" || v["outstanding_minor"] != 0.0 {
+		t.Fatal("balance collection", v)
+	}
+	dispatch["version"] = 23
+	paid.Protected = false
+	backing.Store(paid)
+	expect(post(root+"/dispatch", dispatch), 409)
+	paid.Protected = true
+	backing.Store(paid)
+	expect(post(root+"/dispatch", dispatch), 200)
+	expect(act("receive", map[string]any{"version": 24, "code": "4444444444444444"}), 409)
+	expect(act("receive", map[string]any{"version": 24, "code": dispatch["code"]}), 200)
+	expect(act("receive", map[string]any{"version": 25, "code": dispatch["code"]}), 409)
+	if r := request(buyer, "/"+order, nil); strings.Contains(string(r.Raw), dispatch["code"].(string)) {
+		t.Fatal("handover code disclosed")
+	}
+	expect(act("installation", map[string]any{"version": 25, "booking_id": ids.New()}), 404)
+	expect(act("claim", map[string]any{"version": 25, "reason": "Latch does not close"}), 200)
+	expect(post(root+"/remedy", map[string]any{"version": 26, "reason": "Replacement latch"}), 200)
+	expect(act("dispute", map[string]any{"version": 27, "reason": "Wrong latch supplied"}), 200)
+	expect(post(root+"/remedy", map[string]any{"version": 28, "reason": "Matching latch installed"}), 200)
+	expect(act("resolve", map[string]any{"version": 29, "reason": "Repair accepted"}), 200)
+	for _, id := range []string{lot.String(), output} {
+		result := expect(k.Actor(owner, "GET", "/vendor/inventory/"+id+"/reconciliation", "", nil), 200)
+		if result["balanced"] != true {
+			t.Fatalf("unbalanced inventory %v", result)
+		}
+	}
+	line["quantity"] = "0.5"
+	expect(post("/production-orders", plan), 200)
+	expect(post("/custom-orders/"+second+"/cancel", map[string]any{"version": 2, "reason": "Inventory no longer required"}), 200)
+	third := expect(post("/custom-orders", brief), 201)["id"].(string)
+	plan["batch"] = "third"
+	plan["order_id"] = third
+	expect(post("/production-orders", plan), 200)
+	exec("UPDATE vendor_production_orders SET due_at=now()-interval '10 seconds' WHERE order_id=$1", third)
+	for range 2 {
+		if err = k.App.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	result := expect(k.Actor(owner, "GET", "/vendor/custom-orders/"+third, "", nil), 200)
+	if result["state"] != "EXPIRED" || result["version"] != float64(3) {
+		t.Fatalf("expiry failed: %v", result)
+	}
+
+	// Only a signed Payment readback for the correct payer may unlock a deposit-backed build.
+	order = expect(request(buyer, "", brief), 201)["id"].(string)
+	root = "/custom-orders/" + order
+	design["version"] = 1
+	digest = expect(post(root+"/specifications", design), 200)["digest"]
+	expect(act("approve-design", map[string]any{"version": 2, "digest": digest}), 200)
+	quote["version"] = 3
+	quote["deposit_minor"] = 50000
+	quote["design_digest"] = digest
+	current = expect(post(root+"/quote", quote), 200)["digest"]
+	expect(act("accept", map[string]any{"version": 4, "digest": current}), 200)
+	expect(post(root+"/earnings", map[string]int{"version": 5}), 200)
+	consent := domainkit.ManufacturingConsent{Version: 6, Amount: 51000, Deposit: 50000, Agreement: current.(string), Terms: strings.Repeat("3", 64)}
+	expect(act("authorize-deposit", consent), 409)
+	consent.Authorize = true
+	expect(act("authorize-deposit", consent), 200)
+	expect(act("cancel", map[string]any{"version": 7, "reason": "request cancellation"}), 409)
+	intent, allocation := ids.New(), ids.New()
+	status := domainkit.ManufacturingBacking{Order: ids.MustParse(order), Quote: ids.MustParse(order), Buyer: ids.New(), Agreement: consent.Agreement, Terms: consent.Terms, Amount: consent.Amount, Deposit: consent.Deposit, Currency: "NGN", Intent: &intent, Allocation: &allocation, State: "VERIFIED_SUCCESS", Protected: true}
+	sweep := func(want string) {
+		t.Helper()
+		backing.Store(status)
+		exec("UPDATE vendor_factory_advances SET next_check=now() WHERE order_id=$1", order)
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+		d := expect(request(buyer, "/"+order, nil), 200)
+		if d["state"] != want {
+			t.Fatalf("expected %s, got %v", want, d["state"])
+		}
+	}
+	sweep("PAYMENT_PENDING")
+	status.Buyer = buyer
+	status.Protected = false
+	sweep("PAYMENT_PENDING")
+	status.Protected = true
+	sweep("APPROVED")
+	design["version"] = 8
+	expect(post(root+"/changes", design), 409)
+	if d := expect(act("cancel", map[string]any{"version": 8, "reason": "cancel before production"}), 200); d["state"] != "REFUND_PENDING" {
+		t.Fatalf("refund %v", d)
+	}
+	status.Protected = false
+	status.Refunded = 40000
+	sweep("REFUND_PENDING")
+	status.Refunded = 51000
+	sweep("CANCELLED")
+	if reviews.Load() != 1 {
+		t.Fatalf("expected one cancellation review, got %d", reviews.Load())
+	}
+}

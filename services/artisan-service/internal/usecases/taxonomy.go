@@ -52,6 +52,28 @@ func (s *svc) categories(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose Vendor or Artisan."))
 		return
 	}
+	aliases := map[ids.ID]bool{}
+	if filter != "" {
+		rows, e := s.rt.Pool.Query(r.Context(), `WITH live AS (SELECT DISTINCT ON(type_id) type_id,policy FROM provider_publication_policies WHERE effective_at<=now() ORDER BY type_id,revision DESC)
+ SELECT type_id FROM live WHERE policy->>'retired'='false' AND EXISTS(SELECT FROM jsonb_array_elements_text(policy->'aliases') a WHERE strpos(lower(a.value),$1)>0)`, filter)
+		if e != nil {
+			domainkit.Fail(w, r, e)
+			return
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id ids.ID
+			if e = rows.Scan(&id); e != nil {
+				domainkit.Fail(w, r, e)
+				return
+			}
+			aliases[id] = true
+		}
+		if e = rows.Err(); e != nil {
+			domainkit.Fail(w, r, e)
+			return
+		}
+	}
 	items := []catalogue.Node{}
 	category := query.Get("category_key")
 	if category != "" && !seed.HasCategory(role, category) {
@@ -59,7 +81,7 @@ func (s *svc) categories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, node := range seed.Nodes {
-		if node.Role != role || !strings.Contains(strings.ToLower(node.Name), filter) {
+		if node.Role != role || !aliases[node.ID] && !strings.Contains(strings.ToLower(node.Name), filter) {
 			continue
 		}
 		if parent != "" && (node.ParentID == nil || *node.ParentID != parentID) {

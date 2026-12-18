@@ -24,6 +24,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -31,7 +32,7 @@ import (
 
 // managerCommandActions are the delegated actions with a handler here and
 // the delegated capability each needs.
-var managerCommandActions = map[string]string{
+var managerCommandActions = map[string]string{domainkit.ManagedPurchase: "maintenance:write", domainkit.ManagedService: "maintenance:write", domainkit.ManagedRental: "maintenance:write", domainkit.ManagedReturn: "maintenance:write",
 	"MAINTENANCE_CREATE":     "maintenance:write",
 	"OWNER_APPROVAL_REQUEST": "listings:read",
 	// PM-07 residential lifecycle (governed transitions, same rules as staff).
@@ -80,7 +81,7 @@ var managerCommandActions = map[string]string{
 }
 
 // managerApprovalActions need an organisation approval of the exact digest.
-var managerApprovalActions = map[string]bool{"APPLICATION_DECIDE": true, "AGREEMENT_SIGN": true, "TENANCY_NOTICE": true, "TENANCY_RENEW": true}
+var managerApprovalActions = map[string]bool{domainkit.ManagedPurchase: true, domainkit.ManagedService: true, domainkit.ManagedRental: true, domainkit.ManagedReturn: true, "APPLICATION_DECIDE": true, "AGREEMENT_SIGN": true, "TENANCY_NOTICE": true, "TENANCY_RENEW": true}
 
 // managerResidential maps a residential action to a governed transition.
 var managerResidential = map[string]struct{ domain, target, action string }{
@@ -268,6 +269,9 @@ func (h *Handler) internalManagerCommand(w http.ResponseWriter, r *http.Request)
 
 // dispatchManagerCommand applies the action's Business rules in tx.
 func (h *Handler) dispatchManagerCommand(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, in ManagerCommandEnvelope) (any, error) {
+	if domainkit.ManagedAction(in.Action) {
+		return h.commitManagedSupply(ctx, tx, org, a, in)
+	}
 	p := in.Payload
 	switch in.Action {
 	case "MAINTENANCE_CREATE":
@@ -498,6 +502,12 @@ func (h *Handler) useManagerApproval(ctx context.Context, tx pgx.Tx, org ids.ID,
 		return apperrors.Conflict("APPROVAL_NOT_APPROVED", "The approval request is "+v.State+".")
 	case v.Digest != in.Digest || v.Action != in.Action:
 		return apperrors.Conflict("APPROVAL_DIGEST_MISMATCH", "The approval covers a different action or payload.")
+	}
+	if domainkit.ManagedAction(in.Action) {
+		t, ok := domainkit.ParseManagedTerms(in.Action, in.Payload, h.Auth.Service.Now())
+		if !ok || v.AmountMinor == nil || *v.AmountMinor != t.Amount || v.Currency == nil || *v.Currency != t.Currency || !v.ExpiresAt.After(h.Auth.Service.Now()) || v.ManagerAccountID != in.AccountID || v.PropertyID != a.ScopeID {
+			return managedDenied()
+		}
 	}
 	_, err = tx.Exec(ctx, `UPDATE manager_approval_requests SET state='USED',version=version+1 WHERE organisation_id=$1 AND id=$2`, org, v.ID)
 	return err

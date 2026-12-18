@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.workmanship.changed.v1.schema.json",
+  "title": "artisan.workmanship.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.workmanship.changed.v1. Aggregate: workmanship.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.workmanship.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "workmanship"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "booking_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "enum": [
+            "ACTIVE",
+            "EXPIRED"
+          ]
+        }
+      },
+      "required": [
+        "booking_id",
+        "state"
+      ]
+    }
+  }
+}

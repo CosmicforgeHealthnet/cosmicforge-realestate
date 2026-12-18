@@ -111,8 +111,7 @@ func (s *Service) managerWithinLimit(ctx context.Context, tx pgx.Tx, assignment 
 			return false, 0, err
 		}
 		var used int64
-		if err := tx.QueryRow(ctx, `SELECT coalesce(sum(amount_minor),0) FROM maintenance_approvals WHERE assignment_id=$1 AND approved_via='MANAGER' AND decision='APPROVED'
-			AND currency=$2 AND created_at>=date_trunc('month',$3::timestamptz)`, assignment, currency, s.now()).Scan(&used); err != nil {
+		if err := tx.QueryRow(ctx, managedMonthlySpend, assignment, currency, s.now()).Scan(&used); err != nil {
 			return false, 0, err
 		}
 		if used+increase > *perm.PeriodLimitMinor {

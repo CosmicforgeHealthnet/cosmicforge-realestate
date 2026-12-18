@@ -528,7 +528,7 @@ func TestHistoricalRoleWalletMigrationPreservesBalancesAndJournals(t *testing.T)
 		t.Fatal(e)
 	}
 	for _, entry := range entries {
-		if !strings.HasSuffix(entry.Name(), ".sql") || strings.HasPrefix(entry.Name(), "00007_") {
+		if !strings.HasSuffix(entry.Name(), ".sql") || entry.Name() >= "00007_" {
 			continue
 		}
 		raw, e := fs.ReadFile(migrations.FS, entry.Name())

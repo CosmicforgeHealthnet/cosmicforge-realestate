@@ -54,6 +54,8 @@ func (m *Module) Routes() []api.Route {
 	}
 	mandate := []api.Param{{Name: "mandate_source", Required: true}, {Name: "mandate_id", Required: true}}
 	return []api.Route{
+		a(http.MethodGet, "/vendors", 200, nil, m.supplyOffers(true), "Published product offers and vendor storefronts for the mandate.", append(mandate, api.Param{Name: "q"}, api.Param{Name: "region"}, api.Param{Name: "cursor"})...),
+		a(http.MethodGet, "/supply-offers", 200, nil, m.supplyOffers(false), "Live goods, service or equipment offers available to this mandate.", append(mandate, api.Param{Name: "kind"}, api.Param{Name: "q"}, api.Param{Name: "region"}, api.Param{Name: "cursor"})...),
 		a(http.MethodGet, "/artisans", 200, nil, m.searchArtisans, "Verified, listed, available artisans for a live mandate, searched at artisan-service (trade, region, skill, availability); no contact details.",
 			append(mandate, api.Param{Name: "trade"}, api.Param{Name: "region"}, api.Param{Name: "skill"}, api.Param{Name: "availability"})...),
 		a(http.MethodGet, "/professionals", 200, nil, m.searchProfessionals, "Verified, listed professionals for a live mandate, searched at professional-services-service (profession, region, language).",

@@ -6,6 +6,8 @@ import (
 	"image"
 	"image/png"
 	"net/http"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,10 +16,18 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
 func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	p := startCrossPlatform(t)
+	// Only this disposable test rail accepts the goods category.
+	p.stopAPI(platform.PaymentService)
+	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
+		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","VENDOR_GOODS"`, 1)
+	}
+	p.startAPI(platform.PaymentService)
+	p.restartWorker(platform.PaymentService)
 	legacy := "/api/v1/artisan"
 	canonical := platform.VendorArtisanAPIPrefix
 	call := func(method, path, token string, body any, key string, want int) response {
@@ -77,6 +87,8 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 
 	{
 		p.apiEnv[platform.MarketplaceService]["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
+		p.env[platform.MarketplaceService]["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
+		p.restartWorker(platform.MarketplaceService)
 		p.startAPI(platform.MarketplaceService)
 		db, err := pgx.Connect(t.Context(), p.dbs[platform.ArtisanService])
 		if err != nil {
@@ -109,6 +121,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		env["NOTIFICATION_SERVICE_URL"] = p.internal[platform.NotificationService]
 		env["MEDIA_SERVICE_URL"] = p.internal[platform.MediaDocumentService]
 		env["ADMIN_SERVICE_URL"] = p.internal[platform.AdminService]
+		env["PAYMENT_SERVICE_URL"] = p.internal[platform.PaymentService]
 	}
 	p.startAPI(platform.ArtisanService)
 	p.restartWorker(platform.ArtisanService)
@@ -137,9 +150,12 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		t.Helper()
 		document := append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(filename+" fixture\n"), 50)...)
 		mime := "application/pdf"
-		if role == "IMAGE" {
+		if role == "IMAGE" || role == "SERVICE_BEFORE" || role == "SERVICE_AFTER" || role == "SERVICE_CHANGE" {
 			var b bytes.Buffer
-			if err := png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 64, 64))); err != nil {
+			img := image.NewRGBA(image.Rect(0, 0, 64, 64))
+			img.Pix[0] = byte(len(filename))
+			img.Pix[3] = 255
+			if err := png.Encode(&b, img); err != nil {
 				t.Fatal(err)
 			}
 			document = b.Bytes()
@@ -160,7 +176,13 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			"checksum_sha256": security.SHA256Hex(document),
 		}
 		uploads := workspace + "/verification-uploads"
-		if role == "CERTIFICATION" || role == "IMAGE" {
+		if strings.HasPrefix(role, "SERVICE_") {
+			uploads = workspace + "/service-uploads"
+			if category != "" {
+				input["booking_id"] = category
+			}
+			input["purpose"] = role
+		} else if role == "CERTIFICATION" || role == "IMAGE" {
 			uploads = workspace + "/product-uploads"
 			input["purpose"] = role
 		} else if category != "" {
@@ -308,6 +330,347 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		}
 		return caps.Items[0]
 	}
+	decide := func(kind, outcome string) {
+		t.Helper()
+		mustStatus(t, adminRequest(t, p.gateway, reviewer, "GET", "/cases?kind="+kind+"&state=OPEN", nil, "", ""), 200).data(t, &cases)
+		if len(cases.Items) != 1 {
+			t.Fatalf("expected a single %s review: %+v", kind, cases)
+		}
+		path := "/cases/" + cases.Items[0].ID
+		if kind == "FINANCIAL_REMEDY" {
+			review := mustStatus(t, adminRequest(t, p.gateway, reviewer, "GET", path, nil, "", ""), 200)
+			for _, field := range []string{"TEST-1", "WITHIN", "RESTOCK", "findings"} {
+				if !bytes.Contains(review.body, []byte(field)) {
+					t.Fatalf("missing reviewed return field %s", field)
+				}
+			}
+		}
+		mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", path+"/claim", map[string]any{}, "", ids.New().String()), 200)
+		mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", path+"/propose", map[string]string{"outcome": outcome, "rationale": "Reviewed the supplied documents"}, "", ids.New().String()), 200)
+		mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", path+"/decide", map[string]string{"rationale": "Confirmed the exact review scope"}, mfa.code(t), ids.New().String()), 200)
+	}
+	const tradeLeaf = "4dd8c099-e728-50cd-b421-e90043e61ae7"
+	servicesPath := canonical + "/artisan/services"
+	trade := map[string]any{"workspace_id": draft.WorkspaceID, "service_type_id": tradeLeaf, "schema_version": 1,
+		"scope": "Lay blocks on approved plans", "exclusions": "Design and certification", "materials": "Labour only", "booking_conditions": "Clear site access", "warranty_terms": "Workmanship for 30 days", "price_model": "FIXED", "rate_minor": 150000, "currency": "NGN", "capacity": 1, "service_areas": []string{"NG-LA"}, "mode": "BOOKING",
+		"attributes": map[string]any{"property_type": []string{"RESIDENTIAL"}, "pricing_model": "FIXED", "duration_minutes": 120, "crew_size": 1, "materials_included": false, "emergency_available": false, "recurring_available": true, "warranty_days": 30}}
+	serviceProof := uploadProof("masonry-training.pdf", "SERVICE_QUALIFICATION", "")
+	call("POST", servicesPath, legacySession.AccessToken, trade, ids.New().String(), 403)
+	trade["attributes"].(map[string]any)["qualification_refs"] = []ids.ID{serviceProof}
+	var work struct{ ID, State string }
+	call("POST", servicesPath, session.AccessToken, trade, ids.New().String(), 201).data(t, &work)
+	servicePath := servicesPath + "/" + work.ID
+	call("GET", servicePath+"/schema", session.AccessToken, nil, "", 200)
+	call("GET", servicePath, legacySession.AccessToken, nil, "", 404)
+	revision := map[string]int{"version": 1}
+	call("POST", servicePath+"/submit", session.AccessToken, revision, ids.New().String(), 403)
+	tradePolicy := map[string]any{"category_type_id": tradeLeaf, "role": "ARTISAN", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"BOOKING", "QUOTE"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"}}
+	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", policyPath+"drafts", tradePolicy, "", ids.New().String()), 201).data(t, &rule)
+	tradeRule := policyPath + rule.ID
+	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", tradeRule+"/submit", map[string]string{"digest": rule.Digest}, "", ids.New().String()), 200)
+	mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", tradeRule+"/approve", map[string]string{"digest": rule.Digest, "rationale": "Reviewed the block laying policy"}, mfa.code(t), ids.New().String()), 200)
+	mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", tradeRule+"/publish", nil, "", ids.New().String()), 200)
+	call("POST", servicePath+"/submit", session.AccessToken, revision, ids.New().String(), 200)
+	call("POST", servicePath+"/publish", session.AccessToken, revision, ids.New().String(), 409)
+	decide("MODERATION", "KEEP")
+	call("POST", servicePath+"/publish", session.AccessToken, revision, ids.New().String(), 200)
+	const serviceDirectory = "/api/v1/marketplace/catalogue/services"
+	visible := call("GET", serviceDirectory+"?region=NG-LA&q=block&mode=BOOKING", "", nil, "", 200)
+	if bytes.Contains(visible.body, []byte(serviceProof.String())) || !bytes.Contains(visible.body, []byte(work.ID)) || bytes.Contains(visible.body, []byte(draft.WorkspaceID)) {
+		t.Fatal(string(visible.body))
+	}
+	call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 200)
+	client, _ := p.domainUser(platform.DomainMarketplace, "servicebuyer@customer.cross")
+	otherClient, _ := p.domainUser(platform.DomainMarketplace, "secondservicebuyer@customer.cross")
+	slotRequest := map[string]any{"version": 1, "starts_at": time.Now().UTC().Add(4 * time.Hour), "time_zone": "Africa/Lagos", "region": "NG-LA"}
+	var appointment struct{ ID string }
+	call("POST", servicePath+"/slots", session.AccessToken, slotRequest, ids.New().String(), 201).data(t, &appointment)
+	call("POST", servicePath+"/slots", session.AccessToken, slotRequest, ids.New().String(), 409)
+	times := serviceDirectory + "/" + work.ID + "/slots"
+	if !bytes.Contains(call("GET", times, "", nil, "", 200).body, []byte(appointment.ID)) {
+		t.Fatal("missing appointment")
+	}
+	const appointments = "/api/v1/marketplace/service-bookings"
+	holdService := map[string]any{"service_id": work.ID, "service_version": 1, "slot_id": appointment.ID, "property_type": "SITE"}
+	call("POST", appointments+"/hold", client, holdService, ids.New().String(), 409)
+	holdService["property_type"] = "RESIDENTIAL"
+	var booking struct{ ID, Digest, State string }
+	bookingKey := ids.New().String()
+	for range 2 {
+		call("POST", appointments+"/hold", client, holdService, bookingKey, 200).data(t, &booking)
+	}
+	call("POST", appointments+"/hold", otherClient, holdService, ids.New().String(), 409)
+	closePath := canonical + "/artisan/slots/" + appointment.ID + "/close"
+	call("POST", closePath, session.AccessToken, nil, ids.New().String(), 409)
+	acceptService := map[string]any{"version": 1, "digest": "wrong"}
+	appointmentPath := appointments + "/" + booking.ID
+	call("POST", appointmentPath+"/accept", client, acceptService, ids.New().String(), 409)
+	acceptService["digest"] = booking.Digest
+	call("POST", appointmentPath+"/accept", otherClient, acceptService, ids.New().String(), 404)
+	call("POST", appointmentPath+"/accept", client, acceptService, ids.New().String(), 200).data(t, &booking)
+	if booking.State != "CONFIRMED" {
+		t.Fatal(booking)
+	}
+	call("POST", appointmentPath+"/accept", client, acceptService, ids.New().String(), 409)
+	if bytes.Contains(call("GET", appointments, otherClient, nil, "", 200).body, []byte(booking.ID)) {
+		t.Fatal("private booking disclosed")
+	}
+	if !bytes.Contains(call("GET", canonical+"/artisan/bookings?workspace_id="+draft.WorkspaceID, session.AccessToken, nil, "", 200).body, []byte(booking.ID)) {
+		t.Fatal("provider booking missing")
+	}
+	acceptService["version"] = 2
+	call("POST", appointmentPath+"/cancel", client, acceptService, ids.New().String(), 200)
+	if !bytes.Contains(call("GET", times, "", nil, "", 200).body, []byte(appointment.ID)) {
+		t.Fatal("cancelled capacity missing")
+	}
+	call("POST", closePath, session.AccessToken, nil, ids.New().String(), 200)
+	slotRequest["repeat"] = map[string]any{"count": 3, "frequency": "WEEKLY", "checklist": "Inspect mortar and water damage", "sla": "Next business day"}
+	call("POST", servicePath+"/slots", session.AccessToken, slotRequest, ids.New().String(), 201).data(t, &appointment)
+	holdService["slot_id"] = appointment.ID
+	availableSeries := call("GET", times, "", nil, "", 200)
+	if !bytes.Contains(availableSeries.body, []byte(`"total_minor":450000`)) {
+		t.Fatal("missing recurring price")
+	}
+	call("POST", appointments+"/hold", client, holdService, ids.New().String(), 200).data(t, &booking)
+	appointmentPath = appointments + "/" + booking.ID
+	consent := map[string]any{"version": 1, "digest": booking.Digest}
+	call("POST", appointmentPath+"/accept", client, consent, ids.New().String(), 200)
+	series := call("GET", appointments, client, nil, "", 200)
+	if bytes.Count(series.body, []byte(`"contract_id":"`+booking.ID+`"`)) != 3 {
+		t.Fatal("expected three separate visits")
+	}
+	consent["version"] = 2
+	call("POST", appointmentPath+"/cancel", client, consent, ids.New().String(), 200)
+	call("POST", canonical+"/artisan/slots/"+appointment.ID+"/close", session.AccessToken, nil, ids.New().String(), 200)
+	call("POST", servicePath+"/pause", session.AccessToken, revision, ids.New().String(), 200)
+	trade["expected_version"] = 1
+	trade["price_model"] = "QUOTE_ONLY"
+	trade["mode"] = "QUOTE"
+	trade["attributes"].(map[string]any)["pricing_model"] = "QUOTE_ONLY"
+	call("PATCH", servicePath, session.AccessToken, trade, ids.New().String(), 400)
+	trade["rate_minor"] = 0
+	call("PATCH", servicePath, session.AccessToken, trade, ids.New().String(), 200)
+	call("PATCH", servicePath, session.AccessToken, trade, ids.New().String(), 409)
+	call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 404)
+	revision["version"] = 2
+	call("POST", servicePath+"/submit", session.AccessToken, revision, ids.New().String(), 200)
+	decide("MODERATION", "KEEP")
+	call("POST", servicePath+"/publish", session.AccessToken, revision, ids.New().String(), 200)
+	quoteService := call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 200)
+	if !bytes.Contains(quoteService.body, []byte("QUOTE_ONLY")) || bytes.Contains(quoteService.body, []byte("150000")) {
+		t.Fatal(string(quoteService.body))
+	}
+	const jobs = "/api/v1/marketplace/service-requests"
+	jobRequest := map[string]any{"service_id": work.ID, "service_version": 2, "description": "Repair a block wall", "property_type": "RESIDENTIAL", "region": "NG-LA", "access_requirements": "Ground floor", "deadline": time.Now().UTC().Add(10 * time.Hour)}
+	var job struct {
+		ID, State string
+		Quotes    []struct{ Digest string }
+	}
+	call("POST", jobs, client, jobRequest, ids.New().String(), 200).data(t, &job)
+	const preferences = "/api/v1/notifications/preferences"
+	call("GET", preferences, session.AccessToken, nil, "", 200)
+	call("PUT", preferences, session.AccessToken, map[string]any{"preferences": []any{map[string]any{"category": "ACTIVITY", "channel": "PUSH", "enabled": false}}}, ids.New().String(), 200)
+	alertDB, alertErr := pgx.Connect(t.Context(), p.dbs[platform.ArtisanService])
+	if alertErr != nil {
+		t.Fatal(alertErr)
+	}
+	eventually(t, 105*time.Second, "Notification capture accepted the private job alert", func() bool {
+		var sent bool
+		return alertDB.QueryRow(t.Context(), "SELECT EXISTS(SELECT FROM artisan_request_alerts WHERE request_id=$1 AND outcome='ACCEPTED' AND delivery_state='SENT')", job.ID).Scan(&sent) == nil && sent
+	})
+	alertDB.Close(t.Context())
+	alertRead := call("GET", canonical+"/notifications/status", session.AccessToken, nil, "", 200)
+	if !bytes.Contains(alertRead.body, []byte(job.ID)) || bytes.Contains(alertRead.body, []byte("Ground floor")) {
+		t.Fatal("missing or overshared alert status")
+	}
+	providerJob := canonical + "/artisan/job-requests/" + job.ID
+	call("POST", providerJob+"/assess", session.AccessToken, map[string]any{"version": 1, "detail": "Needs new mortar"}, ids.New().String(), 200)
+	estimate := map[string]any{"scope": "Repair rear wall", "warranty_terms": "30 days", "warranty_days": 30, "exclusions": "Painting", "starts_at": time.Now().UTC().Add(5 * time.Hour), "time_zone": "Africa/Lagos", "duration_minutes": 120, "valid_until": time.Now().UTC().Add(30 * time.Minute), "lines": []any{map[string]any{"kind": "LABOUR", "description": "Masonry work", "quantity": 2, "unit": "hour", "unit_minor": 75000}}}
+	call("POST", providerJob+"/quotes", session.AccessToken, map[string]any{"version": 2, "estimate": estimate}, ids.New().String(), 200).data(t, &job)
+	if len(job.Quotes) != 1 {
+		t.Fatal(job)
+	}
+	if bytes.Contains(call("GET", jobs, otherClient, nil, "", 200).body, []byte(job.ID)) {
+		t.Fatal("private estimate disclosed")
+	}
+	jobAcceptance := map[string]any{"version": 3, "digest": job.Quotes[0].Digest}
+	call("POST", jobs+"/"+job.ID+"/accept", otherClient, jobAcceptance, ids.New().String(), 404)
+	var acceptedJob struct {
+		Booking string `json:"booking_id"`
+	}
+	call("POST", jobs+"/"+job.ID+"/accept", client, jobAcceptance, ids.New().String(), 200).data(t, &acceptedJob)
+	if !bytes.Contains(call("GET", appointments, client, nil, "", 200).body, []byte(job.Quotes[0].Digest)) {
+		t.Fatal("accepted estimate missing from calendar")
+	}
+	visitDB, e := pgx.Connect(t.Context(), p.dbs[platform.ArtisanService])
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = visitDB.Exec(t.Context(), "UPDATE artisan_service_slots SET starts_at=now()-interval '1 minute' WHERE id=(SELECT slot_id FROM artisan_service_bookings WHERE id=$1)", acceptedJob.Booking); e != nil {
+		t.Fatal(e)
+	}
+	visitDB.Close(t.Context())
+	buyerVisit := appointments + "/" + acceptedJob.Booking + "/visit/"
+	workerVisit := canonical + "/artisan/bookings/" + acceptedJob.Booking + "/visit/"
+	observedArrival := map[string]any{"version": 1, "observed_at": time.Now().UTC().Add(-time.Second)}
+	call("POST", workerVisit+"report-arrival", session.AccessToken, observedArrival, ids.New().String(), 200)
+	call("POST", workerVisit+"report-arrival", session.AccessToken, observedArrival, ids.New().String(), 409)
+	arrival := map[string]any{"version": 1, "code": "ab1234567890cd12"}
+	call("POST", buyerVisit+"authorize", client, arrival, ids.New().String(), 200)
+	arrival["version"] = 2
+	call("POST", workerVisit+"check-in", session.AccessToken, arrival, ids.New().String(), 200)
+	beforeImage := uploadProof("before.png", "SERVICE_BEFORE", acceptedJob.Booking)
+	call("POST", workerVisit+"start", session.AccessToken, map[string]any{"version": 3, "media_ids": []ids.ID{beforeImage}, "detail": "Checked site safety and wall condition"}, ids.New().String(), 200)
+	call("POST", workerVisit+"pause", session.AccessToken, map[string]any{"version": 4, "detail": "Needs extra reinforcement"}, ids.New().String(), 200)
+	changePhoto := uploadProof("reinforcement.png", "SERVICE_CHANGE", acceptedJob.Booking)
+	call("POST", workerVisit+"propose-change", session.AccessToken, map[string]any{"version": 5, "addition_minor": 3000, "detail": "Add reinforcement", "media_ids": []ids.ID{changePhoto}}, ids.New().String(), 200)
+	var pendingVariation struct {
+		Items []struct {
+			ID    string
+			Visit struct {
+				Changes []struct {
+					Digest  string
+					Revised int64 `json:"revised_minor"`
+				}
+			}
+		}
+	}
+	call("GET", appointments, client, nil, "", 200).data(t, &pendingVariation)
+	var changeDigest string
+	for _, b := range pendingVariation.Items {
+		if b.ID == acceptedJob.Booking && len(b.Visit.Changes) == 1 && b.Visit.Changes[0].Revised == 153000 {
+			changeDigest = b.Visit.Changes[0].Digest
+		}
+	}
+	if changeDigest == "" {
+		t.Fatal("missing revised total")
+	}
+	call("POST", workerVisit+"resume", session.AccessToken, map[string]any{"version": 6, "detail": "Premature resume"}, ids.New().String(), 409)
+	call("POST", buyerVisit+"approve-change", client, map[string]any{"version": 6, "detail": "Agreed additional cost", "digest": changeDigest}, ids.New().String(), 200)
+	call("POST", workerVisit+"resume", session.AccessToken, map[string]any{"version": 7, "detail": "Reinforcement approved"}, ids.New().String(), 200)
+	afterImage := uploadProof("after.png", "SERVICE_AFTER", acceptedJob.Booking)
+	call("POST", workerVisit+"submit", session.AccessToken, map[string]any{"version": 8, "media_ids": []ids.ID{beforeImage}, "detail": "Wrong evidence"}, ids.New().String(), 409)
+	call("POST", workerVisit+"submit", session.AccessToken, map[string]any{"version": 8, "media_ids": []ids.ID{afterImage}, "detail": "Repointed wall, checked joints and cleared debris"}, ids.New().String(), 200)
+	var visitList struct {
+		Items []struct {
+			ID    string
+			Visit struct {
+				Digest string `json:"report_digest"`
+			}
+		}
+	}
+	visits := call("GET", appointments, client, nil, "", 200)
+	visits.data(t, &visitList)
+	if bytes.Contains(visits.body, []byte(beforeImage.String())) || bytes.Contains(visits.body, []byte("ab1234567890cd12")) {
+		t.Fatal("visit proof leaked")
+	}
+	photoPath := appointments + "/" + acceptedJob.Booking + "/evidence"
+	proofRequest := map[string]int{"version": 9, "index": 0}
+	call("POST", photoPath, otherClient, proofRequest, ids.New().String(), 404)
+	photoGrant := call("POST", photoPath, client, proofRequest, ids.New().String(), 200)
+	if !bytes.Contains(photoGrant.body, []byte("expires_at")) {
+		t.Fatal("missing temporary evidence read grant")
+	}
+	var reportDigest string
+	for _, b := range visitList.Items {
+		if b.ID == acceptedJob.Booking {
+			reportDigest = b.Visit.Digest
+		}
+	}
+	if reportDigest == "" {
+		t.Fatal("missing visit report")
+	}
+	call("POST", buyerVisit+"accept", client, map[string]any{"version": 9, "digest": "stale", "detail": "Wrong version"}, ids.New().String(), 409)
+	call("POST", buyerVisit+"accept", client, map[string]any{"version": 9, "digest": reportDigest, "detail": "Inspected completed work"}, ids.New().String(), 200)
+	var completed struct {
+		Items []struct {
+			ID       string
+			Warranty *struct{ ID string }
+		}
+	}
+	call("GET", appointments, client, nil, "", 200).data(t, &completed)
+	var coverage string
+	for _, b := range completed.Items {
+		if b.ID == acceptedJob.Booking && b.Warranty != nil {
+			coverage = b.Warranty.ID
+		}
+	}
+	if coverage == "" {
+		t.Fatal("missing workmanship coverage")
+	}
+	claimsPath := appointments + "/" + acceptedJob.Booking + "/claims"
+	var fault struct{ ID string }
+	call("POST", claimsPath, client, map[string]any{"warranty_id": coverage, "action": "submit", "detail": "Mortar joint has cracked"}, ids.New().String(), 200).data(t, &fault)
+	diagnose := map[string]any{"version": 1, "detail": "Small shrinkage crack"}
+	call("POST", canonical+"/vendor/claims/"+fault.ID+"/inspect", session.AccessToken, diagnose, ids.New().String(), 404)
+	call("POST", canonical+"/artisan/claims/"+fault.ID+"/diagnose", session.AccessToken, diagnose, ids.New().String(), 200)
+	call("POST", canonical+"/artisan/claims/"+fault.ID+"/resolve", session.AccessToken, map[string]any{"version": 2, "detail": "Repoint affected area", "remedy": "REWORK"}, ids.New().String(), 200)
+	call("POST", claimsPath, client, map[string]any{"warranty_id": coverage, "claim_id": fault.ID, "action": "accept", "detail": "Rework agreed", "version": 3}, ids.New().String(), 200)
+	const staffEmail = "field-worker@example.test"
+	invite := map[string]any{"email": staffEmail, "permissions": []string{"ARTISAN_FIELD"}}
+	call("POST", workspace+"/invitations", session.AccessToken, invite, ids.New().String(), 403)
+	call("POST", canonical+"/auth/step-up/request", session.AccessToken, nil, "", 202).data(t, &challenge)
+	var fresh string
+	eventually(t, 20*time.Second, "new owner step-up", func() bool {
+		fresh = p.capturedCode(email)
+		return fresh != code
+	})
+	call("POST", canonical+"/auth/step-up/verify", session.AccessToken, map[string]string{"challenge_id": challenge.ID, "code": fresh}, "", 200)
+	var member struct{ ID string }
+	call("POST", workspace+"/invitations", session.AccessToken, invite, ids.New().String(), 201).data(t, &member)
+	invitationMail := regexp.MustCompile("staff invitation")
+	eventually(t, 30*time.Second, "staff invitation email", func() bool { return p.capturedMatch(staffEmail, invitationMail) })
+	call("POST", canonical+"/auth/otp/request", "", map[string]string{"email": staffEmail, "purpose": "ACCESS"}, "", 202).data(t, &challenge)
+	var employee struct {
+		AccessToken string `json:"access_token"`
+	}
+	call("POST", canonical+"/auth/otp/verify", "", map[string]string{"challenge_id": challenge.ID, "code": p.capturedCode(staffEmail)}, "", 200).data(t, &employee)
+	if !bytes.Contains(call("GET", legacy+"/memberships", employee.AccessToken, nil, "", 200).body, []byte(member.ID)) {
+		t.Fatal("employee cannot see their invitation")
+	}
+	acceptInvite := canonical + "/invitations/" + member.ID + "/accept"
+	call("POST", acceptInvite, session.AccessToken, map[string]int{"version": 1}, ids.New().String(), 404)
+	call("POST", acceptInvite, employee.AccessToken, map[string]int{"version": 1}, ids.New().String(), 200)
+	memberPath := canonical + "/memberships/" + member.ID
+	call("GET", memberPath+"?view=ARTISAN", employee.AccessToken, nil, "", 200)
+	call("GET", memberPath+"?view=ALL", employee.AccessToken, nil, "", 403)
+	call("GET", workspace+"/memberships", employee.AccessToken, nil, "", 404)
+	identityProof := p.upload(employee.AccessToken, "VERIFICATION_DOCUMENT", "worker.pdf", "application/pdf", pdf("worker identity"), map[string]any{"document_type": "NATIONAL_ID", "access_classification": "DOMAIN_RESTRICTED"})
+	tradeProof := p.upload(employee.AccessToken, "VERIFICATION_DOCUMENT", "licence.pdf", "application/pdf", pdf("worker licence"), map[string]any{"document_type": "PROFESSIONAL_LICENSE", "access_classification": "DOMAIN_RESTRICTED"})
+	var qualification, shift struct{ ID string }
+	workerCheck := map[string]any{"worker_name": "Morgan Edwards", "category_key": artisanCategory, "identity_media_id": identityProof, "credential_media_id": tradeProof}
+	call("POST", memberPath+"/qualifications", employee.AccessToken, workerCheck, ids.New().String(), 202).data(t, &qualification)
+	now := time.Now().UTC()
+	shiftOffer := map[string]any{"qualification_id": qualification.ID, "region": "NG-LA", "starts_at": now.Add(10 * time.Hour), "ends_at": now.Add(16 * time.Hour)}
+	eventually(t, 30*time.Second, "worker identity and licence", func() bool {
+		r := send(t, "POST", p.gateway+memberPath+"/shifts", employee.AccessToken, "", shiftOffer, ids.New().String())
+		if r.status == 409 {
+			return false
+		}
+		if r.status != 201 {
+			t.Fatalf("worker shift: %s", r.body)
+		}
+		r.data(t, &shift)
+		return shift.ID != ""
+	})
+	jobRequest["deadline"] = now.Add(20 * time.Hour)
+	jobRequest["description"] = "Repoint a second wall"
+	call("POST", jobs, client, jobRequest, ids.New().String(), 200).data(t, &job)
+	providerJob = canonical + "/artisan/job-requests/" + job.ID
+	call("POST", providerJob+"/assess", session.AccessToken, map[string]any{"version": 1, "detail": "Masonry crew required"}, ids.New().String(), 200)
+	estimate["starts_at"] = now.Add(12 * time.Hour)
+	call("POST", providerJob+"/quotes", session.AccessToken, map[string]any{"version": 2, "estimate": estimate}, ids.New().String(), 200).data(t, &job)
+	jobAcceptance["digest"] = job.Quotes[0].Digest
+	call("POST", jobs+"/"+job.ID+"/accept", client, jobAcceptance, ids.New().String(), 200).data(t, &acceptedJob)
+	crew := map[string]any{"version": 1, "shift_ids": []string{shift.ID}, "reason": "Assign qualified worker"}
+	call("POST", canonical+"/artisan/bookings/"+acceptedJob.Booking+"/assign-crew", session.AccessToken, crew, ids.New().String(), 200)
+	if !bytes.Contains(call("GET", memberPath+"/shifts", employee.AccessToken, nil, "", 200).body, []byte(acceptedJob.Booking)) {
+		t.Fatal("assigned booking missing from worker calendar")
+	}
+	crewView := call("GET", appointments, client, nil, "", 200)
+	if !bytes.Contains(crewView.body, []byte("Morgan Edwards")) || bytes.Contains(crewView.body, []byte(identityProof.String())) {
+		t.Fatal("buyer crew disclosure mismatch")
+	}
 	active := checkRoles("ACTIVE")
 	rolePath := canonical + "/roles/" + active.ID
 	pause := map[string]any{"version": active.Version}
@@ -315,6 +678,13 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("POST", rolePath+"/pause", session.AccessToken, pause, ids.New().String(), 200)
 	call("POST", rolePath+"/withdraw", session.AccessToken, pause, ids.New().String(), 409)
 	paused := checkRoles("PAUSED")
+	call("GET", memberPath+"?view=ARTISAN", employee.AccessToken, nil, "", 409)
+	call("POST", memberPath+"/revoke", session.AccessToken, map[string]any{"version": 2, "reason": "Assignment ended"}, ids.New().String(), 200)
+	call("GET", memberPath+"?view=ARTISAN", employee.AccessToken, nil, "", 404)
+	if bytes.Contains(call("GET", appointments, client, nil, "", 200).body, []byte("Morgan Edwards")) {
+		t.Fatal("former worker remains assigned")
+	}
+	call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 404)
 	call("POST", rolePath+"/renew", session.AccessToken, map[string]any{"version": paused.Version, "category_case_id": verification.ID}, ids.New().String(), 200)
 	active = checkRoles("ACTIVE")
 	call("POST", rolePath+"/withdraw", session.AccessToken, map[string]any{"version": active.Version}, ids.New().String(), 200)
@@ -330,23 +700,12 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call(http.MethodPost, canonical+"/auth/step-up/verify", legacySession.AccessToken, stepUp, "", http.StatusOK)
 	call(http.MethodPost, canonical+"/auth/step-up/verify", legacySession.AccessToken, stepUp, "", http.StatusBadRequest)
 
-	decide := func(kind, outcome string) {
-		t.Helper()
-		mustStatus(t, adminRequest(t, p.gateway, reviewer, "GET", "/cases?kind="+kind+"&state=OPEN", nil, "", ""), 200).data(t, &cases)
-		if len(cases.Items) != 1 {
-			t.Fatalf("expected a single %s review: %+v", kind, cases)
-		}
-		path := "/cases/" + cases.Items[0].ID
-		mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", path+"/claim", map[string]any{}, "", ids.New().String()), 200)
-		mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", path+"/propose", map[string]string{"outcome": outcome, "rationale": "Reviewed the supplied documents"}, "", ids.New().String()), 200)
-		mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", path+"/decide", map[string]string{"rationale": "Confirmed the exact review scope"}, mfa.code(t), ids.New().String()), 200)
-	}
 	photo := uploadProof("cement.png", "IMAGE", "")
 	productInput := map[string]any{"workspace_id": draft.WorkspaceID, "category_type_id": policy["category_type_id"], "schema_version": 1,
 		"title": "Portland cement", "description": "Sealed 50 kg bags", "currency": "NGN", "listing_modes": []string{"READY_STOCK"}, "media_ids": []ids.ID{photo},
 		"attributes": map[string]any{"brand": "Test Cement", "unit_of_sale": "BAG", "condition": "NEW", "grade": "42.5", "bag_weight_kg": 50, "certification_refs": []ids.ID{productDocument}},
 		"variants":   []map[string]any{{"sku": "CEMENT-50", "label": "50 kg bag", "price_minor": 850000}},
-		"region":     "NG-LA", "delivery_terms": "Pickup only", "return_terms": "Return unopened bags within 14 days", "warranty_terms": "Manufacturer terms apply"}
+		"region":     "NG-LA", "delivery_terms": "Pickup only", "return_terms": "Return unopened bags within 14 days", "warranty_terms": "Manufacturer terms apply", "warranty_days": 30, "warranty_issuer": "Test manufacturer", "return_window_days": 14}
 	var product struct{ ID, State string }
 	call("POST", canonical+"/vendor/products", session.AccessToken, productInput, ids.New().String(), 201).data(t, &product)
 	productPath := canonical + "/vendor/products/" + product.ID + "/"
@@ -410,12 +769,23 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		call("PATCH", path+"/"+line.ID, customer, input, ids.New().String(), 200)
 		if kind == "commerce-carts" {
 			const goods = "/api/v1/marketplace/commerce-checkouts"
-			var checkout struct{ ID string }
+			var checkout struct {
+				ID    string
+				Quote struct{ Digest string }
+				Hold  string `json:"hold_ref"`
+				State string
+			}
 			call("POST", goods, customer, map[string]any{"cart_line_ids": []string{line.ID}}, ids.New().String(), 201).data(t, &checkout)
 			current := goods + "/" + checkout.ID
 			call("GET", current, otherCustomer, nil, "", 404)
 			var depot struct{ ID string }
 			call("POST", canonical+"/vendor/warehouses", session.AccessToken, map[string]any{"workspace_id": draft.WorkspaceID, "name": "Warehouse A", "region": "NG-LA", "address": "Local test site"}, ids.New().String(), 201).data(t, &depot)
+			invite["permissions"], invite["warehouse_id"] = []string{"VENDOR_CASHIER"}, depot.ID
+			call("POST", workspace+"/invitations", session.AccessToken, invite, ids.New().String(), 201).data(t, &member)
+			call("POST", canonical+"/invitations/"+member.ID+"/accept", employee.AccessToken, map[string]int{"version": 1}, ids.New().String(), 200)
+			cashier := canonical + "/memberships/" + member.ID
+			call("GET", cashier+"?view=VENDOR", employee.AccessToken, nil, "", 200)
+			call("GET", cashier+"?view=ARTISAN", employee.AccessToken, nil, "", 403)
 			call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "TEST-1", "qty": "3", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 201)
 			key := ids.New().String()
 			for range 2 {
@@ -424,8 +794,364 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					t.Fatalf("subtotal %s", quote.body)
 				}
 			}
-			call("GET", current, customer, nil, "", 200)
-			call("POST", current+"/cancel", customer, map[string]int{"version": 2}, ids.New().String(), 200)
+			call("GET", current, customer, nil, "", 200).data(t, &checkout)
+			hold := map[string]any{"version": 2, "quote_digest": checkout.Quote.Digest}
+			call("POST", current+"/hold", otherCustomer, hold, ids.New().String(), 404)
+			call("POST", current+"/hold", customer, map[string]any{"version": 2, "quote_digest": "wrong"}, ids.New().String(), 409)
+			holdKey := ids.New().String()
+			for range 2 {
+				call("POST", current+"/hold", customer, hold, holdKey, 200).data(t, &checkout)
+				if checkout.State != "HELD" || checkout.Hold == "" {
+					t.Fatalf("missing reservation %+v", checkout)
+				}
+			}
+			call("GET", current, customer, nil, "", 200).data(t, &checkout)
+			if checkout.State != "HELD" {
+				t.Fatalf("readback %+v", checkout)
+			}
+			inventory := canonical + "/vendor/inventory?workspace_id=" + draft.WorkspaceID
+			checkReserved := func(qty string) {
+				result := call("GET", inventory, session.AccessToken, nil, "", 200)
+				if !bytes.Contains(result.body, []byte(`"checkout_reserved":"`+qty+`"`)) {
+					t.Fatalf("reserved: %s", result.body)
+				}
+			}
+			checkReserved("2.000000")
+			windows := canonical + "/vendor/pickup-windows"
+			var window struct{ ID string }
+			call("POST", windows, session.AccessToken, map[string]any{"warehouse_id": depot.ID, "public_point": "Public counter", "starts_at": time.Now().Add(time.Hour), "ends_at": time.Now().Add(2 * time.Hour), "capacity": 1}, ids.New().String(), 201).data(t, &window)
+			pickup := current + "/pickup"
+			call("GET", pickup, otherCustomer, nil, "", 404)
+			options := call("GET", pickup, customer, nil, "", 200)
+			if !bytes.Contains(options.body, []byte("Public counter")) || bytes.Contains(options.body, []byte("Local test site")) {
+				t.Fatalf("pickup options %s", options.body)
+			}
+			choice := map[string]any{"version": 3, "quote_digest": checkout.Quote.Digest, "window_ids": []string{window.ID}}
+			pickupKey := ids.New().String()
+			for range 2 {
+				call("POST", pickup, customer, choice, pickupKey, 200)
+			}
+			selected := call("GET", pickup, customer, nil, "", 200)
+			if !bytes.Contains(selected.body, []byte(`"selected":"`+window.ID+`"`)) {
+				t.Fatalf("pickup readback %s", selected.body)
+			}
+			// This local policy exercises actual Admin approval and Payment resolution.
+			financeAdmins := p.policyAdmins()
+			policy := hotelPolicyDraft("goods-test-v1", time.Now().UTC().Add(-time.Hour))
+			policy["policy_key"] = "VENDOR_GOODS"
+			policy["contract_type"] = "READY_STOCK"
+			policy["product"] = "GOODS"
+			policy["release_conditions"] = []string{"ACCEPTANCE"}
+			policy["evidence_services"] = []string{string(platform.MarketplaceService)}
+			ruleFor := func(bearer string, bps int) []any {
+				return []any{map[string]any{"component": "GOODS", "bearer": bearer, "base": "COMPONENT_GROSS", "contract_ref": "test-only", "rate": map[string]any{"bps": bps, "rounding": "DOWN"}}}
+			}
+			policy["component_fees"] = ruleFor("BENEFICIARY", 200)
+			policy["component_taxes"] = ruleFor("PAYER", 100)
+			policyID, version := financeAdmins.draftAndSubmit(p, policy)
+			financeAdmins.approve(p, financeAdmins.approver, financeAdmins.approverMFA, policyID, version)
+			mustStatus(t, financeAdmins.call(p, financeAdmins.author, "POST", "/financial-policies/"+policyID.String()+"/activate", map[string]any{}, ""), 200)
+			var terms struct {
+				Digest     string
+				Amount     int64  `json:"amount_minor"`
+				Acceptance string `json:"acceptance_id"`
+			}
+			call("GET", current+"/terms", customer, nil, "", 200).data(t, &terms)
+			if terms.Amount != 1717000 {
+				t.Fatal("incorrect goods, fee or tax", terms)
+			}
+			call("POST", current+"/accept", customer, map[string]any{"version": 3, "digest": terms.Digest, "collect_in_person": true}, ids.New().String(), 200).data(t, &terms)
+			orderPath := current + "/orders"
+			call("GET", orderPath, customer, nil, "", 404)
+			var group struct {
+				Orders []struct {
+					ID, State string
+					Version   int
+					Lines     []struct{ ID string }
+					Shipments []struct {
+						ID       string
+						Warranty struct{ ID string }
+					}
+				}
+			}
+			call("POST", orderPath, customer, map[string]any{"acceptance_id": terms.Acceptance, "digest": terms.Digest}, ids.New().String(), 200).data(t, &group)
+			if len(group.Orders) != 1 || group.Orders[0].State != "AWAITING_SELLER" {
+				t.Fatal("missing seller order", group)
+			}
+			sellerPath := canonical + "/vendor/orders/" + group.Orders[0].ID
+			call("GET", sellerPath, session.AccessToken, nil, "", 200)
+			call("POST", sellerPath+"/confirm", session.AccessToken, map[string]int{"version": 1}, ids.New().String(), 200)
+			call("GET", orderPath, customer, nil, "", 200).data(t, &group)
+			if group.Orders[0].State != "AWAITING_PAYMENT" {
+				t.Fatal("seller confirmation", group)
+			}
+			earningsKey := ids.New().String()
+			call("POST", sellerPath+"/earnings", employee.AccessToken, map[string]int{"version": 2}, ids.New().String(), 404)
+			call("POST", cashier+"/revoke", session.AccessToken, map[string]any{"version": 2, "reason": "Shift ended"}, ids.New().String(), 200)
+			call("GET", cashier+"?view=VENDOR", employee.AccessToken, nil, "", 404)
+			for range 2 {
+				call("POST", sellerPath+"/earnings", session.AccessToken, map[string]int{"version": 2}, earningsKey, 200)
+			}
+			ready := call("GET", orderPath, customer, nil, "", 200)
+			if !bytes.Contains(ready.body, []byte(`"earnings_ready":true`)) || bytes.Contains(ready.body, []byte("wallet_ref")) {
+				t.Fatal(string(ready.body))
+			}
+			prepare := current + "/prepare-payment"
+			paymentInput := map[string]any{"acceptance_id": terms.Acceptance, "digest": terms.Digest, "amount_minor": terms.Amount}
+			call("POST", prepare, otherCustomer, paymentInput, ids.New().String(), 404)
+			for range 2 {
+				locked := call("POST", prepare, customer, paymentInput, ids.New().String(), 200)
+				if !bytes.Contains(locked.body, []byte(terms.Acceptance)) {
+					t.Fatal(string(locked.body))
+				}
+			}
+			closePath := windows + "/" + window.ID + "/close"
+			call("POST", closePath, session.AccessToken, map[string]any{}, ids.New().String(), 409)
+			checkListed := func(token string, expected bool) {
+				result := call("GET", goods, token, nil, "", 200)
+				if bytes.Contains(result.body, []byte(checkout.ID)) != expected {
+					t.Fatalf("buyer checkout list: %s", result.body)
+				}
+			}
+			checkListed(customer, true)
+			checkListed(otherCustomer, false)
+			call("POST", current+"/cancel", otherCustomer, map[string]int{"version": 3}, ids.New().String(), 404)
+			call("POST", current+"/cancel", customer, map[string]int{"version": 3}, ids.New().String(), 200).data(t, &checkout)
+			if checkout.State != "CANCELLED" {
+				t.Fatalf("cancel %+v", checkout)
+			}
+			checkReserved("0")
+			call("POST", prepare, customer, paymentInput, ids.New().String(), 409)
+			call("GET", orderPath, customer, nil, "", 200).data(t, &group)
+			if group.Orders[0].State != "CANCELLED" {
+				t.Fatal("seller cancellation", group)
+			}
+			call("POST", closePath, session.AccessToken, map[string]any{}, ids.New().String(), 200)
+			call("GET", pickup, customer, nil, "", 409)
+			checkListed(customer, false)
+			// A second checkout follows the paid path after the cancellation returned stock.
+			call("POST", goods, customer, map[string]any{"cart_line_ids": []string{line.ID}}, ids.New().String(), 201).data(t, &checkout)
+			current = goods + "/" + checkout.ID
+			call("POST", current+"/quote", customer, map[string]int{"version": 1}, ids.New().String(), 200).data(t, &checkout)
+			call("POST", current+"/hold", customer, map[string]any{"version": 2, "quote_digest": checkout.Quote.Digest}, ids.New().String(), 200)
+			call("POST", windows, session.AccessToken, map[string]any{"warehouse_id": depot.ID, "public_point": "Paid test gate", "starts_at": time.Now().Add(time.Hour), "ends_at": time.Now().Add(2 * time.Hour), "capacity": 1}, ids.New().String(), 201).data(t, &window)
+			call("POST", current+"/pickup", customer, map[string]any{"version": 3, "quote_digest": checkout.Quote.Digest, "window_ids": []string{window.ID}}, ids.New().String(), 200)
+			call("GET", current+"/terms", customer, nil, "", 200).data(t, &terms)
+			call("POST", current+"/accept", customer, map[string]any{"version": 3, "digest": terms.Digest, "collect_in_person": true}, ids.New().String(), 200).data(t, &terms)
+			call("POST", current+"/orders", customer, map[string]any{"acceptance_id": terms.Acceptance, "digest": terms.Digest}, ids.New().String(), 200).data(t, &group)
+			sellerPath = canonical + "/vendor/orders/" + group.Orders[0].ID
+			call("POST", sellerPath+"/confirm", session.AccessToken, map[string]int{"version": 1}, ids.New().String(), 200)
+			call("POST", sellerPath+"/earnings", session.AccessToken, map[string]int{"version": 2}, ids.New().String(), 200)
+			paymentInput = map[string]any{"acceptance_id": terms.Acceptance, "digest": terms.Digest, "amount_minor": terms.Amount}
+			call("POST", current+"/pay", customer, paymentInput, ids.New().String(), 400)
+			paymentInput["authorize_payment"] = true
+			var collection struct {
+				URL    string `json:"checkout_url"`
+				Intent string `json:"intent_id"`
+				State  string
+			}
+			call("POST", current+"/pay", customer, paymentInput, ids.New().String(), 200).data(t, &collection)
+			if !strings.HasPrefix(collection.URL, "https://checkout.paystack.test/") || collection.Intent == "" {
+				t.Fatal("hosted checkout", collection)
+			}
+			original := collection.Intent
+			call("POST", current+"/pay", customer, paymentInput, ids.New().String(), 200).data(t, &collection)
+			if original != collection.Intent {
+				t.Fatal("second payment intent")
+			}
+			call("GET", current+"/payment", otherCustomer, nil, "", 404)
+			call("POST", current+"/cancel", customer, map[string]int{"version": 4}, ids.New().String(), 409)
+			ref := strings.TrimPrefix(collection.URL, "https://checkout.paystack.test/")
+			if !p.paystack.pay(ref, "success") {
+				t.Fatal("test rail missing charge")
+			}
+			if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", ref); r.status >= 300 {
+				t.Fatal(string(r.body))
+			}
+			eventually(t, 90*time.Second, "goods payment allocated", func() bool {
+				call("GET", current+"/payment", customer, nil, "", 200).data(t, &collection)
+				return collection.State == "PAID"
+			})
+			eventually(t, 90*time.Second, "seller verifies goods payment", func() bool {
+				call("GET", current+"/orders", customer, nil, "", 200).data(t, &group)
+				return group.Orders[0].State == "PAID"
+			})
+			checkReserved("2.000000")
+			sellerDB, e := pgx.Connect(t.Context(), p.dbs[platform.ArtisanService])
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer sellerDB.Close(t.Context())
+			// Advance only the disposable collection window after the payment readback.
+			if _, e = sellerDB.Exec(t.Context(), "UPDATE vendor_pickup_windows SET starts_at=now()-interval '1 minute' WHERE id=$1", window.ID); e != nil {
+				t.Fatal(e)
+			}
+			var firstShipment string
+			for i, code := range []string{"7654321076543210", "abcdefabcdef1234"} {
+				v := group.Orders[0].Version
+				pick := map[string]any{"version": v, "line_id": group.Orders[0].Lines[0].ID, "window_id": window.ID, "quantity": "3"}
+				call("POST", sellerPath+"/shipments", session.AccessToken, pick, ids.New().String(), 409)
+				pick["quantity"] = "1"
+				var shipment struct {
+					ID string `json:"shipment_id"`
+				}
+				call("POST", sellerPath+"/shipments", session.AccessToken, pick, ids.New().String(), 200).data(t, &shipment)
+				shipmentURL := canonical + "/vendor/shipments/" + shipment.ID
+				call("POST", shipmentURL+"/pack", session.AccessToken, map[string]int{"version": v + 1}, ids.New().String(), 200)
+				call("POST", shipmentURL+"/record-proof", session.AccessToken, map[string]any{"version": v + 2, "code": code}, ids.New().String(), 200)
+				inspect := map[string]string{"shipment_id": shipment.ID, "code": "0000000000000000", "outcome": "ACCEPTED"}
+				call("POST", current+"/inspection", customer, inspect, ids.New().String(), 409)
+				inspect["code"] = code
+				call("POST", current+"/inspection", otherCustomer, inspect, ids.New().String(), 404)
+				idem := ids.New().String()
+				for range 2 {
+					call("POST", current+"/inspection", customer, inspect, idem, 200)
+				}
+				call("GET", current+"/orders", customer, nil, "", 200).data(t, &group)
+				if group.Orders[0].State != []string{"PARTIAL", "COLLECTED"}[i] {
+					t.Fatal(group)
+				}
+				checkReserved([]string{"1.000000", "0"}[i])
+				var inv struct {
+					Items []struct {
+						ID     string `json:"lot_id"`
+						OnHand string `json:"on_hand"`
+					}
+				}
+				call("GET", inventory, session.AccessToken, nil, "", 200).data(t, &inv)
+				if inv.Items[0].OnHand != []string{"2.000000", "1.000000"}[i] {
+					t.Fatal(inv)
+				}
+				ledger := call("GET", canonical+"/vendor/inventory/"+inv.Items[0].ID+"/reconciliation", session.AccessToken, nil, "", 200)
+				if !bytes.Contains(ledger.body, []byte(`"balanced":true`)) {
+					t.Fatal(string(ledger.body))
+				}
+				if i == 0 {
+					firstShipment = shipment.ID
+					release := map[string]any{"shipment_id": firstShipment, "amount_minor": 833000, "authorize_release": true}
+					call("POST", current+"/release", otherCustomer, release, ids.New().String(), 404)
+					call("POST", current+"/release", customer, release, ids.New().String(), 409)
+				}
+				if i == 1 {
+					claim := map[string]any{"shipment_id": shipment.ID, "quantity": "1", "batch": "TEST-1", "reason": "CHANGE_OF_MIND"}
+					call("POST", current+"/returns", otherCustomer, claim, ids.New().String(), 404)
+					var rma struct{ ID string }
+					key := ids.New().String()
+					for range 2 {
+						call("POST", current+"/returns", customer, claim, key, 200).data(t, &rma)
+					}
+					call("POST", current+"/returns", customer, claim, ids.New().String(), 409)
+					item := canonical + "/vendor/returns/" + rma.ID
+					call("POST", item+"/authorize", session.AccessToken, map[string]int{"version": 1}, ids.New().String(), 200)
+					call("POST", item+"/receive", session.AccessToken, map[string]any{"version": 2, "quantity": "1", "batch": "TEST-1"}, ids.New().String(), 200)
+					inspect := map[string]any{"version": 3, "findings": "Manufacturer seal intact", "disposition": "RESTOCK"}
+					call("POST", item+"/inspect", session.AccessToken, inspect, ids.New().String(), 200)
+					call("POST", item+"/inspect", session.AccessToken, inspect, ids.New().String(), 409)
+					call("GET", inventory, session.AccessToken, nil, "", 200).data(t, &inv)
+					if inv.Items[0].OnHand != "2.000000" {
+						t.Fatal(inv)
+					}
+					record := call("GET", current+"/orders", customer, nil, "", 200)
+					if !bytes.Contains(record.body, []byte(rma.ID)) || !bytes.Contains(record.body, []byte("INSPECTED")) || bytes.Contains(record.body, []byte("REFUNDED")) {
+						t.Fatal(string(record.body))
+					}
+					var details struct {
+						Amount int64 `json:"amount_minor"`
+					}
+					call("GET", item, session.AccessToken, nil, "", 200).data(t, &details)
+					if details.Amount <= 0 {
+						t.Fatal("missing return amount")
+					}
+					refund := map[string]any{"version": 4, "amount_minor": details.Amount + 1}
+					call("POST", item+"/request-refund", session.AccessToken, refund, ids.New().String(), 409)
+					refund["amount_minor"] = details.Amount
+					refundKey := ids.New().String()
+					for range 2 {
+						call("POST", item+"/request-refund", session.AccessToken, refund, refundKey, 200)
+					}
+					eventually(t, 90*time.Second, "Payment acknowledges return review without refund", func() bool {
+						record := call("GET", current+"/orders", customer, nil, "", 200)
+						return bytes.Contains(record.body, []byte(`"review_received":true`)) && bytes.Contains(record.body, []byte("PENDING_PAYMENT")) && !bytes.Contains(record.body, []byte("REFUNDED"))
+					})
+					decide("FINANCIAL_REMEDY", "APPROVED")
+					exerciseGoodsRefund(t, p, policyID, rma.ID, checkout.ID, collection.Intent, ref, details.Amount)
+					call("GET", current+"/receipt", otherCustomer, nil, "", 404)
+					receipt := call("GET", current+"/receipt", customer, nil, "", 200)
+					if !bytes.Contains(receipt.body, []byte(`"refunded_minor":858500`)) || !bytes.Contains(receipt.body, []byte(`"funding_confirmed":true`)) || bytes.Contains(receipt.body, []byte("wallet_id")) {
+						t.Fatal(string(receipt.body))
+					}
+					if _, e = sellerDB.Exec(t.Context(), "UPDATE vendor_refund_requests SET reconcile_at=now() WHERE return_id=$1", rma.ID); e != nil {
+						t.Fatal(e)
+					}
+					release := map[string]any{"shipment_id": shipment.ID, "amount_minor": 833000, "authorize_release": true}
+					call("POST", current+"/release", customer, release, ids.New().String(), 409)
+					release["shipment_id"] = firstShipment
+					release["amount_minor"] = 833001
+					call("POST", current+"/release", customer, release, ids.New().String(), 409)
+					release["amount_minor"] = 833000
+					for range 2 {
+						call("POST", current+"/release", customer, release, ids.New().String(), 200)
+					}
+					var warranty string
+					for _, ship := range group.Orders[0].Shipments {
+						if ship.ID == firstShipment {
+							warranty = ship.Warranty.ID
+						}
+					}
+					if warranty == "" {
+						t.Fatal("missing certificate")
+					}
+					ticket := map[string]any{"action": "submit", "batch": "TEST-1", "warranty_id": warranty, "detail": "Torn seam"}
+					call("POST", current+"/claims", otherCustomer, ticket, ids.New().String(), 404)
+					var filed struct{ ID string }
+					call("POST", current+"/claims", customer, ticket, ids.New().String(), 200).data(t, &filed)
+					casePath := canonical + "/vendor/claims/" + filed.ID
+					call("POST", casePath+"/inspect", session.AccessToken, map[string]any{"version": 1, "detail": "Tear confirmed"}, ids.New().String(), 200)
+					call("POST", casePath+"/resolve", session.AccessToken, map[string]any{"version": 2, "detail": "Reseal on site", "remedy": "REPAIR"}, ids.New().String(), 200)
+					call("POST", current+"/claims", customer, map[string]any{"warranty_id": warranty, "claim_id": filed.ID, "version": 3, "action": "accept", "detail": "Repair agreed"}, ids.New().String(), 200)
+					eventually(t, 60*time.Second, "buyer sees confirmed wallet refund", func() bool {
+						record := call("GET", current+"/orders", customer, nil, "", 200)
+						return bytes.Contains(record.body, []byte("Repair agreed")) && bytes.Contains(record.body, []byte(`"released":true`)) && bytes.Contains(record.body, []byte(`"state":"REFUNDED"`)) && bytes.Contains(record.body, []byte(`"refunded_minor":858500`))
+					})
+					// A second batch exchanged at the original counter completes the physical return of both bags.
+					claim["shipment_id"] = firstShipment
+					claim["reason"] = "DEFECTIVE"
+					call("POST", current+"/returns", customer, claim, ids.New().String(), 200).data(t, &rma)
+					item = canonical + "/vendor/returns/" + rma.ID
+					call("POST", item+"/authorize", session.AccessToken, map[string]int{"version": 1}, ids.New().String(), 200)
+					call("POST", item+"/receive", session.AccessToken, map[string]any{"version": 2, "quantity": "1", "batch": "TEST-1"}, ids.New().String(), 200)
+					call("POST", item+"/inspect", session.AccessToken, map[string]any{"version": 3, "findings": "Split seam", "disposition": "QUARANTINE"}, ids.New().String(), 200)
+					call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "FRESH", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 201)
+					exchange := map[string]any{"version": 4, "batch": "FRESH", "code": "1122334455667788"}
+					call("POST", item+"/replace", session.AccessToken, exchange, ids.New().String(), 200)
+					exchange["version"] = 5
+					exchange["return_id"] = rma.ID
+					call("POST", current+"/replacements", otherCustomer, exchange, ids.New().String(), 404)
+					swapKey := ids.New().String()
+					for range 2 {
+						call("POST", current+"/replacements", customer, exchange, swapKey, 200)
+					}
+					call("POST", current+"/replacements", customer, exchange, ids.New().String(), 409)
+					record = call("GET", current+"/orders", customer, nil, "", 200)
+					if !bytes.Contains(record.body, []byte("REPLACED")) || !bytes.Contains(record.body, []byte("FRESH")) || bytes.Contains(record.body, []byte("1122334455667788")) {
+						t.Fatal(string(record.body))
+					}
+					report := map[string]any{"version": 1, "reason": "Factory seal may fail during transport"}
+					call("POST", productPath+"recall", session.AccessToken, report, ids.New().String(), 200)
+					call("POST", productPath+"recall", session.AccessToken, report, ids.New().String(), 409)
+					call("GET", directory+"/"+product.ID, "", nil, "", 404)
+					call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "TEST-2", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 422)
+					eventually(t, 60*time.Second, "safety report reaches Admin", func() bool {
+						mustStatus(t, adminRequest(t, p.gateway, reviewer, "GET", "/cases?kind=MODERATION&state=OPEN", nil, "", ""), 200).data(t, &cases)
+						return len(cases.Items) == 1
+					})
+					decide("MODERATION", "REMOVE")
+					eventually(t, 60*time.Second, "buyer sees recall and retains claim", func() bool {
+						record := call("GET", current+"/orders", customer, nil, "", 200)
+						return bytes.Contains(record.body, []byte(`"recall_state":"RECALLED"`)) && bytes.Contains(record.body, []byte("Repair agreed"))
+					})
+				}
+			}
 		}
 		call("DELETE", path+"/"+line.ID, otherCustomer, nil, ids.New().String(), 404)
 		call("DELETE", path+"/"+line.ID, customer, nil, ids.New().String(), 200)
@@ -434,4 +1160,48 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("GET", directory+"/"+product.ID, "", nil, "", 404)
 	transition("archive", 200, "ARCHIVED")
 	transition("publish", 409, "")
+}
+
+// The test uses signed service identities and a disposable remedy policy.
+// The returned bag represents exactly half of each protected charge share.
+func exerciseGoodsRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout, intent, reference string, amount int64) {
+	t.Helper()
+	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
+	admin := func(method, path string, body any) map[string]any {
+		t.Helper()
+		return p.checked(p.signedCall(platform.AdminService, platform.PaymentService, finance, method, "/internal/v1/"+path, body, ids.New().String()), 200)
+	}
+	var review map[string]any
+	eventually(t, 45*time.Second, "Admin decision recorded in Payment", func() bool {
+		review = admin("GET", "goods-return-reviews/"+rma, nil)
+		return review["decision"] == "APPROVED"
+	})
+	authority := "goods-return:" + rma + ":" + review["digest"].(string)
+	allocation := p.checked(p.signedCall(platform.MarketplaceService, platform.PaymentService, serviceauth.Delegation{}, "GET", "/internal/v1/allocations/"+review["allocation_id"].(string), nil, ""), 200)
+	if allocation["intent_id"] != intent || len(allocation["lines"].([]any)) != 3 {
+		t.Fatal("goods allocation", allocation)
+	}
+	admin("POST", "transaction-funding", map[string]any{"intent_id": intent, "settlement_ref": p.paystack.settle(reference), "cash_evidence_ref": "test-bank-goods", "approvers": []string{"finance-a", "finance-b"}})
+	admin("POST", "remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "test-review", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "refund_strategies": []string{"WALLET_CREDIT"}, "evidence_services": []string{string(platform.ArtisanService)}})
+	ev := ids.New()
+	p.checked(p.signedCall(platform.ArtisanService, platform.PaymentService, serviceauth.Delegation{}, "POST", "/internal/v1/remedy-evidence", map[string]any{"evidence_id": ev, "business_ref": "commerce:" + checkout, "reference": rma, "version": "1", "actor_ref": "inspector", "hash_ref": review["digest"], "observed_at": time.Now().Add(-time.Minute), "expires_at": time.Now().Add(time.Hour)}, ids.New().String()), 200)
+	var confirmed int64
+	for _, raw := range allocation["lines"].([]any) {
+		line := raw.(map[string]any)
+		share := int64(line["amount_minor"].(float64)) / 2
+		caseID := ids.New()
+		admin("POST", "financial-cases", map[string]any{"case_id": caseID, "line_id": line["line_id"], "kind": "REFUND_REVIEW", "contested_minor": share, "claimant_ref": "payer", "respondent_ref": review["order_id"], "authority_ref": authority, "reason_ref": "returned-goods", "evidence_ids": []ids.ID{ev}})
+		admin("POST", "financial-case-facts", map[string]any{"case_id": caseID, "fact_id": ids.New(), "kind": "REVIEW", "actor_ref": "reviewer", "authority_ref": authority, "reason_ref": "checked", "evidence_ids": []ids.ID{ev}})
+		admin("POST", "financial-case-decisions", map[string]any{"case_id": caseID, "fact_id": ids.New(), "kind": "DECISION", "actor_ref": "decision-maker", "authority_ref": authority, "reason_ref": "return-payer", "evidence_ids": []ids.ID{ev}, "outcome": "RETURN_TO_PAYER", "reviewer_ref": "reviewer", "executor_ref": "executor", "approvers": []string{"approver-a", "approver-b"}})
+		attempt := admin("POST", "refunds", map[string]any{"case_id": caseID, "line_id": line["line_id"], "amount_minor": share, "destination_strategy": "WALLET_CREDIT", "authority_ref": authority, "approvers": []string{"approver-a", "approver-b"}, "evidence_ids": []ids.ID{ev}})
+		admin("POST", "refunds/"+attempt["refund_id"].(string)+"/submit", nil)
+		confirmed += share
+		status := admin("GET", "goods-return-reviews/"+rma, nil)
+		if int64(status["refunded_minor"].(float64)) != confirmed || (status["state"] == "REFUNDED") != (confirmed == amount) {
+			t.Fatal(status)
+		}
+	}
+	if confirmed != amount {
+		t.Fatal("incomplete return", confirmed)
+	}
 }

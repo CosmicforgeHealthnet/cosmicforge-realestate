@@ -147,6 +147,37 @@
           }
         ]
       }
+    },
+    "/internal/v1/vendor-artisan/holds": {
+      "get": {
+        "summary": "Signed Provider readback of preservation holds by subject_ref.",
+        "operationId": "internaladminGET_vendor_artisan_holds",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

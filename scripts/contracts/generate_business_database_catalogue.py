@@ -137,7 +137,7 @@ for entry in entries:
             ('distribution',('channel_','listing_publication')),
             ('events',('event_failures','outbox_','inbox_','audit_events','commercial_history')),
             ('workers',('notification_jobs','notification_acceptances','worker_')),
-            ('finance',('compliance_holds',))]
+            ('finance',('compliance_holds','property_supply_','business_project_','business_maintenance_'))]
     for candidate,prefixes in groups:
         if any(name==prefix or prefix.endswith('_') and name.startswith(prefix) or prefix.startswith('business_mfa') and name.startswith(prefix) for prefix in prefixes):owner=candidate;break
     if owner is None:

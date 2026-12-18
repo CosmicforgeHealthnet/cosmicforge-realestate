@@ -2,8 +2,10 @@ package usecases
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -173,4 +175,29 @@ func (s *svc) publishProviderPolicy(w http.ResponseWriter, r *http.Request) {
 		}
 		return result, nil
 	})
+}
+
+func (s *svc) categoryRequests(w http.ResponseWriter, r *http.Request) {
+	client := s.deps.Subjects[platform.ArtisanService]
+	if client == nil {
+		domainkit.Fail(w, r, apperrors.Unavailable("Provider is not configured."))
+		return
+	}
+	path := "/internal/v1/vendor-artisan/taxonomy/requests"
+	query := url.Values{}
+	if raw := r.URL.Query().Get("before"); raw != "" {
+		id, e := ids.ParseV7(raw)
+		if e != nil {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Use a request ID as the cursor."))
+			return
+		}
+		query.Set("before", id.String())
+	}
+	var result struct{ Data json.RawMessage }
+	if e := client.Do(r.Context(), httpx.Request{Method: "GET", Path: path, Query: query}, &result); e != nil {
+		domainkit.Fail(w, r, httpx.ToAppError(e))
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, 200, result.Data)
 }

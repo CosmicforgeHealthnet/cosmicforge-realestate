@@ -1,0 +1,116 @@
+package usecases
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+	"github.com/jackc/pgx/v5"
+)
+
+// CarrierPort is the internal adapter contract. It deliberately has no
+// default network endpoint. An external Karryam protocol is unconfirmed.
+type CarrierPort interface {
+	Exchange(context.Context, CarrierRequest) (CarrierStatus, string, error)
+}
+
+type CarrierRequest struct {
+	Terms                  TransportTerms
+	Operation, Digest, Key string
+	Quote, Job             *ids.ID
+}
+type CarrierStatus struct {
+	ID                ids.ID
+	Digest            string
+	Version           int64
+	State             string
+	Quote, Job, Proof *ids.ID
+	Fee               int64
+	Expires           time.Time
+}
+
+// NewWithCarrier injects a controlled carrier adapter without enabling it
+// in the default API or worker.
+func NewWithCarrier(rt *domainkit.Runtime, verify *httpx.Client, port CarrierPort, key []byte) domainkit.App {
+	return (&svc{rt: rt, verify: verify, carrier: port, carrierKey: append([]byte(nil), key...)}).app()
+}
+
+func (j *transportJob) applyCarrier(r CarrierStatus, now time.Time) bool {
+	if r.ID != j.Terms.ID || r.Digest != j.Digest || r.Version <= j.Remote || r.Quote == nil || r.Quote.ValidateV7() != nil || r.Fee < 0 || r.Fee > 9000000000000000 {
+		return false
+	}
+	if j.State != "QUOTING" && (j.Quote == nil || *j.Quote != *r.Quote || j.Fee == nil || *j.Fee != r.Fee) {
+		return false
+	}
+	if j.Ref != nil && (r.Job == nil || *j.Ref != *r.Job) {
+		return false
+	}
+	switch {
+	case j.State == "QUOTING" && r.State == "QUOTED" && r.Expires.After(now) && !r.Expires.After(j.Terms.End) && r.Job == nil:
+		j.Quote = r.Quote
+		j.Expires = &r.Expires
+		j.Fee = &r.Fee
+	case j.State == "BOOKING" && r.State == "BOOKED" && r.Job != nil && r.Job.ValidateV7() == nil:
+		j.Ref = r.Job
+	case j.State == "CANCELLING" && r.State == "CANCELLED":
+	case (j.State == "BOOKED" || j.State == "CANCELLING") && r.State == "DISPATCHED":
+	case (j.State == "BOOKED" || j.State == "DISPATCHED" || j.State == "CANCELLING") && r.State == "DELIVERED" && r.Proof != nil && r.Proof.ValidateV7() == nil:
+		j.Proof = r.Proof
+	case j.State != "QUOTING" && r.State == "FAILED":
+	default:
+		return false
+	}
+	j.Remote = r.Version
+	j.State = r.State
+	return true
+}
+
+func (s *svc) sweepTransport(ctx context.Context) error {
+	if s.carrier == nil || len(s.carrierKey) < 32 {
+		return nil
+	}
+	for range 20 {
+		j, e := loadTransport(s.rt.Pool.QueryRow(ctx, `UPDATE vendor_transport_jobs SET next_attempt=now()+interval '1 minute'
+ WHERE id=(SELECT id FROM vendor_transport_jobs WHERE terms->>'mode'='KARRYAM' AND next_attempt<=now() AND state IN ('QUOTING','BOOKING','BOOKED','DISPATCHED','CANCELLING')
+ ORDER BY next_attempt,id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING `+transportColumns))
+		if apperrors.CodeOf(e) == "SHIPMENT_CHANGED" {
+			return nil
+		}
+		if e != nil {
+			return e
+		}
+		op := map[string]string{"QUOTING": "QUOTE", "BOOKING": "BOOK", "CANCELLING": "CANCEL"}[j.State]
+		if op == "" {
+			op = "STATUS"
+		}
+		input := CarrierRequest{Terms: j.Terms, Operation: op, Digest: j.Digest, Key: j.Terms.ID.String() + ":" + op, Quote: j.Quote, Job: j.Ref}
+		bounded, cancel := context.WithTimeout(ctx, 6*time.Second)
+		r, signature, e := s.carrier.Exchange(bounded, input)
+		cancel()
+		if e != nil {
+			continue
+		}
+		raw, _ := json.Marshal(r)
+		if !security.VerifyHMACSHA256Hex(s.carrierKey, raw, signature) || !j.applyCarrier(r, s.rt.Now()) {
+			continue
+		}
+		e = database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+			if e := s.advanceTransport(ctx, tx, &j); e != nil {
+				return e
+			}
+			_, e := tx.Exec(ctx, "UPDATE vendor_transport_jobs SET next_attempt=now()+interval '1 minute' WHERE id=$1", j.Terms.ID)
+			return e
+		})
+		if e != nil && apperrors.CodeOf(e) != "SHIPMENT_CHANGED" && !errors.Is(e, pgx.ErrNoRows) {
+			return e
+		}
+	}
+	return nil
+}

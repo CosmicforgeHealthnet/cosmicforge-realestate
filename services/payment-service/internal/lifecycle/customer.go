@@ -445,6 +445,30 @@ func (s *Service) SpendWallet(ctx context.Context, in WalletSpend, key string) (
 	if e = load(ctx, tx, `SELECT snapshot FROM financial_policies WHERE policy_id=$1`, q.PolicyID, &policy); e != nil {
 		return Allocation{}, e
 	}
+	if (policy.Key == "VENDOR_GOODS" || policy.Key == "MIXED_GOODS_SERVICES") && q.Domain == "marketplace" {
+		var committed bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM goods_commitments WHERE quote_id=$1)`, q.ID).Scan(&committed); err != nil {
+			return Allocation{}, err
+		}
+		if !committed {
+			return Allocation{}, core.Fail(403, "GOODS_COMMITMENT_REQUIRED")
+		}
+	}
+	if finance.CommerceCategory(policy.Key) {
+		if q.ExpiresAt == nil || !q.ExpiresAt.After(time.Now()) {
+			return Allocation{}, fail("COMMERCE_QUOTE_EXPIRED")
+		}
+		if e = policyAt(policy, time.Now()); e != nil {
+			return Allocation{}, e
+		}
+		var disabled bool
+		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM policy_deactivations WHERE policy_id=$1 AND effective_at<=clock_timestamp())`, q.PolicyID).Scan(&disabled); e != nil {
+			return Allocation{}, e
+		}
+		if disabled {
+			return Allocation{}, core.Fail(403, "POLICY_DISABLED_OR_NOT_EFFECTIVE")
+		}
+	}
 	rp, e := s.remedyPolicy(ctx, tx, q.PolicyID)
 	if e != nil {
 		return Allocation{}, e

@@ -400,6 +400,8 @@ func (s *Service) RentAllocation(ctx context.Context, id ids.ID, intent ids.ID) 
 // Receipt is a projection of immutable quote/components and confirmed financial
 // states. It never converts a deposit to rent or claims an unconfirmed payout.
 type Receipt struct {
+	RefundedMinor        int64             `json:"refunded_minor,omitempty"`
+	RefundPendingMinor   int64             `json:"refund_pending_minor,omitempty"`
 	Quote                Quote             `json:"quote"`
 	IntentID             *ids.ID           `json:"intent_id,omitempty"`
 	CollectionState      string            `json:"collection_state"`
@@ -454,6 +456,12 @@ func (s *Service) Receipt(ctx context.Context, quote ids.ID) (Receipt, error) {
 	// Read-only compatibility facts. Owner cannot infer current backing or an
 	// executed deposit award from collection state or a legal decision alone.
 	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM transaction_funding WHERE intent_id=$1),COALESCE((SELECT sum(amount_minor) FROM financial_reversals WHERE intent_id=$1 AND refund_id IS NULL AND payout_id IS NULL),0)::bigint`, intent).Scan(&out.FundingConfirmed, &out.ReversedMinor); e != nil {
+		return out, e
+	}
+	if e = tx.QueryRow(ctx, `SELECT
+ coalesce(sum(amount_minor) FILTER(WHERE state='CONFIRMED_REFUNDED' AND NOT EXISTS(SELECT FROM financial_reversals v WHERE v.refund_id=r.refund_id)),0),
+ coalesce(sum(amount_minor) FILTER(WHERE state NOT IN ('CONFIRMED_FAILED','CANCELLED','CONFIRMED_REFUNDED')),0)
+ FROM refund_attempts r WHERE intent_id=$1`, intent).Scan(&out.RefundedMinor, &out.RefundPendingMinor); e != nil {
 		return out, e
 	}
 	// Collection success is historical. Refund reservations, executed refunds and

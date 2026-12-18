@@ -124,7 +124,8 @@ func Load(l *sharedcfg.Loader, svc platform.Service, mode Mode) (*Config, error)
 	c.OwnerURL = l.String("INDIVIDUAL_OWNER_SERVICE_URL", "")
 	c.MediaURL = l.String("MEDIA_SERVICE_URL", "")
 	if mode == ModeWorker {
-		c.NATSURL = l.Required("NATS_URL")
+		c.NATSURL = l.Secret("NATS_URL", true).Reveal()
+		l.Check(c.NATSURL != "", "NATS_URL cannot be empty")
 	}
 	var kid string
 	var key security.Secret

@@ -19,14 +19,18 @@ for go in sorted(SERVICE.joinpath('internal').rglob('*.go')):
         continue
     for n, line in enumerate(go.read_text(encoding='utf-8').splitlines(), 1):
         for m in re.finditer(r'r\.(Get|Post|Put|Patch|Delete)\("([^"]+)",\s*h\.(\w+)\)', line):
-            registrations.setdefault((m[1].upper(), m[2]), (m[3], f'{go.relative_to(SERVICE).as_posix()}:{n}'))
+            prefix = '/internal/v1/business-supply' if go.name == 'commercial_partner_contracts.go' and m[2].startswith('/provider-assignments/') else ''
+            registrations.setdefault((m[1].upper(), prefix+m[2]), (m[3], f'{go.relative_to(SERVICE).as_posix()}:{n}'))
+        for m in re.finditer(r'r\.(Get|Post)\("(/project-authorizations/[^"]+)",\s*h\.(projectRead|decideProject)\(', line):
+            prefix = '/internal/v1/business-supply' if go.name == 'commercial_partner_contracts.go' else ''
+            registrations[(m[1].upper(),prefix+m[2])] = (m[3], f'{go.relative_to(SERVICE).as_posix()}:{n}')
 GROUPS = [('/internal/', 'Internal (service-only)'), ('/webhooks/', 'Webhooks (provider callbacks)'),
           ('/rental-applications', 'Residential/commercial/land/sales'), ('/agreements', 'Residential/commercial/land/sales'), ('/rent-obligations', 'Residential/commercial/land/sales'),
           ('/deposits', 'Residential/commercial/land/sales'), ('/notices', 'Residential/commercial/land/sales'), ('/renewals', 'Residential/commercial/land/sales'), ('/move-outs', 'Residential/commercial/land/sales'), ('/viewings', 'Residential/commercial/land/sales'),
           ('/utility-accounts', 'Residential/commercial/land/sales'), ('/residential', 'Residential/commercial/land/sales'), ('/commercial/deals', 'Residential/commercial/land/sales'),
           ('/commercial/service-charge', 'Residential/commercial/land/sales'), ('/land/', 'Residential/commercial/land/sales'), ('/due-diligence', 'Residential/commercial/land/sales'),
-          ('/closing-milestones', 'Residential/commercial/land/sales'), ('/sales', 'Residential/commercial/land/sales'), ('/projects', 'Development'),
-          ('/work-orders', 'Housekeeping/maintenance'), ('/warranties', 'Housekeeping/maintenance'), ('/service-contracts', 'Housekeeping/maintenance'), ('/assets/', 'Housekeeping/maintenance'),
+          ('/closing-milestones', 'Residential/commercial/land/sales'), ('/sales', 'Residential/commercial/land/sales'), ('/projects', 'Development'), ('/project-authorizations', 'Managers/professionals'), ('/supply','Finance/insurance/access/integrations'),
+          ('/work-orders', 'Housekeeping/maintenance'), ('/provider-assignments','Housekeeping/maintenance'), ('/warranties', 'Housekeeping/maintenance'), ('/service-contracts', 'Housekeeping/maintenance'), ('/assets/', 'Housekeeping/maintenance'),
           ('/housekeeping', 'Housekeeping/maintenance'), ('/lost-found', 'Housekeeping/maintenance'), ('/linen-stock', 'Housekeeping/maintenance'),
           ('/manager-assignments', 'Managers/professionals'), ('/manager', 'Managers/professionals'), ('/professional-appointments', 'Managers/professionals'),
           ('/risk', 'Risk/privacy'), ('/protection-cases', 'Risk/privacy'), ('/incidents', 'Risk/privacy'), ('/branch-incidents', 'Risk/privacy'),

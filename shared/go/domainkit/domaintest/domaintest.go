@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -40,8 +41,9 @@ type Kit struct {
 	// Media stands in for media-document-service. By default every file is
 	// READY and owned by the calling actor in the service's domain; a test
 	// replaces Reply for other answers.
-	Media   *FakeBusiness
-	signers map[platform.Service]*serviceauth.Signer
+	Media    *FakeBusiness
+	Provider *FakeBusiness
+	signers  map[platform.Service]*serviceauth.Signer
 }
 
 // New migrates a fresh database with migrations and starts the service.
@@ -50,7 +52,7 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	db := testkit.NewDatabase(t, migrations)
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
-	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.IndividualOwnerService, platform.PropertyManagerService, platform.PaymentService, svc} {
+	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.PropertyManagerService, platform.PaymentService, svc} {
 		if signers[s] != nil {
 			continue
 		}
@@ -85,10 +87,17 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	// Registered after Close so it runs first (cleanups are LIFO): every
 	// event the service produced must match its published contract schema.
 	t.Cleanup(func() { validateStoredEvents(t, rt) })
+	var provider *FakeBusiness
+	if svc == platform.ProfessionalServicesService {
+		provider = &FakeBusiness{t: t, verifier: verifierFor(t, registry, platform.ArtisanService)}
+		provider.server = httptest.NewServer(provider)
+		t.Cleanup(provider.server.Close)
+		cfg.Loader = config.FromMap(map[string]string{"VENDOR_ARTISAN_SERVICE_URL": provider.server.URL})
+	}
 	app := build(rt)
 	srv := httptest.NewServer(rt.Handler(app))
 	t.Cleanup(srv.Close)
-	return &Kit{T: t, RT: rt, App: app, Server: srv, Business: fb, Owner: fo, Media: fm, signers: signers}
+	return &Kit{T: t, RT: rt, App: app, Server: srv, Business: fb, Owner: fo, Media: fm, Provider: provider, signers: signers}
 }
 
 // MediaOwnedBy answers Media metadata reads as a READY file owned by the
@@ -166,10 +175,19 @@ func (k *Kit) Actor(account ids.ID, method, path, key string, body any) Response
 
 // ActorWithHeaders is Actor with extra request headers (e.g. step-up codes).
 func (k *Kit) ActorWithHeaders(account ids.ID, method, path, key string, body any, headers map[string]string) Response {
+	return k.actorRequest(account, ids.Nil, method, path, key, body, headers)
+}
+
+// ActorSession signs a gateway delegation for a specific end-user session.
+func (k *Kit) ActorSession(account, session ids.ID, method, path, key string, body any) Response {
+	return k.actorRequest(account, session, method, path, key, body, nil)
+}
+
+func (k *Kit) actorRequest(account, session ids.ID, method, path, key string, body any, headers map[string]string) Response {
 	k.T.Helper()
 	d := serviceauth.Delegation{}
 	if !account.IsZero() {
-		d.ActorDomain, d.ActorID = k.RT.Cfg.Domain, account
+		d.ActorDomain, d.ActorID, d.ActorSessionID = k.RT.Cfg.Domain, account, session
 	}
 	tok, err := k.signers[platform.APIGateway].TokenFor(string(k.RT.Cfg.Service), d)
 	if err != nil {

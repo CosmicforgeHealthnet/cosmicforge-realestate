@@ -102,6 +102,7 @@ func TestPartnerArtisanQuoteAssignmentEvidenceAndBinding(t *testing.T) {
 	if wo.State != "VERIFIED" {
 		t.Fatal(wo.State)
 	}
+	checkMaintenancePayment(t, c, art, pa, wo, artisan, other)
 	// Another partner service cannot act on artisan records.
 	a.partner(platform.ProfessionalServicesService).post(path, businesshttp.PartnerTransition{AccountID: artisan, Action: "RECORD_DECLINE", Reason: "Forged caller"}, 403)
 	var history int

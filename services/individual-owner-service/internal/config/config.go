@@ -71,6 +71,8 @@ type Config struct {
 	// PropertyManagerServiceURL enables manager discovery and priced
 	// appointments (empty: 503 FEATURE_UNAVAILABLE).
 	PropertyManagerServiceURL string
+	ArtisanServiceURL         string
+	ProfessionalServiceURL    string
 	MediaServiceURL           string
 	PaymentWalletServiceURL   string
 	PaymentLegalEntity        string
@@ -164,6 +166,8 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	d.TransferInviteTTL = l.Duration("OWNER_TRANSFER_INVITE_TTL", d.TransferInviteTTL)
 	c.Policy = p
 	c.VerificationServiceURL = l.String("VERIFICATION_SERVICE_URL", "")
+	c.ArtisanServiceURL = l.String("VENDOR_ARTISAN_SERVICE_URL", l.String("ARTISAN_SERVICE_URL", ""))
+	c.ProfessionalServiceURL = l.String("PROFESSIONAL_SERVICES_SERVICE_URL", "")
 	c.PropertyManagerServiceURL = l.String("PROPERTY_MANAGER_SERVICE_URL", "")
 	c.MediaServiceURL = l.String("MEDIA_SERVICE_URL", "")
 	c.PaymentWalletServiceURL = l.String("PAYMENT_WALLET_SERVICE_URL", "")

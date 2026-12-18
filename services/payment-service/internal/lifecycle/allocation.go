@@ -106,6 +106,9 @@ func (s *Service) PutAuthority(ctx context.Context, a Authority) (Authority, err
 	if has([]string{"PROFESSIONAL", "PROFESSIONAL_FIRM"}, a.Role) && a.MandateRef == "" {
 		return a, fail("PROFESSIONAL_MANDATE_REQUIRED")
 	}
+	if has([]string{"VENDOR", "VENDOR_COMPANY"}, a.Role) && (a.Domain != "artisan" || a.MandateRef == "") {
+		return a, fail("VENDOR_MANDATE_REQUIRED")
+	}
 	if a.WalletID != nil {
 		var ok bool
 		e = s.DB.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM wallets w JOIN financial_identities i USING(identity_id) JOIN verification_refs v USING(identity_id) WHERE w.wallet_id=$1 AND EXISTS(SELECT 1 FROM wallet_roles wr WHERE wr.wallet_id=w.wallet_id AND wr.role=$2) AND w.currency=$3 AND w.legal_entity=$4 AND i.legal_party_ref=$5 AND i.state='ACTIVE' AND NOT EXISTS(SELECT 1 FROM wallet_controls c WHERE c.wallet_id=w.wallet_id AND c.state<>'ACTIVE') AND v.state='VERIFIED' AND v.expires_at>now())`, a.WalletID, a.Role, a.Currency, a.LegalEntity, a.LegalPartyRef).Scan(&ok)
@@ -174,14 +177,18 @@ func (s *Service) RevokeAuthority(ctx context.Context, id ids.ID, evidence strin
 }
 
 type Component struct {
-	Ref                string `json:"component_ref"`
-	Kind               string `json:"kind"`
-	AmountMinor        int64  `json:"amount_minor"`
-	PayerRef           string `json:"payer_ref"`
-	Recurrence         string `json:"recurrence"`
-	ServiceEvidenceRef string `json:"service_evidence_ref,omitempty"`
+	Beneficiary        *ids.ID `json:"beneficiary_authority_id,omitempty"`
+	TaxBaseRef         string  `json:"tax_base_ref,omitempty"`
+	FeeMinor           int64   `json:"fee_minor,omitempty"`
+	Ref                string  `json:"component_ref"`
+	Kind               string  `json:"kind"`
+	AmountMinor        int64   `json:"amount_minor"`
+	PayerRef           string  `json:"payer_ref"`
+	Recurrence         string  `json:"recurrence"`
+	ServiceEvidenceRef string  `json:"service_evidence_ref,omitempty"`
 }
 type Quote struct {
+	ExpiresAt        *time.Time  `json:"expires_at,omitempty"`
 	ID               ids.ID      `json:"quote_id"`
 	Domain           string      `json:"domain"`
 	BusinessRef      string      `json:"business_ref"`
@@ -200,9 +207,6 @@ type Quote struct {
 	Components       []Component `json:"components"`
 }
 
-func (s *Service) validateQuote(ctx context.Context, q Quote) error {
-	return s.validateQuoteWith(ctx, s.DB, q)
-}
 func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) error {
 	if e := core.DomainCaller(ctx, q.Domain); e != nil {
 		return e
@@ -227,6 +231,18 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 	if q.ID.ValidateV7() != nil || q.BusinessRef == "" || q.QuoteVersion == "" || q.AgreementRef == "" || q.AgreementVersion == "" || q.PayerConsentRef == "" || q.LegalPartyRef == "" || q.Currency != p.Currency || q.Jurisdiction != p.Jurisdiction || !has(p.Schedules, q.Schedule) || !has(f.Payers, q.PayerType) || len(q.Components) == 0 {
 		return fail("LOCKED_QUOTE_REQUIRED")
 	}
+	if finance.CommerceCategory(p.Key) {
+		if q.ExpiresAt == nil || !q.ExpiresAt.After(time.Now()) {
+			return fail("COMMERCE_QUOTE_EXPIRED")
+		}
+		w, err := s.OwnWalletWith(ctx, db, q.PayerWalletID)
+		if err != nil {
+			return err
+		}
+		if w.Domain != q.Domain || w.State != "ACTIVE" {
+			return core.Fail(403, "PAYER_CONTEXT_MISMATCH")
+		}
+	}
 	var party, currency, state string
 	e = db.QueryRow(ctx, `SELECT i.legal_party_ref,w.currency,i.state FROM wallets w JOIN financial_identities i USING(identity_id) WHERE wallet_id=$1`, q.PayerWalletID).Scan(&party, &currency, &state)
 	if e != nil {
@@ -242,6 +258,15 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 			return fail("CATEGORY_COMPONENT_MISMATCH")
 		}
 		seen[c.Ref] = true
+		if finance.CommerceCategory(p.Key) {
+			if (c.Recurrence == "REFUNDABLE_DEPOSIT") != (c.Kind == "DEPOSIT") || c.Kind == "PLATFORM" {
+				return fail("CATEGORY_COMPONENT_MISMATCH")
+			}
+		}
+		expected, err := componentFee(p, c)
+		if err != nil || expected != c.FeeMinor {
+			return fail("COMPONENT_FEE_MISMATCH")
+		}
 		if c.Kind == "DEPOSIT" && c.Recurrence != "REFUNDABLE_DEPOSIT" {
 			return fail("DEPOSIT_MUST_BE_SEPARATE")
 		}
@@ -249,6 +274,14 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 			return fail("INITIAL_CHARGE_RECURRENCE_FORBIDDEN")
 		}
 		amounts = append(amounts, c.AmountMinor)
+	}
+	if finance.CommerceCategory(p.Key) {
+		if err := validateRecipients(ctx, db, p, q); err != nil {
+			return err
+		}
+		if err := validateTaxes(p, q.Components); err != nil {
+			return err
+		}
 	}
 	total, e := sum(amounts)
 	if e != nil {
@@ -263,16 +296,22 @@ func (s *Service) LockQuote(ctx context.Context, q Quote, key string) (Quote, er
 	if key == "" || len(key) > 128 {
 		return q, fail("IDEMPOTENCY_KEY_REQUIRED")
 	}
-	if e := s.validateQuote(ctx, q); e != nil {
-		return q, e
+	p, callerErr := core.Caller(ctx)
+	if callerErr != nil {
+		return q, callerErr
 	}
-	p, _ := core.Caller(ctx)
+	if err := core.DomainCaller(ctx, q.Domain); err != nil {
+		return q, err
+	}
 	tx, e := s.DB.Begin(ctx)
 	if e != nil {
 		return q, e
 	}
 	defer tx.Rollback(ctx)
 	if e = lock(ctx, tx, "quote:"+string(p.Service)+key); e != nil {
+		return q, e
+	}
+	if e = s.validateQuoteWith(ctx, tx, q); e != nil {
 		return q, e
 	}
 	var id ids.ID
@@ -526,7 +565,7 @@ func (s *Service) allocateTx(ctx context.Context, tx pgx.Tx, i finance.Intent, q
 	if e != nil {
 		return a, e
 	}
-	lines, e := s.managerFeeCommission(ctx, tx, q, i, policy, in.Lines)
+	lines, e := s.policyCommission(ctx, tx, q, i, policy, in.Lines)
 	if e != nil {
 		return a, e
 	}
@@ -556,6 +595,16 @@ func (s *Service) allocateTx(ctx context.Context, tx pgx.Tx, i finance.Intent, q
 			return a, core.Fail(403, "BENEFICIARY_ENTITLEMENT_LIMIT")
 		}
 		authorityTotals[auth.ID] += l.AmountMinor
+		if finance.CommerceCategory(f.Key) && l.Kind == "BENEFICIARY" && (c.Beneficiary == nil || *c.Beneficiary != auth.ID) {
+			return a, fail("COMMERCE_ENTITLEMENT_MISMATCH")
+		}
+		if finance.CommerceCategory(f.Key) && l.Kind == "PLATFORM" {
+			if issuer != string(platform.PaymentService) || c.FeeMinor <= 0 || c.FeeMinor != l.AmountMinor {
+				return a, fail("COMMISSION_IS_POLICY_DEFINED")
+			}
+		} else if !commerceEntitlement(f.Key, c.Kind, l.Kind, auth) {
+			return a, fail("COMMERCE_ENTITLEMENT_MISMATCH")
+		}
 		if l.Kind == "BENEFICIARY" && !has(f.Roles, auth.Role) {
 			return a, fail("CATEGORY_BENEFICIARY_MISMATCH")
 		}
@@ -728,50 +777,76 @@ func (s *Service) reverseAllocation(ctx context.Context, tx pgx.Tx, a Allocation
 // paid for.
 var managerFeeComponents = []string{"MANAGER_FEE", "INSPECTION", "BOOKING", "SERVICE"}
 
-// managerFeeCommission adds the platform commission of a MANAGER_FEE
+// policyCommission applies locked commerce fees or adds the platform commission of a MANAGER_FEE
 // allocation. The commission is the Admin-authored policy's
 // owner_commission_bps of each fee component (rounded down, the remainder
 // stays with the manager), never a caller-chosen amount: the caller
 // allocates only the manager's share and payment-service posts the
 // commission to a payment-service-issued PLATFORM authority scoped to the
 // business. Without a configured commission the lines are unchanged.
-func (s *Service) managerFeeCommission(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent, policy Policy, in []LineInput) ([]LineInput, error) {
-	if policy.Key != "MANAGER_FEE" || policy.CommissionBPS <= 0 {
+func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent, policy Policy, in []LineInput) ([]LineInput, error) {
+	commerce := finance.CommerceCategory(policy.Key)
+	if !commerce && (policy.Key != "MANAGER_FEE" || policy.CommissionBPS <= 0) {
 		return in, nil
 	}
 	out := append([]LineInput(nil), in...)
 	for _, l := range in {
-		if l.Kind == "PLATFORM" {
+		if l.Kind == "PLATFORM" || (commerce && l.Kind == "TAX") || (policy.Key == "VENDOR_RENTAL" && l.Kind == "DEPOSIT") {
 			return nil, fail("COMMISSION_IS_POLICY_DEFINED")
 		}
 	}
 	var authority ids.ID
 	for _, c := range q.Components {
-		if !has(managerFeeComponents, c.Kind) {
-			continue
+		kind := "PLATFORM"
+		commission := c.FeeMinor
+		// The payer deposit remains a segregated liability. Its amount comes only
+		// from the immutable rental quote and never from the seller allocation.
+		if policy.Key == "VENDOR_RENTAL" && c.Kind == "DEPOSIT" {
+			kind = "DEPOSIT"
+			commission = c.AmountMinor
 		}
-		x := new(big.Int).Mul(big.NewInt(c.AmountMinor), big.NewInt(int64(policy.CommissionBPS)))
-		x.Quo(x, big.NewInt(10000))
-		commission := x.Int64()
+		if commerce && c.Kind == "TAX" {
+			kind = "TAX"
+			commission = c.AmountMinor
+		}
+		if !commerce {
+			if !has(managerFeeComponents, c.Kind) {
+				continue
+			}
+			x := new(big.Int).Mul(big.NewInt(c.AmountMinor), big.NewInt(int64(policy.CommissionBPS)))
+			x.Quo(x, big.NewInt(10000))
+			commission = x.Int64()
+		}
 		if commission <= 0 {
 			continue
 		}
 		if authority.IsZero() {
 			var err error
-			if authority, err = s.platformAuthority(ctx, tx, q, i); err != nil {
+			if authority, err = s.platformAuthority(ctx, tx, q, i, commerce); err != nil {
 				return nil, err
 			}
 		}
-		out = append(out, LineInput{AuthorityID: authority, ComponentRef: c.Ref, Kind: "PLATFORM", AmountMinor: commission, Currency: q.Currency})
+		out = append(out, LineInput{AuthorityID: authority, ComponentRef: c.Ref, Kind: kind, AmountMinor: commission, Currency: q.Currency})
 	}
 	return out, nil
 }
 
 // platformAuthority returns (creating once) the payment-service-issued
 // PLATFORM authority for a business's policy-defined commission.
-func (s *Service) platformAuthority(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent) (ids.ID, error) {
+func (s *Service) platformAuthority(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent, commerce bool) (ids.ID, error) {
 	var id ids.ID
-	err := tx.QueryRow(ctx, `SELECT authority_id FROM beneficiary_authorities WHERE source_service=$1 AND business_ref=$2 AND NOT revoked AND snapshot->>'role'='PLATFORM'`, string(platform.PaymentService), q.BusinessRef).Scan(&id)
+	evidence := "policy:" + q.PolicyID.String()
+	components := managerFeeComponents
+	if commerce {
+		evidence = "quote:" + q.ID.String()
+		components = nil
+		for _, c := range q.Components {
+			if c.FeeMinor > 0 || c.Kind == "TAX" || c.Kind == "DEPOSIT" {
+				components = append(components, c.Kind)
+			}
+		}
+	}
+	err := tx.QueryRow(ctx, `SELECT authority_id FROM beneficiary_authorities WHERE source_service=$1 AND business_ref=$2 AND NOT revoked AND snapshot->>'role'='PLATFORM' AND snapshot->>'evidence_ref'=$3`, string(platform.PaymentService), q.BusinessRef, evidence).Scan(&id)
 	if err == nil {
 		return id, nil
 	}
@@ -779,7 +854,7 @@ func (s *Service) platformAuthority(ctx context.Context, tx pgx.Tx, q Quote, i f
 		return id, err
 	}
 	a := Authority{ID: ids.New(), Domain: q.Domain, BusinessRef: q.BusinessRef, LegalPartyRef: "platform:" + i.LegalEntity, Role: "PLATFORM", Currency: q.Currency,
-		LegalEntity: i.LegalEntity, Components: managerFeeComponents, EvidenceRef: "policy:" + q.PolicyID.String(), MaxMinor: q.AmountMinor, ExpiresAt: time.Now().AddDate(1, 0, 0)}
+		LegalEntity: i.LegalEntity, Components: components, EvidenceRef: evidence, MaxMinor: q.AmountMinor, ExpiresAt: time.Now().AddDate(1, 0, 0)}
 	if _, err = tx.Exec(ctx, `INSERT INTO beneficiary_authorities(authority_id,source_service,business_ref,wallet_id,fingerprint,snapshot,expires_at) VALUES($1,$2,$3,NULL,$4,$5,$6)`,
 		a.ID, string(platform.PaymentService), a.BusinessRef, core.Fingerprint(a), raw(a), a.ExpiresAt); err != nil {
 		return id, err

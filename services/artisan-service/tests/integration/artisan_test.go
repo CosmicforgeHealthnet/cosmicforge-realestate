@@ -125,7 +125,14 @@ func TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit(t *testing.T) {
 		t.Fatal("evidence deleted")
 	}
 	// Admin can suspend the artisan; the account is then refused.
-	if r := k.Service(platform.AdminService, ids.Nil, "POST", "/accounts/"+artisan.String()+"/status", "s1", map[string]any{"status": "SUSPENDED", "reason": "Fraud review"}); r.Status != 200 {
+	status := map[string]any{"status": "SUSPENDED", "reason": "Fraud review", "organisation_id": org, "case_id": ids.New(), "restriction_id": ids.New()}
+	if r := k.Service(platform.BusinessOperationsService, org, "POST", "/accounts/"+artisan.String()+"/status", "unauthorized", status); r.Status != 403 {
+		t.Fatalf("unapproved suspension %s", r.Raw)
+	}
+	if r := k.Service(platform.AdminService, ids.Nil, "POST", "/accounts/"+other.String()+"/status", "unrelated", status); r.Status != 403 {
+		t.Fatalf("foreign target %s", r.Raw)
+	}
+	if r := k.Service(platform.AdminService, ids.Nil, "POST", "/accounts/"+artisan.String()+"/status", "s1", status); r.Status != 200 {
 		t.Fatalf("suspend %d %s", r.Status, r.Raw)
 	}
 	if r := k.Actor(artisan, "GET", "/work-requests", "", nil); r.Status != 403 {

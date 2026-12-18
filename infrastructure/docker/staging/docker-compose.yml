@@ -1,4 +1,4 @@
-# CosmicForge Real Estate — STAGING deployment (foundation block).
+# CosmicForge Real Estate — STAGING deployment.
 #
 # Images are referenced ONLY by immutable digest from GHCR; CI publishes them
 # and records digests (see .github/workflows/images.yml). Production promotes
@@ -40,6 +40,8 @@ x-env: &env
 
 x-migrate: &migrate
   <<: *hardening
+  environment:
+    APP_ENV: staging
   restart: "no"
   command: ["/app/migrate", "up"]
   healthcheck: {disable: true}
@@ -64,6 +66,14 @@ services:
       GATEWAY_UPSTREAM_MEDIA_DOCUMENT_SERVICE_URL: http://media-api:8080
       GATEWAY_UPSTREAM_NOTIFICATION_SERVICE_URL: http://notification-api:8080
       GATEWAY_UPSTREAM_BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      GATEWAY_UPSTREAM_PAYMENT_SERVICE_URL: http://payment-api:8080
+      GATEWAY_UPSTREAM_INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      GATEWAY_UPSTREAM_PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      GATEWAY_UPSTREAM_PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      GATEWAY_UPSTREAM_ADMIN_SERVICE_URL: http://admin-api:8080
+      GATEWAY_UPSTREAM_MARKETPLACE_SERVICE_URL: http://marketplace-api:8080
+      GATEWAY_UPSTREAM_ARTISAN_SERVICE_URL: http://artisan-api:8080
+      GATEWAY_UPSTREAM_VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/api-gateway.env
         required: true
@@ -77,6 +87,13 @@ services:
       media-api: {condition: service_healthy}
       notification-api: {condition: service_healthy}
       business-operations-api: {condition: service_healthy}
+      payment-api: {condition: service_healthy}
+      individual-owner-api: {condition: service_healthy}
+      property-manager-api: {condition: service_healthy}
+      professional-services-api: {condition: service_healthy}
+      admin-api: {condition: service_healthy}
+      marketplace-api: {condition: service_healthy}
+      artisan-api: {condition: service_healthy}
 
   # --------------------------------------------- business-operations-service
   business-operations-migrate:
@@ -92,6 +109,14 @@ services:
     environment:
       <<: *env
       HTTP_ADDR: ":8080"
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      MARKETPLACE_SERVICE_URL: http://marketplace-api:8080
+      VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/business-operations:/run/secrets/business-operations:ro"
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/business-operations-service.env
         required: true
@@ -104,6 +129,14 @@ services:
     environment:
       <<: *env
       HTTP_ADDR: ":8081"
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      MARKETPLACE_SERVICE_URL: http://marketplace-api:8080
+      VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/business-operations:/run/secrets/business-operations:ro"
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/business-operations-worker.env
         required: true
@@ -127,6 +160,7 @@ services:
       <<: *env
       HTTP_ADDR: ":8080"
       MEDIA_SERVICE_URL: http://media-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/verification-service.env
         required: true
@@ -140,6 +174,7 @@ services:
       <<: *env
       HTTP_ADDR: ":8081"
       MEDIA_SERVICE_URL: http://media-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/verification-service.env
         required: true
@@ -200,6 +235,9 @@ services:
     environment:
       <<: *env
       HTTP_ADDR: ":8080"
+      NOTIFY_PUSH_PROVIDER: disabled
+      NOTIFY_EMAIL_PROVIDER: disabled
+      NOTIFY_SMS_PROVIDER: disabled
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/notification-service.env
         required: true
@@ -212,6 +250,9 @@ services:
     environment:
       <<: *env
       HTTP_ADDR: ":8081"
+      NOTIFY_PUSH_PROVIDER: disabled
+      NOTIFY_EMAIL_PROVIDER: disabled
+      NOTIFY_SMS_PROVIDER: disabled
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/notification-service.env
         required: true
@@ -220,11 +261,393 @@ services:
       notification-migrate: {condition: service_completed_successfully}
       nats: {condition: service_healthy}
 
+  # payment-service
+  payment-migrate:
+    <<: *migrate
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/payment-service@${PAYMENT_SERVICE_DIGEST:?set PAYMENT_SERVICE_DIGEST}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL_FILE: /run/secrets/database-url
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/payment/database-url:/run/secrets/database-url:ro"
+  payment-api:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/payment-service@${PAYMENT_SERVICE_DIGEST:?set PAYMENT_SERVICE_DIGEST}
+    command: ["/app/api"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8080"
+      PAYMENT_LIVE_CUSTODY_ENABLED: "false"
+      PAYMENT_LIVE_TRANSFERS_ENABLED: "false"
+      PAYMENT_LIVE_COLLECTIONS_ENABLED: "false"
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/payment-service.env
+        required: true
+    depends_on:
+      payment-migrate: {condition: service_completed_successfully}
+  payment-worker:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/payment-service@${PAYMENT_SERVICE_DIGEST:?set PAYMENT_SERVICE_DIGEST}
+    command: ["/app/worker"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8081"
+      PAYMENT_LIVE_CUSTODY_ENABLED: "false"
+      PAYMENT_LIVE_TRANSFERS_ENABLED: "false"
+      PAYMENT_LIVE_COLLECTIONS_ENABLED: "false"
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/payment-service.env
+        required: true
+    healthcheck: *worker-health
+    depends_on:
+      payment-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
+  # individual-owner-service
+  individual-owner-migrate:
+    <<: *migrate
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/individual-owner-service@${INDIVIDUAL_OWNER_SERVICE_DIGEST:?set INDIVIDUAL_OWNER_SERVICE_DIGEST}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL_FILE: /run/secrets/database-url
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/owner/database-url:/run/secrets/database-url:ro"
+  individual-owner-api:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/individual-owner-service@${INDIVIDUAL_OWNER_SERVICE_DIGEST:?set INDIVIDUAL_OWNER_SERVICE_DIGEST}
+    command: ["/app/api"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8080"
+      NOTIFICATION_SERVICE_URL: http://notification-api:8080
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      PAYMENT_WALLET_SERVICE_URL: http://payment-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/individual-owner-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/owner:/run/secrets/owner:ro"
+    depends_on:
+      individual-owner-migrate: {condition: service_completed_successfully}
+  individual-owner-worker:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/individual-owner-service@${INDIVIDUAL_OWNER_SERVICE_DIGEST:?set INDIVIDUAL_OWNER_SERVICE_DIGEST}
+    command: ["/app/worker"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8081"
+      NOTIFICATION_SERVICE_URL: http://notification-api:8080
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      PAYMENT_WALLET_SERVICE_URL: http://payment-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/individual-owner-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/owner:/run/secrets/owner:ro"
+    healthcheck:
+      <<: *worker-health
+      test: ["CMD", "/app/worker", "readinesscheck"]
+    depends_on:
+      individual-owner-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
+  # property-manager-service
+  property-manager-migrate:
+    <<: *migrate
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/property-manager-service@${PROPERTY_MANAGER_SERVICE_DIGEST:?set PROPERTY_MANAGER_SERVICE_DIGEST}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL_FILE: /run/secrets/database-url
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/property-manager/database-url:/run/secrets/database-url:ro"
+  property-manager-api:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/property-manager-service@${PROPERTY_MANAGER_SERVICE_DIGEST:?set PROPERTY_MANAGER_SERVICE_DIGEST}
+    command: ["/app/api"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8080"
+      NOTIFICATION_SERVICE_URL: http://notification-api:8080
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      ARTISAN_SERVICE_URL: http://artisan-api:8080
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      ADMIN_SERVICE_URL: http://admin-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/property-manager-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/property-manager:/run/secrets/property-manager:ro"
+    depends_on:
+      property-manager-migrate: {condition: service_completed_successfully}
+  property-manager-worker:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/property-manager-service@${PROPERTY_MANAGER_SERVICE_DIGEST:?set PROPERTY_MANAGER_SERVICE_DIGEST}
+    command: ["/app/worker"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8081"
+      NOTIFICATION_SERVICE_URL: http://notification-api:8080
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      ARTISAN_SERVICE_URL: http://artisan-api:8080
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      ADMIN_SERVICE_URL: http://admin-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/property-manager-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/property-manager:/run/secrets/property-manager:ro"
+    healthcheck: *worker-health
+    depends_on:
+      property-manager-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
+  # professional-services-service
+  professional-services-migrate:
+    <<: *migrate
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/professional-services-service@${PROFESSIONAL_SERVICES_SERVICE_DIGEST:?set PROFESSIONAL_SERVICES_SERVICE_DIGEST}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL_FILE: /run/secrets/database-url
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/professional-services/database-url:/run/secrets/database-url:ro"
+  professional-services-api:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/professional-services-service@${PROFESSIONAL_SERVICES_SERVICE_DIGEST:?set PROFESSIONAL_SERVICES_SERVICE_DIGEST}
+    command: ["/app/api"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8080"
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/professional-services-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/professional-services:/run/secrets/professional-services:ro"
+    depends_on:
+      professional-services-migrate: {condition: service_completed_successfully}
+  professional-services-worker:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/professional-services-service@${PROFESSIONAL_SERVICES_SERVICE_DIGEST:?set PROFESSIONAL_SERVICES_SERVICE_DIGEST}
+    command: ["/app/worker"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8081"
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/professional-services-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/professional-services:/run/secrets/professional-services:ro"
+    healthcheck: *worker-health
+    depends_on:
+      professional-services-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
+  # admin-service
+  admin-migrate:
+    <<: *migrate
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/admin-service@${ADMIN_SERVICE_DIGEST:?set ADMIN_SERVICE_DIGEST}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL_FILE: /run/secrets/database-url
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/admin/database-url:/run/secrets/database-url:ro"
+  admin-api:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/admin-service@${ADMIN_SERVICE_DIGEST:?set ADMIN_SERVICE_DIGEST}
+    command: ["/app/api"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8080"
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      ARTISAN_SERVICE_URL: http://artisan-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/admin-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/admin:/run/secrets/admin:ro"
+    depends_on:
+      admin-migrate: {condition: service_completed_successfully}
+  admin-worker:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/admin-service@${ADMIN_SERVICE_DIGEST:?set ADMIN_SERVICE_DIGEST}
+    command: ["/app/worker"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8081"
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      ARTISAN_SERVICE_URL: http://artisan-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/admin-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/admin:/run/secrets/admin:ro"
+    healthcheck: *worker-health
+    depends_on:
+      admin-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
+  # marketplace-service
+  marketplace-migrate:
+    <<: *migrate
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/marketplace-service@${MARKETPLACE_SERVICE_DIGEST:?set MARKETPLACE_SERVICE_DIGEST}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL_FILE: /run/secrets/database-url
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/marketplace/database-url:/run/secrets/database-url:ro"
+  marketplace-api:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/marketplace-service@${MARKETPLACE_SERVICE_DIGEST:?set MARKETPLACE_SERVICE_DIGEST}
+    command: ["/app/api"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8080"
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/marketplace-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/marketplace:/run/secrets/marketplace:ro"
+    depends_on:
+      marketplace-migrate: {condition: service_completed_successfully}
+  marketplace-worker:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/marketplace-service@${MARKETPLACE_SERVICE_DIGEST:?set MARKETPLACE_SERVICE_DIGEST}
+    command: ["/app/worker"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8081"
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
+      VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/marketplace-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/marketplace:/run/secrets/marketplace:ro"
+    healthcheck: *worker-health
+    depends_on:
+      marketplace-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
+  # artisan-service
+  artisan-migrate:
+    <<: *migrate
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/artisan-service@${ARTISAN_SERVICE_DIGEST:?set ARTISAN_SERVICE_DIGEST}
+    environment:
+      APP_ENV: staging
+      DATABASE_URL_FILE: /run/secrets/database-url
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/vendor-artisan/database-url:/run/secrets/database-url:ro"
+  artisan-catalogue:
+    <<: *migrate
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/artisan-service@${ARTISAN_SERVICE_DIGEST:?set ARTISAN_SERVICE_DIGEST}
+    command: ["/app/migrate", "catalogue", "--apply"]
+    environment:
+      APP_ENV: staging
+      DATABASE_URL_FILE: /run/secrets/database-url
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/vendor-artisan/database-url:/run/secrets/database-url:ro"
+    depends_on:
+      artisan-migrate: {condition: service_completed_successfully}
+  artisan-api:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/artisan-service@${ARTISAN_SERVICE_DIGEST:?set ARTISAN_SERVICE_DIGEST}
+    command: ["/app/api"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8080"
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      ADMIN_SERVICE_URL: http://admin-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
+      NOTIFICATION_SERVICE_URL: http://notification-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/vendor-artisan-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/vendor-artisan:/run/secrets/vendor-artisan:ro"
+    depends_on:
+      artisan-catalogue: {condition: service_completed_successfully}
+  artisan-worker:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/artisan-service@${ARTISAN_SERVICE_DIGEST:?set ARTISAN_SERVICE_DIGEST}
+    command: ["/app/worker"]
+    environment:
+      <<: *env
+      HTTP_ADDR: ":8081"
+      PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
+      ADMIN_SERVICE_URL: http://admin-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      MEDIA_SERVICE_URL: http://media-api:8080
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
+      NOTIFICATION_SERVICE_URL: http://notification-api:8080
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/vendor-artisan-service.env
+        required: true
+    volumes:
+      - "${SECRETS_DIR:-/etc/cosmicforge}/vendor-artisan:/run/secrets/vendor-artisan:ro"
+    healthcheck: *worker-health
+    depends_on:
+      artisan-catalogue: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}
+
   # ------------------------------------------------------ infrastructure
   nats:
     image: nats:${NATS_VERSION:-2.11}-alpine
-    command: ["-js", "-sd", "/data", "-m", "8222", "--user", "${NATS_USER:?set NATS_USER}", "--pass", "${NATS_PASSWORD:?set NATS_PASSWORD}"]
-    volumes: [nats-data:/data]
+    command: ["-c", "/etc/nats/broker.conf", "-js", "-sd", "/data", "-m", "8222"]
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/broker.env
+        required: true
+    volumes:
+      - nats-data:/data
+      - ./broker.conf:/etc/nats/broker.conf:ro
     restart: unless-stopped
     networks: [backend]
     healthcheck:

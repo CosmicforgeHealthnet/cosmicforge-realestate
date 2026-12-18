@@ -802,8 +802,7 @@ func (s *Service) ApproveMaintenance(ctx context.Context, subj authz.Subject, id
 						return err
 					}
 					var used int64
-					if err := tx.QueryRow(ctx, `SELECT coalesce(sum(amount_minor),0) FROM maintenance_approvals WHERE assignment_id=$1 AND approved_via='MANAGER' AND decision='APPROVED'
-						AND currency=$2 AND created_at>=date_trunc('month',$3::timestamptz)`, *assignment, q.Currency, now).Scan(&used); err != nil {
+					if err := tx.QueryRow(ctx, managedMonthlySpend, *assignment, q.Currency, now).Scan(&used); err != nil {
 						return err
 					}
 					if used+q.AmountMinor > *perm.PeriodLimitMinor {

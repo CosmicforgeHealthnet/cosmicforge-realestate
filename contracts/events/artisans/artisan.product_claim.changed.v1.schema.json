@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.product_claim.changed.v1.schema.json",
+  "title": "artisan.product_claim.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.product_claim.changed.v1. Aggregate: product_claim.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.product_claim.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "product_claim"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "warranty_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "SUBMITTED",
+            "INSPECTED",
+            "PROPOSED",
+            "REJECTED",
+            "APPEALED",
+            "ACCEPTED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "warranty_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

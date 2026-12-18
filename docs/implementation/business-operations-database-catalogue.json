@@ -1,5 +1,5 @@
 {
-  "latest_migration": "00047_manager_approval_withdrawal.sql",
+  "latest_migration": "00050_property_supply.sql",
   "specification": "CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0",
   "aliases": {
     "credentials": "business_credentials",
@@ -7093,6 +7093,33 @@
     },
     {
       "specified_table": "(supporting table)",
+      "canonical_table": "business_maintenance_collections",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/finance",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00049_maintenance_collections.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 3,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [],
+        "immutable": false,
+        "unique_constraint_count": 3,
+        "check_constraint_count": 4,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/finance owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
       "canonical_table": "business_mfa_challenges",
       "specification": "Supporting implementation",
       "category": "Supporting persistence",
@@ -7171,6 +7198,64 @@
         "altered_in": []
       },
       "repository": "internal/repositories/db (SQLC); internal/auth owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "business_project_authorizations",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/finance",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00048_project_authority.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 7,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": true,
+        "indexes": [
+          "business_projects_property"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 5,
+        "check_constraint_count": 5,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/finance owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "business_project_commitments",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/finance",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00048_project_authority.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 1,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": true,
+        "indexes": [
+          "business_project_usage"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 2,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/finance owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
       "isolation": "Service-local; parent tenant keys and command authorization."
     },
@@ -10580,6 +10665,63 @@
         "altered_in": []
       },
       "repository": "internal/repositories/db (SQLC); internal/revenue owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "property_supply_history",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/finance",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00050_property_supply.sql",
+        "primary_key": [
+          "(order_id,version)"
+        ],
+        "foreign_key_count": 1,
+        "organisation_column": false,
+        "versioned": true,
+        "lifecycle": true,
+        "indexes": [],
+        "immutable": false,
+        "unique_constraint_count": 0,
+        "check_constraint_count": 0,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/finance owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "property_supply_orders",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/finance",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00050_property_supply.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 3,
+        "organisation_column": false,
+        "versioned": true,
+        "lifecycle": true,
+        "indexes": [
+          "property_supply_budget",
+          "property_supply_scope"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 6,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/finance owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
       "isolation": "Service-local; parent tenant keys and command authorization."
     },

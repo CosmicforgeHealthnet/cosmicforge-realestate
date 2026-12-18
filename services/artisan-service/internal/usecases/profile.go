@@ -128,6 +128,22 @@ func (s *svc) putProfile(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.InvalidRequest("A 2-120 character display_name, 1-10 trades (" + strings.Join(Trades, ", ") + "), regions (ISO 3166; at least one to be listed), lower-case skills, availability (AVAILABLE, LIMITED, UNAVAILABLE) and an optional positive call-out fee with its currency are required.")
 		}
 		account := domainkit.ActorID(ctx)
+		if in.Listed {
+			// Serialize listing with a restriction or individual role closure.
+			var id ids.ID
+			if err := tx.QueryRow(ctx, "SELECT id FROM domain_accounts WHERE id=$1 FOR UPDATE", account).Scan(&id); err != nil {
+				return domainkit.Change{}, err
+			}
+			var blocked bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_privacy_preferences WHERE account_id=$1 AND restricted)
+            OR EXISTS(SELECT FROM provider_intake_paused p JOIN provider_workspaces w ON w.id=p.workspace_id
+            WHERE w.created_by=$1 AND w.legal_type='INDIVIDUAL' AND p.role='ARTISAN')`, account).Scan(&blocked); err != nil {
+				return domainkit.Change{}, err
+			}
+			if blocked {
+				return domainkit.Change{}, privacyChanged()
+			}
+		}
 		p, err := s.profile(ctx, tx, account)
 		switch {
 		case err != nil && apperrors.CodeOf(err) == "PROFILE_NOT_FOUND":

@@ -61,6 +61,66 @@ func (h handler) registerLifecycle(r chi.Router) {
 			respond(w, r, map[string]bool{"recorded": e == nil}, e)
 		}
 	}))
+	r.Post("/goods-return-decisions", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.GoodsReturnDecision) {
+		v, e := h.l.DecideGoodsReturn(r.Context(), in)
+		respond(w, r, v, e)
+	}))
+	r.Post("/goods-return-reviews", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.GoodsReturnReview) {
+		v, e := h.l.ReviewGoodsReturn(r.Context(), in)
+		respond(w, r, v, e)
+	}))
+	r.Get("/goods-return-reviews/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.GoodsReturnStatus(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
+	r.Post("/goods-commitments", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.GoodsCommitment) {
+		v, e := h.l.CommitGoods(r.Context(), in)
+		respond(w, r, v, e)
+	}))
+	r.Get("/rental-backing/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.RentalBacking(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
+	r.Get("/provider-clearance/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.ProviderClearance(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
+	r.Get("/provider-wallets/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.ProviderWallet(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
+	r.Post("/provider-withdrawals/{id}", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.Withdrawal) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.ProviderWithdraw(r.Context(), id, in)
+			respond(w, r, v, e)
+		}
+	}))
+	r.Get("/booking-backing/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.BookingBacking(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
+	r.Get("/manufacturing-backing/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.ManufacturingBacking(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
+	r.Get("/goods-commitments/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.GoodsStatus(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
 	r.Post("/locked-quotes", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.Quote) {
 		v, e := h.l.LockQuote(r.Context(), in, r.Header.Get("Idempotency-Key"))
 		respond(w, r, v, e)

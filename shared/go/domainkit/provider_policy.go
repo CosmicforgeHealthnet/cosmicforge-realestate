@@ -20,6 +20,11 @@ type ProviderPolicy struct {
 	Modes          []string  `json:"listing_modes"`
 	Conditions     []string  `json:"conditions"`
 	RequiredProofs []string  `json:"required_proofs"`
+	Aliases        []string  `json:"aliases,omitempty"`
+	Brands         []string  `json:"brands,omitempty"`
+	Collections    []string  `json:"collections,omitempty"`
+	Request        *ids.ID   `json:"request_id,omitempty"`
+	RequiredCover  []string  `json:"required_cover,omitempty"`
 }
 
 func (p ProviderPolicy) Digest() (string, error) {

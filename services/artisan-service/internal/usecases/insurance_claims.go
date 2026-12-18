@@ -1,0 +1,265 @@
+package usecases
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+	"github.com/jackc/pgx/v5"
+)
+
+// A licensed integration must supply authenticated readback for the exact
+// referral. Provider cannot accept an insurer decision or payout in a body.
+type Insurer interface {
+	Reconcile(context.Context, Referral) (InsurerDecision, error)
+}
+type Referral struct {
+	Claim, Incident, Policy, Verification ids.ID
+	Digest                                string
+	Scope                                 json.RawMessage
+}
+type InsurerDecision struct {
+	Claim, Policy                                     ids.ID
+	Digest, State, DecisionRef, SettlementRef, Detail string
+}
+
+func insuranceClaimChanged() error {
+	return apperrors.Conflict("CLAIM_CHANGED", "Check claim status, coverage and current version.")
+}
+
+func (s *svc) insuranceClaimChange(ctx context.Context, tx pgx.Tx, c domainkit.ClaimReceipt, action, detail string, files []ids.ID, actor *ids.ID) (domainkit.Change, error) {
+	if files == nil {
+		files = []ids.ID{}
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO provider_claim_history(claim_id,version,action,actor_id,detail,evidence) VALUES($1,$2,$3,$4,$5,$6)`, c.ID, c.Version, action, actor, detail, files)
+	if err != nil {
+		return domainkit.Change{}, err
+	}
+	if err = s.emit(ctx, tx, "artisan.claim.changed.v1", "insurance_claim", c.ID, map[string]any{"id": c.ID, "state": c.State, "version": c.Version}); err != nil {
+		return domainkit.Change{}, err
+	}
+	return domainkit.Change{Status: 202, Body: c, Audit: &audit.Event{Action: "insurance." + strings.ToLower(action), TargetType: "insurance_claim", TargetID: c.ID}}, nil
+}
+
+func (s *svc) openClaim(buyer bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in domainkit.InsuranceClaim
+		author := "PROVIDER"
+		if buyer {
+			author = "BUYER"
+		}
+		pre := func(ctx context.Context) error {
+			if !jobText(in.Detail) || !slices.Contains([]string{"INSPECTION", "REPAIR", "REPLACEMENT", "INDEMNITY"}, in.Remedy) {
+				return apperrors.InvalidRequest("Choose a remedy and describe the loss.")
+			}
+			return s.caseFiles(ctx, buyer, in.Files)
+		}
+		s.rt.CommandWithPre(w, r, "insurance.claim", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			actor := domainkit.ActorID(ctx)
+			c := domainkit.ClaimReceipt{ID: ids.New(), State: "OPEN", Version: 1}
+			tag, err := tx.Exec(ctx, `INSERT INTO provider_insurance_claims(id,incident_id,policy_id,requested_remedy)
+    SELECT $1,i.id,$3,$4 FROM provider_incidents i JOIN provider_feedback f ON f.id=i.id
+    WHERE i.id=$2 AND f.author_ref=$5 AND f.author_role=$6 AND EXISTS(SELECT 1 `+eligibleIncidentCover+` AND p.id=$3 FOR SHARE OF c)
+    ON CONFLICT DO NOTHING`, c.ID, in.Incident, in.Policy, in.Remedy, actor, author)
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			if tag.RowsAffected() != 1 {
+				return domainkit.Change{}, feedbackMissing()
+			}
+			return s.insuranceClaimChange(ctx, tx, c, "OPEN", in.Detail, in.Files, &actor)
+		})
+	}
+}
+
+const claimFrom = ` FROM provider_insurance_claims c JOIN provider_incidents i ON i.id=c.incident_id
+ JOIN provider_feedback f ON f.id=i.id JOIN provider_cover_versions p ON p.id=c.policy_id `
+const claimant = ` c.id=$1 AND f.author_ref=$2 AND f.author_role=$3 `
+const referralData = ` SELECT c.id,i.id,p.id,p.verification_id,jsonb_build_object('source_kind',f.source_kind,'source_id',f.source_id,
+ 'reason',f.signal,'incident',f.detail,'occurred_at',i.occurred_at,'incident_evidence',f.evidence,'requested_remedy',c.requested_remedy,
+ 'policy_reference',p.reference,'claimant_domain',f.author_role,'claimant',f.author_ref,
+ 'submissions',(SELECT jsonb_agg(jsonb_build_object('version',h.version,'detail',h.detail,'evidence',h.evidence) ORDER BY h.version)
+ FROM provider_claim_history h WHERE h.claim_id=c.id AND h.action IN ('OPEN','EVIDENCE'))) ` + claimFrom + ` WHERE c.id=$1 `
+
+func referral(ctx context.Context, db querier, id ids.ID) (Referral, error) {
+	var q Referral
+	err := db.QueryRow(ctx, referralData, id).Scan(&q.Claim, &q.Incident, &q.Policy, &q.Verification, &q.Scope)
+	if err != nil {
+		return q, err
+	}
+	raw, _ := json.Marshal(q)
+	q.Digest = security.SHA256Hex(raw)
+	return q, nil
+}
+
+func (s *svc) claimAction(buyer bool, action string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, e := pathID(r)
+		if e != nil {
+			domainkit.Fail(w, r, e)
+			return
+		}
+		author := "PROVIDER"
+		if buyer {
+			author = "BUYER"
+		}
+		var in domainkit.ClaimEvidence
+		pre := func(ctx context.Context) error {
+			if action == "EVIDENCE" {
+				if !jobText(in.Detail) || len(in.Files) == 0 {
+					return apperrors.InvalidRequest("Describe and attach the supporting evidence.")
+				}
+			} else if len(in.Files) > 0 || in.Detail != "" {
+				return apperrors.InvalidRequest("Submit only the current claim version.")
+			}
+			return s.caseFiles(ctx, buyer, in.Files)
+		}
+		s.rt.CommandWithPre(w, r, "insurance."+strings.ToLower(action), &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			actor := domainkit.ActorID(ctx)
+			c := domainkit.ClaimReceipt{ID: id}
+			err := tx.QueryRow(ctx, "SELECT c.version,c.state "+claimFrom+" WHERE "+claimant+" FOR UPDATE OF c", id, actor, author).Scan(&c.Version, &c.State)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return domainkit.Change{}, feedbackMissing()
+			}
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			if c.Version != in.Version {
+				return domainkit.Change{}, insuranceClaimChanged()
+			}
+			switch action {
+			case "OUTCOME":
+				if !slices.Contains([]string{"EXTERNAL_ACTIVATION_PENDING", "REFERRED", "INSPECTION"}, c.State) {
+					return domainkit.Change{}, insuranceClaimChanged()
+				}
+				// Queue an authoritative poll. No claimant-supplied settlement is trusted.
+				if s.insurer != nil {
+					if _, err = tx.Exec(ctx, "UPDATE provider_insurance_claims SET next_check=now() WHERE id=$1", id); err != nil {
+						return domainkit.Change{}, err
+					}
+				}
+				return domainkit.Change{Status: 202, Body: c, Audit: &audit.Event{Action: "insurance.readback_requested", TargetType: "insurance_claim", TargetID: id}}, nil
+			case "REFER", "EVIDENCE":
+				if c.State != "OPEN" {
+					return domainkit.Change{}, insuranceClaimChanged()
+				}
+			}
+			var digest *string
+			if action == "REFER" {
+				q, e := referral(ctx, tx, id)
+				if e != nil {
+					return domainkit.Change{}, e
+				}
+				digest = &q.Digest
+				c.State = "EXTERNAL_ACTIVATION_PENDING"
+				if s.insurer != nil {
+					c.State = "REFERRED"
+				}
+			}
+			c.Version++
+			_, err = tx.Exec(ctx, `UPDATE provider_insurance_claims SET version=$2,state=$3,referral_digest=$4,next_check=CASE WHEN $4::text IS NOT NULL THEN now() END WHERE id=$1`, id, c.Version, c.State, digest)
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			return s.insuranceClaimChange(ctx, tx, c, action, in.Detail, in.Files, &actor)
+		})
+	}
+}
+
+func (s *svc) readClaim(buyer bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		id, err := pathID(r)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		author := "PROVIDER"
+		if buyer {
+			if !signedBuyer(ctx, domainkit.ActorID(ctx)) {
+				domainkit.Fail(w, r, feedbackMissing())
+				return
+			}
+			author = "BUYER"
+		}
+		var out json.RawMessage
+		err = s.rt.Pool.QueryRow(ctx, `SELECT jsonb_build_object('id',c.id,'version',c.version,'state',c.state,'incident_id',i.id,'policy_id',p.id,
+   'requested_remedy',c.requested_remedy,'decision_ref',c.decision_ref,'settlement_ref',c.settlement_ref,'history',
+   (SELECT jsonb_agg(jsonb_build_object('version',h.version,'action',h.action,'detail',h.detail,'evidence_media_ids',h.evidence,'created_at',h.created_at) ORDER BY h.version)
+   FROM provider_claim_history h WHERE h.claim_id=c.id))`+claimFrom+" WHERE "+claimant, id, domainkit.ActorID(ctx), author).Scan(&out)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = feedbackMissing()
+		}
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		w.Header().Set("Cache-Control", "private, no-store")
+		domainkit.Data(w, 200, out)
+	}
+}
+
+func (s *svc) sweepClaims(ctx context.Context) error {
+	if s.insurer == nil {
+		return nil
+	}
+	rows, err := s.rt.Pool.Query(ctx, `WITH due AS (SELECT id FROM provider_insurance_claims WHERE next_check<=now() ORDER BY next_check,id LIMIT 20 FOR UPDATE SKIP LOCKED)
+ UPDATE provider_insurance_claims c SET next_check=now()+interval '5 minutes' FROM due WHERE c.id=due.id RETURNING c.id,c.version,c.referral_digest`)
+	if err != nil {
+		return err
+	}
+	type task struct {
+		ID      ids.ID
+		Version int64
+		Digest  string
+	}
+	batch, err := pgx.CollectRows(rows, pgx.RowToStructByPos[task])
+	if err != nil {
+		return err
+	}
+	var failures error
+	for _, c := range batch {
+		failures = errors.Join(failures, s.reconcileClaim(ctx, c.ID, c.Version, c.Digest))
+	}
+	return failures
+}
+
+func (s *svc) reconcileClaim(ctx context.Context, id ids.ID, version int64, digest string) error {
+	q, err := referral(ctx, s.rt.Pool, id)
+	if err != nil {
+		return err
+	}
+	if q.Digest != digest {
+		return insuranceClaimChanged()
+	}
+	d, err := s.insurer.Reconcile(ctx, q)
+	if err != nil {
+		return err
+	}
+	if d.Claim != id || d.Policy != q.Policy || d.Digest != digest {
+		return insuranceClaimChanged()
+	}
+	if d.State == "PENDING" {
+		return nil
+	}
+	if !slices.Contains([]string{"INSPECTION", "REPAIR", "REPLACEMENT", "DECLINED", "AWAITING_PAYMENT_CONFIRMATION"}, d.State) || !jobText(d.Detail) || !jobText(d.DecisionRef) || len(d.DecisionRef) > 160 || len(d.SettlementRef) > 160 || (d.State == "AWAITING_PAYMENT_CONFIRMATION") != (d.SettlementRef != "") {
+		return insuranceClaimChanged()
+	}
+	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		tag, e := tx.Exec(ctx, `UPDATE provider_insurance_claims SET version=version+1,state=$3,decision_ref=$4,settlement_ref=nullif($5,''),next_check=CASE WHEN $3='INSPECTION' THEN now()+interval '1 hour' END WHERE id=$1 AND version=$2 AND state<>$3`, id, version, d.State, d.DecisionRef, d.SettlementRef)
+		if e != nil || tag.RowsAffected() == 0 {
+			return e
+		}
+		_, e = s.insuranceClaimChange(ctx, tx, domainkit.ClaimReceipt{ID: id, Version: version + 1, State: d.State}, d.State, d.Detail, nil, nil)
+		return e
+	})
+}

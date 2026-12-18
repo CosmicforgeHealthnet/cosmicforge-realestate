@@ -76,55 +76,67 @@ var (
 	refPattern          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._:/@+-]{0,199}$`)
 )
 
+type ComponentFee struct {
+	Component   string     `json:"component"`
+	Bearer      string     `json:"bearer"`
+	Base        string     `json:"base"`
+	Rate        money.Rate `json:"rate"`
+	ContractRef string     `json:"contract_ref"`
+}
+
 // PolicyTerms are the Payment policy terms authored in Admin.
 type PolicyTerms struct {
-	CancellationRef        string   `json:"cancellation_policy_ref"`
-	RefundRef              string   `json:"refund_policy_ref"`
-	DisputeRef             string   `json:"dispute_policy_ref"`
-	AdjustmentRef          string   `json:"adjustment_policy_ref"`
-	Conditions             []string `json:"release_conditions"`
-	EvidenceServices       []string `json:"evidence_services"`
-	Schedules              []string `json:"schedules"`
-	RequiresCustody        bool     `json:"requires_custody"`
-	HumanReview            bool     `json:"human_review"`
-	PartnerApprovalRef     string   `json:"partner_approval_ref"`
-	CommissionBPS          int      `json:"owner_commission_bps"`
-	CommissionContractRef  string   `json:"commission_contract_ref"`
-	WithdrawalLimitMinor   int64    `json:"withdrawal_limit_minor"`
-	DualApprovalAboveMinor int64    `json:"dual_approval_above_minor"`
-	AllowSelfCertification bool     `json:"allow_self_certification"`
+	CancellationRef        string         `json:"cancellation_policy_ref"`
+	RefundRef              string         `json:"refund_policy_ref"`
+	DisputeRef             string         `json:"dispute_policy_ref"`
+	AdjustmentRef          string         `json:"adjustment_policy_ref"`
+	Conditions             []string       `json:"release_conditions"`
+	EvidenceServices       []string       `json:"evidence_services"`
+	Schedules              []string       `json:"schedules"`
+	RequiresCustody        bool           `json:"requires_custody"`
+	HumanReview            bool           `json:"human_review"`
+	PartnerApprovalRef     string         `json:"partner_approval_ref"`
+	ComponentTaxes         []ComponentFee `json:"component_taxes,omitempty"`
+	ComponentFees          []ComponentFee `json:"component_fees,omitempty"`
+	CommissionBPS          int            `json:"owner_commission_bps"`
+	CommissionContractRef  string         `json:"commission_contract_ref"`
+	WithdrawalLimitMinor   int64          `json:"withdrawal_limit_minor"`
+	DualApprovalAboveMinor int64          `json:"dual_approval_above_minor"`
+	AllowSelfCertification bool           `json:"allow_self_certification"`
 }
 
 // paymentPolicy mirrors the Payment Service Policy contract
 // (contracts/internal/openapi/payment-service.yaml#/components/schemas/Policy).
 type paymentPolicy struct {
-	AllowSelfCertification bool       `json:"allow_self_certification"`
-	ID                     ids.ID     `json:"policy_id"`
-	Key                    string     `json:"policy_key"`
-	Version                string     `json:"version"`
-	Jurisdiction           string     `json:"jurisdiction"`
-	Currency               string     `json:"currency"`
-	ContractType           string     `json:"contract_type"`
-	Product                string     `json:"product"`
-	EffectiveFrom          time.Time  `json:"effective_from"`
-	EffectiveUntil         *time.Time `json:"effective_until,omitempty"`
-	Active                 bool       `json:"active"`
-	ApprovalRef            string     `json:"approval_ref"`
-	CancellationRef        string     `json:"cancellation_policy_ref"`
-	RefundRef              string     `json:"refund_policy_ref"`
-	DisputeRef             string     `json:"dispute_policy_ref"`
-	AdjustmentRef          string     `json:"adjustment_policy_ref"`
-	Conditions             []string   `json:"release_conditions"`
-	EvidenceServices       []string   `json:"evidence_services"`
-	Schedules              []string   `json:"schedules"`
-	RequiresCustody        bool       `json:"requires_custody"`
-	HumanReview            bool       `json:"human_review"`
-	PartnerApprovalRef     string     `json:"partner_approval_ref"`
-	CommissionBPS          int        `json:"owner_commission_bps"`
-	CommissionContractRef  string     `json:"commission_contract_ref"`
-	WithdrawalLimitMinor   int64      `json:"withdrawal_limit_minor"`
-	DualApprovalAboveMinor int64      `json:"dual_approval_above_minor"`
-	SupersedesPolicyID     *ids.ID    `json:"supersedes_policy_id,omitempty"`
+	AllowSelfCertification bool           `json:"allow_self_certification"`
+	ID                     ids.ID         `json:"policy_id"`
+	Key                    string         `json:"policy_key"`
+	Version                string         `json:"version"`
+	Jurisdiction           string         `json:"jurisdiction"`
+	Currency               string         `json:"currency"`
+	ContractType           string         `json:"contract_type"`
+	Product                string         `json:"product"`
+	EffectiveFrom          time.Time      `json:"effective_from"`
+	EffectiveUntil         *time.Time     `json:"effective_until,omitempty"`
+	Active                 bool           `json:"active"`
+	ApprovalRef            string         `json:"approval_ref"`
+	CancellationRef        string         `json:"cancellation_policy_ref"`
+	RefundRef              string         `json:"refund_policy_ref"`
+	DisputeRef             string         `json:"dispute_policy_ref"`
+	AdjustmentRef          string         `json:"adjustment_policy_ref"`
+	Conditions             []string       `json:"release_conditions"`
+	EvidenceServices       []string       `json:"evidence_services"`
+	Schedules              []string       `json:"schedules"`
+	RequiresCustody        bool           `json:"requires_custody"`
+	HumanReview            bool           `json:"human_review"`
+	PartnerApprovalRef     string         `json:"partner_approval_ref"`
+	ComponentTaxes         []ComponentFee `json:"component_taxes,omitempty"`
+	ComponentFees          []ComponentFee `json:"component_fees,omitempty"`
+	CommissionBPS          int            `json:"owner_commission_bps"`
+	CommissionContractRef  string         `json:"commission_contract_ref"`
+	WithdrawalLimitMinor   int64          `json:"withdrawal_limit_minor"`
+	DualApprovalAboveMinor int64          `json:"dual_approval_above_minor"`
+	SupersedesPolicyID     *ids.ID        `json:"supersedes_policy_id,omitempty"`
 }
 
 // normalized returns a comparable JSON form (UTC instants).
@@ -152,10 +164,11 @@ type paymentDeactivation struct {
 
 // paymentFamily is the Payment policy-family readback.
 type paymentFamily struct {
-	Key        string   `json:"policy_key"`
-	Conditions []string `json:"release_conditions"`
-	Regulated  bool     `json:"regulated_partner_required"`
-	Enabled    bool     `json:"enabled"`
+	FeeComponents []string `json:"fee_components,omitempty"`
+	Key           string   `json:"policy_key"`
+	Conditions    []string `json:"release_conditions"`
+	Regulated     bool     `json:"regulated_partner_required"`
+	Enabled       bool     `json:"enabled"`
 }
 
 // FinancialPolicy is one authored policy version.
@@ -489,6 +502,25 @@ func validate(d draftInput, families []paymentFamily) []apperrors.Detail {
 	}
 	if t.PartnerApprovalRef != "" && !refPattern.MatchString(t.PartnerApprovalRef) {
 		add("partner_approval_ref", "INVALID_REFERENCE", "Invalid partner approval reference.")
+	}
+	if fam != nil && len(fam.FeeComponents) > 0 && t.CommissionBPS != 0 {
+		add("owner_commission_bps", "COMPONENT_FEE_REQUIRED", "Use component fees for commerce.")
+	}
+	seenFees := map[string]bool{}
+	for _, fee := range t.ComponentFees {
+		_, rateErr := fee.Rate.Apply(0)
+		if fam == nil || rateErr != nil || fee.Rate.BPS == 0 || !refPattern.MatchString(fee.ContractRef) || fee.Bearer != "BENEFICIARY" || fee.Base != "COMPONENT_GROSS" || !slices.Contains(fam.FeeComponents, fee.Component) || seenFees[fee.Component] {
+			add("component_fees", "INVALID_COMPONENT_FEE", "Each eligible component needs a single valid, contracted beneficiary rate on gross.")
+		}
+		seenFees[fee.Component] = true
+	}
+	seenTaxes := map[string]bool{}
+	for _, fee := range t.ComponentTaxes {
+		_, rateErr := fee.Rate.Apply(0)
+		if fam == nil || rateErr != nil || !refPattern.MatchString(fee.ContractRef) || fee.Bearer != "PAYER" || fee.Base != "COMPONENT_GROSS" || !slices.Contains(fam.FeeComponents, fee.Component) || seenTaxes[fee.Component] {
+			add("component_taxes", "INVALID_COMPONENT_TAX", "Each eligible component needs a single valid, contracted payer tax rate on gross.")
+		}
+		seenTaxes[fee.Component] = true
 	}
 	if t.CommissionBPS < 0 || t.CommissionBPS > 10000 {
 		add("owner_commission_bps", "COMMISSION_BPS_OUT_OF_RANGE", "Commission must be 0-10000 basis points.")
@@ -1000,7 +1032,7 @@ func (s *svc) paymentPayload(x FinancialPolicy, approvalRef string, supersedes *
 	return paymentPolicy{AllowSelfCertification: t.AllowSelfCertification, ID: x.ID, Key: x.PolicyKey, Version: x.VersionLabel, Jurisdiction: x.Jurisdiction, Currency: x.Currency,
 		ContractType: x.ContractType, Product: x.Product, EffectiveFrom: effectiveFrom.UTC(), EffectiveUntil: x.EffectiveUntil, Active: true, ApprovalRef: approvalRef,
 		CancellationRef: t.CancellationRef, RefundRef: t.RefundRef, DisputeRef: t.DisputeRef, AdjustmentRef: t.AdjustmentRef, Conditions: t.Conditions, EvidenceServices: t.EvidenceServices,
-		Schedules: t.Schedules, RequiresCustody: t.RequiresCustody, HumanReview: t.HumanReview, PartnerApprovalRef: t.PartnerApprovalRef, CommissionBPS: t.CommissionBPS,
+		Schedules: t.Schedules, RequiresCustody: t.RequiresCustody, HumanReview: t.HumanReview, PartnerApprovalRef: t.PartnerApprovalRef, ComponentTaxes: t.ComponentTaxes, ComponentFees: t.ComponentFees, CommissionBPS: t.CommissionBPS,
 		CommissionContractRef: t.CommissionContractRef, WithdrawalLimitMinor: t.WithdrawalLimitMinor, DualApprovalAboveMinor: t.DualApprovalAboveMinor, SupersedesPolicyID: supersedes}
 }
 

@@ -688,7 +688,7 @@ func TestProviderCategoryCaseScope(t *testing.T) {
 
 // Property managers verify their licence (PROFESSIONAL_CREDENTIAL) and
 // insurance cover (INSURANCE_COVER, bound to one cover kind by the caller
-// reference); no other domain may initiate insurance cover.
+// reference). An Artisan caller cannot use this Property Manager format.
 func TestPropertyManagerLicenceAndInsuranceCover(t *testing.T) {
 	h := newHarness(t)
 	manager := ids.New()
@@ -706,7 +706,7 @@ func TestPropertyManagerLicenceAndInsuranceCover(t *testing.T) {
 		t.Fatalf("malformed insurance kind %d", r.status)
 	}
 	if r := create(platform.ArtisanService, "INSURANCE_COVER", "USER", "artisan", "insurance:PUBLIC_LIABILITY"); r.status != 403 {
-		t.Fatalf("non-manager initiator %d", r.status)
+		t.Fatalf("unbound provider initiator %d", r.status)
 	}
 	if r := create(platform.PropertyManagerService, "INSURANCE_COVER", "PROPERTY", "property-manager", "insurance:PROFESSIONAL_INDEMNITY"); r.status != 422 {
 		t.Fatalf("unsupported subject %d", r.status)
@@ -728,5 +728,26 @@ func TestPropertyManagerLicenceAndInsuranceCover(t *testing.T) {
 	got.data(t, &c)
 	if got.status != 200 || c.Type != "INSURANCE_COVER" || c.Reference != "insurance:PROFESSIONAL_INDEMNITY" {
 		t.Fatalf("readback %d %s", got.status, got.body)
+	}
+}
+
+func TestProviderEmployeeCover(t *testing.T) {
+	h := newHarness(t)
+	worker := ids.New()
+	meta := map[string]string{"workspace_id": ids.New().String(), "provider_role": "ARTISAN", "category_key": "artisan/manpower-property-support/equipment-operators", "cover_kind": "EMPLOYEE", "policy_digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}
+	create := func() result {
+		return h.do(call{method: "POST", path: "/internal/v1/verifications", as: platform.ArtisanService, key: ids.New().String(), body: map[string]any{"verification_type": "INSURANCE_COVER", "caller_reference": "insurance:EMPLOYEE_0123456789ABCDEF0123456789ABCDEF01234567", "provider_metadata": meta, "subject": map[string]any{"subject_type": "USER", "subject_domain": "artisan", "subject_id": worker}}})
+	}
+	if r := create(); r.status != 403 {
+		t.Fatalf("missing membership accepted %d", r.status)
+	}
+	meta["membership_id"] = ids.New().String()
+	meta["provider_role"] = "VENDOR"
+	if r := create(); r.status != 403 {
+		t.Fatalf("wrong role accepted %d", r.status)
+	}
+	meta["provider_role"] = "ARTISAN"
+	if r := create(); r.status != 201 {
+		t.Fatalf("employee cover %d %s", r.status, r.body)
 	}
 }

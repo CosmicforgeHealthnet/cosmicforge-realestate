@@ -1,0 +1,109 @@
+package domainkit
+
+import (
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+)
+
+// ProjectGrant is a source-issued, approved spending ceiling for a specific
+// principal contractor and independent inspector. The owning service keeps
+// the underlying property, approval and project budget. No funds move here.
+type ProjectGrant struct {
+	ID         ids.ID          `json:"id"`
+	Source     platform.Domain `json:"source_domain"`
+	Property   ids.ID          `json:"property_id"`
+	Project    ids.ID          `json:"project_id"`
+	Approval   ids.ID          `json:"approval_id"`
+	Contract   ids.ID          `json:"contract_id"`
+	Contractor ids.ID          `json:"contractor_account_id"`
+	Inspector  ids.ID          `json:"inspector_account_id"`
+	Version    int64           `json:"version"`
+	Scope      string          `json:"scope"`
+	Currency   string          `json:"currency"`
+	Budget     int64           `json:"budget_minor"`
+	Expires    time.Time       `json:"expires_at"`
+	State      string          `json:"state"`
+	Digest     string          `json:"digest"`
+}
+
+func (g ProjectGrant) ComputeDigest() string {
+	g.Digest = ""
+	g.Expires = g.Expires.UTC().Truncate(time.Microsecond)
+	data, _ := json.Marshal(g)
+	return security.SHA256Hex(data)
+}
+func (g ProjectGrant) Valid(now time.Time) bool {
+	for _, id := range []ids.ID{g.ID, g.Property, g.Project, g.Approval, g.Contract, g.Contractor, g.Inspector} {
+		if id.ValidateV7() != nil {
+			return false
+		}
+	}
+	return g.Contractor != g.Inspector && g.State == "APPROVED" && g.Version > 0 && g.Currency == "NGN" && g.Budget > 0 && g.Budget <= 9000000000000000 &&
+		g.Expires.After(now) && len(strings.TrimSpace(g.Scope)) >= 3 && len(g.Scope) <= 1500 &&
+		(g.Source == platform.DomainBusinessOperations || g.Source == platform.DomainIndividualOwner) && g.Digest == g.ComputeDigest()
+}
+
+type ProjectLine struct {
+	ID            ids.ID `json:"id"`
+	Kind          string `json:"kind"`
+	Type          ids.ID `json:"type_id"`
+	Specification string `json:"specification"`
+	Quantity      string `json:"quantity"`
+	Unit          string `json:"unit"`
+	Ceiling       int64  `json:"ceiling_minor"`
+}
+type ProjectSchedule struct {
+	Grant   ProjectGrant  `json:"grant"`
+	Version int64         `json:"boq_version"`
+	Lines   []ProjectLine `json:"lines"`
+	Digest  string        `json:"digest"`
+}
+
+func (p ProjectSchedule) ComputeDigest() string {
+	p.Digest = ""
+	p.Grant.Expires = p.Grant.Expires.UTC().Truncate(time.Microsecond)
+	data, _ := json.Marshal(p)
+	return security.SHA256Hex(data)
+}
+func (p ProjectSchedule) Valid(now time.Time) bool {
+	if !p.Grant.Valid(now) || p.Version < 1 || len(p.Lines) < 1 || len(p.Lines) > 100 || p.ComputeDigest() != p.Digest {
+		return false
+	}
+	remaining := p.Grant.Budget
+	seen := map[ids.ID]bool{}
+	for _, line := range p.Lines {
+		if line.ID.ValidateV7() != nil || seen[line.ID] || (line.Type.Version() != 5 && line.Type.Version() != 7) || line.Kind != "MATERIAL" && line.Kind != "TRADE" ||
+			!ValidStockQuantity(line.Quantity, line.Unit) || line.Ceiling <= 0 || line.Ceiling > remaining || len(strings.TrimSpace(line.Specification)) < 3 || len(line.Specification) > 1500 {
+			return false
+		}
+		remaining -= line.Ceiling
+		seen[line.ID] = true
+	}
+	return true
+}
+
+type ProjectRequest struct {
+	Contract     ids.ID    `json:"contract_id"`
+	Line         ids.ID    `json:"line_id"`
+	Digest       string    `json:"digest"`
+	Listings     []ids.ID  `json:"listing_ids"`
+	Deadline     time.Time `json:"deadline"`
+	Region       string    `json:"region,omitempty"`
+	PropertyType string    `json:"property_type,omitempty"`
+	Access       string    `json:"access,omitempty"`
+}
+type ProjectAction struct {
+	Version   int64  `json:"version"`
+	Offer     ids.ID `json:"offer_id,omitempty"`
+	Amount    int64  `json:"amount_minor,omitempty"`
+	Order     ids.ID `json:"order_id,omitempty"`
+	Reference ids.ID `json:"reference,omitempty"`
+	Action    string `json:"action,omitempty"`
+	Quantity  string `json:"quantity,omitempty"`
+	Reason    string `json:"reason,omitempty"`
+}

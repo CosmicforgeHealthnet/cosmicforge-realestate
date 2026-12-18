@@ -1,0 +1,335 @@
+package integration
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/migrations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
+
+func TestProcurement(t *testing.T) {
+	ctx := t.Context()
+	proofs := map[string]map[string]any{}
+	var revoked atomic.Bool
+
+	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := proofs[strings.TrimPrefix(r.URL.Path, "/internal/v1/verifications/")]
+		if p == nil {
+			http.NotFound(w, r)
+			return
+		}
+		data := map[string]any{"expires_at": time.Now().UTC().Add(time.Hour), "status": "VERIFIED"}
+		for key, val := range p {
+			data[key] = val
+		}
+		if revoked.Load() {
+			data["status"] = "REVOKED"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+	}))
+	defer verify.Close()
+	k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
+		client, err := httpx.NewClient(httpx.ClientConfig{BaseURL: verify.URL, Audience: string(platform.VerificationService), Tokens: rt.Cfg.Identity.Signer})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return usecases.NewWithVerification(rt, client)
+	})
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := k.RT.Pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seed, err := catalogue.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = seed.Apply(ctx, k.RT.Pool); err != nil {
+		t.Fatal(err)
+	}
+	const category = "vendor/building-materials-construction-supplies/cement-concrete-aggregates"
+	typ := ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf")
+	policy := ids.New()
+	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
+ VALUES($1,$2,1,1,now(),'{"retired":false,"listing_modes":["RFQ"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
+	owners := map[ids.ID]ids.ID{}
+	workspaces := map[ids.ID]string{}
+	sessions := map[ids.ID]ids.ID{}
+	depots := map[ids.ID]ids.ID{}
+	seller := func(email string) domainkit.CommerceLine {
+		owner := k.Account(email)
+		exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
+		session := ids.New()
+		sessions[owner] = session
+		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
+		legalType := "INDIVIDUAL"
+		if email == "proc-a@example.test" {
+			legalType = "BUSINESS"
+		}
+		draft := k.Actor(owner, "POST", "/onboarding", ids.New().String(), map[string]any{"legal_type": legalType, "roles": []string{"VENDOR"}})
+		if draft.Status != 201 {
+			t.Fatal(string(draft.Raw))
+		}
+		workspace, flow := draft.Data()["workspace_id"], draft.Data()["id"]
+		legal, proof, role, c, v := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+		if legalType == "BUSINESS" {
+			exec(`INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,'BUSINESS_REGISTRATION',$2,$3,$4,ARRAY[$5]::uuid[])`, legal, workspace, owner, proof, ids.New())
+		} else {
+			exec(`INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,'IDENTITY',$3,$3,$4,ARRAY[$5]::uuid[])`, legal, workspace, owner, proof, ids.New())
+		}
+		exec(`INSERT INTO provider_role_grants(id,workspace_id,role,state) VALUES($1,$2,'VENDOR','ACTIVE')`, role, workspace)
+		exec(`INSERT INTO provider_category_verification_cases(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,$3,'VENDOR',$4,$5,$6,ARRAY[$7]::uuid[])`, c, workspace, flow, category, owner, v, ids.New())
+		exec(`INSERT INTO provider_eligibility_reviews(category_case_id,legal_case_id,admin_case_id,legal_verification_id,category_verification_id,state,admin_version,expires_at)
+ VALUES($1,$2,$3,$4,$5,'APPROVED',1,now()+interval '1 hour')`, c, legal, ids.New(), proof, v)
+		exec(`INSERT INTO provider_category_grants(role_id,workspace_id,role,category_key,state,category_case_id) VALUES($1,$2,'VENDOR',$3,'ACTIVE',$4)`, role, workspace, category, c)
+		proofs[proof.String()] = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + legal.String(), "verification_type": "IDENTITY", "subject": map[string]any{"subject_id": owner, "subject_type": "USER", "subject_domain": "artisan"}}
+		proofs[v.String()] = map[string]any{"verification_id": v, "caller_reference": "provider-category:" + c.String(), "verification_type": "PROVIDER_CATEGORY", "subject": map[string]any{"subject_id": c, "subject_type": "PROVIDER_CATEGORY", "subject_domain": "artisan"}, "provider_category": map[string]any{"workspace_id": workspace, "role": "VENDOR", "category_key": category}}
+		product, sku, depot := ids.New(), ids.New(), ids.New()
+		exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
+ INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Bags", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "BAG"}, "listing_modes": []string{"RFQ"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+		exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
+		exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,'BAG',$3)`, workspace, product, sku)
+		exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)
+		workspaces[sku] = workspace.(string)
+		owners[sku] = owner
+		depots[sku] = depot
+		return domainkit.CommerceLine{Product: product, Revision: 1, Variant: sku, Unit: "BAG", Quantity: "3"}
+	}
+	a, b, c, outsider := seller("proc-a@example.test"), seller("proc-b@example.test"), seller("proc-c@example.test"), seller("outsider@example.test")
+	const base = "/vendor/procurement/"
+	post := func(sku ids.ID, path string, body any) domaintest.Response {
+		return k.ActorSession(owners[sku], sessions[owners[sku]], "POST", base+path, ids.New().String(), body)
+	}
+	expect := func(r domaintest.Response, status int) map[string]any {
+		t.Helper()
+		if r.Status != status {
+			t.Fatalf("expected %d, got %d: %s", status, r.Status, r.Raw)
+		}
+		return r.Data()
+	}
+	list := func(sku ids.ID, path string) domaintest.Response {
+		t.Helper()
+		r := k.Actor(owners[sku], "GET", base+path, "", nil)
+		expect(r, 200)
+		return r
+	}
+	type body = map[string]any
+	now := time.Now().UTC()
+	line := body{"type_id": typ, "specification": "Portland cement", "allowed_grades": []string{"42.5"}, "quantity": "7", "unit": "BAG", "due_at": now.AddDate(0, 0, 10)}
+	tender := body{"workspace_id": workspaces[a.Variant], "warehouse_id": depots[a.Variant], "access": "LIMITED", "invite": []string{workspaces[b.Variant], workspaces[c.Variant]}, "budget_minor": 700, "currency": "NGN", "deadline": now.AddDate(0, 0, 1), "lines": []body{line}}
+	expect(k.Actor(owners[a.Variant], "POST", base+"rfqs", ids.New().String(), tender), 403)
+	request := expect(post(a.Variant, "rfqs", tender), 201)
+	lineID := request["line_ids"].([]any)[0]
+	path := "rfqs/" + request["id"].(string)
+	if len(list(outsider.Variant, "rfqs").Items()) != 0 || len(list(b.Variant, "rfqs").Items()) != 1 || strings.Contains(string(list(b.Variant, "rfqs").Raw), "budget_minor") {
+		t.Fatal("tender visibility")
+	}
+	offer := func(s domainkit.CommerceLine, price int, version int) body {
+		terms := body{"quantity": "5", "unit_minor": price, "tax_per_unit_minor": 5, "shipping_per_unit_minor": 10, "brand": "Example", "grade": "42.5", "lead_days": 2, "warranty": "Manufacturer warranty", "terms": "Delivery to buyer warehouse", "expires_at": now.AddDate(0, 0, 2), "basis": "SCHEDULED_SUPPLY", "product_id": s.Product, "product_version": 1, "sku_id": s.Variant}
+		return body{"seller_id": workspaces[s.Variant], "expected_version": version, "line_id": lineID, "offer": terms}
+	}
+	bid := func(s domainkit.CommerceLine, price int, v int) domaintest.Response {
+		return post(s.Variant, path+"/bids", offer(s, price, v))
+	}
+	expect(bid(outsider, 85, 0), 404)
+	first := expect(bid(b, 85, 0), 201)
+	second := expect(bid(c, 90, 0), 201)
+	expect(bid(c, 85, 0), 409)
+	note := body{"bid_id": second["id"], "version": 1, "detail": "Please confirm freight."}
+	expect(post(b.Variant, path+"/clarifications", note), 404)
+	expect(post(a.Variant, path+"/clarifications", note), 200)
+	expect(post(c.Variant, path+"/withdraw", note), 200)
+	expect(bid(c, 85, 1), 201)
+	if len(list(a.Variant, path+"/bids").Items()) != 2 || len(list(outsider.Variant, path+"/bids").Items()) != 0 || len(list(b.Variant, path+"/bids").Items()) != 1 || strings.Contains(string(list(b.Variant, path+"/bids").Raw), second["id"].(string)) {
+		t.Fatal("competing bids visible")
+	}
+	award := func(bid any, rv, bv int, qty string, amount int) domaintest.Response {
+		return post(a.Variant, path+"/awards", body{"version": rv, "bid_id": bid, "bid_version": bv, "quantity": qty, "amount_minor": amount, "reason": "Approved scheduled supply"})
+	}
+	expect(award(second["id"], 1, 1, "3", 315), 409)
+	revoked.Store(true)
+	expect(award(first["id"], 1, 1, "3", 300), 409)
+	revoked.Store(false)
+	results := make(chan domaintest.Response, 8)
+	for range 8 {
+		go func() { results <- award(first["id"], 1, 1, "3", 300) }()
+	}
+	var po string
+	for range 8 {
+		r := <-results
+		if r.Status == 201 && po == "" {
+			po = "purchase-orders/" + r.Data()["id"].(string)
+		} else {
+			expect(r, 409)
+		}
+	}
+	if po == "" {
+		t.Fatal("no winning order")
+	}
+	expect(award(second["id"], 2, 2, "5", 500), 409)
+	expect(award(second["id"], 2, 2, "4", 410), 409)
+	next := expect(award(second["id"], 2, 2, "4", 400), 201)
+	if next["rfq_state"] != "AWARDED" {
+		t.Fatal(next)
+	}
+	if len(list(a.Variant, "purchase-orders").Items()) != 2 || len(list(b.Variant, "purchase-orders").Items()) != 1 || len(list(outsider.Variant, "purchase-orders").Items()) != 0 {
+		t.Fatal("order privacy")
+	}
+	receive := body{"version": 1, "reference": "GR01", "quantity": "2", "rejected": "1", "note": "Damaged bag"}
+	expect(post(b.Variant, po+"/receive", receive), 404)
+	key := ids.New().String()
+	for range 2 {
+		expect(k.ActorSession(owners[a.Variant], sessions[owners[a.Variant]], "POST", base+po+"/receive", key, receive), 200)
+	}
+	receive["version"] = 2
+	receive["quantity"] = "1"
+	receive["rejected"] = "0"
+	expect(post(a.Variant, po+"/receive", receive), 409)
+	expect(post(a.Variant, po+"/cancel", body{"version": 2, "note": "Changed requirements"}), 409)
+	expect(post(a.Variant, po+"/return", body{"version": 2, "reference": "RT01", "quantity": "1", "note": "Wrong colour"}), 200)
+	receive["version"] = 3
+	receive["quantity"] = "2"
+	receive["reference"] = "GR02"
+	expect(post(a.Variant, po+"/receive", receive), 200)
+	invoice := body{"version": 4, "reference": "INV-001", "quantity": "3", "amount_minor": 301}
+	expect(post(a.Variant, po+"/match-invoice", invoice), 409)
+	invoice["amount_minor"] = 300
+	expect(post(a.Variant, po+"/match-invoice", invoice), 200)
+	expect(post(a.Variant, po+"/match-invoice", invoice), 409)
+
+	agreement := body{"order_id": next["id"], "order_version": 1, "terms": "Deliver across two phases", "schedule": []body{{"quantity": "2", "due_at": now.AddDate(0, 0, 4)}, {"quantity": "2", "due_at": now.AddDate(0, 0, 8)}}}
+	propose := func() string {
+		return "supply-agreements/" + expect(post(a.Variant, "supply-agreements", agreement), 201)["id"].(string) + "/decide"
+	}
+	decision := body{"decision": "AGREED", "reason": "Schedule confirmed"}
+	firstProposal := propose()
+	expect(post(b.Variant, firstProposal, decision), 404)
+	expect(post(c.Variant, firstProposal, decision), 200)
+	expect(post(c.Variant, firstProposal, decision), 404)
+	expect(post(a.Variant, "supply-agreements", agreement), 409)
+	agreement["order_version"] = 2
+	secondProposal := propose()
+	expect(post(c.Variant, secondProposal, decision), 200)
+	if len(list(c.Variant, "supply-agreements").Items()) != 2 || len(list(b.Variant, "supply-agreements").Items()) != 0 || !strings.Contains(string(list(a.Variant, "supply-agreements").Raw), "SUPERSEDED") {
+		t.Fatal("supply decision history")
+	}
+	expect(post(a.Variant, "purchase-orders/"+next["id"].(string)+"/cancel", body{"version": 3, "note": "Changed requirements"}), 200)
+	if len(list(a.Variant, "supplier-performance").Items()) != 2 || len(list(c.Variant, "supplier-performance").Items()) != 0 {
+		t.Fatal("private supplier performance")
+	}
+
+	expect(post(a.Variant, path+"/cancel", body{"version": 4}), 200)
+
+	workspace := workspaces[a.Variant]
+	staff := k.Account("purchasing@example.test")
+	exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", staff)
+	invite := expect(k.ActorSession(owners[a.Variant], sessions[owners[a.Variant]], "POST", "/workspaces/"+workspace+"/invitations", ids.New().String(), body{"email": "purchasing@example.test", "permissions": []string{"VENDOR_WAREHOUSE"}, "warehouse_id": depots[a.Variant]}), 201)
+	expect(k.Actor(staff, "POST", "/invitations/"+invite["id"].(string)+"/accept", ids.New().String(), body{"version": 1}), 200)
+	profile := body{"workspace_id": workspace, "label": "Direct Supplier", "reference": "SUPPLIER-A"}
+	supplier := expect(post(a.Variant, "suppliers", profile), 201)
+	expect(post(a.Variant, "suppliers", profile), 409)
+	if len(list(c.Variant, "suppliers").Items()) != 0 || len(list(a.Variant, "suppliers").Items()) != 1 {
+		t.Fatal("supplier privacy")
+	}
+	tender["access"] = "DIRECT"
+	delete(tender, "invite")
+	rule := ids.New()
+	exec("INSERT INTO vendor_replenishment_rules(id,workspace_id,warehouse_id,sku_id,unit,threshold,target,version,changed_by) VALUES($1,$2,$3,$4,'BAG',1,10,1,$5)", rule, workspace, depots[a.Variant], a.Variant, owners[a.Variant])
+	line["replenishment_id"] = rule
+	line["replenishment_version"] = 1
+	sp := "suppliers/" + supplier["id"].(string)
+	priceInput := body{"type_id": typ, "unit": "BAG", "currency": "NGN", "unit_minor": 85, "terms": "Seasonal direct pricing", "brand": "Example", "grade": "42.5", "valid_until": now.AddDate(0, 0, 10), "expected_version": 0}
+	crmPost := func(path string, data body) domaintest.Response {
+		return k.ActorSession(owners[a.Variant], sessions[owners[a.Variant]], "POST", "/vendor/"+path, ids.New().String(), data)
+	}
+	approvedPrice := expect(crmPost(sp+"/prices", priceInput), 201)["id"]
+	expect(crmPost(sp+"/prices", priceInput), 409)
+	direct := func() any {
+		t.Helper()
+		request = expect(post(a.Variant, "rfqs", tender), 201)
+		path = "rfqs/" + request["id"].(string)
+		lineID = request["line_ids"].([]any)[0]
+		if len(list(c.Variant, "rfqs").Items()) != 0 {
+			t.Fatal("direct request visible")
+		}
+		proposal := offer(b, 85, 0)
+		delete(proposal, "seller_id")
+		terms := proposal["offer"].(body)
+		delete(terms, "product_id")
+		delete(terms, "sku_id")
+		delete(terms, "product_version")
+		terms["supplier_price_id"] = approvedPrice
+		proposal["supplier_id"] = supplier["id"]
+		proposal["rfq_id"] = request["id"]
+		expect(post(a.Variant, "purchase-orders", proposal), 404)
+		return expect(k.Actor(staff, "POST", base+"purchase-orders", ids.New().String(), proposal), 201)["id"]
+	}
+	bidID := direct()
+	exec("UPDATE vendor_replenishment_rules SET version=2 WHERE id=$1", rule)
+	expect(award(bidID, 1, 1, "5", 500), 409)
+	expired := request["id"]
+	exec("UPDATE vendor_rfqs SET created_at=now()-interval '2 days',deadline=now()-interval '1 day' WHERE id=$1", expired)
+	line["replenishment_version"] = 2
+	tender["budget_minor"] = 400
+	bidID = direct()
+	expect(award(bidID, 1, 1, "5", 500), 409)
+	priceInput["expected_version"] = 1
+	approvedPrice = expect(crmPost(sp+"/prices", priceInput), 201)["id"]
+	expect(award(bidID, 1, 1, "4", 400), 409)
+	bidID = direct()
+	purchase := expect(award(bidID, 1, 1, "4", 400), 201)
+	report := body{"order_id": purchase["id"], "order_version": 1, "detail": "Wrong delivery note"}
+	dispute := expect(crmPost(sp+"/disputes", report), 200)
+	expect(post(a.Variant, "purchase-orders/"+purchase["id"].(string)+"/cancel", body{"version": 2, "note": "Open dispute"}), 409)
+	report["order_version"] = 2
+	report["resolve_id"] = dispute["id"]
+	report["detail"] = "Corrected note received"
+	expect(crmPost(sp+"/disputes", report), 200)
+	for _, view := range []string{"prices", "disputes", "performance"} {
+		read := func(sku ids.ID) domaintest.Response {
+			return k.Actor(owners[sku], "GET", "/vendor/"+sp+"/"+view, "", nil)
+		}
+		registered := read(a.Variant)
+		expect(registered, 200)
+		count := 1
+		if view == "prices" {
+			count = 2
+			if len(registered.Items()) == 2 && (registered.Items()[0].(body)["current"] != true || registered.Items()[1].(body)["current"] != false) {
+				t.Fatal("superseded supplier rate visible as current")
+			}
+		}
+		if len(registered.Items()) != count || len(read(b.Variant).Items()) != 0 {
+			t.Errorf("supplier scope: %s", view)
+		}
+	}
+	exec("UPDATE vendor_purchase_orders SET due_at=now()-interval '1 hour' WHERE id=$1", purchase["id"])
+	for range 2 {
+		if err := k.App.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var ok bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_rfqs WHERE id=$1 AND state='EXPIRED' AND version=2)
+ AND EXISTS(SELECT FROM vendor_purchase_orders WHERE id=$2 AND version=4 AND overdue_at IS NOT NULL)
+ AND (SELECT count(*) FROM vendor_invoice_matches)=1`, expired, purchase["id"]).Scan(&ok); err != nil || !ok {
+		t.Fatalf("expiry and match: %v %v", ok, err)
+	}
+}

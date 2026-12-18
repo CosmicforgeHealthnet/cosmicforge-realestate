@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.price_book.changed.v1.schema.json",
+  "title": "artisan.price_book.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.price_book.changed.v1. Aggregate: price_book.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.price_book.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "price_book"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "product_version": {
+          "type": "integer"
+        },
+        "sku_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "product_id",
+        "product_version",
+        "sku_id",
+        "version"
+      ]
+    }
+  }
+}

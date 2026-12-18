@@ -70,7 +70,7 @@ func ValidCurrency(code string) bool { return validCurrency(code) }
 var roles = map[string]map[string]bool{
 	"marketplace": {"CUSTOMER": true, "TENANT": true, "AGENT": true, "BROKER": true}, "individual-owner": {"OWNER": true, "CO_OWNER": true},
 	"business-operations": {"CORPORATE_OWNER": true, "DEVELOPER": true, "HOSPITALITY": true},
-	"property-manager":    {"MANAGER": true, "MANAGEMENT_COMPANY": true}, "artisan": {"ARTISAN": true, "SERVICE_COMPANY": true},
+	"property-manager":    {"MANAGER": true, "MANAGEMENT_COMPANY": true}, "artisan": {"ARTISAN": true, "SERVICE_COMPANY": true, "VENDOR": true, "VENDOR_COMPANY": true},
 	"professional-services": {"PROFESSIONAL": true, "PROFESSIONAL_FIRM": true},
 }
 
@@ -103,7 +103,7 @@ func (s *Service) EnsureWallet(ctx context.Context, in Provision) (w Wallet, err
 		err = Fail(422, "INVALID_WALLET_REGISTRATION")
 		return
 	}
-	organizationRole := in.Role == "CORPORATE_OWNER" || in.Role == "DEVELOPER" || in.Role == "HOSPITALITY" || in.Role == "MANAGEMENT_COMPANY" || in.Role == "SERVICE_COMPANY" || in.Role == "PROFESSIONAL_FIRM"
+	organizationRole := in.Role == "CORPORATE_OWNER" || in.Role == "DEVELOPER" || in.Role == "HOSPITALITY" || in.Role == "MANAGEMENT_COMPANY" || in.Role == "SERVICE_COMPANY" || in.Role == "VENDOR_COMPANY" || in.Role == "PROFESSIONAL_FIRM"
 	if (organizationRole && in.PartyKind != "ORGANIZATION") || (!organizationRole && in.Role != "CUSTOMER" && in.PartyKind != "PERSON") {
 		err = Fail(422, "ROLE_LEGAL_PARTY_MISMATCH")
 		return
@@ -116,7 +116,8 @@ func (s *Service) EnsureWallet(ctx context.Context, in Provision) (w Wallet, err
 		return w, Fail(422, "WALLET_PURPOSE_NOT_PERMITTED")
 	}
 	principal, _ := Caller(ctx)
-	if principal.Delegation.HasActor() && (principal.Delegation.ActorID != in.AccountID || string(principal.Delegation.ActorDomain) != in.Domain) {
+	companyScope := in.Domain == "artisan" && (in.Role == "VENDOR_COMPANY" || in.Role == "SERVICE_COMPANY") && principal.Delegation.OrganizationID == in.AccountID
+	if principal.Delegation.HasActor() && ((!companyScope && principal.Delegation.ActorID != in.AccountID) || string(principal.Delegation.ActorDomain) != in.Domain) {
 		return w, Fail(403, "WALLET_REGISTRATION_ACTOR_MISMATCH")
 	}
 	tx, err := s.DB.Begin(ctx)
@@ -264,7 +265,11 @@ func (s *Service) OwnWalletWith(ctx context.Context, db WalletReader, id ids.ID)
 			return
 		}
 	}
-	err = db.QueryRow(ctx, `SELECT w.wallet_id,w.identity_id,w.domain,w.role,w.legal_entity,w.currency,CASE WHEN i.state<>'ACTIVE' THEN i.state ELSE COALESCE((SELECT state FROM wallet_controls c WHERE c.wallet_id=w.wallet_id),'ACTIVE') END FROM wallets w JOIN financial_identities i USING(identity_id) JOIN identity_bindings b ON b.identity_id=w.identity_id AND b.domain=w.domain WHERE w.wallet_id=$1 AND b.domain=$2 AND b.account_id=$3`, id, p.Delegation.ActorDomain, p.Delegation.ActorID).Scan(&w.WalletID, &w.IdentityID, &w.Domain, &w.Role, &w.LegalEntity, &w.Currency, &w.State)
+	account := p.Delegation.ActorID
+	if p.Service == platform.ArtisanService && ctx.Value(providerCompanyWallet{}) == id {
+		account = p.Delegation.OrganizationID
+	}
+	err = db.QueryRow(ctx, `SELECT w.wallet_id,w.identity_id,w.domain,w.role,w.legal_entity,w.currency,CASE WHEN i.state<>'ACTIVE' THEN i.state ELSE COALESCE((SELECT state FROM wallet_controls c WHERE c.wallet_id=w.wallet_id),'ACTIVE') END FROM wallets w JOIN financial_identities i USING(identity_id) JOIN identity_bindings b ON b.identity_id=w.identity_id AND b.domain=w.domain WHERE w.wallet_id=$1 AND b.domain=$2 AND b.account_id=$3`, id, p.Delegation.ActorDomain, account).Scan(&w.WalletID, &w.IdentityID, &w.Domain, &w.Role, &w.LegalEntity, &w.Currency, &w.State)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = Fail(404, "WALLET_NOT_FOUND")
 	}

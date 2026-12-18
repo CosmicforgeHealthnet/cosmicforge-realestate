@@ -416,7 +416,7 @@
           }
         ],
         "url": "{{payment_base_url}}/internal/v1/financial-policy-families",
-        "description": "All 18 disabled blueprint templates; no tariff or legal deadline is supplied."
+        "description": "All disabled blueprint templates; no tariff or legal deadline is supplied."
       }
     },
     {
@@ -594,6 +594,212 @@
             }
           }
         }
+      }
+    },
+    {
+      "name": "POST /internal/v1/goods-return-decisions",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/goods-return-decisions",
+        "description": "Admin records an immutable independently reviewed decision on the exact inspected return. No funds move.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"admin_case_id\": \"{{admin_case_id}}\",\n  \"amount_minor\": 10000,\n  \"decision\": \"{{decision}}\",\n  \"digest\": \"{{digest}}\",\n  \"return_id\": \"{{return_id}}\",\n  \"reviewer_id\": \"{{reviewer_id}}\",\n  \"supervisor_id\": \"{{supervisor_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /internal/v1/goods-return-reviews",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/goods-return-reviews",
+        "description": "Bind a Provider inspection to the current allocation and a goods component cap. No funds move.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"allocation_id\": \"{{allocation_id}}\",\n  \"amount_minor\": 10000,\n  \"digest\": \"{{digest}}\",\n  \"order_id\": \"{{order_id}}\",\n  \"quote_id\": \"{{quote_id}}\",\n  \"return_id\": \"{{return_id}}\",\n  \"variant_id\": \"{{variant_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /internal/v1/goods-return-reviews/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/goods-return-reviews/{{entity_id}}",
+        "description": "Provider and Admin read observed refunds net of reversals. The case and refund authority must match goods-return:{return_id}:{digest}."
+      }
+    },
+    {
+      "name": "POST /internal/v1/goods-commitments",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/goods-commitments",
+        "description": "Provider attests held stock, the seller split and when applicable the installation booking and labour breakdown on an accepted Marketplace quote. No payment initiation.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount_minor\": 10000,\n  \"checkout_ref\": \"{{checkout_ref}}\",\n  \"hold_ref\": \"{{hold_ref}}\",\n  \"net_goods_by_order\": {},\n  \"quote_id\": \"{{quote_id}}\",\n  \"terms_digest\": \"{{terms_digest}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /internal/v1/rental-backing/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/rental-backing/{{entity_id}}",
+        "description": "Provider reads the funded rental, segregated deposit and net confirmed refund on that deposit. Does not initiate a payment."
+      }
+    },
+    {
+      "name": "GET /internal/v1/provider-clearance/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/provider-clearance/{{entity_id}}",
+        "description": "Check provider role closure blockers for the signed personal or organisation financial identity."
+      }
+    },
+    {
+      "name": "GET /internal/v1/provider-wallets/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/provider-wallets/{{entity_id}}",
+        "description": "Signed Provider owner reads only the allocations and payout states bound to this verified authority."
+      }
+    },
+    {
+      "name": "POST /internal/v1/provider-withdrawals/{id}",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/provider-withdrawals/{{entity_id}}",
+        "description": "Signed Provider owner requests an existing approved withdrawal against an exact authority line. Payment applies verification, policy, entitlement and destination controls with approval-level idempotency.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount_minor\": 10000,\n  \"approval_id\": \"{{approval_id}}\",\n  \"line_id\": \"{{line_id}}\",\n  \"payout_account_id\": \"{{payout_account_id}}\",\n  \"wallet_id\": \"{{wallet_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /internal/v1/booking-backing/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/booking-backing/{{entity_id}}",
+        "description": "Read labour, materials, call-out, allocation, settlement and refund evidence for an accepted visit."
+      }
+    },
+    {
+      "name": "GET /internal/v1/manufacturing-backing/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/manufacturing-backing/{{entity_id}}",
+        "description": "Provider or delegated Marketplace buyer reads a manufacturing advance and any net confirmed refund."
+      }
+    },
+    {
+      "name": "GET /internal/v1/goods-commitments/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/goods-commitments/{{entity_id}}",
+        "description": "Provider or delegated Marketplace payer reads collection and allocation status by locked quote ID."
       }
     },
     {

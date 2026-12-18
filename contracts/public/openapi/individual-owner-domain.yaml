@@ -6367,6 +6367,39 @@ components:
       required:
         - participants
       type: object
+    JobDemand:
+      properties:
+        access_requirements:
+          type: string
+        budget_minor:
+          type: integer
+        deadline:
+          format: date-time
+          type: string
+        description:
+          type: string
+        property_type:
+          type: string
+        region:
+          type: string
+        service_id:
+          format: uuid
+          type: string
+        service_version:
+          type: integer
+        urgent:
+          oneOf:
+            - $ref: '#/components/schemas/UrgentRepair'
+            - type: "null"
+      required:
+        - service_id
+        - service_version
+        - region
+        - property_type
+        - description
+        - access_requirements
+        - deadline
+      type: object
     JobEventInputInput:
       additionalProperties: false
       properties:
@@ -6433,6 +6466,67 @@ components:
         - source
         - evidence_media_ids
         - occurred_at
+      type: object
+    JobQuote:
+      properties:
+        assessment:
+          type: string
+        crew_size:
+          type: integer
+        currency:
+          type: string
+        demand:
+          $ref: '#/components/schemas/JobDemand'
+        digest:
+          type: string
+        duration_minutes:
+          type: integer
+        exclusions:
+          type: string
+        id:
+          format: uuid
+          type: string
+        lines:
+          items:
+            $ref: '#/components/schemas/QuoteItem'
+          type: array
+        request_id:
+          format: uuid
+          type: string
+        revision:
+          type: integer
+        scope:
+          type: string
+        starts_at:
+          format: date-time
+          type: string
+        time_zone:
+          type: string
+        total_minor:
+          type: integer
+        valid_until:
+          format: date-time
+          type: string
+        warranty_days:
+          type: integer
+        warranty_terms:
+          type: string
+      required:
+        - scope
+        - warranty_terms
+        - exclusions
+        - starts_at
+        - time_zone
+        - duration_minutes
+        - valid_until
+        - lines
+        - id
+        - revision
+        - request_id
+        - demand
+        - assessment
+        - total_minor
+        - currency
       type: object
     JobView:
       properties:
@@ -7748,6 +7842,104 @@ components:
         - approvals
         - version
         - created_at
+      type: object
+    ManagedTerms:
+      properties:
+        amount_minor:
+          type: integer
+        currency:
+          type: string
+        deadline:
+          format: date-time
+          type: string
+        duration_units:
+          type: integer
+        listing_id:
+          format: uuid
+          type: string
+        listing_version:
+          type: integer
+        original_command_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        property_type:
+          type: string
+        quantity:
+          type: string
+        region:
+          type: string
+        scope:
+          type: string
+        source_version:
+          type: integer
+        starts_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        unit:
+          type: string
+        unit_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        variant_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+      required:
+        - source_version
+        - listing_id
+        - listing_version
+        - amount_minor
+        - currency
+        - deadline
+      type: object
+    ManagedTermsInput:
+      additionalProperties: false
+      properties:
+        amount_minor:
+          type: integer
+        currency:
+          type: string
+        deadline:
+          format: date-time
+          type: string
+        duration_units:
+          type: integer
+        listing_id:
+          format: uuid
+          type: string
+        listing_version:
+          type: integer
+        original_command_id:
+          format: uuid
+          type: string
+        property_type:
+          type: string
+        quantity:
+          type: string
+        region:
+          type: string
+        scope:
+          type: string
+        source_version:
+          type: integer
+        starts_at:
+          format: date-time
+          type: string
+        unit:
+          type: string
+        unit_id:
+          format: uuid
+          type: string
+        variant_id:
+          format: uuid
+          type: string
       type: object
     ManagerAmendmentInputInput:
       additionalProperties: false
@@ -10115,6 +10307,157 @@ components:
         - version
         - updated_at
       type: object
+    ProjectDecisionInput:
+      additionalProperties: false
+      properties:
+        digest:
+          type: string
+        reason:
+          maxLength: 1000
+          type: string
+        version:
+          minimum: 1
+          type: integer
+      required:
+        - version
+        - digest
+      type: object
+    ProjectGrant:
+      properties:
+        approval_id:
+          format: uuid
+          type: string
+        budget_minor:
+          type: integer
+        contract_id:
+          format: uuid
+          type: string
+        contractor_account_id:
+          format: uuid
+          type: string
+        currency:
+          type: string
+        digest:
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        inspector_account_id:
+          format: uuid
+          type: string
+        project_id:
+          format: uuid
+          type: string
+        property_id:
+          format: uuid
+          type: string
+        scope:
+          type: string
+        source_domain:
+          type: string
+        state:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - source_domain
+        - property_id
+        - project_id
+        - approval_id
+        - contract_id
+        - contractor_account_id
+        - inspector_account_id
+        - version
+        - scope
+        - currency
+        - budget_minor
+        - expires_at
+        - state
+        - digest
+      type: object
+    ProjectLine:
+      properties:
+        ceiling_minor:
+          type: integer
+        id:
+          format: uuid
+          type: string
+        kind:
+          type: string
+        quantity:
+          type: string
+        specification:
+          type: string
+        type_id:
+          format: uuid
+          type: string
+        unit:
+          type: string
+      required:
+        - id
+        - kind
+        - type_id
+        - specification
+        - quantity
+        - unit
+        - ceiling_minor
+      type: object
+    ProjectProposalInput:
+      additionalProperties: false
+      properties:
+        budget_minor:
+          minimum: 1
+          type: integer
+        contractor_account_id:
+          format: uuid
+          type: string
+        currency:
+          enum:
+            - NGN
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        inspector_account_id:
+          format: uuid
+          type: string
+        property_id:
+          format: uuid
+          type: string
+        scope:
+          maxLength: 1500
+          type: string
+      required:
+        - property_id
+        - contractor_account_id
+        - inspector_account_id
+        - scope
+        - currency
+        - budget_minor
+        - expires_at
+      type: object
+    ProjectSchedule:
+      properties:
+        boq_version:
+          type: integer
+        digest:
+          type: string
+        grant:
+          $ref: '#/components/schemas/ProjectGrant'
+        lines:
+          items:
+            $ref: '#/components/schemas/ProjectLine'
+          type: array
+      required:
+        - grant
+        - boq_version
+        - lines
+        - digest
+      type: object
     PropertySummary:
       properties:
         category:
@@ -10488,6 +10831,29 @@ components:
         - label
         - method
         - path
+      type: object
+    QuoteItem:
+      properties:
+        brand:
+          type: string
+        description:
+          type: string
+        grade:
+          type: string
+        kind:
+          type: string
+        quantity:
+          type: integer
+        unit:
+          type: string
+        unit_minor:
+          type: integer
+      required:
+        - kind
+        - description
+        - quantity
+        - unit
+        - unit_minor
       type: object
     QuoteRequestInputInput:
       additionalProperties: false
@@ -12046,6 +12412,172 @@ components:
           format: uuid
           type: string
       type: object
+    SupplyDecision:
+      properties:
+        action:
+          type: string
+        digest:
+          type: string
+        id:
+          format: uuid
+          type: string
+        reason:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - action
+        - version
+      type: object
+    SupplyDelivery:
+      properties:
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        decision:
+          type: string
+        digest:
+          type: string
+        dispatched_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        quantity:
+          type: string
+        reason:
+          type: string
+        reference:
+          type: string
+      required:
+        - id
+        - quantity
+        - reference
+        - digest
+        - dispatched_at
+      type: object
+    SupplyInputInput:
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        property_id:
+          format: uuid
+          type: string
+        terms:
+          $ref: '#/components/schemas/ManagedTermsInput'
+      type: object
+    SupplyOrder:
+      properties:
+        action:
+          type: string
+        budget_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        digest:
+          type: string
+        direct:
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        observed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        pending:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyDecision'
+            - type: "null"
+        property_id:
+          format: uuid
+          type: string
+        provider:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyStatus'
+            - type: "null"
+        state:
+          type: string
+        terms:
+          $ref: '#/components/schemas/ManagedTerms'
+        version:
+          type: integer
+      required:
+        - id
+        - version
+        - property_id
+        - action
+        - terms
+        - digest
+        - state
+        - direct
+      type: object
+    SupplyRefreshInput:
+      additionalProperties: false
+      properties:
+        version:
+          minimum: 1
+          type: integer
+      required:
+        - version
+      type: object
+    SupplyReviewInput:
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        digest:
+          type: string
+        reason:
+          type: string
+        version:
+          type: integer
+      type: object
+    SupplyStatus:
+      properties:
+        booking_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        command_id:
+          format: uuid
+          type: string
+        deliveries:
+          items:
+            $ref: '#/components/schemas/SupplyDelivery'
+          type: array
+        id:
+          format: uuid
+          type: string
+        quote:
+          oneOf:
+            - $ref: '#/components/schemas/JobQuote'
+            - type: "null"
+        remaining:
+          type: string
+        source_digest:
+          type: string
+        state:
+          type: string
+        version:
+          type: integer
+        warranty_days:
+          type: integer
+      required:
+        - command_id
+        - id
+        - state
+        - version
+        - source_digest
+      type: object
     TaxProfileInputInput:
       additionalProperties: false
       properties:
@@ -12648,6 +13180,19 @@ components:
           maximum: 2200
           minimum: 1600
           type: integer
+      type: object
+    UrgentRepair:
+      properties:
+        callout_minor:
+          type: integer
+        incident:
+          type: string
+        safe_for_visit:
+          type: boolean
+      required:
+        - incident
+        - safe_for_visit
+        - callout_minor
       type: object
     UseFindingInputInput:
       additionalProperties: false
@@ -22515,6 +23060,273 @@ paths:
       summary: Remove a contact
       tags:
         - Account & Profile
+  /api/v1/owner/project-authorizations:
+    post:
+      description: Step-up required.
+      operationId: proposeProject
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectProposalInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectGrant'
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Propose a property project and request the other principals' consent
+      tags:
+        - Project authority
+  /api/v1/owner/project-authorizations/{id}:
+    get:
+      operationId: readProject
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectGrant'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Review an exact project proposal or decision
+      tags:
+        - Project authority
+  /api/v1/owner/project-authorizations/{id}/approve:
+    post:
+      description: Step-up required.
+      operationId: approveProject
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectDecisionInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectGrant'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Approve the exact scope and commit one spending ceiling
+      tags:
+        - Project authority
+  /api/v1/owner/project-authorizations/{id}/revoke:
+    post:
+      description: Step-up required.
+      operationId: revokeProject
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectDecisionInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectGrant'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Revoke project authority without erasing commitments
+      tags:
+        - Project authority
+  /api/v1/owner/project-authorizations/{id}/schedule:
+    get:
+      operationId: reviewProjectSchedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectSchedule'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Review the inspector-checked bill of quantities
+      tags:
+        - Project authority
+    post:
+      description: Step-up required.
+      operationId: approveProjectSchedule
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectDecisionInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectSchedule'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Approve the exact version and digest of the inspector-checked schedule
+      tags:
+        - Project authority
   /api/v1/owner/properties:
     get:
       operationId: listProperties
@@ -27444,6 +28256,278 @@ paths:
       summary: Complete (with receipts) or cancel
       tags:
         - Reports & Insights
+  /api/v1/owner/supply/catalogue:
+    get:
+      operationId: supplyCatalogue
+      parameters:
+        - in: query
+          name: property_id
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: kind
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: region
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    description: Embedded JSON document
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Browse published products, services, equipment or vendors
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders:
+    get:
+      operationId: listSupply
+      parameters:
+        - in: query
+          name: property_id
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/SupplyOrder'
+                    type: array
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Direct and manager orders with last checked supplier status
+      tags:
+        - Property supply
+    post:
+      description: Step-up required.
+      operationId: requestSupply
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplyInputInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyOrder'
+                required:
+                  - data
+                type: object
+          description: Created
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Propose a property purchase, rental or service and request principal consents
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders/{id}:
+    get:
+      operationId: readSupply
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyOrder'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Review supply grant, current quote and delivery history
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders/{id}/authorize:
+    post:
+      description: Step-up required.
+      operationId: authorizeSupply
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplyReviewInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyOrder'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Authorize exact terms, accept a quote or delivery, dispute or cancel
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders/{id}/reconcile:
+    post:
+      description: Step-up required.
+      operationId: reconcileSupply
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplyRefreshInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyOrder'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Forward a durable approval and reconcile the signed supplier receipt
+      tags:
+        - Property supply
   /api/v1/owner/tax-profile:
     get:
       operationId: getTaxProfile

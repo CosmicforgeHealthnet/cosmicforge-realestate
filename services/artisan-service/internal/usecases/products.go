@@ -27,6 +27,9 @@ type productVariant struct {
 }
 
 type productDraft struct {
+	ReturnDays    int                        `json:"return_window_days,omitempty"`
+	WarrantyDays  int                        `json:"warranty_days,omitempty"`
+	Issuer        string                     `json:"warranty_issuer,omitempty"`
 	Workspace     ids.ID                     `json:"workspace_id"`
 	Type          ids.ID                     `json:"category_type_id"`
 	SchemaVersion int                        `json:"schema_version"`
@@ -44,6 +47,7 @@ type productDraft struct {
 }
 
 type productView struct {
+	Recall  string `json:"recall_state,omitempty"`
 	ID      ids.ID `json:"id"`
 	Version int64  `json:"version"`
 	State   string `json:"state"`
@@ -63,6 +67,11 @@ func (d *productDraft) validate() (catalogue.Node, error) {
 	}
 	if err := node.ValidateAttributes(vendorRole, d.SchemaVersion, d.Attributes); err != nil {
 		return node, apperrors.Unprocessable("INVALID_PRODUCT_ATTRIBUTES", err.Error())
+	}
+	d.Issuer = strings.TrimSpace(d.Issuer)
+	if d.ReturnDays < 0 || d.ReturnDays > 36500 || d.WarrantyDays < 0 || d.WarrantyDays > 36500 ||
+		(d.WarrantyDays > 0) != (d.Issuer != "") || len(d.Issuer) > 160 || d.WarrantyDays > 0 && strings.TrimSpace(d.Warranty) == "" || d.ReturnDays > 0 && strings.TrimSpace(d.Returns) == "" {
+		return node, apperrors.InvalidRequest("Specify whole days and matching terms. A dated warranty needs its issuer.")
 	}
 	d.Title, d.Description = strings.TrimSpace(d.Title), strings.TrimSpace(d.Description)
 	if d.Region != "" && !regionRE.MatchString(d.Region) || len(d.Delivery) > 2000 || len(d.Returns) > 2000 || len(d.Warranty) > 2000 {
@@ -118,7 +127,7 @@ func (s *svc) validateProductMedia(ctx context.Context, d productDraft) error {
 	if len(files) != len(d.MediaIDs) {
 		return apperrors.InvalidRequest("Choose distinct product images.")
 	}
-	for _, field := range []string{"certification_refs", "safety_document_refs"} {
+	for _, field := range []string{"certification_refs", "safety_document_refs", "qualification_refs", "insurance_refs", "service_safety_refs"} {
 		raw, ok := d.Attributes[field]
 		if !ok {
 			continue
@@ -131,10 +140,7 @@ func (s *svc) validateProductMedia(ctx context.Context, d productDraft) error {
 			if files[id] != "" {
 				return apperrors.InvalidRequest("Use separate files for each product document.")
 			}
-			files[id] = "CERTIFICATION"
-			if field == "safety_document_refs" {
-				files[id] = "SAFETY"
-			}
+			files[id] = map[string]string{"certification_refs": "CERTIFICATION", "safety_document_refs": "SAFETY", "qualification_refs": "SERVICE_QUALIFICATION", "insurance_refs": "SERVICE_INSURANCE", "service_safety_refs": "SERVICE_SAFETY"}[field]
 		}
 	}
 	if len(files) > 20 {
@@ -269,13 +275,13 @@ func persistProduct(ctx context.Context, tx pgx.Tx, id ids.ID, node catalogue.No
 	return domainkit.Change{Status: status, Body: view, Audit: &audit.Event{Action: "vendor.product.saved", TargetType: "product", TargetID: id, Changes: map[string]any{"version": view.Version}}}, err
 }
 
-const productQuery = `SELECT p.id,p.version,p.state,v.payload FROM vendor_products p
+const productQuery = `SELECT p.id,p.version,p.state,p.recall_state,v.payload FROM vendor_products p
 	JOIN vendor_product_versions v ON v.product_id=p.id AND v.version=p.version
 	JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id WHERE m.account_id=$1 AND m.membership='OWNER'`
 
 func scanProduct(row pgx.Row) (productView, error) {
 	var p productView
-	err := row.Scan(&p.ID, &p.Version, &p.State, &p.productDraft)
+	err := row.Scan(&p.ID, &p.Version, &p.State, &p.Recall, &p.productDraft)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = apperrors.NotFound("PRODUCT_NOT_FOUND", "Product not found.")
 	}

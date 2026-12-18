@@ -141,6 +141,9 @@ func (s *Service) RequestRefund(ctx context.Context, in RefundRequest, key strin
 	if e != nil {
 		return RefundAttempt{}, e
 	}
+	if e = validateReturnRefund(ctx, tx, a, c, in); e != nil {
+		return RefundAttempt{}, e
+	}
 	if in.AmountMinor > c.AmountMinor-decision.AwardMinor-used {
 		return RefundAttempt{}, core.Fail(409, "REFUND_CAP_EXCEEDED")
 	}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.report.ready.v1.schema.json",
+  "title": "artisan.report.ready.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.report.ready.v1. Aggregate: report.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.report.ready.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "report"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "view": {
+          "enum": [
+            "VENDOR",
+            "ARTISAN",
+            "ALL"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "view"
+      ]
+    }
+  }
+}

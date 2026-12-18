@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.purchase_order.changed.v1.schema.json",
+  "title": "artisan.purchase_order.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.purchase_order.changed.v1. Aggregate: purchase_order.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.purchase_order.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "purchase_order"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "APPROVED",
+            "PARTIALLY_RECEIVED",
+            "RECEIVED",
+            "MATCHED",
+            "CANCELLED",
+            "OVERDUE"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

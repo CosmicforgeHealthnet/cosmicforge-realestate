@@ -18,20 +18,29 @@ type CommerceHold struct {
 	Expires time.Time `json:"expires_at"`
 }
 type CommerceLine struct {
-	Product  ids.ID `json:"product_id"`
-	Revision int64  `json:"product_version"`
-	Variant  ids.ID `json:"variant_id"`
-	Quantity string `json:"quantity"`
-	Unit     string `json:"unit"`
+	Product           ids.ID `json:"product_id"`
+	Revision          int64  `json:"product_version"`
+	Variant           ids.ID `json:"variant_id"`
+	Quantity          string `json:"quantity"`
+	Unit              string `json:"unit"`
+	RequestedUnit     string `json:"requested_unit,omitempty"`
+	RequestedQuantity string `json:"requested_quantity,omitempty"`
 }
 type QuoteRequest struct {
-	Checkout ids.ID         `json:"checkout_ref"`
-	Buyer    ids.ID         `json:"buyer_ref"`
-	Currency string         `json:"requested_currency"`
-	Delivery string         `json:"delivery_mode"`
-	Lines    []CommerceLine `json:"lines"`
+	Coupons  map[string]string `json:"coupons,omitempty"`
+	Checkout ids.ID            `json:"checkout_ref"`
+	Buyer    ids.ID            `json:"buyer_ref"`
+	Currency string            `json:"requested_currency"`
+	Delivery string            `json:"delivery_mode"`
+	Lines    []CommerceLine    `json:"lines"`
 }
 type QuotedLine struct {
+	Promotion    *ids.ID         `json:"promotion_id,omitempty"`
+	Discount     int64           `json:"discount_minor,omitempty"`
+	Conversion   *UnitConversion `json:"conversion,omitempty"`
+	ReturnDays   int             `json:"return_window_days,omitempty"`
+	WarrantyDays int             `json:"warranty_days,omitempty"`
+	Issuer       string          `json:"warranty_issuer,omitempty"`
 	CommerceLine
 	Title    string  `json:"title"`
 	Label    string  `json:"variant_label"`
@@ -43,6 +52,7 @@ type QuotedLine struct {
 	Returns  string  `json:"return_terms"`
 }
 type CommerceQuote struct {
+	Visit    *MixedVisit  `json:"visit,omitempty"`
 	ID       ids.ID       `json:"id"`
 	Checkout ids.ID       `json:"checkout_ref"`
 	Kind     string       `json:"kind"`
@@ -51,4 +61,191 @@ type CommerceQuote struct {
 	Amount   int64        `json:"subtotal_minor"`
 	Expires  time.Time    `json:"expires_at"`
 	Digest   string       `json:"digest"`
+}
+
+type PickupRequest struct {
+	CommerceHoldRequest
+	Windows []ids.ID `json:"window_ids"`
+}
+type PickupWindow struct {
+	ID    ids.ID    `json:"id"`
+	Point string    `json:"public_point"`
+	Start time.Time `json:"starts_at"`
+	End   time.Time `json:"ends_at"`
+}
+type PickupGroup struct {
+	Items []struct {
+		Variant  ids.ID `json:"variant_id"`
+		Quantity string `json:"quantity"`
+		Unit     string `json:"unit"`
+	} `json:"items"`
+	Options  []PickupWindow `json:"options"`
+	Selected *ids.ID        `json:"selected,omitempty"`
+}
+type PickupPlan struct {
+	Hold    ids.ID        `json:"hold_ref"`
+	Expires time.Time     `json:"expires_at"`
+	Groups  []PickupGroup `json:"groups"`
+}
+type CommerceAmount struct {
+	Variant ids.ID `json:"variant_id"`
+	Goods   int64  `json:"goods_minor"`
+	Tax     int64  `json:"tax_minor"`
+	Fee     int64  `json:"seller_fee_minor"`
+}
+
+type SellerOrderRequest struct {
+	Labour *MixedCharge `json:"labour,omitempty"`
+	CommerceHoldRequest
+	Acceptance ids.ID           `json:"acceptance_id"`
+	Terms      string           `json:"terms_digest"`
+	Expires    time.Time        `json:"expires_at"`
+	Policy     ids.ID           `json:"policy_id"`
+	Version    string           `json:"policy_version"`
+	Lines      []CommerceAmount `json:"lines"`
+}
+type SellerOrderLine struct {
+	Recall  string     `json:"recall_state,omitempty"`
+	ID      ids.ID     `json:"id"`
+	Product QuotedLine `json:"product"`
+	Fee     int64      `json:"seller_fee_minor"`
+	Tax     int64      `json:"tax_minor"`
+}
+type ReplacementInput struct {
+	Return  ids.ID `json:"return_id"`
+	Version int64  `json:"version"`
+	Batch   string `json:"batch"`
+	Code    string `json:"code"`
+}
+type BuyerReplacement struct {
+	CommerceHoldRequest
+	ReplacementInput
+}
+type Replacement struct {
+	Batch     string     `json:"batch"`
+	Until     time.Time  `json:"expires_at"`
+	Collected *time.Time `json:"collected_at,omitempty"`
+}
+type GoodsReturn struct {
+	Replacement  *Replacement `json:"replacement,omitempty"`
+	Requested    int64        `json:"requested_minor,omitempty"`
+	Refunded     int64        `json:"refunded_minor,omitempty"`
+	Acknowledged bool         `json:"review_received,omitempty"`
+	ID           ids.ID       `json:"id"`
+	Batch        string       `json:"batch"`
+	Quantity     string       `json:"quantity"`
+	Reason       string       `json:"reason"`
+	Amount       int64        `json:"amount_minor"`
+	State        string       `json:"state"`
+	Version      int64        `json:"version"`
+	Disposition  string       `json:"disposition,omitempty"`
+}
+type ReturnedBatch struct {
+	Batch    string `json:"batch"`
+	Quantity string `json:"quantity"`
+}
+type ReturnRequest struct {
+	Shipment ids.ID `json:"shipment_id"`
+	Batch    string `json:"batch"`
+	Quantity string `json:"quantity"`
+	Reason   string `json:"reason"`
+}
+type BuyerReturn struct {
+	CommerceHoldRequest
+	ReturnRequest
+}
+type ProductWarranty struct {
+	ID     ids.ID         `json:"id"`
+	Issuer string         `json:"issuer"`
+	Terms  string         `json:"terms"`
+	Start  time.Time      `json:"starts_at"`
+	End    time.Time      `json:"ends_at"`
+	State  string         `json:"state"`
+	Claims []ProductClaim `json:"claims,omitempty"`
+}
+type ClaimEntry struct {
+	State  string    `json:"state"`
+	Detail string    `json:"detail"`
+	At     time.Time `json:"at"`
+}
+type ProductClaim struct {
+	History   []ClaimEntry `json:"history,omitempty"`
+	ID        ids.ID       `json:"id"`
+	Batch     string       `json:"batch"`
+	Issue     string       `json:"issue"`
+	State     string       `json:"state"`
+	Submitted time.Time    `json:"submitted_at"`
+	Diagnosis string       `json:"diagnosis,omitempty"`
+	Remedy    string       `json:"remedy,omitempty"`
+	Decision  string       `json:"decision,omitempty"`
+	Version   int64        `json:"version"`
+}
+type ClaimInput struct {
+	Warranty ids.ID  `json:"warranty_id"`
+	Claim    *ids.ID `json:"claim_id,omitempty"`
+	Action   string  `json:"action"`
+	Detail   string  `json:"detail"`
+	Batch    string  `json:"batch,omitempty"`
+	Version  int64   `json:"version,omitempty"`
+}
+type BuyerClaim struct {
+	CommerceHoldRequest
+	ClaimInput
+}
+type Shipment struct {
+	Warranty     *ProductWarranty `json:"warranty,omitempty"`
+	SellerAmount int64            `json:"seller_amount_minor,omitempty"`
+	Released     bool             `json:"released,omitempty"`
+	Batches      []ReturnedBatch  `json:"batches,omitempty"`
+	Returns      []GoodsReturn    `json:"returns,omitempty"`
+	ID           ids.ID           `json:"id"`
+	Line         ids.ID           `json:"line_id"`
+	Window       ids.ID           `json:"window_id"`
+	Quantity     string           `json:"quantity"`
+	State        string           `json:"state"`
+	ProofUntil   *time.Time       `json:"proof_until,omitempty"`
+	Inspected    *time.Time       `json:"inspected_at,omitempty"`
+}
+type PickupInspection struct {
+	Shipment ids.ID `json:"shipment_id"`
+	Code     string `json:"code"`
+	Outcome  string `json:"outcome"`
+}
+type BuyerInspection struct {
+	CommerceHoldRequest
+	PickupInspection
+}
+type SellerOrder struct {
+	Shipments     []Shipment        `json:"shipments,omitempty"`
+	EarningsReady bool              `json:"earnings_ready"`
+	ID            ids.ID            `json:"id"`
+	State         string            `json:"state"`
+	Version       int64             `json:"version"`
+	Expires       time.Time         `json:"expires_at"`
+	Lines         []SellerOrderLine `json:"lines"`
+	Pickup        []PickupGroup     `json:"pickup"`
+}
+type OrderGroup struct {
+	Acceptance ids.ID        `json:"acceptance_id"`
+	Terms      string        `json:"terms_digest"`
+	Orders     []SellerOrder `json:"orders"`
+}
+
+type GoodsAuthorization struct {
+	CommerceHoldRequest
+	Acceptance ids.ID `json:"acceptance_id"`
+	Terms      string `json:"terms_digest"`
+	Amount     int64  `json:"amount_minor"`
+}
+type GoodsStatus struct {
+	Quote      ids.ID    `json:"quote_id"`
+	Business   string    `json:"business_ref"`
+	Digest     string    `json:"terms_digest"`
+	Amount     int64     `json:"amount_minor"`
+	Currency   string    `json:"currency"`
+	Expires    time.Time `json:"expires_at"`
+	Hold       *ids.ID   `json:"hold_ref,omitempty"`
+	Intent     *ids.ID   `json:"intent_id,omitempty"`
+	Allocation *ids.ID   `json:"allocation_id,omitempty"`
+	State      string    `json:"state"`
 }

@@ -53,7 +53,9 @@ type Handler struct {
 	Webhooks *webhooks.Sender
 	// Managers is the property-manager-service appointment API (PM-04);
 	// nil fails manager discovery and appointments closed.
-	Managers manager.API
+	Managers  manager.API
+	Projects  *httpx.Client
+	Suppliers *httpx.Client
 }
 type tenant struct {
 	Account, Organisation, Member, Role ids.ID

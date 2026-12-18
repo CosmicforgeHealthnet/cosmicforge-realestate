@@ -3022,7 +3022,7 @@
       "get": {
         "summary": "GET /financial-policy-families",
         "operationId": "GET_internal_v1_financial_policy_families",
-        "description": "All 18 disabled blueprint templates; no tariff or legal deadline is supplied.",
+        "description": "All disabled blueprint templates; no tariff or legal deadline is supplied.",
         "security": [
           {
             "ServiceJWT": []
@@ -4333,6 +4333,1600 @@
             }
           }
         }
+      }
+    },
+    "/internal/v1/goods-return-decisions": {
+      "post": {
+        "summary": "POST /goods-return-decisions",
+        "operationId": "POST_internal_v1_goods_return_decisions",
+        "description": "Admin records an immutable independently reviewed decision on the exact inspected return. No funds move.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GoodsRefundStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsReturnDecision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/goods-return-reviews": {
+      "post": {
+        "summary": "POST /goods-return-reviews",
+        "operationId": "POST_internal_v1_goods_return_reviews",
+        "description": "Bind a Provider inspection to the current allocation and a goods component cap. No funds move.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GoodsRefundStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsReturnReview"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/goods-return-reviews/{id}": {
+      "get": {
+        "summary": "GET /goods-return-reviews/{id}",
+        "operationId": "GET_internal_v1_goods_return_reviews_id",
+        "description": "Provider and Admin read observed refunds net of reversals. The case and refund authority must match goods-return:{return_id}:{digest}.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GoodsRefundStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/goods-commitments": {
+      "post": {
+        "summary": "POST /goods-commitments",
+        "operationId": "POST_internal_v1_goods_commitments",
+        "description": "Provider attests held stock, the seller split and when applicable the installation booking and labour breakdown on an accepted Marketplace quote. No payment initiation.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GoodsCollection"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsCommitment"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/rental-backing/{id}": {
+      "get": {
+        "summary": "GET /rental-backing/{id}",
+        "operationId": "GET_internal_v1_rental_backing_id",
+        "description": "Provider reads the funded rental, segregated deposit and net confirmed refund on that deposit. Does not initiate a payment.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RentalBacking"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/provider-clearance/{id}": {
+      "get": {
+        "summary": "GET /provider-clearance/{id}",
+        "operationId": "GET_internal_v1_provider_clearance_id",
+        "description": "Check provider role closure blockers for the signed personal or organisation financial identity.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProviderClearance"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/provider-wallets/{id}": {
+      "get": {
+        "summary": "GET /provider-wallets/{id}",
+        "operationId": "GET_internal_v1_provider_wallets_id",
+        "description": "Signed Provider owner reads only the allocations and payout states bound to this verified authority.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProviderWallet"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/provider-withdrawals/{id}": {
+      "post": {
+        "summary": "POST /provider-withdrawals/{id}",
+        "operationId": "POST_internal_v1_provider_withdrawals_id",
+        "description": "Signed Provider owner requests an existing approved withdrawal against an exact authority line. Payment applies verification, policy, entitlement and destination controls with approval-level idempotency.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProviderPayout"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Withdrawal"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/booking-backing/{id}": {
+      "get": {
+        "summary": "GET /booking-backing/{id}",
+        "operationId": "GET_internal_v1_booking_backing_id",
+        "description": "Read labour, materials, call-out, allocation, settlement and refund evidence for an accepted visit.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BookingBacking"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/manufacturing-backing/{id}": {
+      "get": {
+        "summary": "GET /manufacturing-backing/{id}",
+        "operationId": "GET_internal_v1_manufacturing_backing_id",
+        "description": "Provider or delegated Marketplace buyer reads a manufacturing advance and any net confirmed refund.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ManufacturingBacking"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/goods-commitments/{id}": {
+      "get": {
+        "summary": "GET /goods-commitments/{id}",
+        "operationId": "GET_internal_v1_goods_commitments_id",
+        "description": "Provider or delegated Marketplace payer reads collection and allocation status by locked quote ID.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GoodsCollection"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/internal/v1/locked-quotes": {
@@ -14334,8 +15928,16 @@
                   "format": "int64",
                   "type": "integer"
                 },
+                "beneficiary_authority_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
                 "component_ref": {
                   "type": "string"
+                },
+                "fee_minor": {
+                  "format": "int64",
+                  "type": "integer"
                 },
                 "kind": {
                   "type": "string"
@@ -14347,6 +15949,9 @@
                   "type": "string"
                 },
                 "service_evidence_ref": {
+                  "type": "string"
+                },
+                "tax_base_ref": {
                   "type": "string"
                 }
               },
@@ -14936,6 +16541,144 @@
           "reserved_minor",
           "withdrawable_now",
           "status"
+        ],
+        "type": "object"
+      },
+      "BookingBacking": {
+        "additionalProperties": false,
+        "properties": {
+          "agreement_digest": {
+            "type": "string"
+          },
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "booking_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "buyer_ref": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "callout_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "fee_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "funded": {
+            "type": "boolean"
+          },
+          "intent_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "labour_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "line_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "released_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "line_id",
+                "amount_minor",
+                "released_minor"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "materials_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "quote_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refunded_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "release_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "reversed": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "tax_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "quote_id",
+          "buyer_ref",
+          "agreement_digest",
+          "terms_digest",
+          "policy_version",
+          "amount_minor",
+          "labour_minor",
+          "materials_minor",
+          "callout_minor",
+          "fee_minor",
+          "tax_minor",
+          "currency",
+          "state",
+          "refunded_minor",
+          "funded",
+          "release_conditions",
+          "protected",
+          "reversed",
+          "lines"
         ],
         "type": "object"
       },
@@ -15550,8 +17293,16 @@
             "format": "int64",
             "type": "integer"
           },
+          "beneficiary_authority_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "component_ref": {
             "type": "string"
+          },
+          "fee_minor": {
+            "format": "int64",
+            "type": "integer"
           },
           "kind": {
             "type": "string"
@@ -15563,6 +17314,9 @@
             "type": "string"
           },
           "service_evidence_ref": {
+            "type": "string"
+          },
+          "tax_base_ref": {
             "type": "string"
           }
         },
@@ -15814,6 +17568,15 @@
           "enabled": {
             "type": "boolean"
           },
+          "fee_components": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "jurisdiction_policy_required": {
             "type": "boolean"
           },
@@ -16025,6 +17788,265 @@
         ],
         "type": "object"
       },
+      "GoodsCollection": {
+        "additionalProperties": false,
+        "properties": {
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "business_ref": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hold_ref": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "intent_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quote_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote_id",
+          "business_ref",
+          "terms_digest",
+          "amount_minor",
+          "currency",
+          "expires_at",
+          "state"
+        ],
+        "type": "object"
+      },
+      "GoodsCommitment": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "checkout_ref": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "hold_ref": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "labour": {
+            "additionalProperties": false,
+            "properties": {
+              "booking_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "labour_minor": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "service_fee_minor": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "tax_minor": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "booking_id",
+              "labour_minor",
+              "service_fee_minor",
+              "tax_minor"
+            ],
+            "type": "object"
+          },
+          "net_goods_by_order": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "quote_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote_id",
+          "hold_ref",
+          "checkout_ref",
+          "terms_digest",
+          "amount_minor",
+          "net_goods_by_order"
+        ],
+        "type": "object"
+      },
+      "GoodsRefundStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quote_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refunded_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "return_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "return_id",
+          "quote_id",
+          "allocation_id",
+          "order_id",
+          "variant_id",
+          "digest",
+          "amount_minor",
+          "state",
+          "refunded_minor"
+        ],
+        "type": "object"
+      },
+      "GoodsReturnDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "admin_case_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "return_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reviewer_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "supervisor_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "return_id",
+          "admin_case_id",
+          "digest",
+          "amount_minor",
+          "reviewer_id",
+          "supervisor_id",
+          "decision"
+        ],
+        "type": "object"
+      },
+      "GoodsReturnReview": {
+        "additionalProperties": false,
+        "properties": {
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quote_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "return_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "variant_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "return_id",
+          "quote_id",
+          "allocation_id",
+          "order_id",
+          "variant_id",
+          "digest",
+          "amount_minor"
+        ],
+        "type": "object"
+      },
       "Hold": {
         "additionalProperties": false,
         "properties": {
@@ -16078,6 +18100,72 @@
           "kind",
           "amount_minor",
           "currency"
+        ],
+        "type": "object"
+      },
+      "ManufacturingBacking": {
+        "additionalProperties": false,
+        "properties": {
+          "agreement_digest": {
+            "type": "string"
+          },
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "buyer_ref": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deposit_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "intent_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "quote_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refunded_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "quote_id",
+          "buyer_ref",
+          "agreement_digest",
+          "terms_digest",
+          "amount_minor",
+          "deposit_minor",
+          "currency",
+          "state",
+          "refunded_minor",
+          "protected"
         ],
         "type": "object"
       },
@@ -16137,8 +18225,16 @@
                       "format": "int64",
                       "type": "integer"
                     },
+                    "beneficiary_authority_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
                     "component_ref": {
                       "type": "string"
+                    },
+                    "fee_minor": {
+                      "format": "int64",
+                      "type": "integer"
                     },
                     "kind": {
                       "type": "string"
@@ -16150,6 +18246,9 @@
                       "type": "string"
                     },
                     "service_evidence_ref": {
+                      "type": "string"
+                    },
+                    "tax_base_ref": {
                       "type": "string"
                     }
                   },
@@ -16171,6 +18270,10 @@
                 "type": "string"
               },
               "domain": {
+                "type": "string"
+              },
+              "expires_at": {
+                "format": "date-time",
                 "type": "string"
               },
               "jurisdiction": {
@@ -16329,6 +18432,110 @@
           },
           "commission_contract_ref": {
             "type": "string"
+          },
+          "component_fees": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "base": {
+                  "type": "string"
+                },
+                "bearer": {
+                  "type": "string"
+                },
+                "component": {
+                  "type": "string"
+                },
+                "contract_ref": {
+                  "type": "string"
+                },
+                "rate": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bps": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "cap_minor": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "rounding": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bps",
+                    "rounding"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "component",
+                "bearer",
+                "base",
+                "rate",
+                "contract_ref"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "component_taxes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "base": {
+                  "type": "string"
+                },
+                "bearer": {
+                  "type": "string"
+                },
+                "component": {
+                  "type": "string"
+                },
+                "contract_ref": {
+                  "type": "string"
+                },
+                "rate": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bps": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "cap_minor": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "rounding": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bps",
+                    "rounding"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "component",
+                "bearer",
+                "base",
+                "rate",
+                "contract_ref"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "contract_type": {
             "type": "string"
@@ -16508,6 +18715,180 @@
         ],
         "type": "object"
       },
+      "ProviderClearance": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "artisan_blocked": {
+            "type": "boolean"
+          },
+          "vendor_blocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "account_id",
+          "vendor_blocked",
+          "artisan_blocked"
+        ],
+        "type": "object"
+      },
+      "ProviderPayout": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "line_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payout_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payout_id",
+          "line_id",
+          "amount_minor",
+          "currency",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ProviderWallet": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "authority_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "allocation_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "amount_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "line_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "paid_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "released_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "reserved_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line_id",
+                "allocation_id",
+                "state",
+                "amount_minor",
+                "released_minor",
+                "reserved_minor",
+                "paid_minor"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "payouts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "line_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "payout_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "payout_id",
+                "line_id",
+                "amount_minor",
+                "currency",
+                "state"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "wallet_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authority_id",
+          "wallet_id",
+          "account_id",
+          "role",
+          "currency",
+          "state",
+          "lines",
+          "payouts"
+        ],
+        "type": "object"
+      },
       "Quote": {
         "additionalProperties": false,
         "properties": {
@@ -16532,8 +18913,16 @@
                   "format": "int64",
                   "type": "integer"
                 },
+                "beneficiary_authority_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
                 "component_ref": {
                   "type": "string"
+                },
+                "fee_minor": {
+                  "format": "int64",
+                  "type": "integer"
                 },
                 "kind": {
                   "type": "string"
@@ -16545,6 +18934,9 @@
                   "type": "string"
                 },
                 "service_evidence_ref": {
+                  "type": "string"
+                },
+                "tax_base_ref": {
                   "type": "string"
                 }
               },
@@ -16566,6 +18958,10 @@
             "type": "string"
           },
           "domain": {
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
             "type": "string"
           },
           "jurisdiction": {
@@ -16942,8 +19338,16 @@
                       "format": "int64",
                       "type": "integer"
                     },
+                    "beneficiary_authority_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
                     "component_ref": {
                       "type": "string"
+                    },
+                    "fee_minor": {
+                      "format": "int64",
+                      "type": "integer"
                     },
                     "kind": {
                       "type": "string"
@@ -16955,6 +19359,9 @@
                       "type": "string"
                     },
                     "service_evidence_ref": {
+                      "type": "string"
+                    },
+                    "tax_base_ref": {
                       "type": "string"
                     }
                   },
@@ -16976,6 +19383,10 @@
                 "type": "string"
               },
               "domain": {
+                "type": "string"
+              },
+              "expires_at": {
+                "format": "date-time",
                 "type": "string"
               },
               "jurisdiction": {
@@ -17028,6 +19439,14 @@
               "components"
             ],
             "type": "object"
+          },
+          "refund_pending_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "refunded_minor": {
+            "format": "int64",
+            "type": "integer"
           },
           "remedy_review_required": {
             "type": "boolean"
@@ -17694,6 +20113,59 @@
           "due_at",
           "initial",
           "stream"
+        ],
+        "type": "object"
+      },
+      "RentalBacking": {
+        "additionalProperties": false,
+        "properties": {
+          "business_ref": {
+            "type": "string"
+          },
+          "buyer_ref": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deposit_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "quote_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refunded_deposit_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rent_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "quote_id",
+          "business_ref",
+          "terms_digest",
+          "buyer_ref",
+          "currency",
+          "rent_minor",
+          "deposit_minor",
+          "refunded_deposit_minor",
+          "protected"
         ],
         "type": "object"
       },
@@ -18825,6 +21297,8 @@
     "BENEFICIARY_ENTITLEMENT_LIMIT",
     "BENEFICIARY_ENTITLEMENT_MISMATCH",
     "BENEFICIARY_WALLET_REQUIRED",
+    "BOOKING_BACKING_NOT_FOUND",
+    "BOOKING_QUOTE_MISMATCH",
     "BUSINESS_EVIDENCE_REQUIRED",
     "BUSINESS_EVIDENCE_SERVICE_REQUIRED",
     "CANCELLATION_POLICY_EVIDENCE_REQUIRED",
@@ -18849,9 +21323,15 @@
     "CHALLENGE_DEADLINE_EXPIRED",
     "CHARGE_CONTEXT_MISMATCH",
     "CLOSED_IDENTITY_RETAINED",
+    "COMMERCE_ENTITLEMENT_MISMATCH",
+    "COMMERCE_QUOTE_EXPIRED",
     "COMMISSION_AUTHORITY_REQUIRED",
     "COMMISSION_CONTRACT_REQUIRED",
+    "COMMISSION_IS_POLICY_DEFINED",
     "COMPONENT_BENEFICIARY_REQUIRED",
+    "COMPONENT_FEE_MISMATCH",
+    "COMPONENT_FEE_REQUIRED",
+    "COMPONENT_TAX_POLICY_REQUIRED",
     "CONFIRMED_PROVIDER_REFUND_REQUIRED",
     "CONTESTED_FUNDS_UNAVAILABLE",
     "CONTROL_EVIDENCE_REQUIRED",
@@ -18904,6 +21384,9 @@
     "FOLLOWUP_RECONCILIATION_REQUIRED",
     "FUNDED_CUSTOMER_POOL_REQUIRED",
     "FUNDED_TEST_TRANSFER_POOL_REQUIRED",
+    "GOODS_COMMITMENT_MISMATCH",
+    "GOODS_COMMITMENT_REQUIRED",
+    "GOODS_QUOTE_NOT_FOUND",
     "HOLD_DECISION_REQUIRED",
     "IDEMPOTENCY_CONFLICT",
     "IDEMPOTENCY_KEY_REQUIRED",
@@ -18913,14 +21396,19 @@
     "INBOX_LEASE_ACTIVE",
     "INDEPENDENT_CASE_REVIEW_REQUIRED",
     "INDEPENDENT_CERTIFIER_REQUIRED",
+    "INDEPENDENT_RETURN_DECISION_REQUIRED",
     "INITIAL_CHARGES_ALREADY_ISSUED",
     "INITIAL_CHARGE_RECURRENCE_FORBIDDEN",
+    "INSTALLATION_COMMITMENT_MISMATCH",
+    "INSTALLATION_COMMITMENT_REQUIRED",
     "INSUFFICIENT_FUNDS",
     "INSUFFICIENT_RECOVERY_SOURCE",
     "INTENT_NOT_FOUND",
     "INTERNAL_FUNDING_REQUIRES_WALLET_REMEDY",
     "INVALID_ALLOCATION",
     "INVALID_CASH_AGGREGATE",
+    "INVALID_COMPONENT_FEE",
+    "INVALID_COMPONENT_TAX",
     "INVALID_CURSOR",
     "INVALID_DEPOSIT_TYPE",
     "INVALID_EVIDENCE_STATUS",
@@ -18938,6 +21426,7 @@
     "INVALID_REFUND_STRATEGY",
     "INVALID_RELEASE",
     "INVALID_RENT_COMPONENT",
+    "INVALID_RETURN_AUTHORIZATION",
     "INVALID_STATE_AGGREGATE",
     "INVALID_TOPUP",
     "INVALID_TRANSFER_SOURCE",
@@ -18959,6 +21448,8 @@
     "MANAGER_FEE_CONTRACT_REQUIRED",
     "MANAGER_FEE_ONLY",
     "MANAGER_MANDATE_REQUIRED",
+    "MANUFACTURING_BACKING_NOT_FOUND",
+    "MANUFACTURING_QUOTE_MISMATCH",
     "MATCHED_SETTLEMENT_UNAVAILABLE",
     "MONEY_OVERFLOW",
     "NONFINANCIAL_DECISION_AMOUNT_FORBIDDEN",
@@ -18999,11 +21490,13 @@
     "PROCESSING_TREATMENT_MISMATCH",
     "PRODUCTION_CAPABILITY_DISABLED",
     "PROFESSIONAL_MANDATE_REQUIRED",
+    "PROVIDER_ACCOUNT_REQUIRED",
     "PROVIDER_APPROVAL_REQUIRED",
     "PROVIDER_BALANCE_UNAVAILABLE",
     "PROVIDER_CONFIRMATION_PENDING",
     "PROVIDER_CONTEXT_IMMUTABLE",
     "PROVIDER_ENTITY_MISMATCH",
+    "PROVIDER_LINE_REQUIRED",
     "PROVIDER_MIGRATION_EVIDENCE_REQUIRED",
     "PROVIDER_UNAVAILABLE",
     "QUOTE_PAYABLE_MISMATCH",
@@ -19043,6 +21536,8 @@
     "REMEDY_EVIDENCE_REQUIRED",
     "REMEDY_POLICY_IMMUTABLE",
     "REMEDY_READBACK_UNAVAILABLE",
+    "RENTAL_BACKING_NOT_FOUND",
+    "RENTAL_QUOTE_MISMATCH",
     "RENT_FEES_EXCEED_PROCEEDS",
     "RENT_INTENT_MISMATCH",
     "RENT_PERIOD_OVERLAP",
@@ -19052,6 +21547,13 @@
     "REPLAY_EVIDENCE_REQUIRED",
     "REQUIRED_RELEASE_EVIDENCE_MISSING",
     "RESERVE_EXTENSION_POLICY_REQUIRED",
+    "RETURN_APPROVAL_REQUIRED",
+    "RETURN_AUTHORITY_REQUIRED",
+    "RETURN_COMPONENT_MISMATCH",
+    "RETURN_DECISION_IMMUTABLE",
+    "RETURN_IMMUTABLE",
+    "RETURN_REQUIRES_ACTIVE_ALLOCATION",
+    "RETURN_REVIEW_NOT_FOUND",
     "REVERSAL_AUTHORITY_REQUIRED",
     "REVERSAL_CONTEXT_MISMATCH",
     "REVERSAL_READBACK_UNAVAILABLE",
@@ -19065,6 +21567,7 @@
     "STALE_RELEASE_EVIDENCE",
     "STALE_REMEDY_EVIDENCE",
     "SUBMITTED_REFUND_CANNOT_BE_CANCELLED",
+    "TAX_COMPONENT_MISMATCH",
     "TERMINAL_ALLOCATION",
     "TEST_TRANSFER_POOL_REQUIRED",
     "TOPUP_EXPIRED_REVIEW_REQUIRED",
@@ -19085,9 +21588,11 @@
     "UNMATCHED_CREDIT_AUTHORITY_REQUIRED",
     "UNMATCHED_DVA_COLLECTION",
     "UNSUPPORTED_PROVIDER_EVENT",
+    "VENDOR_MANDATE_REQUIRED",
     "VERIFIED_BENEFICIARY_REQUIRED",
     "VERIFIED_DESTINATION_REQUIRED",
     "VERIFIED_OWNERSHIP_REQUIRED",
+    "VERIFIED_PROVIDER_AUTHORITY_REQUIRED",
     "VERIFIED_TRANSFER_PARTIES_REQUIRED",
     "VIRTUAL_ACCOUNT_NOT_FOUND",
     "WALLET_CLOSED",

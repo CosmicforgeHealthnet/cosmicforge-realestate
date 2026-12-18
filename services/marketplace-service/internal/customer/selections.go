@@ -14,20 +14,22 @@ import (
 )
 
 type selection struct {
-	ID       ids.ID `json:"id"`
-	Version  int64  `json:"version"`
-	Product  ids.ID `json:"product_id"`
-	Revision int64  `json:"product_version"`
-	Variant  ids.ID `json:"variant_id"`
-	Unit     string `json:"unit"`
-	Quantity string `json:"quantity"`
+	RequestedUnit     string `json:"requested_unit,omitempty"`
+	RequestedQuantity string `json:"requested_quantity,omitempty"`
+	ID                ids.ID `json:"id"`
+	Version           int64  `json:"version"`
+	Product           ids.ID `json:"product_id"`
+	Revision          int64  `json:"product_version"`
+	Variant           ids.ID `json:"variant_id"`
+	Unit              string `json:"unit"`
+	Quantity          string `json:"quantity"`
 }
 
-const selectionFields = "id,version,product_id,product_version,variant_id,unit,trim_scale(quantity)::text"
+const selectionFields = "id,version,product_id,product_version,variant_id,unit,trim_scale(quantity)::text,requested_unit,requested_quantity"
 
 func scanSelection(row pgx.Row) (selection, error) {
 	var item selection
-	err := row.Scan(&item.ID, &item.Version, &item.Product, &item.Revision, &item.Variant, &item.Unit, &item.Quantity)
+	err := row.Scan(&item.ID, &item.Version, &item.Product, &item.Revision, &item.Variant, &item.Unit, &item.Quantity, &item.RequestedUnit, &item.RequestedQuantity)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return item, apperrors.NotFound("SELECTION_NOT_FOUND", "Selection not found.")
 	}
@@ -62,13 +64,14 @@ func (s *svc) selections(kind string) http.HandlerFunc {
 			}
 		}
 		var in struct {
-			Product  ids.ID `json:"product_id"`
-			Revision int64  `json:"product_version"`
-			Variant  ids.ID `json:"variant_id"`
-			Quantity string `json:"quantity"`
-			Version  int64  `json:"version"`
+			RequestedUnit string `json:"requested_unit,omitempty"`
+			Product       ids.ID `json:"product_id"`
+			Revision      int64  `json:"product_version"`
+			Variant       ids.ID `json:"variant_id"`
+			Quantity      string `json:"quantity"`
+			Version       int64  `json:"version"`
 		}
-		var unit string
+		var unit, original, quantity string
 		var body any = &in
 		if r.Method == "DELETE" {
 			body = nil
@@ -95,7 +98,15 @@ func (s *svc) selections(kind string) http.HandlerFunc {
 			if in.Quantity == "" && kind != "CART" {
 				in.Quantity = "1"
 			}
-			if !domainkit.ValidStockQuantity(in.Quantity, unit) || kind != "CART" && in.Quantity != "1" {
+			quantity = in.Quantity
+			if in.RequestedUnit != "" {
+				conversion, ok := domainkit.ConvertStock(in.Quantity, in.RequestedUnit, p.Unit, p.PackQuantity)
+				if !ok || kind != "CART" {
+					return apperrors.InvalidRequest("Choose a compatible measure and an exact quantity in the product sale unit.")
+				}
+				original, quantity = in.Quantity, conversion.Result
+			}
+			if !domainkit.ValidStockQuantity(quantity, unit) || kind != "CART" && in.Quantity != "1" {
 				return apperrors.InvalidRequest("Choose a valid quantity for the product unit.")
 			}
 			return nil
@@ -132,11 +143,11 @@ func (s *svc) selections(kind string) http.HandlerFunc {
 				}
 				status = 201
 				id = ids.New()
-				item, err = scanSelection(tx.QueryRow(ctx, `INSERT INTO commerce_selections(id,account_id,kind,product_id,product_version,variant_id,unit,quantity)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8::text::numeric) RETURNING `+selectionFields, id, actor, kind, in.Product, in.Revision, in.Variant, unit, in.Quantity))
+				item, err = scanSelection(tx.QueryRow(ctx, `INSERT INTO commerce_selections(id,account_id,kind,product_id,product_version,variant_id,unit,quantity,requested_unit,requested_quantity)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8::text::numeric,$9,$10) RETURNING `+selectionFields, id, actor, kind, in.Product, in.Revision, in.Variant, unit, quantity, in.RequestedUnit, original))
 			} else {
-				item, err = scanSelection(tx.QueryRow(ctx, `UPDATE commerce_selections SET variant_id=$1,product_version=$2,unit=$3,quantity=$4::text::numeric,version=version+1,updated_at=now()
- WHERE account_id=$5 AND kind=$6 AND id=$7 AND version=$8 AND product_id=$9 RETURNING `+selectionFields, in.Variant, in.Revision, unit, in.Quantity, actor, kind, id, in.Version, in.Product))
+				item, err = scanSelection(tx.QueryRow(ctx, `UPDATE commerce_selections SET variant_id=$1,product_version=$2,unit=$3,quantity=$4::text::numeric,requested_unit=$10,requested_quantity=$11,version=version+1,updated_at=now()
+ WHERE account_id=$5 AND kind=$6 AND id=$7 AND version=$8 AND product_id=$9 RETURNING `+selectionFields, in.Variant, in.Revision, unit, quantity, actor, kind, id, in.Version, in.Product, in.RequestedUnit, original))
 			}
 			return domainkit.Change{Status: status, Body: item, Audit: &audit.Event{Action: "marketplace.selection.saved", TargetType: "commerce_selection", TargetID: id}}, err
 		})

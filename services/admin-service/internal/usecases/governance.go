@@ -251,6 +251,10 @@ func (s *svc) proposeRestriction(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
+		if (in.SubjectService == string(platform.ArtisanService) || c.SourceService == string(platform.ArtisanService) || c.SubjectService != nil && *c.SubjectService == string(platform.ArtisanService)) &&
+			(c.Kind != "DISPUTE" || c.SourceService != string(platform.BusinessOperationsService) || c.OrganisationID == nil || c.SubjectAccountID == nil || *c.SubjectAccountID != in.SubjectAccountID || c.SubjectService == nil || *c.SubjectService != in.SubjectService) {
+			return domainkit.Change{}, apperrors.PermissionDenied("This case does not authorize an account restriction for the requested subject.")
+		}
 		if c.State != "DECIDED" || c.Outcome == nil || !slices.Contains([]string{"RESTRICT", "UPHELD", "PARTIALLY_UPHELD", "REMOVE"}, *c.Outcome) || c.Kind == "APPEAL" {
 			return domainkit.Change{}, apperrors.Conflict("CASE_NOT_GROUNDS", "A restriction needs a decided case whose outcome warrants it.")
 		}
@@ -274,7 +278,20 @@ func (s *svc) setSubjectStatus(ctx context.Context, x Restriction, status, reaso
 	if c == nil {
 		return apperrors.Unavailable("The owning service of the account is not configured.")
 	}
-	err := c.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/accounts/" + x.SubjectAccountID.String() + "/status", IdempotencyKey: "admin-restriction:" + x.ID.String() + ":" + status, Body: map[string]any{"status": status, "reason": truncate(reason, 500)}}, nil)
+	body := map[string]any{"status": status, "reason": truncate(reason, 500)}
+	if x.SubjectService == string(platform.ArtisanService) {
+		original, e := s.loadCase(ctx, s.rt.Pool, x.CaseID, false)
+		if e != nil {
+			return e
+		}
+		if original.Kind != "DISPUTE" || original.State != "DECIDED" || original.SubjectService == nil || *original.SubjectService != x.SubjectService || original.SubjectAccountID == nil || *original.SubjectAccountID != x.SubjectAccountID || original.OrganisationID == nil {
+			return apperrors.PermissionDenied("Restriction subject mismatch.")
+		}
+		body["organisation_id"] = original.OrganisationID
+		body["case_id"] = x.CaseID
+		body["restriction_id"] = x.ID
+	}
+	err := c.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/accounts/" + x.SubjectAccountID.String() + "/status", IdempotencyKey: "admin-restriction:" + x.ID.String() + ":" + status, Body: body}, nil)
 	if err != nil {
 		return httpx.ToAppError(err)
 	}

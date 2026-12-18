@@ -37,6 +37,8 @@ var capacityReference = regexp.MustCompile(`^capacity:[A-Z][A-Z0-9_]{1,63}$`)
 
 // insuranceReference binds an INSURANCE_COVER case to one cover kind.
 var insuranceReference = regexp.MustCompile(`^insurance:[A-Z][A-Z0-9_]{1,63}$`)
+var coverDigest = regexp.MustCompile(`^[0-9a-f]{64}$`)
+var providerCover = regexp.MustCompile(`^insurance:(PUBLIC_LIABILITY|EMPLOYEE|VEHICLE|EQUIPMENT|JOB|GOODS_IN_TRANSIT|PRODUCT|WORKMANSHIP)_[0-9A-F]{40}$`)
 var providerCategoryKey = regexp.MustCompile(`^(vendor|artisan)/[a-z0-9-]+/[a-z0-9-]+$`)
 
 // ValidateCreate checks input shape and the caller allow-list.
@@ -52,6 +54,22 @@ func (s *Service) ValidateCreate(caller platform.Service, in CreateInput) error 
 	}
 	if in.Type == domain.TypeInsuranceCover && !insuranceReference.MatchString(in.CallerReference) {
 		return apperrors.InvalidRequest("An insurance-cover verification needs caller_reference insurance:<KIND>.")
+	}
+	if in.Type == domain.TypeInsuranceCover && caller == platform.ArtisanService {
+		role, category := in.ProviderMetadata["provider_role"], in.ProviderMetadata["category_key"]
+		workspace, workspaceErr := ids.ParseV7(in.ProviderMetadata["workspace_id"])
+		_, memberErr := ids.ParseV7(in.ProviderMetadata["membership_id"])
+		kind, digest := in.ProviderMetadata["cover_kind"], in.ProviderMetadata["policy_digest"]
+		employee := kind == "EMPLOYEE"
+		if !providerCover.MatchString(in.CallerReference) || workspaceErr != nil ||
+			!coverDigest.MatchString(digest) || in.CallerReference != "insurance:"+kind+"_"+strings.ToUpper(digest[:40]) ||
+			role == "VENDOR" && (kind == "JOB" || kind == "WORKMANSHIP") || role == "ARTISAN" && (kind == "PRODUCT" || kind == "GOODS_IN_TRANSIT") ||
+			(role != "ARTISAN" && role != "VENDOR") || !providerCategoryKey.MatchString(category) || !strings.HasPrefix(category, strings.ToLower(role)+"/") ||
+			in.Subject.Type == domain.SubjectBusiness && workspace != in.Subject.ID ||
+			employee && (role != "ARTISAN" || in.Subject.Type != domain.SubjectUser || memberErr != nil) ||
+			!employee && in.ProviderMetadata["membership_id"] != "" {
+			return apperrors.PermissionDenied("Provider cover requires a bound legal subject, workspace, category and policy version.")
+		}
 	}
 	if in.Type == domain.TypeProviderCategory {
 		role, category := in.ProviderMetadata["provider_role"], in.ProviderMetadata["category_key"]

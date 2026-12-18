@@ -258,7 +258,21 @@ func (s *Service) route(ctx context.Context, tx pgx.Tx, in IntentInput, w core.W
 	})
 	return cs[0], nil
 }
+
+// CommerceCategory requires a buyer-authorized, expiring locked quote.
+func CommerceCategory(family string) bool {
+	switch family {
+	case "VENDOR_GOODS", "VENDOR_WHOLESALE", "VENDOR_RENTAL", "VENDOR_MANUFACTURING", "ARTISAN_SERVICE", "ARTISAN_RECURRING", "ARTISAN_MANPOWER", "ARTISAN_TRADE", "MIXED_GOODS_SERVICES", "COMMERCE_DELIVERY", "COMMERCE_POS":
+		return true
+	}
+	return false
+}
+
 func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) (Intent, error) {
+	commerce := CommerceCategory(in.Category)
+	if commerce && in.LockedQuoteID == nil {
+		return Intent{}, core.Fail(403, "LOCKED_QUOTE_REQUIRED")
+	}
 	walletCtx := ctx
 	domain := ""
 	if in.LockedQuoteID != nil {
@@ -274,7 +288,9 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 		if err = core.DomainCaller(ctx, domain); err != nil {
 			return Intent{}, err
 		}
-		walletCtx = internal(ctx)
+		if !commerce {
+			walletCtx = internal(ctx)
+		}
 	}
 	w, e := s.OwnWallet(walletCtx, in.WalletID)
 	if e != nil {
@@ -322,6 +338,35 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 		_, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('policy:'||p.policy_key||':'||p.jurisdiction||':'||p.contract_type||':'||p.product,0)) FROM locked_quotes q JOIN financial_policies p USING(policy_id) WHERE q.quote_id=$1`, *in.LockedQuoteID)
 		if e != nil {
 			return Intent{}, e
+		}
+		if commerce {
+			if in.Category == "VENDOR_RENTAL" && domain == "marketplace" {
+				if _, e = tx.Exec(ctx, "SELECT quote_id FROM locked_quotes WHERE quote_id=$1 FOR UPDATE", *in.LockedQuoteID); e != nil {
+					return Intent{}, e
+				}
+			}
+			if (in.Category == "VENDOR_MANUFACTURING" || in.Category == "ARTISAN_SERVICE") && domain == "marketplace" {
+				// Share the quote lock with the final no-intent readback before expiry.
+				if _, e = tx.Exec(ctx, "SELECT quote_id FROM locked_quotes WHERE quote_id=$1 FOR UPDATE", *in.LockedQuoteID); e != nil {
+					return Intent{}, e
+				}
+			}
+			if (in.Category == "VENDOR_GOODS" || in.Category == "MIXED_GOODS_SERVICES") && domain == "marketplace" {
+				var locked ids.ID
+				if err := tx.QueryRow(ctx, `SELECT q.quote_id FROM locked_quotes q JOIN goods_commitments g USING(quote_id) WHERE q.quote_id=$1 FOR UPDATE OF q`, *in.LockedQuoteID).Scan(&locked); err != nil {
+					if errors.Is(err, pgx.ErrNoRows) {
+						return Intent{}, core.Fail(403, "GOODS_COMMITMENT_REQUIRED")
+					}
+					return Intent{}, err
+				}
+			}
+			var valid bool
+			if err := tx.QueryRow(ctx, `SELECT coalesce((snapshot->>'expires_at')::timestamptz>clock_timestamp(),false) FROM locked_quotes WHERE quote_id=$1`, *in.LockedQuoteID).Scan(&valid); err != nil {
+				return Intent{}, err
+			}
+			if !valid {
+				return Intent{}, core.Fail(409, "COMMERCE_QUOTE_EXPIRED")
+			}
 		}
 		var enabled bool
 		e = tx.QueryRow(ctx, `SELECT p.active AND p.effective_from<=now() AND (p.effective_until IS NULL OR p.effective_until>now()) AND NOT EXISTS(SELECT 1 FROM policy_deactivations d WHERE d.policy_id=p.policy_id AND d.effective_at<=now()) FROM locked_quotes q JOIN financial_policies p USING(policy_id) WHERE q.quote_id=$1`, *in.LockedQuoteID).Scan(&enabled)

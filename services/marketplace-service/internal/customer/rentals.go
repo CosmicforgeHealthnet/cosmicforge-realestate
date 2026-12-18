@@ -1,0 +1,77 @@
+package customer
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+	"github.com/jackc/pgx/v5"
+)
+
+func (s *svc) providerPage(path string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.deps.Artisans == nil {
+			domainkit.Fail(w, r, apperrors.Unavailable("Rental service unavailable."))
+			return
+		}
+		var env struct{ Data json.RawMessage }
+		if e := s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/" + path, Query: url.Values{"before": {r.URL.Query().Get("before")}}}, &env); e != nil {
+			domainkit.Fail(w, r, httpx.ToAppError(e))
+			return
+		}
+		w.Header().Set("Cache-Control", "private, no-store")
+		domainkit.Data(w, 200, env.Data)
+	}
+}
+func (s *svc) changeRental(action string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var id ids.ID
+		path := "/internal/v1/vendor-artisan/rentals/"
+		if action != "quote" {
+			var e error
+			id, e = pathID(r)
+			if e != nil {
+				domainkit.Fail(w, r, e)
+				return
+			}
+			path += id.String() + "/"
+		}
+		path += action
+		var in domainkit.RentalInput
+		var env struct{ Data domainkit.Rental }
+		pre := func(ctx context.Context) error {
+			if s.deps.Artisans == nil {
+				return apperrors.Unavailable("Rental service unavailable.")
+			}
+			key := security.SHA256Hex([]byte(domainkit.ActorID(ctx).String() + ":" + path + ":" + r.Header.Get("Idempotency-Key")))
+			if e := s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: path, Body: in, IdempotencyKey: key}, &env); e != nil {
+				return httpx.ToAppError(e)
+			}
+			b := env.Data
+			expected := map[string]string{"quote": "QUOTED", "reserve": "HELD", "approve-extension": "HELD", "confirm": "CONFIRMED", "cancel": "CANCELLED", "breakdown": "BREAKDOWN", "accept-replacement": "OUT", "dispute": "DISPUTED", "accept-damage": "REFUND_DUE"}
+			digest := in.Digest
+			if action == "approve-extension" {
+				digest = in.ExtensionDigest
+			}
+			if b.ID.ValidateV7() != nil || b.Terms.ID != b.ID || b.Digest != b.Terms.Digest() || expected[action] != b.State ||
+				action == "accept-replacement" && (b.CurrentEquipment == nil || *b.CurrentEquipment != in.Equipment || in.ReplacementDigest == "" || b.AcceptedReplacement != in.ReplacementDigest) ||
+				action == "quote" && (b.Terms.Equipment != in.Equipment || b.Terms.Units != in.Units || b.Version != 1) ||
+				action != "quote" && (b.ID != id || b.Version != in.Version+1 || b.Digest != digest) {
+				return apperrors.Conflict("RENTAL_CHANGED", "Review the rental terms.")
+			}
+			return nil
+		}
+		name := "rental." + strings.ReplaceAll(action, "-", "_")
+		s.rt.CommandWithPre(w, r, name, &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			return domainkit.Change{Body: env.Data, Audit: &audit.Event{Action: name, TargetType: "rental", TargetID: env.Data.ID}}, nil
+		})
+	}
+}

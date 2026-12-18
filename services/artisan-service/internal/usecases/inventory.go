@@ -58,11 +58,13 @@ func (s *svc) vendorStockList(w http.ResponseWriter, r *http.Request) {
 		WHERE w.workspace_id=$1 AND m.account_id=$2 AND m.membership='OWNER' ORDER BY w.name`
 	if strings.HasSuffix(r.URL.Path, "/inventory") {
 		query = `SELECT jsonb_build_object('lot_id',l.id,'warehouse_id',l.warehouse_id,'sku_id',l.sku_id,'batch',l.batch,
-			'owner_ref',l.owner_ref,'unit',l.unit,'on_hand',l.on_hand::text,'reserved',h.held::text,'expires_at',l.expires_at,
+			'owner_ref',l.owner_ref,'unit',l.unit,'on_hand',l.on_hand::text,'reserved',h.held::text,'checkout_reserved',h.checkout_qty::text,'next_checkout_expiry',h.next_expiry,'expires_at',l.expires_at,
 			'available',CASE WHEN l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())
 				THEN (l.on_hand-h.held)::text ELSE '0' END,'version',l.version)
 			FROM vendor_stock_lots l JOIN provider_workspace_memberships m ON m.workspace_id=l.workspace_id
-			CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held FROM vendor_stock_reservations
+			CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held,
+                coalesce(sum(qty) FILTER(WHERE commerce_hold IS NOT NULL),0) checkout_qty,
+                min(expires_at) FILTER(WHERE commerce_hold IS NOT NULL AND isfinite(expires_at)) next_expiry FROM vendor_stock_reservations
 				WHERE lot_id=l.id AND state='HELD' AND expires_at>now()) h
 			WHERE l.workspace_id=$1 AND m.account_id=$2 AND m.membership='OWNER' ORDER BY l.id LIMIT 500`
 	}
@@ -102,9 +104,9 @@ func (s *svc) receiveStock(w http.ResponseWriter, r *http.Request) {
 			JOIN provider_workspace_memberships m ON m.workspace_id=w.workspace_id AND m.account_id=$9 AND m.membership='OWNER'
 			JOIN vendor_product_skus k ON k.workspace_id=w.workspace_id AND k.variant_id=$3
 			JOIN vendor_products p ON p.id=k.product_id JOIN vendor_product_versions v ON v.product_id=p.id AND p.version=v.version
-			WHERE w.id=$2 AND p.state<>'ARCHIVED' AND v.payload->'attributes'->>'unit_of_sale'=$5
+			WHERE w.id=$2 AND p.recall_state='' AND p.state<>'ARCHIVED' AND v.payload->'attributes'->>'unit_of_sale'=$5
 			AND v.payload->'variants' @> jsonb_build_array(jsonb_build_object('id',k.variant_id))
-			ON CONFLICT (warehouse_id,sku_id,batch,owner_ref) DO UPDATE SET on_hand=l.on_hand+excluded.on_hand,version=l.version+1
+			FOR SHARE OF p ON CONFLICT (warehouse_id,sku_id,batch,owner_ref) DO UPDATE SET on_hand=l.on_hand+excluded.on_hand,version=l.version+1
 			WHERE l.unit=excluded.unit AND l.expires_at IS NOT DISTINCT FROM excluded.expires_at RETURNING id`,
 			ids.New(), in.Warehouse, in.SKU, batch, in.Unit, in.Owner, in.Expiry, in.Qty, actor).Scan(&lot)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -173,7 +175,8 @@ func (s *svc) releaseStock(w http.ResponseWriter, r *http.Request) {
 		var state string
 		err := tx.QueryRow(ctx, `SELECT h.state FROM vendor_stock_reservations h JOIN vendor_stock_lots l ON h.lot_id=l.id
 			JOIN provider_workspace_memberships m ON l.workspace_id=m.workspace_id
-			WHERE h.id=$1 AND h.commerce_hold IS NULL AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF h`, id, actor).Scan(&state)
+			WHERE h.id=$1 AND h.commerce_hold IS NULL AND m.account_id=$2 AND m.membership='OWNER'
+			AND NOT EXISTS(SELECT FROM managed_supply_requests ms WHERE ms.reservation_id=h.id) AND NOT EXISTS(SELECT FROM project_supply_orders po WHERE po.reservation_id=h.id) AND NOT EXISTS(SELECT FROM vendor_production_materials pm WHERE pm.reservation_id=h.id) FOR UPDATE OF h`, id, actor).Scan(&state)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("HOLD_NOT_FOUND", "Reservation not found.")
 		}
@@ -200,7 +203,7 @@ func (s *svc) releaseStock(w http.ResponseWriter, r *http.Request) {
 
 func (s *svc) expireStock(ctx context.Context) error {
 	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id FROM vendor_stock_reservations WHERE state='HELD' AND expires_at<=now()
+		rows, err := tx.Query(ctx, `SELECT id FROM vendor_stock_reservations WHERE commerce_hold IS NULL AND state='HELD' AND expires_at<=now()
 			ORDER BY expires_at LIMIT 200 FOR UPDATE SKIP LOCKED`)
 		if err != nil {
 			return err
@@ -217,6 +220,9 @@ func (s *svc) expireStock(ctx context.Context) error {
 			FROM unnest($1::uuid[],$2::uuid[]) AS due(hold_id,movement_id) WHERE h.id=due.hold_id RETURNING h.*,due.movement_id)
 			INSERT INTO vendor_stock_movements(id,lot_id,reservation_id,action,qty)
 			SELECT movement_id,lot_id,id,'EXPIRE',qty FROM closed`, due, movements)
-		return err
+		if err != nil {
+			return err
+		}
+		return s.expireSiteOrders(ctx, tx, due)
 	})
 }

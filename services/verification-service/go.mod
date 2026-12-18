@@ -6,7 +6,7 @@ toolchain go1.26.12
 
 require (
 	github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go v0.0.0
-	github.com/go-chi/chi/v5 v5.4.0
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/jackc/pgx/v5 v5.11.0
 	github.com/nats-io/nats.go v1.51.0
 )

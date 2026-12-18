@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"fmt"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"log/slog"
 	"net/http"
 	"os"
@@ -167,7 +168,20 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 		}
 		managers = c
 	}
-	a.Service, err = usecases.New(usecases.Deps{
+	var projects, suppliers *httpx.Client
+	if cfg.ArtisanServiceURL != "" {
+		suppliers, err = httpx.NewClient(httpx.ClientConfig{BaseURL: cfg.ArtisanServiceURL, Tokens: cfg.Identity.Signer, Audience: string(platform.ArtisanService), Timeout: cfg.DownstreamTimeout})
+		if err != nil {
+			return fail(err)
+		}
+	}
+	if cfg.ProfessionalServiceURL != "" {
+		projects, err = httpx.NewClient(httpx.ClientConfig{BaseURL: cfg.ProfessionalServiceURL, Tokens: cfg.Identity.Signer, Audience: string(platform.ProfessionalServicesService), Timeout: cfg.DownstreamTimeout})
+		if err != nil {
+			return fail(err)
+		}
+	}
+	a.Service, err = usecases.New(usecases.Deps{Suppliers: suppliers, Projects: projects,
 		Pool: pool, Outbox: a.Outbox, Passwords: pw, Issuer: issuer, Verifier: verifier,
 		Sessions: sessions.Config{MaxSessionLifetime: cfg.SessionLifetime, TokenIdleTTL: cfg.RefreshIdleTTL},
 		Hasher:   hasher, Sealer: sealer, TOTP: credentials.TOTP{Issuer: cfg.TOTPIssuer}, Notify: notify, OAuth: oauth.NewRegistry(),

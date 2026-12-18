@@ -8,6 +8,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/money"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"github.com/jackc/pgx/v5"
@@ -133,6 +134,7 @@ func load(ctx context.Context, q query, sql string, id ids.ID, out any) error {
 }
 
 type Family struct {
+	FeeComponents        []string `json:"fee_components,omitempty"`
 	TemplateVersion      string   `json:"template_version"`
 	JurisdictionRequired bool     `json:"jurisdiction_policy_required"`
 	CancellationRef      string   `json:"cancellation_policy_ref"`
@@ -168,9 +170,28 @@ func Families() []Family {
 		{Key: "UTILITIES", Payers: []string{"TENANT", "OWNER", "BUSINESS"}, Components: []string{"UTILITY", "SERVICE", "SHARED_METER", "BUDGET", "PROCESSING"}, Roles: []string{"SERVICE_COMPANY", "HOSPITALITY", "PLATFORM"}, Conditions: []string{"VERIFIED_BILL", "SERVICE", "ADJUSTMENT"}},
 		{Key: "PROMOTION_SUBSCRIPTION", Payers: []string{"OWNER", "BUSINESS"}, Components: []string{"ADVERT", "SUBSCRIPTION", "PROCESSING"}, Roles: []string{"PLATFORM", "SERVICE_COMPANY"}, Conditions: []string{"PUBLISHED", "SERVICE_PERIOD", "REVENUE_EARNED"}},
 		{Key: "REGULATED_FINANCE", Payers: []string{"CUSTOMER", "REGULATED_PARTNER"}, Components: []string{"PREMIUM", "LOAN_INSTALLMENT", "PARTNER_FEE", "PROCESSING"}, Roles: []string{"REGULATED_PARTNER"}, Conditions: []string{"PARTNER_CONTRACT", "PARTNER_APPROVAL"}, Regulated: true},
+		{Key: "VENDOR_GOODS", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"GOODS", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "PLATFORM"}, Conditions: []string{"ACCEPTANCE", "DELIVERY"}},
+		{Key: "VENDOR_WHOLESALE", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"GOODS", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "PLATFORM"}, Conditions: []string{"ACCEPTANCE", "DELIVERY"}},
+		{Key: "VENDOR_RENTAL", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"RENTAL", "DEPOSIT", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "PLATFORM"}, Conditions: []string{"HANDOVER", "RETURN", "INSPECTION"}, Deposit: true},
+		{Key: "VENDOR_MANUFACTURING", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MANUFACTURING", "MILESTONE", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "PLATFORM"}, Conditions: []string{"MILESTONE", "ACCEPTANCE"}},
+		{Key: "ARTISAN_SERVICE", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"LABOUR", "CALL_OUT", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"COMPLETION", "ACCEPTANCE"}},
+		{Key: "ARTISAN_RECURRING", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"LABOUR", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"SERVICE_PERIOD", "ACCEPTANCE"}},
+		{Key: "ARTISAN_MANPOWER", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MANPOWER", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"ATTENDANCE", "ACCEPTANCE"}},
+		{Key: "ARTISAN_TRADE", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MILESTONE", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"MILESTONE", "ACCEPTANCE"}},
+		{Key: "MIXED_GOODS_SERVICES", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"GOODS", "LABOUR", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"ACCEPTANCE", "DELIVERY", "COMPLETION"}},
+		{Key: "COMMERCE_DELIVERY", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"DELIVERY", "TAX", "PROCESSING"}, Roles: []string{"SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"DELIVERY", "ACCEPTANCE"}},
+		{Key: "COMMERCE_POS", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"GOODS", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "PLATFORM"}, Conditions: []string{"HANDOVER", "ACCEPTANCE"}},
 	}
 	for i := range families {
 		families[i].TemplateVersion = "blueprint-v1.0"
+		if finance.CommerceCategory(families[i].Key) {
+			families[i].TemplateVersion = "vendor-artisan-v1.1"
+			for _, kind := range families[i].Components {
+				if !has([]string{"DEPOSIT", "PROCESSING", "TAX", "PLATFORM"}, kind) {
+					families[i].FeeComponents = append(families[i].FeeComponents, kind)
+				}
+			}
+		}
 		families[i].JurisdictionRequired = true
 		families[i].CancellationRef = "UNCONFIGURED"
 		families[i].RefundRef = "UNCONFIGURED"
@@ -190,33 +211,43 @@ func family(key string) (Family, error) {
 	return Family{}, fail("UNKNOWN_POLICY_FAMILY")
 }
 
+type ComponentFee struct {
+	Component   string     `json:"component"`
+	Bearer      string     `json:"bearer"`
+	Base        string     `json:"base"`
+	Rate        money.Rate `json:"rate"`
+	ContractRef string     `json:"contract_ref"`
+}
+
 type Policy struct {
-	AllowSelfCertification bool       `json:"allow_self_certification"`
-	ID                     ids.ID     `json:"policy_id"`
-	Key                    string     `json:"policy_key"`
-	Version                string     `json:"version"`
-	Jurisdiction           string     `json:"jurisdiction"`
-	Currency               string     `json:"currency"`
-	ContractType           string     `json:"contract_type"`
-	Product                string     `json:"product"`
-	EffectiveFrom          time.Time  `json:"effective_from"`
-	EffectiveUntil         *time.Time `json:"effective_until,omitempty"`
-	Active                 bool       `json:"active"`
-	ApprovalRef            string     `json:"approval_ref"`
-	CancellationRef        string     `json:"cancellation_policy_ref"`
-	RefundRef              string     `json:"refund_policy_ref"`
-	DisputeRef             string     `json:"dispute_policy_ref"`
-	AdjustmentRef          string     `json:"adjustment_policy_ref"`
-	Conditions             []string   `json:"release_conditions"`
-	EvidenceServices       []string   `json:"evidence_services"`
-	Schedules              []string   `json:"schedules"`
-	RequiresCustody        bool       `json:"requires_custody"`
-	HumanReview            bool       `json:"human_review"`
-	PartnerApprovalRef     string     `json:"partner_approval_ref"`
-	CommissionBPS          int        `json:"owner_commission_bps"`
-	CommissionContractRef  string     `json:"commission_contract_ref"`
-	WithdrawalLimitMinor   int64      `json:"withdrawal_limit_minor"`
-	DualApprovalAboveMinor int64      `json:"dual_approval_above_minor"`
+	AllowSelfCertification bool           `json:"allow_self_certification"`
+	ID                     ids.ID         `json:"policy_id"`
+	Key                    string         `json:"policy_key"`
+	Version                string         `json:"version"`
+	Jurisdiction           string         `json:"jurisdiction"`
+	Currency               string         `json:"currency"`
+	ContractType           string         `json:"contract_type"`
+	Product                string         `json:"product"`
+	EffectiveFrom          time.Time      `json:"effective_from"`
+	EffectiveUntil         *time.Time     `json:"effective_until,omitempty"`
+	Active                 bool           `json:"active"`
+	ApprovalRef            string         `json:"approval_ref"`
+	CancellationRef        string         `json:"cancellation_policy_ref"`
+	RefundRef              string         `json:"refund_policy_ref"`
+	DisputeRef             string         `json:"dispute_policy_ref"`
+	AdjustmentRef          string         `json:"adjustment_policy_ref"`
+	Conditions             []string       `json:"release_conditions"`
+	EvidenceServices       []string       `json:"evidence_services"`
+	Schedules              []string       `json:"schedules"`
+	RequiresCustody        bool           `json:"requires_custody"`
+	HumanReview            bool           `json:"human_review"`
+	PartnerApprovalRef     string         `json:"partner_approval_ref"`
+	ComponentTaxes         []ComponentFee `json:"component_taxes,omitempty"`
+	ComponentFees          []ComponentFee `json:"component_fees,omitempty"`
+	CommissionBPS          int            `json:"owner_commission_bps"`
+	CommissionContractRef  string         `json:"commission_contract_ref"`
+	WithdrawalLimitMinor   int64          `json:"withdrawal_limit_minor"`
+	DualApprovalAboveMinor int64          `json:"dual_approval_above_minor"`
 	// SupersedesPolicyID (optional) names the active version of the same
 	// scope that this version replaces: its deactivation, effective at this
 	// version's effective_from, is recorded atomically with this version
@@ -241,6 +272,25 @@ func (s *Service) PutPolicy(ctx context.Context, p Policy) (Policy, error) {
 	}
 	if p.Active && (p.ApprovalRef == "" || p.CancellationRef == "" || p.RefundRef == "" || p.DisputeRef == "" || p.AdjustmentRef == "" || len(p.Conditions) == 0 || len(p.EvidenceServices) == 0 || len(p.Schedules) == 0 || (f.Regulated && p.PartnerApprovalRef == "")) {
 		return p, fail("APPROVED_POLICY_PACK_REQUIRED")
+	}
+	if finance.CommerceCategory(p.Key) && p.CommissionBPS != 0 {
+		return p, fail("COMPONENT_FEE_REQUIRED")
+	}
+	seenFees := map[string]bool{}
+	for _, fee := range p.ComponentFees {
+		_, rateErr := fee.Rate.Apply(0)
+		if rateErr != nil || fee.Rate.BPS == 0 || fee.ContractRef == "" || fee.Bearer != "BENEFICIARY" || fee.Base != "COMPONENT_GROSS" || !has(f.FeeComponents, fee.Component) || seenFees[fee.Component] {
+			return p, fail("INVALID_COMPONENT_FEE")
+		}
+		seenFees[fee.Component] = true
+	}
+	seenTaxes := map[string]bool{}
+	for _, fee := range p.ComponentTaxes {
+		_, rateErr := fee.Rate.Apply(0)
+		if rateErr != nil || fee.ContractRef == "" || fee.Bearer != "PAYER" || fee.Base != "COMPONENT_GROSS" || !has(f.FeeComponents, fee.Component) || seenTaxes[fee.Component] {
+			return p, fail("INVALID_COMPONENT_TAX")
+		}
+		seenTaxes[fee.Component] = true
 	}
 	if p.CommissionBPS > 0 && p.CommissionContractRef == "" {
 		return p, fail("COMMISSION_CONTRACT_REQUIRED")

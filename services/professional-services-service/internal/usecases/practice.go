@@ -37,8 +37,9 @@ const Role = "PROFESSIONAL"
 const Consumer = "professional-services-service-business-practice"
 
 type svc struct {
-	rt     *domainkit.Runtime
-	verify *httpx.Client
+	rt       *domainkit.Runtime
+	verify   *httpx.Client
+	provider *httpx.Client
 }
 
 // New composes the professional-services service.
@@ -67,6 +68,11 @@ func NewWithVerification(rt *domainkit.Runtime, verify *httpx.Client) domainkit.
 }
 
 func (s *svc) app() domainkit.App {
+	if cfg := s.rt.Cfg; cfg.Loader != nil && cfg.Identity != nil && cfg.Identity.Signer != nil {
+		if url := cfg.Loader.String("VENDOR_ARTISAN_SERVICE_URL", cfg.Loader.String("ARTISAN_SERVICE_URL", "")); url != "" {
+			s.provider, _ = httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.ArtisanService), Tokens: cfg.Identity.Signer, Timeout: 25 * time.Second, MaxAttempts: 1})
+		}
+	}
 	return domainkit.App{
 		Actor: func(r chi.Router) {
 			r.Use(domainkit.RequireRole(Role))
@@ -85,12 +91,32 @@ func (s *svc) app() domainkit.App {
 			r.Post("/certifications/{id}/review", s.certificationAction("START_REVIEW"))
 			r.Post("/certifications/{id}/certify", s.certificationAction("CERTIFY"))
 			r.Post("/certifications/{id}/reject", s.certificationAction("REJECT"))
+			r.Post("/communications/contexts", s.rt.CommunicationHandler(s.provider, "request"))
+			r.Get("/communications/contexts/{id}", s.rt.CommunicationHandler(s.provider, "read"))
+			r.Post("/communications/contexts/{id}/participants/revoke", s.rt.CommunicationHandler(s.provider, "leave"))
+			r.Post("/project-supply/requests", s.supplyCommand("requests"))
+			r.Post("/project-supply/work-packages", s.supplyCommand("work-packages"))
+			r.Get("/project-supply/{id}", s.supplyCommand("read"))
+			r.Post("/project-supply/{id}/awards", s.supplyCommand("awards"))
+			r.Post("/project-supply/{id}/receipts", s.supplyCommand("receipts"))
+			r.Post("/project-supply/{id}/usage", s.supplyCommand("usage"))
+			r.Post("/project-supply/{id}/accept", s.supplyCommand("accept"))
+			r.Post("/project-supply/{id}/cancel", s.supplyCommand("cancel"))
+			r.Post("/project-supply/{id}/visit/authorize", s.supplyCommand("visit/authorize"))
+			r.Post("/project-supply/{id}/visit/revoke", s.supplyCommand("visit/revoke"))
+			r.Post("/project-supply/{id}/visit/accept", s.supplyCommand("visit/accept"))
+			r.Post("/project-supply/{id}/visit/rework", s.supplyCommand("visit/rework"))
+			r.Get("/project-contracts", s.projectContracts)
+			r.Post("/project-contracts", s.acceptProject)
+			r.Post("/project-contracts/{id}/boq", s.projectAction(false))
+			r.Post("/project-contracts/{id}/review", s.projectAction(true))
 			r.Get("/owner-engagements", s.listOwnerEngagements)
 			r.Get("/owner-engagements/{id}", s.getOwnerEngagement)
 			r.Post("/owner-engagements/{id}/updates", s.sendOwnerUpdate)
 		},
-		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService},
+		InternalCallers: []platform.Service{platform.ArtisanService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService},
 		Internal: func(r chi.Router) {
+			r.Get("/professionals/project-contracts/{id}/schedule", s.projectReadback)
 			r.Get("/professionals/search", s.internalSearch)
 			r.Get("/professionals/{id}/credential", s.internalCredential)
 			r.Post("/accounts/{id}/status", s.internalAccountStatus)
@@ -169,7 +195,7 @@ type profileInput struct {
 	LicenseNumber string `json:"license_number"`
 }
 
-var professions = []string{"VALUER", "SURVEYOR", "LAWYER", "INSPECTOR", "ARCHITECT", "ENGINEER", "AUDITOR", "QUANTITY_SURVEYOR"}
+var professions = []string{"VALUER", "SURVEYOR", "LAWYER", "INSPECTOR", "ARCHITECT", "ENGINEER", "AUDITOR", "QUANTITY_SURVEYOR", "PRINCIPAL_CONTRACTOR"}
 
 func (s *svc) putProfile(w http.ResponseWriter, r *http.Request) {
 	var in profileInput
@@ -585,6 +611,13 @@ func (s *svc) certificationAction(action string) http.HandlerFunc {
 			var err error
 			if c, err = s.ownedCert(ctx, id); err != nil {
 				return err
+			}
+			var conflicted bool
+			if err = s.rt.Pool.QueryRow(ctx, "SELECT EXISTS(SELECT FROM professional_profiles WHERE account_id=$1 AND profession='PRINCIPAL_CONTRACTOR')", domainkit.ActorID(ctx)).Scan(&conflicted); err != nil {
+				return err
+			}
+			if conflicted {
+				return projectDenied()
 			}
 			if !slices.Contains(spec.from, c.State) {
 				return apperrors.Conflict("INVALID_TRANSITION", action+" is not allowed from "+c.State+".")

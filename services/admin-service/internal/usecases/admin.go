@@ -138,6 +138,16 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer, RoleSupervisor))
 				r.Get("/cases", s.listCases)
+				r.Get("/vendor-artisan/accounts", s.providerQueue("accounts"))
+				r.Get("/vendor-artisan/roles/{id}/oversight", s.providerOversight)
+				r.Get("/vendor-artisan/privacy", s.providerQueue("privacy"))
+				r.Get("/vendor-artisan/privacy/{id}/holds", s.listProviderHolds)
+				r.Get("/vendor-artisan/roles", s.providerQueue("roles"))
+				r.Get("/vendor-artisan/listings", s.providerQueue("listings"))
+				r.Get("/vendor-artisan/complaints", s.providerQueue("complaints"))
+				r.Get("/vendor-artisan/recalls", s.providerQueue("recalls"))
+				r.Get("/vendor-artisan/appeals", s.providerQueue("appeals"))
+				r.Get("/vendor-artisan/category-requests", s.categoryRequests)
 				r.Get("/vendor-artisan/categories/{id}", s.getProviderPolicy)
 				r.Get("/cases/{id}", s.getCase)
 				r.Post("/cases/{id}/notes", s.addNote)
@@ -146,6 +156,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer))
 				r.Post("/cases/{id}/claim", s.claim)
+				r.Post("/vendor-artisan/privacy/{id}/holds", s.proposeProviderHold)
 				r.Post("/vendor-artisan/categories/drafts", s.draftProviderPolicy)
 				r.Post("/vendor-artisan/categories/{id}/submit", s.transitionProviderPolicy("SUBMITTED"))
 				r.Post("/cases/{id}/propose", s.propose)
@@ -155,6 +166,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Use(domainkit.RequireRole(RoleSupervisor))
 				r.Post("/cases/{id}/return", s.returnCase)
 				r.Post("/cases/{id}/decide", s.decide)
+				r.Post("/vendor-artisan/holds/{id}/decide", s.decideProviderHold)
 				r.Post("/vendor-artisan/categories/{id}/approve", s.transitionProviderPolicy("APPROVED"))
 				r.Post("/vendor-artisan/categories/{id}/reject", s.transitionProviderPolicy("REJECTED"))
 				r.Post("/vendor-artisan/categories/{id}/publish", s.publishProviderPolicy)
@@ -191,6 +203,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		InternalCallers: []platform.Service{platform.BusinessOperationsService, platform.MarketplaceService, platform.PaymentService, platform.ArtisanService, platform.PropertyManagerService, platform.ProfessionalServicesService},
 		Internal: func(r chi.Router) {
 			r.Post("/cases", s.intake)
+			r.Get("/vendor-artisan/holds", s.providerHolds)
 			r.Get("/cases/by-source", s.bySource)
 			r.Post("/cases/{id}/appeals", s.appeal)
 		},
@@ -200,7 +213,9 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		},
 		// The sweep reconciles financial-policy activations and revocations
 		// whose Payment outcome is unknown, by Payment readback only.
-		Sweep:      s.SweepFinancialPolicies,
+		Sweep: func(ctx context.Context) error {
+			return errors.Join(s.SweepFinancialPolicies(ctx), s.deliverReturnDecisions(ctx), s.deliverProviderDecisions(ctx))
+		},
 		SweepEvery: d.SweepEvery,
 	}
 }
@@ -518,6 +533,12 @@ func (s *svc) decide(w http.ResponseWriter, r *http.Request) {
 			return ch, err
 		}
 		dc, _ := ch.Body.(Case)
+		if err = queueProviderDecision(ctx, tx, dc); err != nil {
+			return domainkit.Change{}, err
+		}
+		if err = queueReturnDecision(ctx, tx, dc); err != nil {
+			return domainkit.Change{}, err
+		}
 		payload := map[string]any{"case_id": dc.ID, "kind": dc.Kind, "outcome": dc.Outcome, "source_service": dc.SourceService, "source_reference": dc.SourceReference, "organisation_id": dc.OrganisationID, "parent_case_id": dc.ParentCaseID}
 		if dc.Kind == "FINANCIAL_REMEDY" || dc.Kind == "FEE_DISPUTE" && dc.Outcome != nil && *dc.Outcome == "REFUND" {
 			// An approval authorises a remedy; execution belongs to the
@@ -572,7 +593,7 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 		if !slices.Contains([]string{"MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST", "PROVIDER_ELIGIBILITY"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A moderation, financial remedy or high-risk case with a source reference and title is required.")
 		}
-		if slices.Contains(pmKinds, in.Kind) && caller != string(platform.PropertyManagerService) {
+		if slices.Contains(pmKinds, in.Kind) && caller != string(platform.PropertyManagerService) && !providerPrivacy(in, caller) {
 			return domainkit.Change{}, apperrors.PermissionDenied("Only property-manager-service raises Property Manager cases.")
 		}
 		if in.Attributes == nil {
@@ -614,6 +635,7 @@ func (s *svc) bySource(w http.ResponseWriter, r *http.Request) {
 }
 
 type appealInput struct {
+	Digest             string `json:"digest"`
 	AppellantReference string `json:"appellant_reference"`
 	Grounds            string `json:"grounds"`
 }
@@ -635,12 +657,22 @@ func (s *svc) appeal(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
+		if (parent.SourceService == string(platform.ArtisanService) || caller == string(platform.ArtisanService) || parent.SubjectService != nil && *parent.SubjectService == string(platform.ArtisanService)) && parent.SourceService != caller {
+			return domainkit.Change{}, apperrors.PermissionDenied("Only the originating service can file this appeal.")
+		}
 		if parent.State != "DECIDED" || parent.Kind == "APPEAL" {
 			return domainkit.Change{}, apperrors.Conflict("NOT_APPEALABLE", "Only a decided, non-appeal case can be appealed.")
 		}
+		attrs := map[string]any{}
+		if parent.SourceService == string(platform.ArtisanService) && strings.HasPrefix(parent.SourceReference, "feedback:") {
+			if _, e := ids.ParseV7(strings.TrimPrefix(in.AppellantReference, "feedback:")); e != nil || !strings.HasPrefix(in.AppellantReference, "feedback:") || len(in.Digest) != 64 {
+				return domainkit.Change{}, apperrors.InvalidRequest("A provider appeal requires bound evidence.")
+			}
+			attrs["appellant_reference"], attrs["digest"] = in.AppellantReference, in.Digest
+		}
 		aid := ids.New()
-		tag, err := tx.Exec(ctx, `INSERT INTO review_cases(id,kind,source_service,source_reference,organisation_id,parent_case_id,subject_service,subject_account_id,title,summary,state) VALUES($1,'APPEAL',$2,$3,$4,$5,$6,$7,$8,$9,'OPEN') ON CONFLICT DO NOTHING`,
-			aid, caller, "appeal:"+parent.ID.String(), parent.OrganisationID, parent.ID, parent.SubjectService, parent.SubjectAccountID, truncate("Appeal: "+parent.Title, 200), "Appellant "+in.AppellantReference+": "+strings.TrimSpace(in.Grounds))
+		tag, err := tx.Exec(ctx, `INSERT INTO review_cases(id,kind,source_service,source_reference,organisation_id,parent_case_id,subject_service,subject_account_id,title,summary,state,attributes) VALUES($1,'APPEAL',$2,$3,$4,$5,$6,$7,$8,$9,'OPEN',$10) ON CONFLICT DO NOTHING`,
+			aid, caller, "appeal:"+parent.ID.String(), parent.OrganisationID, parent.ID, parent.SubjectService, parent.SubjectAccountID, truncate("Appeal: "+parent.Title, 200), "Appellant "+in.AppellantReference+": "+strings.TrimSpace(in.Grounds), attrs)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -676,8 +708,16 @@ func (s *svc) onDispute(ctx context.Context, tx pgx.Tx, e events.Envelope, b dom
 			currency = nil
 		}
 		id := ids.New()
-		tag, err := tx.Exec(ctx, `INSERT INTO review_cases(id,kind,source_service,source_reference,organisation_id,business_record_id,business_version,title,summary,amount_minor,currency,state) VALUES($1,'DISPUTE',$2,$3,$4,$5,$6,$7,$8,$9,$10,'OPEN') ON CONFLICT (source_service,source_reference,kind) DO NOTHING`,
-			id, string(platform.BusinessOperationsService), b.TargetID.String(), b.OrganisationID, b.TargetID, b.Version, truncate(title, 200), truncate(summary, 4000), amount, currency)
+		var service *string
+		var account *ids.ID
+		name := string(platform.ArtisanService)
+		if raw, ok := strings.CutPrefix(b.Snapshot.CounterpartyReference, name+":account:"); ok {
+			if who, e := ids.ParseV7(raw); e == nil {
+				service, account = &name, &who
+			}
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO review_cases(id,kind,source_service,source_reference,organisation_id,business_record_id,business_version,title,summary,amount_minor,currency,subject_service,subject_account_id,state) VALUES($1,'DISPUTE',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'OPEN') ON CONFLICT (source_service,source_reference,kind) DO NOTHING`,
+			id, string(platform.BusinessOperationsService), b.TargetID.String(), b.OrganisationID, b.TargetID, b.Version, truncate(title, 200), truncate(summary, 4000), amount, currency, service, account)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}

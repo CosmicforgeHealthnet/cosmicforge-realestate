@@ -46,16 +46,69 @@ func TestPublicationRequiresDistinctApprovalAndForwardRevision(t *testing.T) {
 		}
 	}
 	read(404, false)
+	owner, other := k.Account("suggest@example.test"), k.Account("private@example.test")
+	var parent ids.ID
+	if e := k.RT.Pool.QueryRow(t.Context(), "SELECT parent_id FROM provider_taxonomy_nodes WHERE id=$1", p.TypeID).Scan(&parent); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := k.RT.Pool.Exec(t.Context(), "UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner); e != nil {
+		t.Fatal(e)
+	}
+	suggest := func() domaintest.Response {
+		return k.Actor(owner, "POST", "/category-requests", ids.New().String(), map[string]any{"parent_id": parent, "label": "Strong cement", "reason": "Recognise regional naming"})
+	}
+	proposal := suggest()
+	if proposal.Status != 201 || suggest().Status != 409 {
+		t.Fatal(string(proposal.Raw))
+	}
+	requestID := ids.MustParse(proposal.Data()["id"].(string))
+	mine := func(actor ids.ID, path string) []any {
+		t.Helper()
+		resp := k.Actor(actor, "GET", path, "", nil)
+		if resp.Status != 200 {
+			t.Fatal(string(resp.Raw))
+		}
+		return resp.Items()
+	}
+	if len(mine(other, "/category-requests")) != 0 {
+		t.Fatal("cross-account access")
+	}
+	adminQueue := func() []any {
+		return k.Service(platform.AdminService, ids.Nil, "GET", "/vendor-artisan/taxonomy/requests", "", nil).Items()
+	}
+	if len(adminQueue()) != 1 {
+		t.Fatal("missing suggestion")
+	}
+	if r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/taxonomy/requests", "", nil); r.Status != 403 {
+		t.Fatal("reviewer queue exposed")
+	}
+
 	cmd.Checker = cmd.Maker
 	send(403)
 	cmd.Checker = ids.New()
 	p.Role = "ARTISAN"
 	send(422)
 	p.Role = "VENDOR"
+	p.Request = &requestID
+	send(409)
+	p.Aliases = []string{"Strong cement"}
+	p.Brands = []string{"Example", "EXAMPLE"}
+	send(400)
+	p.Brands = []string{"Example"}
+	p.Collections = []string{"Foundations"}
 	send(200)
+	if len(mine(owner, "/brands?role=VENDOR")) != 1 || len(mine(owner, "/collections?role=ARTISAN")) != 0 || len(mine(owner, "/collections?role=VENDOR")) != 1 {
+		t.Fatal("display scope")
+	}
+	if len(mine(owner, "/categories?role=VENDOR&q=strong+cement")) != 1 || len(adminQueue()) != 0 || mine(owner, "/category-requests")[0].(map[string]any)["state"] != "MAPPED" {
+		t.Fatal("mapping not effective")
+	}
+
 	send(200)
 	read(200, false)
 	cmd.ID = ids.New()
+	p.Request = nil
+	p.Aliases, p.Brands, p.Collections = nil, nil, nil
 	send(409)
 	p.Version++
 	p.Retired = true
@@ -63,6 +116,18 @@ func TestPublicationRequiresDistinctApprovalAndForwardRevision(t *testing.T) {
 	p.Modes, p.Conditions, p.RequiredProofs = nil, nil, nil
 	send(200)
 	read(200, true)
+	if len(mine(owner, "/brands")) != 0 || len(mine(owner, "/collections")) != 0 || len(mine(owner, "/categories?role=VENDOR&q=strong+cement")) != 0 {
+		t.Fatal("retired display policy")
+	}
+	for range 2 {
+		if e := k.App.Sweep(t.Context()); e != nil {
+			t.Fatal(e)
+		}
+	}
+	var count int
+	if e := k.RT.Pool.QueryRow(t.Context(), "SELECT count(*) FROM provider_policy_activations WHERE delivered_at IS NOT NULL").Scan(&count); e != nil || count != 2 {
+		t.Fatalf("activation count %d %v", count, e)
+	}
 }
 
 func TestProviderCatalogueImportsPinnedDraftIdempotently(t *testing.T) {

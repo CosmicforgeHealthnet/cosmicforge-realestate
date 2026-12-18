@@ -54,8 +54,21 @@ func validatePublication(ctx context.Context, db querier, p domainkit.ProviderPo
 	if next != p.Version || !current || p.Retired && next == 1 {
 		return apperrors.Conflict("POLICY_REVISION_CHANGED", "Use the next revision and a nondecreasing effective date.")
 	}
+	if !validLabels(p.Aliases) || !validLabels(p.Brands) || !validLabels(p.Collections) || p.Role != vendorRole && len(p.Brands) > 0 {
+		return apperrors.InvalidRequest("Use distinct aliases and collections. Brands require a product type.")
+	}
+	if p.Request != nil {
+		var ok bool
+		if err := db.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_category_requests q JOIN provider_taxonomy_nodes leaf ON leaf.id=$1 JOIN provider_taxonomy_nodes parent ON parent.id=leaf.parent_id
+ WHERE q.id=$2 AND q.resolution_id IS NULL AND q.parent_id IN(leaf.parent_id,parent.parent_id) AND lower(q.label) IN(SELECT lower(unnest($3::text[]))))`, p.TypeID, p.Request, p.Aliases).Scan(&ok); err != nil {
+			return err
+		}
+		if !ok {
+			return apperrors.Conflict("CATEGORY_MAPPING_CHANGED", "Use an open request under this type's parent and include its label as an alias.")
+		}
+	}
 	if p.Retired {
-		if len(p.Modes)+len(p.Conditions)+len(p.RequiredProofs) > 0 {
+		if len(p.Modes)+len(p.Conditions)+len(p.RequiredProofs)+len(p.RequiredCover)+len(p.Aliases)+len(p.Collections)+len(p.Brands) > 0 || p.Request != nil {
 			return apperrors.InvalidRequest("Retirement must contain no permissions.")
 		}
 		return nil
@@ -65,6 +78,9 @@ func validatePublication(ctx context.Context, db querier, p domainkit.ProviderPo
 	}
 	if p.Role == vendorRole && (len(p.Conditions) == 0 || !policySelection(p.Conditions, []string{"NEW", "USED", "REFURBISHED", "OPEN_BOX"})) || p.Role == Role && len(p.Conditions) > 0 {
 		return apperrors.InvalidRequest("Choose supported product conditions for Vendor types only.")
+	}
+	if !policySelection(p.RequiredCover, coverKinds(p.Role)) {
+		return apperrors.InvalidRequest("Choose supported coverage for this role.")
 	}
 	if !policySelection(p.RequiredProofs, []string{"LEGAL", "CATEGORY", "CERTIFICATION", "SAFETY"}) ||
 		!slices.Contains(p.RequiredProofs, "LEGAL") || !slices.Contains(p.RequiredProofs, "CATEGORY") {
@@ -110,6 +126,19 @@ func (s *svc) applyPublication(w http.ResponseWriter, r *http.Request) {
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
 			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, in.ID, p.TypeID, p.SchemaVersion, p.Version, p.EffectiveAt, p, digest, in.Maker, in.Checker)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if p.Request != nil {
+			tag, e := tx.Exec(ctx, "UPDATE provider_category_requests SET resolution_id=$1 WHERE id=$2 AND resolution_id IS NULL", in.ID, p.Request)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			if tag.RowsAffected() != 1 {
+				return domainkit.Change{}, apperrors.Conflict("CATEGORY_MAPPING_CHANGED", "The request was already mapped.")
+			}
+		}
+		_, err = tx.Exec(ctx, "INSERT INTO provider_policy_activations(policy_id,due_at) VALUES($1,$2)", in.ID, p.EffectiveAt)
 		return domainkit.Change{Body: in, Audit: &audit.Event{Action: "provider.policy.applied", TargetType: "publication_policy", TargetID: in.ID}}, err
 	})
 }

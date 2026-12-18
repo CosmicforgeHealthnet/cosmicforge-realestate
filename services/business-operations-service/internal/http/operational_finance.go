@@ -486,7 +486,7 @@ func (h *Handler) budgetCreate(w http.ResponseWriter, r *http.Request) {
 // obligated expense) minor units.
 func budgetUsage(ctx context.Context, tx pgx.Tx, org, budget ids.ID, line int) (int64, int64, int64, error) {
 	var amount, threshold, committed int64
-	e := tx.QueryRow(ctx, `SELECT l.amount_minor,l.approval_threshold_minor,coalesce((SELECT sum(amount_minor) FROM expense_requests x WHERE x.organisation_id=$1 AND x.budget_id=$2 AND x.budget_line_no=$3 AND x.state IN ('APPROVED','OBLIGATION_CREATED')),0) FROM budget_lines l WHERE l.organisation_id=$1 AND l.budget_id=$2 AND l.line_no=$3`, org, budget, line).Scan(&amount, &threshold, &committed)
+	e := tx.QueryRow(ctx, `SELECT l.amount_minor,l.approval_threshold_minor,coalesce((SELECT sum(amount_minor) FROM expense_requests x WHERE x.organisation_id=$1 AND x.budget_id=$2 AND x.budget_line_no=$3 AND x.state IN ('APPROVED','OBLIGATION_CREATED')),0)+coalesce((SELECT sum(pc.amount_minor) FROM business_project_commitments pc WHERE pc.budget_id=l.budget_id AND pc.budget_line_no=l.line_no AND pc.released_at IS NULL),0)+coalesce((SELECT sum(pc.amount_minor) FROM property_supply_orders pc WHERE pc.budget_id=l.budget_id AND pc.budget_line_no=l.line_no AND pc.state NOT IN ('PENDING','CANCELLED') AND (pc.state<>'EXPIRED' OR pc.projection->'provider' ? 'deliveries')),0) FROM budget_lines l WHERE l.organisation_id=$1 AND l.budget_id=$2 AND l.line_no=$3`, org, budget, line).Scan(&amount, &threshold, &committed)
 	return amount, threshold, committed, opsNotFound(e)
 }
 
@@ -506,7 +506,7 @@ func (h *Handler) budgetGet(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, e)
 		return
 	}
-	lines, e := commercialJSONRows(r.Context(), h.Auth.Service.Pool, `SELECT to_jsonb(l)||jsonb_build_object('committed_minor',coalesce((SELECT sum(amount_minor) FROM expense_requests x WHERE x.budget_id=l.budget_id AND x.budget_line_no=l.line_no AND x.state IN ('APPROVED','OBLIGATION_CREATED')),0),'actual_settled_minor',coalesce((SELECT sum(o.settled_minor) FROM expense_requests x JOIN financial_obligations o ON o.id=x.obligation_id WHERE x.budget_id=l.budget_id AND x.budget_line_no=l.line_no),0)) FROM budget_lines l WHERE l.organisation_id=$1 AND l.budget_id=$2 ORDER BY line_no`, t.Organisation, id)
+	lines, e := commercialJSONRows(r.Context(), h.Auth.Service.Pool, `SELECT to_jsonb(l)||jsonb_build_object('committed_minor',coalesce((SELECT sum(amount_minor) FROM expense_requests x WHERE x.budget_id=l.budget_id AND x.budget_line_no=l.line_no AND x.state IN ('APPROVED','OBLIGATION_CREATED')),0)+coalesce((SELECT sum(pc.amount_minor) FROM business_project_commitments pc WHERE pc.budget_id=l.budget_id AND pc.budget_line_no=l.line_no AND pc.released_at IS NULL),0)+coalesce((SELECT sum(pc.amount_minor) FROM property_supply_orders pc WHERE pc.budget_id=l.budget_id AND pc.budget_line_no=l.line_no AND pc.state NOT IN ('PENDING','CANCELLED') AND (pc.state<>'EXPIRED' OR pc.projection->'provider' ? 'deliveries')),0),'actual_settled_minor',coalesce((SELECT sum(o.settled_minor) FROM expense_requests x JOIN financial_obligations o ON o.id=x.obligation_id WHERE x.budget_id=l.budget_id AND x.budget_line_no=l.line_no),0)) FROM budget_lines l WHERE l.organisation_id=$1 AND l.budget_id=$2 ORDER BY line_no`, t.Organisation, id)
 	reply(w, r, 200, map[string]any{"budget": b, "lines": lines}, e)
 }
 
@@ -533,6 +533,13 @@ func (h *Handler) budgetActivate(w http.ResponseWriter, r *http.Request) {
 		}
 		if e = h.requireCommercialApproval(ctx, tx, t, "COMMERCIAL_BUDGET_ACTIVATION", target.Scope, in.ApprovalID, map[string]any{"budget_id": b.ID, "budget_version": b.BudgetVersion}, "", &b.TotalMinor, b.Currency); e != nil {
 			return 0, nil, e
+		}
+		var reserved bool
+		if e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM budgets b JOIN (SELECT budget_id FROM business_project_commitments WHERE released_at IS NULL UNION ALL SELECT budget_id FROM property_supply_orders WHERE state NOT IN ('CANCELLED','PENDING') AND (state<>'EXPIRED' OR projection->'provider' ? 'deliveries')) c ON c.budget_id=b.id WHERE b.organisation_id=$1 AND b.cost_centre_id=$2 AND b.fiscal_period_id=$3 AND b.state='ACTIVE')", t.Organisation, b.CostCentreID, b.FiscalPeriodID).Scan(&reserved); e != nil {
+			return 0, nil, e
+		}
+		if reserved {
+			return 0, nil, apperrors.Conflict("PROJECT_COMMITMENT_OPEN", "Reconcile existing project commitments before replacing this budget.")
 		}
 		if _, e = tx.Exec(ctx, `UPDATE budgets SET state='SUPERSEDED',version=version+1,updated_at=now() WHERE organisation_id=$1 AND cost_centre_id=$2 AND fiscal_period_id=$3 AND state='ACTIVE'`, t.Organisation, b.CostCentreID, b.FiscalPeriodID); e != nil {
 			return 0, nil, e
@@ -1304,7 +1311,7 @@ func (h *Handler) financeReport(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, e)
 		return
 	}
-	budgets, e := commercialJSONRows(r.Context(), h.Auth.Service.Pool, `SELECT jsonb_build_object('budget_id',b.id,'cost_centre_id',b.cost_centre_id,'currency',b.currency,'total_minor',b.total_minor,'committed_minor',coalesce((SELECT sum(amount_minor) FROM expense_requests x WHERE x.budget_id=b.id AND x.state IN ('APPROVED','OBLIGATION_CREATED')),0),'actual_settled_minor',coalesce((SELECT sum(o.settled_minor) FROM expense_requests x JOIN financial_obligations o ON o.id=x.obligation_id WHERE x.budget_id=b.id),0)) FROM budgets b WHERE b.organisation_id=$1 AND b.state='ACTIVE' ORDER BY b.created_at`, t.Organisation)
+	budgets, e := commercialJSONRows(r.Context(), h.Auth.Service.Pool, `SELECT jsonb_build_object('budget_id',b.id,'cost_centre_id',b.cost_centre_id,'currency',b.currency,'total_minor',b.total_minor,'committed_minor',coalesce((SELECT sum(amount_minor) FROM expense_requests x WHERE x.budget_id=b.id AND x.state IN ('APPROVED','OBLIGATION_CREATED')),0)+coalesce((SELECT sum(pc.amount_minor) FROM business_project_commitments pc WHERE pc.budget_id=b.id AND pc.released_at IS NULL),0)+coalesce((SELECT sum(pc.amount_minor) FROM property_supply_orders pc WHERE pc.budget_id=b.id AND pc.state NOT IN ('PENDING','CANCELLED') AND (pc.state<>'EXPIRED' OR pc.projection->'provider' ? 'deliveries')),0),'actual_settled_minor',coalesce((SELECT sum(o.settled_minor) FROM expense_requests x JOIN financial_obligations o ON o.id=x.obligation_id WHERE x.budget_id=b.id),0)) FROM budgets b WHERE b.organisation_id=$1 AND b.state='ACTIVE' ORDER BY b.created_at`, t.Organisation)
 	if e != nil {
 		reply(w, r, 0, nil, e)
 		return

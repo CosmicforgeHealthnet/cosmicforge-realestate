@@ -7,6 +7,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
+	"strings"
 	"time"
 )
 
@@ -161,6 +162,29 @@ func (s *Service) OpenCase(ctx context.Context, in CaseRequest, key string) (Fin
 	}
 	if !errors.Is(e, pgx.ErrNoRows) {
 		return FinancialCase{}, e
+	}
+	if in.Kind == "REFUND_REVIEW" || strings.HasPrefix(in.AuthorityRef, "goods-return:") {
+		if strings.HasPrefix(in.AuthorityRef, "goods-return:") {
+			if e = core.Require(ctx, platform.AdminService); e != nil {
+				return FinancialCase{}, e
+			}
+			if e = lock(ctx, tx, "goods-review:"+in.AuthorityRef); e != nil {
+				return FinancialCase{}, e
+			}
+		}
+		if e = validateReturnRefund(ctx, tx, a, FinancialCase{CaseRequest: in}, RefundRequest{LineID: in.LineID, AuthorityRef: in.AuthorityRef, AmountMinor: in.AmountMinor}); e != nil {
+			return FinancialCase{}, e
+		}
+		if strings.HasPrefix(in.AuthorityRef, "goods-return:") {
+			var within bool
+			e = tx.QueryRow(ctx, `SELECT coalesce((SELECT sum(contested_minor) FROM financial_cases WHERE snapshot->>'authority_ref'=$1),0)+$2::bigint<=amount_minor FROM goods_refund_reviews WHERE return_id=$3`, in.AuthorityRef, in.AmountMinor, ids.MustParse(strings.Split(in.AuthorityRef, ":")[1])).Scan(&within)
+			if e != nil {
+				return FinancialCase{}, e
+			}
+			if !within {
+				return FinancialCase{}, core.Fail(409, "REFUND_CAP_EXCEEDED")
+			}
+		}
 	}
 	var protected ids.ID
 	var available, wallet *ids.ID

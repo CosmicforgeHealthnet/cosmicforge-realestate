@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.product_recall.changed.v1.schema.json",
+  "title": "artisan.product_recall.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.product_recall.changed.v1. Aggregate: product_recall.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.product_recall.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "product_recall"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "product_version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "PENDING",
+            "RECALLED",
+            "CLEARED"
+          ]
+        }
+      },
+      "required": [
+        "product_id",
+        "product_version",
+        "state"
+      ]
+    }
+  }
+}

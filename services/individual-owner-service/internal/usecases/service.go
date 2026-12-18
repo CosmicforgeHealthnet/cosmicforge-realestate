@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"log/slog"
 	"net/netip"
 	"sync"
@@ -203,7 +204,9 @@ type Deps struct {
 	CustomerNotify customernotify.API
 	// Managers is property-manager-service (discovery, quotes,
 	// appointments, agreements).
-	Managers manager.API
+	Managers  manager.API
+	Projects  *httpx.Client
+	Suppliers *httpx.Client
 }
 
 // Service implements owner account use cases.

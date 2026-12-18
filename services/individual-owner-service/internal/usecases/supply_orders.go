@@ -1,0 +1,172 @@
+package usecases
+
+import (
+	"context"
+	"encoding/json"
+	"net/url"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/repositories/db"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+)
+
+func init() {
+	produces("owner.supply_order.changed.v1", "supply_order", "Approved supply terms, source decision or supplier status changed.", "Property Manager", ProjectChange{})
+}
+
+type SupplyRefresh struct {
+	Version int64 `json:"version" v:"required,min=1"`
+}
+
+func (s *Service) saveSupply(ctx context.Context, o domainkit.SupplyRecord, actor ids.ID) error {
+	if e := o.Write(ctx, mustTx(ctx), actor); e != nil {
+		return e
+	}
+	v := o.Order
+	if e := s.record(ctx, "supply.order.changed", "supply_order", v.ID, map[string]any{"version": v.Version, "state": v.State}, nil); e != nil {
+		return e
+	}
+	return s.publish(ctx, "owner.supply_order.changed.v1", "supply_order", v.ID, ProjectChange{v.ID, v.Version, v.State})
+}
+func (s *Service) supplyAuthority(ctx context.Context, rec domainkit.SupplyRecord, consent bool) error {
+	o := rec.Order
+	authority, version, e := s.projectAuthority(ctx, o.Property, rec.Principal)
+	if e != nil {
+		return e
+	}
+	if authority != rec.Authority || o.Direct && version != o.Terms.SourceVersion {
+		return domainkit.SupplyConflict()
+	}
+	if unit := o.Terms.UnitID; unit != nil {
+		var ok bool
+		if e = mustTx(ctx).QueryRow(ctx, "SELECT EXISTS(SELECT FROM property_units WHERE id=$1 AND property_id=$2 AND status='ACTIVE' FOR SHARE)", *unit, o.Property).Scan(&ok); e != nil {
+			return e
+		}
+		if !ok {
+			return supplyDenied()
+		}
+	}
+	if consent && o.Direct {
+		ok, _, e := s.consentSatisfied(ctx, o.Property, "PROPERTY_SUPPLY", o.ID, rec.Principal)
+		if e != nil {
+			return e
+		}
+		if !ok {
+			return supplyDenied()
+		}
+	}
+	return nil
+}
+func (s *Service) ProposeSupply(ctx context.Context, subj authz.Subject, in domainkit.SupplyInput) (domainkit.SupplyOrder, error) {
+	var rec domainkit.SupplyRecord
+	e := s.InTx(ctx, func(ctx context.Context) error {
+		if !s.stepUpFresh(subj) || !in.Valid(s.now()) {
+			return domainkit.SupplyConflict()
+		}
+		if _, e := s.authorize(ctx, subj, authz.Do(authz.CapOwnershipManage), in.Property); e != nil {
+			return e
+		}
+		owner := accountOf(subj)
+		authority, _, e := s.projectAuthority(ctx, in.Property, owner)
+		if e != nil {
+			return e
+		}
+		rec = domainkit.ProposeSupply(owner, authority, owner, in, nil, nil)
+		if e = s.supplyAuthority(ctx, rec, false); e != nil {
+			return e
+		}
+		tx := mustTx(ctx)
+		parties, e := s.q.ActivePrincipalParties(ctx, tx, in.Property)
+		if e != nil {
+			return e
+		}
+		for _, p := range parties {
+			if p.AccountID == nil || *p.AccountID == owner {
+				continue
+			}
+			_, e = s.q.InsertOwnershipConsent(ctx, tx, db.InsertOwnershipConsentParams{ID: ids.New(), PropertyID: in.Property, PartyID: p.ID, ActionType: "PROPERTY_SUPPLY", TargetType: "supply_order", TargetID: rec.Order.ID, RequestedByAccount: owner, ExpiresAt: s.now().Add(s.Policy.Domain.ConsentTTL), CreatedAt: s.now()})
+			if e != nil {
+				return e
+			}
+		}
+		return s.saveSupply(ctx, rec, owner)
+	})
+	return rec.Order, e
+}
+
+func (s *Service) withSupply(ctx context.Context, subj authz.Subject, id ids.ID, write bool, fn func(context.Context, *domainkit.SupplyRecord) error) (domainkit.SupplyOrder, error) {
+	var rec domainkit.SupplyRecord
+	e := s.InTx(ctx, func(ctx context.Context) error {
+		var e error
+		rec, e = domainkit.LoadSupply(ctx, mustTx(ctx), accountOf(subj), id, write)
+		if e != nil {
+			return e
+		}
+		if _, e = s.authorize(ctx, subj, authz.Do(authz.CapOwnershipManage), rec.Order.Property); e != nil {
+			return e
+		}
+		if fn == nil {
+			return nil
+		}
+		if !s.stepUpFresh(subj) {
+			return supplyDenied()
+		}
+		if e = fn(ctx, &rec); e != nil {
+			return e
+		}
+		if write {
+			return s.saveSupply(ctx, rec, accountOf(subj))
+		}
+		return nil
+	})
+	return rec.Order, e
+}
+func (s *Service) ReadSupply(ctx context.Context, subj authz.Subject, id ids.ID) (domainkit.SupplyOrder, error) {
+	return s.withSupply(ctx, subj, id, false, nil)
+}
+func (s *Service) ReviewSupply(ctx context.Context, subj authz.Subject, id ids.ID, in domainkit.SupplyReview) (domainkit.SupplyOrder, error) {
+	return s.withSupply(ctx, subj, id, true, func(ctx context.Context, rec *domainkit.SupplyRecord) error {
+		if e := s.supplyAuthority(ctx, *rec, true); e != nil {
+			return e
+		}
+		return rec.Review(in, ids.New(), s.now())
+	})
+}
+func (s *Service) FetchSupply(ctx context.Context, subj authz.Subject, id ids.ID, in SupplyRefresh) (domainkit.SupplyStatus, error) {
+	o, e := s.withSupply(ctx, subj, id, false, func(ctx context.Context, rec *domainkit.SupplyRecord) error {
+		if rec.Order.State == "PENDING" || rec.Order.Version != in.Version {
+			return domainkit.SupplyConflict()
+		}
+		return nil
+	})
+	if e != nil {
+		return domainkit.SupplyStatus{}, e
+	}
+	return domainkit.ReconcileSupply(ctx, s.Suppliers, domainkit.ManagedDispatch{Source: "OWNER", Command: id}, o)
+}
+func (s *Service) ObserveSupply(ctx context.Context, subj authz.Subject, id ids.ID, in SupplyRefresh, p domainkit.SupplyStatus) (domainkit.SupplyOrder, error) {
+	return s.withSupply(ctx, subj, id, true, func(ctx context.Context, rec *domainkit.SupplyRecord) error {
+		return rec.Observe(p, in.Version, s.now())
+	})
+}
+func (s *Service) ListSupply(ctx context.Context, subj authz.Subject, property, cursor ids.ID) ([]domainkit.SupplyOrder, error) {
+	var out []domainkit.SupplyOrder
+	e := s.InTx(ctx, func(ctx context.Context) error {
+		if _, e := s.authorize(ctx, subj, authz.Do(authz.CapOwnershipManage), property); e != nil {
+			return e
+		}
+		var e error
+		out, e = domainkit.ListSupply(ctx, mustTx(ctx), accountOf(subj), property, cursor)
+		return e
+	})
+	return out, e
+}
+func (s *Service) SupplyCatalogue(ctx context.Context, subj authz.Subject, property ids.ID, kind string, q url.Values) (json.RawMessage, error) {
+	if _, e := s.authorize(ctx, subj, authz.Do(authz.CapOwnershipManage), property); e != nil {
+		return nil, e
+	}
+	q.Del("property_id")
+	q.Del("kind")
+	return domainkit.SupplyCatalogue(ctx, s.Suppliers, kind, q)
+}

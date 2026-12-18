@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.timesheet.changed.v1.schema.json",
+  "title": "artisan.timesheet.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.timesheet.changed.v1. Aggregate: timesheet.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.timesheet.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "timesheet"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assignment_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "enum": [
+            "SUBMITTED",
+            "APPROVED",
+            "RETURNED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "assignment_id",
+        "state"
+      ]
+    }
+  }
+}

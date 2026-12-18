@@ -27,7 +27,7 @@ const (
 	TypeOperatingCapacity Type = "OPERATING_CAPACITY"
 	// TypeInsuranceCover verifies an insurance cover (e.g. professional
 	// indemnity). The cover kind is bound by the caller reference
-	// "insurance:<KIND>" and returned on readback.
+	// "insurance:<KIND>" and returned on readback. Provider also binds a policy digest.
 	TypeInsuranceCover Type = "INSURANCE_COVER"
 	// TypeProviderCategory verifies evidence for one Provider category application.
 	TypeProviderCategory Type = "PROVIDER_CATEGORY"
@@ -153,7 +153,7 @@ var typeDomains = map[Type][]platform.Domain{
 		platform.DomainBusinessOperations,
 	},
 	TypeInsuranceCover: {
-		platform.DomainPropertyManager,
+		platform.DomainPropertyManager, platform.DomainArtisan,
 	},
 	TypeProviderCategory: {
 		platform.DomainArtisan,

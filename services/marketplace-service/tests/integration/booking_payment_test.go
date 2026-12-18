@@ -1,0 +1,174 @@
+package integration
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/internal/customer"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/internal/supply"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/migrations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
+
+func TestBookingPaymentConsent(t *testing.T) {
+	id, policy, wallet, intent, allocation := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+	now := time.Now().UTC()
+	agreement := strings.Repeat("a", 64)
+	var buyer ids.ID
+	var mu sync.Mutex
+	var locked map[string]any
+	var authorized, allocated bool
+	var charges int
+	booking, lineID := ids.New(), ids.New()
+	vendor := "/internal/v1/vendor-artisan/bookings/" + booking.String() + "/payment"
+	d := domainkit.BookingPayment{BookingCharge: domainkit.BookingCharge{Booking: booking, Payment: id, Agreement: agreement, Report: strings.Repeat("c", 64), Labour: 50000, Expires: now.Add(time.Hour)}, State: "READY"}
+	var released bool
+	var evidence string
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		reply := func(v any) { _ = json.NewEncoder(w).Encode(map[string]any{"data": v}) }
+		var b map[string]any
+		if r.Method == "POST" {
+			if e := json.NewDecoder(r.Body).Decode(&b); e != nil {
+				t.Error(e)
+				return
+			}
+		}
+		switch r.URL.Path {
+		case vendor:
+			if r.Method == "POST" {
+				if locked == nil || locked["quote_version"] != b["terms_digest"] || b["authorize"] != true || b["payment_id"] != id.String() {
+					t.Error("wrong consent")
+				}
+				authorized = true
+				d.State, d.Terms = "PENDING", b["terms_digest"].(string)
+			}
+			reply(d)
+		case "/internal/v1/financial-policies/resolve":
+			b["policy_id"] = policy
+			b["version"] = "1"
+			b["active"] = true
+			b["effective_from"] = now.Add(-time.Hour)
+			b["schedules"] = []string{"ONE_TIME"}
+			b["component_taxes"] = []any{map[string]any{"component": "LABOUR", "bearer": "PAYER", "base": "COMPONENT_GROSS", "rate": map[string]any{"bps": 200, "rounding": "HALF_UP"}}}
+			reply(b)
+		case "/internal/v1/wallets/ensure":
+			if b["account_id"] != buyer.String() {
+				t.Error("wrong payer")
+			}
+			b["wallet_id"] = wallet
+			b["state"] = "ACTIVE"
+			reply(b)
+		case "/internal/v1/locked-quotes":
+			if b["business_ref"] != "booking:"+booking.String() || b["agreement_version"] != agreement || b["amount_minor"] != 51000.0 {
+				t.Errorf("quote mismatch %v", b)
+			}
+			locked = b
+			reply(b)
+		case "/internal/v1/payment-intents":
+			if !authorized || b["category"] != "ARTISAN_SERVICE" || b["wallet_id"] != wallet.String() || b["amount_minor"] != 51000.0 || b["locked_quote_id"] != id.String() {
+				t.Error("incorrect payment intent")
+			}
+			charges++
+			reply(map[string]any{"intent_id": intent})
+		case "/internal/v1/booking-backing/" + id.String():
+			a := domainkit.BookingBacking{Booking: booking, Tax: 1000, Policy: "1", Conditions: []string{"ACCEPTANCE"}, Quote: id, Buyer: buyer, Agreement: agreement, Terms: locked["quote_version"].(string), Amount: 51000, Labour: 50000, Currency: "NGN", Intent: &intent, State: "VERIFIED_SUCCESS"}
+			if allocated {
+				a.Allocation = &allocation
+				a.Protected, a.Funded = true, true
+				a.Lines = []domainkit.BookingLine{{ID: lineID, Amount: 50000}}
+				if released {
+					a.Lines[0].Released = 50000
+				}
+
+			}
+			reply(a)
+		case "/internal/v1/locked-quotes/" + id.String():
+			reply(locked)
+		case "/internal/v1/allocations":
+			lines := b["lines"].([]any)
+			line := lines[0].(map[string]any)
+			if len(lines) != 1 || line["amount_minor"] != 50000.0 || line["authority_id"] != id.String() || line["component_ref"] != "LABOUR" || allocated {
+				t.Error("invalid visit allocation")
+			}
+			allocated = true
+			reply(map[string]any{"allocation_id": allocation})
+		case "/internal/v1/release-evidence":
+			if !allocated || b["evidence_ref"] != d.Report || b["evidence_version"] != agreement || b["line_id"] != lineID.String() || b["condition"] != "ACCEPTANCE" {
+				t.Error("incorrect evidence")
+			}
+			evidence = b["evidence_id"].(string)
+			reply(b)
+		case "/internal/v1/allocation-releases":
+			if released || b["evidence_ids"].([]any)[0] != evidence || evidence == "" || b["amount_minor"] != 50000.0 || b["line_id"] != lineID.String() {
+				t.Error("invalid release")
+			}
+			released = true
+			reply(map[string]any{"journal_id": ids.New()})
+		default:
+			t.Errorf("unexpected operation %s", r.URL.Path)
+		}
+	}))
+	defer remote.Close()
+	k := domaintest.New(t, platform.MarketplaceService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
+		client := func(service platform.Service) *httpx.Client {
+			c, e := httpx.NewClient(httpx.ClientConfig{BaseURL: remote.URL, Audience: string(service), Tokens: rt.Cfg.Identity.Signer, MaxAttempts: 1})
+			if e != nil {
+				t.Fatal(e)
+			}
+			return c
+		}
+		return customer.NewWith(rt, customer.Deps{Supply: &supply.Service{Pool: rt.Pool, TTL: time.Hour}, Artisans: client(platform.ArtisanService), Payment: client(platform.PaymentService), LegalEntity: "cosmicforge-ng"})
+	})
+	mu.Lock()
+	buyer = k.Account("booking-buyer@example.test")
+	mu.Unlock()
+	path := "/service-bookings/" + booking.String() + "/payment"
+	expect := func(r domaintest.Response, want int) map[string]any {
+		t.Helper()
+		if r.Status != want {
+			t.Fatalf("expected %d, got %d: %s", want, r.Status, r.Raw)
+		}
+		return r.Data()
+	}
+	terms := expect(k.Actor(buyer, "GET", path, "", nil), 200)
+	in := domainkit.BookingConsent{Payment: id, Amount: 51000, Terms: terms["terms_digest"].(string)}
+	expect(k.Actor(buyer, "POST", path, ids.New().String(), in), 409)
+	in.Authorize = true
+	in.Amount = 50000
+	expect(k.Actor(buyer, "POST", path, ids.New().String(), in), 409)
+	in.Amount = 51000
+	key := ids.New().String()
+	for range 2 {
+		d := expect(k.Actor(buyer, "POST", path, key, in), 200)
+		if d["state"] != "FUNDED" {
+			t.Fatalf("expected confirmation, got %v", d)
+		}
+	}
+	expect(k.Actor(buyer, "POST", path+"/status", ids.New().String(), nil), 200)
+	in.Amount = 50000
+	expect(k.Actor(buyer, "POST", path+"/release", ids.New().String(), in), 409)
+	in.Amount = 51000
+	for range 2 {
+		result := expect(k.Actor(buyer, "POST", path+"/release", ids.New().String(), in), 200)
+		if result["state"] != "RELEASED" {
+			t.Fatal(result)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if !released || !allocated || charges != 1 {
+		t.Fatalf("charges %d, allocated %v", charges, allocated)
+	}
+}

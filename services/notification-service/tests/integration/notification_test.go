@@ -297,6 +297,30 @@ func TestPreferencesCriticalOverrideAndQuietHours(t *testing.T) {
 	}
 }
 
+func TestStaffInvitationTemplate(t *testing.T) {
+	h := newHarness(t)
+	n := h.mustSend(newUser(), map[string]any{"template_key": "artisan.staff_invitation", "channels": []string{"EMAIL"}, "variables": map[string]string{}, "destinations": map[string]string{"email": "worker@example.test"}})
+	if len(n.Deliveries) != 1 || n.Category != "ACCOUNT" {
+		t.Fatal(n)
+	}
+	h.dispatch()
+	if sent := h.email.Sent(); len(sent) != 1 || sent[0].Subject != "CosmicForge staff invitation" {
+		t.Fatal(sent)
+	}
+}
+
+func TestArtisanRequestTemplates(t *testing.T) {
+	h := newHarness(t)
+	u := newUser()
+	for _, key := range []string{"artisan.urgent_request", "artisan.service_request"} {
+		n := h.mustSend(u, map[string]any{"template_key": key, "channels": []string{"EMAIL", "PUSH"}, "variables": map[string]string{}, "destinations": map[string]string{"email": "worker@example.test"}})
+		if len(n.Deliveries) != 1 || n.suppressed("PUSH") != "NO_ACTIVE_PUSH_ENDPOINT" {
+			t.Fatal(n)
+		}
+	}
+	h.dispatch()
+}
+
 func TestValidationAndSuppression(t *testing.T) {
 	h := newHarness(t)
 	u := newUser()

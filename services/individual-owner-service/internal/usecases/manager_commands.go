@@ -24,6 +24,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/repositories/db"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -37,6 +38,10 @@ type ownerAction struct {
 
 // ownerActions are the delegated actions with a handler here.
 var ownerActions = map[string]ownerAction{
+	domainkit.ManagedPurchase:      {Capability: authz.CapMaintenanceApprove, Approval: true},
+	domainkit.ManagedService:       {Capability: authz.CapMaintenanceApprove, Approval: true},
+	domainkit.ManagedRental:        {Capability: authz.CapMaintenanceApprove, Approval: true},
+	domainkit.ManagedReturn:        {Capability: authz.CapMaintenanceApprove, Approval: true},
 	"LISTING_PAUSE":                {Capability: authz.CapListingPause},
 	"LISTING_AVAILABILITY_CONFIRM": {Capability: authz.CapAvailability},
 	"MAINTENANCE_CREATE":           {Capability: authz.CapMaintenanceReq},
@@ -196,6 +201,11 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 	var out CommandReceipt
 	decision := s.InTx(ctx, func(ctx context.Context) error {
 		tx := mustTx(ctx)
+		if domainkit.ManagedAction(in.Action) {
+			if _, err := tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR UPDATE", in.AssignmentID); err != nil {
+				return err
+			}
+		}
 		a, perm, err := s.liveManagerAssignment(ctx, tx, manager, in.AssignmentID, in.PropertyID)
 		if err != nil {
 			return err
@@ -319,6 +329,9 @@ func payloadID(payload map[string]any, key string) (ids.ID, error) {
 // dispatchCommand runs the owner domain handler, which applies the owner's
 // own policy to the manager (subj) in the current transaction.
 func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in DelegatedCommandInput, a db.ManagerAssignment) (any, error) {
+	if domainkit.ManagedAction(in.Action) {
+		return s.approveManagedSupply(ctx, in, a)
+	}
 	p := in.Payload
 	switch in.Action {
 	case "LISTING_PAUSE", "LISTING_AVAILABILITY_CONFIRM":
@@ -913,6 +926,12 @@ func (s *Service) useApproval(ctx context.Context, in DelegatedCommandInput, a d
 		return conflict("APPROVAL_NOT_APPROVED", "The approval request is "+v.State+".")
 	case v.Digest != in.Digest || v.Action != in.Action:
 		return conflict("APPROVAL_DIGEST_MISMATCH", "The approval covers a different action or payload.")
+	}
+	if domainkit.ManagedAction(in.Action) {
+		t, ok := domainkit.ParseManagedTerms(in.Action, in.Payload, s.now())
+		if !ok || v.AmountMinor == nil || *v.AmountMinor != t.Amount || v.Currency == nil || *v.Currency != t.Currency || !v.ExpiresAt.After(s.now()) || v.ManagerRefID != a.ManagerRefID || v.PropertyID != a.PropertyID {
+			return supplyDenied()
+		}
 	}
 	_, err = mustTx(ctx).Exec(ctx, `UPDATE manager_approval_requests SET state='USED',version=version+1 WHERE id=$1`, v.ID)
 	return err

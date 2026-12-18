@@ -508,7 +508,7 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 	t.Run("7 Business dispute Admin maker-checker decision and authoritative outcome", func(t *testing.T) {
 		p.t, b.t = t, t
 		evidence := []ids.ID{p.upload(b.owner.access, "DOCUMENT", "deposit.pdf", "application/pdf", pdf("deposit deduction evidence"), map[string]any{"document_type": "DISPUTE_EVIDENCE"})}
-		d := b.opsCreate(b.owner, "/disputes", map[string]any{"scope_id": b.property, "kind": "DEPOSIT", "title": "Deposit deduction dispute", "counterparty_reference": "tenant:lekki-suite-101", "attributes": map[string]any{"claim_summary": "Guest contests a cleaning deduction"}})
+		d := b.opsCreate(b.owner, "/disputes", map[string]any{"scope_id": b.property, "kind": "DEPOSIT", "title": "Deposit deduction dispute", "counterparty_reference": "artisan-service:account:" + artisanID.String(), "attributes": map[string]any{"claim_summary": "Artisan contests a cleaning deduction"}})
 		d = b.opsMove(b.owner, "/disputes", d, map[string]any{"action": "COLLECT_EVIDENCE"})
 		d = b.opsMove(b.owner, "/disputes", d, map[string]any{"action": "SUBMIT", "external_reference": "platform-review", "evidence_refs": evidence})
 		reviewer, _ = p.domainUser(platform.DomainAdmin, "reviewer@admin.cross")
@@ -635,7 +635,8 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 			t.Fatalf("one accepted transition expected %+v (created at v%d)", got, pa.Version)
 		}
 		// Revoked permission: an Admin restriction suspends the account in
-		// the owning service; lifting it restores access.
+		// the owning service. Lifting it permits fresh authentication.
+		mustStatus(t, p.as(reviewer, "POST", "/api/v1/admin/restrictions", map[string]any{"case_id": caseID, "subject_service": "artisan-service", "subject_account_id": ids.New(), "reason": "Unrelated restriction target"}), 403)
 		r := mustStatus(t, p.as(reviewer, "POST", "/api/v1/admin/restrictions", map[string]any{"case_id": caseID, "subject_service": "artisan-service", "subject_account_id": artisanID, "reason": "Restriction pending dispute outcome"}), 201)
 		var restriction struct {
 			ID string `json:"id"`
@@ -661,7 +662,21 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 			t.Fatalf("restricted account still served %d", r.status)
 		}
 		mustStatus(t, step("/api/v1/admin/restrictions/"+restriction.ID+"/lift"), 200)
-		mustStatus(t, p.as(artisan, "GET", "/api/v1/artisan/work-requests", nil), 200)
+		expired := mustStatus(t, p.as(artisan, "GET", "/api/v1/artisan/work-requests", nil), 401)
+		if !strings.Contains(string(expired.body), "SESSION_REVOKED") {
+			t.Fatal("suspended session was not explicitly revoked")
+		}
+		var fresh struct {
+			AccountID   ids.ID `json:"account_id"`
+			AccessToken string `json:"access_token"`
+		}
+		login := send(t, "POST", p.gateway+"/api/v1/artisan/auth/login", "", "", map[string]string{"email": "tunde@artisan.cross", "password": "correct horse battery"}, "")
+		mustStatus(t, login, 200).data(t, &fresh)
+		if fresh.AccountID != artisanID || fresh.AccessToken == artisan {
+			t.Fatal("unexpected reinstatement identity")
+		}
+		mustStatus(t, p.as(fresh.AccessToken, "GET", "/api/v1/artisan/work-requests", nil), 200)
+		mustStatus(t, p.as(artisan, "GET", "/api/v1/vendor-artisan/work-requests", nil), 401)
 	})
 }
 

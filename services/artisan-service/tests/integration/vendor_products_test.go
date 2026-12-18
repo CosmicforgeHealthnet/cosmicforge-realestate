@@ -1,7 +1,12 @@
 package integration
 
 import (
+	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,7 +18,32 @@ import (
 )
 
 func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
-	k := domaintest.New(t, platform.ArtisanService, migrations.FS, usecases.New)
+	var revoked atomic.Bool
+	policy := ids.New()
+	pay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if r.Method != "POST" || r.URL.Path != "/internal/v1/financial-policies/resolve" || r.Header.Get("Authorization") == "" || json.NewDecoder(r.Body).Decode(&body) != nil || body["policy_key"] != "VENDOR_GOODS" || body["product"] != "GOODS" || body["contract_type"] != "READY_STOCK" || body["currency"] != "NGN" || body["jurisdiction"] != "NG" {
+			t.Error("unexpected Payment request")
+			w.WriteHeader(400)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if revoked.Load() {
+			w.WriteHeader(403)
+			return
+		}
+		body["policy_id"] = policy
+		body["version"] = "test-only"
+		body["effective_from"] = time.Now().Add(-time.Hour)
+		body["active"] = true
+		body["component_fees"] = []any{map[string]any{"component": "GOODS", "base": "COMPONENT_GROSS", "bearer": "BENEFICIARY", "rate": map[string]any{"bps": 100, "rounding": "DOWN"}}}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": body})
+	}))
+	defer pay.Close()
+	k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
+		rt.Cfg.Loader = config.FromMap(map[string]string{"PAYMENT_SERVICE_URL": pay.URL})
+		return usecases.New(rt)
+	})
 	account := k.Account("vendor-drafts@example.test")
 	other := k.Account("other-drafts@example.test")
 	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE domain_accounts SET email_verified_at=now(),roles='{}' WHERE id=$1`, account); err != nil {
@@ -131,8 +161,18 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	if preview["subtotal_minor"] != float64(485000) {
 		t.Fatalf("all units: %v", preview)
 	}
+	checkFee := "/finance/fee-preview?preview_id=" + preview["id"].(string)
+	if got := request("GET", checkFee, nil, 200); got["fee_minor"] != float64(4850) || got["after_fee_minor"] != float64(480150) || got["policy_id"] != policy.String() {
+		t.Fatal(got)
+	}
+	if result := k.Actor(other, "GET", checkFee, "", nil); result.Status != 404 {
+		t.Fatal(result.Status)
+	}
+	revoked.Store(true)
+	request("GET", checkFee, nil, 503)
 	prices["expected_version"], prices["mode"] = 1, "MARGINAL"
 	revised := request("POST", path+"/prices", prices, 201)
+	request("GET", checkFee, nil, 404)
 	books := request("GET", "/vendor/price-books?product_id="+product["id"].(string), nil, 200)["items"].([]any)
 	if len(books) != 1 || books[0].(map[string]any)["id"] != revised["id"] {
 		t.Fatalf("current price books: %v", books)
@@ -177,6 +217,36 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	if held == "" {
 		t.Fatal("neither reservation succeeded")
 	}
+	reconcile := "/vendor/inventory/" + lot["lot_id"].(string) + "/reconciliation"
+	if r := k.Actor(other, "GET", reconcile, "", nil); r.Status != 404 {
+		t.Fatalf("foreign reconciliation %s", r.Raw)
+	}
+	check := func(path, onHand, held string) {
+		t.Helper()
+		data := request("GET", path, nil, 200)
+		if data["balanced"] != true || data["ledger_on_hand"] != onHand || data["ledger_reservations"] != held {
+			t.Fatalf("reconciliation %+v", data)
+		}
+	}
+	check(reconcile, "10.000000", "7.000000")
+	const rules = "/vendor/inventory/replenishment"
+	rule := map[string]any{"warehouse_id": warehouse["id"], "sku_id": first["id"], "unit": "BAG", "threshold": "3", "target": "10", "expected_version": 0}
+	if r := k.Actor(other, "POST", rules, ids.New().String(), rule); r.Status != 404 {
+		t.Fatalf("foreign replenishment %s", r.Raw)
+	}
+	request("POST", rules, rule, 200)
+	request("POST", rules, rule, 409)
+	readRule := func(available, suggested string) {
+		t.Helper()
+		list := request("GET", rules+"?workspace_id="+workspace, nil, 200)["items"].([]any)
+		if len(list) != 1 || list[0].(map[string]any)["available"] != available || list[0].(map[string]any)["suggested"] != suggested {
+			t.Fatalf("replenishment %+v", list)
+		}
+	}
+	readRule("3", "7")
+	if r := k.Actor(other, "GET", rules+"?workspace_id="+workspace, "", nil); r.Status != 200 || len(r.Items()) != 0 {
+		t.Fatalf("exposed rules %s", r.Raw)
+	}
 	const transfers = "/vendor/transfers"
 	dst := request("POST", "/vendor/warehouses", map[string]any{"workspace_id": workspace, "name": "Warehouse B", "region": "NG-LA", "address": "Second location"}, 201)
 	move := map[string]any{"lot_id": customer["lot_id"], "destination_id": dst["id"], "unit": "BAG", "qty": "6"}
@@ -220,6 +290,17 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 		}
 	}
 	checkTotal(4)
+	readRule("4", "0")
+	rule["expected_version"], rule["threshold"] = 1, "4.5"
+	request("POST", rules, rule, 400)
+	rule["threshold"] = "10"
+	request("POST", rules, rule, 400)
+	rule["threshold"] = "4"
+	request("POST", rules, rule, 200)
+	readRule("4", "6")
+	rule["expected_version"], rule["threshold"], rule["target"] = 2, "0", "0"
+	request("POST", rules, rule, 200)
+	readRule("4", "0")
 	receive := transfers + "/" + transferID + "/receive"
 	received := map[string]any{"destination_id": warehouse["id"], "qty": "5", "version": 2}
 	request("POST", receive, received, 400)
@@ -232,5 +313,20 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	}
 	request("POST", receive, received, 409)
 	checkTotal(9)
+	check(reconcile, "4.000000", "0.000000")
+	var dstLot ids.ID
+	if err := k.RT.Pool.QueryRow(t.Context(), "SELECT destination_lot FROM vendor_transfers WHERE id=$1", transferID).Scan(&dstLot); err != nil {
+		t.Fatal(err)
+	}
+	check("/vendor/inventory/"+dstLot.String()+"/reconciliation", "5.000000", "0")
+	// A damaged balance must surface for review without silently repairing it.
+	if _, err := k.RT.Pool.Exec(t.Context(), "UPDATE vendor_stock_lots SET on_hand=on_hand+1 WHERE id=$1", lot["lot_id"]); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if data := request("GET", reconcile, nil, 200); data["balanced"] != false || data["on_hand"] != "5.000000" || data["ledger_on_hand"] != "4.000000" {
+			t.Fatalf("unexpected stock correction %+v", data)
+		}
+	}
 	request("GET", transfers+"?workspace_id="+workspace, nil, 200)
 }

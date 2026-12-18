@@ -9,7 +9,7 @@ def extend(root, schemas, routes, obj, ref, array, text, uuid):
     schemas.update(dto_schemas)
     recorded=obj(dict(recorded={"type":"boolean"}))
     definitions=[
-        ("GET","/financial-policy-families",None,array(ref("Family")),"All 18 disabled blueprint templates; no tariff or legal deadline is supplied."),
+        ("GET","/financial-policy-families",None,array(ref("Family")),"All disabled blueprint templates; no tariff or legal deadline is supplied."),
         ("POST","/financial-policies","Policy",ref("Policy"),"Admin only; immutable approved jurisdiction/contract/product/effective version, idempotent per policy_id (identical replay returns the recorded version; a different payload is POLICY_VERSION_IMMUTABLE). Optional supersedes_policy_id atomically deactivates the active predecessor of the same scope at effective_from. Deactivated versions remain historical."),
         ("POST","/financial-policies/resolve","PolicySelector",ref("Policy"),"Signed caller; resolve an approved effective policy for exact jurisdiction, currency, contract and product."),
         ("POST","/financial-policy-deactivations","PolicyDeactivation",recorded,"Admin only; append an evidenced effective deactivation without editing accepted policy history."),
@@ -18,6 +18,17 @@ def extend(root, schemas, routes, obj, ref, array, text, uuid):
         ("POST","/beneficiary-authorities","Authority",ref("Authority"),"Authoritative domain; ownership percentages verified by owner/business; manager fee mandates issued by owner/business only; platform requires Admin."),
         ("GET","/beneficiary-authorities/{id}",None,ref("AuthorityStatus"),"Original issuer, Admin/Core or the authenticated service owning a locked quote for the exact business reference; read-only existing entitlement and expiry/revocation state."),
         ("POST","/beneficiary-authorities/{id}/revoke","Evidence",recorded,"Original issuer or Admin; irreversible evidenced revocation."),
+        ("POST","/goods-return-decisions","GoodsReturnDecision",ref("GoodsRefundStatus"),"Admin records an immutable independently reviewed decision on the exact inspected return. No funds move."),
+        ("POST","/goods-return-reviews","GoodsReturnReview",ref("GoodsRefundStatus"),"Bind a Provider inspection to the current allocation and a goods component cap. No funds move."),
+        ("GET","/goods-return-reviews/{id}",None,ref("GoodsRefundStatus"),"Provider and Admin read observed refunds net of reversals. The case and refund authority must match goods-return:{return_id}:{digest}."),
+        ("POST","/goods-commitments","GoodsCommitment",ref("GoodsCollection"),"Provider attests held stock, the seller split and when applicable the installation booking and labour breakdown on an accepted Marketplace quote. No payment initiation."),
+        ("GET","/rental-backing/{id}",None,ref("RentalBacking"),"Provider reads the funded rental, segregated deposit and net confirmed refund on that deposit. Does not initiate a payment."),
+        ("GET","/provider-clearance/{id}",None,ref("ProviderClearance"),"Check provider role closure blockers for the signed personal or organisation financial identity."),
+        ("GET","/provider-wallets/{id}",None,ref("ProviderWallet"),"Signed Provider owner reads only the allocations and payout states bound to this verified authority."),
+        ("POST","/provider-withdrawals/{id}","Withdrawal",ref("ProviderPayout"),"Signed Provider owner requests an existing approved withdrawal against an exact authority line. Payment applies verification, policy, entitlement and destination controls with approval-level idempotency."),
+        ("GET","/booking-backing/{id}",None,ref("BookingBacking"),"Read labour, materials, call-out, allocation, settlement and refund evidence for an accepted visit."),
+        ("GET","/manufacturing-backing/{id}",None,ref("ManufacturingBacking"),"Provider or delegated Marketplace buyer reads a manufacturing advance and any net confirmed refund."),
+        ("GET","/goods-commitments/{id}",None,ref("GoodsCollection"),"Provider or delegated Marketplace payer reads collection and allocation status by locked quote ID."),
         ("POST","/locked-quotes","Quote",ref("Quote"),"Original business domain; immutable full accepted quote, payer consent and components. Idempotency-Key required."),
         ("GET","/locked-quotes/{id}",None,ref("Quote"),"Original source or delegated payer only."),
         ("GET","/locked-quotes/{id}/receipt",None,ref("Receipt"),"Original source or payer; component classification and current financial facts. Deposits remain separate."),

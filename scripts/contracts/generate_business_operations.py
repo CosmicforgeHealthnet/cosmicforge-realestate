@@ -311,6 +311,45 @@ from business_commercial_routes import register_commercial, commercial_examples,
 register_commercial(ROOT,S,route,obj,arr,ref,typ)
 from business_operational_routes import register_operations,operational_examples,operational_queries
 register_operations(ROOT,S,route,obj,arr,ref,typ)
+S['ProjectGrant']=fields(id='ids.ID',source_domain='string',property_id='ids.ID',project_id='ids.ID',approval_id='ids.ID',contract_id='ids.ID',contractor_account_id='ids.ID',inspector_account_id='ids.ID',version='int64',scope='string',currency='string',budget_minor='int64',expires_at='time.Time',state='string',digest='string')
+S['ProjectGrant']['properties']['approval_id']['type']=['string','null']
+S['ProjectGrant']['properties']['source_domain']={'const':'business-operations'}
+S['ProjectLine']=fields(id='ids.ID',kind='string',specification='string',quantity='string',unit='string',ceiling_minor='int64')
+S['ProjectLine']['properties']['type_id']={'type':'string','format':'uuid','example':UID}
+S['ProjectSchedule']=fields(grant='ProjectGrant',boq_version='int64',lines='[]ProjectLine',digest='string')
+for model in ('ProjectGrant','ProjectLine','ProjectSchedule'):
+ S[model]['required']=list(S[model]['properties'])
+S['ManagedTerms']=fields(property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
+S['ManagedGrant']=fields(command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')
+S['SupplyDecision']=fields(id='ids.ID',action='string',version='int64',digest='string',reason='string')
+S['ManagedGrant']['properties']['decision']=ref('SupplyDecision')
+S['SupplyDelivery']=fields(id='ids.ID',digest='string',reference='string',quantity='string',dispatched_at='time.Time',decision='string',decided_at='time.Time',reason='string')
+S['SupplyQuoteLine']=fields(kind='string',description='string',brand='string',grade='string',quantity='int64',unit='string',unit_minor='int64')
+S['SupplyQuote']=fields(id='ids.ID',request_id='ids.ID',revision='int64',digest='string',demand='any',assessment='string',scope='string',warranty_terms='string',exclusions='string',warranty_days='int64',crew_size='int64',time_zone='string',starts_at='time.Time',valid_until='time.Time',duration_minutes='int64',total_minor='int64',currency='string',lines='[]SupplyQuoteLine')
+S['SupplyStatus']=fields(id='ids.ID',command_id='ids.ID',source_digest='string',state='string',version='int64',warranty_days='int64',deliveries='[]SupplyDelivery',quote='SupplyQuote',booking_id='ids.ID',remaining='string')
+S['SupplyOrder']=fields(id='ids.ID',version='int64',property_id='ids.ID',action='string',terms='ManagedTerms',digest='string',state='string',direct='bool',budget_id='ids.ID',provider='SupplyStatus',pending='SupplyDecision',observed_at='time.Time')
+S['SupplyOrders']=fields(items='[]SupplyOrder')
+S['SupplyCatalogue']=fields(items='[]any')
+S['ManagedTerms']['required']=['listing_id','listing_version','source_version','amount_minor','currency','deadline']
+route('GET','/supply/catalogue','maintenance:read',res='SupplyCatalogue',notes='Read published products, services, equipment or vendors in an authorized property context.')
+route('GET','/supply/orders','finance:read',res='SupplyOrders',notes='Requires property maintenance:read. Page through orders by ID cursor.')
+route('GET','/supply/orders/{id}','finance:read',res='SupplyOrder',notes='Review last known provider receipt, exact delivery and quotation history.')
+route('POST','/supply/purchase-requests','finance:write','BusinessSupplyRequest','SupplyOrder',201,True,True,notes='Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.')
+route('POST','/supply/orders/{id}/approve','finance:approve','BusinessSupplyReview','SupplyOrder',200,True,True,notes='AUTHORIZE and ACCEPT_QUOTE require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.')
+route('POST','/supply/orders/{id}/reconcile','finance:write','BusinessSupplyRefresh','SupplyOrder',200,True,True,notes='Forward any durable approval and read the authorized provider outcome.')
+assignment='/provider-assignments/{id}'
+route('POST',assignment+'/payment-approval','finance:approve','MaintenanceCollectionApproval','MaintenanceBinding',201,True,True,notes='Verified work order and completed Artisan assignment with maintenance:approve. Creates one immutable approval per work order.')
+route('POST',assignment+'/checkout','finance:write','MaintenanceCheckout','PaymentIntent',200,True,True,notes='Locks the exact maintenance approval and creates one collection via Payment.')
+route('GET',assignment+'/payment','finance:read',res='MaintenancePayment',notes='Read back the assigned maintenance collection and settlement.')
+authority='/project-authorizations'
+route('POST',authority,'finance:write','ProjectAuthorityProposal','ProjectGrant',201,True,True,notes='Requires property projects:write and an active budget line for this property. Creates a pending proposal.')
+for action in ('approve','schedule','revoke'):
+ route('POST',authority+'/{id}/'+action,'finance:approve','ProjectAuthorityDecision','ProjectSchedule' if action=='schedule' else 'ProjectGrant',200,True,True,notes='Requires property projects:write. '+('Withdraw current authority by exact grant digest and version.' if action=='revoke' else 'Consume an independent COMMERCIAL_EXPENSE_APPROVAL for the precise digest and line. Use the BOQ version for schedule and the pending grant version for approve.'))
+for part,model in [('/{id}','ProjectGrant'),('/{id}/schedule','ProjectSchedule')]:
+ route('GET',authority+part,'finance:read',res=model,notes='Requires property projects:read. Schedule reads return the reviewed BOQ for approval or the approved copy.')
+ route('GET',authority+part,'Signed Professional Services only',res=model,notes='The project identifies the owning organisation. Optional delegation must agree. Only active approved grants and exact approved schedules are served.')
+ R[-1].update(path='/internal/v1/business-supply'+authority+part,transport='internal',handler='projectRead')
+
 
 def example(schema,depth=0):
  if depth>20:return {}
@@ -387,6 +426,9 @@ EXAMPLES.update({
 })
 EXAMPLES.update(commercial_examples(UID))
 EXAMPLES.update(operational_examples(UID))
+EXAMPLES['ProjectAuthorityProposal']=dict(property_id=UID,budget_id=UID,budget_line_no=1,contractor_account_id=UID,inspector_account_id=UID[:-1]+'2',scope='Garage refurbishment',currency='NGN',budget_minor=70000,expires_at='2027-01-03T00:00:00Z')
+EXAMPLES['ProjectAuthorityDecision']=dict(version=1,digest='a'*64,approval_id=UID,reason='Works review signed')
+
 # Exclude implementation-only structs and ensure no dangling references.
 used=set()
 def include(s):
@@ -418,6 +460,13 @@ for r in R:
  if method=='GET' and path.removeprefix('/api/v1/business/').split('/')[0] in node_kinds and response=='List:Node':
   parameters += [{'name':'branch_id','in':'query','schema':typ('ids.ID')},{'name':'state','in':'query','schema':{'type':'string','enum':['DRAFT','ACTIVE','INACTIVE','RETIRED','ARCHIVED']}},{'name':'q','in':'query','schema':{'type':'string','maxLength':200}}]
  parameters.append({'name':'X-Request-ID','in':'header','required':False,'schema':{'type':'string','maxLength':128}})
+ if method=='GET' and path in ('/api/v1/business/supply/catalogue','/api/v1/business/supply/orders'):
+  parameters += [{'name':'property_id','in':'query','required':True,'schema':typ('ids.ID')},{'name':'cursor','in':'query','schema':typ('ids.ID')}]
+  if path.endswith('/catalogue'):parameters += [{'name':'kind','in':'query','required':True,'schema':{'type':'string','enum':['products','services','equipment','vendors']}},{'name':'q','in':'query','schema':typ('string')},{'name':'region','in':'query','schema':typ('string')}]
+ if path=='/internal/v1/business-supply/provider-assignments/{id}/payment':
+  parameters.append({'name':'account_id','in':'query','required':True,'schema':typ('ids.ID')})
+ if path=='/internal/v1/business-supply/project-authorizations/{id}/schedule':
+  parameters.append({'name':'digest','in':'query','required':True,'schema':{'type':'string','pattern':'^[0-9a-f]{64}$'}})
  for key,kind,required in commercial_queries(r.get('handler',''))+operational_queries(r.get('handler','')):
   querySchema={'type':'integer','minimum':0} if kind=='integer' else typ('ids.ID') if kind=='uuid' else {'type':'string','format':'date'} if kind=='date' else {'type':'string'}
   parameters.append({'name':key,'in':'query','required':required,'schema':querySchema})
@@ -620,9 +669,9 @@ for r in R:
  if path.startswith(tuple('/api/v1/business'+p for p in ('/sales','/data-rooms'))):folder='17 Sales & Buyer Management'
  if path.startswith(tuple('/api/v1/business'+p for p in ('/projects',))):folder='18 Development & Off-Plan'
  if path.startswith(tuple('/api/v1/business'+p for p in ('/housekeeping',))):folder='20 Housekeeping'
- if path.startswith(tuple('/api/v1/business'+p for p in ('/maintenance','/work-orders','/preventive-maintenance'))):folder='21 Maintenance & Assets'
+ if path.startswith(tuple('/api/v1/business'+p for p in ('/maintenance','/work-orders','/preventive-maintenance','/provider-assignments','/supply'))):folder='21 Maintenance & Assets'
  if path.startswith(tuple('/api/v1/business'+p for p in ('/manager-assignments',))):folder='22 Managers'
- if path.startswith(tuple('/api/v1/business'+p for p in ('/professional-appointments',))):folder='23 Professional Services & Data Rooms'
+ if path.startswith(tuple('/api/v1/business'+p for p in ('/professional-appointments','/project-authorizations'))):folder='23 Professional Services & Data Rooms'
  if path.startswith(tuple('/api/v1/business'+p for p in ('/risk-cases','/disputes','/privacy-requests'))):folder='27 Risk, Privacy & Disputes'
  if path.startswith(tuple('/api/v1/business'+p for p in ('/financing','/insurance/'))):folder='28 Financing & Insurance'
  if path.startswith(tuple('/api/v1/business'+p for p in ('/access/',))):folder='29 Smart Access'
@@ -639,7 +688,7 @@ folders['_Internal']['description']='Signed service-only supply receipts and aut
 folders['_Webhooks']['description']='Gateway-authenticated Marketplace business-supply.v1 HMAC callbacks. Exact raw body/path/timestamp signature and configured connection required. Booking.com and Airbnb callback signature contracts remain unavailable.'
 folders['_Admin']['description']='No frontend administration bypass. Provider certification and least-privilege provisioning remain authorised operator actions.'
 existing={v['key'] for v in collection.setdefault('variable',[])}
-for key,value in {'business_access_token':'','business_refresh_token':'','business_email':'','business_password':'','business_current_password':'','business_new_password':'','business_mfa_token':'','business_code':'','business_invitation_token':'','business_idempotency_key':'','business_id':'','business_session_id':'','business_organisation_id':'','business_role_id':'','business_approval_id':'','business_policy_id':'','business_version':'','business_internal_url':'http://localhost:8080','business_service_token':'','business_key_base64':'','business_callback_timestamp':'','business_callback_signature':'','business_partner_key':''}.items():
+for key,value in {'business_access_token':'','business_refresh_token':'','business_email':'','business_password':'','business_current_password':'','business_new_password':'','business_mfa_token':'','business_code':'','business_invitation_token':'','business_idempotency_key':'','business_id':'','business_session_id':'','business_organisation_id':'','business_role_id':'','business_approval_id':'','business_policy_id':'','business_version':'','business_internal_url':'http://localhost:8080','business_service_token':'','business_key_base64':'','business_callback_timestamp':'','business_callback_signature':'','business_partner_key':'','business_digest':''}.items():
  if key not in existing:collection['variable'].append({'key':key,'value':value,'type':'string'})
 outputs={ROOT/'contracts/public/openapi/business-operations.yaml':json.dumps(O,indent=2)+'\n',collection_path:json.dumps(collection,indent=2,ensure_ascii=False)+'\n',SERVICE/'contracts/routes.json':json.dumps(R,indent=2)+'\n'}
 changed=[]

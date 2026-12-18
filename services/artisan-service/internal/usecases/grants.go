@@ -20,6 +20,10 @@ func ensureGrant(ctx context.Context, tx pgx.Tx, workspace ids.ID, role string) 
 
 func (s *svc) reconcileGrant(ctx context.Context, tx pgx.Tx, caseID ids.ID, d eligibilityDecision) ([]events.Envelope, error) {
 	scope := d.Scope
+	var closed bool
+	if e := tx.QueryRow(ctx, "SELECT closed_at IS NOT NULL FROM provider_workspaces WHERE id=$1 FOR SHARE", scope.Workspace).Scan(&closed); e != nil || closed {
+		return nil, e
+	}
 	if err := ensureGrant(ctx, tx, scope.Workspace, scope.Role); err != nil {
 		return nil, err
 	}
@@ -124,8 +128,6 @@ func (s *svc) changeRole(action string) http.HandlerFunc {
 			switch {
 			case action == "pause" && state == "ACTIVE":
 				state = "PAUSED"
-			case action == "withdraw" && (state == "ACTIVE" || state == "PAUSED" || state == "EVIDENCE_REQUIRED" || state == "UNDER_REVIEW" || state == "REJECTED" || state == "EXPIRED"):
-				state = "WITHDRAWING"
 			case action == "renew" && state == "PAUSED":
 				var valid bool
 				err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM provider_category_grants g JOIN provider_eligibility_reviews r ON r.category_case_id=g.category_case_id

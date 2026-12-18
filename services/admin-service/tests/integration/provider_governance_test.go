@@ -1,0 +1,194 @@
+package integration
+
+import (
+	"encoding/base32"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/admin-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/admin-service/migrations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/totp"
+)
+
+func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
+	ctx := t.Context()
+	var spoof atomic.Bool
+	category := ids.New()
+	attrs := map[string]any{"role": "ARTISAN", "workspace_id": ids.New().String(), "category_key": "artisan/manpower-property-support/equipment-operators", "legal_verification_id": ids.New().String(), "category_verification_id": ids.New().String()}
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" && r.Header.Get("Authorization") != "" {
+			data := map[string]any{"category_case_id": category, "case_id": strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/internal/v1/vendor-artisan/admin/roles/"), "/oversight")}
+			for k, v := range attrs {
+				data[k] = v
+			}
+			if spoof.Load() {
+				data["role"] = "VENDOR"
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+			return
+		}
+		if r.Header.Get("Authorization") == "" || r.URL.Path != "/internal/v1/vendor-artisan/admin/decisions" {
+			t.Error("wrong audience or path")
+		}
+		var d domainkit.ProviderDecision
+		if e := json.NewDecoder(r.Body).Decode(&d); e != nil {
+			t.Error(e)
+			return
+		}
+		if d.Maker == d.Checker || d.Version < 2 || d.Feedback.ValidateV7() != nil || d.Digest != strings.Repeat("a", 64) || r.Header.Get("Idempotency-Key") != "provider-enforce:"+d.Case.String() {
+			t.Errorf("unbound decision %+v", d)
+		}
+		if spoof.Load() {
+			d.Feedback = ids.New()
+		}
+		state := "SUSPENDED"
+		if d.Outcome == "OVERTURNED" {
+			state = "ACTIVE"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.ProviderEnforcement{Decision: d, State: "APPLIED", CategoryState: state, CategoryVersion: 2}})
+	}))
+	defer provider.Close()
+	sealer, _ := totp.NewSealer("mfa-test", []byte("0123456789abcdef0123456789abcdef"))
+	clk := &clock{now: time.Now().UTC()}
+	k := domaintest.New(t, platform.AdminService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
+		rt.Now = clk.Now
+		client, e := httpx.NewClient(httpx.ClientConfig{BaseURL: provider.URL, Audience: string(platform.ArtisanService), Tokens: rt.Cfg.Identity.Signer, MaxAttempts: 1})
+		if e != nil {
+			t.Fatal(e)
+		}
+		return usecases.NewWith(rt, usecases.Deps{Sealer: sealer, Subjects: map[platform.Service]*httpx.Client{platform.ArtisanService: client}})
+	})
+	sup, rev := k.Account("supervisor@admin.test"), k.Account("reviewer@admin.test")
+	expect := func(r domaintest.Response, want int) map[string]any {
+		t.Helper()
+		if r.Status != want {
+			t.Fatalf("expected %d, got %d: %s", want, r.Status, r.Raw)
+		}
+		return r.Data()
+	}
+	base := "/vendor-artisan/complaints"
+	expect(k.Actor(rev, "GET", base, "", nil), 403)
+	secret, _ := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(expect(k.Actor(sup, "POST", "/mfa/enrol", "", nil), 201)["secret"].(string))
+	expect(k.Actor(sup, "POST", "/mfa/confirm", "", map[string]any{"code": clk.code(secret)}), 200)
+	step := func(path string, data any) {
+		t.Helper()
+		expect(k.ActorWithHeaders(sup, "POST", path, ids.New().String(), data, map[string]string{usecases.HeaderMFA: clk.code(secret)}), 200)
+	}
+	step("/accounts/"+rev.String()+"/roles", map[string]any{"roles": []string{"REVIEWER"}, "reason": "Assign reviewer"})
+	decide := func(id, outcome string) {
+		t.Helper()
+		path := "/cases/" + id
+		expect(k.Actor(rev, "POST", path+"/claim", ids.New().String(), map[string]any{}), 200)
+		expect(k.Actor(rev, "POST", path+"/propose", ids.New().String(), map[string]any{"outcome": outcome, "rationale": "Reviewed the original evidence."}), 200)
+		step(path+"/decide", map[string]any{"rationale": "Confirmed the proposed decision."})
+	}
+	intake := func(caller platform.Service, path string, b any) domaintest.Response {
+		return k.Service(caller, ids.Nil, "POST", path, ids.New().String(), b)
+	}
+	eligibility := map[string]any{"kind": "PROVIDER_ELIGIBILITY", "source_reference": "provider-category:" + category.String(), "title": "Worker verification", "attributes": attrs}
+	review := expect(intake(platform.ArtisanService, "/cases", eligibility), 201)["id"].(string)
+	scope := "/vendor-artisan/roles/" + review + "/oversight"
+	expect(k.Actor(rev, "GET", scope, "", nil), 200)
+	spoof.Store(true)
+	expect(k.Actor(rev, "GET", scope, "", nil), 503)
+	spoof.Store(false)
+	digest := strings.Repeat("a", 64)
+	report := map[string]any{"kind": "HIGH_RISK", "source_reference": "feedback:" + ids.New().String(), "title": "Incident testimony", "summary": "Private information", "attributes": map[string]any{"digest": digest, "facts": map[string]any{"role": "ARTISAN", "signal": "INJURY", "source_kind": "BOOKING", "provenance": map[string]any{"severity": "URGENT"}}}}
+	id := expect(intake(platform.ArtisanService, "/cases", report), 201)["id"].(string)
+	queue := func(path string) map[string]any {
+		t.Helper()
+		r := k.Actor(rev, "GET", path, "", nil)
+		expect(r, 200)
+		if len(r.Items()) != 1 || strings.Contains(string(r.Raw), "Private information") {
+			t.Fatal(string(r.Raw))
+		}
+		return r.Items()[0].(map[string]any)
+	}
+	if q := queue(base + "?role=ARTISAN&reason=INJURY&source_kind=BOOKING"); q["id"] != id || q["severity"] != "URGENT" || q["due_at"] == nil {
+		t.Fatal(q)
+	}
+	decide(id, "RESTRICT")
+	expect(k.Actor(rev, "POST", "/restrictions", ids.New().String(), map[string]any{"case_id": id, "subject_service": "artisan-service", "subject_account_id": ids.New(), "reason": "Wrong scope"}), 403)
+	spoof.Store(true)
+	if e := k.App.Sweep(ctx); e == nil {
+		t.Fatal("substituted receipt accepted")
+	}
+	if queue(base)["confirmed_at"] != nil {
+		t.Fatal("false enforcement")
+	}
+	spoof.Store(false)
+	if _, e := k.RT.Pool.Exec(ctx, "UPDATE admin_provider_enforcement SET next_attempt=now()"); e != nil {
+		t.Fatal(e)
+	}
+	if e := k.App.Sweep(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if q := queue(base); q["enforcement"] != "APPLIED" || q["attempts"] != float64(2) {
+		t.Fatal(q)
+	}
+	appeal := map[string]any{"appellant_reference": "feedback:" + ids.New().String(), "digest": digest, "grounds": "New evidence provided"}
+	path := "/cases/" + id + "/appeals"
+	expect(intake(platform.MarketplaceService, path, appeal), 403)
+	aid := expect(intake(platform.ArtisanService, path, appeal), 201)["id"].(string)
+	decide(aid, "OVERTURNED")
+	if e := k.App.Sweep(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if q := queue("/vendor-artisan/appeals"); q["category_state"] != "ACTIVE" {
+		t.Fatal(q)
+	}
+
+	subject := strings.Repeat("c", 64)
+	scopeRef := "provider-privacy:" + ids.New().String()
+	privacy := map[string]any{"kind": "PRIVACY_REQUEST", "source_reference": scopeRef, "title": "Workspace closure", "attributes": map[string]any{"digest": digest, "subject_ref": subject, "action": "CLOSE", "policy": "PROVIDER_MINIMIZATION_V1"}}
+	expect(intake(platform.MarketplaceService, "/cases", privacy), 403)
+	attrsPrivacy := privacy["attributes"].(map[string]any)
+	attrsPrivacy["action"] = "WITHDRAW"
+	expect(intake(platform.ArtisanService, "/cases", privacy), 403)
+	attrsPrivacy["action"] = "CLOSE"
+	request := expect(intake(platform.ArtisanService, "/cases", privacy), 201)["id"].(string)
+	if q := queue("/vendor-artisan/privacy"); q["id"] != request || q["reason"] != "CLOSE" {
+		t.Fatal(q)
+	}
+	decide(request, "APPROVED")
+	read := func(caller platform.Service, ref string) domaintest.Response {
+		return k.Service(caller, ids.Nil, "GET", "/vendor-artisan/holds?subject_ref="+ref, "", nil)
+	}
+	expect(read(platform.MarketplaceService, subject), 403)
+	held := func(want bool) {
+		t.Helper()
+		d := expect(read(platform.ArtisanService, subject), 200)
+		if d["held"] != want || d["subject_ref"] != subject || d["reason"] != nil {
+			t.Fatal(d)
+		}
+	}
+	held(false)
+	holds := "/vendor-artisan/privacy/" + request + "/holds"
+	hold := expect(k.Actor(rev, "POST", holds, ids.New().String(), map[string]any{"reason": "Outstanding contract review", "policy_ref": "REVIEW_V1", "expires_at": clk.Now().Add(7 * 24 * time.Hour)}), 201)["id"].(string)
+	held(true)
+	if expect(read(platform.ArtisanService, digest), 200)["held"] != false {
+		t.Fatal("hold affected another subject")
+	}
+	check := "/vendor-artisan/holds/" + hold + "/decide"
+	activate := map[string]any{"decision": "ACTIVE", "version": 1, "reason": "Independent contract review"}
+	expect(k.Actor(rev, "POST", check, ids.New().String(), activate), 403)
+	step(check, activate)
+	held(true)
+	if q := queue(holds); q["state"] != "ACTIVE" || q["version"] != float64(2) {
+		t.Fatal(q)
+	}
+	step(check, map[string]any{"decision": "LIFTED", "version": 2, "reason": "Independent contract review complete"})
+	held(false)
+}

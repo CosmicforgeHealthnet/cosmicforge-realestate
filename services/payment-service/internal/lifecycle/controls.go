@@ -38,14 +38,14 @@ func (s *Service) payoutPartyControl(ctx context.Context, q query, ap Withdrawal
 			return e
 		}
 	}
-	corporate := has([]string{"CORPORATE_OWNER", "HOSPITALITY", "DEVELOPER", "MANAGEMENT_COMPANY", "SERVICE_COMPANY", "PROFESSIONAL_FIRM"}, auth.Role)
+	corporate := has([]string{"CORPORATE_OWNER", "HOSPITALITY", "DEVELOPER", "MANAGEMENT_COMPANY", "SERVICE_COMPANY", "VENDOR_COMPANY", "PROFESSIONAL_FIRM"}, auth.Role)
 	if (corporate || rp.CorporateApprovalRequired) && (ap.ApprovalChainRef == "" || ap.BranchProjectRef != business || !dual(ap.Approvers)) {
 		return core.Fail(403, "CORPORATE_PAYOUT_CHAIN_REQUIRED")
 	}
 	if rp.ConsentRequired && ap.ConsentRef == "" {
 		return core.Fail(403, "CURRENT_PAYOUT_CONSENT_REQUIRED")
 	}
-	if rp.WorkMandateRequired && has([]string{"ARTISAN", "PROFESSIONAL", "PROFESSIONAL_FIRM"}, auth.Role) && (ap.WorkMandateRef == "" || auth.MandateRef == "" || ap.WorkMandateRef != auth.MandateRef) {
+	if rp.WorkMandateRequired && has([]string{"ARTISAN", "SERVICE_COMPANY", "VENDOR", "VENDOR_COMPANY", "PROFESSIONAL", "PROFESSIONAL_FIRM"}, auth.Role) && (ap.WorkMandateRef == "" || auth.MandateRef == "" || ap.WorkMandateRef != auth.MandateRef) {
 		return core.Fail(403, "CURRENT_WORK_MANDATE_REQUIRED")
 	}
 	return nil

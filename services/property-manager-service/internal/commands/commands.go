@@ -39,7 +39,8 @@ const tag = "07 Delegated Commands"
 
 // Module is the delegated-command bounded context.
 type Module struct {
-	rt *domainkit.Runtime
+	supply supplyClient
+	rt     *domainkit.Runtime
 	// stepUp checks a recent step-up on the actor's session (high-risk
 	// actions carry mfa=true in the registry).
 	stepUp func(context.Context) error
@@ -68,6 +69,14 @@ func (m *Module) Routes() []api.Route {
 	}
 	g, p := http.MethodGet, http.MethodPost
 	return []api.Route{
+		a(p, "/mandates/{id}/purchase-requests", 201, supplyInput{}, m.requestSupply(domainkit.ManagedPurchase), "Submit an approved purchase requisition for a published product and exact quantity."),
+		a(p, "/mandates/{id}/service-bookings", 201, supplyInput{}, m.requestSupply(domainkit.ManagedService), "Request a scoped service subject to source approval. No property entry is granted."),
+		a(p, "/mandates/{id}/rental-requests", 201, supplyInput{}, m.requestSupply(domainkit.ManagedRental), "Request approved equipment and a rental interval."),
+		a(p, "/mandates/{id}/returns", 201, supplyInput{}, m.requestSupply(domainkit.ManagedReturn), "Request a return against an approved purchase or rental."),
+		a(g, "/mandates/{id}/supply-commands/{command_id}", 200, nil, m.getSupply, "Read the exact source command and supplier dispatch receipt."),
+		a(g, "/orders", 200, nil, m.listSupply(domainkit.ManagedPurchase), "My purchase and service commands and last supplier responses.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/rentals", 200, nil, m.listSupply(domainkit.ManagedRental), "My equipment requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/warranties", 200, nil, m.listSupply(domainkit.ManagedReturn), "My return and warranty requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action."),
 		a(p, "/delegated-commands", 201, commandInput{}, m.create, "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key."),
 		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first."),
@@ -301,13 +310,16 @@ func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
 // create records the command (idempotent on the actor's command key), sends
 // it to the source and settles it.
 func (m *Module) create(w http.ResponseWriter, r *http.Request) {
+	var in commandInput
+	if !decode(w, r, &in) {
+		return
+	}
+	m.submit(w, r, in)
+}
+func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput) {
 	key := r.Header.Get("Idempotency-Key")
 	if key == "" || len(key) > 128 {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("A bounded Idempotency-Key (the command key) is required."))
-		return
-	}
-	var in commandInput
-	if !decode(w, r, &in) {
 		return
 	}
 	ctx := r.Context()
@@ -328,12 +340,24 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 	actor := domainkit.ActorID(ctx)
 	if existing, err := scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND command_key=$2`, actor, key)); err == nil {
 		digest := Digest(existing.Action, existing.SourceAssignmentID, in.Payload)
-		if existing.Action != in.Action || existing.MandateID != in.MandateID || existing.Digest != digest {
+		if existing.Action != in.Action || existing.MandateID != in.MandateID || existing.MandateSource != in.MandateSource || existing.Digest != digest || domainkit.ManagedAction(in.Action) && (existing.ApprovalRequestID == nil || in.ApprovalRequestID == nil || *existing.ApprovalRequestID != *in.ApprovalRequestID) {
 			domainkit.Fail(w, r, apperrors.Conflict("IDEMPOTENCY_KEY_REUSED", "This command key was used for a different command."))
 			return
 		}
+		if domainkit.ManagedAction(in.Action) {
+			if e := m.currentSupply(ctx, existing); e != nil {
+				domainkit.Fail(w, r, e)
+				return
+			}
+		}
 		domainkit.Data(w, http.StatusOK, existing)
 		return
+	}
+	if domainkit.ManagedAction(in.Action) {
+		if _, valid := domainkit.ParseManagedTerms(in.Action, in.Payload, m.rt.Now()); !valid {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Exact valid supply terms and a future deadline required."))
+			return
+		}
 	}
 	md, err := m.resolve(ctx, m.rt.Pool, in.MandateSource, in.MandateID, a.FirmCapability)
 	if err == nil {
@@ -389,6 +413,11 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
+	}
+	if domainkit.ManagedAction(c.Action) && c.State == "COMMITTED" {
+		if e := m.deliverSupply(ctx, c); e != nil {
+			m.rt.Log.Warn("Supply dispatch awaits retry", "command_id", c.ID, "error", e)
+		}
 	}
 	domainkit.Data(w, http.StatusCreated, c)
 }
@@ -484,6 +513,11 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO command_attempts(id,command_id,kind,outcome,code) VALUES($1,$2,$3,$4,$5)`, ids.New(), c.ID, kind, state, codeRef); err != nil {
 			return err
+		}
+		if state == "COMMITTED" && domainkit.ManagedAction(c.Action) {
+			if _, e := tx.Exec(ctx, "INSERT INTO manager_supply_dispatch(command_id) VALUES($1) ON CONFLICT DO NOTHING", c.ID); e != nil {
+				return e
+			}
 		}
 		ev, err := m.rt.Event(ctx, "property_manager.command.updated.v1", "delegated_command", c.ID, map[string]any{"command_id": c.ID, "mandate_source": c.MandateSource,
 			"mandate_id": c.MandateID, "source_assignment_id": c.SourceAssignmentID, "action": c.Action, "state": state, "reason_code": code})
@@ -586,7 +620,7 @@ func (m *Module) Sweep(ctx context.Context) error {
 			m.rt.Log.Warn("delegated command readback failed", "command_id", c.ID, "error", err)
 		}
 	}
-	return nil
+	return m.sweepSupply(ctx)
 }
 
 // ---- approval requests ----
@@ -650,6 +684,13 @@ func (m *Module) createApproval(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	a, ok := Lookup(in.Action)
 	summary := strings.TrimSpace(in.Summary)
+	if domainkit.ManagedAction(in.Action) {
+		terms, valid := domainkit.ParseManagedTerms(in.Action, in.Payload, m.rt.Now())
+		if !valid || in.AmountMinor == nil || *in.AmountMinor != terms.Amount || in.Currency != terms.Currency {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("The approval amount and currency must match the complete supply terms."))
+			return
+		}
+	}
 	switch {
 	case !ok:
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Unknown action "+in.Action+"."))

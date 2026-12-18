@@ -8,6 +8,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
 // TestPMJ10BusinessMaintenanceArtisanRealProcess certifies J10 on a Business
@@ -111,6 +112,54 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	if r := p.as(artisan, "GET", "/api/v1/artisan/warranties", nil); !strings.Contains(string(r.body), `"ACTIVE"`) {
 		t.Fatalf("warranty %s", r.body)
 	}
+
+	// Only the disposable provider double accepts MAINTENANCE here.
+	p.stopAPI(platform.PaymentService)
+	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
+		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","MAINTENANCE"`, 1)
+	}
+	p.startAPI(platform.PaymentService)
+	p.restartWorker(platform.PaymentService)
+	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
+	policy := ids.New()
+	p.checked(p.asServiceActor(platform.AdminService, platform.PaymentService, finance, "POST", "/internal/v1/financial-policies", map[string]any{
+		"policy_id": policy, "policy_key": "MAINTENANCE", "version": "test-business-maintenance-v1", "jurisdiction": "NG", "currency": "NGN",
+		"contract_type": "MAINTENANCE_JOB", "product": "PROPERTY_MAINTENANCE", "effective_from": time.Now().UTC().Add(-time.Hour), "active": true,
+		"approval_ref": "test-maintenance-policy", "cancellation_policy_ref": "test-cancellation", "refund_policy_ref": "test-refund",
+		"dispute_policy_ref": "test-dispute", "adjustment_policy_ref": "test-adjustment", "release_conditions": []string{"ACCEPTANCE"},
+		"evidence_services": []string{string(platform.BusinessOperationsService)}, "schedules": []string{"ONE_TIME"},
+		"withdrawal_limit_minor": 1000000000, "dual_approval_above_minor": 100000000,
+	}), 200)
+	paymentPath := platform.VendorArtisanAPIPrefix + "/work-requests/" + work + "/payment"
+	readback := func() map[string]any {
+		resp := p.as(artisan, "GET", paymentPath, nil)
+		mustStatus(t, resp, 200)
+		return dataOf[map[string]any](t, resp)
+	}
+	if view := readback(); view["funding_confirmed"] != false || view["work_order_id"] != wo.ID.String() {
+		t.Fatalf("unpaid assignment %+v", view)
+	}
+	base := "/provider-assignments/" + pa.ID.String()
+	b.stepUp(b.owner)
+	approved := dataOf[map[string]any](t, b.must(b.owner, "POST", base+"/payment-approval", map[string]any{"work_order_version": done.Version, "policy_id": policy, "reason": "Pay verified repair"}, 201))
+	b.stepUp(b.owner)
+	payment := dataOf[map[string]any](t, b.must(b.owner, "POST", base+"/checkout", map[string]any{"quote_id": approved["quote_id"], "email": "finance@example.test"}, 200))
+	checkout, _ := payment["checkout_url"].(string)
+	reference, ok := strings.CutPrefix(checkout, "https://checkout.paystack.test/")
+	if !ok || !p.paystack.pay(reference, "success") {
+		t.Fatalf("checkout %+v", payment)
+	}
+	if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", reference); r.status >= 300 {
+		t.Fatalf("webhook %d %s", r.status, r.body)
+	}
+	eventually(t, 45*time.Second, "Business collection verified", func() bool { return readback()["collection_state"] == "VERIFIED_SUCCESS" })
+	p.checked(p.asServiceActor(platform.AdminService, platform.PaymentService, finance, "POST", "/internal/v1/transaction-funding", map[string]any{
+		"intent_id": payment["intent_id"], "settlement_ref": p.paystack.settle(reference), "cash_evidence_ref": "test-business-maintenance-bank", "approvers": []string{"test-finance-a", "test-finance-b"},
+	}), 200)
+	eventually(t, 45*time.Second, "Assigned provider sees settled Business collection", func() bool {
+		view := readback()
+		return view["assignment_id"] == pa.ID.String() && view["funding_confirmed"] == true && view["settlement_state"] == "SETTLED"
+	})
 
 	// Revoked, the manager can no longer act on the organisation's work.
 	cur2 := b.opsGet("/manager-assignments/" + m.assignment.ID.String())

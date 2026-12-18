@@ -408,6 +408,11 @@ func (h *Handler) internalProfessionalFinding(w http.ResponseWriter, r *http.Req
 
 func (h *Handler) registerPartnerRoutes(r chi.Router) {
 	r.Group(func(r chi.Router) {
+		r.Use(serviceauth.RequireCaller(platform.ArtisanService))
+		r.Get("/provider-assignments/{id}/payment", h.internalMaintenanceReadback)
+		r.Get("/managed-supply/{id}", h.internalManagedSupply)
+	})
+	r.Group(func(r chi.Router) {
 		r.Use(serviceauth.RequireCaller(platform.ArtisanService, platform.ProfessionalServicesService, platform.AdminService, platform.PropertyManagerService))
 		r.Get("/partner-records/{domain}/{id}", h.internalPartnerRecord)
 		r.Post("/partner-records/{domain}/{id}/transitions", h.internalPartnerTransition)
@@ -418,6 +423,8 @@ func (h *Handler) registerPartnerRoutes(r chi.Router) {
 	})
 	r.Group(func(r chi.Router) {
 		r.Use(serviceauth.RequireCaller(platform.ProfessionalServicesService))
+		r.Get("/project-authorizations/{id}", h.projectRead(true, false))
+		r.Get("/project-authorizations/{id}/schedule", h.projectRead(true, true))
 		r.Post("/professional-appointments/{id}/findings", h.internalProfessionalFinding)
 	})
 }

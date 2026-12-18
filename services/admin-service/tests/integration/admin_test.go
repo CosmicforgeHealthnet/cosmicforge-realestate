@@ -114,9 +114,9 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 	}
 
 	// Business submits a dispute for platform review.
-	org, dispute := ids.New(), ids.New()
+	org, dispute, artisan := ids.New(), ids.New(), ids.New()
 	deliver := func(state string, version int64) {
-		b := domainkit.BusinessEvent{OrganisationID: org, TargetID: dispute, Operation: state, State: state, Version: version, Snapshot: domainkit.BusinessDetail{Domain: "dispute", Kind: "DEPOSIT", Title: "Deposit dispute", Attributes: map[string]any{"claim_summary": "Deduction contested", "requested_remedy_minor": 50000.0}}}
+		b := domainkit.BusinessEvent{OrganisationID: org, TargetID: dispute, Operation: state, State: state, Version: version, Snapshot: domainkit.BusinessDetail{Domain: "dispute", Kind: "DEPOSIT", Title: "Deposit dispute", CounterpartyReference: "artisan-service:account:" + artisan.String(), Attributes: map[string]any{"claim_summary": "Deduction contested", "requested_remedy_minor": 50000.0}}}
 		env, _ := events.New(context.Background(), platform.BusinessOperationsService, "dispute.updated.v1", "dispute", dispute, b)
 		if err := database.WithTx(t.Context(), k.RT.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 			return usecases.DisputeHandler(k.RT)(ctx, tx, env, b)
@@ -175,7 +175,9 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 
 	// Restriction: reviewer proposes, supervisor approves with MFA; the
 	// owning service suspends the account.
-	artisan := ids.New()
+	if r := k.Actor(rev, "POST", "/restrictions", "wrong-target", map[string]any{"case_id": cid, "subject_service": "artisan-service", "subject_account_id": ids.New(), "reason": "Wrong target"}); r.Status != 403 {
+		t.Fatalf("arbitrary target %s", r.Raw)
+	}
 	rs := k.Actor(rev, "POST", "/restrictions", "r1", map[string]any{"case_id": cid, "subject_service": "artisan-service", "subject_account_id": artisan, "reason": "Repeated deposit abuse"})
 	if rs.Status != 201 {
 		t.Fatalf("restriction %d %s", rs.Status, rs.Raw)
@@ -187,7 +189,7 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 	if r := stepUp(sup, "POST", "/restrictions/"+rid+"/approve", "r3", map[string]any{"reason": "Approved after review"}, clk.code(secret)); r.Status != 200 || r.Data()["state"] != "ACTIVE" {
 		t.Fatalf("approve %d %s", r.Status, r.Raw)
 	}
-	if l := owner.last(); l["status"] != "SUSPENDED" || l["path"] != "/internal/v1/accounts/"+artisan.String()+"/status" || l["authorized"] != true {
+	if l := owner.last(); l["status"] != "SUSPENDED" || l["case_id"] != cid || l["restriction_id"] != rid || l["organisation_id"] != org.String() || l["path"] != "/internal/v1/accounts/"+artisan.String()+"/status" || l["authorized"] != true {
 		t.Fatalf("suspension call %v", l)
 	}
 

@@ -307,6 +307,7 @@ WORKERS = [
 # Tables whose primary key is not a CHECKed UUIDv7, with the reason. Any
 # other table must declare `id uuid PRIMARY KEY CHECK (... = '7')`.
 NOT_V7 = {
+    "manager_supply_dispatch": "keyed by the delegated command id (one delivery state per command)",
     "auth_sessions": "platform baseline (domainkit)", "auth_refresh_tokens": "platform baseline (domainkit)",
     "idempotency_records": "platform baseline (domainkit)", "outbox_events": "platform baseline: event_id from the envelope",
     "processed_events": "platform baseline: keyed by consumer + event", "audit_events": "platform baseline (domainkit)",
