@@ -154,6 +154,11 @@ func (s *svc) mixedTransaction(buyer bool) http.HandlerFunc {
 		}
 		e = s.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('id',q.checkout_ref,'package_id',p.id,'version',p.version,
  'hold_state',h.state,'order_id',o.id,'order_state',o.state,'booking_id',b.id,'booking_state',b.state,'visit_state',b.visit_state,
+ 'accepted_report_digest',CASE WHEN b.state='CONFIRMED' AND b.visit_state='COMPLETED' AND EXISTS(
+ SELECT FROM artisan_visit_history h WHERE h.booking_id=b.id AND h.version=b.version AND h.state='COMPLETED' AND h.action='accept'
+ AND h.actor_ref=q.buyer_ref AND h.actor_domain='marketplace' AND h.digest=b.report_digest)
+ AND NOT EXISTS(SELECT FROM vendor_warranty_claims c JOIN artisan_warranty_jobs j ON j.workmanship_id=c.workmanship_id OR j.service_warranty_id=c.service_warranty_id
+ WHERE j.booking_id=b.id AND c.state<>'ACCEPTED') THEN b.report_digest END,
  'labour_minor',x.labour_minor,'labour_fee_minor',x.labour_fee_minor,'labour_tax_minor',x.labour_tax_minor,'allocation_id',a.allocation_ref,
  'payment_state',a.payment_state,'currency','NGN','expires_at',q.expires_at)
  FROM provider_mixed_checkouts x JOIN provider_mixed_packages p ON p.id=x.package_id

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.session.revoked.v1.schema.json",
+  "title": "artisan.session.revoked.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.session.revoked.v1. Aggregate: account.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.session.revoked.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "account"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "ONE",
+            "ALL"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "scope",
+        "count"
+      ]
+    }
+  }
+}

@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -26,6 +27,26 @@ func validGTIN(raw string) bool {
 	return sum > 0 && sum%10 == 0
 }
 
+// Option identity belongs to the product. A second SKU, barcode, display
+// label or price cannot create a second copy of the same configuration.
+// Older drafts with no dimensions still use their unique variant labels.
+func optionCombination(o domainkit.ProductOptions) string {
+	normalize := func(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+	o.Colour, o.Size, o.Model = normalize(o.Colour), normalize(o.Size), normalize(o.Model)
+	o.Finish, o.Compatibility = normalize(o.Finish), normalize(o.Compatibility)
+	o.GTIN = ""
+	if o.Colour == "" && o.Size == "" && o.Model == "" && o.Finish == "" && o.Compatibility == "" && len(o.Contents) == 0 {
+		return ""
+	}
+	o.Contents = slices.Clone(o.Contents)
+	for i, part := range o.Contents {
+		o.Contents[i] = normalize(part)
+	}
+	slices.Sort(o.Contents)
+	key, _ := json.Marshal(o)
+	return string(key)
+}
+
 func (d productDraft) validateSupply() error {
 	if s := d.Supply; s != nil {
 		if s.LeadDays < 0 || s.LeadDays > 730 || len(s.Handling) > 600 || len(s.Restrictions) > 600 ||
@@ -34,6 +55,7 @@ func (d productDraft) validateSupply() error {
 		}
 	}
 	seen := map[string]bool{}
+	combinations := map[string]bool{}
 	for _, v := range d.Variants {
 		o := v.Options
 		if o == nil {
@@ -46,6 +68,12 @@ func (d productDraft) validateSupply() error {
 			return apperrors.Unprocessable("INVALID_VARIANT", "Check GTIN, compatibility and bundle contents for the selected variant.")
 		}
 		seen[o.GTIN] = true
+		if key := optionCombination(*o); key != "" {
+			if combinations[key] {
+				return apperrors.Unprocessable("DUPLICATE_VARIANT_OPTIONS", "Choose a distinct combination of product options.")
+			}
+			combinations[key] = true
+		}
 		for _, s := range append([]string{o.Finish, o.Colour, o.Size, o.Model, o.Compatibility}, o.Contents...) {
 			if s != strings.TrimSpace(s) || len(s) > 160 {
 				return apperrors.Unprocessable("INVALID_VARIANT", "Use short, trimmed variant descriptions.")

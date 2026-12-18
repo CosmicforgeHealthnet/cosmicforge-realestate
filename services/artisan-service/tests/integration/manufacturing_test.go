@@ -309,6 +309,9 @@ func TestManufacturing(t *testing.T) {
 	}
 	expect(act("inspect", map[string]any{"version": 18, "digest": d["digest"]}), 200)
 	finish["version"] = 19
+	finish["serial"] = " A"
+	expect(post(prod+"/complete", finish), 400)
+	finish["serial"] = "CABINET-910"
 	responses := make(chan domaintest.Response, 10)
 	for range 10 {
 		go func() { responses <- post(prod+"/complete", finish) }()
@@ -327,8 +330,11 @@ func TestManufacturing(t *testing.T) {
 	}
 	var output string
 	var cost int
-	if err = k.RT.Pool.QueryRow(ctx, "SELECT l.id::text,g.total_cost_minor FROM vendor_production_receipts g JOIN vendor_stock_lots l ON l.id=g.lot_id WHERE g.order_id=$1 AND l.owner_ref='CUSTOMER' AND l.on_hand=1", order).Scan(&output, &cost); err != nil || cost != 2550 {
+	if err = k.RT.Pool.QueryRow(ctx, "SELECT l.id::text,g.total_cost_minor FROM vendor_production_receipts g JOIN vendor_stock_lots l ON l.id=g.lot_id WHERE g.order_id=$1 AND l.owner_ref='CUSTOMER' AND l.on_hand=1 AND l.serial='CABINET-910' AND l.serial_origin AND l.unit_cost_minor=2550 AND l.cost_currency='NGN'", order).Scan(&output, &cost); err != nil || cost != 2550 {
 		t.Fatalf("receipt cost %d: %v", cost, err)
+	}
+	if r := request(buyer, "/"+order, nil); strings.Contains(string(r.Raw), "CABINET-910") || strings.Contains(string(r.Raw), "unit_cost_minor") {
+		t.Fatal("private production receipt disclosed before dispatch")
 	}
 	dispatch := map[string]any{"version": 20, "tracking_reference": "ship-42", "valid_until": time.Now().UTC().Add(time.Hour), "code": "0e10e01100aaa777"}
 	expect(post(root+"/dispatch", dispatch), 409)
@@ -388,6 +394,9 @@ func TestManufacturing(t *testing.T) {
 	backing.Store(paid)
 	checkFunding("COLLECTED")
 	expect(post(root+"/dispatch", dispatch), 200)
+	if r := request(buyer, "/"+order, nil); !strings.Contains(string(r.Raw), "CABINET-910") || !strings.Contains(string(r.Raw), "cabinets-05") || strings.Contains(string(r.Raw), "unit_cost_minor") {
+		t.Fatal("wrong customer serial or leaked cost", string(r.Raw))
+	}
 	expect(act("receive", map[string]any{"version": 24, "code": "4444444444444444"}), 409)
 	expect(act("receive", map[string]any{"version": 24, "code": dispatch["code"]}), 200)
 	expect(act("receive", map[string]any{"version": 25, "code": dispatch["code"]}), 409)
@@ -440,6 +449,29 @@ func TestManufacturing(t *testing.T) {
 	result := expect(k.Actor(owner, "GET", "/vendor/custom-orders/"+third, "", nil), 200)
 	if result["state"] != "EXPIRED" || result["version"] != float64(3) {
 		t.Fatalf("expiry failed: %v", result)
+	}
+
+	// A ready-stock run must not recycle a delivered customer serial.
+	// The failed serial check must not consume the receipt or create a lot.
+	ready := expect(post("/custom-orders", brief), 201)["id"].(string)
+	plan["order_id"], plan["batch"], plan["route"] = ready, "factory-ready", []string{"Final assembly"}
+	line["cost_minor"] = 100
+	expect(post("/production-orders", plan), 200)
+	readyPath := "/production-orders/" + ready
+	consume["version"] = 2
+	expect(post(readyPath+"/consume", consume), 200)
+	step["version"], step["step"] = 3, 1
+	expect(post(readyPath+"/steps", step), 200)
+	qc["version"] = 4
+	expect(post(readyPath+"/quality-check", qc), 200)
+	finish["version"], finish["serial"] = 5, "cabinet-910"
+	expect(post(readyPath+"/complete", finish), 409)
+	finish["serial"] = "CABINET-911"
+	expect(post(readyPath+"/complete", finish), 200)
+	var priced bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=1 FROM vendor_stock_lots l JOIN vendor_production_receipts r ON r.lot_id=l.id
+ WHERE r.order_id=$1 AND l.serial='CABINET-911' AND l.owner_ref='VENDOR' AND l.unit_cost_minor=650 AND l.cost_currency='NGN' AND l.on_hand=1`, ready).Scan(&priced); err != nil || !priced {
+		t.Fatal("missing costed finished unit", err)
 	}
 
 	// Only a signed Payment readback for the correct payer may unlock a deposit-backed build.

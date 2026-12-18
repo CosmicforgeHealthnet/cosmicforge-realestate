@@ -2,24 +2,24 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "DONE": 13,
-      "IN_PROGRESS": 415
+      "DONE": 24,
+      "IN_PROGRESS": 404
     },
     "journeys": {
-      "DONE": 11,
-      "IN_PROGRESS": 32
+      "DONE": 12,
+      "IN_PROGRESS": 31
     },
-    "public_per_prefix": 399,
+    "public_per_prefix": 402,
     "internal": 149,
-    "event_schemas": 80,
+    "event_schemas": 81,
     "durables": 5,
     "sweep_calls": 43,
     "migration_heads": {
       "admin-service": 11,
-      "artisan-service": 104,
+      "artisan-service": 107,
       "business-operations-service": 55,
       "individual-owner-service": 37,
-      "marketplace-service": 14,
+      "marketplace-service": 15,
       "media-document-service": 1,
       "notification-service": 11,
       "payment-service": 10,
@@ -49,6 +49,7 @@
     "GET /api/v1/vendor-artisan/artisan/services/{id}/schema",
     "GET /api/v1/vendor-artisan/artisan/slots",
     "GET /api/v1/vendor-artisan/artisan/timesheets",
+    "GET /api/v1/vendor-artisan/artisan/trade-mappings",
     "GET /api/v1/vendor-artisan/artisan/warranties",
     "GET /api/v1/vendor-artisan/auth/sessions",
     "GET /api/v1/vendor-artisan/brands",
@@ -203,8 +204,10 @@
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/asset-record",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/clear-stop",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/incidents",
+    "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-context",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-grants",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-review",
+    "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-revoke",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-sync",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/safety-check",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/service-warranties",
@@ -650,6 +653,7 @@
     "artisan.service.published.v1",
     "artisan.service.withdrawn.v1",
     "artisan.service_warranty.changed.v1",
+    "artisan.session.revoked.v1",
     "artisan.shipment.changed.v1",
     "artisan.storefront.changed.v1",
     "artisan.supply_agreement.changed.v1",
@@ -1576,6 +1580,27 @@
         "file": "00104_payment_readbacks.sql",
         "sha256_lf": "2e7912d20df4018a81880baa2e1f62b59e0c2a71556de87506881a1b4866e07a",
         "tables_introduced": []
+      },
+      {
+        "file": "00105_product_claim_items.sql",
+        "sha256_lf": "152a7229ec652ee969e7c082f276874212c193214b6b979e502a06fb791b8019",
+        "tables_introduced": [
+          "vendor_product_claim_escalations"
+        ]
+      },
+      {
+        "file": "00106_legacy_identity_manifest.sql",
+        "sha256_lf": "6f6fb4d73aa433d082083b867af2f45cb495ee61744471b66f9b4c29b2b2778e",
+        "tables_introduced": [
+          "provider_legacy_identity_manifest"
+        ]
+      },
+      {
+        "file": "00107_field_device_revocations.sql",
+        "sha256_lf": "7621a32bc4c8a524d28757bb6b9f7780636eb62049e202f087ef73fd0eac45ed",
+        "tables_introduced": [
+          "artisan_field_device_blocks"
+        ]
       }
     ],
     "business-operations-service": [
@@ -2006,6 +2031,10 @@
       {
         "file": "00014_cart_units.sql",
         "sha256_lf": "0b2acce56da0e7587b7a7e491473f43ee733cc19663b7ed21466cfae1b6cab00"
+      },
+      {
+        "file": "00015_installation_releases.sql",
+        "sha256_lf": "a061520c1daabc6821718d43d5f7c4f623f12c83fe7dc142b9e633fad12d0d08"
       }
     ],
     "media-document-service": [

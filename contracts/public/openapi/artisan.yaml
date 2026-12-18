@@ -3872,6 +3872,91 @@
         }
       }
     },
+    "/api/v1/artisan/artisan/jobs/{id}/offline-context": {
+      "post": {
+        "summary": "Read the current assignment subset for encrypted offline use. Refuse expired grants or changes of device, version or worker.",
+        "operationId": "artisanPOST_artisan_jobs_id_offline_context",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "device_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "grant_id",
+                  "device_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/artisan/jobs/{id}/offline-grants": {
       "post": {
         "summary": "Request a short-lived assignment and device grant.",
@@ -3945,7 +4030,11 @@
                   "version": {
                     "type": "integer"
                   }
-                }
+                },
+                "required": [
+                  "device_id",
+                  "version"
+                ]
               }
             }
           }
@@ -4028,7 +4117,101 @@
                   "reason": {
                     "type": "string"
                   }
+                },
+                "required": [
+                  "record_id",
+                  "decision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/artisan/jobs/{id}/offline-revoke": {
+      "post": {
+        "summary": "Revoke a lost, stolen or retired installation across a worker's visits for this workspace. Supervisors require fresh authentication.",
+        "operationId": "artisanPOST_artisan_jobs_id_offline_revoke",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "LOST",
+                      "STOLEN",
+                      "RETIRED"
+                    ]
+                  }
+                },
+                "required": [
+                  "grant_id",
+                  "reason"
+                ]
               }
             }
           }
@@ -4130,7 +4313,16 @@
                     "type": "string",
                     "format": "uuid"
                   }
-                }
+                },
+                "required": [
+                  "grant_id",
+                  "device_id",
+                  "operation_id",
+                  "version",
+                  "observed_at",
+                  "kind",
+                  "detail"
+                ]
               }
             }
           }
@@ -5712,6 +5904,47 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/artisan/artisan/trade-mappings": {
+      "get": {
+        "summary": "Navigate each legacy profile trade to a canonical category and example service form. Confers no role or credential.",
+        "operationId": "artisanGET_artisan_trade_mappings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/artisan/artisan/warranties": {
@@ -22407,7 +22640,7 @@
     },
     "/api/v1/artisan/vendor/production-orders/{id}/complete": {
       "post": {
-        "summary": "Receive the finished lot after QC and any required buyer inspection.",
+        "summary": "Receive the finished lot after QC and any required buyer inspection. A single indivisible unit can carry a unique serial.",
         "operationId": "artisanPOST_vendor_production_orders_id_complete",
         "responses": {
           "200": {
@@ -22476,6 +22709,11 @@
                   },
                   "reason": {
                     "type": "string"
+                  },
+                  "serial": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -26149,7 +26387,7 @@
     },
     "/api/v1/artisan/vendor/returns/{id}/replace": {
       "post": {
-        "summary": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements.",
+        "summary": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements. Name the original warranty only to preserve coverage through its original expiry.",
         "operationId": "artisanPOST_vendor_returns_id_replace",
         "responses": {
           "200": {
@@ -26213,6 +26451,10 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "warranty_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "version": {
                     "type": "integer"
                   },
@@ -26229,6 +26471,7 @@
                   }
                 },
                 "required": [
+                  "warranty_id",
                   "version",
                   "batch",
                   "code"
@@ -35345,6 +35588,91 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/artisan/jobs/{id}/offline-context": {
+      "post": {
+        "summary": "Read the current assignment subset for encrypted offline use. Refuse expired grants or changes of device, version or worker.",
+        "operationId": "vendor_artisanPOST_artisan_jobs_id_offline_context",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "device_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "grant_id",
+                  "device_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/artisan/jobs/{id}/offline-grants": {
       "post": {
         "summary": "Request a short-lived assignment and device grant.",
@@ -35418,7 +35746,11 @@
                   "version": {
                     "type": "integer"
                   }
-                }
+                },
+                "required": [
+                  "device_id",
+                  "version"
+                ]
               }
             }
           }
@@ -35501,7 +35833,101 @@
                   "reason": {
                     "type": "string"
                   }
+                },
+                "required": [
+                  "record_id",
+                  "decision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/jobs/{id}/offline-revoke": {
+      "post": {
+        "summary": "Revoke a lost, stolen or retired installation across a worker's visits for this workspace. Supervisors require fresh authentication.",
+        "operationId": "vendor_artisanPOST_artisan_jobs_id_offline_revoke",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "LOST",
+                      "STOLEN",
+                      "RETIRED"
+                    ]
+                  }
+                },
+                "required": [
+                  "grant_id",
+                  "reason"
+                ]
               }
             }
           }
@@ -35603,7 +36029,16 @@
                     "type": "string",
                     "format": "uuid"
                   }
-                }
+                },
+                "required": [
+                  "grant_id",
+                  "device_id",
+                  "operation_id",
+                  "version",
+                  "observed_at",
+                  "kind",
+                  "detail"
+                ]
               }
             }
           }
@@ -37185,6 +37620,47 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/trade-mappings": {
+      "get": {
+        "summary": "Navigate each legacy profile trade to a canonical category and example service form. Confers no role or credential.",
+        "operationId": "vendor_artisanGET_artisan_trade_mappings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/artisan/warranties": {
@@ -53880,7 +54356,7 @@
     },
     "/api/v1/vendor-artisan/vendor/production-orders/{id}/complete": {
       "post": {
-        "summary": "Receive the finished lot after QC and any required buyer inspection.",
+        "summary": "Receive the finished lot after QC and any required buyer inspection. A single indivisible unit can carry a unique serial.",
         "operationId": "vendor_artisanPOST_vendor_production_orders_id_complete",
         "responses": {
           "200": {
@@ -53949,6 +54425,11 @@
                   },
                   "reason": {
                     "type": "string"
+                  },
+                  "serial": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -57622,7 +58103,7 @@
     },
     "/api/v1/vendor-artisan/vendor/returns/{id}/replace": {
       "post": {
-        "summary": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements.",
+        "summary": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements. Name the original warranty only to preserve coverage through its original expiry.",
         "operationId": "vendor_artisanPOST_vendor_returns_id_replace",
         "responses": {
           "200": {
@@ -57686,6 +58167,10 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "warranty_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "version": {
                     "type": "integer"
                   },
@@ -57702,6 +58187,7 @@
                   }
                 },
                 "required": [
+                  "warranty_id",
                   "version",
                   "batch",
                   "code"

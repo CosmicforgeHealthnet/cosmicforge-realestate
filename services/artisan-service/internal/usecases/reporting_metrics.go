@@ -107,7 +107,7 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
 ), quality AS (
  SELECT count(*) warranty_claims,count(*) FILTER(WHERE EXISTS(SELECT FROM vendor_claim_history h WHERE h.claim_id=c.id AND h.state='APPEALED')) appealed,
  count(*) FILTER(WHERE c.service_warranty_id IS NOT NULL) supplemental_claims,
- count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_service_escalations x WHERE x.claim_id=c.id)) escalated_claims,
+ count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_service_escalations x WHERE x.claim_id=c.id) OR EXISTS(SELECT FROM vendor_product_claim_escalations y WHERE y.claim_id=c.id)) escalated_claims,
  count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_claim_revisits v WHERE v.claim_id=c.id)) revisited_claims
  FROM vendor_warranty_claims c
  LEFT JOIN vendor_product_warranties p ON p.id=c.warranty_id LEFT JOIN vendor_shipments s ON s.id=p.shipment_id

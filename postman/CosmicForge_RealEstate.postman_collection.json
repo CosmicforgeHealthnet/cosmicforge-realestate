@@ -2476,6 +2476,51 @@
           }
         },
         {
+          "name": "POST /combined/transactions/{id}/release",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/combined/transactions/{{id}}/release",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "combined",
+                "transactions",
+                "{{id}}",
+                "release"
+              ]
+            },
+            "description": "Authorize release of the exact net installer earnings after accepting the work report. Goods earnings remain separate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"booking_id\": \"{{booking_id}}\",\n  \"report_digest\": \"\",\n  \"amount_minor\": 1,\n  \"authorize_release\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /commerce-checkouts",
           "request": {
             "method": "GET",
@@ -2890,10 +2935,10 @@
                 "claims"
               ]
             },
-            "description": "Submit a batch warranty claim or respond to a decision.",
+            "description": "Submit a warranty claim with the covered batch and exact serial for serialized goods. Respond by claim ID.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"warranty_id\": \"{{warranty_id}}\",\n  \"action\": \"\",\n  \"batch\": \"\",\n  \"detail\": \"\",\n  \"claim_id\": \"{{claim_id}}\",\n  \"version\": 1\n}",
+              "raw": "{\n  \"serial\": \"\",\n  \"warranty_id\": \"{{warranty_id}}\",\n  \"action\": \"\",\n  \"batch\": \"\",\n  \"detail\": \"\",\n  \"claim_id\": \"{{claim_id}}\",\n  \"version\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -728998,6 +729043,96 @@
           }
         },
         {
+          "name": "POST /artisan/jobs/{id}/offline-context",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/jobs/{{id}}/offline-context",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "jobs",
+                "{{id}}",
+                "offline-context"
+              ]
+            },
+            "description": "Read the current assignment subset for encrypted offline use. Refuse expired grants or changes of device, version or worker.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_id\": \"{{grant_id}}\",\n  \"device_id\": \"{{device_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /artisan/jobs/{id}/offline-revoke",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/jobs/{{id}}/offline-revoke",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "jobs",
+                "{{id}}",
+                "offline-revoke"
+              ]
+            },
+            "description": "Revoke a lost, stolen or retired installation across a worker's visits for this workspace. Supervisors require fresh authentication.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_id\": \"{{grant_id}}\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /artisan/jobs/{id}/offline-sync",
           "request": {
             "method": "POST",
@@ -733301,6 +733436,36 @@
           }
         },
         {
+          "name": "GET /artisan/trade-mappings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/trade-mappings",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "trade-mappings"
+              ]
+            },
+            "description": "Navigate each legacy profile trade to a canonical category and example service form. Confers no role or credential."
+          }
+        },
+        {
           "name": "GET /artisan/emergency/availability",
           "request": {
             "method": "GET",
@@ -734945,10 +735110,10 @@
                 "replace"
               ]
             },
-            "description": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements.",
+            "description": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements. Name the original warranty only to preserve coverage through its original expiry.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"batch\": \"\",\n  \"serial\": \"\",\n  \"code\": \"\"\n}",
+              "raw": "{\n  \"warranty_id\": \"{{warranty_id}}\",\n  \"version\": 1,\n  \"batch\": \"\",\n  \"serial\": \"\",\n  \"code\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -736461,10 +736626,10 @@
                 "complete"
               ]
             },
-            "description": "Receive the finished lot after QC and any required buyer inspection.",
+            "description": "Receive the finished lot after QC and any required buyer inspection. A single indivisible unit can carry a unique serial.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"reason\": \"\"\n}",
+              "raw": "{\n  \"version\": 1,\n  \"reason\": \"\",\n  \"serial\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -744683,6 +744848,96 @@
               }
             },
             {
+              "name": "POST /artisan/jobs/{id}/offline-context",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/jobs/{{id}}/offline-context",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "jobs",
+                    "{{id}}",
+                    "offline-context"
+                  ]
+                },
+                "description": "Read the current assignment subset for encrypted offline use. Refuse expired grants or changes of device, version or worker.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"grant_id\": \"{{grant_id}}\",\n  \"device_id\": \"{{device_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /artisan/jobs/{id}/offline-revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/jobs/{{id}}/offline-revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "jobs",
+                    "{{id}}",
+                    "offline-revoke"
+                  ]
+                },
+                "description": "Revoke a lost, stolen or retired installation across a worker's visits for this workspace. Supervisors require fresh authentication.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"grant_id\": \"{{grant_id}}\",\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /artisan/jobs/{id}/offline-sync",
               "request": {
                 "method": "POST",
@@ -748986,6 +749241,36 @@
               }
             },
             {
+              "name": "GET /artisan/trade-mappings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/trade-mappings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "trade-mappings"
+                  ]
+                },
+                "description": "Navigate each legacy profile trade to a canonical category and example service form. Confers no role or credential."
+              }
+            },
+            {
               "name": "GET /artisan/emergency/availability",
               "request": {
                 "method": "GET",
@@ -750630,10 +750915,10 @@
                     "replace"
                   ]
                 },
-                "description": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements.",
+                "description": "Hold another batch for ten minutes at the original warehouse. Use a distinct serial for serialized replacements. Name the original warranty only to preserve coverage through its original expiry.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"version\": 1,\n  \"batch\": \"\",\n  \"serial\": \"\",\n  \"code\": \"\"\n}",
+                  "raw": "{\n  \"warranty_id\": \"{{warranty_id}}\",\n  \"version\": 1,\n  \"batch\": \"\",\n  \"serial\": \"\",\n  \"code\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -752146,10 +752431,10 @@
                     "complete"
                   ]
                 },
-                "description": "Receive the finished lot after QC and any required buyer inspection.",
+                "description": "Receive the finished lot after QC and any required buyer inspection. A single indivisible unit can carry a unique serial.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"version\": 1,\n  \"reason\": \"\"\n}",
+                  "raw": "{\n  \"version\": 1,\n  \"reason\": \"\",\n  \"serial\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -759718,6 +760003,42 @@
               ]
             },
             "description": "Supervisor publishes an approved rule and verifies Provider acknowledgement."
+          }
+        },
+        {
+          "name": "POST /vendor-artisan/categories/{id}/retire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/vendor-artisan/categories/{{id}}/retire",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "vendor-artisan",
+                "categories",
+                "{{id}}",
+                "retire"
+              ]
+            },
+            "description": "Apply an independently approved retirement draft. The ID selects the forward revision with retired set to true."
           }
         },
         {

@@ -21,6 +21,12 @@ The [local environment and reproduction instructions](../vendor-artisan-load.md)
 
 After migration 101 the seven pricing and sales tests passed in 56.198 seconds. The stock run returned one success, 99 conflicts, zero unexpected errors, 32.31 requests/s and 3095.17 ms elapsed. Median, p95 and maximum were 2902.20, 2952.35 and 3022.72 ms. All eight paused requests were blocked. These runs shared the machine with other builds. Use a fresh capture for the final commit.
 
+## Public gateway contention on 18 December
+
+The isolated compatibility run used Windows race binaries, independent service processes and disposable data. One of 100 competing requests reserved the final bag, and 99 received a stock conflict. Elapsed time was 319.896 ms at 312.60 requests/s. Median latency was 245.8742 ms and p95 was 317.072 ms. For one remaining coupon redemption, one checkout succeeded and one received a promotion conflict in 155.9742 ms. Median latency was 134.1604 ms and p95 was 155.9742 ms. The same run later timed out on a separate delegated invoice check. These measurements cover the individual races only.
+
+A separate local integration test verified one account and one session for 12 concurrent submissions of one code. Eleven submissions failed with HTTP 400. Total time was 85.9836 ms at 139.56 requests/s, median 56.8457 ms and p95 83.3961 ms.
+
 ## Evidence retention
 
 Use the [staging collector](../../../scripts/ci/provider-evidence.py) and the original Backend artifacts for the same SHA. Check the names, platform, CPU count, outcomes, timings, queue counts and exact package test results. A missing result or a successful job on a different commit cannot certify J43. Keep event details, call bodies and credentials out of the report.

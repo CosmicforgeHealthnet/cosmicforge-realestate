@@ -8,6 +8,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
 // A manager can request goods. The payer is the source organisation, with a
@@ -78,11 +79,30 @@ func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string,
 	if res := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", ref); res.status >= 300 {
 		t.Fatal(res.status, string(res.body))
 	}
-	eventually(t, 90*time.Second, "corporate material collection", func() bool {
+	// A charge webhook is collection evidence only. Settlement must be
+	// independently observed before Business can report available backing.
+	verified := func() domainkit.SupplyPayment {
 		v := dataOf[domainkit.SupplyPayment](t, b.must(b.owner, "GET", orderPath+"/payment", nil, 200))
 		if v.Intent != collection.Intent || v.Amount != amount || v.Currency != "NGN" || v.Refunded != 0 || v.Reversed != 0 {
 			t.Fatal("unexpected corporate payment readback")
 		}
+		return v
+	}
+	eventually(t, 90*time.Second, "verified corporate charge", func() bool {
+		v := verified()
+		if v.Funded {
+			t.Fatal("unsettled collection was reported funded")
+		}
+		if v.State == "VERIFIED_SUCCESS" {
+			return true
+		}
+		time.Sleep(500 * time.Millisecond)
+		return false
+	})
+	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
+	p.checked(p.signedCall(platform.AdminService, platform.PaymentService, finance, "POST", "/internal/v1/transaction-funding", map[string]any{"intent_id": collection.Intent, "settlement_ref": p.paystack.settle(ref), "cash_evidence_ref": "test-bank-" + collection.Intent.String(), "approvers": []string{"finance-a", "finance-b"}}, ids.New().String()), 200)
+	eventually(t, 90*time.Second, "corporate material funding", func() bool {
+		v := verified()
 		if v.State == "VERIFIED_SUCCESS" && v.Funded {
 			return true
 		}

@@ -83,16 +83,17 @@ func (s *svc) issueFieldGrant(w http.ResponseWriter, r *http.Request) {
 		Device  ids.ID `json:"device_id"`
 		Version int64  `json:"version"`
 	}
+	if e = s.readFieldDevice(w, r, id, &input, &input.Device); e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
 	var proof fieldProof
 	pre := func(ctx context.Context) error {
-		if input.Device.ValidateV7() != nil {
-			return apperrors.InvalidRequest("Choose a device identifier.")
-		}
 		var e error
 		proof, e = s.fieldProof(ctx, id)
 		return e
 	}
-	s.rt.CommandWithPre(w, r, "field.grant", &input, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+	s.rt.CommandWithPre(w, r, "field.grant", nil, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		f, e := proof.lock(ctx, tx, id)
 		if e != nil {
 			return domainkit.Change{}, e
@@ -101,6 +102,12 @@ func (s *svc) issueFieldGrant(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, visitChanged()
 		}
 		grant, actor := ids.New(), domainkit.ActorID(ctx)
+		if e = lockFieldDevice(ctx, tx, f.Workspace, actor, input.Device); e != nil {
+			return domainkit.Change{}, e
+		}
+		if e = checkFieldDevice(ctx, tx, f.Workspace, actor, input.Device); e != nil {
+			return domainkit.Change{}, e
+		}
 		if _, e = tx.Exec(ctx, "UPDATE artisan_field_grants SET revoked_at=now() WHERE actor_id=$1 AND booking_id=$2 AND revoked_at IS NULL", actor, id); e != nil {
 			return domainkit.Change{}, e
 		}
@@ -132,9 +139,13 @@ func (s *svc) syncField(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in fieldNote
+	if e = s.readFieldDevice(w, r, id, &in, &in.Device); e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
 	var proof fieldProof
 	pre := func(ctx context.Context) error {
-		if in.Device.ValidateV7() != nil || in.Operation.ValidateV7() != nil || in.Grant.ValidateV7() != nil || !jobText(in.Detail) || !slices.Contains([]string{"PROGRESS", "TIME", "CHECKLIST", "EVIDENCE"}, in.Kind) || (in.Kind == "EVIDENCE") != (in.Media != nil) {
+		if in.Operation.ValidateV7() != nil || in.Grant.ValidateV7() != nil || !jobText(in.Detail) || !slices.Contains([]string{"PROGRESS", "TIME", "CHECKLIST", "EVIDENCE"}, in.Kind) || (in.Kind == "EVIDENCE") != (in.Media != nil) {
 			return apperrors.InvalidRequest("Choose a device operation and record type with an observation.")
 		}
 		var e error
@@ -159,7 +170,7 @@ func (s *svc) syncField(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	}
-	s.rt.CommandWithPre(w, r, "field.sync", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+	s.rt.CommandWithPre(w, r, "field.sync", nil, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		f, e := proof.lock(ctx, tx, id)
 		if e != nil {
 			return domainkit.Change{}, e

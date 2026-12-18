@@ -4,6 +4,8 @@ Provider migrations 73 and 74 add delivery requests, transport jobs and history.
 
 Vendor dispatch requires a booked job against a current quote, an unchanged fee and a safe shipment. Delivery requires a unique proof reference. Failed and cancelled jobs retain history. Provider records each transition with a version and an outbox event. A carrier delivery alone has no authority over stock, payment, custody or acceptance. The buyer still needs the original confirmation procedure and can report a shortage or damage.
 
+The worker cancels an unbooked quote once its quoted deadline or delivery window ends. This also applies to an unanswered quote with an expired window when the carrier adapter is absent. The shipment stays packed. A successful cancellation permits a fresh pick after shipment cancellation, subject to valid warehouse and collection windows. Pending bookings, active jobs and cancellation requests remain on the signed readback path.
+
 ## Carrier boundary
 
 The injected CarrierPort supports QUOTE, BOOK, STATUS and CANCEL using stable operation keys. The local adapter tests authenticate the returned status with HMAC over the serialized response. Job ID, terms digest, increasing remote version, immutable fee and external references must agree before the update commits. A leased worker can retry after outages. Stale, conflicting or unauthenticated responses cannot advance the job. Cancellation requests can race a genuine dispatch or delivery.

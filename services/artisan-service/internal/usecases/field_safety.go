@@ -108,6 +108,8 @@ func (s *svc) fieldStatus(w http.ResponseWriter, r *http.Request) {
 	e = s.rt.Pool.QueryRow(ctx, `SELECT jsonb_build_object('booking_id',$1::uuid,'version',$2::bigint,'check_required',$3 OR EXISTS(SELECT FROM artisan_work_stops WHERE booking_id=$1),
  'open_stops',coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'reason',reason,'reported_at',reported_at) ORDER BY reported_at)
  FROM artisan_work_stops WHERE booking_id=$1 AND cleared_at IS NULL),'[]'::jsonb),
+ 'offline_grants',coalesce((SELECT jsonb_agg(jsonb_build_object('id',g.id,'assignment_id',g.assignment_id,'expires_at',g.expires_at) ORDER BY g.id)
+ FROM artisan_field_grants g WHERE g.booking_id=$1 AND g.revoked_at IS NULL AND g.expires_at>clock_timestamp() AND ($4 OR g.actor_id=$5)),'[]'::jsonb),
  'records',coalesce((SELECT jsonb_agg(row) FROM (SELECT jsonb_build_object('id',r.id,'kind',r.kind,'observed_at',r.observed_at,'detail',r.detail,'status',r.status,'reason',r.reason) AS row
  FROM artisan_field_records r JOIN artisan_field_grants g ON g.id=r.grant_id WHERE g.booking_id=$1 AND ($4 OR r.actor_id=$5) ORDER BY r.id DESC LIMIT 50) rows),'[]'::jsonb))`, id, f.Version, f.Required, f.Owner == domainkit.ActorID(ctx), domainkit.ActorID(ctx)).Scan(&raw)
 	if e != nil {

@@ -1,6 +1,6 @@
 // Command migrate applies artisan_db Goose migrations:
 //
-//	migrate [up | down-to <version> | status | version]
+//	migrate [up | down-to <version> | status | version | legacy --verify]
 //
 // DATABASE_URL (or DATABASE_URL_FILE) must point at artisan_db.
 package main
@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/legacy"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/migrate"
 )
@@ -33,6 +34,8 @@ func main() {
 	var err error
 	if len(args) > 0 && args[0] == "catalogue" {
 		err = runCatalogue(ctx, args[1:], url)
+	} else if len(args) > 0 && args[0] == "legacy" {
+		err = verifyLegacy(ctx, args[1:], url)
 	} else {
 		err = migrate.Run(ctx, args, url, migrations.FS, os.Stdout)
 	}
@@ -75,4 +78,20 @@ func runCatalogue(ctx context.Context, args []string, databaseURL string) error 
 		return err
 	}
 	return json.NewEncoder(os.Stdout).Encode(plan)
+}
+
+func verifyLegacy(ctx context.Context, args []string, url string) error {
+	if len(args) != 1 || args[0] != "--verify" || url == "" {
+		return fmt.Errorf("usage: migrate legacy --verify with a configured Provider database")
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		return fmt.Errorf("invalid Provider database configuration")
+	}
+	defer pool.Close()
+	report, err := legacy.Verify(ctx, pool)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(os.Stdout).Encode(report)
 }

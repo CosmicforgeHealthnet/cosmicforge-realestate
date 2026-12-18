@@ -116,7 +116,7 @@ func (s *svc) readReturn(w http.ResponseWriter, r *http.Request) {
 	err = s.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('id',r.id,'order_id',o.id,'shipment_id',r.shipment_id,
  'reason',r.reason,'state',r.state,'version',r.version,'quantity',r.qty::text,'unit',l.unit,'batch',l.batch,
  'serial',l.serial,'unit_cost_minor',l.unit_cost_minor,'cost_currency',l.cost_currency,
- 'replacement',(SELECT jsonb_build_object('batch',b.batch,'serial',b.serial,'unit_cost_minor',b.unit_cost_minor,'cost_currency',b.cost_currency,
+ 'replacement',(SELECT jsonb_build_object('warranty_id',x.warranty_id,'batch',b.batch,'serial',b.serial,'unit_cost_minor',b.unit_cost_minor,'cost_currency',b.cost_currency,
  'expires_at',h.expires_at,'collected_at',x.collected_at)
  FROM vendor_replacements x JOIN vendor_stock_reservations h ON h.id=x.reservation_id JOIN vendor_stock_lots b ON b.id=h.lot_id
  WHERE x.return_id=r.id AND (x.collected_at IS NOT NULL OR (h.state='HELD' AND h.expires_at>clock_timestamp()))),

@@ -20,10 +20,11 @@ func (s *svc) offerReplacement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Version int64  `json:"version"`
-		Batch   string `json:"batch"`
-		Serial  string `json:"serial,omitempty"`
-		Code    string `json:"code"`
+		Warranty *ids.ID `json:"warranty_id,omitempty"`
+		Version  int64   `json:"version"`
+		Batch    string  `json:"batch"`
+		Serial   string  `json:"serial,omitempty"`
+		Code     string  `json:"code"`
 	}
 	s.rt.Command(w, r, "goods_return.replace", &input, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		actor := domainkit.ActorID(ctx)
@@ -66,7 +67,10 @@ func (s *svc) offerReplacement(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, returnConflict()
 		}
-		tag, err = tx.Exec(ctx, `INSERT INTO vendor_replacements(reservation_id,return_id,proof_hash) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, hold, id, hashCode("replacement:"+input.Code))
+		tag, err = tx.Exec(ctx, `INSERT INTO vendor_replacements(reservation_id,return_id,proof_hash,warranty_id)
+ SELECT $1,$2,$3,$4 WHERE $4::uuid IS NULL OR EXISTS(
+ SELECT FROM vendor_product_warranties w WHERE w.id=$4 AND w.shipment_id=$5 AND w.state='ACTIVE' AND w.ends_at>clock_timestamp() FOR SHARE)
+ ON CONFLICT DO NOTHING`, hold, id, hashCode("replacement:"+input.Code), input.Warranty, shipment)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -82,7 +86,7 @@ func (s *svc) offerReplacement(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		return s.returnChange(ctx, tx, id, shipment, version+1, "INSPECTED", map[string]any{"replacement_batch": input.Batch, "replacement_serial": input.Serial})
+		return s.returnChange(ctx, tx, id, shipment, version+1, "INSPECTED", map[string]any{"replacement_batch": input.Batch, "replacement_serial": input.Serial, "warranty_id": input.Warranty})
 	})
 }
 
@@ -113,6 +117,8 @@ func (s *svc) collectReplacement(w http.ResponseWriter, r *http.Request) {
 		err = tx.QueryRow(ctx, `SELECT h.id FROM vendor_replacements x JOIN vendor_stock_reservations h ON h.id=x.reservation_id
  JOIN vendor_stock_lots l ON l.id=h.lot_id JOIN vendor_returns r ON r.id=x.return_id
  WHERE r.id=$1 AND x.proof_hash=$2 AND x.collected_at IS NULL AND r.state='INSPECTED' AND h.state='HELD'
+ AND (x.warranty_id IS NULL OR EXISTS(SELECT FROM vendor_product_warranties w WHERE w.id=x.warranty_id AND w.shipment_id=r.shipment_id
+ AND w.state='ACTIVE' AND w.ends_at>clock_timestamp() FOR SHARE))
  AND l.batch=$3 AND l.serial IS NOT DISTINCT FROM nullif($4::text,'') AND l.on_hand>=h.qty
  AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
  AND EXISTS(SELECT FROM vendor_warehouses w WHERE w.id=l.warehouse_id AND w.closed_at IS NULL FOR SHARE)
@@ -133,7 +139,7 @@ func (s *svc) collectReplacement(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, returnConflict()
 		}
-		_, err = tx.Exec(ctx, `UPDATE vendor_replacements SET collected_at=now(),buyer_ref=$2 WHERE reservation_id=$1`, hold, in.Buyer)
+		_, err = tx.Exec(ctx, `UPDATE vendor_replacements SET collected_at=clock_timestamp(),buyer_ref=$2 WHERE reservation_id=$1`, hold, in.Buyer)
 		if err != nil {
 			return domainkit.Change{}, err
 		}

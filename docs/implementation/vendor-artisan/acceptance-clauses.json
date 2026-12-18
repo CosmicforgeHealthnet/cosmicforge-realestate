@@ -9,7 +9,9 @@
       "files": [
         "services/artisan-service/internal/usecases/profile.go",
         "services/artisan-service/internal/usecases/grants.go",
-        "services/artisan-service/internal/usecases/owner.go"
+        "services/artisan-service/internal/usecases/owner.go",
+        "services/artisan-service/internal/legacy/manifest.go",
+        "services/artisan-service/cmd/migrate/main.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/capabilities": {
@@ -180,7 +182,8 @@
       },
       "provider_event_references": [
         "artisan.account.registered.v1",
-        "artisan.account.security_changed.v1"
+        "artisan.account.security_changed.v1",
+        "artisan.session.revoked.v1"
       ],
       "provider_sweeps": [
         "sendProviderEmailCodes"
@@ -637,7 +640,8 @@
         "services/artisan-service/internal/usecases/publication.go",
         "services/artisan-service/internal/usecases/category_requests.go",
         "services/artisan-service/internal/usecases/product_publication.go",
-        "services/artisan-service/internal/usecases/service_publication.go"
+        "services/artisan-service/internal/usecases/service_publication.go",
+        "services/admin-service/internal/usecases/provider_policy.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/brands": {
@@ -1965,6 +1969,7 @@
         "vendor_pickup_windows": "00031_pickup_windows.sql",
         "vendor_price_audiences": "00101_price_audiences.sql",
         "vendor_price_books": "00019_vendor_price_books.sql",
+        "vendor_product_claim_escalations": "00105_product_claim_items.sql",
         "vendor_product_skus": "00017_vendor_product_drafts.sql",
         "vendor_product_warranties": "00037_product_warranties.sql",
         "vendor_products": "00017_vendor_product_drafts.sql",
@@ -2154,6 +2159,7 @@
         "vendor_order_lines": "00032_seller_orders.sql",
         "vendor_payment_operations": "00034_payment_holds.sql",
         "vendor_product_versions": "00017_vendor_product_drafts.sql",
+        "vendor_product_warranties": "00037_product_warranties.sql",
         "vendor_products": "00017_vendor_product_drafts.sql",
         "vendor_refund_requests": "00036_goods_returns.sql",
         "vendor_replacements": "00040_replacements.sql",
@@ -2240,8 +2246,8 @@
         "vendor_checkout_holds": "00027_commerce_holds.sql",
         "vendor_claim_history": "00037_product_warranties.sql",
         "vendor_commerce_quotes": "00026_commerce_quotes.sql",
-        "vendor_manifest_lots": "00035_pickup_shipments.sql",
         "vendor_order_lines": "00032_seller_orders.sql",
+        "vendor_product_claim_escalations": "00105_product_claim_items.sql",
         "vendor_product_warranties": "00037_product_warranties.sql",
         "vendor_products": "00017_vendor_product_drafts.sql",
         "vendor_recall_cases": "00038_product_recalls.sql",
@@ -2546,7 +2552,8 @@
       "files": [
         "services/artisan-service/internal/usecases/service_offerings.go",
         "services/artisan-service/internal/usecases/service_publication.go",
-        "services/artisan-service/internal/usecases/discovery.go"
+        "services/artisan-service/internal/usecases/discovery.go",
+        "services/artisan-service/internal/usecases/trade_mappings.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/artisan/services": {
@@ -2560,6 +2567,10 @@
         "GET /api/v1/vendor-artisan/artisan/services/{id}/schema": {
           "access": "Account",
           "handler": "readOfferings"
+        },
+        "GET /api/v1/vendor-artisan/artisan/trade-mappings": {
+          "access": "Account",
+          "handler": "tradeMappings"
         },
         "GET /internal/v1/vendor-artisan/managed-supply/services": {
           "access": "BusinessOperationsService, IndividualOwnerService, PropertyManagerService",
@@ -3706,7 +3717,8 @@
         "services/artisan-service/internal/usecases/combined_packages.go",
         "services/artisan-service/internal/usecases/combined_checkout.go",
         "services/artisan-service/internal/usecases/commitments.go",
-        "services/artisan-service/internal/usecases/goods_payment.go"
+        "services/artisan-service/internal/usecases/goods_payment.go",
+        "services/marketplace-service/internal/customer/combined_release.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/combined/packages": {
@@ -3757,6 +3769,7 @@
       "provider_tables_and_first_migrations": {
         "artisan_service_bookings": "00043_service_slots.sql",
         "artisan_service_slots": "00043_service_slots.sql",
+        "artisan_visit_history": "00045_service_visits.sql",
         "provider_mixed_checkouts": "00065_combined.sql",
         "provider_mixed_packages": "00065_combined.sql",
         "provider_role_grants": "00021_provider_grants.sql",
@@ -3771,7 +3784,8 @@
         "vendor_seller_orders": "00032_seller_orders.sql",
         "vendor_stock_lots": "00018_vendor_inventory.sql",
         "vendor_stock_movements": "00018_vendor_inventory.sql",
-        "vendor_stock_reservations": "00018_vendor_inventory.sql"
+        "vendor_stock_reservations": "00018_vendor_inventory.sql",
+        "vendor_warranty_claims": "00037_product_warranties.sql"
       },
       "provider_event_references": [
         "artisan.combined_checkout.changed.v1",
@@ -3861,6 +3875,7 @@
         "vendor_delivery_requests": "00073_transport.sql",
         "vendor_order_lines": "00032_seller_orders.sql",
         "vendor_pickup_windows": "00031_pickup_windows.sql",
+        "vendor_product_claim_escalations": "00105_product_claim_items.sql",
         "vendor_product_skus": "00017_vendor_product_drafts.sql",
         "vendor_product_warranties": "00037_product_warranties.sql",
         "vendor_products": "00017_vendor_product_drafts.sql",
@@ -4458,7 +4473,8 @@
         "services/artisan-service/internal/usecases/privacy_sweep.go",
         "services/artisan-service/internal/usecases/privacy_handover.go",
         "services/artisan-service/internal/usecases/field_safety.go",
-        "services/artisan-service/internal/usecases/field_sync.go"
+        "services/artisan-service/internal/usecases/field_sync.go",
+        "services/artisan-service/internal/usecases/field_devices.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/artisan/jobs/{id}/field-status": {
@@ -4489,6 +4505,10 @@
           "access": "Account",
           "handler": "safetyAction"
         },
+        "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-context": {
+          "access": "Account",
+          "handler": "fieldContext"
+        },
         "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-grants": {
           "access": "Account",
           "handler": "issueFieldGrant"
@@ -4496,6 +4516,10 @@
         "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-review": {
           "access": "Account",
           "handler": "fieldReview"
+        },
+        "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-revoke": {
+          "access": "Account",
+          "handler": "revokeFieldDevice"
         },
         "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-sync": {
           "access": "Account",
@@ -4540,6 +4564,7 @@
       },
       "provider_tables_and_first_migrations": {
         "artisan_crew_assignments": "00053_field_teams.sql",
+        "artisan_field_device_blocks": "00107_field_device_revocations.sql",
         "artisan_field_grants": "00070_field_safety.sql",
         "artisan_field_records": "00070_field_safety.sql",
         "artisan_profiles": "00004_artisan_profiles.sql",
@@ -4662,6 +4687,7 @@
         "vendor_delivery_requests": "00073_transport.sql",
         "vendor_order_lines": "00032_seller_orders.sql",
         "vendor_pickup_windows": "00031_pickup_windows.sql",
+        "vendor_product_claim_escalations": "00105_product_claim_items.sql",
         "vendor_product_skus": "00017_vendor_product_drafts.sql",
         "vendor_product_warranties": "00037_product_warranties.sql",
         "vendor_products": "00017_vendor_product_drafts.sql",
@@ -5328,6 +5354,7 @@
         "vendor_pickup_windows": "00031_pickup_windows.sql",
         "vendor_price_audiences": "00101_price_audiences.sql",
         "vendor_price_books": "00019_vendor_price_books.sql",
+        "vendor_product_claim_escalations": "00105_product_claim_items.sql",
         "vendor_product_versions": "00017_vendor_product_drafts.sql",
         "vendor_product_warranties": "00037_product_warranties.sql",
         "vendor_products": "00017_vendor_product_drafts.sql",
@@ -5750,6 +5777,7 @@
       },
       "provider_event_references": [
         "artisan.quote.updated.v1",
+        "artisan.session.revoked.v1",
         "artisan.work_request.updated.v1"
       ],
       "provider_sweeps": [
@@ -6114,11 +6142,13 @@
     "VA01-01": {
       "section_ref": "1",
       "source_line": 147,
-      "evidence": "Job 145020689669 recorded an Owner API bind collision on 127.0.0.1:35437 alongside the 404. Reproduced a conflicting listener answering /ready and 404 for registration. Allocator prevents reuse and Owner startup checks service identity. Collision regression passed three times with -race. Final Linux process run pending.",
+      "evidence": "The staging fetch at dc8ef59 included changes after audited ca28844. Fingerprints check the four original migrations, 23 public and three internal operations and six event schemas, except the documented status summary. Job 145020689669 recorded a bind collision at 127.0.0.1:35437 alongside the Owner registration 404. Reproduced the wrong listener accepting /ready, then returning 404. Unique port allocation and Owner-specific readiness passed the race regression three times. Joined Linux result pending.",
       "test_sources": {
         "TestOwnerListenerCollision": "tests/e2e/listener_test.go",
         "TestOwnerFunctionalJourneyWithRealServices": "tests/e2e/owner_functional_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go"
       },
       "clauses": {
         "VA01-01.01": {
@@ -6191,45 +6221,47 @@
     "VA01-03": {
       "section_ref": "1",
       "source_line": 151,
-      "evidence": "Version 4 did not record legal type. Existing IDs and sessions survive migration and ambiguous accounts enter legal review; no Vendor grant is created.",
+      "evidence": "Version 4 records no reliable legal type. All source accounts enter review. The version 106 upgrade preserved the same ID, account, profile, credentials, work and refresh token across two rollback cycles. New registrations stayed separate. No Vendor privilege was granted.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go"
+        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       },
       "clauses": {
         "VA01-03.01": {
           "text": "First expand current runtime additively;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-03"
         },
         "VA01-03.02": {
           "text": "migrate existing account to an Individual Artisan workspace by default only when source proves individual status, preserve legacy provider/account IDs and credential expiry;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-03"
         },
         "VA01-03.03": {
           "text": "ambiguous legal/entity records enter review.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-03"
         },
         "VA01-03.04": {
           "text": "No automatic Vendor grant.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-03"
         },
         "VA01-03.05": {
           "text": "Maintain password migration and old tokens safely;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-03"
         },
         "VA01-03.06": {
           "text": "only new issuer when consumers and keys upgraded;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-03"
         },
         "VA01-03.07": {
           "text": "legacy domain remains canonical until proven migration.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-03"
         }
       }
@@ -6272,34 +6304,35 @@
     "VA01-D": {
       "section_ref": "1",
       "source_line": 155,
-      "evidence": "The baseline keeps artisan_db and the original issuer. Populated version-4 upgrade and gateway compatibility passed. Full restore and reconciliation remain open.",
+      "evidence": "Original tables and keys remain under artisan_db. Migrations 5 and 106 preserve unique source-to-account bindings and seal ordered groups of at most 1,000. Empty, one and 1,001 accounts passed. Additional and missing mappings failed verification. The local version 106 restore retained the digest and source rows.",
       "test_sources": {
-        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go"
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go"
       },
       "clauses": {
         "VA01-D.01": {
           "text": "Existing 15 tables preserved;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-D"
         },
         "VA01-D.02": {
           "text": "additive migration registry, identity/workspace legacy mapping, migration audit and alias registry.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-D"
         },
         "VA01-D.03": {
           "text": "Unique (legacy_domain, legacy_id);",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-D"
         },
         "VA01-D.04": {
           "text": "FK inside provider DB;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-D"
         },
         "VA01-D.05": {
           "text": "no cross-DB joins.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-D"
         }
       }
@@ -6338,29 +6371,31 @@
     "VA01-E": {
       "section_ref": "1",
       "source_line": 159,
-      "evidence": "The baseline keeps artisan_db and the original issuer. Populated version-4 upgrade and gateway compatibility passed. Full restore and reconciliation remain open.",
+      "evidence": "The ordered migration registry checkpoints a transactionally copied population. The read-only legacy verifier compares every sealed page, its count and account references in one snapshot. Restore preserved the digest, 1,455 category nodes and exactly one processed Owner event after replay. The inventory verifies the six original contracts. Both original durable registrations are retained.",
       "test_sources": {
-        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go"
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go"
       },
       "clauses": {
         "VA01-E.01": {
           "text": "Preserve six old event schemas and two durable consumers.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-E"
         },
         "VA01-E.02": {
           "text": "Backfill resumable with checkpoint, count/digest verification, no fabricated events;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-E"
         },
         "VA01-E.03": {
           "text": "no double event emission.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-E"
         },
         "VA01-E.04": {
           "text": "Document old/new subject handling.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA01-E"
         }
       }
@@ -6371,7 +6406,8 @@
       "evidence": "Populated version 4 account, profile, credentials, work, quote and warranty survived rollout and rollback. Full image and ACL cutover evidence is pending.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go"
       },
       "clauses": {
         "VA01-T.01": {
@@ -6398,7 +6434,8 @@
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       },
       "clauses": {
         "VA02-01.01": {
@@ -6453,41 +6490,45 @@
     "VA02-03": {
       "section_ref": "2",
       "source_line": 173,
-      "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
+      "evidence": "The signed gateway and session suites passed. Wrong issuer and domain were denied, concurrent refresh rotated once and token reuse revoked its family. A gateway run verified session-bound old and new addresses, mailbox recovery with the original identity and loss of staff access on revocation.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestTokenRejections": "gateway/api-gateway/internal/server/server_test.go",
+        "TestCrossDomainTokenMisuse": "gateway/api-gateway/internal/server/server_test.go",
+        "TestValidTokenForwardsSignedDelegation": "gateway/api-gateway/internal/server/server_test.go"
       },
       "clauses": {
         "VA02-03.01": {
           "text": "Session policy aligns with repo domain JWT (Ed25519, common audience, default 15 min access, rotating hashed refresh;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-03"
         },
         "VA02-03.02": {
           "text": "use existing PM passwordless patterns).",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-03"
         },
         "VA02-03.03": {
           "text": "Tokens convey identity, not irrevocable role permissions;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-03"
         },
         "VA02-03.04": {
           "text": "verify current membership/capability on writes.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-03"
         },
         "VA02-03.05": {
           "text": "Email change proves old/new addresses or governed recovery;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-03"
         },
         "VA02-03.06": {
           "text": "no automatic cross-domain email identity linking.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-03"
         }
       }
@@ -6495,34 +6536,35 @@
     "VA02-D": {
       "section_ref": "2",
       "source_line": 175,
-      "evidence": "Email sign-in covers cooldown, wrong codes, one-time consumption, legacy identity reuse and disabled password login for passwordless accounts. Full concurrent signup and notification certification remain open.",
+      "evidence": "A 12-way registration race produced exactly one account and one session. The stored challenge had a 64-character digest, was single-use and was deleted after its retention interval. Active devices use session identifiers and user agent metadata. Session actions are recorded independently of token values.",
       "test_sources": {
-        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go"
+        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       },
       "clauses": {
         "VA02-D.01": {
           "text": "accounts (normalized email unique, status, version);",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-D"
         },
         "VA02-D.02": {
           "text": "otp_challenges (digest, purpose, expiry, attempts, consumed_at);",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-D"
         },
         "VA02-D.03": {
           "text": "sessions, refresh families, devices, security_events;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-D"
         },
         "VA02-D.04": {
           "text": "existing account mappings.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-D"
         },
         "VA02-D.05": {
           "text": "No plaintext OTP/logging.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-D"
         }
       }
@@ -6530,56 +6572,57 @@
     "VA02-A": {
       "section_ref": "2",
       "source_line": 177,
-      "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
+      "evidence": "Exercised access, refresh, session list, per-session deletion, logout, logout-all, step-up, mailbox replacement, recovery and signed account retrieval. A foreign session returned 404. A repeated delete produced one revocation and the remaining session was removed by logout-all.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       },
       "clauses": {
         "VA02-A.01": {
           "text": "POST P/auth/otp/request {email,purpose};",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         },
         "VA02-A.02": {
           "text": "POST P/auth/otp/verify {challenge_id,code};",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         },
         "VA02-A.03": {
           "text": "POST /auth/refresh, /logout, /logout-all;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         },
         "VA02-A.04": {
           "text": "GET /auth/sessions;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         },
         "VA02-A.05": {
           "text": "DELETE /auth/sessions/{id};",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         },
         "VA02-A.06": {
           "text": "POST /auth/step-up/request, /verify;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         },
         "VA02-A.07": {
           "text": "POST /auth/email-change, /recovery;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         },
         "VA02-A.08": {
           "text": "GET /me.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         },
         "VA02-A.09": {
           "text": "Paths relative to P except legacy.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-A"
         }
       }
@@ -6587,26 +6630,27 @@
     "VA02-E": {
       "section_ref": "2",
       "source_line": 179,
-      "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
+      "evidence": "One registration, scoped revocation and mailbox changes use durable events. An injected Notification failure retained the code and idempotency key and waited for the retry deadline. Confirmed delivery on attempt two, cleanup after expiry and absence of credential fields in outbox payloads. Signed requests check live session expiry.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       },
       "clauses": {
         "VA02-E.01": {
           "text": "account.registered, session.revoked, security.alert (candidate v1 families);",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-E"
         },
         "VA02-E.02": {
           "text": "OTP cleanup, session expiry, notification retry, audit.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-E"
         },
         "VA02-E.03": {
           "text": "Never publish raw codes to domain events.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-E"
         }
       }
@@ -6614,31 +6658,35 @@
     "VA02-T": {
       "section_ref": "2",
       "source_line": 181,
-      "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
+      "evidence": "The 12 concurrent verifications returned one success and eleven denials in 86 ms. Five guesses, an expired challenge, a replay, a foreign session, wrong issuer and stolen refresh were denied. Password and OTP access retained the same legacy identity. Gateway role revocation and recovery passed.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestTokenRejections": "gateway/api-gateway/internal/server/server_test.go",
+        "TestCrossDomainTokenMisuse": "gateway/api-gateway/internal/server/server_test.go"
       },
       "clauses": {
         "VA02-T.01": {
           "text": "Duplicate email concurrent signup produces one account;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-T"
         },
         "VA02-T.02": {
           "text": "unknown/existing email response indistinguishable;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-T"
         },
         "VA02-T.03": {
           "text": "replay, brute force, expired OTP, stolen refresh, revoked role and invalid issuer denied.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-T"
         },
         "VA02-T.04": {
           "text": "Existing Artisan password/OTP migration and no new account on same verified email. J02, J03.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA02-T"
         }
       }
@@ -6684,7 +6732,7 @@
     "VA03-02": {
       "section_ref": "3",
       "source_line": 191,
-      "evidence": "Role drafts validate eligible seed modes, category department, merchant models and Artisan availability preferences. Preferences do not reserve slots or grant publication. Role-specific decisions were exercised independently.",
+      "evidence": "Role drafts validate eligible seed modes, category department, merchant models and Artisan availability preferences. Preferences do not reserve slots or grant publication. Role-specific decisions were exercised independently. Six gateway registrations resumed with the correct requirements. Real dual approval left the second role unavailable until its own decision.",
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/artisan-service/tests/integration/provider_onboarding_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
@@ -6692,32 +6740,32 @@
       "clauses": {
         "VA03-02.01": {
           "text": "Create or resume a legal workspace;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA03-02"
         },
         "VA03-02.02": {
           "text": "then dedicated Vendor and/or Artisan flow, independent progress.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA03-02"
         },
         "VA03-02.03": {
           "text": "Vendor selects merchant models (retail/wholesale/distributor/manufacturer/importer/supplier/rental), product departments and permitted listing modes.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA03-02"
         },
         "VA03-02.04": {
           "text": "Artisan selects service categories/trades, skills, regions, capacity and availability.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA03-02"
         },
         "VA03-02.05": {
           "text": "BOTH runs both onboarding paths with shared identity/legal evidence.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA03-02"
         },
         "VA03-02.06": {
           "text": "Role may become active independently when its own conditions plus common conditions satisfied.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA03-02"
         }
       }
@@ -6829,7 +6877,7 @@
     "VA03-E": {
       "section_ref": "3",
       "source_line": 199,
-      "evidence": "One application event per new role shares a transaction with the parent submission. Duplicate submit leaves the event count unchanged. Checklist reads refresh proof state and report seed schema versions.",
+      "evidence": "One application event per new role shares a transaction with the parent submission. Duplicate submit leaves the event count unchanged. Checklist reads refresh proof state and report seed schema versions. Gateway approval and Verification expiry produced independent state changes and removed the correct capability.",
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/artisan-service/tests/integration/provider_onboarding_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
@@ -6837,12 +6885,12 @@
       "clauses": {
         "VA03-E.01": {
           "text": "onboarding.started/submitted, role.application.submitted, role.state.changed;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA03-E"
         },
         "VA03-E.02": {
           "text": "checklist recalculation from Verification state and category schema version.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA03-E"
         }
       }
@@ -6850,11 +6898,12 @@
     "VA03-T": {
       "section_ref": "3",
       "source_line": 201,
-      "evidence": "The six onboarding paths and joining by staff invitation have separate coverage. The complete interruption and resumption matrix remains open.",
+      "evidence": "Six separate identities resumed their drafts, including both dual paths. Tests denied invalid roles and repeated submissions, verified distinct role dashboards and accepted staff by invitation. Final withdrawal and outstanding-obligation checks still need the combined run.",
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/artisan-service/tests/integration/provider_onboarding_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
-        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go"
       },
       "clauses": {
         "VA03-T.01": {
@@ -7875,7 +7924,8 @@
       "evidence": "Imported types start without active permissions. Admin validates, submits, checks digest with separate MFA approval and publishes through signed Provider apply. Tested forward retirement and stale versions. Broader risk policy, moderation and enforcement remain open.",
       "test_sources": {
         "TestPublicationRequiresDistinctApprovalAndForwardRevision": "services/artisan-service/tests/integration/provider_catalogue_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go"
       },
       "clauses": {
         "VA08-01.01": {
@@ -8003,7 +8053,8 @@
       "evidence": "Imported types start without active permissions. Admin validates, submits, checks digest with separate MFA approval and publishes through signed Provider apply. Tested forward retirement and stale versions. Broader risk policy, moderation and enforcement remain open.",
       "test_sources": {
         "TestPublicationRequiresDistinctApprovalAndForwardRevision": "services/artisan-service/tests/integration/provider_catalogue_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go"
       },
       "clauses": {
         "VA08-A.01": {
@@ -8061,7 +8112,8 @@
       "evidence": "Imported types start without active permissions. Admin validates, submits, checks digest with separate MFA approval and publishes through signed Provider apply. Tested forward retirement and stale versions. Broader risk policy, moderation and enforcement remain open.",
       "test_sources": {
         "TestPublicationRequiresDistinctApprovalAndForwardRevision": "services/artisan-service/tests/integration/provider_catalogue_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go"
       },
       "clauses": {
         "VA08-T.01": {
@@ -12520,7 +12572,7 @@
     "VA28-T": {
       "section_ref": "28",
       "source_line": 747,
-      "evidence": "PostgreSQL verified an urgent plumbing request, hazard attestation, type match, published call-out price, spending limit and exact estimate acceptance. Mobile Chrome exercised both forms. Public emergency escalation, property-source authority and dispatch coverage remain open.",
+      "evidence": "The 486.97 s process test exercised capacity, unsafe and mismatched calls, decline escalation, the published callout, capped charges including tax, an estimated arrival, temporary intervention and follow-up. Integration assertions checked public emergency guidance and competing windows.",
       "test_sources": {
         "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
@@ -12528,7 +12580,7 @@
       "clauses": {
         "VA28-T.01": {
           "text": "Urgent burst pipe, cap exceeded denies extra work, no unsafe dispatch, estimated ETA clearly labelled, public emergency guidance, temporary repair plus follow-up. J30.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA28-T"
         }
       }

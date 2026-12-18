@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
+	ledger "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/legacy"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -111,6 +112,14 @@ func restoreProvider(t *testing.T, k *domaintest.Kit, account ids.ID, snapshot, 
 	if err = target.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_legacy_accounts WHERE legacy_id=$1 AND account_id=$1 AND review_state='REVIEW_REQUIRED')
  AND (SELECT count(*) FROM owner_work_requests WHERE owner_request_id=$2)=1`, account, request).Scan(&intact); err != nil || !intact {
 		t.Fatalf("identity mapping or consumer projection lost: %v", err)
+	}
+	original, err := ledger.Verify(ctx, k.RT.Pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := ledger.Verify(ctx, target.Pool)
+	if err != nil || original != result {
+		t.Fatalf("restored legacy manifest mismatch: %v", err)
 	}
 	t.Logf("Restored v4 identity and work, %d catalogue nodes (%s) and one processed Owner event", plan.Nodes, plan.SHA256)
 }

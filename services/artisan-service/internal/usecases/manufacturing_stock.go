@@ -43,6 +43,11 @@ type factoryStep struct {
 	EquipmentCost *int64 `json:"equipment_cost_minor"`
 	Note          string `json:"note"`
 }
+type factoryFinish struct {
+	Version int64  `json:"version"`
+	Reason  string `json:"reason"`
+	Serial  string `json:"serial,omitempty"`
+}
 type factoryQC struct {
 	Version int64  `json:"version"`
 	Outcome string `json:"outcome"`
@@ -189,23 +194,35 @@ func recordFactoryStep(ctx context.Context, tx pgx.Tx, o factoryOrder, in *facto
 	return "IN_PROGRESS", e
 }
 
-func receiveProduction(ctx context.Context, tx pgx.Tx, o factoryOrder) error {
+func receiveProduction(ctx context.Context, tx pgx.Tx, o factoryOrder, serial string) error {
+	if serial != "" && (len(serial) < 2 || len(serial) > 100 || serial != strings.TrimSpace(serial) || validStockQuantity("0.5", o.Unit)) {
+		return apperrors.InvalidRequest("Only one indivisible unit can carry a production serial.")
+	}
 	// A made-to-order batch belongs to the customer and must never increase
 	// public availability. Ready-stock runs produce an ordinary Vendor lot.
-	tag, e := tx.Exec(ctx, `WITH received AS (
- INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand)
- SELECT $2,c.workspace_id,p.warehouse_id,c.sku_id,p.batch,c.unit,CASE WHEN c.buyer_ref IS NULL THEN 'VENDOR' ELSE 'CUSTOMER' END,c.qty
+	// Do not round a fractional production cost into a permanent unit price.
+	// The total remains available on the original production receipt.
+	tag, e := tx.Exec(ctx, `WITH costs AS (
+ SELECT c.workspace_id,p.warehouse_id,c.sku_id,p.batch,c.unit,c.buyer_ref,c.qty,
+ p.labour_cost_minor+p.equipment_cost_minor+(SELECT sum(cost_minor) FROM vendor_production_materials WHERE order_id=$1) total
  FROM vendor_custom_orders c JOIN vendor_production_orders p ON p.order_id=c.id
  WHERE c.id=$1 AND p.steps_done=cardinality(p.route)
+ AND EXISTS(SELECT FROM vendor_warehouses w WHERE w.id=p.warehouse_id AND w.closed_at IS NULL FOR SHARE)
  AND EXISTS(SELECT FROM vendor_production_materials WHERE order_id=$1)
  AND NOT EXISTS(SELECT FROM vendor_production_materials WHERE order_id=$1 AND consumed_id IS NULL)
+ AND ($5::text='' OR c.qty=1)
+ ), priced AS (
+ SELECT *, CASE WHEN mod(total,qty)=0 AND total/qty<=9000000000000000 THEN (total/qty)::bigint END unit_cost FROM costs
+ ), received AS (
+ INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand,serial,serial_origin,unit_cost_minor,cost_currency)
+ SELECT $2,workspace_id,warehouse_id,sku_id,batch,unit,CASE WHEN buyer_ref IS NULL THEN 'VENDOR' ELSE 'CUSTOMER' END,qty,
+ nullif($5,''),$5<>'',unit_cost,CASE WHEN unit_cost IS NOT NULL THEN 'NGN' END FROM priced
  ON CONFLICT DO NOTHING RETURNING id,on_hand
  ), receipt AS (
  INSERT INTO vendor_stock_movements(id,lot_id,action,qty,actor_id)
  SELECT $3,id,'RECEIVE',on_hand,$4 FROM received RETURNING id,lot_id
  ) INSERT INTO vendor_production_receipts(order_id,lot_id,movement_id,total_cost_minor)
- SELECT $1,r.lot_id,r.id,p.labour_cost_minor+p.equipment_cost_minor+(SELECT sum(cost_minor) FROM vendor_production_materials WHERE order_id=$1)
- FROM receipt r JOIN vendor_production_orders p ON p.order_id=$1`, o.ID, ids.New(), ids.New(), domainkit.ActorID(ctx))
+ SELECT $1,r.lot_id,r.id,c.total FROM receipt r CROSS JOIN costs c`, o.ID, ids.New(), ids.New(), domainkit.ActorID(ctx), serial)
 	if e == nil && tag.RowsAffected() != 1 {
 		return factoryConflict()
 	}

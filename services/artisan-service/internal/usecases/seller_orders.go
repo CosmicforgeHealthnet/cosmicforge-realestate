@@ -20,8 +20,13 @@ const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWA
  (SELECT jsonb_agg(jsonb_build_object('id',s.id,'window_id',s.window_id,'line_id',s.line_id,'quantity',s.qty::text,
  'warranty',(SELECT jsonb_build_object('id',w.id,'issuer',w.issuer,'terms',w.terms,'starts_at',w.starts_at,'ends_at',w.ends_at,
  'state',CASE WHEN w.ends_at<=clock_timestamp() THEN 'EXPIRED' ELSE w.state END,
- 'claims',(SELECT jsonb_agg(jsonb_build_object('id',c.id,'batch',c.batch,'issue',c.issue,'state',c.state,'submitted_at',c.submitted_at,
- 'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id),
+ 'items',(SELECT jsonb_agg(jsonb_build_object('batch',i.batch,'serial',i.serial,'quantity',trim_scale(i.qty)::text) ORDER BY i.reservation_id)
+ FROM vendor_warranty_items i WHERE i.warranty_id=w.id),
+ 'claims',(SELECT jsonb_agg(jsonb_build_object('id',c.id,'batch',c.batch,
+ 'serial',(SELECT sl.serial FROM vendor_stock_reservations res JOIN vendor_stock_lots sl ON sl.id=res.lot_id WHERE res.id=c.covered_reservation),
+ 'response_due',CASE WHEN c.state IN ('SUBMITTED','APPEALED') THEN c.response_due END,'escalated_at',c.escalated_at,'issue',c.issue,'state',c.state,'submitted_at',c.submitted_at,
+ 'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at,
+ 'escalated_at',(SELECT late.escalated_at FROM vendor_product_claim_escalations late WHERE late.claim_id=ch.claim_id AND late.version=ch.version)) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id),
  'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'version',c.version) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id))
  FROM vendor_product_warranties w WHERE w.shipment_id=s.id),
  'seller_amount_minor',CASE WHEN s.state='ACCEPTED' THEN (SELECT
@@ -32,7 +37,7 @@ const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWA
  'batches',CASE WHEN s.state='ACCEPTED' THEN (SELECT jsonb_agg(jsonb_build_object('batch',l.batch,'serial',l.serial,'quantity',trim_scale(m.qty)::text) ORDER BY l.id)
  FROM vendor_manifest_lots m JOIN vendor_stock_reservations res ON res.id=m.reservation_id JOIN vendor_stock_lots l ON l.id=res.lot_id WHERE m.shipment_id=s.id) END,
  'returns',(SELECT jsonb_agg(jsonb_build_object('id',r.id,'quantity',trim_scale(r.qty)::text,'reason',r.reason,'batch',l.batch,'serial',l.serial,
- 'amount_minor',r.amount_minor,'replacement',(SELECT jsonb_build_object('batch',b.batch,'serial',b.serial,'expires_at',h.expires_at,'collected_at',x.collected_at)
+ 'amount_minor',r.amount_minor,'replacement',(SELECT jsonb_build_object('warranty_id',x.warranty_id,'batch',b.batch,'serial',b.serial,'expires_at',h.expires_at,'collected_at',x.collected_at)
  FROM vendor_replacements x JOIN vendor_stock_reservations h ON h.id=x.reservation_id JOIN vendor_stock_lots b ON b.id=h.lot_id
  WHERE x.return_id=r.id AND (x.collected_at IS NOT NULL OR (h.state='HELD' AND h.expires_at>clock_timestamp()))),
  'followup_due_at',(SELECT due_at FROM vendor_return_followups a WHERE a.return_id=r.id AND a.version=r.version),

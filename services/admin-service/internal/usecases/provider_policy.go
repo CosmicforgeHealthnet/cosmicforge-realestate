@@ -127,6 +127,18 @@ func (s *svc) transitionProviderPolicy(next string) http.HandlerFunc {
 }
 
 func (s *svc) publishProviderPolicy(w http.ResponseWriter, r *http.Request) {
+	s.applyProviderPolicy(w, r, false)
+}
+
+func (s *svc) retireProviderPolicy(w http.ResponseWriter, r *http.Request) {
+	s.applyProviderPolicy(w, r, true)
+}
+
+func (s *svc) applyProviderPolicy(w http.ResponseWriter, r *http.Request, retirementOnly bool) {
+	operation := "admin.provider_policy.publish"
+	if retirementOnly {
+		operation = "admin.provider_policy.retire"
+	}
 	id, err := pathID(r, "id")
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -138,6 +150,9 @@ func (s *svc) publishProviderPolicy(w http.ResponseWriter, r *http.Request) {
 		d, err = readPolicyDraft(s.rt.Pool.QueryRow(ctx, "SELECT "+policyDraftColumns+" FROM provider_policy_drafts WHERE id=$1", id))
 		if err != nil {
 			return err
+		}
+		if retirementOnly && !d.Policy.Retired {
+			return apperrors.Conflict("RETIREMENT_REQUIRED", "Submit a new retirement revision for independent approval.")
 		}
 		if d.State == "PUBLISHED" {
 			return nil
@@ -163,7 +178,7 @@ func (s *svc) publishProviderPolicy(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	}
-	s.rt.CommandWithPre(w, r, "admin.provider_policy.publish", nil, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+	s.rt.CommandWithPre(w, r, operation, nil, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		tag, err := tx.Exec(ctx, `UPDATE provider_policy_drafts SET state='PUBLISHED',updated_at=now() WHERE id=$1 AND state='APPROVED'`, id)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -171,7 +186,11 @@ func (s *svc) publishProviderPolicy(w http.ResponseWriter, r *http.Request) {
 		d.State = "PUBLISHED"
 		result := domainkit.Change{Body: d}
 		if tag.RowsAffected() == 1 {
-			result.Audit = &audit.Event{Action: "admin.provider_policy.published", TargetType: "provider_policy", TargetID: id}
+			action := "admin.provider_policy.published"
+			if d.Policy.Retired {
+				action = "admin.provider_policy.retired"
+			}
+			result.Audit = &audit.Event{Action: action, TargetType: "provider_policy", TargetID: id}
 		}
 		return result, nil
 	})

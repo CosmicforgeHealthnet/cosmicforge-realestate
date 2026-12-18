@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/usecases"
@@ -19,6 +20,8 @@ import (
 
 func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 	codes := make(chan string, 5)
+	var failNext atomic.Bool
+	var capturedKey atomic.Value
 	mailer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var message struct {
 			Template  string            `json:"template_key"`
@@ -31,7 +34,12 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+		capturedKey.Store(r.Header.Get("Idempotency-Key"))
 		codes <- message.Variables["code"]
+		if failNext.Swap(false) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
 		w.WriteHeader(http.StatusAccepted)
 	}))
 	defer mailer.Close()
@@ -82,7 +90,27 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 	}
 	code := deliver()
 	input := map[string]string{"challenge_id": challenge, "code": code}
-	created := call("verify", input, http.StatusOK)
+	var created domaintest.Response
+	rejected := 0
+	for _, r := range concurrentRequests(t, "otp", 12, func(_ int) domaintest.Response {
+		return k.Actor(ids.Nil, http.MethodPost, "/auth/otp/verify", "", input)
+	}) {
+		switch r.Status {
+		case 200:
+			created = r
+		case 400:
+			rejected++
+		default:
+			t.Fatalf("unexpected email verification status %d", r.Status)
+		}
+	}
+	if rejected != 11 || created.Status != 200 {
+		t.Fatal("the challenge did not yield exactly one session")
+	}
+	var accounts, sessionCount int
+	if err := k.RT.Pool.QueryRow(t.Context(), "SELECT count(DISTINCT a.id),count(s.id) FROM domain_accounts a LEFT JOIN auth_sessions s ON s.account_id=a.id WHERE a.email=$1", newEmail).Scan(&accounts, &sessionCount); err != nil || accounts != 1 || sessionCount != 1 {
+		t.Fatalf("concurrent registration created %d accounts and %d sessions: %v", accounts, sessionCount, err)
+	}
 	call("verify", input, http.StatusBadRequest)
 	newID, _ := created.Data()["account_id"].(string)
 	var roles []string
@@ -115,6 +143,29 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 		if _, e := k.RT.Pool.Exec(ctx, sql, args...); e != nil {
 			t.Fatal(e)
 		}
+	}
+	retry := request("retry@example.test")
+	failNext.Store(true)
+	failed := deliver()
+	firstKey := capturedKey.Load()
+	if err := k.App.Sweep(ctx); err != nil || len(codes) != 0 {
+		t.Fatalf("retried before deadline: %v", err)
+	}
+	exec("UPDATE provider_email_challenges SET next_delivery_at=now() WHERE id=$1", retry)
+	if deliver() != failed || firstKey != capturedKey.Load() {
+		t.Fatal("delivery retry changed the challenge or dispatch key")
+	}
+	var good bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT delivery_attempts=2 AND accepted_at IS NOT NULL AND length(code_digest)=64 AND code_digest<>$2 FROM provider_email_challenges WHERE id=$1`, retry, failed).Scan(&good); err != nil || !good {
+		t.Fatalf("delivery or digest mismatch: %v", err)
+	}
+	call("verify", map[string]string{"challenge_id": retry, "code": failed}, 200)
+	exec("UPDATE provider_email_challenges SET created_at=now()-interval '26 hours',expires_at=now()-interval '25 hours' WHERE id=$1", retry)
+	if err := k.App.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM provider_email_challenges WHERE id=$1) AND NOT EXISTS(SELECT FROM outbox_events WHERE payload ?| ARRAY['code','otp','code_digest','password','access_token','refresh_token'])`, retry).Scan(&good); err != nil || !good {
+		t.Fatalf("expired challenge retained or credential fields in outbox: %v", err)
 	}
 	expired := request("expired@example.test")
 	expiredCode := deliver()
@@ -173,4 +224,28 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 	}
 	act(ids.Nil, "recovery/verify", recoverCode, 400)
 	check(1)
+	var current ids.ID
+	if e := k.RT.Pool.QueryRow(ctx, "SELECT id FROM auth_sessions WHERE account_id=$1 AND revoked_at IS NULL", legacy).Scan(&current); e != nil {
+		t.Fatal(e)
+	}
+	target := ids.New()
+	exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at) VALUES($1,$2,now(),now(),now()+interval '1 hour')", target, legacy)
+	endpoint := "/auth/sessions/" + target.String()
+	if res := k.Actor(ids.MustParse(newID), "DELETE", endpoint, "", nil); res.Status != 404 {
+		t.Fatalf("foreign session %d", res.Status)
+	}
+	for range 2 {
+		if res := k.ActorSession(legacy, current, "DELETE", endpoint, "", nil); res.Status != 204 {
+			t.Fatalf("revoke %d", res.Status)
+		}
+	}
+	check(1)
+	act(current, "logout-all", nil, 204)
+	check(0)
+	var one, all, unscoped int
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FILTER(WHERE payload->>'scope'='ONE'),count(*) FILTER(WHERE payload->>'scope'='ALL'),
+     count(*) FILTER(WHERE payload-'count'-'scope'<>'{}'::jsonb OR payload->>'count'<>'1')
+     FROM outbox_events WHERE event_type='artisan.session.revoked.v1' AND aggregate_id=$1`, legacy).Scan(&one, &all, &unscoped); err != nil || one != 1 || all != 1 || unscoped != 0 {
+		t.Fatalf("unexpected session audit events: %d %d %d %v", one, all, unscoped, err)
+	}
 }

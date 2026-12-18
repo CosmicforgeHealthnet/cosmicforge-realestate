@@ -17,6 +17,10 @@ After submitting a category application, upload its evidence with `purpose=CATEG
 
 At cutover, set `ARTISAN_LEGACY_SELF_REGISTRATION=false` so new accounts enter through email verification. The setting preserves legacy password sign-in and refresh for existing accounts. Existing environments default to the legacy registration behavior until the setting is applied.
 
+## Legacy identity check
+
+Use `migrate legacy --verify` after migration 106 and after restore. The read-only check reports aggregate counts and a SHA-256 digest. Match them to the protected [migration record](../../docs/implementation/vendor-artisan/migration-and-rollback.md). Review status preserves account access without assigning a legal entity or granting Vendor permissions.
+
 ## Catalogue seed
 
 After upgrading the Provider database, run `migrate catalogue --dry-run` to review the pinned source version, digest, and insert count. Run `migrate catalogue --apply` against the intended Provider database to import the draft. The importer refuses changes to a recorded seed checksum and refuses collisions with different existing data. The seed contains no publication approvals.

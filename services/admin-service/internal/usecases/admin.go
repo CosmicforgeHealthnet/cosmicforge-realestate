@@ -173,6 +173,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Post("/vendor-artisan/categories/{id}/approve", s.transitionProviderPolicy("APPROVED"))
 				r.Post("/vendor-artisan/categories/{id}/reject", s.transitionProviderPolicy("REJECTED"))
 				r.Post("/vendor-artisan/categories/{id}/publish", s.publishProviderPolicy)
+				r.Post("/vendor-artisan/categories/{id}/retire", s.retireProviderPolicy)
 				r.Post("/restrictions/{id}/approve", s.approveRestriction)
 				r.Post("/restrictions/{id}/reject", s.rejectRestriction)
 				r.Post("/restrictions/{id}/lift", s.liftRestriction)

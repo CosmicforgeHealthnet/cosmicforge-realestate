@@ -226,6 +226,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/combined/confirm", s.mixedAction("confirm"))
 			r.Post("/combined/cancel", s.mixedAction("cancel"))
 			r.Get("/combined/transactions/{id}", s.mixedRead(true))
+			r.Post("/combined/transactions/{id}/release", s.releaseInstallation)
 			r.Post("/commerce-checkouts", s.startCommerce)
 			r.Get("/commerce-checkouts/{id}", s.readCommerce)
 			r.Post("/commerce-checkouts/{id}/quote", s.changeCommerce("quote"))

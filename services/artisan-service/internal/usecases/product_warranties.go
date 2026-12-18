@@ -48,8 +48,40 @@ func (s *svc) expireProductWarranties(ctx context.Context) error {
 				return err
 			}
 		}
-		return nil
+		return s.overdueProductClaims(ctx, tx)
 	})
+}
+
+// Escalate each overdue submission and appeal independently. Emit the
+// current state to the existing owner notice path without advancing the
+// decision version or disclosing the serial, batch or details.
+func (s *svc) overdueProductClaims(ctx context.Context, tx pgx.Tx) error {
+	rows, err := tx.Query(ctx, `WITH due AS (SELECT id FROM vendor_warranty_claims
+ WHERE warranty_id IS NOT NULL AND state IN ('SUBMITTED','APPEALED') AND response_due<=now()
+ AND escalated_at IS NULL ORDER BY response_due,id LIMIT 50 FOR UPDATE SKIP LOCKED),
+ marked AS (UPDATE vendor_warranty_claims c SET escalated_at=clock_timestamp()
+ FROM due WHERE c.id=due.id RETURNING c.id,c.warranty_id,c.version,c.state,c.escalated_at,c.response_due),
+ recorded AS (INSERT INTO vendor_product_claim_escalations(claim_id,version,response_due,escalated_at)
+ SELECT id,version,response_due,escalated_at FROM marked RETURNING claim_id)
+ SELECT m.id,m.warranty_id,m.version,m.state FROM marked m JOIN recorded a ON a.claim_id=m.id`)
+	if err != nil {
+		return err
+	}
+	type reminder struct {
+		ID, Warranty ids.ID
+		Version      int64
+		State        string
+	}
+	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[reminder])
+	if err != nil {
+		return err
+	}
+	for _, i := range items {
+		if err = s.emit(ctx, tx, "artisan.product_claim.changed.v1", "product_claim", i.ID, map[string]any{"id": i.ID, "warranty_id": i.Warranty, "version": i.Version, "state": i.State, "response_overdue": true}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *svc) productWarranties(w http.ResponseWriter, r *http.Request) {
@@ -60,6 +92,8 @@ func (s *svc) productWarranties(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := s.rt.Pool.Query(r.Context(), `SELECT jsonb_build_object('id',w.id,'order_id',o.id,'shipment_id',s.id,'title',ol.snapshot->>'title',
  'issuer',w.issuer,'terms',w.terms,'starts_at',w.starts_at,'ends_at',w.ends_at,'state',CASE WHEN w.ends_at<=now() THEN 'EXPIRED' ELSE w.state END,
+ 'items',(SELECT jsonb_agg(jsonb_build_object('batch',i.batch,'serial',i.serial,'quantity',trim_scale(i.qty)::text) ORDER BY i.reservation_id)
+ FROM vendor_warranty_items i WHERE i.warranty_id=w.id),
  'open_claims',(SELECT count(*) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND c.state<>'ACCEPTED'))
  FROM vendor_product_warranties w JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_order_lines ol ON ol.id=s.line_id
  JOIN vendor_seller_orders o ON o.id=ol.order_id JOIN provider_workspace_memberships m ON m.workspace_id=o.workspace_id
@@ -108,12 +142,11 @@ func (s *svc) buyerProductClaim(w http.ResponseWriter, r *http.Request) {
 		if !signedBuyer(ctx, in.Buyer) {
 			return domainkit.Change{}, missingWarranty()
 		}
-		var shipment ids.ID
 		var current bool
-		err := tx.QueryRow(ctx, `SELECT s.id,w.state='ACTIVE' AND clock_timestamp()<w.ends_at FROM vendor_product_warranties w
+		err := tx.QueryRow(ctx, `SELECT w.state='ACTIVE' AND clock_timestamp()<w.ends_at FROM vendor_product_warranties w
  JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_seller_orders o ON o.id=s.order_id JOIN vendor_checkout_holds h ON h.id=o.hold_id
  JOIN vendor_commerce_quotes q ON q.id=h.quote_id
- WHERE w.id=$1 AND s.buyer_ref=$2 AND q.buyer_ref=$2 AND q.id=$3 AND q.checkout_ref=$4 AND q.digest=$5 FOR UPDATE OF w`, in.Warranty, in.Buyer, in.Quote, in.Checkout, in.Digest).Scan(&shipment, &current)
+ WHERE w.id=$1 AND s.buyer_ref=$2 AND q.buyer_ref=$2 AND q.id=$3 AND q.checkout_ref=$4 AND q.digest=$5 FOR UPDATE OF w`, in.Warranty, in.Buyer, in.Quote, in.Checkout, in.Digest).Scan(&current)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, missingWarranty()
 		}
@@ -129,9 +162,10 @@ func (s *svc) buyerProductClaim(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, claimConflict()
 			}
 			claim := ids.New()
-			tag, e := tx.Exec(ctx, `INSERT INTO vendor_warranty_claims(id,warranty_id,batch,issue,state)
- SELECT $1,$2,$3,$4,'SUBMITTED' WHERE EXISTS(SELECT FROM vendor_manifest_lots m JOIN vendor_stock_reservations res ON res.id=m.reservation_id
- JOIN vendor_stock_lots l ON l.id=res.lot_id WHERE m.shipment_id=$5 AND l.batch=$3) ON CONFLICT DO NOTHING`, claim, in.Warranty, in.Batch, detail, shipment)
+			tag, e := tx.Exec(ctx, `INSERT INTO vendor_warranty_claims(id,warranty_id,batch,issue,state,covered_reservation,response_due)
+ SELECT $1,$2,$3,$4,'SUBMITTED',i.reservation_id,clock_timestamp()+interval '24 hours' FROM vendor_warranty_items i
+ WHERE i.warranty_id=$2 AND i.batch=$3 AND i.serial IS NOT DISTINCT FROM nullif($5::text,'')
+ ORDER BY i.reservation_id LIMIT 1 ON CONFLICT DO NOTHING`, claim, in.Warranty, in.Batch, detail, in.Serial)
 			if e != nil {
 				return domainkit.Change{}, e
 			}
@@ -145,7 +179,9 @@ func (s *svc) buyerProductClaim(w http.ResponseWriter, r *http.Request) {
 		if state == "" || in.Claim == nil {
 			return domainkit.Change{}, claimConflict()
 		}
-		tag, e := tx.Exec(ctx, `UPDATE vendor_warranty_claims SET state=$4,version=version+1
+		tag, e := tx.Exec(ctx, `UPDATE vendor_warranty_claims SET state=$4,version=version+1,
+ response_due=CASE WHEN $4='APPEALED' THEN clock_timestamp()+interval '24 hours' END,
+ escalated_at=CASE WHEN $4='APPEALED' THEN NULL ELSE escalated_at END
  WHERE warranty_id=$1 AND id=$2 AND version=$3 AND (state='PROPOSED' OR (state='REJECTED' AND $4='APPEALED'))`, in.Warranty, *in.Claim, in.Version, state)
 		if e != nil {
 			return domainkit.Change{}, e

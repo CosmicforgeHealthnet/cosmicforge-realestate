@@ -86,12 +86,14 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 		return manage(book+"/assign-crew", map[string]any{"version": 2, "shift_ids": list, "reason": "Site team assigned"})
 	}
 	expect(assign([]string{shifts[0], shifts[0]}), 409)
-	deviceGrant := expect(post(owner, "/artisan/jobs/"+path+"/offline-grants", map[string]any{"device_id": ids.New(), "version": 2}), 201)
+	supervisorDevice := ids.New()
+	deviceGrant := expect(post(owner, "/artisan/jobs/"+path+"/offline-grants", map[string]any{"device_id": supervisorDevice, "version": 2}), 201)
 	expect(assign(shifts[:2]), 200)
 	var revoked bool
 	if e := k.RT.Pool.QueryRow(ctx, "SELECT revoked_at IS NOT NULL FROM artisan_field_grants WHERE id=$1", deviceGrant["id"]).Scan(&revoked); e != nil || !revoked {
 		t.Fatal("supervisor grant survived crew assignment", e)
 	}
+	expect(post(owner, "/artisan/jobs/"+path+"/offline-context", map[string]any{"device_id": supervisorDevice, "grant_id": deviceGrant["id"]}), 404)
 	verifyRemoved := exerciseCommunications(t, k, buyer, workers[0], workers[2], path)
 	expect(assign(shifts[:2]), 409)
 	calendar := k.Actor(workers[1], "GET", "/memberships/"+members[1]+"/shifts", "", nil)
@@ -101,6 +103,7 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	device := ids.New()
 	grantInput := map[string]any{"device_id": device, "version": 3}
 	expect(post(workers[2], field+"/offline-grants", grantInput), 404)
+	exerciseLostDevice(t, k, owner, workers[0], workers[1], session, field)
 	offlineGrant := expect(post(workers[0], field+"/offline-grants", grantInput), 201)
 	note := map[string]any{"device_id": device, "grant_id": offlineGrant["id"], "version": 3, "operation_id": ids.New(), "kind": "PROGRESS", "detail": "Materials staged", "observed_at": time.Now().UTC()}
 	syncNote := func() domaintest.Response { return post(workers[0], field+"/offline-sync", note) }
@@ -126,6 +129,7 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	lost.Store(false)
 	expect(check(workers[0], 4), 200)
 	note["operation_id"] = ids.New()
+	expect(post(workers[0], field+"/offline-context", map[string]any{"device_id": device, "grant_id": offlineGrant["id"]}), 409)
 	conflict := expect(syncNote(), 202)
 	if conflict["status"] != "CONFLICT" {
 		t.Fatal(conflict)
@@ -144,7 +148,7 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	expect(post(workers[0], field+"/safety-check", safety), 409)
 	safety["permits_checked"] = true
 	expect(post(workers[0], field+"/safety-check", safety), 200)
-	if status := expect(k.Actor(owner, "GET", field+"/field-status", "", nil), 200); len(status["records"].([]any)) != 2 || status["check_required"] != true {
+	if status := expect(k.Actor(owner, "GET", field+"/field-status", "", nil), 200); len(status["records"].([]any)) != 3 || status["check_required"] != true {
 		t.Fatal(status)
 	}
 	v := map[string]int{"version": 7}

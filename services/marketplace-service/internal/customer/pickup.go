@@ -180,7 +180,10 @@ func (s *svc) productClaim(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	var input domainkit.ClaimInput
+	var input struct {
+		domainkit.ClaimInput
+		Serial string `json:"serial,omitempty"`
+	}
 	var out struct {
 		Data struct {
 			ID       ids.ID `json:"id"`
@@ -199,7 +202,7 @@ func (s *svc) productClaim(w http.ResponseWriter, r *http.Request) {
 		if s.deps.Artisans == nil {
 			return apperrors.Unavailable("Collection unavailable.")
 		}
-		body := domainkit.BuyerClaim{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: domainkit.ActorID(ctx), Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, ClaimInput: input}
+		body := domainkit.BuyerClaim{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: domainkit.ActorID(ctx), Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, ClaimInput: input.ClaimInput, Serial: input.Serial}
 		e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/vendor-artisan/commerce/claims", Body: body, IdempotencyKey: security.SHA256Hex([]byte(id.String() + ":" + r.Header.Get("Idempotency-Key")))}, &out)
 		if e != nil {
 			return httpx.ToAppError(e)

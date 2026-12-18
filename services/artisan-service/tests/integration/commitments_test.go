@@ -430,6 +430,7 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 		t.Fatalf("events %d, expired %d: %v", emitted, expired, err)
 	}
 
+	var remainingCoverage func()
 	// Use verified-payment state fixtures to isolate manifest and inspection checks.
 	for i, outcome := range []string{"DAMAGED", "SHORTAGE", "ACCEPTED", "EXPIRY"} {
 		seller := owners[b.Variant]
@@ -615,6 +616,10 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			submit := func() domaintest.Response { return call(buy.Buyer, "claims", wc) }
 			expect(submit(), 409)
 			wc.Batch = batch
+			expect(submit(), 409)
+			wc.Serial = "KIT-999"
+			expect(submit(), 409)
+			wc.Serial = "KIT-100"
 			expect(call(foreign, "claims", wc), 404)
 			opened := submit()
 			expect(opened, 200)
@@ -623,10 +628,7 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			route := "/vendor/claims/" + cid.String() + "/"
 			decision := map[string]any{"version": 1, "detail": "Looks like mishandling"}
 			expect(k.Actor(sellerID, "POST", route+"inspect", ids.New().String(), decision), 404)
-			exec("UPDATE vendor_product_warranties SET starts_at=now()-interval '2 days',ends_at=now()-interval '1 day' WHERE id=$1", wid)
-			if e := k.App.Sweep(ctx); e != nil {
-				t.Fatal(e)
-			}
+			checkProductReminder(t, k, cid, 1)
 			expect(post(route+"inspect", decision), 200)
 			expect(post(route+"inspect", decision), 409)
 			decision["version"] = 2
@@ -638,6 +640,7 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			wc.Action = "appeal"
 			wc.Detail = "Unopened on arrival"
 			expect(submit(), 200)
+			checkProductReminder(t, k, cid, 4)
 			decision["version"] = 4
 			decision["detail"] = "Seam defect confirmed"
 			expect(post(route+"inspect", decision), 200)
@@ -652,9 +655,10 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			wc.Claim = nil
 			wc.Action = "submit"
 			wc.Version = 0
+			wc.Serial = "KIT-101"
 			expect(submit(), 409)
 			record := k.Actor(seller, "GET", path, "", nil)
-			if !strings.Contains(string(record.Raw), "Unopened on arrival") || !strings.Contains(string(record.Raw), "EXPIRED") {
+			if !strings.Contains(string(record.Raw), "Unopened on arrival") || strings.Count(string(record.Raw), "escalated_at") < 2 {
 				t.Fatal(string(record.Raw))
 			}
 			claim := domainkit.BuyerReturn{CommerceHoldRequest: buy, ReturnRequest: domainkit.ReturnRequest{Shipment: report.Shipment, Batch: "wrong", Quantity: "2", Reason: "DEFECTIVE"}}
@@ -712,7 +716,12 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			offer["serial"] = "KIT-100"
 			expect(post(rma+"/replace", offer), 409)
 			offer["serial"] = "KIT-101"
+			offer["warranty_id"] = ids.New()
+			expect(post(rma+"/replace", offer), 409)
+			offer["warranty_id"] = wid
 			expect(post(rma+"/replace", offer), 200)
+			wc.Batch = "fresh"
+			expect(submit(), 409)
 			offer["version"] = 5
 			expect(post(rma+"/replace", offer), 409)
 			exchange := domainkit.BuyerReplacement{CommerceHoldRequest: buy, ReplacementInput: domainkit.ReplacementInput{Return: ids.MustParse(r1.Data()["id"].(string)), Version: 5, Batch: "fresh", Serial: "KIT-101", Code: "0000000000000000"}}
@@ -745,6 +754,41 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 				t.Fatal("missing replacement or leaked cost", string(view.Raw))
 			}
 			expect(post(rma+"/request-refund", map[string]int{"version": 6, "amount_minor": 100}), 404)
+			remainingCoverage = func() {
+				t.Helper()
+				// A withdrawn seller still has obligations from the original sale.
+				exec("UPDATE provider_role_grants SET state='WITHDRAWN' WHERE role='VENDOR' AND workspace_id=(SELECT workspace_id FROM vendor_warehouses WHERE id=$1)", depots[b.Variant])
+				var open bool
+				if e := k.RT.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_open_commitments WHERE kind='WARRANTY' AND resource_id=$1)
+             AND NOT EXISTS(SELECT FROM provider_open_commitments WHERE kind='RETURN' AND resource_id=$2)`, wid, r1.Data()["id"]).Scan(&open); e != nil || !open {
+					t.Fatal("exchange and warranty obligations conflated", e)
+				}
+				wc.Batch, wc.Serial = batch, "KIT-100"
+				expect(submit(), 409)
+				wc.Batch = "fresh"
+				expect(submit(), 409)
+				wc.Serial = "KIT-101"
+				submitted := submit()
+				expect(submitted, 200)
+				expect(submit(), 409)
+				replacementClaim := ids.MustParse(submitted.Data()["id"].(string))
+				exec("UPDATE vendor_product_warranties SET starts_at=now()-interval '2 days',ends_at=now()-interval '1 day' WHERE id=$1", wid)
+				if e := k.App.Sweep(ctx); e != nil {
+					t.Fatal(e)
+				}
+				replacementPath := "/vendor/claims/" + replacementClaim.String() + "/"
+				expect(post(replacementPath+"inspect", map[string]any{"version": 1, "detail": "Confirmed fault on replacement"}), 200)
+				expect(post(replacementPath+"resolve", map[string]any{"version": 2, "remedy": "REPAIR", "detail": "Repair approved"}), 200)
+				wc.Claim, wc.Version, wc.Action = &replacementClaim, 3, "accept"
+				expect(submit(), 200)
+				wc.Claim, wc.Version, wc.Action = nil, 0, "submit"
+				expect(submit(), 409)
+				rec := k.Actor(seller, "GET", path, "", nil)
+				expect(rec, 200)
+				if !strings.Contains(string(rec.Raw), "EXPIRED") || !strings.Contains(string(rec.Raw), "Confirmed fault on replacement") {
+					t.Fatal(string(rec.Raw))
+				}
+			}
 			ledger = k.Actor(seller, "GET", "/vendor/inventory/"+newLot.String()+"/reconciliation", "", nil)
 			if ledger.Data()["balanced"] != true || ledger.Data()["on_hand"] != "0.000000" {
 				t.Fatal(string(ledger.Raw))
@@ -782,6 +826,7 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 	if readSnapshot() != snapshot {
 		t.Fatal("retirement rewrote order history")
 	}
+	remainingCoverage()
 }
 
 func exercisePromotion(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {

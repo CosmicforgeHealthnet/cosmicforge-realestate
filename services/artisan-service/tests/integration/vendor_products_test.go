@@ -175,6 +175,10 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	request("POST", variantPath, appendBody, 409)
 	appendBody["expected_version"] = 2
 	request("POST", variantPath, appendBody, 400)
+	// A different barcode, label and SKU cannot split one option combination.
+	variant["sku"], variant["label"] = "WHITE-ALIAS", "Second white bag"
+	variant["options"] = map[string]any{"kind": "STANDARD", "colour": "WHITE", "size": "50  KG", "gtin": "5012345678900"}
+	request("POST", variantPath, appendBody, 422)
 	snapshot := request("GET", schemaPath, nil, 200)
 	if snapshot["schema_version"] != float64(1) || snapshot["category_type_id"] != cement || snapshot["attributes"] == nil || snapshot["product_version"] != float64(2) {
 		t.Fatal(snapshot)

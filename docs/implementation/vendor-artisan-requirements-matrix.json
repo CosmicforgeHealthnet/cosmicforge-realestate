@@ -18,13 +18,15 @@
       "api": "Preserve /api/v1/artisan/* and three /internal/v1 legacy routes (Annex B). New canonical prefix P=/api/v1/vendor-artisan. GET P/me returns active workspace, available role grants and compatibility references. Do not mount new internal routes at edge.",
       "events_workers": "Preserve six old event schemas and two durable consumers. Backfill resumable with checkpoint, count/digest verification, no fabricated events; no double event emission. Document old/new subject handling.",
       "acceptance": "Populated 00004 -> head migration preserves row IDs, version, job/quote/warranty links, credentials, legacy account access. Test same request through alias/canonical route, same idempotency outcome, old consumer replay. Build all modules/images with exactly 12 deployables. J01, J02, J39.",
-      "code_path": "tests/e2e/listener_test.go",
-      "test_name": "TestOwnerListenerCollision, TestOwnerFunctionalJourneyWithRealServices, TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "Job 145020689669 recorded an Owner API bind collision on 127.0.0.1:35437 alongside the 404. Reproduced a conflicting listener answering /ready and 404 for registration. Allocator prevents reuse and Owner startup checks service identity. Collision regression passed three times with -race. Final Linux process run pending.",
+      "code_path": "tests/e2e/listener_test.go; services/artisan-service/migrations/00005_provider_legacy_identity.sql; services/artisan-service/migrations/00106_legacy_identity_manifest.sql; services/artisan-service/internal/legacy/manifest.go; scripts/contracts/render_provider_inventory.py",
+      "test_name": "TestOwnerListenerCollision, TestOwnerFunctionalJourneyWithRealServices, TestVendorArtisanPublicRouteCompatibility, TestProviderUpgradePreservesLegacyArtisanIdentity, TestLegacyManifestBoundaries",
+      "evidence": "The staging fetch at dc8ef59 included changes after audited ca28844. Fingerprints check the four original migrations, 23 public and three internal operations and six event schemas, except the documented status summary. Job 145020689669 recorded a bind collision at 127.0.0.1:35437 alongside the Owner registration 404. Reproduced the wrong listener accepting /ready, then returning 404. Unique port allocation and Owner-specific readiness passed the race regression three times. Joined Linux result pending.",
       "test_sources": {
         "TestOwnerListenerCollision": "tests/e2e/listener_test.go",
         "TestOwnerFunctionalJourneyWithRealServices": "tests/e2e/owner_functional_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go"
       }
     },
     {
@@ -59,17 +61,19 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "Existing 15 tables preserved; additive migration registry, identity/workspace legacy mapping, migration audit and alias registry. Unique (legacy_domain, legacy_id); FK inside provider DB; no cross-DB joins.",
       "api": "Preserve /api/v1/artisan/* and three /internal/v1 legacy routes (Annex B). New canonical prefix P=/api/v1/vendor-artisan. GET P/me returns active workspace, available role grants and compatibility references. Do not mount new internal routes at edge.",
       "events_workers": "Preserve six old event schemas and two durable consumers. Backfill resumable with checkpoint, count/digest verification, no fabricated events; no double event emission. Document old/new subject handling.",
       "acceptance": "Populated 00004 -> head migration preserves row IDs, version, job/quote/warranty links, credentials, legacy account access. Test same request through alias/canonical route, same idempotency outcome, old consumer replay. Build all modules/images with exactly 12 deployables. J01, J02, J39.",
-      "code_path": "services/artisan-service/migrations/00005_provider_legacy_identity.sql",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderEmailAccessCreatesOrReusesIdentity",
-      "evidence": "Version 4 did not record legal type. Existing IDs and sessions survive migration and ambiguous accounts enter legal review; no Vendor grant is created.",
+      "code_path": "services/artisan-service/migrations/00005_provider_legacy_identity.sql; services/artisan-service/migrations/00106_legacy_identity_manifest.sql; services/artisan-service/internal/legacy/manifest.go; scripts/contracts/render_provider_inventory.py",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderEmailAccessCreatesOrReusesIdentity, TestLegacyManifestBoundaries, TestProviderPrivacyClosureRealProcess",
+      "evidence": "Version 4 records no reliable legal type. All source accounts enter review. The version 106 upgrade preserved the same ID, account, profile, credentials, work and refresh token across two rollback cycles. New registrations stayed separate. No Vendor privilege was granted.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go"
+        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       }
     },
     {
@@ -104,12 +108,13 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "docs/architecture/VENDOR_ARTISAN_COMPATIBILITY.md",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity",
-      "evidence": "The baseline keeps artisan_db and the original issuer. Populated version-4 upgrade and gateway compatibility passed. Full restore and reconciliation remain open.",
+      "status": "DONE",
+      "code_path": "docs/architecture/VENDOR_ARTISAN_COMPATIBILITY.md; services/artisan-service/migrations/00005_provider_legacy_identity.sql; services/artisan-service/migrations/00106_legacy_identity_manifest.sql; services/artisan-service/internal/legacy/manifest.go; scripts/contracts/render_provider_inventory.py",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestLegacyManifestBoundaries",
+      "evidence": "Original tables and keys remain under artisan_db. Migrations 5 and 106 preserve unique source-to-account bindings and seal ordered groups of at most 1,000. Empty, one and 1,001 accounts passed. Additional and missing mappings failed verification. The local version 106 restore retained the digest and source rows.",
       "test_sources": {
-        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go"
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go"
       }
     },
     {
@@ -141,12 +146,14 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "docs/architecture/VENDOR_ARTISAN_COMPATIBILITY.md",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity",
-      "evidence": "The baseline keeps artisan_db and the original issuer. Populated version-4 upgrade and gateway compatibility passed. Full restore and reconciliation remain open.",
+      "status": "DONE",
+      "code_path": "docs/architecture/VENDOR_ARTISAN_COMPATIBILITY.md; services/artisan-service/migrations/00005_provider_legacy_identity.sql; services/artisan-service/migrations/00106_legacy_identity_manifest.sql; services/artisan-service/internal/legacy/manifest.go; scripts/contracts/render_provider_inventory.py",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestLegacyManifestBoundaries, TestStagingBrokerPermissions",
+      "evidence": "The ordered migration registry checkpoints a transactionally copied population. The read-only legacy verifier compares every sealed page, its count and account references in one snapshot. Restore preserved the digest, 1,455 category nodes and exactly one processed Owner event after replay. The inventory verifies the six original contracts. Both original durable registrations are retained.",
       "test_sources": {
-        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go"
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go"
       }
     },
     {
@@ -160,12 +167,13 @@
         50
       ],
       "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/tests/integration/provider_migration_test.go",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestVendorArtisanPublicRouteCompatibility",
+      "code_path": "services/artisan-service/tests/integration/provider_migration_test.go; services/artisan-service/migrations/00005_provider_legacy_identity.sql; services/artisan-service/migrations/00106_legacy_identity_manifest.sql; services/artisan-service/internal/legacy/manifest.go; scripts/contracts/render_provider_inventory.py",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestVendorArtisanPublicRouteCompatibility, TestLegacyManifestBoundaries",
       "evidence": "Populated version 4 account, profile, credentials, work, quote and warranty survived rollout and rollback. Full image and ACL cutover evidence is pending.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestLegacyManifestBoundaries": "services/artisan-service/tests/integration/provider_migration_test.go"
       }
     },
     {
@@ -184,12 +192,13 @@
       "events_workers": "account.registered, session.revoked, security.alert (candidate v1 families); OTP cleanup, session expiry, notification retry, audit. Never publish raw codes to domain events.",
       "acceptance": "Duplicate email concurrent signup produces one account; unknown/existing email response indistinguishable; replay, brute force, expired OTP, stolen refresh, revoked role and invalid issuer denied. Existing Artisan password/OTP migration and no new account on same verified email. J02, J03.",
       "code_path": "services/artisan-service/internal/usecases/mailbox.go; services/artisan-service/internal/usecases/provider_sessions.go; services/artisan-service/internal/usecases/email_access.go",
-      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily",
+      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily, TestProviderPrivacyClosureRealProcess",
       "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       }
     },
     {
@@ -226,18 +235,22 @@
         2,
         4
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "accounts (normalized email unique, status, version); otp_challenges (digest, purpose, expiry, attempts, consumed_at); sessions, refresh families, devices, security_events; existing account mappings. No plaintext OTP/logging.",
       "api": "POST P/auth/otp/request {email,purpose}; POST P/auth/otp/verify {challenge_id,code}; POST /auth/refresh, /logout, /logout-all; GET /auth/sessions; DELETE /auth/sessions/{id}; POST /auth/step-up/request, /verify; POST /auth/email-change, /recovery; GET /me. Paths relative to P except legacy.",
       "events_workers": "account.registered, session.revoked, security.alert (candidate v1 families); OTP cleanup, session expiry, notification retry, audit. Never publish raw codes to domain events.",
       "acceptance": "Duplicate email concurrent signup produces one account; unknown/existing email response indistinguishable; replay, brute force, expired OTP, stolen refresh, revoked role and invalid issuer denied. Existing Artisan password/OTP migration and no new account on same verified email. J02, J03.",
       "code_path": "services/artisan-service/internal/usecases/mailbox.go; services/artisan-service/internal/usecases/provider_sessions.go; services/artisan-service/internal/usecases/email_access.go",
-      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily",
-      "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
+      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily, TestProviderPrivacyClosureRealProcess, TestTokenRejections, TestCrossDomainTokenMisuse, TestValidTokenForwardsSignedDelegation",
+      "evidence": "The signed gateway and session suites passed. Wrong issuer and domain were denied, concurrent refresh rotated once and token reuse revoked its family. A gateway run verified session-bound old and new addresses, mailbox recovery with the original identity and loss of staff access on revocation.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestTokenRejections": "gateway/api-gateway/internal/server/server_test.go",
+        "TestCrossDomainTokenMisuse": "gateway/api-gateway/internal/server/server_test.go",
+        "TestValidTokenForwardsSignedDelegation": "gateway/api-gateway/internal/server/server_test.go"
       }
     },
     {
@@ -250,12 +263,13 @@
         2,
         4
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/email_access.go",
-      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity",
-      "evidence": "Email sign-in covers cooldown, wrong codes, one-time consumption, legacy identity reuse and disabled password login for passwordless accounts. Full concurrent signup and notification certification remain open.",
+      "status": "DONE",
+      "code_path": "services/artisan-service/internal/usecases/email_access.go; services/artisan-service/internal/usecases/mailbox.go; services/artisan-service/internal/usecases/provider_sessions.go",
+      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestProviderPrivacyClosureRealProcess",
+      "evidence": "A 12-way registration race produced exactly one account and one session. The stored challenge had a 64-character digest, was single-use and was deleted after its retention interval. Active devices use session identifiers and user agent metadata. Session actions are recorded independently of token values.",
       "test_sources": {
-        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go"
+        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       }
     },
     {
@@ -268,14 +282,15 @@
         2,
         4
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "code_path": "services/artisan-service/internal/usecases/mailbox.go; services/artisan-service/internal/usecases/provider_sessions.go; services/artisan-service/internal/usecases/email_access.go",
-      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily",
-      "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
+      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily, TestProviderPrivacyClosureRealProcess",
+      "evidence": "Exercised access, refresh, session list, per-session deletion, logout, logout-all, step-up, mailbox replacement, recovery and signed account retrieval. A foreign session returned 404. A repeated delete produced one revocation and the remaining session was removed by logout-all.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       }
     },
     {
@@ -288,14 +303,15 @@
         2,
         4
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "code_path": "services/artisan-service/internal/usecases/mailbox.go; services/artisan-service/internal/usecases/provider_sessions.go; services/artisan-service/internal/usecases/email_access.go",
-      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily",
-      "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
+      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily, TestProviderPrivacyClosureRealProcess",
+      "evidence": "One registration, scoped revocation and mailbox changes use durable events. An injected Notification failure retained the code and idempotency key and waited for the retry deadline. Confirmed delivery on attempt two, cleanup after expiry and absence of credential fields in outbox payloads. Signed requests check live session expiry.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
       }
     },
     {
@@ -308,14 +324,18 @@
         2,
         4
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "code_path": "services/artisan-service/internal/usecases/mailbox.go; services/artisan-service/internal/usecases/provider_sessions.go; services/artisan-service/internal/usecases/email_access.go",
-      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily",
-      "evidence": "TestProviderPrivacyClosureRealProcess passed on an isolated race-enabled build in 378.06 seconds with the gateway, OTP capture and real sessions. Verified new identity, OTP replay denial, old and new address checks, recovery of the same workspace, refresh rotation, reuse revocation and closure. TestProviderEmailAccessCreatesOrReusesIdentity covered expiry, five bad attempts, same reply shape and legacy access. Recheck at final SHA.",
+      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestConcurrentRefreshSameTokenOnlyOneWins, TestReuseRevokesFamily, TestProviderPrivacyClosureRealProcess, TestProviderUpgradePreservesLegacyArtisanIdentity, TestTokenRejections, TestCrossDomainTokenMisuse",
+      "evidence": "The 12 concurrent verifications returned one success and eleven denials in 86 ms. Five guesses, an expired challenge, a replay, a foreign session, wrong issuer and stolen refresh were denied. Password and OTP access retained the same legacy identity. Gateway role revocation and recovery passed.",
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go",
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
-        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go"
+        "TestReuseRevokesFamily": "shared/go/sessions/sessions_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestTokenRejections": "gateway/api-gateway/internal/server/server_test.go",
+        "TestCrossDomainTokenMisuse": "gateway/api-gateway/internal/server/server_test.go"
       }
     },
     {
@@ -355,14 +375,14 @@
         2,
         3
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "workspaces, onboarding_flows, role_applications, onboarding_steps, role_category_requests, evidence_links. Unique (workspace,role) active application; no BOTH enum in authorization.",
       "api": "GET P/onboarding/options; POST /onboarding {roles:[VENDOR,ARTISAN],legal_type:INDIVIDUAL|BUSINESS}; GET /onboarding/{id}; PUT /onboarding/{id}/role-details/{role}; POST /onboarding/{id}/submit; GET /workspaces/{id}/onboarding. Return separate role state/checklists, safe next_actions.",
       "events_workers": "onboarding.started/submitted, role.application.submitted, role.state.changed; checklist recalculation from Verification state and category schema version.",
       "acceptance": "Six paths plus employee invitation, resume draft, one approval while other pending, duplicate submit, wrong legal type and role mismatch; BOTH has two grants and no third role; role-specific dashboard visible only when permitted. J04–J06.",
       "code_path": "services/artisan-service/internal/usecases/onboarding.go; services/artisan-service/internal/usecases/onboarding_progress.go; services/artisan-service/internal/usecases/onboarding_categories.go",
       "test_name": "TestProviderOnboardingCreatesSixIsolatedDraftPaths, TestProviderPrivacyClosureRealProcess",
-      "evidence": "Role drafts validate eligible seed modes, category department, merchant models and Artisan availability preferences. Preferences do not reserve slots or grant publication. Role-specific decisions were exercised independently.",
+      "evidence": "Role drafts validate eligible seed modes, category department, merchant models and Artisan availability preferences. Preferences do not reserve slots or grant publication. Role-specific decisions were exercised independently. Six gateway registrations resumed with the correct requirements. Real dual approval left the second role unavailable until its own decision.",
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/artisan-service/tests/integration/provider_onboarding_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
@@ -444,10 +464,10 @@
         2,
         3
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "code_path": "services/artisan-service/internal/usecases/onboarding.go; services/artisan-service/internal/usecases/onboarding_progress.go; services/artisan-service/internal/usecases/onboarding_categories.go",
       "test_name": "TestProviderOnboardingCreatesSixIsolatedDraftPaths, TestProviderPrivacyClosureRealProcess",
-      "evidence": "One application event per new role shares a transaction with the parent submission. Duplicate submit leaves the event count unchanged. Checklist reads refresh proof state and report seed schema versions.",
+      "evidence": "One application event per new role shares a transaction with the parent submission. Duplicate submit leaves the event count unchanged. Checklist reads refresh proof state and report seed schema versions. Gateway approval and Verification expiry produced independent state changes and removed the correct capability.",
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/artisan-service/tests/integration/provider_onboarding_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
@@ -466,12 +486,13 @@
       ],
       "status": "IN_PROGRESS",
       "code_path": "services/artisan-service/internal/usecases/onboarding.go; services/artisan-service/internal/usecases/onboarding_progress.go; services/artisan-service/internal/usecases/onboarding_categories.go",
-      "test_name": "TestProviderOnboardingCreatesSixIsolatedDraftPaths, TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess",
-      "evidence": "The six onboarding paths and joining by staff invitation have separate coverage. The complete interruption and resumption matrix remains open.",
+      "test_name": "TestProviderOnboardingCreatesSixIsolatedDraftPaths, TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestCompanyStaffAccess",
+      "evidence": "Six separate identities resumed their drafts, including both dual paths. Tests denied invalid roles and repeated submissions, verified distinct role dashboards and accepted staff by invitation. Final withdrawal and outstanding-obligation checks still need the combined run.",
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/artisan-service/tests/integration/provider_onboarding_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
-        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go"
       }
     },
     {
@@ -1152,11 +1173,12 @@
       "events_workers": "admin.taxonomy.decision, provider.taxonomy.applied; moderation SLA and drift reconciliation. Idempotent decisions and stale version rejection.",
       "acceptance": "Maker cannot approve own draft, illegal parent/role denied, deprecate active leaf preserves historical orders, policy restricts new commerce; seed apply cannot bypass Admin. J10, J34.",
       "code_path": "services/admin-service/internal/usecases/provider_policy.go; services/artisan-service/internal/usecases/publication.go",
-      "test_name": "TestPublicationRequiresDistinctApprovalAndForwardRevision, TestVendorArtisanPublicRouteCompatibility",
+      "test_name": "TestPublicationRequiresDistinctApprovalAndForwardRevision, TestVendorArtisanPublicRouteCompatibility, TestCategoryRetirementRequiresApprovedForwardRevision",
       "evidence": "Imported types start without active permissions. Admin validates, submits, checks digest with separate MFA approval and publishes through signed Provider apply. Tested forward retirement and stale versions. Broader risk policy, moderation and enforcement remain open.",
       "test_sources": {
         "TestPublicationRequiresDistinctApprovalAndForwardRevision": "services/artisan-service/tests/integration/provider_catalogue_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go"
       }
     },
     {
@@ -1235,11 +1257,12 @@
       ],
       "status": "IN_PROGRESS",
       "code_path": "services/admin-service/internal/usecases/provider_policy.go; services/artisan-service/internal/usecases/publication.go",
-      "test_name": "TestPublicationRequiresDistinctApprovalAndForwardRevision, TestVendorArtisanPublicRouteCompatibility",
+      "test_name": "TestPublicationRequiresDistinctApprovalAndForwardRevision, TestVendorArtisanPublicRouteCompatibility, TestCategoryRetirementRequiresApprovedForwardRevision",
       "evidence": "Imported types start without active permissions. Admin validates, submits, checks digest with separate MFA approval and publishes through signed Provider apply. Tested forward retirement and stale versions. Broader risk policy, moderation and enforcement remain open.",
       "test_sources": {
         "TestPublicationRequiresDistinctApprovalAndForwardRevision": "services/artisan-service/tests/integration/provider_catalogue_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go"
       }
     },
     {
@@ -1274,11 +1297,12 @@
       ],
       "status": "IN_PROGRESS",
       "code_path": "services/admin-service/internal/usecases/provider_policy.go; services/artisan-service/internal/usecases/publication.go",
-      "test_name": "TestPublicationRequiresDistinctApprovalAndForwardRevision, TestVendorArtisanPublicRouteCompatibility",
+      "test_name": "TestPublicationRequiresDistinctApprovalAndForwardRevision, TestVendorArtisanPublicRouteCompatibility, TestCategoryRetirementRequiresApprovedForwardRevision",
       "evidence": "Imported types start without active permissions. Admin validates, submits, checks digest with separate MFA approval and publishes through signed Provider apply. Tested forward retirement and stale versions. Broader risk policy, moderation and enforcement remain open.",
       "test_sources": {
         "TestPublicationRequiresDistinctApprovalAndForwardRevision": "services/artisan-service/tests/integration/provider_catalogue_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go"
       }
     },
     {
@@ -4591,10 +4615,10 @@
       "legacy_v1_sections": [
         20
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "code_path": "services/artisan-service/internal/usecases/urgent_service.go",
       "test_name": "TestUrgentRepairs, TestVendorEmergencyAndRecurringRealProcess",
-      "evidence": "PostgreSQL verified an urgent plumbing request, hazard attestation, type match, published call-out price, spending limit and exact estimate acceptance. Mobile Chrome exercised both forms. Public emergency escalation, property-source authority and dispatch coverage remain open.",
+      "evidence": "The 486.97 s process test exercised capacity, unsafe and mismatched calls, decline escalation, the published callout, capped charges including tax, an estimated arrival, temporary intervention and follow-up. Integration assertions checked public emergency guidance and competing windows.",
       "test_sources": {
         "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
@@ -9337,13 +9361,15 @@
       "sections": "07–08,48,51",
       "acceptance": "Draft/approve/publish/retire, policy blocks listing and checkout, old order retains schema, maker/checker and invalid category rejected.",
       "status": "IN_PROGRESS",
-      "test_name": "TestMultiSellerCommitments, TestPublicationRequiresDistinctApprovalAndForwardRevision, TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "Request privacy, brand and collection visibility, mapping, scheduled activation ledger, effective retirement and immutable order snapshots passed focused tests. Gateway verified separate approval on the earlier flow.",
+      "test_name": "TestMultiSellerCommitments, TestPublicationRequiresDistinctApprovalAndForwardRevision, TestVendorArtisanPublicRouteCompatibility, TestCategoryRetirementRequiresApprovedForwardRevision",
+      "evidence": "Admin tests refused unapproved retirement, a rejected draft and a mismatched receipt. An approved retirement applied once. Provider tests denied an invalid category and self-approval. A retired listing lost its alias and an outstanding checkout was denied without rewriting the existing order snapshot. The final gateway extension remains to run.",
       "test_sources": {
         "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
         "TestPublicationRequiresDistinctApprovalAndForwardRevision": "services/artisan-service/tests/integration/provider_catalogue_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
-      }
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go"
+      },
+      "code_path": "services/admin-service/internal/usecases/provider_policy.go; services/artisan-service/internal/usecases/publication.go"
     },
     {
       "id": "J11",
@@ -9395,7 +9421,7 @@
       "sections": "12",
       "acceptance": "100 holds for limited stock, expiry and release exactly once, lot/serial traceability and customer-owned stock not sold.",
       "status": "IN_PROGRESS",
-      "evidence": "With migrations through 97 the race suite recorded one successful hold and 99 conflicts in 2.062 seconds. It rejected customer, consignment and project stock, duplicate serials and negative counts. Explicit release and worker expiry each closed once. Reconciliation agreed after a five-bag adjustment and detected a separate one-unit discrepancy. The combined process fixture adds a separate sealed batch and blind count. Its new assertions need a process run.",
+      "evidence": "100 public holds for the last unit yielded one reservation and 99 stock conflicts in 319.896 ms. Focused tests also enforced serial and lot ownership, refused customer-owned stock and verified release or expiry once. Joined process still running.",
       "test_name": "TestMultiSellerCommitments, TestPromotionReservations, TestVendorArtisanPublicRouteCompatibility, TestWarehouseInventoryControls, TestVendorProductDraftHistoryAndSKUOwnership",
       "test_sources": {
         "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
@@ -9623,11 +9649,13 @@
       "acceptance": "Check-in/out, worker replacement, offline queue, stale approval, change order, before/after Media, reject/rework; no self-release.",
       "status": "IN_PROGRESS",
       "code_path": "services/artisan-service/internal/usecases/service_visits.go",
-      "test_name": "TestServiceAppointments, TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "Gateway verified scoped quotes, one-time check-in, before and after evidence and buyer acceptance. PostgreSQL verified calendar contention, paused change approval, wrong-worker denial, offline arrival timestamps, replay protection, stale reports and rework. Delegated authority, crew changes and funding remain open. Missed visit replacement checked conflicts, rejection and stale proposal acceptance. Gateway verified buyer-only viewing of completion photos and approved price changes.",
+      "test_name": "TestServiceAppointments, TestVendorArtisanPublicRouteCompatibility, TestVendorEmergencyAndRecurringRealProcess, TestCompanyFieldTeams",
+      "evidence": "The 486.97 s emergency and recurring process test covered handover, offline replay, changes, evidence, rework and buyer completion. Database tests cover calendar contention, a paused change, stale approvals and wrong-worker denial. Joined delegated funding review remains open.",
       "test_sources": {
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
+        "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go"
       }
     },
     {
@@ -9635,10 +9663,10 @@
       "title": "Emergency repair",
       "sections": "28",
       "acceptance": "Urgent request and capacity, approved emergency cap, temporary intervention, ETA, escalation, surcharge and follow-up.",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "code_path": "services/artisan-service/internal/usecases/urgent_service.go",
       "test_name": "TestUrgentRepairs, TestVendorEmergencyAndRecurringRealProcess",
-      "evidence": "An isolated test verified emergency windows and service appointments in 18.379 seconds. Twelve concurrent initial schedule writes and twelve competing follow-ups each preserved one authority. The gateway reached an accepted temporary intervention after denying a declined call-out. Joint confirmation pending.",
+      "evidence": "The 486.97 s process test exercised capacity, unsafe and mismatched calls, decline escalation, the published callout, capped charges including tax, an estimated arrival, temporary intervention and follow-up. Integration assertions checked public emergency guidance and competing windows.",
       "test_sources": {
         "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
@@ -9651,12 +9679,13 @@
       "acceptance": "Schedule with DST and restart, missed visit/replacement, source service contract, renewal/change/cancel, recurring invoice.",
       "status": "IN_PROGRESS",
       "code_path": "services/artisan-service/internal/usecases/recurrence.go",
-      "test_name": "TestRepeatSchedule, TestServiceAppointments, TestVendorEmergencyAndRecurringRealProcess",
-      "evidence": "Renewal, pause, separate billing and the declared time zone passed the service appointment suite. The real process adds a schedule across a DST transition. Source authority and missed occurrence recovery still require joint review.",
+      "test_name": "TestRepeatSchedule, TestServiceAppointments, TestVendorEmergencyAndRecurringRealProcess, TestPMJ10BusinessMaintenanceArtisanRealProcess",
+      "evidence": "The gateway process crossed a daylight-saving boundary and exercised missed and replacement appointments. Pause and renewal have focused service tests. Confirm the delegated preventive occurrence and source billing in the updated PM run.",
       "test_sources": {
         "TestRepeatSchedule": "services/artisan-service/internal/usecases/recurrence_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
+        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go"
       }
     },
     {
@@ -9867,7 +9896,9 @@
     "1": [
       "services/artisan-service/internal/usecases/profile.go",
       "services/artisan-service/internal/usecases/grants.go",
-      "services/artisan-service/internal/usecases/owner.go"
+      "services/artisan-service/internal/usecases/owner.go",
+      "services/artisan-service/internal/legacy/manifest.go",
+      "services/artisan-service/cmd/migrate/main.go"
     ],
     "2": [
       "services/artisan-service/internal/usecases/email_access.go",
@@ -9914,7 +9945,8 @@
       "services/artisan-service/internal/usecases/publication.go",
       "services/artisan-service/internal/usecases/category_requests.go",
       "services/artisan-service/internal/usecases/product_publication.go",
-      "services/artisan-service/internal/usecases/service_publication.go"
+      "services/artisan-service/internal/usecases/service_publication.go",
+      "services/admin-service/internal/usecases/provider_policy.go"
     ],
     "9": [
       "services/artisan-service/internal/usecases/storefront.go",
@@ -10032,7 +10064,8 @@
     "23": [
       "services/artisan-service/internal/usecases/service_offerings.go",
       "services/artisan-service/internal/usecases/service_publication.go",
-      "services/artisan-service/internal/usecases/discovery.go"
+      "services/artisan-service/internal/usecases/discovery.go",
+      "services/artisan-service/internal/usecases/trade_mappings.go"
     ],
     "24": [
       "services/artisan-service/internal/usecases/job_requests.go",
@@ -10099,7 +10132,8 @@
       "services/artisan-service/internal/usecases/combined_packages.go",
       "services/artisan-service/internal/usecases/combined_checkout.go",
       "services/artisan-service/internal/usecases/commitments.go",
-      "services/artisan-service/internal/usecases/goods_payment.go"
+      "services/artisan-service/internal/usecases/goods_payment.go",
+      "services/marketplace-service/internal/customer/combined_release.go"
     ],
     "34": [
       "services/artisan-service/internal/usecases/reporting.go",
@@ -10154,7 +10188,8 @@
       "services/artisan-service/internal/usecases/privacy_sweep.go",
       "services/artisan-service/internal/usecases/privacy_handover.go",
       "services/artisan-service/internal/usecases/field_safety.go",
-      "services/artisan-service/internal/usecases/field_sync.go"
+      "services/artisan-service/internal/usecases/field_sync.go",
+      "services/artisan-service/internal/usecases/field_devices.go"
     ],
     "42": [
       "services/artisan-service/internal/usecases/reporting.go",

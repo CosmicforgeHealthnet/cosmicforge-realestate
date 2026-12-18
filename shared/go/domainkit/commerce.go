@@ -126,6 +126,7 @@ type BuyerReplacement struct {
 	ReplacementInput
 }
 type Replacement struct {
+	Warranty  *ids.ID    `json:"warranty_id,omitempty"`
 	Serial    string     `json:"serial,omitempty"`
 	Batch     string     `json:"batch"`
 	Until     time.Time  `json:"expires_at"`
@@ -165,20 +166,25 @@ type BuyerReturn struct {
 	ReturnRequest
 }
 type ProductWarranty struct {
-	ID     ids.ID         `json:"id"`
-	Issuer string         `json:"issuer"`
-	Terms  string         `json:"terms"`
-	Start  time.Time      `json:"starts_at"`
-	End    time.Time      `json:"ends_at"`
-	State  string         `json:"state"`
-	Claims []ProductClaim `json:"claims,omitempty"`
+	Items  []ReturnedBatch `json:"items,omitempty"`
+	ID     ids.ID          `json:"id"`
+	Issuer string          `json:"issuer"`
+	Terms  string          `json:"terms"`
+	Start  time.Time       `json:"starts_at"`
+	End    time.Time       `json:"ends_at"`
+	State  string          `json:"state"`
+	Claims []ProductClaim  `json:"claims,omitempty"`
 }
 type ClaimEntry struct {
-	State  string    `json:"state"`
-	Detail string    `json:"detail"`
-	At     time.Time `json:"at"`
+	Escalated *time.Time `json:"escalated_at,omitempty"`
+	State     string     `json:"state"`
+	Detail    string     `json:"detail"`
+	At        time.Time  `json:"at"`
 }
 type ProductClaim struct {
+	Serial    string       `json:"serial,omitempty"`
+	Due       *time.Time   `json:"response_due,omitempty"`
+	Escalated *time.Time   `json:"escalated_at,omitempty"`
 	History   []ClaimEntry `json:"history,omitempty"`
 	ID        ids.ID       `json:"id"`
 	Batch     string       `json:"batch"`
@@ -199,6 +205,7 @@ type ClaimInput struct {
 	Version  int64   `json:"version,omitempty"`
 }
 type BuyerClaim struct {
+	Serial string `json:"serial,omitempty"`
 	CommerceHoldRequest
 	ClaimInput
 }

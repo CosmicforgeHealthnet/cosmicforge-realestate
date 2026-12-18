@@ -32,6 +32,9 @@
         "version": {
           "type": "integer"
         },
+        "response_overdue": {
+          "type": "boolean"
+        },
         "state": {
           "type": "string",
           "enum": [

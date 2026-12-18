@@ -38,7 +38,8 @@ func (s *svc) factoryDetail(buyer bool) http.HandlerFunc {
 		}
 		ctx := r.Context()
 		where := "w.created_by=$2"
-		fields := ` || jsonb_build_object('workspace_id',w.id,'receipt',(SELECT to_jsonb(g) FROM vendor_production_receipts g WHERE g.order_id=o.id),
+		fields := ` || jsonb_build_object('workspace_id',w.id,'receipt',(SELECT to_jsonb(g)||jsonb_build_object('batch',l.batch,'serial',l.serial,'unit_cost_minor',l.unit_cost_minor,'cost_currency',l.cost_currency)
+ FROM vendor_production_receipts g JOIN vendor_stock_lots l ON l.id=g.lot_id WHERE g.order_id=o.id),
  'allocations',(SELECT jsonb_agg(to_jsonb(m) ORDER BY m.lot_id) FROM vendor_production_materials m WHERE m.order_id=o.id))`
 		history := ""
 		if buyer {
@@ -55,7 +56,7 @@ func (s *svc) factoryDetail(buyer bool) http.HandlerFunc {
  'recorded_at',h.recorded_at) ORDER BY h.version) FROM vendor_manufacturing_history h WHERE h.order_id=o.id ` + history + `),
  'digest',(SELECT h.digest FROM vendor_manufacturing_history h WHERE h.order_id=o.id AND h.version=o.version),
  'payment_id',CASE WHEN EXISTS(SELECT FROM vendor_factory_advances a WHERE a.order_id=o.id AND a.phase='BALANCE' AND a.retired_at IS NULL) THEN o.balance_id ELSE o.id END,
- 'delivery',(SELECT jsonb_build_object('tracking_reference',d.tracking_reference,'proof_until',d.proof_until,'received_at',v.received_at,
+ 'delivery',(SELECT jsonb_build_object('batch',p.batch,'serial',(SELECT l.serial FROM vendor_production_receipts g JOIN vendor_stock_lots l ON l.id=g.lot_id WHERE g.order_id=d.order_id),'tracking_reference',d.tracking_reference,'proof_until',d.proof_until,'received_at',v.received_at,
  'warranty_until',v.warranty_until,'return_until',v.return_until) FROM vendor_factory_dispatches d LEFT JOIN vendor_factory_deliveries v ON v.order_id=d.order_id WHERE d.order_id=o.id),
  'advance',(SELECT jsonb_build_object('deposit_minor',deposit_minor,'agreement_digest',quote_digest,'valid_until',valid_until,
  'terms_digest',terms_digest,'amount_minor',amount_minor,'funded',allocation_ref IS NOT NULL AND coalesce(funding_confirmed,true) AND NOT coalesce(reversed,false),

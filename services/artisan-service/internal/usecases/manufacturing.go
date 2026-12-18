@@ -216,6 +216,9 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 		case "steps":
 			in := new(factoryStep)
 			body, version = in, &in.Version
+		case "complete":
+			in := new(factoryFinish)
+			body, version = in, &in.Version
 		case "quality-check":
 			in := new(factoryQC)
 			body, version = in, &in.Version
@@ -389,15 +392,19 @@ func (s *svc) factoryTransition(ctx context.Context, tx pgx.Tx, o factoryOrder, 
 		case action == "inspect" && state == "PASSED":
 			return "ACCEPTED", nil
 		}
+	case *factoryFinish:
+		if !jobText(in.Reason) {
+			return "", apperrors.InvalidRequest("Supply a completion record.")
+		}
+		if (o.Custom && state == "ACCEPTED") || (!o.Custom && state == "PASSED") {
+			return "FINISHED", receiveProduction(ctx, tx, o, in.Serial)
+		}
 	case *domainkit.ManufacturingDecision:
 		if !jobText(in.Reason) {
 			return "", apperrors.InvalidRequest("Supply a reason.")
 		}
 		if action == "defects" && state == "PASSED" {
 			return "REWORK", nil
-		}
-		if action == "complete" && ((o.Custom && state == "ACCEPTED") || (!o.Custom && state == "PASSED")) {
-			return "FINISHED", receiveProduction(ctx, tx, o)
 		}
 		if action == "cancel" {
 			switch state {

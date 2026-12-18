@@ -4,7 +4,7 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-399 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+402 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
@@ -28,6 +28,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /artisan/services/{id}/schema | Account | [readOfferings](../../../services/artisan-service/internal/usecases/service_offerings.go) | 200 | Absent |
 | GET /artisan/slots | Account | [workerCalendar](../../../services/artisan-service/internal/usecases/service_slots.go) | 200 | Absent |
 | GET /artisan/timesheets | Account | [timesheets](../../../services/artisan-service/internal/usecases/timesheets.go) | 200 | Absent |
+| GET /artisan/trade-mappings | Account | [tradeMappings](../../../services/artisan-service/internal/usecases/trade_mappings.go) | 200 | Absent |
 | GET /artisan/warranties | Account | [artisanWarranties](../../../services/artisan-service/internal/usecases/asset_service.go) | 200 | Absent |
 | GET /auth/sessions | Account | [listProviderSessions](../../../services/artisan-service/internal/usecases/provider_sessions.go) | 200 | Absent |
 | GET /brands | Account | [catalogueLabels](../../../services/artisan-service/internal/usecases/category_requests.go) | 200 | Absent |
@@ -182,8 +183,10 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /artisan/jobs/{id}/asset-record | Account | [recordAsset](../../../services/artisan-service/internal/usecases/asset_service.go) | 200 | Required |
 | POST /artisan/jobs/{id}/clear-stop | Account | [safetyAction](../../../services/artisan-service/internal/usecases/field_safety.go) | 200 | Required |
 | POST /artisan/jobs/{id}/incidents | Account | [reportCase](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 202 | Required |
+| POST /artisan/jobs/{id}/offline-context | Account | [fieldContext](../../../services/artisan-service/internal/usecases/field_devices.go) | 200 | Required |
 | POST /artisan/jobs/{id}/offline-grants | Account | [issueFieldGrant](../../../services/artisan-service/internal/usecases/field_sync.go) | 201 | Required |
 | POST /artisan/jobs/{id}/offline-review | Account | [fieldReview](../../../services/artisan-service/internal/usecases/field_sync.go) | 200 | Required |
+| POST /artisan/jobs/{id}/offline-revoke | Account | [revokeFieldDevice](../../../services/artisan-service/internal/usecases/field_devices.go) | 200 | Required |
 | POST /artisan/jobs/{id}/offline-sync | Account | [syncField](../../../services/artisan-service/internal/usecases/field_sync.go) | 201 | Required |
 | POST /artisan/jobs/{id}/safety-check | Account | [safetyAction](../../../services/artisan-service/internal/usecases/field_safety.go) | 200 | Required |
 | POST /artisan/jobs/{id}/service-warranties | Account | [offerWarranty](../../../services/artisan-service/internal/usecases/service_warranties.go) | 200 | Required |
@@ -637,6 +640,7 @@ Use the schema links to inspect each version. The outbox persists a stable event
 - [artisan.service.published.v1](../../../contracts/events/artisans/artisan.service.published.v1.schema.json)
 - [artisan.service.withdrawn.v1](../../../contracts/events/artisans/artisan.service.withdrawn.v1.schema.json)
 - [artisan.service_warranty.changed.v1](../../../contracts/events/artisans/artisan.service_warranty.changed.v1.schema.json)
+- [artisan.session.revoked.v1](../../../contracts/events/artisans/artisan.session.revoked.v1.schema.json)
 - [artisan.shipment.changed.v1](../../../contracts/events/artisans/artisan.shipment.changed.v1.schema.json)
 - [artisan.storefront.changed.v1](../../../contracts/events/artisans/artisan.storefront.changed.v1.schema.json)
 - [artisan.supply_agreement.changed.v1](../../../contracts/events/artisans/artisan.supply_agreement.changed.v1.schema.json)

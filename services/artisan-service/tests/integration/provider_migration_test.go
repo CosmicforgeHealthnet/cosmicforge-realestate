@@ -3,9 +3,11 @@ package integration
 import (
 	"io/fs"
 	"net/http"
+	"strconv"
 	"testing"
 	"testing/fstest"
 
+	ledger "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/legacy"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
@@ -14,7 +16,8 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
+func artisanV4(t *testing.T) fstest.MapFS {
+	t.Helper()
 	legacy := fstest.MapFS{}
 	for _, name := range []string{"00001_platform.sql", "00002_artisan_work.sql", "00003_owner_work.sql", "00004_artisan_profiles.sql"} {
 		contents, err := fs.ReadFile(migrations.FS, name)
@@ -23,7 +26,11 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 		}
 		legacy[name] = &fstest.MapFile{Data: contents}
 	}
-	k := domaintest.New(t, platform.ArtisanService, legacy, usecases.New)
+	return legacy
+}
+
+func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
+	k := domaintest.New(t, platform.ArtisanService, artisanV4(t), usecases.New)
 	ctx := t.Context()
 	const email = "legacy@artisan.test"
 	account := k.Account(email)
@@ -73,6 +80,10 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 		if err := migrate.Up(ctx, db, migrations.FS); err != nil {
 			t.Fatal(err)
 		}
+		verified, e := ledger.Verify(ctx, k.RT.Pool)
+		if e != nil || verified.Pages != 1 || verified.Accounts != 1 || verified.Matched != 1 || len(verified.SHA256) != 64 {
+			t.Fatalf("legacy manifest: %v %v", verified, e)
+		}
 		var mapped ids.ID
 		var state string
 		if err := k.RT.Pool.QueryRow(ctx, `SELECT account_id,review_state FROM provider_legacy_accounts
@@ -94,8 +105,57 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Run("restore_and_replay", func(t *testing.T) { restoreProvider(t, k, account, snapshot, before) })
+	later := k.Account("post-upgrade@artisan.test")
+	report, e := ledger.Verify(ctx, k.RT.Pool)
+	if e != nil || report.Accounts != 1 {
+		t.Fatalf("new account changed legacy population: %v", e)
+	}
+	if _, e = k.RT.Pool.Exec(ctx, "INSERT INTO provider_legacy_accounts(legacy_domain,legacy_id,account_id,review_state) VALUES('artisan',$1,$1,'REVIEW_REQUIRED')", later); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = ledger.Verify(ctx, k.RT.Pool); e != ledger.ErrMappingDrift {
+		t.Fatalf("unverified account changed legacy mapping undetected: %v", e)
+	}
 	r := k.Actor(ids.Nil, http.MethodPost, "/auth/refresh", "", map[string]string{"refresh_token": refresh})
 	if r.Status != http.StatusOK || r.Data()["account_id"] != account.String() {
 		t.Fatalf("legacy refresh failed after migration with status %d", r.Status)
+	}
+}
+
+func TestLegacyManifestBoundaries(t *testing.T) {
+	for _, n := range []int{0, 1001} {
+		t.Run(strconv.Itoa(n), func(t *testing.T) {
+			k := domaintest.New(t, platform.ArtisanService, artisanV4(t), usecases.New)
+			ctx := t.Context()
+			db, err := migrate.Open(k.RT.Cfg.DatabaseURL.Reveal())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			_, err = k.RT.Pool.Exec(ctx, `INSERT INTO domain_accounts (id,email,password_hash,display_name)
+   SELECT ('00000000-0000-7000-8000-' || lpad(i::text,12,'0'))::uuid, 'legacy-'||i::text||'@provider.test','disabled','Legacy' FROM generate_series(1,$1::integer) AS i`, n)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = migrate.Up(ctx, db, migrations.FS); err != nil {
+				t.Fatal(err)
+			}
+			r, err := ledger.Verify(ctx, k.RT.Pool)
+			if err != nil || r.Pages != int64((n+999)/1000) || r.Accounts != int64(n) || r.Matched != int64(n) || len(r.SHA256) != 64 {
+				t.Fatalf("manifest for %d: %+v %v", n, r, err)
+			}
+			if n == 0 {
+				return
+			}
+			if _, err = k.RT.Pool.Exec(ctx, "DELETE FROM provider_legacy_identity_manifest WHERE page=1"); err == nil {
+				t.Fatal("manifest deletion succeeded")
+			}
+			if _, err = k.RT.Pool.Exec(ctx, "DELETE FROM provider_legacy_accounts WHERE legacy_id=(SELECT legacy_id FROM provider_legacy_accounts ORDER BY legacy_id DESC LIMIT 1)"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err = ledger.Verify(ctx, k.RT.Pool); err != ledger.ErrMappingDrift {
+				t.Fatalf("missing second page: %v", err)
+			}
+		})
 	}
 }

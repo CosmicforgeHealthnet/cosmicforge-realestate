@@ -1276,6 +1276,26 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("GET", directory+"/"+product.ID, "", nil, "", 404)
 	transition("archive", 200, "ARCHIVED")
 	transition("publish", 409, "")
+	t.Log("J10 retirement is an approved forward revision")
+	mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", rulePath+"/retire", nil, "", ids.New().String()), 409)
+	retirement := map[string]any{"category_type_id": policy["category_type_id"], "schema_version": 1, "version": 2, "role": "VENDOR", "retired": true, "effective_at": time.Now().UTC().Add(-time.Second)}
+	var closeRule struct{ ID, Digest, State string }
+	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", policyPath+"drafts", retirement, "", ids.New().String()), 201).data(t, &closeRule)
+	retirePath := policyPath + closeRule.ID
+	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", retirePath+"/submit", map[string]string{"digest": closeRule.Digest}, "", ids.New().String()), 200)
+	mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", retirePath+"/retire", nil, "", ids.New().String()), 409)
+	mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", retirePath+"/approve", map[string]string{"digest": closeRule.Digest, "rationale": "Retire the recalled cement category"}, mfa.code(t), ids.New().String()), 200)
+	for range 2 {
+		mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", retirePath+"/retire", nil, "", ids.New().String()), 200).data(t, &closeRule)
+		if closeRule.State != "PUBLISHED" {
+			t.Fatal("retirement acknowledgement missing")
+		}
+	}
+	var aliases struct{ Items []any }
+	call("GET", canonical+"/categories?role=VENDOR&q=Grey+binder", session.AccessToken, nil, "", 200).data(t, &aliases)
+	if len(aliases.Items) != 0 {
+		t.Fatal("retired category alias still visible")
+	}
 }
 
 // The test uses signed service identities and a disposable remedy policy.

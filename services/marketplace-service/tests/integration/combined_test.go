@@ -27,6 +27,12 @@ func TestMixedCheckout(t *testing.T) {
 	var stored atomic.Pointer[domainkit.OrderGroup]
 	var status atomic.Pointer[domainkit.GoodsStatus]
 	var lock atomic.Int32
+	var committed atomic.Pointer[map[string]any]
+	var releaseCalls, evidenceCalls, posted atomic.Int32
+	var proof atomic.Value
+	var accepted, settled, swapped, reversed atomic.Bool
+	lineID, journal := ids.New(), ids.New()
+	report := strings.Repeat("c", 64)
 	window := domainkit.PickupGroup{Selected: &pickup, Options: []domainkit.PickupWindow{{ID: pickup, Point: "Solar store", Start: now.Add(time.Hour), End: now.Add(2 * time.Hour)}}}
 	if e := json.Unmarshal([]byte(`[{"variant_id":"`+sku.String()+`","quantity":"1","unit":"PIECE"}]`), &window.Items); e != nil {
 		t.Fatal(e)
@@ -93,6 +99,7 @@ func TestMixedCheckout(t *testing.T) {
 				t.Errorf("wrong components %v", q)
 			}
 			lock.Add(1)
+			committed.Store(&q)
 			g := stored.Load()
 			status.Store(&domainkit.GoodsStatus{Quote: g.Acceptance, Business: "commerce:" + preview.Load().Checkout.String(), Digest: g.Terms, Amount: 10140, Currency: "NGN", Expires: preview.Load().Expires, Hold: &hold, State: "READY"})
 			reply(q)
@@ -121,6 +128,67 @@ func TestMixedCheckout(t *testing.T) {
 			v.Allocation = &allocation
 			status.Store(&v)
 			reply(v)
+		case strings.Contains(path, "/combined/transactions/"):
+			visit, proof := "SUBMITTED", ""
+			if accepted.Load() {
+				visit, proof = "COMPLETED", report
+			}
+			reply(map[string]any{"id": preview.Load().Checkout, "booking_id": booking, "booking_state": "CONFIRMED", "visit_state": visit, "payment_state": "VERIFIED_SUCCESS", "allocation_id": allocation, "labour_minor": 4000, "labour_fee_minor": 40, "labour_tax_minor": 80, "accepted_report_digest": proof})
+		case strings.HasSuffix(path, "/receipt"):
+			authority := booking
+			if swapped.Load() {
+				authority = order
+			}
+			reversedAmount := 0
+			if reversed.Load() {
+				reversedAmount = 1
+			}
+			line := map[string]any{"line_id": lineID, "component_ref": "labour-" + booking.String(), "amount_minor": 3960, "kind": "BENEFICIARY", "authority_id": authority, "state": "PROTECTED"}
+			if posted.Load() > 0 {
+				line["state"], line["released_minor"] = "AVAILABLE", 3960
+			}
+			reply(map[string]any{"quote": committed.Load(), "collection_state": "VERIFIED_SUCCESS", "settlement_state": "SETTLED", "funding_confirmed": settled.Load(), "reversed_minor": reversedAmount, "intent_id": intent,
+				"allocations": []any{map[string]any{"allocation_id": allocation, "quote_id": stored.Load().Acceptance, "intent_id": intent, "policy_id": policy, "lines": []any{line}}}})
+		case strings.HasSuffix(path, "/release-evidence"):
+			var cmd map[string]any
+			if e := json.NewDecoder(r.Body).Decode(&cmd); e != nil || cmd["line_id"] != lineID.String() || cmd["condition"] != "ACCEPTANCE" || cmd["evidence_version"] != report {
+				t.Error("wrong proof", cmd, e)
+			}
+			identity := cmd["evidence_id"].(string)
+			if identity == proof.Load() {
+				t.Error("expired registration reused")
+			}
+			proof.Store(identity)
+			if evidenceCalls.Add(1) == 1 {
+				w.WriteHeader(503)
+				reply(nil)
+				return
+			}
+			reply(map[string]any{})
+		case strings.HasSuffix(path, "/allocation-releases"):
+			var cmd map[string]any
+			if e := json.NewDecoder(r.Body).Decode(&cmd); e != nil || cmd["amount_minor"] != 3960.0 || cmd["line_id"] != lineID.String() || cmd["policy_version"] != "test-1" {
+				t.Error("wrong labour allocation", cmd, e)
+			}
+			if cmd["evidence_ids"].([]any)[0] != proof.Load() {
+				t.Error("wrong proof identity")
+			}
+			switch releaseCalls.Add(1) {
+			case 1:
+				w.WriteHeader(503)
+				reply(nil)
+				return
+			case 2:
+				w.WriteHeader(403)
+				_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"code": "STALE_RELEASE_EVIDENCE", "message": "Expired"}})
+				return
+			case 3:
+				posted.Add(1)
+				w.WriteHeader(503)
+				reply(nil)
+				return
+			}
+			reply(map[string]any{"journal_id": journal})
 		default:
 			t.Errorf("unexpected call %s", path)
 		}
@@ -174,4 +242,54 @@ func TestMixedCheckout(t *testing.T) {
 		t.Fatal("duplicate payment")
 	}
 	call("/combined/cancel"+query, map[string]int{"version": 3}, 409)
+	path := "/combined/transactions/" + id + "/release"
+	release := map[string]any{"booking_id": booking, "amount_minor": 3960, "report_digest": report, "authorize_release": true}
+	call(path, release, 409)
+	accepted.Store(true)
+	call(path, release, 409)
+	settled.Store(true)
+	if r := k.Actor(k.Account("other-buyer@example.test"), "POST", path, ids.New().String(), release); r.Status != 404 {
+		t.Fatal("foreign buyer", string(r.Raw))
+	}
+	for key, value := range map[string]any{"booking_id": order, "amount_minor": 4000, "report_digest": strings.Repeat("a", 64), "authorize_release": false} {
+		previous := release[key]
+		release[key] = value
+		call(path, release, 409)
+		release[key] = previous
+	}
+	swapped.Store(true)
+	call(path, release, 409)
+	swapped.Store(false)
+	reversed.Store(true)
+	call(path, release, 409)
+	reversed.Store(false)
+	if evidenceCalls.Load() != 0 || releaseCalls.Load() != 0 {
+		t.Fatal("premature installer release")
+	}
+	expire := func(registered bool) {
+		t.Helper()
+		var id ids.ID
+		err := k.RT.Pool.QueryRow(t.Context(), "UPDATE commerce_installation_releases SET expires_at=now()-interval '1 minute' WHERE booking_id=$1 AND evidence_registered=$2 AND journal_ref IS NULL RETURNING evidence_id", booking, registered).Scan(&id)
+		if err != nil || proof.Load() != id.String() {
+			t.Fatal("wrong recovery marker", err, registered, id, proof.Load())
+		}
+	}
+	call(path, release, 503) // Registration timed out before any release was attempted.
+	if releaseCalls.Load() != 0 {
+		t.Fatal("registration bypass")
+	}
+	expire(false)
+	call(path, release, 503) // Registered but the release result is unknown.
+	expire(true)
+	call(path, release, 403) // Exact replay definitively rejected as stale.
+	call(path, release, 503) // Payment posted the new proof and lost the reply.
+	expire(true)
+	for range 2 {
+		if r := call(path, release, 200); r["booking_id"] != booking.String() || r["released_minor"] != 3960.0 {
+			t.Fatal(r)
+		}
+	}
+	if evidenceCalls.Load() != 3 || releaseCalls.Load() != 4 || posted.Load() != 1 {
+		t.Fatal("duplicate installer release")
+	}
 }

@@ -214,6 +214,9 @@ func (s *svc) revokeProviderSession(w http.ResponseWriter, r *http.Request) {
 			}
 			return nil
 		}
+		if e := s.emit(ctx, tx, "artisan.session.revoked.v1", "account", account, map[string]any{"scope": "ONE", "count": 1}); e != nil {
+			return e
+		}
 		return s.rt.Commit(ctx, tx, domainkit.Change{Audit: &audit.Event{Action: "provider.session.revoked", TargetType: "session", TargetID: id}})
 	})
 	if err != nil {
@@ -230,6 +233,9 @@ func (s *svc) revokeAllProviderSessions(w http.ResponseWriter, r *http.Request) 
 			WHERE account_id=$1 AND revoked_at IS NULL`, account, s.rt.Now(), sessions.ReasonLogoutAll)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
+		}
+		if e := s.emit(ctx, tx, "artisan.session.revoked.v1", "account", account, map[string]any{"scope": "ALL", "count": tag.RowsAffected()}); e != nil {
+			return e
 		}
 		return s.rt.Commit(ctx, tx, domainkit.Change{Audit: &audit.Event{Action: "provider.session.revoked_all", TargetType: "account", TargetID: account}})
 	})

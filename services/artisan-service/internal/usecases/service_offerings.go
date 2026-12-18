@@ -124,6 +124,12 @@ func (s *svc) readOfferings(w http.ResponseWriter, r *http.Request) {
 				domainkit.Fail(w, r, e)
 				return
 			}
+			// A later catalogue update must never replace a saved listing's form.
+			e = s.rt.Pool.QueryRow(ctx, `SELECT schema_version,schema_snapshot FROM artisan_service_versions WHERE service_id=$1 AND version=$2`, o.ID, o.Version).Scan(&n.SchemaVersion, &n.Attributes)
+			if e != nil {
+				domainkit.Fail(w, r, e)
+				return
+			}
 			domainkit.Data(w, 200, n)
 			return
 		}
