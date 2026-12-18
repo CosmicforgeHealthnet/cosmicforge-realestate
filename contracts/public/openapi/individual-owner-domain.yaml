@@ -6616,6 +6616,10 @@ components:
         starts_at:
           format: date-time
           type: string
+        steps:
+          items:
+            type: string
+          type: array
         time_zone:
           type: string
         total_minor:
@@ -14435,6 +14439,8 @@ components:
       type: object
     VisitReceipt:
       properties:
+        cap_minor:
+          type: integer
         id:
           format: uuid
           type: string

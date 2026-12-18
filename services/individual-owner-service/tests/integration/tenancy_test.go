@@ -200,7 +200,8 @@ func TestResidentialLeaseLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	start := day(h.clock.now().In(lagos), 0)
+	leaseStart := h.clock.now().In(lagos)
+	start := day(leaseStart, 0)
 	off := h.acceptedOffer(o, l, c, start)
 
 	// Acceptance prepared the agreement from the frozen price snapshot.
@@ -370,14 +371,14 @@ func TestResidentialLeaseLifecycle(t *testing.T) {
 	}
 	var add usecases.AgreementView
 	h.get(o, "/agreements/"+rn.AddendumAgreementID.String()).data(t, &add)
-	if add.AgreementKind != "RENEWAL_ADDENDUM" || add.CurrentVersion.Terms.RentMinor != 380000000 || add.CurrentVersion.Terms.StartDate != h.clock.now().AddDate(1, 0, 0).Format(time.DateOnly) {
+	if add.AgreementKind != "RENEWAL_ADDENDUM" || add.CurrentVersion.Terms.RentMinor != 380000000 || add.CurrentVersion.Terms.StartDate != leaseStart.AddDate(1, 0, 0).Format(time.DateOnly) {
 		t.Fatalf("addendum %+v", add.CurrentVersion)
 	}
 	add = h.prepareDraft(o, add, h.agreementTemplate("RENEWAL_ADDENDUM"), nil)
 	add = h.signOffline(o, c, add)
 	h.expect(h.post(o, "/agreements/"+add.ID.String()+"/activate", nil), 200, "")
 	tn = h.tenancy(o, tid)
-	if tn.Status != "ACTIVE" || tn.EndDate == nil || *tn.EndDate != h.clock.now().AddDate(2, 0, -1).Format(time.DateOnly) {
+	if tn.Status != "ACTIVE" || tn.EndDate == nil || *tn.EndDate != leaseStart.AddDate(2, 0, -1).Format(time.DateOnly) {
 		t.Fatalf("renewed tenancy %+v", tn)
 	}
 
@@ -388,27 +389,27 @@ func TestResidentialLeaseLifecycle(t *testing.T) {
 	var nt usecases.NoticeTemplateView
 	r.data(t, &nt)
 	r = h.post(o, tpath+"/notices", map[string]any{"notice_type": "TERMINATION", "template_id": nt.ID, "summary": "Notice to quit", "delivery_channel": "PLATFORM",
-		"requested_effective_date": day(h.clock.now(), 7)})
+		"requested_effective_date": day(h.clock.now().In(lagos), 7)})
 	h.expect(r, 201, "")
 	var n usecases.NoticeView
 	r.data(t, &n)
 	r = h.post(o, "/notices/"+n.ID.String()+"/issue", nil)
 	h.expect(r, 200, "")
 	r.data(t, &n)
-	if n.Status != "ISSUED" || n.EffectiveDate == nil || *n.EffectiveDate != day(h.clock.now(), 30) {
+	if n.Status != "ISSUED" || n.EffectiveDate == nil || *n.EffectiveDate != day(h.clock.now().In(lagos), 30) {
 		t.Fatalf("notice %+v", n)
 	}
 	h.expect(h.asCustomer(c, "POST", "/notices/"+n.ID.String()+"/customer-action", map[string]any{"action": "RECEIVED"}), 200, "")
 	r = h.asCustomer(c, "POST", "/notices/"+n.ID.String()+"/customer-action", map[string]any{"action": "ACKNOWLEDGE"})
 	h.expect(r, 200, "")
 	r.data(t, &n)
-	if n.Status != "ACKNOWLEDGED" || *n.EffectiveDate != day(h.clock.now(), 30) || h.tenancy(o, tid).Status != "TERMINATION_PENDING" {
+	if n.Status != "ACKNOWLEDGED" || *n.EffectiveDate != day(h.clock.now().In(lagos), 30) || h.tenancy(o, tid).Status != "TERMINATION_PENDING" {
 		t.Fatalf("acknowledged %+v", n)
 	}
 
 	// Move-out: inspection, keys, deposit deductions disputed in part.
 	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "COMPLETE", "return_to_market": true}), 409, "MOVE_OUT_NOT_STARTED")
-	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "START", "move_out_date": day(h.clock.now(), 30), "notice_id": n.ID}), 200, "")
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "START", "move_out_date": day(h.clock.now().In(lagos), 30), "notice_id": n.ID}), 200, "")
 	dpath := tpath + "/deposit/settlement"
 	evidence := h.media.put(o.id, "IMAGE", "READY")
 	ded := map[string]any{"deductions": []map[string]any{{"code": "WALL_REPAIR", "description": "Hole in bedroom wall", "amount_minor": 10000000, "media_ids": []ids.ID{evidence}}}}
