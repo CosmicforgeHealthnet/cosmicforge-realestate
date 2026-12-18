@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -108,9 +109,60 @@ func TestRentalBackingDepositRefund(t *testing.T) {
 		t.Fatal(e)
 	}
 	line := a.Lines[1].ID
-	c := f.openCase(t, line, 3000, ev, "rental-deposit")
+	review := lifecycle.RentalReturnReview{Return: ids.New(), Rental: rental, Quote: q.ID, Terms: q.QuoteVersion, Digest: strings.Repeat("a", 64), Amount: 3000}
+	if _, e = f.l.ReviewRentalReturn(marketplace, review); e == nil {
+		t.Fatal("buyer self authorization")
+	}
+	review.Amount = 4001
+	if _, e = f.l.ReviewRentalReturn(provider, review); e == nil {
+		t.Fatal("deposit exceeded")
+	}
+	review.Amount = 3000
+	if r, err := f.l.ReviewRentalReturn(provider, review); err != nil || r.RentalReturnReview != review || r.Decision != "" {
+		t.Fatal(r, err)
+	}
+	authority := "rental-deposit:" + review.Return.String() + ":" + review.Digest
+	claim := lifecycle.CaseRequest{ID: ids.New(), LineID: line, Kind: "REFUND_REVIEW", AmountMinor: 3000, ClaimantRef: "renter", RespondentRef: "vendor", AuthorityRef: authority, ReasonRef: "return-inspected", EvidenceIDs: []ids.ID{ev}}
+	if _, e = f.l.OpenCase(admin(), claim, "not-approved"); e == nil {
+		t.Fatal("pending deposit")
+	}
+	d := lifecycle.GoodsReturnDecision{Return: review.Return, Case: ids.New(), Reviewer: ids.New(), Supervisor: ids.New(), Digest: review.Digest, Decision: "APPROVED", Amount: 3000}
+	if _, e = f.l.DecideRentalReturn(provider, d); e == nil {
+		t.Fatal("provider self approval")
+	}
+	d.Supervisor = d.Reviewer
+	if _, e = f.l.DecideRentalReturn(admin(), d); e == nil {
+		t.Fatal("maker checker bypass")
+	}
+	d.Supervisor = ids.New()
+	d.Amount++
+	if _, e = f.l.DecideRentalReturn(admin(), d); e == nil {
+		t.Fatal("changed amount")
+	}
+	d.Amount--
+	if r, err := f.l.DecideRentalReturn(admin(), d); err != nil || r.Decision != "APPROVED" || r.Case == nil || *r.Case != d.Case {
+		t.Fatal("approved", r, err)
+	}
+	d.Decision = "DECLINED"
+	if _, e = f.l.DecideRentalReturn(admin(), d); e == nil {
+		t.Fatal("mutable decision")
+	}
+	bad := claim
+	bad.AuthorityRef = "manual"
+	if _, e = f.l.OpenCase(admin(), bad, "bypass"); e == nil {
+		t.Fatal("arbitrary authority")
+	}
+	bad = claim
+	bad.LineID = a.Lines[0].ID
+	if _, e = f.l.OpenCase(admin(), bad, "rent"); e == nil {
+		t.Fatal("wrong line")
+	}
+	c, e := f.l.OpenCase(admin(), claim, "rental-deposit")
+	if e != nil {
+		t.Fatal(e)
+	}
 	f.decide(t, c, ev)
-	refund, e := f.l.RequestRefund(admin(), lifecycle.RefundRequest{LineID: line, CaseID: c.ID, AmountMinor: 3000, Strategy: "ORIGINAL_INSTRUMENT", AuthorityRef: "reviewed-rental", EvidenceIDs: []ids.ID{ev}, Approvers: []string{"a", "b"}}, "rental-refund")
+	refund, e := f.l.RequestRefund(admin(), lifecycle.RefundRequest{LineID: line, CaseID: c.ID, AmountMinor: 3000, Strategy: "ORIGINAL_INSTRUMENT", AuthorityRef: authority, EvidenceIDs: []ids.ID{ev}, Approvers: []string{"a", "b"}}, "rental-refund")
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -79,7 +79,7 @@ func (s *svc) previewImport(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, err
 			}
 			row.Variants = append([]productVariant(nil), row.Variants...)
-			_, err = persistProduct(ctx, nested, ids.New(), node, productInput{productDraft: row}, true)
+			_, err = s.persistProduct(ctx, nested, ids.New(), node, productInput{productDraft: row}, true)
 			if err != nil {
 				if rollbackErr := nested.Rollback(ctx); rollbackErr != nil {
 					return domainkit.Change{}, rollbackErr
@@ -148,7 +148,7 @@ func (s *svc) commitImport(w http.ResponseWriter, r *http.Request) {
 		}
 		for i, row := range rows {
 			productID := ids.New()
-			if _, err := persistProduct(ctx, tx, productID, nodes[i], productInput{productDraft: row}, true); err != nil {
+			if _, err := s.persistProduct(ctx, tx, productID, nodes[i], productInput{productDraft: row}, true); err != nil {
 				return domainkit.Change{}, err
 			}
 			products = append(products, productID)

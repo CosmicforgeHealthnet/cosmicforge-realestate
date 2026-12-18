@@ -20,6 +20,7 @@ import (
 func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	var revoked atomic.Bool
 	policy := ids.New()
+	effective := time.Now().UTC().Add(-time.Hour)
 	pay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
 		if r.Method != "POST" || r.URL.Path != "/internal/v1/financial-policies/resolve" || r.Header.Get("Authorization") == "" || json.NewDecoder(r.Body).Decode(&body) != nil || body["policy_key"] != "VENDOR_GOODS" || body["product"] != "GOODS" || body["contract_type"] != "READY_STOCK" || body["currency"] != "NGN" || body["jurisdiction"] != "NG" {
@@ -32,11 +33,7 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 			w.WriteHeader(403)
 			return
 		}
-		body["policy_id"] = policy
-		body["version"] = "test-only"
-		body["effective_from"] = time.Now().Add(-time.Hour)
-		body["active"] = true
-		body["component_fees"] = []any{map[string]any{"component": "GOODS", "base": "COMPONENT_GROSS", "bearer": "BENEFICIARY", "rate": map[string]any{"bps": 100, "rounding": "DOWN"}}}
+		approvedPreviewTerms(body, policy, effective, map[string]int{"GOODS": 100})
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": body})
 	}))
 	defer pay.Close()
@@ -101,6 +98,14 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	body["media_ids"] = []ids.ID{ids.New()}
 	request("POST", products, body, 422)
 	delete(body, "media_ids")
+	options := map[string]any{"kind": "STANDARD", "gtin": "4006381333932", "size": "50 kg"}
+	body["variants"].([]map[string]any)[0]["options"] = options
+	request("POST", products, body, 422)
+	options["gtin"] = "4006381333931"
+	body["supply"] = domainkit.SupplyTerms{LeadDays: 3, Backorder: "REQUEST_QUOTE"}
+	request("POST", products, body, 422)
+	body["supply"] = domainkit.SupplyTerms{LeadDays: 3, Backorder: "DENY", Handling: "Keep dry"}
+	request("GET", "/vendor/product-revisions?workspace_id="+workspace, nil, 200)
 	const imports = "/vendor/product-imports"
 	batch := map[string]any{"workspace_id": workspace, "rows": []any{body, body}}
 	invalid := request("POST", imports, batch, 201)
@@ -124,6 +129,9 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	body["title"] = "Portland cement 50 kg"
 	updated := request("PATCH", path, body, 200)
 	request("PATCH", path, body, 409)
+	if updated["supply"].(map[string]any)["handling"] != "Keep dry" || updated["variants"].([]any)[0].(map[string]any)["options"].(map[string]any)["gtin"] != "4006381333931" {
+		t.Fatal("missing variant options")
+	}
 	first := product["variants"].([]any)[0].(map[string]any)
 	latest := updated["variants"].([]any)[0].(map[string]any)
 	if first["id"] == nil || first["id"] != latest["id"] || updated["state"] != "DRAFT" {
@@ -168,6 +176,11 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	if result := k.Actor(other, "GET", checkFee, "", nil); result.Status != 404 {
 		t.Fatal(result.Status)
 	}
+	observed := request("GET", checkFee, nil, 200)
+	if observed["tax_minor"] != float64(2425) || observed["payer_total_minor"] != float64(487425) {
+		t.Fatal(observed)
+	}
+	exercisePolicyUpdates(t, k, account, policy, checkFee, observed["fee_preview_id"])
 	revoked.Store(true)
 	request("GET", checkFee, nil, 503)
 	prices["expected_version"], prices["mode"] = 1, "MARGINAL"

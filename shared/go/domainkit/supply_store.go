@@ -12,6 +12,20 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// OpenSupplyCommitment filters delegated_command_receipts in either source.
+// An ambiguous or missing receipt is still committed. Only a signed terminal
+// readback of an entirely unused hold can restore the mandate's spending cap.
+const OpenSupplyCommitment = `NOT EXISTS(
+ SELECT FROM property_supply_orders o
+ WHERE o.id=delegated_command_receipts.command_id
+ AND o.grant_data->>'assignment_id'=delegated_command_receipts.assignment_id::text
+ AND o.state IN ('CANCELLED','EXPIRED')
+ AND o.projection->'provider'->>'source_digest'=delegated_command_receipts.digest
+ AND o.projection->'provider'->>'command_id'=o.id::text
+ AND o.projection->'provider'->>'state'=o.state
+ AND NOT (o.projection->'provider' ?| array['deliveries','invoice','booking_id'])
+ AND NOT (o.projection ?| array['payment','payment_approval_id']))`
+
 // SupplyRecord is source-local. Owner and Business each persist a private
 // ledger in their own database. Only the projection goes to clients.
 type SupplyRecord struct {
@@ -48,7 +62,13 @@ func (s *SupplyRecord) Review(r SupplyReview, approval ids.ID, now time.Time) er
 	if o.Version != r.Version {
 		return SupplyConflict()
 	}
-	if r.Action == "AUTHORIZE" {
+	if r.Action == "PAY" {
+		if o.PaymentApproval != nil || approval.ValidateV7() != nil || o.Provider == nil || o.Provider.Invoice == nil || !o.Provider.Invoice.Valid(*o) || o.Provider.Invoice.Digest != r.Digest || !o.Provider.Invoice.Expires.After(now) {
+			return SupplyConflict()
+		}
+		o.PaymentApproval = &approval
+		o.PaymentDigest = r.Digest
+	} else if r.Action == "AUTHORIZE" {
 		if o.State != "PENDING" || !o.Direct || o.Digest != r.Digest || approval.ValidateV7() != nil || !o.Terms.Deadline.After(now) {
 			return SupplyConflict()
 		}
@@ -68,6 +88,11 @@ func (s *SupplyRecord) Review(r SupplyReview, approval ids.ID, now time.Time) er
 func (s *SupplyRecord) Observe(p SupplyStatus, version int64, now time.Time) error {
 	o := &s.Order
 	if o.Version != version || p.Digest != o.Digest || p.Command != o.ID || o.State == "PENDING" || o.Provider != nil && p.Version < o.Provider.Version {
+		return SupplyConflict()
+	}
+	// Do not resurrect a hold after a terminal observation released its cap.
+	if o.Provider != nil && (o.State == "CANCELLED" || o.State == "EXPIRED") && len(o.Provider.Deliveries) == 0 && o.Provider.Booking == nil && o.Provider.Invoice == nil &&
+		((p.State != "CANCELLED" && p.State != "EXPIRED") || len(p.Deliveries) > 0 || p.Booking != nil || p.Invoice != nil) {
 		return SupplyConflict()
 	}
 	if o.Pending != nil && p.Version > o.Pending.Version {
@@ -94,7 +119,7 @@ func (s SupplyRecord) Write(ctx context.Context, tx pgx.Tx, actor ids.ID) error 
 		}
 	} else {
 		tag, e := tx.Exec(ctx, `UPDATE property_supply_orders SET grant_data=$3,projection=$4,version=version+1,state=$5,approval_id=$6,updated_at=clock_timestamp()
- WHERE id=$1 AND principal_id=$2 AND version=$7`, o.ID, s.Principal, s.Grant, o, o.State, approval, o.Version-1)
+ ,sync_after=clock_timestamp()+interval '2 minutes',sync_failures=0 WHERE id=$1 AND principal_id=$2 AND version=$7`, o.ID, s.Principal, s.Grant, o, o.State, approval, o.Version-1)
 		if e != nil {
 			return e
 		}

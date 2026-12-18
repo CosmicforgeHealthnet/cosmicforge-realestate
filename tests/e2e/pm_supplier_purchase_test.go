@@ -1,0 +1,98 @@
+package e2e
+
+import (
+	"bytes"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
+
+// Exercise a distinct stock batch before the Marketplace fixture receives
+// its lots. Only public APIs are used to establish and fulfil this order.
+func exerciseManagerPurchase(t *testing.T, p *crossEnv, seller, warehouse, product, variant string) {
+	t.Helper()
+	for _, env := range []map[string]string{p.apiEnv[platform.BusinessOperationsService], p.env[platform.BusinessOperationsService]} {
+		env["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
+		env["PROFESSIONAL_SERVICES_SERVICE_URL"] = p.internal[platform.ProfessionalServicesService]
+	}
+	p.startAPI(platform.BusinessOperationsService)
+	p.restartWorker(platform.BusinessOperationsService)
+	b := onboardBusinessAs(t, p, "Supply House", "RC6321800")
+	b.supplyBusiness()
+	m := &businessManager{p: p, b: b, email: "materials@manager.cross"}
+	m.tok, m.id = p.domainUser(platform.DomainPropertyManager, m.email)
+	evidence := p.upload(b.owner.access, "DOCUMENT", "supply-mandate.pdf", "application/pdf", pdf("Maintenance material requisition"), map[string]any{"document_type": "MANAGEMENT_AGREEMENT"})
+	assignment := b.opsCreate(b.owner, "/manager-assignments", map[string]any{"scope_id": b.property, "kind": "PROPERTY_MANAGER", "title": "Materials management", "counterparty_reference": "property-manager-service:account:" + m.id.String(), "ends_at": time.Now().UTC().Add(48 * time.Hour), "attributes": map[string]any{"capabilities": []string{"maintenance:write"}, "mandate_reference": "supplies", "supply_limit_minor": 850000}})
+	approval := b.approval("EXTERNAL_MANAGER_ACCESS", "approvals:decide", "", nil, "", map[string]any{"domain": "manager_assignment", "record_id": assignment.ID, "action": "ACTIVATE", "version": assignment.Version}, "PROPERTY", b.property)
+	m.assignment = b.opsMove(b.owner, "/manager-assignments", assignment, map[string]any{"action": "ACTIVATE", "approval_id": approval, "evidence_refs": []ids.ID{evidence}})
+	pm := func(method, path string, body any, want int) response {
+		t.Helper()
+		return mustStatus(t, p.as(m.tok, method, "/api/v1/property-manager"+path, body), want)
+	}
+	eventually(t, 60*time.Second, "manager material mandate", func() bool {
+		var list struct{ Items []struct{ ID ids.ID } }
+		pm("GET", "/mandates", nil, 200).data(t, &list)
+		if len(list.Items) == 1 {
+			m.mandate = list.Items[0].ID
+		}
+		return !m.mandate.IsZero()
+	})
+	mandate := "/mandates/" + m.mandate.String()
+	pm("POST", mandate+"/accept", map[string]any{}, 200)
+	m.stepUp(t)
+	const vendor = platform.VendorArtisanAPIPrefix + "/vendor"
+	mustStatus(t, p.as(seller, "POST", vendor+"/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": variant, "batch": "PM-SUPPLY", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}), 201)
+	catalogue := pm("GET", "/supply-offers?mandate_source=BUSINESS&mandate_id="+m.mandate.String()+"&kind=GOODS", nil, 200)
+	var offers struct {
+		Version int64 `json:"source_version"`
+	}
+	catalogue.data(t, &offers)
+	if offers.Version != m.assignment.Version || !bytes.Contains(catalogue.body, []byte(product)) {
+		t.Fatalf("catalogue %s", catalogue.body)
+	}
+	terms := map[string]any{"listing_id": product, "listing_version": 1, "variant_id": variant, "unit": "BAG", "quantity": "1", "source_version": offers.Version, "amount_minor": 850000, "currency": "NGN", "deadline": time.Now().UTC().Add(10 * time.Minute)}
+	var ap struct{ ID ids.ID }
+	pm("POST", "/approval-requests", map[string]any{"mandate_source": "BUSINESS", "mandate_id": m.mandate, "action": "SUPPLY_PURCHASE", "payload": terms, "amount_minor": 850000, "currency": "NGN", "summary": "Repair materials"}, 201).data(t, &ap)
+	b.stepUp(b.owner)
+	b.must(b.owner, "POST", "/manager-approval-requests/"+ap.ID.String()+"/decision", map[string]any{"decision": "APPROVE", "version": 1}, 200)
+	eventually(t, 30*time.Second, "single-use purchase approval", func() bool {
+		var state struct{ State string }
+		pm("GET", "/approval-requests/"+ap.ID.String(), nil, 200).data(t, &state)
+		return state.State == "APPROVED"
+	})
+	rc := dataOf[pmReceipt](t, pm("POST", mandate+"/purchase-requests", map[string]any{"mandate_source": "BUSINESS", "approval_request_id": ap.ID, "payload": terms}, 201))
+	if rc.State != "COMMITTED" {
+		t.Fatalf("source command %+v", rc)
+	}
+	read := func(want string) domainkit.ManagedResult {
+		t.Helper()
+		r := pm("GET", mandate+"/supply-commands/"+rc.ID.String(), nil, 200)
+		var v struct{ Provider domainkit.ManagedResult }
+		r.data(t, &v)
+		if v.Provider.State != want {
+			t.Fatalf("PM expected %s, received %s", want, r.body)
+		}
+		return v.Provider
+	}
+	reserved := read("RESERVED")
+	mustStatus(t, p.as(seller, "POST", vendor+"/managed-supply/"+reserved.ID.String()+"/dispatch", map[string]any{"version": reserved.Version, "quantity": "1", "reference": "REPAIR-234"}), 200)
+	read("DISPATCHED")
+	orderPath := "/supply/orders/" + rc.ID.String()
+	reconcile := func(version int64) domainkit.SupplyOrder {
+		t.Helper()
+		return dataOf[domainkit.SupplyOrder](t, b.must(b.owner, "POST", orderPath+"/reconcile", map[string]any{"version": version}, 200))
+	}
+	order := reconcile(1)
+	if order.State != "DISPATCHED" || order.Provider == nil || len(order.Provider.Deliveries) != 1 {
+		t.Fatal("missing delivery")
+	}
+	decision := dataOf[domainkit.SupplyOrder](t, b.must(b.owner, "POST", orderPath+"/approve", map[string]any{"version": order.Version, "action": "ACCEPT", "digest": order.Provider.Deliveries[0].Digest}, 200))
+	received := reconcile(decision.Version)
+	if received.State != "ACCEPTED" || received.Pending != nil || received.Provider.Deliveries[0].Decision != "ACCEPT" {
+		t.Fatal("missing accepted receipt")
+	}
+	read("ACCEPTED")
+}

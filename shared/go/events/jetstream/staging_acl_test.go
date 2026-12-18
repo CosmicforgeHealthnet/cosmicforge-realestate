@@ -54,6 +54,9 @@ func TestStagingBrokerPermissions(t *testing.T) {
 	var provider *Conn
 	for _, spec := range []struct{ name, area, subject, durable string }{
 		{"artisan", "artisan", "artisan", ""},
+		{"admin", "admin", "admin.financial_policy", "artisan-service-financial-policy"},
+		{"verification", "verification", "verification", "artisan-service-verification"},
+		{"media-document", "media", "media", "artisan-service-media"},
 		{"business-operations", "business_operations", "business", "artisan-service-business-work"},
 		{"individual-owner", "owner", "maintenance.request", "artisan-service-owner-work"},
 	} {
@@ -73,7 +76,11 @@ func TestStagingBrokerPermissions(t *testing.T) {
 				t.Fatal(user, err)
 			}
 		}
-		if _, err := c.Publish(ctx, subject+".test.v1", event(t)); err != nil {
+		filters := []string{subject + ".test.v1", subject + ".other.v1"}
+		if spec.name == "admin" {
+			filters = []string{subject + ".updated.v1"}
+		}
+		if _, err := c.Publish(ctx, filters[0], event(t)); err != nil {
 			t.Fatal(user, err)
 		}
 		if spec.durable == "" {
@@ -81,7 +88,7 @@ func TestStagingBrokerPermissions(t *testing.T) {
 			continue
 		}
 		received := make(chan bool, 1)
-		consumer, err := provider.Consume(ctx, ConsumerConfig{Stream: stream, Durable: spec.durable, FilterSubjects: []string{subject + ".test.v1", subject + ".other.v1"}}, func(ctx context.Context, d events.Delivery) error {
+		consumer, err := provider.Consume(ctx, ConsumerConfig{Stream: stream, Durable: spec.durable, FilterSubjects: filters}, func(ctx context.Context, d events.Delivery) error {
 			select {
 			case received <- true:
 			default:
@@ -100,7 +107,7 @@ func TestStagingBrokerPermissions(t *testing.T) {
 	}
 	denied := make(chan error, 4)
 	provider.nc.SetErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, e error) { denied <- e })
-	for _, subj := range []string{"realestate.finance.changed.v1", "$JS.API.STREAM.DELETE.REALESTATE_OWNER", "$JS.API.CONSUMER.MSG.NEXT.REALESTATE_OWNER.someone-else"} {
+	for _, subj := range []string{"realestate.admin.financial_policy.updated.v1", "$JS.API.CONSUMER.CREATE.REALESTATE_ADMIN.artisan-service-financial-policy", "$JS.API.CONSUMER.CREATE.REALESTATE_ADMIN.artisan-service-financial-policy.realestate.admin.unrelated.v1", "realestate.verification.verified.v1", "realestate.media.ready.v1", "realestate.finance.changed.v1", "$JS.API.STREAM.DELETE.REALESTATE_OWNER", "$JS.API.CONSUMER.MSG.NEXT.REALESTATE_OWNER.someone-else"} {
 		if err := provider.nc.Publish(subj, nil); err != nil {
 			t.Fatal(err)
 		}

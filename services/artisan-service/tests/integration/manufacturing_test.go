@@ -43,7 +43,7 @@ func TestManufacturing(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		data := map[string]any{"expires_at": time.Now().UTC().Add(time.Hour), "status": "VERIFIED"}
+		data := map[string]any{"expires_at": time.Now().UTC().Add(8 * time.Hour), "status": "VERIFIED"}
 		for key, val := range p {
 			data[key] = val
 		}
@@ -157,6 +157,33 @@ func TestManufacturing(t *testing.T) {
 			t.Fatalf("expected %d, got %d: %s", want, r.Status, r.Raw)
 		}
 		return r.Data()
+	}
+	service, slot := ids.New(), ids.New()
+	{
+		owner := k.Account("independent-installer@example.test")
+		exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
+		draft := expect(k.Actor(owner, "POST", "/onboarding", ids.New().String(), map[string]any{"legal_type": "INDIVIDUAL", "roles": []string{"ARTISAN"}}), 201)
+		workspace, flow := draft["workspace_id"], draft["id"]
+		const category = "artisan/building-construction-trades/carpentry-joinery"
+		typ := ids.MustParse("5d82337a-c20f-503e-8a03-10d0f2747a3d")
+		policy := ids.New()
+		exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id) VALUES($1,$2,1,1,now(),'{"retired":false}',repeat('d',64),$3,$4)`, policy, typ, ids.New(), ids.New())
+		legal, proof := ids.New(), ids.New()
+		exec(`INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,verification_id,evidence_media_ids) VALUES($1,$2,'IDENTITY',$3,$3,$4,ARRAY[$5]::uuid[])`, legal, workspace, owner, proof, ids.New())
+		role, c, v := ids.New(), ids.New(), ids.New()
+		exec(`INSERT INTO provider_role_grants(id,workspace_id,role,state) VALUES($1,$2,'ARTISAN','ACTIVE')`, role, workspace)
+		exec(`INSERT INTO provider_category_verification_cases(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,$3,'ARTISAN',$4,$5,$6,ARRAY[$7]::uuid[])`, c, workspace, flow, category, owner, v, ids.New())
+		exec(`INSERT INTO provider_eligibility_reviews(category_case_id,legal_case_id,admin_case_id,legal_verification_id,category_verification_id,state,admin_version,expires_at)
+ VALUES($1,$2,$3,$4,$5,'APPROVED',1,now()+interval '8 hours')`, c, legal, ids.New(), proof, v)
+		exec(`INSERT INTO provider_category_grants(role_id,workspace_id,role,category_key,state,category_case_id) VALUES($1,$2,'ARTISAN',$3,'ACTIVE',$4)`, role, workspace, category, c)
+		proofs[proof.String()] = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + legal.String(), "verification_type": "IDENTITY", "subject": map[string]any{"subject_id": owner, "subject_type": "USER", "subject_domain": "artisan"}}
+		proofs[v.String()] = map[string]any{"verification_id": v, "caller_reference": "provider-category:" + c.String(), "verification_type": "PROVIDER_CATEGORY", "subject": map[string]any{"subject_id": c, "subject_type": "PROVIDER_CATEGORY", "subject_domain": "artisan"}, "provider_category": map[string]any{"workspace_id": workspace, "role": "ARTISAN", "category_key": category}}
+		payload := map[string]any{"workspace_id": workspace, "service_type_id": typ, "capacity": 1, "service_areas": []string{"NG-LA"}, "price_model": "FIXED", "mode": "BOOKING", "rate_minor": 200, "currency": "NGN", "scope": "Install fitted cabinet", "attributes": map[string]any{"duration_minutes": 50, "property_type": []string{"RESIDENTIAL"}}}
+		exec(`WITH s AS (INSERT INTO artisan_services(id,workspace_id,service_type_id,version,state) VALUES($1,$2,$3,1,'PUBLISHED') RETURNING id)
+ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',$4,$5 FROM s`, service, workspace, typ, payload, owner)
+		exec(`INSERT INTO artisan_service_reviews(service_id,version,policy_id,category_case_id,digest,admin_case,decision) VALUES($1,1,$2,$3,repeat('e',64),$4,'KEEP')`, service, policy, c, ids.New())
+		exec(`INSERT INTO artisan_service_slots(id,service_id,service_version,worker_id,region,zone,starts_at,ends_at) VALUES($1,$2,1,$3,'NG-LA','Africa/Lagos',now()+interval '3 hours',now()+interval '4 hours')`, slot, service, owner)
 	}
 	post := func(path string, body any) domaintest.Response {
 		return k.Actor(owner, "POST", "/vendor"+path, ids.New().String(), body)
@@ -319,6 +346,24 @@ func TestManufacturing(t *testing.T) {
 	expect(act("dispute", map[string]any{"version": 27, "reason": "Wrong latch supplied"}), 200)
 	expect(post(root+"/remedy", map[string]any{"version": 28, "reason": "Matching latch installed"}), 200)
 	expect(act("resolve", map[string]any{"version": 29, "reason": "Repair accepted"}), 200)
+	// A separate installer and an explicit, confirmed appointment are required.
+	{
+		book := func(path string, in domainkit.BookingInput) domaintest.Response {
+			return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+path, ids.New().String(), domainkit.BuyerBooking{BookingInput: in, Buyer: buyer})
+		}
+		held := expect(book("hold", domainkit.BookingInput{Service: service, Revision: 1, Slot: slot, Property: "RESIDENTIAL"}), 200)
+		booking := held["id"].(string)
+		install := map[string]any{"version": 30, "booking_id": booking}
+		expect(act("installation", install), 404)
+		expect(book(booking+"/accept", domainkit.BookingInput{Version: 1, Digest: held["digest"].(string)}), 200)
+		revoked.Store(true)
+		expect(act("installation", install), 409)
+		revoked.Store(false)
+		expect(request(ids.New(), "/"+order+"/installation", install), 404)
+		expect(act("installation", install), 200)
+		install["version"] = 31
+		expect(act("installation", install), 409)
+	}
 	for _, id := range []string{lot.String(), output} {
 		result := expect(k.Actor(owner, "GET", "/vendor/inventory/"+id+"/reconciliation", "", nil), 200)
 		if result["balanced"] != true {

@@ -235,7 +235,14 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 		if q.ExpiresAt == nil || !q.ExpiresAt.After(time.Now()) {
 			return fail("COMMERCE_QUOTE_EXPIRED")
 		}
-		w, err := s.OwnWalletWith(ctx, db, q.PayerWalletID)
+		walletCtx := ctx
+		if p.Key == "VENDOR_GOODS" && q.Domain == "business-operations" {
+			if q.PayerType != "BUSINESS" || p.ContractType != "READY_STOCK" || p.Product != "GOODS" {
+				return fail("PAYER_CONTEXT_MISMATCH")
+			}
+			walletCtx = core.CompanyPurchaseContext(ctx, q.PayerWalletID)
+		}
+		w, err := s.OwnWalletWith(walletCtx, db, q.PayerWalletID)
 		if err != nil {
 			return err
 		}

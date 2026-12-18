@@ -14855,6 +14855,66 @@
         "summary": "Accept an invitation with its emailed token; the signed-in account's verified email must match."
       }
     },
+    "/api/v1/property-manager/supply-handovers": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_supply_handovers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read source-approved residual status under a replacement mandate."
+      }
+    },
     "/api/v1/property-manager/supply-offers": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",

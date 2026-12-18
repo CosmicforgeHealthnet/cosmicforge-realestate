@@ -324,5 +324,5 @@ func (s *svc) decideSeries(ctx context.Context, tx pgx.Tx, b domainkit.Booking, 
 			return err
 		}
 	}
-	return nil
+	return s.seriesDecision(ctx, tx, contract, buyer, b.State == "CONFIRMED")
 }

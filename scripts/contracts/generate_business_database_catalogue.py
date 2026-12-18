@@ -118,7 +118,7 @@ for entry in entries:
             ('residential',('rental_offers','agreements','rent_obligations','deposit_obligations','notices','renewal_cases','move_out_cases','utility_accounts','viewings')),
             ('commercial',('commercial_lois','commercial_terms','service_charge_budgets')),('land',('land_terms','land_allocations')),
             ('sales',('due_diligence_items','closing_milestones','sale_allocations')),('development',('progress_certifications','project_variations')),
-            ('maintenance',('vendor_quote_refs','provider_assignment_refs','warranties','service_contract_refs')),('delegation',('manager_performance_refs',)),
+            ('maintenance',('provider_asset_service_records','vendor_quote_refs','provider_assignment_refs','warranties','service_contract_refs')),('delegation',('manager_performance_refs',)),
             ('professional',('professional_findings',)),('risk',('risk_signals','protection_case_refs','incident_cases')),('access',('access_events','device_health_snapshots')),
             ('financing',('financing_consents',)),('finance',('fx_rate_refs',)),('organisation',('organisation_change_cases','closure_cases','organisation_identity_history','migration_')),
             ('housekeeping',('housekeeping_checklists','lost_found_items','linen_stock_refs')),('shortlet',('shortlet_settings',)),('portfolio',('property_service_catalogue',)),

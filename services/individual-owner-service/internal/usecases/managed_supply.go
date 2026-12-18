@@ -23,7 +23,7 @@ const managedMonthlySpend = `SELECT coalesce(sum(amount_minor),0) FROM (
  AND currency=$2 AND created_at>=date_trunc('month',$3::timestamptz)
  UNION ALL SELECT (result->'terms'->>'amount_minor')::bigint FROM delegated_command_receipts
  WHERE assignment_id=$1 AND state='COMMITTED' AND action IN ('SUPPLY_PURCHASE','SUPPLY_SERVICE','SUPPLY_RENTAL')
- AND result->'terms'->>'currency'=$2 AND created_at>=date_trunc('month',$3::timestamptz)
+ AND result->'terms'->>'currency'=$2 AND created_at>=date_trunc('month',$3::timestamptz) AND ` + domainkit.OpenSupplyCommitment + `
 ) spend`
 
 func (s *Service) checkManagedSupply(ctx context.Context, g domainkit.ManagedGrant, a db.ManagerAssignment, p db.ManagerPermission, commit bool) error {

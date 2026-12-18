@@ -11,7 +11,7 @@ import (
 )
 
 func (s *svc) sweepRentals(ctx context.Context) error {
-	return errors.Join(s.syncRentalPayments(ctx), database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+	return errors.Join(s.syncRentalRemedies(ctx), s.syncRentalPayments(ctx), database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		rows, e := tx.Query(ctx, `SELECT agreement FROM vendor_rentals WHERE (state IN ('HELD','QUOTED') AND expires_at<=now())
  OR (state='OUT' AND ends_at<=now()) ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED`)
 		if e != nil {

@@ -143,6 +143,11 @@ func exerciseServiceTeam(t *testing.T, urgent, team bool) {
 			return
 		}
 		switch r.URL.Path {
+		case "/internal/v1/financial-policies/resolve":
+			if b["policy_key"] != "ARTISAN_SERVICE" || b["product"] != "SERVICE" || b["contract_type"] != "VISIT" || r.Header.Get("Authorization") == "" {
+				t.Error("wrong service policy query")
+			}
+			approvedPreviewTerms(b, ids.New(), time.Now().UTC().Add(-time.Hour), map[string]int{"LABOUR": 100, "MATERIALS": 250})
 		case "/internal/v1/wallets/ensure":
 			b["wallet_id"] = wallet
 			b["identity_id"] = identity
@@ -368,6 +373,47 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 	}
 	countState("CONFIRMED", 3)
+	contractPath := "/vendor-artisan/contracts/" + key + "/"
+	readContract := func(who ids.ID) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: who}, "GET", contractPath+"occurrences", "", nil)
+	}
+	expect(readContract(ids.New()), 404)
+	data := readContract(buyer)
+	expect(data, 200)
+	if !strings.Contains(string(data.Raw), consent.Digest) || strings.Count(string(data.Raw), "payment_state") != 3 {
+		t.Fatal(string(data.Raw))
+	}
+	expect(k.Actor(owner, "GET", "/artisan/contracts/"+key+"/occurrences", "", nil), 200)
+	agreement := domainkit.ContractDecision{Buyer: buyer, ContractAction: domainkit.ContractAction{Version: 1, Digest: consent.Digest, Reason: "Agreed break in service"}}
+	manageAgreement := func(action, replay string) domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", contractPath+action, replay, agreement)
+	}
+	pauseID := ids.New().String()
+	expect(manageAgreement("pause", pauseID), 200)
+	expect(manageAgreement("pause", pauseID), 200)
+	expect(manageAgreement("resume", ids.New().String()), 409)
+	agreement.Version = 2
+	expect(manageAgreement("resume", ids.New().String()), 200)
+	request["starts_at"] = time.Now().UTC().Add(22 * 24 * time.Hour)
+	successor := schedule()
+	expect(successor, 201)
+	nextHold := seriesHold
+	nextHold.Slot = ids.MustParse(successor.Data()["id"].(string))
+	next := call(buyer, "hold", nextHold)
+	expect(next, 200)
+	nextID := ids.MustParse(next.Data()["id"].(string))
+	nextDigest := next.Data()["digest"].(string)
+	expect(call(buyer, nextID.String()+"/accept", domainkit.BookingInput{Version: 1, Digest: nextDigest}), 200)
+	agreement.Version = 3
+	agreement.Next = &nextID
+	agreement.NextDigest = consent.Digest
+	expect(manageAgreement("renew", ids.New().String()), 409)
+	agreement.NextDigest = nextDigest
+	expect(manageAgreement("renew", ids.New().String()), 200)
+	if !strings.Contains(string(readContract(buyer).Raw), nextID.String()) {
+		t.Fatal("missing renewal")
+	}
+
 	exec("UPDATE artisan_service_slots SET starts_at=now()-interval '2 hours',ends_at=now()-interval '1 hour' WHERE id=$1", seriesHold.Slot)
 	var future string
 	if err := k.RT.Pool.QueryRow(ctx, "SELECT id::text,digest FROM artisan_service_bookings WHERE contract_id=$1 AND id<>$1 LIMIT 1", key).Scan(&future, &consent.Digest); err != nil {
@@ -376,6 +422,16 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	consent.Version = 2
 	expect(call(buyer, future+"/cancel", consent), 200)
 	countState("CANCELLED", 2)
+	for range 2 {
+		if err := k.App.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var missed int
+	if err := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM artisan_occurrence_alerts WHERE booking_id=$1 AND kind='MISSED'", key).Scan(&missed); err != nil || missed != 1 {
+		t.Fatalf("missed alerts %d, %v", missed, err)
+	}
+
 	countState("CONFIRMED", 1)
 	recoverAction := func(action string, version int64, digest string) domaintest.Response {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+key+"/visit/"+action, ids.New().String(), domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: version, Detail: "Review missed appointment", Digest: digest}})
@@ -436,6 +492,14 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	estimate.Lines[1].Grade = "M5"
 	priced := quote(2)
 	expect(priced, 200)
+	pricePath := "/finance/fee-preview?kind=ARTISAN_SERVICE&preview_id=" + priced.Data()["quotes"].([]any)[0].(map[string]any)["id"].(string)
+	if !urgent && !team {
+		cost := k.Actor(owner, "GET", pricePath, "", nil)
+		expect(cost, 200)
+		if cost.Data()["fee_minor"] != float64(225) || cost.Data()["tax_minor"] != float64(105) || cost.Data()["after_fee_minor"] != float64(20775) {
+			t.Fatalf("component preview %s", cost.Raw)
+		}
+	}
 	digest := func(r domaintest.Response) string {
 		return r.Data()["quotes"].([]any)[0].(map[string]any)["digest"].(string)
 	}
@@ -445,6 +509,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	estimate.Start = estimate.Start.Add(2 * time.Hour)
 	revised := quote(3)
 	expect(revised, 200)
+	if !urgent && !team {
+		expect(k.Actor(owner, "GET", pricePath, "", nil), 404)
+	}
 	decision.Version = 4
 	expect(confirm(), 409)
 	decision.Digest = digest(revised)
@@ -465,7 +532,11 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	arrival := func(actor ids.ID, v int, at time.Time, key string) domaintest.Response {
 		return k.Actor(actor, "POST", "/artisan/bookings/"+visitID+"/visit/report-arrival", key, map[string]any{"version": v, "observed_at": at})
 	}
-	observed := time.Now().UTC().Add(-time.Second)
+	var observed time.Time
+	if e := k.RT.Pool.QueryRow(ctx, "SELECT clock_timestamp()-interval '1 second'").Scan(&observed); e != nil {
+		t.Fatal(e)
+	}
+
 	expect(arrival(k.Account("visitor@example.test"), 1, observed, ids.New().String()), 404)
 	expect(arrival(owner, 2, observed, ids.New().String()), 409)
 	expect(arrival(owner, 1, observed.Add(time.Minute), ids.New().String()), 409)

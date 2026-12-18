@@ -1,6 +1,8 @@
 package integration
 
 import (
+	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +16,7 @@ import (
 func TestManagedDelivery(t *testing.T) {
 	exerciseCommerce(t, func(t *testing.T, k *domaintest.Kit, seller, other, warehouse ids.ID, line domainkit.CommerceLine) {
 		buyer := ids.New()
-		g := domainkit.ManagedGrant{Command: ids.New(), Property: ids.New(), Actor: buyer, Manager: buyer, Approval: ids.New(), Action: domainkit.ManagedPurchase, Digest: strings.Repeat("c", 64), Terms: domainkit.ManagedTerms{SourceVersion: 1, Listing: line.Product, Revision: 1, Amount: 200, Currency: "NGN", Deadline: time.Now().UTC().Add(10 * time.Minute), Variant: &line.Variant, Unit: "BAG", Quantity: "2"}}
+		g := domainkit.ManagedGrant{Command: ids.New(), Property: ids.New(), Actor: buyer, Manager: buyer, Approval: ids.New(), Action: domainkit.ManagedPurchase, Digest: strings.Repeat("c", 64), Terms: domainkit.ManagedTerms{SourceVersion: 1, Listing: line.Product, Revision: 1, Amount: 202, Tax: 2, Currency: "NGN", Deadline: time.Now().UTC().Add(10 * time.Minute), Variant: &line.Variant, Unit: "BAG", Quantity: "2"}}
 		g.Assignment = g.Command
 		const base = "/vendor-artisan/managed-supply"
 		k.Owner.Reply = func(c domaintest.Call) (int, any) { return 200, g }
@@ -68,5 +70,87 @@ func TestManagedDelivery(t *testing.T) {
 		if data := source("GET", status, nil, 200); data["state"] != "ACCEPTED" || len(data["deliveries"].([]any)) != 2 {
 			t.Fatal(data)
 		}
+		session := ids.New()
+		if _, e := k.RT.Pool.Exec(t.Context(), "INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, seller); e != nil {
+			t.Fatal(e)
+		}
+		path := "/vendor/managed-supply/" + id + "/invoice"
+		in := map[string]any{"version": 5}
+		expect(k.Actor(seller, "POST", path, ids.New().String(), in), 403)
+		invoice := expect(k.ActorSession(seller, session, "POST", path, ids.New().String(), in), 201)
+		if invoice["amount_minor"] != float64(202) || invoice["fee_minor"] != float64(4) || invoice["tax_minor"] != float64(2) {
+			t.Fatal(invoice)
+		}
+		expect(k.ActorSession(seller, session, "POST", path, ids.New().String(), in), 409)
+		if source("GET", status, nil, 200)["invoice"].(map[string]any)["digest"] != invoice["digest"] {
+			t.Fatal("mismatched invoice readback")
+		}
+		// Expiring the uncollected remainder must close only its own quantity.
+		g.Command = ids.New()
+		g.Assignment = g.Command
+		g.Approval = ids.New()
+		g.Digest = strings.Repeat("d", 64)
+		g.Terms.Deadline = time.Now().UTC().Add(time.Minute)
+		dispatch.Command = g.Command
+		id = source("POST", "", dispatch, 201)["id"].(string)
+		status = "/" + g.Command.String() + "/status"
+		send(seller, 1, "1", 200)
+		if e := k.RT.Pool.QueryRow(t.Context(), "UPDATE vendor_stock_reservations SET expires_at=now()-interval '1 second' WHERE id=(SELECT reservation_id FROM managed_supply_requests WHERE id=$1) RETURNING lot_id", id).Scan(&lot); e != nil {
+			t.Fatal(e)
+		}
+		if e := k.App.Sweep(t.Context()); e != nil {
+			t.Fatal(e)
+		}
+		if expect(k.Actor(seller, "GET", "/vendor/inventory/"+lot.String()+"/reconciliation", "", nil), 200)["balanced"] != true {
+			t.Fatal("expired remainder double counted")
+		}
+		data := source("GET", status, nil, 200)
+		if data["state"] != "DISPATCHED" {
+			t.Fatal("unreviewed delivery lost on hold expiry")
+		}
+		digest := data["deliveries"].([]any)[0].(map[string]any)["digest"].(string)
+		d := domainkit.SupplyDecision{Action: "ACCEPT", ID: ids.New(), JobDecision: domainkit.JobDecision{Digest: digest, Version: 2}}
+		g.Decision = &d
+		source("POST", "/"+id+"/decision", d, 200)
+		if source("GET", status, nil, 200)["state"] != "EXPIRED" {
+			t.Fatal("uncollected remainder remained available")
+		}
+	}, materialPaymentDouble(t))
+}
+
+func materialPaymentDouble(t *testing.T) http.Handler {
+	identity, wallet, policy := ids.New(), ids.New(), ids.New()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.Header.Get("Authorization") == "" {
+			t.Error("unsigned supplier payment")
+		}
+		var in map[string]any
+		if e := json.NewDecoder(r.Body).Decode(&in); e != nil {
+			t.Error(e)
+		}
+		var out any
+		switch r.URL.Path {
+		case "/internal/v1/financial-policies/resolve":
+			rule := func(bearer string, rate int) []any {
+				return []any{map[string]any{"component": "GOODS", "base": "COMPONENT_GROSS", "bearer": bearer, "rate": map[string]any{"bps": rate, "rounding": "DOWN"}}}
+			}
+			out = map[string]any{"policy_id": policy, "policy_key": "VENDOR_GOODS", "version": "goods-test-v1", "active": true, "effective_from": time.Now().UTC().Add(-time.Hour), "currency": "NGN", "jurisdiction": "NG", "contract_type": "READY_STOCK", "product": "GOODS", "schedules": []string{"ONE_TIME"}, "component_taxes": rule("PAYER", 100), "component_fees": rule("BENEFICIARY", 200)}
+		case "/internal/v1/wallets/ensure":
+			if in["role"] != "VENDOR" {
+				t.Error("wrong role")
+			}
+			out = map[string]any{"identity_id": identity, "wallet_id": wallet, "domain": "artisan", "state": "ACTIVE", "currency": "NGN", "legal_entity": "cosmicforge-ng"}
+		case "/internal/v1/financial-attestations":
+			out = map[string]any{"financial_identity_id": identity, "attestation_id": ids.New(), "verification_id": in["verification_id"], "state": "ATTESTED", "expires_at": time.Now().UTC().Add(48 * time.Hour)}
+		case "/internal/v1/beneficiary-authorities":
+			if in["max_minor"] != float64(196) || in["wallet_id"] != wallet.String() || in["business_ref"] != "property-supply:"+in["authority_id"].(string) {
+				t.Error("incorrect vendor authority")
+			}
+			out = in
+		default:
+			t.Error(r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": out})
 	})
 }

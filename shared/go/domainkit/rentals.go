@@ -9,15 +9,18 @@ import (
 )
 
 type EquipmentRates struct {
-	Unit       string `json:"rate_unit"`
-	Rate       int64  `json:"rate_minor"`
-	Minimum    int    `json:"minimum_units"`
-	Maximum    int    `json:"maximum_units"`
-	Deposit    int64  `json:"deposit_minor"`
-	Currency   string `json:"currency"`
-	Collection string `json:"collection_terms"`
+	DeliveryTerms string `json:"site_delivery_terms,omitempty"`
+	Unit          string `json:"rate_unit"`
+	Rate          int64  `json:"rate_minor"`
+	Minimum       int    `json:"minimum_units"`
+	Maximum       int    `json:"maximum_units"`
+	Deposit       int64  `json:"deposit_minor"`
+	Currency      string `json:"currency"`
+	Collection    string `json:"collection_terms"`
 }
 type RentalTerms struct {
+	Destination    *ids.ID `json:"destination_ref,omitempty"`
+	ContinuationOf *ids.ID `json:"continuation_of,omitempty"`
 	EquipmentRates
 	ID        ids.ID    `json:"rental_id"`
 	Equipment ids.ID    `json:"equipment_id"`
@@ -44,6 +47,12 @@ type RentalReplacement struct {
 }
 
 type Rental struct {
+	RemedyID            *ids.ID            `json:"remedy_id,omitempty"`
+	RemedyState         string             `json:"remedy_state,omitempty"`
+	DispatchedAt        *time.Time         `json:"dispatched_at,omitempty"`
+	ReceivedAt          *time.Time         `json:"received_at,omitempty"`
+	RevisedEnd          *time.Time         `json:"revised_end,omitempty"`
+	AdditionalUnits     int                `json:"additional_units,omitempty"`
 	Replacement         *RentalReplacement `json:"replacement,omitempty"`
 	CurrentEquipment    *ids.ID            `json:"current_equipment_id,omitempty"`
 	AcceptedReplacement string             `json:"accepted_replacement_digest,omitempty"`
@@ -63,6 +72,13 @@ type Rental struct {
 	Refund              int64              `json:"refunded_minor"`
 }
 
+func (b Rental) DueAt() time.Time {
+	if b.RevisedEnd != nil {
+		return *b.RevisedEnd
+	}
+	return b.Terms.End
+}
+
 func (b Rental) ActiveEquipment() ids.ID {
 	if b.CurrentEquipment != nil {
 		return *b.CurrentEquipment
@@ -71,6 +87,7 @@ func (b Rental) ActiveEquipment() ids.ID {
 }
 
 type RentalInput struct {
+	Destination       *ids.ID   `json:"destination_ref,omitempty"`
 	ReplacementDigest string    `json:"replacement_digest,omitempty"`
 	ExtensionDigest   string    `json:"extension_digest,omitempty"`
 	Equipment         ids.ID    `json:"equipment_id,omitempty"`

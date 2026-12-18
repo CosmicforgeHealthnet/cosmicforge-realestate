@@ -15,7 +15,7 @@ import (
 const workmanshipProjection = `(SELECT jsonb_build_object('id',w.id,'issuer',w.issuer,'terms',w.terms,'starts_at',w.starts_at,'ends_at',w.ends_at,
  'state',CASE WHEN w.ends_at<=clock_timestamp() THEN 'EXPIRED' ELSE w.state END,
  'claims',(SELECT jsonb_agg(jsonb_build_object('id',c.id,'state',c.state,'issue',c.issue,'submitted_at',c.submitted_at,
- 'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id),
+ 'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at,'revisit_at',(SELECT r.occurred_at FROM artisan_claim_revisits r WHERE r.claim_id=ch.claim_id AND r.version=ch.version)) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id),
  'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'version',c.version) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.workmanship_id=w.id))
  FROM artisan_workmanship_warranties w WHERE w.booking_id=b.id)`
 

@@ -129,9 +129,9 @@ func (c rentalEligibility) check(ctx context.Context, tx pgx.Tx, t domainkit.Ren
  JOIN provider_eligibility_reviews rv ON rv.category_case_id=$5 AND rv.expires_at>$3
  WHERE e.id=$1 AND e.product_id=$2 AND e.inspection_until>$3 AND (e.state='SAFE' OR ($4 AND e.state='OUT'))
  AND NOT EXISTS(SELECT FROM vendor_equipment_logs l WHERE l.equipment_id=e.id AND l.action='maintenance' AND l.starts_at<$3 AND (l.ends_at>$6 OR l.version>(SELECT coalesce(max(version),0) FROM vendor_equipment_logs s WHERE s.equipment_id=e.id AND s.action='inspections')))
- AND NOT EXISTS(SELECT FROM vendor_rentals z WHERE z.equipment_id=e.id AND z.id<>$7
+ AND NOT EXISTS(SELECT FROM vendor_rentals z WHERE z.equipment_id=e.id AND z.id<>$7 AND ($8::uuid IS NULL OR z.id<>$8)
  AND (z.state IN ('PAYMENT_PENDING','CONFIRMED','OUT','BREAKDOWN','OVERDUE','RETURNED') OR z.state='HELD' AND z.expires_at>clock_timestamp()) AND z.starts_at<$3 AND z.ends_at>$6)
- AND $3>clock_timestamp()`, t.Equipment, t.Product, t.End, out, c.vendor.scopes[0].Category, t.Start, t.ID).Scan(&needed, &equipment)
+ AND $3>clock_timestamp()`, t.Equipment, t.Product, t.End, out, c.vendor.scopes[0].Category, t.Start, t.ID, t.ContinuationOf).Scan(&needed, &equipment)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return rentalConflict()
 	}
@@ -166,8 +166,8 @@ func (c rentalEligibility) check(ctx context.Context, tx pgx.Tx, t domainkit.Ren
 		return err
 	}
 	var busy bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_rentals WHERE operator_booking=$1 AND id<>$2
- AND (state IN ('PAYMENT_PENDING','CONFIRMED','OUT','BREAKDOWN','OVERDUE') OR state='HELD' AND expires_at>clock_timestamp()))`, id, t.ID).Scan(&busy)
+	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_rentals WHERE operator_booking=$1 AND id<>$2 AND ($3::uuid IS NULL OR id<>$3)
+ AND (state IN ('PAYMENT_PENDING','CONFIRMED','OUT','BREAKDOWN','OVERDUE') OR state='HELD' AND expires_at>clock_timestamp()))`, id, t.ID, t.ContinuationOf).Scan(&busy)
 	if err != nil {
 		return err
 	}

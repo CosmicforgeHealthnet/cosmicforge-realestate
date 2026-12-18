@@ -200,7 +200,7 @@ var folderOfSegment = map[string]int{
 	"field-tasks": 8, "inspection-templates": 8,
 	"listings": 9, "viewings": 9,
 	"applications": 10, "tenancies": 10, "rent-obligations": 10, "deposit-obligations": 10,
-	"vendors": 11, "supply-offers": 11, "orders": 11, "warranties": 11, "rentals": 11, "maintenance": 11, "artisans": 11, "provider-matches": 11, "maintenance-quotes": 11,
+	"vendors": 11, "supply-offers": 11, "supply-handovers": 11, "orders": 11, "warranties": 11, "rentals": 11, "maintenance": 11, "artisans": 11, "provider-matches": 11, "maintenance-quotes": 11,
 	"professionals": 13, "professional-appointments": 13, "sales": 13, "commercial": 12, "land": 12,
 	"reservations": 14, "guest-requests": 14, "night-audits": 14, "housekeeping-tasks": 14,
 	"reports": 15, "approval-requests": 15,

@@ -1491,6 +1491,60 @@ components:
         - emergency
         - created_at
       type: object
+    AssetHistory:
+      properties:
+        asset_id:
+          format: uuid
+          type: string
+        claim_state:
+          type: string
+        currency:
+          type: string
+        history:
+          items:
+            $ref: '#/components/schemas/AssetVisit'
+          type: array
+        installed_on:
+          type: string
+        job_id:
+          format: uuid
+          type: string
+        job_state:
+          type: string
+        manufacturer_warranty_until:
+          type: string
+        model:
+          type: string
+        name:
+          type: string
+        record_digest:
+          type: string
+        repeated_fault:
+          type: boolean
+        request_id:
+          format: uuid
+          type: string
+        serial:
+          type: string
+        version:
+          type: integer
+        warranty_reference:
+          type: string
+        warranty_state:
+          type: string
+        workmanship_until:
+          type: string
+      required:
+        - asset_id
+        - job_id
+        - request_id
+        - version
+        - name
+        - currency
+        - job_state
+        - history
+        - repeated_fault
+      type: object
     AssetInputInput:
       additionalProperties: false
       properties:
@@ -1535,6 +1589,41 @@ components:
       required:
         - asset_type
         - name
+      type: object
+    AssetServiceReport:
+      properties:
+        asset_id:
+          format: uuid
+          type: string
+        batch:
+          type: string
+        checklist:
+          type: string
+        estimated_minor:
+          type: integer
+        fault:
+          type: string
+        next_due:
+          format: date-time
+          type:
+            - string
+            - "null"
+        part:
+          type: string
+        part_serial:
+          type: string
+        recommendation:
+          type: string
+        service:
+          type: string
+        version:
+          type: integer
+      required:
+        - asset_id
+        - version
+        - fault
+        - service
+        - checklist
       type: object
     AssetView:
       properties:
@@ -1605,6 +1694,17 @@ components:
         - version
         - created_at
         - updated_at
+      type: object
+    AssetVisit:
+      properties:
+        recorded_at:
+          format: date-time
+          type: string
+        report:
+          $ref: '#/components/schemas/AssetServiceReport'
+      required:
+        - recorded_at
+        - report
       type: object
     AssignmentInputInput:
       additionalProperties: false
@@ -7854,6 +7954,8 @@ components:
           type: string
         duration_units:
           type: integer
+        goods_tax_minor:
+          type: integer
         listing_id:
           format: uuid
           type: string
@@ -7910,6 +8012,8 @@ components:
           format: date-time
           type: string
         duration_units:
+          type: integer
+        goods_tax_minor:
           type: integer
         listing_id:
           format: uuid
@@ -12412,6 +12516,49 @@ components:
           format: uuid
           type: string
       type: object
+    SupplyCheckoutInput:
+      additionalProperties: false
+      properties:
+        digest:
+          type: string
+        email:
+          type: string
+        version:
+          type: integer
+      type: object
+    SupplyCheckoutResult:
+      properties:
+        amount_minor:
+          type: integer
+        checkout_url:
+          type:
+            - string
+            - "null"
+        currency:
+          type: string
+        funding_confirmed:
+          type: boolean
+        intent_id:
+          format: uuid
+          type: string
+        refunded_minor:
+          type: integer
+        reversed_minor:
+          type: integer
+        settlement_state:
+          type: string
+        state:
+          type: string
+      required:
+        - intent_id
+        - amount_minor
+        - currency
+        - state
+        - settlement_state
+        - funding_confirmed
+        - refunded_minor
+        - reversed_minor
+      type: object
     SupplyDecision:
       properties:
         action:
@@ -12460,6 +12607,52 @@ components:
         - digest
         - dispatched_at
       type: object
+    SupplyHandover:
+      properties:
+        assignment_id:
+          format: uuid
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        manager_id:
+          format: uuid
+          type: string
+        permission_version:
+          type: integer
+      required:
+        - assignment_id
+        - manager_id
+        - permission_version
+        - expires_at
+      type: object
+    SupplyHandoverInput:
+      additionalProperties: false
+      properties:
+        assignment_id:
+          format: uuid
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        manager_id:
+          format: uuid
+          type: string
+        permission_version:
+          type: integer
+      type: object
+    SupplyHandoverInputInput:
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        digest:
+          type: string
+        target:
+          $ref: '#/components/schemas/SupplyHandoverInput'
+        version:
+          type: integer
+      type: object
     SupplyInputInput:
       additionalProperties: false
       properties:
@@ -12470,6 +12663,53 @@ components:
           type: string
         terms:
           $ref: '#/components/schemas/ManagedTermsInput'
+      type: object
+    SupplyInvoice:
+      properties:
+        amount_minor:
+          type: integer
+        command_id:
+          format: uuid
+          type: string
+        currency:
+          type: string
+        delivery_digest:
+          type: string
+        digest:
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        fee_minor:
+          type: integer
+        order_id:
+          format: uuid
+          type: string
+        policy_id:
+          format: uuid
+          type: string
+        policy_version:
+          type: string
+        requires_custody:
+          type: boolean
+        source_digest:
+          type: string
+        tax_minor:
+          type: integer
+      required:
+        - order_id
+        - command_id
+        - source_digest
+        - delivery_digest
+        - amount_minor
+        - tax_minor
+        - fee_minor
+        - currency
+        - policy_id
+        - policy_version
+        - requires_custody
+        - expires_at
+        - digest
       type: object
     SupplyOrder:
       properties:
@@ -12484,6 +12724,10 @@ components:
           type: string
         direct:
           type: boolean
+        handover:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyHandover'
+            - type: "null"
         id:
           format: uuid
           type: string
@@ -12492,6 +12736,17 @@ components:
           type:
             - string
             - "null"
+        payment:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyPayment'
+            - type: "null"
+        payment_approval_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        payment_digest:
+          type: string
         pending:
           oneOf:
             - $ref: '#/components/schemas/SupplyDecision'
@@ -12518,6 +12773,35 @@ components:
         - digest
         - state
         - direct
+      type: object
+    SupplyPayment:
+      properties:
+        amount_minor:
+          type: integer
+        currency:
+          type: string
+        funding_confirmed:
+          type: boolean
+        intent_id:
+          format: uuid
+          type: string
+        refunded_minor:
+          type: integer
+        reversed_minor:
+          type: integer
+        settlement_state:
+          type: string
+        state:
+          type: string
+      required:
+        - intent_id
+        - amount_minor
+        - currency
+        - state
+        - settlement_state
+        - funding_confirmed
+        - refunded_minor
+        - reversed_minor
       type: object
     SupplyRefreshInput:
       additionalProperties: false
@@ -12557,6 +12841,10 @@ components:
         id:
           format: uuid
           type: string
+        invoice:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyInvoice'
+            - type: "null"
         quote:
           oneOf:
             - $ref: '#/components/schemas/JobQuote'
@@ -19289,6 +19577,41 @@ paths:
       security:
         - OwnerBearer: []
       summary: Approve a quote or reject all
+      tags:
+        - Maintenance
+  /api/v1/owner/maintenance/{request_id}/asset-service:
+    get:
+      operationId: getMaintenanceAsset
+      parameters:
+        - in: path
+          name: request_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AssetHistory'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Read assigned maintenance asset history and workmanship status
       tags:
         - Maintenance
   /api/v1/owner/maintenance/{request_id}/cancel:
@@ -28475,6 +28798,143 @@ paths:
       security:
         - OwnerBearer: []
       summary: Authorize exact terms, accept a quote or delivery, dispute or cancel
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders/{id}/checkout:
+    post:
+      description: Step-up required.
+      operationId: checkoutSupply
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplyCheckoutInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyCheckoutResult'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Lock the authorized supplier invoice and initiate payment
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders/{id}/handover:
+    post:
+      description: Step-up required.
+      operationId: handoverSupply
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplyHandoverInputInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyOrder'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Grant or revoke status visibility for a replacement manager
+      tags:
+        - Property supply
+  /api/v1/owner/supply/orders/{id}/payment:
+    get:
+      operationId: supplyPayment
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SupplyPayment'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Read current collection, funding, reversal and settlement status
       tags:
         - Property supply
   /api/v1/owner/supply/orders/{id}/reconcile:

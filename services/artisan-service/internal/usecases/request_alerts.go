@@ -168,6 +168,10 @@ func (s *svc) checkRequestAlerts(ctx context.Context) error {
 }
 
 func (s *svc) alertStatus(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("scope") == "activity" {
+		s.noticeStatus(w, r)
+		return
+	}
 	ctx := r.Context()
 	type alert struct {
 		Job     ids.ID    `json:"request_id"`

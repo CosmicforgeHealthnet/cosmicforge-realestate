@@ -57,10 +57,13 @@ func (s *svc) readInvoiceWallet(ctx context.Context, workspace, authority ids.ID
  FROM provider_workspaces w JOIN (
  SELECT o.workspace_id,a.wallet_ref,false labour FROM vendor_order_authorities a JOIN vendor_seller_orders o ON o.id=a.order_id
  WHERE a.order_id=$1 AND a.approved_by=$3
+ UNION ALL SELECT s.workspace_id,a.wallet_ref,false FROM managed_supply_invoices a JOIN managed_supply_requests s ON s.id=a.request_id
+ WHERE a.request_id=$1 AND a.approved_by=$3
  UNION ALL SELECT o.workspace_id,a.wallet_ref,false FROM vendor_factory_advances a JOIN vendor_custom_orders o ON o.id=a.order_id
  WHERE a.payment_id=$1 AND a.retired_at IS NULL
  UNION ALL SELECT e.workspace_id,NULL::uuid,false FROM vendor_rentals r JOIN vendor_equipment e ON r.equipment_id=e.id
  WHERE r.id=$1 AND r.agreement->>'earnings_ready'='true'
+ UNION ALL SELECT a.workspace_id,a.wallet_ref,false FROM vendor_pos_charges a WHERE a.id=$1 AND a.approved_by=$3 AND a.allocation_ref IS NOT NULL
  UNION ALL SELECT a.workspace_id,a.wallet_ref,true FROM artisan_booking_payments a WHERE a.id=$1 AND a.owner_id=$3 AND a.allocation_ref IS NOT NULL
  UNION ALL SELECT p.workspace_id,x.wallet_ref,true FROM provider_mixed_checkouts x
  JOIN provider_mixed_packages p ON p.id=x.package_id WHERE x.booking_id=$1 AND x.wallet_ref IS NOT NULL AND p.created_by=$3

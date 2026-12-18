@@ -185,51 +185,56 @@ func (s *svc) inspectPickup(w http.ResponseWriter, r *http.Request) {
 		if !signedBuyer(ctx, in.Buyer) {
 			return domainkit.Change{}, missingOrder()
 		}
-		if !pickupCode.MatchString(in.Code) || (in.Outcome != "ACCEPTED" && in.Outcome != "DAMAGED" && in.Outcome != "SHORTAGE") {
-			return domainkit.Change{}, shipmentConflict()
-		}
-		var order, hold ids.ID
-		err := tx.QueryRow(ctx, `SELECT o.id,h.id FROM vendor_shipments s JOIN vendor_seller_orders o ON o.id=s.order_id
+		return s.finishInspection(ctx, tx, in)
+	})
+}
+
+func (s *svc) finishInspection(ctx context.Context, tx pgx.Tx, in domainkit.BuyerInspection) (domainkit.Change, error) {
+	if !pickupCode.MatchString(in.Code) || (in.Outcome != "ACCEPTED" && in.Outcome != "DAMAGED" && in.Outcome != "SHORTAGE") {
+		return domainkit.Change{}, shipmentConflict()
+	}
+	var order, hold ids.ID
+	err := tx.QueryRow(ctx, `SELECT o.id,h.id FROM vendor_shipments s JOIN vendor_seller_orders o ON o.id=s.order_id
  JOIN vendor_checkout_holds h ON h.id=o.hold_id JOIN vendor_commerce_quotes q ON q.id=h.quote_id
  WHERE s.id=$1 AND q.id=$2 AND q.buyer_ref=$3 AND q.checkout_ref=$4 AND q.digest=$5 AND h.state='PAID'
  AND o.state IN ('PAID','PARTIAL') FOR UPDATE OF o`, in.Shipment, in.Quote, in.Buyer, in.Checkout, in.Digest).Scan(&order, &hold)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return domainkit.Change{}, missingOrder()
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domainkit.Change{}, missingOrder()
+	}
+	if err != nil {
+		return domainkit.Change{}, err
+	}
+	if in.Outcome == "ACCEPTED" {
+		if e := checkShipmentSafety(ctx, tx, order, ids.ID{}, in.Shipment); e != nil {
+			return domainkit.Change{}, e
 		}
-		if err != nil {
-			return domainkit.Change{}, err
-		}
-		if in.Outcome == "ACCEPTED" {
-			if e := checkShipmentSafety(ctx, tx, order, ids.ID{}, in.Shipment); e != nil {
-				return domainkit.Change{}, e
-			}
-		}
-		tag, err := tx.Exec(ctx, `UPDATE vendor_shipments SET buyer_ref=$2,inspected_at=clock_timestamp(),state=$3
+	}
+	tag, err := tx.Exec(ctx, `UPDATE vendor_shipments SET buyer_ref=$2,inspected_at=clock_timestamp(),state=$3
  WHERE id=$1 AND state='READY' AND proof_until>clock_timestamp() AND proof_hash=$4`, in.Shipment, in.Buyer, in.Outcome, hashCode(in.Code))
-		if err != nil {
-			return domainkit.Change{}, err
+	if err != nil {
+		return domainkit.Change{}, err
+	}
+	if tag.RowsAffected() != 1 {
+		return domainkit.Change{}, shipmentConflict()
+	}
+	// Exceptions retain the goods at the collection point pending inspection.
+	if in.Outcome == "ACCEPTED" {
+		rows, e := tx.Query(ctx, `SELECT l.id,r.id FROM vendor_manifest_lots m JOIN vendor_stock_reservations r ON r.id=m.reservation_id
+ JOIN vendor_stock_lots l ON l.id=r.lot_id WHERE m.shipment_id=$1 ORDER BY l.id FOR UPDATE OF l,r`, in.Shipment)
+		if e != nil {
+			return domainkit.Change{}, e
 		}
-		if tag.RowsAffected() != 1 {
+		type issue struct{ Lot, Reservation ids.ID }
+		issues, e := pgx.CollectRows(rows, pgx.RowToStructByPos[issue])
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if len(issues) == 0 {
 			return domainkit.Change{}, shipmentConflict()
 		}
-		// Exceptions retain the goods at the collection point pending inspection.
-		if in.Outcome == "ACCEPTED" {
-			rows, e := tx.Query(ctx, `SELECT l.id,r.id FROM vendor_manifest_lots m JOIN vendor_stock_reservations r ON r.id=m.reservation_id
- JOIN vendor_stock_lots l ON l.id=r.lot_id WHERE m.shipment_id=$1 ORDER BY l.id FOR UPDATE OF l,r`, in.Shipment)
-			if e != nil {
-				return domainkit.Change{}, e
-			}
-			type issue struct{ Lot, Reservation ids.ID }
-			issues, e := pgx.CollectRows(rows, pgx.RowToStructByPos[issue])
-			if e != nil {
-				return domainkit.Change{}, e
-			}
-			if len(issues) == 0 {
-				return domainkit.Change{}, shipmentConflict()
-			}
-			for _, x := range issues {
-				// Keep original quantity on a closed reservation, remaining quantity on an open one.
-				tag, e = tx.Exec(ctx, `WITH issued AS (
+		for _, x := range issues {
+			// Keep original quantity on a closed reservation, remaining quantity on an open one.
+			tag, e = tx.Exec(ctx, `WITH issued AS (
  UPDATE vendor_stock_reservations r SET state=CASE WHEN r.qty=m.qty THEN 'COLLECTED' ELSE 'HELD' END,
  qty=CASE WHEN r.qty=m.qty THEN (SELECT qty FROM vendor_stock_movements WHERE reservation_id=r.id AND action='HOLD') ELSE r.qty-m.qty END
  FROM vendor_manifest_lots m WHERE m.shipment_id=$1 AND m.reservation_id=$2 AND r.id=m.reservation_id AND r.commerce_hold=$3 AND r.state='HELD' AND r.qty>=m.qty
@@ -238,17 +243,16 @@ func (s *svc) inspectPickup(w http.ResponseWriter, r *http.Request) {
  AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp()) RETURNING l.id,i.qty)
  INSERT INTO vendor_stock_movements(id,lot_id,reservation_id,action,qty,commerce_hold,shipment_id)
  SELECT $4,id,$2,'HANDOVER',qty,$3,$1 FROM stock`, in.Shipment, x.Reservation, hold, ids.New())
-				if e != nil {
-					return domainkit.Change{}, e
-				}
-				if tag.RowsAffected() != 1 {
-					return domainkit.Change{}, shipmentConflict()
-				}
+			if e != nil {
+				return domainkit.Change{}, e
 			}
-			if err = s.issueProductWarranty(ctx, tx, in.Shipment); err != nil {
-				return domainkit.Change{}, err
+			if tag.RowsAffected() != 1 {
+				return domainkit.Change{}, shipmentConflict()
 			}
 		}
-		return s.shipmentChange(ctx, tx, order, in.Checkout, in.Shipment, in.Outcome)
-	})
+		if err = s.issueProductWarranty(ctx, tx, in.Shipment); err != nil {
+			return domainkit.Change{}, err
+		}
+	}
+	return s.shipmentChange(ctx, tx, order, in.Checkout, in.Shipment, in.Outcome)
 }

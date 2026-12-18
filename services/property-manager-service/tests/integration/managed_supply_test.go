@@ -11,6 +11,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity/identitytest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
@@ -83,8 +84,21 @@ func TestManagerManagedSupply(t *testing.T) {
 	if r = k.Actor(mgr, "GET", "/orders"+q, "", nil); r.Status != 200 || len(r.Items()) != 1 {
 		t.Fatalf("orders %d %s", r.Status, r.Raw)
 	}
+	replacementOrder := ids.New()
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		if c.Actor != mgr || !strings.HasSuffix(c.Path, "/managed/properties/"+property.String()+"/supply-handovers") || !strings.Contains(c.Query, "assignment_id="+assignment.String()) {
+			t.Error("wrong successor authority")
+		}
+		return 200, []map[string]any{{"id": replacementOrder, "state": "ACCEPTED"}}
+	}
+	if r = k.Actor(mgr, "GET", "/supply-handovers"+q+"&assignment_id="+ids.New().String(), "", nil); r.Status != 200 || len(r.Items()) != 1 {
+		t.Fatalf("handover %d %s", r.Status, r.Raw)
+	}
 	if _, e := k.RT.Pool.Exec(t.Context(), `UPDATE owner_mandates SET owner_status='REVOKED',version=version+1 WHERE id=$1`, mandate); e != nil {
 		t.Fatal(e)
+	}
+	if r = k.Actor(mgr, "GET", "/supply-handovers"+q, "", nil); r.Status != 403 {
+		t.Fatalf("revoked handover %d %s", r.Status, r.Raw)
 	}
 	if r = k.Actor(mgr, "GET", detail, "", nil); r.Status != 403 {
 		t.Fatalf("revoked %d %s", r.Status, r.Raw)

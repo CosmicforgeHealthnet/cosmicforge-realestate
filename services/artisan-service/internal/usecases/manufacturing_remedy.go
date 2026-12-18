@@ -30,6 +30,18 @@ func (s *svc) requestFactoryRemedy(ctx context.Context, a factoryAdvance) error 
 		return e
 	}
 	body := map[string]any{"kind": "FINANCIAL_REMEDY", "source_reference": ref, "title": "Review cancelled production order", "summary": "Verify the accepted quote, advance and cancellation before approving a refund through Payment.", "currency": "NGN", "amount_minor": a.Amount, "attributes": map[string]any{"order_id": a.Order, "quote_id": a.Payment, "allocation_id": a.Allocation, "agreement_digest": a.Agreement, "digest": digest}}
+	caseID, e := s.requestFinancialReview(ctx, ref, body, a.Amount, digest, a.Allocation)
+	if e != nil {
+		return e
+	}
+	_, e = s.rt.Pool.Exec(ctx, "UPDATE vendor_factory_advances SET refund_case=$2 WHERE payment_id=$1 AND refund_case IS NULL", a.Payment, caseID)
+	return e
+}
+
+func (s *svc) requestFinancialReview(ctx context.Context, ref string, body map[string]any, amount int64, digest string, allocation *ids.ID) (ids.ID, error) {
+	if s.admin == nil {
+		return ids.ID{}, apperrors.Unavailable("Admin review unavailable.")
+	}
 	type review struct {
 		ID         ids.ID `json:"id"`
 		Ref        string `json:"source_reference"`
@@ -43,11 +55,10 @@ func (s *svc) requestFactoryRemedy(ctx context.Context, a factoryAdvance) error 
 	}
 	d, e := postFinancial[review](ctx, s.admin, "cases", ref, body)
 	if e != nil {
-		return e
+		return ids.ID{}, e
 	}
-	if d.ID.ValidateV7() != nil || d.Ref != ref || d.Kind != "FINANCIAL_REMEDY" || d.Amount != a.Amount || d.Currency != "NGN" || d.Attributes.Digest != digest || a.Allocation == nil || d.Attributes.Allocation != *a.Allocation {
-		return factoryConflict()
+	if d.ID.ValidateV7() != nil || d.Ref != ref || d.Kind != "FINANCIAL_REMEDY" || d.Amount != amount || d.Currency != "NGN" || d.Attributes.Digest != digest || allocation == nil || d.Attributes.Allocation != *allocation {
+		return ids.ID{}, apperrors.Unavailable("Admin review could not be verified.")
 	}
-	_, e = s.rt.Pool.Exec(ctx, "UPDATE vendor_factory_advances SET refund_case=$2 WHERE payment_id=$1 AND refund_case IS NULL", a.Payment, d.ID)
-	return e
+	return d.ID, nil
 }

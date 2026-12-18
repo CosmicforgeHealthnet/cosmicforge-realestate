@@ -936,6 +936,134 @@ components:
         - emergency
         - created_at
       type: object
+    AssetHistory:
+      properties:
+        asset_id:
+          format: uuid
+          type: string
+        claim_state:
+          type: string
+        currency:
+          type: string
+        history:
+          items:
+            $ref: '#/components/schemas/AssetVisit'
+          type: array
+        installed_on:
+          type: string
+        job_id:
+          format: uuid
+          type: string
+        job_state:
+          type: string
+        manufacturer_warranty_until:
+          type: string
+        model:
+          type: string
+        name:
+          type: string
+        record_digest:
+          type: string
+        repeated_fault:
+          type: boolean
+        request_id:
+          format: uuid
+          type: string
+        serial:
+          type: string
+        version:
+          type: integer
+        warranty_reference:
+          type: string
+        warranty_state:
+          type: string
+        workmanship_until:
+          type: string
+      required:
+        - asset_id
+        - job_id
+        - request_id
+        - version
+        - name
+        - currency
+        - job_state
+        - history
+        - repeated_fault
+      type: object
+    AssetServiceReport:
+      properties:
+        asset_id:
+          format: uuid
+          type: string
+        batch:
+          type: string
+        checklist:
+          type: string
+        estimated_minor:
+          type: integer
+        fault:
+          type: string
+        next_due:
+          format: date-time
+          type:
+            - string
+            - "null"
+        part:
+          type: string
+        part_serial:
+          type: string
+        recommendation:
+          type: string
+        service:
+          type: string
+        version:
+          type: integer
+      required:
+        - asset_id
+        - version
+        - fault
+        - service
+        - checklist
+      type: object
+    AssetServiceReportInput:
+      additionalProperties: false
+      properties:
+        asset_id:
+          format: uuid
+          type: string
+        batch:
+          type: string
+        checklist:
+          type: string
+        estimated_minor:
+          type: integer
+        fault:
+          type: string
+        next_due:
+          format: date-time
+          type: string
+        part:
+          type: string
+        part_serial:
+          type: string
+        recommendation:
+          type: string
+        service:
+          type: string
+        version:
+          type: integer
+      type: object
+    AssetVisit:
+      properties:
+        recorded_at:
+          format: date-time
+          type: string
+        report:
+          $ref: '#/components/schemas/AssetServiceReport'
+      required:
+        - recorded_at
+        - report
+      type: object
     AssignmentView:
       properties:
         allowed_next_statuses:
@@ -4536,6 +4664,8 @@ components:
           type: string
         duration_units:
           type: integer
+        goods_tax_minor:
+          type: integer
         listing_id:
           format: uuid
           type: string
@@ -6488,6 +6618,45 @@ components:
         - id
         - action
         - version
+      type: object
+    SupplyHandoverStatus:
+      properties:
+        action:
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        last_checked_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        listing_id:
+          format: uuid
+          type: string
+        observed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        property_id:
+          format: uuid
+          type: string
+        state:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - property_id
+        - listing_id
+        - version
+        - action
+        - state
+        - expires_at
       type: object
     TemplateClause:
       properties:
@@ -9115,6 +9284,90 @@ paths:
       summary: Public date inventory of a short-let listing (marketplace)
       tags:
         - _Internal
+  /internal/v1/owner/maintenance-jobs/{job_id}/asset-service:
+    get:
+      operationId: getArtisanAsset
+      parameters:
+        - in: path
+          name: job_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AssetHistory'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Read assigned asset and warranty history
+      tags:
+        - _Internal
+    post:
+      operationId: recordArtisanAsset
+      parameters:
+        - in: path
+          name: job_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetServiceReportInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AssetHistory'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Add the assigned Artisan's report on accepted maintenance
+      tags:
+        - _Internal
   /internal/v1/owner/maintenance-jobs/{job_id}/provider-events:
     post:
       description: Append-only and idempotent per event_id; late records never move state backwards.
@@ -10044,6 +10297,48 @@ paths:
       security:
         - ServiceBearer: []
       summary: Delegated manager lists a property's sale transactions, without buyer identities; sale authority stays the owner's (property.view)
+      tags:
+        - _Internal
+  /internal/v1/owner/managed/properties/{property_id}/supply-handovers:
+    get:
+      operationId: managerSupplyHandovers
+      parameters:
+        - in: path
+          name: property_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: assignment_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/SupplyHandoverStatus'
+                    type: array
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Read redacted residual orders for the active replacement mandate
       tags:
         - _Internal
   /internal/v1/owner/managed/properties/{property_id}/tenancies:

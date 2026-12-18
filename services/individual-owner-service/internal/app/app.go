@@ -200,6 +200,8 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 			return fail(err)
 		}
 		a.Service.SetWalletRegistration(wc)
+		a.Service.SupplyPayments = wc.Client
+		a.Service.SupplyEntity = wc.LegalEntity
 	}
 	a.Router = ohttp.NewRouter(ohttp.Config{Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log, JWKS: a.JWKS})
 	a.metrics, err = telemetry.Register(pool)

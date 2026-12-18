@@ -19,6 +19,8 @@ jobs:
       - run: pip install openapi-spec-validator==0.9.0 check-jsonschema==0.38.2
       - name: Check staging topology and immutable catalogue
         run: python scripts/ci/check-provider-staging.py
+      - name: Provider migration, API and worker inventory matches staging sources
+        run: python scripts/contracts/render_provider_inventory.py --check
       - name: Business Operations generated contracts and examples
         run: |
           python scripts/contracts/generate_business_operations.py --check --validate

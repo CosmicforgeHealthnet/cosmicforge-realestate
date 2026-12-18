@@ -122,27 +122,42 @@ func (s *svc) startBookingPayment(ctx context.Context, t bookingTerms) error {
 }
 
 func (s *svc) bookingCollection(ctx context.Context, d domainkit.BookingPayment, releaseAmount int64) (collectionView, error) {
-	view := collectionView{Checkout: d.Booking}
-	var b domainkit.BookingBacking
-	read := func() error {
-		b = domainkit.BookingBacking{}
+	read := func() (directFunding, error) {
+		var b domainkit.BookingBacking
 		if e := s.payment(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/booking-backing/" + d.Payment.String()}, &b); e != nil {
-			return httpx.ToAppError(e)
+			return directFunding{}, httpx.ToAppError(e)
 		}
 		if b.Quote != d.Payment || b.Booking != d.Booking || b.Buyer != domainkit.ActorID(ctx) || b.Terms != d.Terms || b.Agreement != d.Agreement || b.Currency != "NGN" || b.Labour != d.Labour || b.Materials != d.Materials || b.Callout != d.Callout || b.Amount <= 0 || b.Tax < 0 || b.Amount != d.Labour+d.Materials+d.Callout+b.Tax || b.Fee < 0 || b.Fee >= b.Amount-b.Tax {
-			return checkoutChanged()
+			return directFunding{}, checkoutChanged()
 		}
-		return nil
+		return directFunding{b.Intent, b.Allocation, b.State, b.Policy, b.Currency, b.Amount, b.Refunded, b.Fee, b.Tax, b.Funded, b.Protected, b.Reversed, b.Conditions, b.Lines}, nil
 	}
-	if e := read(); e != nil {
+	return s.directCollection(ctx, d.Payment, d.Booking, d.Terms, d.Agreement, d.Report, "COMPLETION", "visit-release-", releaseAmount, read)
+}
+
+type directFunding struct {
+	Intent, Allocation          *ids.ID
+	State, Policy, Currency     string
+	Amount, Refunded, Fee, Tax  int64
+	Funded, Protected, Reversed bool
+	Conditions                  []string
+	Lines                       []domainkit.BookingLine
+}
+
+// Both a completed visit and an electronic register sale use a single
+// beneficiary. Each typed reader verifies its own category and components.
+func (s *svc) directCollection(ctx context.Context, payment, agreementID ids.ID, terms, agreement, proofRef, conditionName, releasePrefix string, releaseAmount int64, read func() (directFunding, error)) (collectionView, error) {
+	view := collectionView{Checkout: agreementID}
+	b, e := read()
+	if e != nil {
 		return view, e
 	}
 	if b.State == "VERIFIED_SUCCESS" && b.Intent != nil && b.Allocation == nil && !b.Reversed && b.Refunded == 0 {
 		var q commercePaymentQuote
-		if e := s.payment(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/locked-quotes/" + d.Payment.String()}, &q); e != nil {
+		if e := s.payment(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/locked-quotes/" + payment.String()}, &q); e != nil {
 			return view, httpx.ToAppError(e)
 		}
-		if q.ID != d.Payment || q.Agreement != d.Booking.String() || q.Digest != d.Terms || q.AgreementVersion != d.Agreement || q.Amount != b.Amount {
+		if q.ID != payment || q.Agreement != agreementID.String() || q.Digest != terms || q.AgreementVersion != agreement || q.Amount != b.Amount {
 			return view, checkoutChanged()
 		}
 		var lines []any
@@ -151,19 +166,19 @@ func (s *svc) bookingCollection(ctx context.Context, d domainkit.BookingPayment,
 			if c.Kind == "TAX" {
 				continue
 			}
-			if c.Authority == nil || *c.Authority != d.Payment || c.Fee < 0 || c.Amount <= c.Fee {
+			if c.Authority == nil || *c.Authority != payment || c.Fee < 0 || c.Amount <= c.Fee {
 				return view, checkoutChanged()
 			}
 			total += c.Amount - c.Fee
-			lines = append(lines, map[string]any{"authority_id": d.Payment, "component_ref": c.Ref, "kind": "BENEFICIARY", "amount_minor": c.Amount - c.Fee, "currency": "NGN"})
+			lines = append(lines, map[string]any{"authority_id": payment, "component_ref": c.Ref, "kind": "BENEFICIARY", "amount_minor": c.Amount - c.Fee, "currency": "NGN"})
 		}
 		if total != b.Amount-b.Tax-b.Fee {
 			return view, checkoutChanged()
 		}
-		if e := s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/allocations", IdempotencyKey: "allocate-" + d.Payment.String(), Body: map[string]any{"intent_id": b.Intent, "version": 1, "lines": lines}}, nil); e != nil {
+		if e := s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/allocations", IdempotencyKey: "allocate-" + payment.String(), Body: map[string]any{"intent_id": b.Intent, "version": 1, "lines": lines}}, nil); e != nil {
 			return view, httpx.ToAppError(e)
 		}
-		if e := read(); e != nil {
+		if b, e = read(); e != nil {
 			return view, e
 		}
 	}
@@ -183,25 +198,25 @@ func (s *svc) bookingCollection(ctx context.Context, d domainkit.BookingPayment,
 			}
 			var evidence []ids.ID
 			for _, condition := range b.Conditions {
-				if condition != "ACCEPTANCE" && condition != "COMPLETION" {
+				if condition != "ACCEPTANCE" && condition != conditionName {
 					return view, checkoutChanged()
 				}
 				proof := ids.New()
-				body := map[string]any{"evidence_id": proof, "line_id": line.ID, "condition": condition, "evidence_ref": d.Report, "evidence_version": d.Agreement, "policy_version": b.Policy, "expires_at": s.rt.Now().UTC().Add(10 * time.Minute)}
+				body := map[string]any{"evidence_id": proof, "line_id": line.ID, "condition": condition, "evidence_ref": proofRef, "evidence_version": agreement, "policy_version": b.Policy, "expires_at": s.rt.Now().UTC().Add(10 * time.Minute)}
 				if e := s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/release-evidence", IdempotencyKey: "accept-" + proof.String(), Body: body}, nil); e != nil {
 					return view, httpx.ToAppError(e)
 				}
 				evidence = append(evidence, proof)
 			}
-			if e := s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/allocation-releases", IdempotencyKey: "visit-release-" + line.ID.String(), Body: map[string]any{"line_id": line.ID, "amount_minor": line.Amount, "policy_version": b.Policy, "evidence_ids": evidence}}, nil); e != nil {
+			if e := s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/allocation-releases", IdempotencyKey: releasePrefix + line.ID.String(), Body: map[string]any{"line_id": line.ID, "amount_minor": line.Amount, "policy_version": b.Policy, "evidence_ids": evidence}}, nil); e != nil {
 				return view, httpx.ToAppError(e)
 			}
 		}
-		if e := read(); e != nil {
+		if b, e = read(); e != nil {
 			return view, e
 		}
 	}
-	view, e := s.collectionStatus(ctx, view, b.State, b.Intent, b.Currency, b.Amount, b.Funded && b.Protected && b.Allocation != nil, b.Refunded)
+	view, e = s.collectionStatus(ctx, view, b.State, b.Intent, b.Currency, b.Amount, b.Funded && b.Protected && b.Allocation != nil, b.Refunded)
 	if b.Reversed || b.Refunded > 0 && b.Refunded < b.Amount || b.Funded && !b.Protected && b.Refunded == 0 {
 		view.State = "REVIEW"
 	}

@@ -56,3 +56,7 @@ func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, det
 	w.Header().Set("Cache-Control", "no-store")
 	domainkit.Data(w, http.StatusOK, data)
 }
+
+func (s *svc) storefronts(w http.ResponseWriter, r *http.Request) {
+	s.directory(w, r, "storefronts", &domainkit.Storefront{}, &domainkit.StorefrontResults{}, []string{"q", "cursor", "role", "category_key", "region"})
+}

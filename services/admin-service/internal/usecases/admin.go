@@ -138,6 +138,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer, RoleSupervisor))
 				r.Get("/cases", s.listCases)
+				r.Get("/vendor-artisan/reconciliation/{id}", s.replayStatus)
 				r.Get("/vendor-artisan/accounts", s.providerQueue("accounts"))
 				r.Get("/vendor-artisan/roles/{id}/oversight", s.providerOversight)
 				r.Get("/vendor-artisan/privacy", s.providerQueue("privacy"))
@@ -156,6 +157,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer))
 				r.Post("/cases/{id}/claim", s.claim)
+				r.Post("/vendor-artisan/reconciliation/{id}/propose", s.proposeReplay)
 				r.Post("/vendor-artisan/privacy/{id}/holds", s.proposeProviderHold)
 				r.Post("/vendor-artisan/categories/drafts", s.draftProviderPolicy)
 				r.Post("/vendor-artisan/categories/{id}/submit", s.transitionProviderPolicy("SUBMITTED"))
@@ -166,6 +168,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Use(domainkit.RequireRole(RoleSupervisor))
 				r.Post("/cases/{id}/return", s.returnCase)
 				r.Post("/cases/{id}/decide", s.decide)
+				r.Post("/vendor-artisan/commands/{id}/decide", s.decideReplay)
 				r.Post("/vendor-artisan/holds/{id}/decide", s.decideProviderHold)
 				r.Post("/vendor-artisan/categories/{id}/approve", s.transitionProviderPolicy("APPROVED"))
 				r.Post("/vendor-artisan/categories/{id}/reject", s.transitionProviderPolicy("REJECTED"))
@@ -214,7 +217,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		// The sweep reconciles financial-policy activations and revocations
 		// whose Payment outcome is unknown, by Payment readback only.
 		Sweep: func(ctx context.Context) error {
-			return errors.Join(s.SweepFinancialPolicies(ctx), s.deliverReturnDecisions(ctx), s.deliverProviderDecisions(ctx))
+			return errors.Join(s.SweepFinancialPolicies(ctx), s.deliverReturnDecisions(ctx), s.deliverProviderDecisions(ctx), s.sendReplays(ctx))
 		},
 		SweepEvery: d.SweepEvery,
 	}

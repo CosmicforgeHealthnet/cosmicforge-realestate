@@ -43,6 +43,9 @@ func maintenanceRoutes() []Route {
 			func(c *Call, in *usecases.MaintenanceInput, ev usecases.Evidence) (usecases.MaintenanceView, error) {
 				return c.S.CreateMaintenance(c.Ctx, c.Subj, *in, ev)
 			}).Capture("maintenance_id", "data.id").Capture("maintenance_version", "data.version").Errs(422),
+		Get("/maintenance/{request_id}/asset-service", "getMaintenanceAsset", tagMaintenance, "Read assigned maintenance asset history and workmanship status", func(c *Call) (domainkit.AssetHistory, error) {
+			return c.S.MaintenanceAsset(c.Ctx, c.Subj, c.ID("request_id"))
+		}).Errs(404),
 		Get("/maintenance/{request_id}", "getMaintenance", tagMaintenance, "Request with quotes, approvals, job records and warranty",
 			func(c *Call) (usecases.MaintenanceView, error) { return c.S.GetMaintenance(c.Ctx, c.Subj, mid(c)) }),
 		Update("PATCH", "/maintenance/{request_id}", "triageMaintenance", tagMaintenance, "Triage: priority, responsibility, budget (If-Match)", false,
@@ -150,6 +153,12 @@ func professionalRoutes() []Route {
 
 func providerInternalRoutes() []Route {
 	return []Route{
+		Get("/maintenance-jobs/{job_id}/asset-service", "getArtisanAsset", tagInternal, "Read assigned asset and warranty history", func(c *Call) (domainkit.AssetHistory, error) {
+			return c.S.ProviderAsset(c.Ctx, c.Subj, c.ID("job_id"), nil)
+		}).Internal().Errs(403, 404),
+		Command("POST", "/maintenance-jobs/{job_id}/asset-service", "recordArtisanAsset", tagInternal, "Add the assigned Artisan's report on accepted maintenance", http.StatusOK, func(c *Call, in *domainkit.AssetServiceReport) (domainkit.AssetHistory, error) {
+			return c.S.ProviderAsset(c.Ctx, c.Subj, c.ID("job_id"), in)
+		}).Internal().Errs(403, 404, 409),
 		Get("/maintenance-jobs/{job_id}/provider-payment", "getArtisanJobPayment", tagInternal, "Read payment facts for the assigned Artisan", func(c *Call) (domainkit.OwnerMaintenancePayment, error) {
 			return c.S.ProviderMaintenancePayment(c.Ctx, c.Subj, c.ID("job_id"))
 		}).Internal().Describe("Only the assigned provider can read this view. Payment owns platform collection and settlement; external acknowledgment remains separate.").Errs(403, 404, 503),

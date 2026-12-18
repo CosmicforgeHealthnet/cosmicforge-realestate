@@ -182,10 +182,12 @@ func (s *svc) settleTill(approve bool) http.HandlerFunc {
  SELECT coalesce(sum(r.amount_minor) FILTER(WHERE r.number IS NOT NULL AND r.shift_id=$1),0)
  -coalesce(sum(r.amount_minor) FILTER(WHERE adj.shift_id=$1 AND adj.action IN ('VOID','RETURN')),0) sales,
  count(*) FILTER(WHERE r.conflict IS NOT NULL AND adj.receipt_id IS NULL) unresolved
- FROM vendor_pos_receipts r LEFT JOIN vendor_pos_adjustments adj ON adj.receipt_id=r.id WHERE r.shift_id=$1 OR adj.shift_id=$1)
+ FROM vendor_pos_receipts r LEFT JOIN vendor_pos_adjustments adj ON adj.receipt_id=r.id WHERE r.mode<>'ELECTRONIC' AND (r.shift_id=$1 OR adj.shift_id=$1))
  UPDATE vendor_pos_shifts SET state=CASE WHEN opening_minor+sales=$3 THEN 'CLOSED' ELSE 'VARIANCE' END,
  counted_minor=$3,expected_minor=opening_minor+sales,counted_by=$2,counted_at=clock_timestamp() FROM totals
- WHERE id=$1 AND state='OPEN' AND unresolved=0 AND (cashier=$2 AND membership_id IS NOT DISTINCT FROM $4::uuid OR $5)
+ WHERE id=$1 AND state='OPEN' AND unresolved=0
+ AND NOT EXISTS(SELECT FROM vendor_pos_charges WHERE shift_id=$1 AND state IN ('AWAITING_APPROVAL','READY','PENDING','REVIEW'))
+ AND (cashier=$2 AND membership_id IS NOT DISTINCT FROM $4::uuid OR $5)
  RETURNING state,expected_minor`, id, actor, *input.Count, a.Member, actor == a.Owner).Scan(&state, &expected)
 			}
 			if errors.Is(e, pgx.ErrNoRows) {

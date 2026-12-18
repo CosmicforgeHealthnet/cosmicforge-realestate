@@ -74,6 +74,14 @@ func TestRentalCheckoutPayment(t *testing.T) {
 			}
 			locked = d
 			reply(d)
+		case path + "/remedy":
+			result := rental
+			result.State = "DISPUTED"
+			result.Version = 16
+			result.RemedyState = "QUEUED"
+			result.RemedyID = &spare
+			result.Damage = 1500
+			reply(result)
 		case path + "/accept-replacement":
 			if d["equipment_id"] != spare.String() {
 				t.Error("wrong serial")
@@ -158,6 +166,14 @@ func TestRentalCheckoutPayment(t *testing.T) {
 	}
 	swap["replacement_digest"] = "exact"
 	if r := k.Actor(buyer, "POST", url+"/accept-replacement", ids.New().String(), swap); r.Status != 200 {
+		t.Fatal(string(r.Raw))
+	}
+	remedy := map[string]any{"version": 15, "digest": terms.Digest(), "damage_minor": 1400, "detail": "Review inspection"}
+	if r := k.Actor(buyer, "POST", url+"/remedy", ids.New().String(), remedy); r.Status != 409 {
+		t.Fatal(string(r.Raw))
+	}
+	remedy["damage_minor"] = 1500
+	if r := k.Actor(buyer, "POST", url+"/remedy", ids.New().String(), remedy); r.Status != 200 {
 		t.Fatal(string(r.Raw))
 	}
 	mu.Lock()

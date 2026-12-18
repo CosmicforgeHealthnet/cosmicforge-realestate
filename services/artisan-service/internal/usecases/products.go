@@ -20,13 +20,15 @@ import (
 )
 
 type productVariant struct {
-	ID         *ids.ID `json:"id,omitempty"`
-	SKU        string  `json:"sku"`
-	Label      string  `json:"label"`
-	PriceMinor int64   `json:"price_minor"`
+	Options    *domainkit.ProductOptions `json:"options,omitempty"`
+	ID         *ids.ID                   `json:"id,omitempty"`
+	SKU        string                    `json:"sku"`
+	Label      string                    `json:"label"`
+	PriceMinor int64                     `json:"price_minor"`
 }
 
 type productDraft struct {
+	Supply        *domainkit.SupplyTerms     `json:"supply,omitempty"`
 	ReturnDays    int                        `json:"return_window_days,omitempty"`
 	WarrantyDays  int                        `json:"warranty_days,omitempty"`
 	Issuer        string                     `json:"warranty_issuer,omitempty"`
@@ -108,7 +110,7 @@ func (d *productDraft) validate() (catalogue.Node, error) {
 		}
 		skus[v.SKU], labels[label] = true, true
 	}
-	return node, nil
+	return node, d.validateSupply()
 }
 
 func (s *svc) validateProductMedia(ctx context.Context, d productDraft) error {
@@ -200,10 +202,10 @@ func (s *svc) saveProduct(w http.ResponseWriter, r *http.Request) {
 		return s.validateProductMedia(ctx, in.productDraft)
 	}
 	s.rt.CommandWithPre(w, r, "vendor.product.save", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		return persistProduct(ctx, tx, id, node, in, create)
+		return s.persistProduct(ctx, tx, id, node, in, create)
 	})
 }
-func persistProduct(ctx context.Context, tx pgx.Tx, id ids.ID, node catalogue.Node, in productInput, create bool) (domainkit.Change, error) {
+func (s *svc) persistProduct(ctx context.Context, tx pgx.Tx, id ids.ID, node catalogue.Node, in productInput, create bool) (domainkit.Change, error) {
 	actor := domainkit.ActorID(ctx)
 	parts := strings.Split(node.Key, "/")
 	if len(parts) != 5 {
@@ -272,6 +274,9 @@ func persistProduct(ctx context.Context, tx pgx.Tx, id ids.ID, node catalogue.No
 	view := productView{ID: id, Version: in.ExpectedVersion + 1, State: "DRAFT", productDraft: in.productDraft}
 	_, err = tx.Exec(ctx, `INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
 			VALUES($1,$2,$3,$4,$5,$6)`, id, view.Version, in.SchemaVersion, node.Attributes, in.productDraft, actor)
+	if err == nil {
+		err = s.productChanged(ctx, tx, view)
+	}
 	return domainkit.Change{Status: status, Body: view, Audit: &audit.Event{Action: "vendor.product.saved", TargetType: "product", TargetID: id, Changes: map[string]any{"version": view.Version}}}, err
 }
 

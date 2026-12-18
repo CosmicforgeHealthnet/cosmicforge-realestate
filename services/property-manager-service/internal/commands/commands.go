@@ -76,6 +76,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/mandates/{id}/supply-commands/{command_id}", 200, nil, m.getSupply, "Read the exact source command and supplier dispatch receipt."),
 		a(g, "/orders", 200, nil, m.listSupply(domainkit.ManagedPurchase), "My purchase and service commands and last supplier responses.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/rentals", 200, nil, m.listSupply(domainkit.ManagedRental), "My equipment requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/supply-handovers", 200, nil, m.sourceList("supply-handovers", firms.CapMaintenance), "Read source-approved residual status under a replacement mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/warranties", 200, nil, m.listSupply(domainkit.ManagedReturn), "My return and warranty requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action."),
 		a(p, "/delegated-commands", 201, commandInput{}, m.create, "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key."),
@@ -949,7 +950,15 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			domainkit.Fail(w, r, err)
 			return
 		}
+		if kind == "supply-handovers" && !md.Live {
+			domainkit.Fail(w, r, apperrors.PermissionDenied(md.NotLiveReason))
+			return
+		}
 		v := url.Values{"limit": {"100"}}
+		if kind == "supply-handovers" {
+			v.Set("assignment_id", md.AssignmentID.String())
+			w.Header().Set("Cache-Control", "private, no-store")
+		}
 		for _, k := range []string{"status", "listing_id"} {
 			if s := q.Get(k); s != "" {
 				v.Set(k, s)
@@ -1004,6 +1013,12 @@ func (m *Module) businessOnlyList(kind, firmCap string) http.HandlerFunc {
 func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firmCap string, id ids.ID) {
 	ctx := r.Context()
 	md, err := m.resolve(ctx, m.rt.Pool, "BUSINESS", id, firmCap)
+	if err == nil && kind == "supply-handovers" {
+		w.Header().Set("Cache-Control", "private, no-store")
+		if !md.Live {
+			err = apperrors.PermissionDenied(md.NotLiveReason)
+		}
+	}
 	if err == nil && md.OrganisationID == nil {
 		err = apperrors.Unavailable("The mandate has no source organisation.")
 	}

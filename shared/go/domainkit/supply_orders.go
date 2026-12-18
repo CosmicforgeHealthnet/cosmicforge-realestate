@@ -25,6 +25,7 @@ type SupplyDelivery struct {
 	Reason     string     `json:"reason,omitempty"`
 }
 type SupplyStatus struct {
+	Invoice *SupplyInvoice `json:"invoice,omitempty"`
 	ManagedResult
 	Digest     string           `json:"source_digest"`
 	Deliveries []SupplyDelivery `json:"deliveries,omitempty"`
@@ -38,18 +39,22 @@ type SupplyDecision struct {
 	JobDecision
 }
 type SupplyOrder struct {
-	ID       ids.ID          `json:"id"`
-	Version  int64           `json:"version"`
-	Property ids.ID          `json:"property_id"`
-	Action   string          `json:"action"`
-	Terms    ManagedTerms    `json:"terms"`
-	Digest   string          `json:"digest"`
-	State    string          `json:"state"`
-	Direct   bool            `json:"direct"`
-	Budget   *ids.ID         `json:"budget_id,omitempty"`
-	Provider *SupplyStatus   `json:"provider,omitempty"`
-	Pending  *SupplyDecision `json:"pending,omitempty"`
-	Observed *time.Time      `json:"observed_at,omitempty"`
+	Handover        *SupplyHandover `json:"handover,omitempty"`
+	PaymentApproval *ids.ID         `json:"payment_approval_id,omitempty"`
+	PaymentDigest   string          `json:"payment_digest,omitempty"`
+	Payment         *SupplyPayment  `json:"payment,omitempty"`
+	ID              ids.ID          `json:"id"`
+	Version         int64           `json:"version"`
+	Property        ids.ID          `json:"property_id"`
+	Action          string          `json:"action"`
+	Terms           ManagedTerms    `json:"terms"`
+	Digest          string          `json:"digest"`
+	State           string          `json:"state"`
+	Direct          bool            `json:"direct"`
+	Budget          *ids.ID         `json:"budget_id,omitempty"`
+	Provider        *SupplyStatus   `json:"provider,omitempty"`
+	Pending         *SupplyDecision `json:"pending,omitempty"`
+	Observed        *time.Time      `json:"observed_at,omitempty"`
 }
 type SupplyInput struct {
 	Property ids.ID       `json:"property_id"`
@@ -116,6 +121,9 @@ func SupplyCatalogue(ctx context.Context, c *httpx.Client, kind string, q url.Va
 // A retry uses the same provider key and resolves ambiguous outcomes via
 // signed readback. A delegated reservation can only be opened by the PM.
 func ReconcileSupply(ctx context.Context, c *httpx.Client, in ManagedDispatch, o SupplyOrder) (SupplyStatus, error) {
+	return reconcileSupply(ctx, c, in, o, true)
+}
+func reconcileSupply(ctx context.Context, c *httpx.Client, in ManagedDispatch, o SupplyOrder, submit bool) (SupplyStatus, error) {
 	var env struct{ Data SupplyStatus }
 	if c == nil {
 		return env.Data, apperrors.Unavailable("Supply service unavailable.")
@@ -136,7 +144,7 @@ func ReconcileSupply(ctx context.Context, c *httpx.Client, in ManagedDispatch, o
 		}
 	}
 	var issue error
-	if req.Path != "" {
+	if submit && req.Path != "" {
 		issue = c.Do(ctx, req, nil)
 	}
 	e := c.Do(ctx, httpx.Request{Method: "GET", Path: SupplyPrefix + "/" + o.ID.String() + "/status", Query: query}, &env)

@@ -14,8 +14,9 @@ import (
 
 const receiptView = `jsonb_build_object('id',r.id,'shift_id',r.shift_id,'register_id',r.register_id,'number',r.number,'local_id',r.local_id,
  'occurred_at',r.occurred_at,'synced_at',r.synced_at,'mode',r.mode,'currency',r.currency,'amount_minor',r.amount_minor,'lines',r.lines,
- 'discount_minor',r.discount_minor,'included_tax_minor',r.tax_minor,'tax_basis',r.tax_basis,'state',coalesce(adj.action,CASE WHEN r.conflict IS NULL THEN 'RECORDED' ELSE 'REVIEW' END),'conflict',r.conflict,'reason',adj.reason,'adjusted_at',adj.created_at,'adjustment_shift_id',adj.shift_id)`
-const receiptFrom = ` FROM vendor_pos_receipts r LEFT JOIN vendor_pos_adjustments adj ON adj.receipt_id=r.id `
+ 'discount_minor',r.discount_minor,'included_tax_minor',coalesce(pc.tax_minor,r.tax_minor),'tax_basis',CASE WHEN pc.id IS NOT NULL THEN 'PAYMENT' ELSE r.tax_basis END,
+ 'payment_id',pc.id,'payment_state',pc.state,'refund_review',pc.review_outcome,'refunded_minor',pc.refunded_minor,'state',coalesce(adj.action,CASE WHEN r.conflict IS NULL THEN 'RECORDED' ELSE 'REVIEW' END),'conflict',r.conflict,'reason',adj.reason,'adjusted_at',adj.created_at,'adjustment_shift_id',adj.shift_id)`
+const receiptFrom = ` FROM vendor_pos_receipts r LEFT JOIN vendor_pos_adjustments adj ON adj.receipt_id=r.id LEFT JOIN vendor_pos_charges pc ON pc.id=r.id `
 
 func posResult(ctx context.Context, db querier, id ids.ID, status int) (domainkit.Change, error) {
 	var body json.RawMessage
@@ -92,13 +93,14 @@ func (s *svc) adjustReceipt(action string) http.HandlerFunc {
 		}
 		s.rt.Command(w, r, "pos."+strings.ToLower(action), &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			if !jobText(in.Reason) {
-				return domainkit.Change{}, apperrors.InvalidRequest("Provide the reason for the cash adjustment.")
+				return domainkit.Change{}, apperrors.InvalidRequest("Provide the reason for the receipt adjustment.")
 			}
 			if e := requireStaffStepUp(ctx, tx); e != nil {
 				return domainkit.Change{}, e
 			}
 			var shift ids.ID
-			e := tx.QueryRow(ctx, "SELECT shift_id FROM vendor_pos_receipts WHERE id=$1", id).Scan(&shift)
+			var mode string
+			e := tx.QueryRow(ctx, "SELECT shift_id,mode FROM vendor_pos_receipts WHERE id=$1", id).Scan(&shift, &mode)
 			if e != nil {
 				return domainkit.Change{}, posError(e)
 			}
@@ -108,6 +110,9 @@ func (s *svc) adjustReceipt(action string) http.HandlerFunc {
 			}
 			if a.Owner != domainkit.ActorID(ctx) {
 				return domainkit.Change{}, posMissing()
+			}
+			if mode == "ELECTRONIC" {
+				return requestPOSRefund(ctx, tx, id, a.Owner, in.Amount, action, strings.TrimSpace(in.Reason))
 			}
 			tag, e := tx.Exec(ctx, `INSERT INTO vendor_pos_adjustments(receipt_id,action,reason,approved_by,shift_id)
  SELECT r.id,$2,$3,$4,st.id FROM vendor_pos_receipts r JOIN vendor_pos_shifts st ON st.register_id=r.register_id
@@ -122,11 +127,7 @@ func (s *svc) adjustReceipt(action string) http.HandlerFunc {
 			}
 			if action != "DISMISS" {
 				// Only an owner who has checked the returned goods can restore the original batches.
-				_, e = tx.Exec(ctx, `WITH locked AS MATERIALIZED(
- SELECT l.id,m.qty FROM vendor_pos_movements m JOIN vendor_stock_lots l ON l.id=m.lot_id
- WHERE m.receipt_id=$1 AND m.action='SALE' ORDER BY l.id FOR UPDATE OF l),restored AS (
- UPDATE vendor_stock_lots l SET on_hand=l.on_hand+x.qty,version=l.version+1 FROM locked x WHERE x.id=l.id RETURNING l.id,x.qty)
- INSERT INTO vendor_pos_movements(receipt_id,lot_id,action,qty) SELECT $1,id,'RESTOCK',qty FROM restored`, id)
+				e = restockPOS(ctx, tx, id)
 				if e != nil {
 					return domainkit.Change{}, e
 				}
@@ -139,4 +140,13 @@ func (s *svc) adjustReceipt(action string) http.HandlerFunc {
 			return result, e
 		})
 	}
+}
+
+func restockPOS(ctx context.Context, tx pgx.Tx, id ids.ID) error {
+	_, e := tx.Exec(ctx, `WITH locked AS MATERIALIZED(
+ SELECT l.id,m.qty FROM vendor_pos_movements m JOIN vendor_stock_lots l ON l.id=m.lot_id
+ WHERE m.receipt_id=$1 AND m.action='SALE' ORDER BY l.id FOR UPDATE OF l),restored AS (
+ UPDATE vendor_stock_lots l SET on_hand=l.on_hand+x.qty,version=l.version+1 FROM locked x WHERE x.id=l.id RETURNING l.id,x.qty)
+ INSERT INTO vendor_pos_movements(receipt_id,lot_id,action,qty) SELECT $1,id,'RESTOCK',qty FROM restored`, id)
+	return e
 }

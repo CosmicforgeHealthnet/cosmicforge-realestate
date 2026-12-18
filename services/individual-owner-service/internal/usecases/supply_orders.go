@@ -123,7 +123,18 @@ func (s *Service) withSupply(ctx context.Context, subj authz.Subject, id ids.ID,
 	return rec.Order, e
 }
 func (s *Service) ReadSupply(ctx context.Context, subj authz.Subject, id ids.ID) (domainkit.SupplyOrder, error) {
-	return s.withSupply(ctx, subj, id, false, nil)
+	// A consent invitation permits inspection of this one pending order.
+	// It confers no provider history, account-level authority or command role.
+	var o domainkit.SupplyOrder
+	e := s.dbq(ctx).QueryRow(ctx, `SELECT s.projection FROM property_supply_orders s
+ JOIN ownership_consents c ON c.target_id=s.id AND c.property_id=s.property_id AND c.requested_by_account=s.principal_id
+ JOIN ownership_parties op ON op.id=c.party_id AND op.status='ACTIVE' AND op.account_id=$2
+ WHERE s.id=$1 AND s.state='PENDING' AND c.action_type='PROPERTY_SUPPLY' AND c.target_type='supply_order'
+ AND c.decision='PENDING' AND c.expires_at>$3`, id, accountOf(subj), s.now()).Scan(&o)
+	if isNoRows(e) {
+		return s.withSupply(ctx, subj, id, false, nil)
+	}
+	return o, e
 }
 func (s *Service) ReviewSupply(ctx context.Context, subj authz.Subject, id ids.ID, in domainkit.SupplyReview) (domainkit.SupplyOrder, error) {
 	return s.withSupply(ctx, subj, id, true, func(ctx context.Context, rec *domainkit.SupplyRecord) error {
@@ -133,7 +144,7 @@ func (s *Service) ReviewSupply(ctx context.Context, subj authz.Subject, id ids.I
 		return rec.Review(in, ids.New(), s.now())
 	})
 }
-func (s *Service) FetchSupply(ctx context.Context, subj authz.Subject, id ids.ID, in SupplyRefresh) (domainkit.SupplyStatus, error) {
+func (s *Service) FetchSupply(ctx context.Context, subj authz.Subject, id ids.ID, in SupplyRefresh) (domainkit.SupplyObservation, error) {
 	o, e := s.withSupply(ctx, subj, id, false, func(ctx context.Context, rec *domainkit.SupplyRecord) error {
 		if rec.Order.State == "PENDING" || rec.Order.Version != in.Version {
 			return domainkit.SupplyConflict()
@@ -141,13 +152,25 @@ func (s *Service) FetchSupply(ctx context.Context, subj authz.Subject, id ids.ID
 		return nil
 	})
 	if e != nil {
-		return domainkit.SupplyStatus{}, e
+		return domainkit.SupplyObservation{}, e
 	}
-	return domainkit.ReconcileSupply(ctx, s.Suppliers, domainkit.ManagedDispatch{Source: "OWNER", Command: id}, o)
+	var result domainkit.SupplyObservation
+	result.Provider, e = domainkit.ReconcileSupply(ctx, s.Suppliers, domainkit.ManagedDispatch{Source: "OWNER", Command: id}, o)
+	if e == nil && o.Payment != nil {
+		payment, err := s.SupplyPayment(ctx, subj, id)
+		if err != nil {
+			return result, err
+		}
+		result.Payment = &payment
+	}
+	return result, e
 }
-func (s *Service) ObserveSupply(ctx context.Context, subj authz.Subject, id ids.ID, in SupplyRefresh, p domainkit.SupplyStatus) (domainkit.SupplyOrder, error) {
+func (s *Service) ObserveSupply(ctx context.Context, subj authz.Subject, id ids.ID, in SupplyRefresh, p domainkit.SupplyObservation) (domainkit.SupplyOrder, error) {
 	return s.withSupply(ctx, subj, id, true, func(ctx context.Context, rec *domainkit.SupplyRecord) error {
-		return rec.Observe(p, in.Version, s.now())
+		if p.Payment != nil {
+			rec.Order.Payment = p.Payment
+		}
+		return rec.Observe(p.Provider, in.Version, s.now())
 	})
 }
 func (s *Service) ListSupply(ctx context.Context, subj authz.Subject, property, cursor ids.ID) ([]domainkit.SupplyOrder, error) {

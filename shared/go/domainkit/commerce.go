@@ -35,6 +35,8 @@ type QuoteRequest struct {
 	Lines    []CommerceLine    `json:"lines"`
 }
 type QuotedLine struct {
+	Options      *ProductOptions `json:"options,omitempty"`
+	Supply       *SupplyTerms    `json:"supply,omitempty"`
 	Promotion    *ids.ID         `json:"promotion_id,omitempty"`
 	Discount     int64           `json:"discount_minor,omitempty"`
 	Conversion   *UnitConversion `json:"conversion,omitempty"`
@@ -192,19 +194,29 @@ type BuyerClaim struct {
 	CommerceHoldRequest
 	ClaimInput
 }
+
+// DeliveryProgress deliberately omits commercial terms, destination, job and proof identifiers.
+type DeliveryProgress struct {
+	Mode      string    `json:"mode"`
+	State     string    `json:"state"`
+	Version   int64     `json:"version"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type Shipment struct {
-	Warranty     *ProductWarranty `json:"warranty,omitempty"`
-	SellerAmount int64            `json:"seller_amount_minor,omitempty"`
-	Released     bool             `json:"released,omitempty"`
-	Batches      []ReturnedBatch  `json:"batches,omitempty"`
-	Returns      []GoodsReturn    `json:"returns,omitempty"`
-	ID           ids.ID           `json:"id"`
-	Line         ids.ID           `json:"line_id"`
-	Window       ids.ID           `json:"window_id"`
-	Quantity     string           `json:"quantity"`
-	State        string           `json:"state"`
-	ProofUntil   *time.Time       `json:"proof_until,omitempty"`
-	Inspected    *time.Time       `json:"inspected_at,omitempty"`
+	Delivery     *DeliveryProgress `json:"delivery,omitempty"`
+	Warranty     *ProductWarranty  `json:"warranty,omitempty"`
+	SellerAmount int64             `json:"seller_amount_minor,omitempty"`
+	Released     bool              `json:"released,omitempty"`
+	Batches      []ReturnedBatch   `json:"batches,omitempty"`
+	Returns      []GoodsReturn     `json:"returns,omitempty"`
+	ID           ids.ID            `json:"id"`
+	Line         ids.ID            `json:"line_id"`
+	Window       ids.ID            `json:"window_id"`
+	Quantity     string            `json:"quantity"`
+	State        string            `json:"state"`
+	ProofUntil   *time.Time        `json:"proof_until,omitempty"`
+	Inspected    *time.Time        `json:"inspected_at,omitempty"`
 }
 type PickupInspection struct {
 	Shipment ids.ID `json:"shipment_id"`

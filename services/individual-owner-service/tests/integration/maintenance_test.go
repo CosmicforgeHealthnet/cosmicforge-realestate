@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"testing"
 	"time"
 
@@ -75,7 +76,7 @@ func TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty(t *testing.
 	h := newHarness(t, withPayment)
 	o := h.register(true)
 	p := h.createProperty(o, "8 Repair Lane")
-	r := h.post(o, "/properties/"+p.ID.String()+"/assets", map[string]any{"asset_type": "GENERATOR", "name": "Backup generator"})
+	r := h.post(o, "/properties/"+p.ID.String()+"/assets", map[string]any{"asset_type": "GENERATOR", "name": "Backup generator", "model": "BX-45", "serial_number": "GEN-198"})
 	h.expect(r, 201, "")
 	var asset usecases.AssetView
 	r.data(t, &asset)
@@ -170,6 +171,35 @@ func TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty(t *testing.
 		t.Fatal("invoice above approval not audited")
 	}
 
+	servicePath := "/maintenance-jobs/" + m.Job.ID.String() + "/asset-service"
+	readService := func(a *serviceauth.Delegation, status int) (out domainkit.AssetHistory) {
+		t.Helper()
+		res := h.do(call{method: "GET", path: internal + servicePath, as: platform.ArtisanService, delegate: a})
+		h.expect(res, status, "")
+		if status == 200 {
+			res.data(t, &out)
+		}
+		return
+	}
+	readService(a1, 404)
+	initial := readService(a2, 200)
+	if initial.AssetID != asset.ID || initial.Serial != "GEN-198" || initial.Model != "BX-45" || initial.WarrantyState != "ACTIVE" || initial.RequestID != m.ID {
+		t.Fatal(initial)
+	}
+	report := domainkit.AssetServiceReport{AssetID: asset.ID, Version: initial.Version, Fault: "Would not restart", Service: "Replaced filter", Checklist: "Tested fuel pressure", Part: "Filter", Serial: "FX584", Recommendation: "Check fuel annually", EstimatedMinor: 5000}
+	h.expect(h.asProvider(a1, servicePath, report), 404, "")
+	for range 2 {
+		h.expect(h.asProvider(a2, servicePath, report), 200, "")
+	}
+	report.Serial = "FX200"
+	h.expect(h.asProvider(a2, servicePath, report), 409, "ASSET_CHANGED")
+	history := h.get(o, mp+"/asset-service")
+	h.expect(history, 200, "")
+	var jobs domainkit.AssetHistory
+	history.data(t, &jobs)
+	if len(jobs.History) != 1 || jobs.History[0].Report.Serial != "FX584" {
+		t.Fatal(jobs)
+	}
 	// Payment: capped at the approved amount, payee is the artisan.
 	h.runJobs("maintenance-preventive-and-payments")
 	var req payment.IntentRequest
@@ -197,6 +227,9 @@ func TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty(t *testing.
 	r.data(t, &claim)
 	if claim.Status != "QUOTING" || claim.Responsibility != "WARRANTY" || claim.WarrantyOfRequestID == nil || *claim.WarrantyOfRequestID != m.ID {
 		t.Fatalf("warranty claim %+v", claim)
+	}
+	if view := readService(a2, 200); view.ClaimState != claim.Status || view.WarrantyState != "CLAIMED" {
+		t.Fatal(view)
 	}
 	env, _ := h.outboxEnvelopeOf(claim.ID, "maintenance.request.created.v1")
 	var payload struct {

@@ -16,7 +16,7 @@ import (
 // A policy change hides the old version until the seller submits a new one.
 const publicProductsSQL = `SELECT jsonb_build_object(
  'id',p.id,'version',p.version,'category_type_id',p.category_type_id,'category_key',c.category_key,
- 'title',v.payload->>'title','description',v.payload->>'description','brand',v.payload->'attributes'->>'brand',
+ 'supply',v.payload->'supply','title',v.payload->>'title','description',v.payload->>'description','brand',v.payload->'attributes'->>'brand',
  'pack_quantity',v.payload->'attributes'->>'pack_quantity','condition',v.payload->'attributes'->>'condition','unit',v.payload->'attributes'->>'unit_of_sale',
  'region',v.payload->>'region','listing_modes',v.payload->'listing_modes','currency',v.payload->>'currency',
  'delivery_terms',v.payload->>'delivery_terms','return_terms',v.payload->>'return_terms','warranty_terms',v.payload->>'warranty_terms',
@@ -33,14 +33,15 @@ const publicProductsSQL = `SELECT jsonb_build_object(
  CROSS JOIN LATERAL (SELECT id,policy FROM provider_publication_policies WHERE type_id=p.category_type_id
  AND effective_at<=now() ORDER BY revision DESC LIMIT 1) rule
  CROSS JOIN LATERAL (
- SELECT jsonb_agg(jsonb_build_object('id',variant->>'id','label',variant->>'label','price_minor',variant->'price_minor','in_stock',stock.available) ORDER BY pos) variants,
+ SELECT jsonb_agg(jsonb_build_object('id',variant->>'id','label',variant->>'label','price_minor',variant->'price_minor','options',variant->'options','in_stock',stock.available) ORDER BY pos) variants,
  bool_or(stock.available) available
  FROM jsonb_array_elements(v.payload->'variants') WITH ORDINALITY AS x(variant,pos)
  CROSS JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM vendor_stock_lots l WHERE l.sku_id=(variant->>'id')::uuid
  AND l.workspace_id=p.workspace_id AND l.unit=v.payload->'attributes'->>'unit_of_sale' AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())
  AND l.on_hand>(SELECT coalesce(sum(qty),0) FROM vendor_stock_reservations h WHERE h.lot_id=l.id AND h.state='HELD' AND h.expires_at>now())) available) stock
  ) listed
- WHERE p.state='PUBLISHED' AND NOT EXISTS(SELECT FROM provider_intake_paused ip WHERE ip.workspace_id=g.workspace_id AND ip.role=g.role) AND p.recall_state='' AND rule.id=pr.policy_id AND rule.policy->>'retired'='false'
+ WHERE p.state='PUBLISHED' AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.precedence>=3
+ AND (v.payload->'media_ids' ? sig.source_id::text OR v.payload->'attributes'->'safety_document_refs' ? sig.source_id::text OR v.payload->'attributes'->'certification_refs' ? sig.source_id::text)) AND NOT EXISTS(SELECT FROM provider_intake_paused ip WHERE ip.workspace_id=g.workspace_id AND ip.role=g.role) AND p.recall_state='' AND rule.id=pr.policy_id AND rule.policy->>'retired'='false'
  AND ($1::uuid IS NULL OR p.id=$1) AND ($2::uuid IS NULL OR p.id>$2)
  AND ($3='' OR strpos(lower(v.payload->>'title'),lower($3))>0)
  AND ($4='' OR v.payload->>'region'=$4)

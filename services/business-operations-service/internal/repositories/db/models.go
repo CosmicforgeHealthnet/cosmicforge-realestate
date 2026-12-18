@@ -5064,30 +5064,34 @@ type PropertyServiceCatalogue struct {
 }
 
 type PropertySupplyHistory struct {
-	OrderID    ids.ID
-	Version    int64
-	ActorID    ids.ID
-	State      string
-	Projection []byte
-	CreatedAt  time.Time
+	OrderID      ids.ID
+	Version      int64
+	ActorID      *ids.ID
+	State        string
+	Projection   []byte
+	CreatedAt    time.Time
+	ActorService *string
 }
 
 type PropertySupplyOrder struct {
-	ID           ids.ID
-	PrincipalID  ids.ID
-	PropertyID   ids.ID
-	AuthorityID  ids.ID
-	CreatedBy    ids.ID
-	ApprovalID   *ids.ID
-	BudgetID     *ids.ID
-	BudgetLineNo *int32
-	AmountMinor  int64
-	GrantData    []byte
-	Projection   []byte
-	Version      int64
-	State        string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID            ids.ID
+	PrincipalID   ids.ID
+	PropertyID    ids.ID
+	AuthorityID   ids.ID
+	CreatedBy     ids.ID
+	ApprovalID    *ids.ID
+	BudgetID      *ids.ID
+	BudgetLineNo  *int32
+	AmountMinor   int64
+	GrantData     []byte
+	Projection    []byte
+	Version       int64
+	State         string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	SyncAfter     time.Time
+	SyncFailures  int64
+	LastCheckedAt *time.Time
 }
 
 type ProtectionCaseRef struct {
@@ -5119,6 +5123,16 @@ type ProtectionCaseRef struct {
 	CreatedByService      string
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
+}
+
+type ProviderAssetServiceRecord struct {
+	JobID          ids.ID
+	AssetID        ids.ID
+	ProviderRef    ids.ID
+	SourceVersion  int64
+	SourceEvidence []byte
+	Report         []byte
+	RecordedAt     time.Time
 }
 
 type ProviderAssignmentRef struct {

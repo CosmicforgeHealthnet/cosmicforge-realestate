@@ -202,6 +202,58 @@
         ]
       }
     },
+    "/api/v1/artisan/artisan/assets/{id}/service-history": {
+      "get": {
+        "summary": "Read technical history and original warranty from the authority for this assigned work request.",
+        "operationId": "artisanGET_artisan_assets_id_service_history",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/artisan/assignments/{id}/arrive": {
       "post": {
         "summary": "Record your arrival after the crew lead checks in.",
@@ -1853,6 +1905,192 @@
         }
       }
     },
+    "/api/v1/artisan/artisan/claims/{id}/revisit": {
+      "post": {
+        "summary": "Record an evidenced revisit on an inspected workmanship claim.",
+        "operationId": "artisanPOST_artisan_claims_id_revisit",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "detail": {
+                    "type": "string"
+                  },
+                  "occurred_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "detail",
+                  "occurred_at",
+                  "media_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/artisan/contracts": {
+      "get": {
+        "summary": "Read scoped service agreements and occurrence, payment and alert states.",
+        "operationId": "artisanGET_artisan_contracts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/artisan/contracts/{id}/occurrences": {
+      "get": {
+        "summary": "Read scoped service agreements and occurrence, payment and alert states.",
+        "operationId": "artisanGET_artisan_contracts_id_occurrences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/artisan/customers": {
       "get": {
         "summary": "After owner step-up, read external contacts or scoped platform activity without account IDs.",
@@ -3088,6 +3326,114 @@
                   "version",
                   "detail"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/artisan/jobs/{id}/asset-record": {
+      "post": {
+        "summary": "Submit the completion report to Owner or Business using the assigned work request and current source job version.",
+        "operationId": "artisanPOST_artisan_jobs_id_asset_record",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "asset_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "fault": {
+                    "type": "string"
+                  },
+                  "service": {
+                    "type": "string"
+                  },
+                  "checklist": {
+                    "type": "string"
+                  },
+                  "part": {
+                    "type": "string"
+                  },
+                  "part_serial": {
+                    "type": "string"
+                  },
+                  "batch": {
+                    "type": "string"
+                  },
+                  "recommendation": {
+                    "type": "string"
+                  },
+                  "estimated_minor": {
+                    "type": "integer"
+                  },
+                  "next_due": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
               }
             }
           }
@@ -4949,6 +5295,47 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/artisan/artisan/warranties": {
+      "get": {
+        "summary": "List booking workmanship coverage, diagnosis, decision and appeal history.",
+        "operationId": "artisanGET_artisan_warranties",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/artisan/auth/login": {
@@ -7258,6 +7645,47 @@
         }
       }
     },
+    "/api/v1/artisan/finance/commercial-features": {
+      "get": {
+        "summary": "Read optional subscription and sponsorship availability. Core access and eligibility are independent of these options.",
+        "operationId": "artisanGET_finance_commercial_features",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/finance/earnings": {
       "get": {
         "summary": "Receivable breakdown by role, product family and currency. No payout status inferred.",
@@ -7523,7 +7951,7 @@
     },
     "/api/v1/artisan/finance/fee-preview": {
       "get": {
-        "summary": "Preview the current Payment goods fee for an owned, unexpired ready-stock subtotal in NGN. Excludes delivery and tax.",
+        "summary": "Read the current Payment-approved component fees and taxes for an owned, unexpired NGN price preview or Artisan job quote. The preview does not lock or collect funds.",
         "operationId": "artisanGET_finance_fee_preview",
         "responses": {
           "200": {
@@ -7568,6 +7996,18 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VENDOR_GOODS",
+                "ARTISAN_SERVICE"
+              ],
+              "default": "VENDOR_GOODS"
             }
           }
         ]
@@ -9746,10 +10186,10 @@
         ]
       }
     },
-    "/api/v1/artisan/notifications/status": {
+    "/api/v1/artisan/notification-status": {
       "get": {
-        "summary": "Read your recent service alert status.",
-        "operationId": "artisanGET_notifications_status",
+        "summary": "Read your operational notice receipts and consent decisions.",
+        "operationId": "artisanGET_notification_status",
         "responses": {
           "200": {
             "description": "Success",
@@ -9785,6 +10225,287 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/api/v1/artisan/notifications/preferences": {
+      "get": {
+        "summary": "Read your channels and quiet hours from Notification.",
+        "operationId": "artisanGET_notifications_preferences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Change configurable channels and local quiet hours. Security alerts are mandatory.",
+        "operationId": "artisanPUT_notifications_preferences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "preferences": {
+                    "type": "array",
+                    "maxItems": 9,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "category": {
+                          "enum": [
+                            "ACCOUNT",
+                            "ACTIVITY",
+                            "TRANSACTIONAL"
+                          ]
+                        },
+                        "channel": {
+                          "enum": [
+                            "EMAIL",
+                            "PUSH",
+                            "SMS"
+                          ]
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "category",
+                        "channel",
+                        "enabled"
+                      ]
+                    }
+                  },
+                  "quiet_hours": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string"
+                      },
+                      "end": {
+                        "type": "string"
+                      },
+                      "timezone": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "clear_quiet_hours": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/notifications/status": {
+      "get": {
+        "summary": "Read recent service alert status. Use scope=activity for operational notices.",
+        "operationId": "artisanGET_notifications_status",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "activity",
+                "requests"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/notifications/{id}/retry": {
+      "post": {
+        "summary": "Reconcile an exhausted request with its original notification key before expiry.",
+        "operationId": "artisanPOST_notifications_id_retry",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "generation": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/artisan/onboarding": {
@@ -12363,6 +13084,504 @@
         }
       }
     },
+    "/api/v1/artisan/storefronts": {
+      "post": {
+        "summary": "Save an owned profile revision with an exact published listing. Version zero creates the profile.",
+        "operationId": "artisanPOST_storefronts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "listing_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "role": {
+                    "enum": [
+                      "VENDOR",
+                      "ARTISAN"
+                    ]
+                  },
+                  "details": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "region": {
+                        "type": "string"
+                      },
+                      "accessibility": {
+                        "type": "string"
+                      },
+                      "hours": {
+                        "type": "string"
+                      },
+                      "terms": {
+                        "type": "string"
+                      },
+                      "emergency": {
+                        "type": "boolean"
+                      },
+                      "experience_years": {
+                        "type": "integer"
+                      },
+                      "team_size": {
+                        "type": "integer"
+                      },
+                      "radius_km": {
+                        "type": "integer"
+                      },
+                      "languages": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "workspace_id",
+                  "version",
+                  "listing_id",
+                  "role",
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/storefronts/{id}": {
+      "get": {
+        "summary": "Preview this workspace owner's current storefront revision.",
+        "operationId": "artisanGET_storefronts_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/storefronts/{id}/archive": {
+      "post": {
+        "summary": "Archive this profile and retain its revision history.",
+        "operationId": "artisanPOST_storefronts_id_archive",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/storefronts/{id}/pause": {
+      "post": {
+        "summary": "Remove this revision from discovery.",
+        "operationId": "artisanPOST_storefronts_id_pause",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/storefronts/{id}/publish": {
+      "post": {
+        "summary": "Apply the independent Admin decision for this exact revision.",
+        "operationId": "artisanPOST_storefronts_id_publish",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/storefronts/{id}/submit": {
+      "post": {
+        "summary": "Check credentials and request moderation.",
+        "operationId": "artisanPOST_storefronts_id_submit",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/units": {
       "get": {
         "summary": "List catalogue units.",
@@ -14603,6 +15822,9 @@
                   },
                   "collection_terms": {
                     "type": "string"
+                  },
+                  "site_delivery_terms": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -15339,6 +16561,83 @@
                   },
                   "quantity": {
                     "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/managed-supply/{id}/invoice": {
+      "post": {
+        "summary": "Issue an invoice for fully accepted deliveries. Verify current seller earnings authority and Payment fees and taxes.",
+        "operationId": "artisanPOST_vendor_managed_supply_id_invoice",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role ARTISAN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
                   }
                 }
               }
@@ -16135,6 +17434,297 @@
         }
       }
     },
+    "/api/v1/artisan/vendor/pos/electronic": {
+      "post": {
+        "summary": "Reserve a priced basket for one online buyer. This creates no receipt or debit.",
+        "operationId": "artisanPOST_vendor_pos_electronic",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Previously reserved electronic basket."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "buyer_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "cart": {
+                    "type": "object",
+                    "properties": {
+                      "device_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "shift_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "local_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "occurred_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "amount_minor": {
+                        "type": "integer"
+                      },
+                      "currency": {
+                        "const": "NGN"
+                      },
+                      "lines": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 50,
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "product_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "product_version": {
+                              "type": "integer"
+                            },
+                            "variant_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "lot_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "quantity": {
+                              "type": "string"
+                            },
+                            "subtotal_minor": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "product_id",
+                            "product_version",
+                            "variant_id",
+                            "lot_id",
+                            "unit",
+                            "quantity",
+                            "subtotal_minor"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "mode": {
+                        "const": "ELECTRONIC"
+                      }
+                    },
+                    "required": [
+                      "device_id",
+                      "shift_id",
+                      "local_id",
+                      "occurred_at",
+                      "amount_minor",
+                      "currency",
+                      "lines",
+                      "mode"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "buyer_ref",
+                  "cart"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/pos/electronic/{id}": {
+      "get": {
+        "summary": "Read a cashier or owner scoped payment request and its receipt number.",
+        "operationId": "artisanGET_vendor_pos_electronic_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/vendor/pos/electronic/{id}/earnings": {
+      "post": {
+        "summary": "After owner step-up bind the exact register sale to a verified earnings account.",
+        "operationId": "artisanPOST_vendor_pos_electronic_id_earnings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "agreement_digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agreement_digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/vendor/pos/receipts/{id}": {
       "get": {
         "summary": "Read a scoped receipt including any adjustment.",
@@ -16744,6 +18334,9 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Electronic refund pending approval and verified Payment confirmation. Stock remains sold."
           }
         },
         "security": [
@@ -16827,6 +18420,9 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Electronic refund pending approval and verified Payment confirmation. Stock remains sold."
           }
         },
         "security": [
@@ -19229,6 +20825,33 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "supply": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "backorder",
+                            "lead_days"
+                          ],
+                          "properties": {
+                            "backorder": {
+                              "enum": [
+                                "DENY",
+                                "REQUEST_QUOTE"
+                              ]
+                            },
+                            "lead_days": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 730
+                            },
+                            "handling": {
+                              "type": "string"
+                            },
+                            "restrictions": {
+                              "type": "string"
+                            }
+                          }
+                        },
                         "return_window_days": {
                           "type": "integer",
                           "minimum": 0,
@@ -19315,6 +20938,49 @@
                               },
                               "price_minor": {
                                 "type": "integer"
+                              },
+                              "options": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "kind": {
+                                    "enum": [
+                                      "STANDARD",
+                                      "BUNDLE",
+                                      "SAMPLE",
+                                      "ACCESSORY",
+                                      "ALTERNATIVE"
+                                    ]
+                                  },
+                                  "gtin": {
+                                    "type": "string"
+                                  },
+                                  "model": {
+                                    "type": "string"
+                                  },
+                                  "finish": {
+                                    "type": "string"
+                                  },
+                                  "colour": {
+                                    "type": "string"
+                                  },
+                                  "size": {
+                                    "type": "string"
+                                  },
+                                  "compatibility": {
+                                    "type": "string"
+                                  },
+                                  "contents": {
+                                    "type": "array",
+                                    "maxItems": 30,
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
                               }
                             },
                             "required": [
@@ -19390,6 +21056,58 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/vendor/product-revisions": {
+      "get": {
+        "summary": "Review stale policy decisions, retired types and required schema upgrades.",
+        "operationId": "artisanGET_vendor_product_revisions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ]
@@ -20050,6 +21768,33 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "supply": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "backorder",
+                      "lead_days"
+                    ],
+                    "properties": {
+                      "backorder": {
+                        "enum": [
+                          "DENY",
+                          "REQUEST_QUOTE"
+                        ]
+                      },
+                      "lead_days": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 730
+                      },
+                      "handling": {
+                        "type": "string"
+                      },
+                      "restrictions": {
+                        "type": "string"
+                      }
+                    }
+                  },
                   "return_window_days": {
                     "type": "integer",
                     "minimum": 0,
@@ -20136,6 +21881,49 @@
                         },
                         "price_minor": {
                           "type": "integer"
+                        },
+                        "options": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "STANDARD",
+                                "BUNDLE",
+                                "SAMPLE",
+                                "ACCESSORY",
+                                "ALTERNATIVE"
+                              ]
+                            },
+                            "gtin": {
+                              "type": "string"
+                            },
+                            "model": {
+                              "type": "string"
+                            },
+                            "finish": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "string"
+                            },
+                            "compatibility": {
+                              "type": "string"
+                            },
+                            "contents": {
+                              "type": "array",
+                              "maxItems": 30,
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -20269,6 +22057,33 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "supply": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "backorder",
+                      "lead_days"
+                    ],
+                    "properties": {
+                      "backorder": {
+                        "enum": [
+                          "DENY",
+                          "REQUEST_QUOTE"
+                        ]
+                      },
+                      "lead_days": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 730
+                      },
+                      "handling": {
+                        "type": "string"
+                      },
+                      "restrictions": {
+                        "type": "string"
+                      }
+                    }
+                  },
                   "return_window_days": {
                     "type": "integer",
                     "minimum": 0,
@@ -20355,6 +22170,49 @@
                         },
                         "price_minor": {
                           "type": "integer"
+                        },
+                        "options": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "STANDARD",
+                                "BUNDLE",
+                                "SAMPLE",
+                                "ACCESSORY",
+                                "ALTERNATIVE"
+                              ]
+                            },
+                            "gtin": {
+                              "type": "string"
+                            },
+                            "model": {
+                              "type": "string"
+                            },
+                            "finish": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "string"
+                            },
+                            "compatibility": {
+                              "type": "string"
+                            },
+                            "contents": {
+                              "type": "array",
+                              "maxItems": 30,
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -21592,6 +23450,185 @@
                 "required": [
                   "version",
                   "digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/rentals/{id}/continuations": {
+      "post": {
+        "summary": "Offer additional charged units during an active hire. The buyer reserves the separate quote and pays the incremental rent without a second deposit.",
+        "operationId": "artisanPOST_vendor_rentals_id_continuations",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "units": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "units"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/rentals/{id}/dispatch": {
+      "post": {
+        "summary": "Record inspected dispatch under the agreed site-delivery terms. Await customer receipt before use.",
+        "operationId": "artisanPOST_vendor_rentals_id_dispatch",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "detail": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "media_id",
+                  "detail"
                 ]
               }
             }
@@ -27243,6 +29280,58 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/artisan/assets/{id}/service-history": {
+      "get": {
+        "summary": "Read technical history and original warranty from the authority for this assigned work request.",
+        "operationId": "vendor_artisanGET_artisan_assets_id_service_history",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/artisan/assignments/{id}/arrive": {
       "post": {
         "summary": "Record your arrival after the crew lead checks in.",
@@ -28894,6 +30983,192 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/artisan/claims/{id}/revisit": {
+      "post": {
+        "summary": "Record an evidenced revisit on an inspected workmanship claim.",
+        "operationId": "vendor_artisanPOST_artisan_claims_id_revisit",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "detail": {
+                    "type": "string"
+                  },
+                  "occurred_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "detail",
+                  "occurred_at",
+                  "media_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/contracts": {
+      "get": {
+        "summary": "Read scoped service agreements and occurrence, payment and alert states.",
+        "operationId": "vendor_artisanGET_artisan_contracts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/contracts/{id}/occurrences": {
+      "get": {
+        "summary": "Read scoped service agreements and occurrence, payment and alert states.",
+        "operationId": "vendor_artisanGET_artisan_contracts_id_occurrences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/artisan/customers": {
       "get": {
         "summary": "After owner step-up, read external contacts or scoped platform activity without account IDs.",
@@ -30129,6 +32404,114 @@
                   "version",
                   "detail"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/jobs/{id}/asset-record": {
+      "post": {
+        "summary": "Submit the completion report to Owner or Business using the assigned work request and current source job version.",
+        "operationId": "vendor_artisanPOST_artisan_jobs_id_asset_record",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "asset_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "fault": {
+                    "type": "string"
+                  },
+                  "service": {
+                    "type": "string"
+                  },
+                  "checklist": {
+                    "type": "string"
+                  },
+                  "part": {
+                    "type": "string"
+                  },
+                  "part_serial": {
+                    "type": "string"
+                  },
+                  "batch": {
+                    "type": "string"
+                  },
+                  "recommendation": {
+                    "type": "string"
+                  },
+                  "estimated_minor": {
+                    "type": "integer"
+                  },
+                  "next_due": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
               }
             }
           }
@@ -31990,6 +34373,47 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/warranties": {
+      "get": {
+        "summary": "List booking workmanship coverage, diagnosis, decision and appeal history.",
+        "operationId": "vendor_artisanGET_artisan_warranties",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/auth/login": {
@@ -34299,6 +36723,47 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/finance/commercial-features": {
+      "get": {
+        "summary": "Read optional subscription and sponsorship availability. Core access and eligibility are independent of these options.",
+        "operationId": "vendor_artisanGET_finance_commercial_features",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/finance/earnings": {
       "get": {
         "summary": "Receivable breakdown by role, product family and currency. No payout status inferred.",
@@ -34564,7 +37029,7 @@
     },
     "/api/v1/vendor-artisan/finance/fee-preview": {
       "get": {
-        "summary": "Preview the current Payment goods fee for an owned, unexpired ready-stock subtotal in NGN. Excludes delivery and tax.",
+        "summary": "Read the current Payment-approved component fees and taxes for an owned, unexpired NGN price preview or Artisan job quote. The preview does not lock or collect funds.",
         "operationId": "vendor_artisanGET_finance_fee_preview",
         "responses": {
           "200": {
@@ -34609,6 +37074,18 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VENDOR_GOODS",
+                "ARTISAN_SERVICE"
+              ],
+              "default": "VENDOR_GOODS"
             }
           }
         ]
@@ -36787,10 +39264,10 @@
         ]
       }
     },
-    "/api/v1/vendor-artisan/notifications/status": {
+    "/api/v1/vendor-artisan/notification-status": {
       "get": {
-        "summary": "Read your recent service alert status.",
-        "operationId": "vendor_artisanGET_notifications_status",
+        "summary": "Read your operational notice receipts and consent decisions.",
+        "operationId": "vendor_artisanGET_notification_status",
         "responses": {
           "200": {
             "description": "Success",
@@ -36826,6 +39303,287 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/api/v1/vendor-artisan/notifications/preferences": {
+      "get": {
+        "summary": "Read your channels and quiet hours from Notification.",
+        "operationId": "vendor_artisanGET_notifications_preferences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Change configurable channels and local quiet hours. Security alerts are mandatory.",
+        "operationId": "vendor_artisanPUT_notifications_preferences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "preferences": {
+                    "type": "array",
+                    "maxItems": 9,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "category": {
+                          "enum": [
+                            "ACCOUNT",
+                            "ACTIVITY",
+                            "TRANSACTIONAL"
+                          ]
+                        },
+                        "channel": {
+                          "enum": [
+                            "EMAIL",
+                            "PUSH",
+                            "SMS"
+                          ]
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "category",
+                        "channel",
+                        "enabled"
+                      ]
+                    }
+                  },
+                  "quiet_hours": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string"
+                      },
+                      "end": {
+                        "type": "string"
+                      },
+                      "timezone": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "clear_quiet_hours": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/notifications/status": {
+      "get": {
+        "summary": "Read recent service alert status. Use scope=activity for operational notices.",
+        "operationId": "vendor_artisanGET_notifications_status",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "activity",
+                "requests"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/notifications/{id}/retry": {
+      "post": {
+        "summary": "Reconcile an exhausted request with its original notification key before expiry.",
+        "operationId": "vendor_artisanPOST_notifications_id_retry",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "generation": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/vendor-artisan/onboarding": {
@@ -39404,6 +42162,504 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/storefronts": {
+      "post": {
+        "summary": "Save an owned profile revision with an exact published listing. Version zero creates the profile.",
+        "operationId": "vendor_artisanPOST_storefronts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "listing_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "role": {
+                    "enum": [
+                      "VENDOR",
+                      "ARTISAN"
+                    ]
+                  },
+                  "details": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "region": {
+                        "type": "string"
+                      },
+                      "accessibility": {
+                        "type": "string"
+                      },
+                      "hours": {
+                        "type": "string"
+                      },
+                      "terms": {
+                        "type": "string"
+                      },
+                      "emergency": {
+                        "type": "boolean"
+                      },
+                      "experience_years": {
+                        "type": "integer"
+                      },
+                      "team_size": {
+                        "type": "integer"
+                      },
+                      "radius_km": {
+                        "type": "integer"
+                      },
+                      "languages": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "workspace_id",
+                  "version",
+                  "listing_id",
+                  "role",
+                  "details"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/storefronts/{id}": {
+      "get": {
+        "summary": "Preview this workspace owner's current storefront revision.",
+        "operationId": "vendor_artisanGET_storefronts_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/storefronts/{id}/archive": {
+      "post": {
+        "summary": "Archive this profile and retain its revision history.",
+        "operationId": "vendor_artisanPOST_storefronts_id_archive",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/storefronts/{id}/pause": {
+      "post": {
+        "summary": "Remove this revision from discovery.",
+        "operationId": "vendor_artisanPOST_storefronts_id_pause",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/storefronts/{id}/publish": {
+      "post": {
+        "summary": "Apply the independent Admin decision for this exact revision.",
+        "operationId": "vendor_artisanPOST_storefronts_id_publish",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/storefronts/{id}/submit": {
+      "post": {
+        "summary": "Check credentials and request moderation.",
+        "operationId": "vendor_artisanPOST_storefronts_id_submit",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/units": {
       "get": {
         "summary": "List catalogue units.",
@@ -41644,6 +44900,9 @@
                   },
                   "collection_terms": {
                     "type": "string"
+                  },
+                  "site_delivery_terms": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -42380,6 +45639,83 @@
                   },
                   "quantity": {
                     "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/managed-supply/{id}/invoice": {
+      "post": {
+        "summary": "Issue an invoice for fully accepted deliveries. Verify current seller earnings authority and Payment fees and taxes.",
+        "operationId": "vendor_artisanPOST_vendor_managed_supply_id_invoice",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role ARTISAN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
                   }
                 }
               }
@@ -43176,6 +46512,297 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/vendor/pos/electronic": {
+      "post": {
+        "summary": "Reserve a priced basket for one online buyer. This creates no receipt or debit.",
+        "operationId": "vendor_artisanPOST_vendor_pos_electronic",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Previously reserved electronic basket."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "buyer_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "cart": {
+                    "type": "object",
+                    "properties": {
+                      "device_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "shift_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "local_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "occurred_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "amount_minor": {
+                        "type": "integer"
+                      },
+                      "currency": {
+                        "const": "NGN"
+                      },
+                      "lines": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 50,
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "product_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "product_version": {
+                              "type": "integer"
+                            },
+                            "variant_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "lot_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "quantity": {
+                              "type": "string"
+                            },
+                            "subtotal_minor": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "product_id",
+                            "product_version",
+                            "variant_id",
+                            "lot_id",
+                            "unit",
+                            "quantity",
+                            "subtotal_minor"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "mode": {
+                        "const": "ELECTRONIC"
+                      }
+                    },
+                    "required": [
+                      "device_id",
+                      "shift_id",
+                      "local_id",
+                      "occurred_at",
+                      "amount_minor",
+                      "currency",
+                      "lines",
+                      "mode"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "buyer_ref",
+                  "cart"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/pos/electronic/{id}": {
+      "get": {
+        "summary": "Read a cashier or owner scoped payment request and its receipt number.",
+        "operationId": "vendor_artisanGET_vendor_pos_electronic_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/pos/electronic/{id}/earnings": {
+      "post": {
+        "summary": "After owner step-up bind the exact register sale to a verified earnings account.",
+        "operationId": "vendor_artisanPOST_vendor_pos_electronic_id_earnings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "agreement_digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agreement_digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/vendor/pos/receipts/{id}": {
       "get": {
         "summary": "Read a scoped receipt including any adjustment.",
@@ -43785,6 +47412,9 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Electronic refund pending approval and verified Payment confirmation. Stock remains sold."
           }
         },
         "security": [
@@ -43868,6 +47498,9 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Electronic refund pending approval and verified Payment confirmation. Stock remains sold."
           }
         },
         "security": [
@@ -46270,6 +49903,33 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "supply": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "backorder",
+                            "lead_days"
+                          ],
+                          "properties": {
+                            "backorder": {
+                              "enum": [
+                                "DENY",
+                                "REQUEST_QUOTE"
+                              ]
+                            },
+                            "lead_days": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 730
+                            },
+                            "handling": {
+                              "type": "string"
+                            },
+                            "restrictions": {
+                              "type": "string"
+                            }
+                          }
+                        },
                         "return_window_days": {
                           "type": "integer",
                           "minimum": 0,
@@ -46356,6 +50016,49 @@
                               },
                               "price_minor": {
                                 "type": "integer"
+                              },
+                              "options": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "kind": {
+                                    "enum": [
+                                      "STANDARD",
+                                      "BUNDLE",
+                                      "SAMPLE",
+                                      "ACCESSORY",
+                                      "ALTERNATIVE"
+                                    ]
+                                  },
+                                  "gtin": {
+                                    "type": "string"
+                                  },
+                                  "model": {
+                                    "type": "string"
+                                  },
+                                  "finish": {
+                                    "type": "string"
+                                  },
+                                  "colour": {
+                                    "type": "string"
+                                  },
+                                  "size": {
+                                    "type": "string"
+                                  },
+                                  "compatibility": {
+                                    "type": "string"
+                                  },
+                                  "contents": {
+                                    "type": "array",
+                                    "maxItems": 30,
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
                               }
                             },
                             "required": [
@@ -46431,6 +50134,58 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/product-revisions": {
+      "get": {
+        "summary": "Review stale policy decisions, retired types and required schema upgrades.",
+        "operationId": "vendor_artisanGET_vendor_product_revisions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ]
@@ -47091,6 +50846,33 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "supply": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "backorder",
+                      "lead_days"
+                    ],
+                    "properties": {
+                      "backorder": {
+                        "enum": [
+                          "DENY",
+                          "REQUEST_QUOTE"
+                        ]
+                      },
+                      "lead_days": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 730
+                      },
+                      "handling": {
+                        "type": "string"
+                      },
+                      "restrictions": {
+                        "type": "string"
+                      }
+                    }
+                  },
                   "return_window_days": {
                     "type": "integer",
                     "minimum": 0,
@@ -47177,6 +50959,49 @@
                         },
                         "price_minor": {
                           "type": "integer"
+                        },
+                        "options": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "STANDARD",
+                                "BUNDLE",
+                                "SAMPLE",
+                                "ACCESSORY",
+                                "ALTERNATIVE"
+                              ]
+                            },
+                            "gtin": {
+                              "type": "string"
+                            },
+                            "model": {
+                              "type": "string"
+                            },
+                            "finish": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "string"
+                            },
+                            "compatibility": {
+                              "type": "string"
+                            },
+                            "contents": {
+                              "type": "array",
+                              "maxItems": 30,
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -47310,6 +51135,33 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "supply": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "backorder",
+                      "lead_days"
+                    ],
+                    "properties": {
+                      "backorder": {
+                        "enum": [
+                          "DENY",
+                          "REQUEST_QUOTE"
+                        ]
+                      },
+                      "lead_days": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 730
+                      },
+                      "handling": {
+                        "type": "string"
+                      },
+                      "restrictions": {
+                        "type": "string"
+                      }
+                    }
+                  },
                   "return_window_days": {
                     "type": "integer",
                     "minimum": 0,
@@ -47396,6 +51248,49 @@
                         },
                         "price_minor": {
                           "type": "integer"
+                        },
+                        "options": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "STANDARD",
+                                "BUNDLE",
+                                "SAMPLE",
+                                "ACCESSORY",
+                                "ALTERNATIVE"
+                              ]
+                            },
+                            "gtin": {
+                              "type": "string"
+                            },
+                            "model": {
+                              "type": "string"
+                            },
+                            "finish": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "string"
+                            },
+                            "compatibility": {
+                              "type": "string"
+                            },
+                            "contents": {
+                              "type": "array",
+                              "maxItems": 30,
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
                         }
                       },
                       "required": [
@@ -48633,6 +52528,185 @@
                 "required": [
                   "version",
                   "digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/rentals/{id}/continuations": {
+      "post": {
+        "summary": "Offer additional charged units during an active hire. The buyer reserves the separate quote and pays the incremental rent without a second deposit.",
+        "operationId": "vendor_artisanPOST_vendor_rentals_id_continuations",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "units": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "units"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/rentals/{id}/dispatch": {
+      "post": {
+        "summary": "Record inspected dispatch under the agreed site-delivery terms. Await customer receipt before use.",
+        "operationId": "vendor_artisanPOST_vendor_rentals_id_dispatch",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "detail": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "media_id",
+                  "detail"
                 ]
               }
             }

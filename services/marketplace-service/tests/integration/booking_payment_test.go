@@ -19,7 +19,9 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestBookingPaymentConsent(t *testing.T) {
+func TestBookingPaymentConsent(t *testing.T)  { exerciseDirectConsent(t, false) }
+func TestRegisterPaymentConsent(t *testing.T) { exerciseDirectConsent(t, true) }
+func exerciseDirectConsent(t *testing.T, pos bool) {
 	id, policy, wallet, intent, allocation := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	now := time.Now().UTC()
 	agreement := strings.Repeat("a", 64)
@@ -31,6 +33,12 @@ func TestBookingPaymentConsent(t *testing.T) {
 	booking, lineID := ids.New(), ids.New()
 	vendor := "/internal/v1/vendor-artisan/bookings/" + booking.String() + "/payment"
 	d := domainkit.BookingPayment{BookingCharge: domainkit.BookingCharge{Booking: booking, Payment: id, Agreement: agreement, Report: strings.Repeat("c", 64), Labour: 50000, Expires: now.Add(time.Hour)}, State: "READY"}
+	category, component, business, backing := "ARTISAN_SERVICE", "LABOUR", "booking:"+booking.String(), "/internal/v1/booking-backing/"+id.String()
+	sale := domainkit.POSCharge{POSOffer: domainkit.POSOffer{Payment: id, Seller: ids.New(), Agreement: agreement, Expires: now.Add(time.Hour), Goods: 50000, Lines: []domainkit.QuotedLine{{Amount: 50000}}}, State: "READY"}
+	if pos {
+		vendor = "/internal/v1/vendor-artisan/pos-charges/" + id.String()
+		category, component, business, backing = "COMMERCE_POS", "GOODS", "pos:"+id.String(), "/internal/v1/pos-backing/"+id.String()
+	}
 	var released bool
 	var evidence string
 	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -54,14 +62,24 @@ func TestBookingPaymentConsent(t *testing.T) {
 				authorized = true
 				d.State, d.Terms = "PENDING", b["terms_digest"].(string)
 			}
-			reply(d)
+			if pos {
+				sale.Terms, sale.State = d.Terms, d.State
+				if allocated {
+					n := int64(33)
+					sale.State = "SETTLED"
+					sale.Receipt = &n
+				}
+				reply(sale)
+			} else {
+				reply(d)
+			}
 		case "/internal/v1/financial-policies/resolve":
 			b["policy_id"] = policy
 			b["version"] = "1"
 			b["active"] = true
 			b["effective_from"] = now.Add(-time.Hour)
 			b["schedules"] = []string{"ONE_TIME"}
-			b["component_taxes"] = []any{map[string]any{"component": "LABOUR", "bearer": "PAYER", "base": "COMPONENT_GROSS", "rate": map[string]any{"bps": 200, "rounding": "HALF_UP"}}}
+			b["component_taxes"] = []any{map[string]any{"component": component, "bearer": "PAYER", "base": "COMPONENT_GROSS", "rate": map[string]any{"bps": 200, "rounding": "HALF_UP"}}}
 			reply(b)
 		case "/internal/v1/wallets/ensure":
 			if b["account_id"] != buyer.String() {
@@ -71,18 +89,18 @@ func TestBookingPaymentConsent(t *testing.T) {
 			b["state"] = "ACTIVE"
 			reply(b)
 		case "/internal/v1/locked-quotes":
-			if b["business_ref"] != "booking:"+booking.String() || b["agreement_version"] != agreement || b["amount_minor"] != 51000.0 {
+			if b["business_ref"] != business || b["agreement_version"] != agreement || b["amount_minor"] != 51000.0 {
 				t.Errorf("quote mismatch %v", b)
 			}
 			locked = b
 			reply(b)
 		case "/internal/v1/payment-intents":
-			if !authorized || b["category"] != "ARTISAN_SERVICE" || b["wallet_id"] != wallet.String() || b["amount_minor"] != 51000.0 || b["locked_quote_id"] != id.String() {
+			if !authorized || b["category"] != category || b["wallet_id"] != wallet.String() || b["amount_minor"] != 51000.0 || b["locked_quote_id"] != id.String() {
 				t.Error("incorrect payment intent")
 			}
 			charges++
 			reply(map[string]any{"intent_id": intent})
-		case "/internal/v1/booking-backing/" + id.String():
+		case backing:
 			a := domainkit.BookingBacking{Booking: booking, Tax: 1000, Policy: "1", Conditions: []string{"ACCEPTANCE"}, Quote: id, Buyer: buyer, Agreement: agreement, Terms: locked["quote_version"].(string), Amount: 51000, Labour: 50000, Currency: "NGN", Intent: &intent, State: "VERIFIED_SUCCESS"}
 			if allocated {
 				a.Allocation = &allocation
@@ -93,19 +111,27 @@ func TestBookingPaymentConsent(t *testing.T) {
 				}
 
 			}
-			reply(a)
+			if pos {
+				reply(domainkit.POSBacking{Quote: id, Buyer: buyer, Agreement: agreement, Terms: a.Terms, Amount: a.Amount, Goods: 50000, Tax: a.Tax, Policy: a.Policy, Conditions: []string{"HANDOVER"}, Currency: a.Currency, Intent: a.Intent, State: a.State, Allocation: a.Allocation, Protected: a.Protected, Funded: a.Funded, Lines: a.Lines})
+			} else {
+				reply(a)
+			}
 		case "/internal/v1/locked-quotes/" + id.String():
 			reply(locked)
 		case "/internal/v1/allocations":
 			lines := b["lines"].([]any)
 			line := lines[0].(map[string]any)
-			if len(lines) != 1 || line["amount_minor"] != 50000.0 || line["authority_id"] != id.String() || line["component_ref"] != "LABOUR" || allocated {
+			if len(lines) != 1 || line["amount_minor"] != 50000.0 || line["authority_id"] != id.String() || line["component_ref"] != component || allocated {
 				t.Error("invalid visit allocation")
 			}
 			allocated = true
 			reply(map[string]any{"allocation_id": allocation})
 		case "/internal/v1/release-evidence":
-			if !allocated || b["evidence_ref"] != d.Report || b["evidence_version"] != agreement || b["line_id"] != lineID.String() || b["condition"] != "ACCEPTANCE" {
+			ref, cond := d.Report, "ACCEPTANCE"
+			if pos {
+				ref, cond = d.Terms, "HANDOVER"
+			}
+			if !allocated || b["evidence_ref"] != ref || b["evidence_version"] != agreement || b["line_id"] != lineID.String() || b["condition"] != cond {
 				t.Error("incorrect evidence")
 			}
 			evidence = b["evidence_id"].(string)
@@ -135,6 +161,9 @@ func TestBookingPaymentConsent(t *testing.T) {
 	buyer = k.Account("booking-buyer@example.test")
 	mu.Unlock()
 	path := "/service-bookings/" + booking.String() + "/payment"
+	if pos {
+		path = "/pos-charges/" + id.String()
+	}
 	expect := func(r domaintest.Response, want int) map[string]any {
 		t.Helper()
 		if r.Status != want {

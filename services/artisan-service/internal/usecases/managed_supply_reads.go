@@ -88,7 +88,7 @@ func (s *svc) managedState(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusOK, out)
 }
 func (s *svc) managedRequests(w http.ResponseWriter, r *http.Request) {
-	s.privatePage(w, r, `SELECT s.id,jsonb_build_object('id',s.id,'action',s.action,'state',`+managedStatus+`,'terms',s.snapshot,'version',s.version)`+managedStates+`
+	s.privatePage(w, r, `SELECT s.id,jsonb_build_object('id',s.id,'action',s.action,'state',`+managedStatus+`,'terms',s.snapshot,'version',coalesce(j.version,b.version,s.version),'tax_minor',s.tax_minor,'invoice',(SELECT invoice FROM managed_supply_invoices WHERE request_id=s.id))`+managedStates+`
  JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id AND m.membership='OWNER'
  WHERE m.account_id=$1 AND ($2::uuid IS NULL OR s.id<$2) ORDER BY s.id DESC LIMIT 51`)
 }

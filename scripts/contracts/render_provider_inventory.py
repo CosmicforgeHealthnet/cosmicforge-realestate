@@ -1,0 +1,98 @@
+"""Rebuild the staging inventory from the checked-out sources, without a database."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+from collections import Counter
+
+ROOT = Path(__file__).resolve().parents[2]
+DOC = ROOT / "docs/implementation"
+PROVIDER = ROOT / "services/artisan-service"
+USECASES = PROVIDER / "internal/usecases"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def migrations():
+    result = {}
+    for folder in sorted((ROOT / "services").glob("*/migrations")):
+        entries = []
+        for source in sorted(folder.glob("[0-9]*.sql")):
+            sql = read(source)
+            up = sql.split("-- +goose Down")[0]
+            version = int(source.name.split("_")[0])
+            if version != len(entries) + 1:
+                raise ValueError(f"Check migration sequence at {source.name}")
+            entry = {"file": source.name, "sha256_lf": hashlib.sha256(sql.encode()).hexdigest()}
+            if folder.parent == PROVIDER:
+                entry["tables_introduced"] = re.findall(
+                    r"(?im)^\s*CREATE\s+TABLE\s+(?:IF NOT EXISTS\s+)?([a-z0-9_]+)", up)
+            entries.append(entry)
+        if entries:
+            result[folder.parent.name] = entries
+    if len(result) != 11:
+        raise ValueError("Check staging database ownership")
+    return result
+
+
+def operations(file):
+    paths = json.loads(read(ROOT / "contracts" / file))["paths"]
+    return sorted(f"{verb.upper()} {url}" for url, methods in paths.items()
+                  for verb in methods if verb in ("get", "post", "put", "patch", "delete"))
+
+
+def inventory():
+    public = operations("public/openapi/artisan.yaml")
+    canonical = [op for op in public if " /api/v1/vendor-artisan/" in op]
+    legacy = [op.replace("/api/v1/artisan/", "/api/v1/vendor-artisan/", 1)
+              for op in public if " /api/v1/artisan/" in op]
+    if canonical != legacy or len(public) != 2 * len(canonical) or not canonical:
+        raise ValueError("Provider gateway aliases have diverged")
+    internal = operations("internal/openapi/artisan-service-domain.yaml")
+    events = sorted(p.name.removesuffix(".schema.json")
+                    for p in (ROOT / "contracts/events/artisans").glob("*.schema.json"))
+    sources = "\n".join(read(p) for p in sorted(USECASES.glob("*.go")) if not p.name.endswith("_test.go"))
+    worker = sources.split("func (s *svc) sweepProvider(", 1)[1].split("\n}", 1)[0]
+    sweep = sorted(set(re.findall(r"s\.(\w+)\(ctx\)", worker)))
+    durable = sorted(set(re.findall(r'\b\w*Consumer\s*=\s*"(artisan-service-[\w-]+)"', sources)))
+    broker = read(ROOT / "infrastructure/docker/staging/broker.conf")
+    for name in durable:
+        if f".{name}\"" not in broker:
+            raise ValueError(f"Check staging consumer {name}")
+    if not sweep or not durable:
+        raise ValueError("Missing worker inventory")
+    schema = migrations()
+    matrix = json.loads(read(DOC / "vendor-artisan-requirements-matrix.json"))
+    counts = {}
+    for key, size in (("requirements", 428), ("journeys", 43)):
+        rows = matrix[key]
+        if len(rows) != size or len({r["id"] for r in rows}) != size:
+            raise ValueError(f"Unexpected {key} matrix")
+        counts[key] = dict(sorted(Counter(r["status"] for r in rows).items()))
+    return {
+        "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
+        "counts": {**counts, "public_per_prefix": len(canonical), "internal": len(internal),
+                   "event_schemas": len(events), "durables": len(durable), "sweep_calls": len(sweep),
+                   "migration_heads": {k: len(v) for k, v in schema.items()}},
+        "legacy_prefix": "/api/v1/artisan", "public_operations": canonical, "internal_operations": internal,
+        "event_schemas": events, "durable_consumers": durable, "sweep_calls": sweep,
+        "migration_directory": "services/{service}/migrations", "migrations": schema,
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    output = DOC / "vendor-artisan-inventory.json"
+    data = inventory()
+    body = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    if args.check:
+        if not output.is_file() or read(output) != body:
+            raise SystemExit("Run python scripts/contracts/render_provider_inventory.py and review the diff")
+    else:
+        output.write_text(body, encoding="utf-8", newline="\n")
+    print(json.dumps(data["counts"]))

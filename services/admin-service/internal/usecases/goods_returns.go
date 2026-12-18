@@ -13,6 +13,7 @@ import (
 )
 
 type returnDecision struct {
+	Rental     bool   `json:"rental,omitempty"`
 	Return     ids.ID `json:"return_id"`
 	Case       ids.ID `json:"admin_case_id"`
 	Digest     string `json:"digest"`
@@ -23,15 +24,20 @@ type returnDecision struct {
 }
 
 func queueReturnDecision(ctx context.Context, tx pgx.Tx, c Case) error {
-	if c.Kind != "FINANCIAL_REMEDY" || c.SourceService != string(platform.ArtisanService) || !strings.HasPrefix(c.SourceReference, "goods-return:") {
+	rental := strings.HasPrefix(c.SourceReference, "rental-deposit:")
+	prefix := "goods-return:"
+	if rental {
+		prefix = "rental-deposit:"
+	}
+	if c.Kind != "FINANCIAL_REMEDY" || c.SourceService != string(platform.ArtisanService) || !strings.HasPrefix(c.SourceReference, prefix) {
 		return nil
 	}
-	id, err := ids.ParseV7(strings.TrimPrefix(c.SourceReference, "goods-return:"))
+	id, err := ids.ParseV7(strings.TrimPrefix(c.SourceReference, prefix))
 	digest, _ := c.Attributes["digest"].(string)
 	if err != nil || len(digest) != 64 || c.AmountMinor == nil || c.Currency == nil || *c.Currency != "NGN" || c.ProposedBy == nil || c.DecidedBy == nil || *c.ProposedBy == *c.DecidedBy || c.Outcome == nil {
 		return apperrors.InvalidRequest("Return decision needs the original reviewed amount and digest.")
 	}
-	in := returnDecision{Return: id, Case: c.ID, Digest: digest, Amount: *c.AmountMinor, Reviewer: *c.ProposedBy, Supervisor: *c.DecidedBy, Decision: *c.Outcome}
+	in := returnDecision{Rental: rental, Return: id, Case: c.ID, Digest: digest, Amount: *c.AmountMinor, Reviewer: *c.ProposedBy, Supervisor: *c.DecidedBy, Decision: *c.Outcome}
 	_, err = tx.Exec(ctx, "INSERT INTO admin_goods_return_delivery(case_id,payload) VALUES($1,$2)", c.ID, in)
 	return err
 }
@@ -53,15 +59,22 @@ func (s *svc) deliverReturnDecisions(ctx context.Context) error {
 	for _, in := range items {
 		var out struct {
 			Data struct {
+				Case     ids.ID `json:"admin_case_id"`
 				Return   ids.ID `json:"return_id"`
 				Digest   string `json:"digest"`
 				Amount   int64  `json:"amount_minor"`
 				Decision string `json:"decision"`
 			}
 		}
-		e := s.deps.Payment.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/goods-return-decisions", IdempotencyKey: "decision-" + in.Case.String(), Body: in}, &out)
+		path := "/internal/v1/goods-return-decisions"
+		rental := in.Rental
+		if rental {
+			path = "/internal/v1/rental-return-decisions"
+			in.Rental = false
+		}
+		e := s.deps.Payment.Do(ctx, httpx.Request{Method: "POST", Path: path, IdempotencyKey: "decision-" + in.Case.String(), Body: in}, &out)
 		if e == nil {
-			if out.Data.Return != in.Return || out.Data.Digest != in.Digest || out.Data.Amount != in.Amount || out.Data.Decision != in.Decision {
+			if rental && out.Data.Case != in.Case || out.Data.Return != in.Return || out.Data.Digest != in.Digest || out.Data.Amount != in.Amount || out.Data.Decision != in.Decision {
 				e = apperrors.Unavailable("Payment decision readback mismatch.")
 			} else {
 				_, e = s.rt.Pool.Exec(ctx, "UPDATE admin_goods_return_delivery SET delivered_at=now(),next_attempt=NULL WHERE case_id=$1 AND delivered_at IS NULL", in.Case)

@@ -60,6 +60,26 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.ProviderEnforcement{Decision: d, State: "APPLIED", CategoryState: state, CategoryVersion: 2}})
 	}))
 	defer provider.Close()
+	var delivered atomic.Bool
+	deposit := ids.New()
+	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var d map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&d); err != nil {
+			t.Error(err)
+			return
+		}
+		if r.Header.Get("Authorization") == "" || r.URL.Path != "/internal/v1/rental-return-decisions" || d["return_id"] != deposit.String() || d["decision"] != "APPROVED" || d["supervisor_id"] == d["reviewer_id"] || d["amount_minor"] != float64(5000) || d["rental"] != nil {
+			t.Error("wrong deposit resolution", d)
+		}
+		if spoof.Load() {
+			d["admin_case_id"] = ids.New().String()
+		} else {
+			delivered.Store(true)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": d})
+	}))
+	defer payment.Close()
 	sealer, _ := totp.NewSealer("mfa-test", []byte("0123456789abcdef0123456789abcdef"))
 	clk := &clock{now: time.Now().UTC()}
 	k := domaintest.New(t, platform.AdminService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
@@ -68,7 +88,11 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		return usecases.NewWith(rt, usecases.Deps{Sealer: sealer, Subjects: map[platform.Service]*httpx.Client{platform.ArtisanService: client}})
+		finance, e := httpx.NewClient(httpx.ClientConfig{BaseURL: payment.URL, Audience: string(platform.PaymentService), Tokens: rt.Cfg.Identity.Signer, MaxAttempts: 1})
+		if e != nil {
+			t.Fatal(e)
+		}
+		return usecases.NewWith(rt, usecases.Deps{Payment: finance, Sealer: sealer, Subjects: map[platform.Service]*httpx.Client{platform.ArtisanService: client}})
 	})
 	sup, rev := k.Account("supervisor@admin.test"), k.Account("reviewer@admin.test")
 	expect := func(r domaintest.Response, want int) map[string]any {
@@ -191,4 +215,18 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	}
 	step(check, map[string]any{"decision": "LIFTED", "version": 2, "reason": "Independent contract review complete"})
 	held(false)
+	req := map[string]any{"kind": "FINANCIAL_REMEDY", "source_reference": "rental-deposit:" + deposit.String(), "title": "Inspected deposit", "currency": "NGN", "amount_minor": 5000, "attributes": map[string]any{"digest": digest, "return_id": deposit}}
+	inspected := expect(intake(platform.ArtisanService, "/cases", req), 201)["id"].(string)
+	decide(inspected, "APPROVED")
+	spoof.Store(true)
+	if e := k.App.Sweep(ctx); e == nil {
+		t.Fatal("mismatched payment case")
+	}
+	spoof.Store(false)
+	if _, e := k.RT.Pool.Exec(ctx, "UPDATE admin_goods_return_delivery SET next_attempt=now() WHERE delivered_at IS NULL"); e != nil {
+		t.Fatal(e)
+	}
+	if e := k.App.Sweep(ctx); e != nil || !delivered.Load() {
+		t.Fatal("undelivered", e)
+	}
 }

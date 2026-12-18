@@ -597,6 +597,74 @@
       }
     },
     {
+      "name": "POST /internal/v1/rental-return-decisions",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/rental-return-decisions",
+        "description": "Record the independent Admin decision for the original rental deposit review. No funds move.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"admin_case_id\": \"{{admin_case_id}}\",\n  \"amount_minor\": 10000,\n  \"decision\": \"{{decision}}\",\n  \"digest\": \"{{digest}}\",\n  \"return_id\": \"{{return_id}}\",\n  \"reviewer_id\": \"{{reviewer_id}}\",\n  \"supervisor_id\": \"{{supervisor_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /internal/v1/rental-return-reviews",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/rental-return-reviews",
+        "description": "Provider binds the inspected return to its funded protected deposit. No funds move.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount_minor\": 10000,\n  \"digest\": \"{{digest}}\",\n  \"quote_id\": \"{{quote_id}}\",\n  \"rental_id\": \"{{rental_id}}\",\n  \"return_id\": \"{{return_id}}\",\n  \"terms_digest\": \"{{terms_digest}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /internal/v1/rental-return-reviews/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/rental-return-reviews/{{entity_id}}",
+        "description": "Provider or Admin reads a deposit decision. Subsequent financial review and refund must use rental-deposit:{return_id}:{digest}."
+      }
+    },
+    {
       "name": "POST /internal/v1/goods-return-decisions",
       "request": {
         "method": "POST",
@@ -758,6 +826,20 @@
             }
           }
         }
+      }
+    },
+    {
+      "name": "GET /internal/v1/pos-backing/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/pos-backing/{{entity_id}}",
+        "description": "Read verified electronic register collection, allocation, release and refund evidence."
       }
     },
     {

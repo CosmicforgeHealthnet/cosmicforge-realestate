@@ -113,6 +113,23 @@ redis.call('SET', key, new_tat, 'PX', math.max(1, math.ceil(new_tat - now)))
 return {1, 0}
 `)
 
+// Prime loads GCRA without creating a key or consuming any budget. Keep
+// startup bounded even if a Redis connection attempt outlives ctx. Run
+// retains its EVAL fallback for cache eviction and restricted SCRIPT ACLs.
+func Prime(ctx context.Context, rdb redis.Scripter) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	done := make(chan error, 1)
+	go func() { done <- gcra.Load(ctx, rdb).Err() }()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 // Allow consumes one request for key under policy p.
 func (l *Limiter) Allow(ctx context.Context, category, key string, p Policy) (Decision, error) {
 	rkey := l.prefix + ":" + category + ":" + key

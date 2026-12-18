@@ -147,6 +147,13 @@ func (s *svc) reviewEligibility(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, apperrors.Conflict("REVIEW_CHANGED", "Reload the current verification case and review.")
 		}
+		var current bool
+		if err = tx.QueryRow(ctx, "SELECT expires_at>clock_timestamp() FROM provider_eligibility_reviews WHERE category_case_id=$1", id).Scan(&current); err != nil {
+			return domainkit.Change{}, err
+		}
+		if !current {
+			return domainkit.Change{}, apperrors.Conflict("PROOF_CHANGED", "Refresh the case before continuing.")
+		}
 		result := map[string]any{"category_case_id": id, "review_state": decision.Outcome, "expires_at": expiry}
 		changes, err := s.reconcileGrant(ctx, tx, id, decision)
 		return domainkit.Change{Body: result, Events: changes, Audit: &audit.Event{Action: "provider.eligibility.reviewed", TargetType: "verification_case", TargetID: id, Changes: result}}, err

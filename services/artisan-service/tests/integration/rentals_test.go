@@ -21,10 +21,16 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestEquipmentRental(t *testing.T) {
+func TestEquipmentRental(t *testing.T)              { exerciseEquipmentRental(t, "depot") }
+func TestSiteDeliveredEquipmentRental(t *testing.T) { exerciseEquipmentRental(t, "site") }
+func TestFailedRentalDelivery(t *testing.T)         { exerciseEquipmentRental(t, "failed") }
+func exerciseEquipmentRental(t *testing.T, mode string) {
+	site := mode != "depot"
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
-	var funding atomic.Value
+	var funding, extraFunding, referral atomic.Value
+	var forged atomic.Bool
+	adminCase := ids.New()
 	wallet, identity := ids.New(), ids.New()
 	var revoked, licenseLost atomic.Bool
 	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -39,6 +45,19 @@ func TestEquipmentRental(t *testing.T) {
 				return
 			}
 			switch r.URL.Path {
+			case "/internal/v1/rental-return-reviews":
+				if d["amount_minor"] != 5000.0 || d["rental_id"] != d["quote_id"] || len(d["digest"].(string)) != 64 {
+					t.Error("wrong dispute", d)
+				}
+				referral.Store(d)
+			case "/internal/v1/cases":
+				req := referral.Load().(map[string]any)
+				attrs := d["attributes"].(map[string]any)
+				if d["source_reference"] != "rental-deposit:"+req["return_id"].(string) || attrs["digest"] != req["digest"] || attrs["inspection"].(map[string]any)["assessment_minor"] != 1500.0 {
+					t.Error("unbound review", d)
+				}
+				d["id"] = adminCase
+				d["source_service"] = string(platform.ArtisanService)
 			case "/internal/v1/wallets/ensure":
 				d["wallet_id"] = wallet
 				d["identity_id"] = identity
@@ -48,7 +67,7 @@ func TestEquipmentRental(t *testing.T) {
 				d["attestation_id"] = ids.New()
 				d["expires_at"] = time.Now().UTC().AddDate(0, 1, 0)
 			case "/internal/v1/beneficiary-authorities":
-				if d["max_minor"] != float64(8000) {
+				if d["max_minor"] != float64(8000) && d["max_minor"] != float64(4000) {
 					t.Error("deposit included in earnings")
 				}
 			default:
@@ -57,8 +76,25 @@ func TestEquipmentRental(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": d})
 			return
 		}
+		if strings.HasPrefix(r.URL.Path, "/internal/v1/rental-return-reviews/") {
+			d := map[string]any{}
+			for k, v := range referral.Load().(map[string]any) {
+				d[k] = v
+			}
+			d["decision"] = "APPROVED"
+			d["admin_case_id"] = adminCase
+			if forged.Load() {
+				d["admin_case_id"] = ids.New()
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": d})
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/internal/v1/rental-backing/") {
-			_ = json.NewEncoder(w).Encode(map[string]any{"data": funding.Load()})
+			data := funding.Load()
+			if extra, ok := extraFunding.Load().(domainkit.RentalBacking); ok && strings.HasSuffix(r.URL.Path, extra.Quote.String()) {
+				data = extra
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
 			return
 		}
 		p := proofs[strings.TrimPrefix(r.URL.Path, "/internal/v1/verifications/")]
@@ -76,6 +112,9 @@ func TestEquipmentRental(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
 	}))
 	defer verify.Close()
+	if site {
+		t.Setenv("ADMIN_SERVICE_URL", verify.URL)
+	}
 	t.Setenv("PAYMENT_SERVICE_URL", verify.URL)
 	t.Setenv("VERIFICATION_SERVICE_URL", verify.URL)
 	var offset atomic.Int64
@@ -121,6 +160,10 @@ func TestEquipmentRental(t *testing.T) {
 	}
 	buyer, other := ids.New(), ids.New()
 	registration := map[string]any{"product_id": product, "product_version": 1, "warehouse_id": depot, "serial": "M-20", "rate_unit": "DAY", "rate_minor": 4000, "minimum_units": 1, "maximum_units": 5, "deposit_minor": 5000, "currency": "NGN", "collection_terms": "Collect during opening hours"}
+	destination := ids.New()
+	if site {
+		registration["site_delivery_terms"] = "Vendor delivers locally at the agreed rate"
+	}
 	equipment := expect(vendor("equipment", registration), 201)["id"].(string)
 	expect(vendor("equipment", registration), 409)
 	start := time.Now().UTC().Add(5 * time.Minute)
@@ -153,6 +196,11 @@ func TestEquipmentRental(t *testing.T) {
 	expect(call(buyer, "quote", quote), 409)
 	revoked.Store(false)
 	managedBusinessFixture(t, k, domainkit.ManagedRental, domainkit.ManagedTerms{SourceVersion: 1, Listing: ids.MustParse(equipment), Revision: 1, Currency: "NGN", Amount: 9000, Deadline: time.Now().UTC().Add(time.Minute), Start: &start, Duration: 1})
+	quote["destination_ref"] = destination
+	if !site {
+		expect(call(buyer, "quote", quote), 409)
+		delete(quote, "destination_ref")
+	}
 	a := expect(call(buyer, "quote", quote), 200)
 	b := expect(call(other, "quote", quote), 200)
 	reserve := func(who ids.ID, data map[string]any) domaintest.Response {
@@ -176,6 +224,9 @@ func TestEquipmentRental(t *testing.T) {
 	id := held["id"].(string)
 	op := func(action string, ven bool, v int, extra map[string]any, want int) map[string]any {
 		t.Helper()
+		if mode == "site" && v >= 8 && action != "receive" {
+			v++
+		}
 		extra["version"] = v
 		extra["digest"] = held["digest"]
 		if ven {
@@ -204,24 +255,94 @@ func TestEquipmentRental(t *testing.T) {
 	funding.Store(payment)
 	op("confirm", false, 6, confirm, 200)
 	offset.Store(int64(7 * time.Minute))
-	op("handover", true, 7, map[string]any{"media_id": photo(), "detail": "Inspected before handover"}, 200)
-	op("breakdown", false, 8, map[string]any{"detail": "Bent blade"}, 200)
+	if site {
+		proof := map[string]any{"media_id": photo(), "detail": "Recorded condition at dispatch"}
+		op("handover", true, 7, proof, 409)
+		dispatched := op("dispatch", true, 7, proof, 200)
+		if dispatched["dispatched_at"] == nil || dispatched["state"] != "CONFIRMED" {
+			t.Fatal("dispatch treated as handover")
+		}
+		ack := map[string]any{"destination_ref": ids.New(), "detail": "Received with no visible damage"}
+		op("receive", false, 8, ack, 409)
+		if mode == "failed" {
+			op("return", true, 8, map[string]any{"detail": "Delivery returned to depot", "usage_minutes": 1}, 409)
+			op("return", true, 8, map[string]any{"detail": "Delivery returned to depot", "usage_minutes": 0}, 200)
+			evidence := map[string]any{"media_id": photo(), "detail": "Inspection after failed delivery", "damage_minor": 1, "safe": false}
+			op("inspect", true, 9, evidence, 409)
+			evidence["damage_minor"] = 0
+			evidence["safe"] = true
+			op("inspect", true, 9, evidence, 200)
+			op("close", true, 10, map[string]any{}, 409)
+			payment.Refund = 5000
+			payment.Protected = false
+			funding.Store(payment)
+			if e := k.App.Sweep(ctx); e != nil {
+				t.Fatal(e)
+			}
+			var closed bool
+			if err := k.RT.Pool.QueryRow(ctx, "SELECT state='CLOSED' AND handed_at IS NULL AND returned_at IS NOT NULL AND (agreement->>'refunded_minor')::bigint=5000 FROM vendor_rentals WHERE id=$1", id).Scan(&closed); err != nil || !closed {
+				t.Fatal("failed delivery", err)
+			}
+			return
+		}
+		ack["destination_ref"] = destination
+		if d := op("receive", false, 8, ack, 200); d["received_at"] == nil || d["state"] != "OUT" {
+			t.Fatal("buyer receipt did not change custody")
+		}
+	} else {
+		op("handover", true, 7, map[string]any{"media_id": photo(), "detail": "Inspected before handover"}, 200)
+	}
+	// The first extra day ends at the scheduled maintenance boundary.
+	op("continuations", true, 8, map[string]any{"units": 2}, 409)
+	additional := op("continuations", true, 8, map[string]any{"units": 1}, 201)
+	extraTerms := additional["terms"].(map[string]any)
+	if extraTerms["continuation_of"] != id || extraTerms["rent_minor"] != float64(4000) || extraTerms["deposit_minor"] != float64(0) {
+		t.Fatal(extraTerms)
+	}
+	additionalID := additional["id"].(string)
+	nextPay := domainkit.RentalBacking{Quote: ids.MustParse(additionalID), State: "UNATTEMPTED", Business: "rental:" + additionalID, Buyer: buyer, Digest: additional["digest"].(string), Currency: "NGN", Rent: 4000}
+	extraFunding.Store(nextPay)
+	guest := ids.New()
+	body := map[string]any{"version": 1, "digest": additional["digest"]}
+	expect(call(guest, additionalID+"/reserve", body), 404)
+	expect(call(buyer, additionalID+"/reserve", body), 200)
+	body["version"] = 2
+	expect(vendor("rentals/"+additionalID+"/earnings", body), 200)
+	body["version"], body["payment_quote_id"] = 3, additionalID
+	expect(call(buyer, additionalID+"/authorize", body), 200)
+	body["version"] = 4
+	expect(call(buyer, additionalID+"/confirm", body), 409)
+	nextPay.State = "VERIFIED_SUCCESS"
+	nextPay.Protected = true
+	extraFunding.Store(nextPay)
+	if addon := expect(call(buyer, additionalID+"/confirm", body), 200); addon["state"] != "CLOSED" {
+		t.Fatal(addon)
+	}
+	expectedVersion := 9
+	if site {
+		expectedVersion++
+	}
+	var extended bool
+	if err = k.RT.Pool.QueryRow(ctx, `SELECT ends_at=$2 AND version=$4 AND agreement->>'digest'=$3 AND agreement->'terms'->>'deposit_minor'='5000' FROM vendor_rentals WHERE id=$1`, id, start.AddDate(0, 0, 3).Truncate(time.Microsecond), payment.Digest, expectedVersion).Scan(&extended); err != nil || !extended {
+		t.Fatal("extension payment did not preserve original charge", err)
+	}
+	op("breakdown", false, 9, map[string]any{"detail": "Bent blade"}, 200)
 	registration["serial"] = "M-21"
 	spare := expect(vendor("equipment", registration), 201)["id"].(string)
 	offerBody := map[string]any{"equipment_id": spare, "media_id": photo(), "detail": "Replace damaged mower without changing the price"}
-	op("offer-replacement", true, 9, offerBody, 409)
+	op("offer-replacement", true, 10, offerBody, 409)
 	check["media_id"] = photo()
 	expect(vendor("equipment/"+spare+"/inspections", check), 200)
-	offer := op("offer-replacement", true, 9, offerBody, 200)["replacement"].(map[string]any)
+	offer := op("offer-replacement", true, 10, offerBody, 200)["replacement"].(map[string]any)
 	accept := map[string]any{"equipment_id": spare, "replacement_digest": "stale"}
-	op("accept-replacement", false, 10, accept, 409)
+	op("accept-replacement", false, 11, accept, 409)
 	accept["replacement_digest"] = offer["digest"]
 	payment.Protected = false
 	funding.Store(payment)
-	op("accept-replacement", false, 10, accept, 409)
+	op("accept-replacement", false, 11, accept, 409)
 	payment.Protected = true
 	funding.Store(payment)
-	swapped := op("accept-replacement", false, 10, accept, 200)
+	swapped := op("accept-replacement", false, 11, accept, 200)
 	if swapped["current_equipment_id"] != spare || swapped["digest"] != payment.Digest || swapped["terms"].(map[string]any)["equipment_id"] != equipment {
 		t.Fatal("replacement altered paid terms")
 	}
@@ -229,22 +350,52 @@ func TestEquipmentRental(t *testing.T) {
 	if err = k.RT.Pool.QueryRow(ctx, `SELECT bad.state='UNSAFE' AND spare.state='OUT' AND x.equipment_id=spare.id FROM vendor_equipment bad,vendor_equipment spare,vendor_rentals x WHERE bad.id=$1 AND spare.id=$2 AND x.id=$3`, equipment, spare, id).Scan(&swappedOK); err != nil || !swappedOK {
 		t.Fatal("serial state", err)
 	}
-	op("return", true, 11, map[string]any{"detail": "Received at depot", "usage_minutes": 1}, 200)
+	op("return", true, 12, map[string]any{"detail": "Received at depot", "usage_minutes": 1}, 200)
 	inspect := map[string]any{"media_id": photo(), "detail": "Estimate for bent blade", "damage_minor": 1500, "safe": false}
-	op("inspect", true, 12, inspect, 200)
-	op("dispute", false, 13, map[string]any{"damage_minor": 1500, "detail": "Please review replacement cost"}, 200)
-	op("close", true, 14, map[string]any{}, 409)
+	op("inspect", true, 13, inspect, 200)
+	op("dispute", false, 14, map[string]any{"damage_minor": 1500, "detail": "Please review replacement cost"}, 200)
+	op("close", true, 15, map[string]any{}, 409)
 	inspect["media_id"] = photo()
-	inspect["damage_minor"] = 1000
-	op("inspect", true, 14, inspect, 200)
-	op("accept-damage", false, 15, map[string]any{"damage_minor": 1000, "detail": "Accepted revised cost"}, 200)
-	op("close", true, 16, map[string]any{}, 409)
-	payment.Refund = 4000
-	payment.Protected = false
-	funding.Store(payment)
-	closed := op("close", true, 16, map[string]any{}, 200)
-	if closed["state"] != "CLOSED" {
-		t.Fatal(closed)
+	if site {
+		op("remedy", false, 15, map[string]any{"damage_minor": 1400, "detail": "Please review the assessment"}, 409)
+		result := op("remedy", false, 15, map[string]any{"damage_minor": 1500, "detail": "Please review the assessment"}, 200)
+		if result["remedy_state"] != "QUEUED" {
+			t.Fatal(result)
+		}
+		op("inspect", true, 16, inspect, 409)
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+		forged.Store(true)
+		if e := k.App.Sweep(ctx); e == nil {
+			t.Fatal("misbound case")
+		}
+		op("close", true, 17, map[string]any{}, 409)
+		forged.Store(false)
+		exec("UPDATE vendor_rental_remedies SET next_attempt=now()")
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+		op("close", true, 18, map[string]any{}, 409)
+		payment.Refund = 5000
+		payment.Protected = false
+		funding.Store(payment)
+		closed := op("close", true, 18, map[string]any{}, 200)
+		if closed["state"] != "CLOSED" || closed["remedy_state"] != "APPROVED" || closed["damage_minor"] != 0.0 {
+			t.Fatal(closed)
+		}
+	} else {
+		inspect["damage_minor"] = 1000
+		op("inspect", true, 15, inspect, 200)
+		op("accept-damage", false, 16, map[string]any{"damage_minor": 1000, "detail": "Accepted revised cost"}, 200)
+		op("close", true, 17, map[string]any{}, 409)
+		payment.Refund = 4000
+		payment.Protected = false
+		funding.Store(payment)
+		closed := op("close", true, 17, map[string]any{}, 200)
+		if closed["state"] != "CLOSED" {
+			t.Fatal(closed)
+		}
 	}
 	// Preserve the two cancellations and the settled rental, hide the competing quote.
 	history := k.Actor(owner, "GET", "/vendor/rentals", "", nil)
@@ -252,7 +403,7 @@ func TestEquipmentRental(t *testing.T) {
 	for _, r := range history.Items() {
 		counts[r.(map[string]any)["state"].(string)]++
 	}
-	if history.Status != 200 || len(history.Items()) != 3 || counts["CANCELLED"] != 2 || counts["CLOSED"] != 1 {
+	if history.Status != 200 || len(history.Items()) != 4 || counts["CANCELLED"] != 2 || counts["CLOSED"] != 2 {
 		t.Fatal("vendor rental history", history.Status, counts)
 	}
 	if len(k.Actor(owner, "GET", "/vendor/equipment", "", nil).Items()) != 2 {

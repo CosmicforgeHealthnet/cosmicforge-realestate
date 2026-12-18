@@ -608,6 +608,21 @@ type RentObligation struct {
 	CreatedAt     time.Time
 }
 
+type RentalReturnReview struct {
+	ReturnID            ids.ID
+	QuoteID             ids.ID
+	AllocationID        ids.ID
+	LineID              ids.ID
+	Fingerprint         string
+	Snapshot            []byte
+	CreatedAt           time.Time
+	Decision            pgtype.Text
+	AdminCase           *ids.ID
+	DecisionFingerprint pgtype.Text
+	DecisionSnapshot    []byte
+	DecidedAt           *time.Time
+}
+
 type SettlementObservation struct {
 	ObservationID       ids.ID
 	PoolID              ids.ID

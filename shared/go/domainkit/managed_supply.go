@@ -28,6 +28,7 @@ func ManagedAction(action string) bool {
 // A service request conveys scope and region only. Entry still needs a
 // separate grant, even when the approved spending limit is sufficient.
 type ManagedTerms struct {
+	Tax           int64      `json:"goods_tax_minor,omitempty"`
 	PropertyType  string     `json:"property_type,omitempty"`
 	SourceVersion int64      `json:"source_version"`
 	UnitID        *ids.ID    `json:"unit_id,omitempty"`
@@ -55,6 +56,9 @@ func ParseManagedTerms(action string, payload map[string]any, now time.Time) (Ma
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
 	if d.Decode(&t) != nil || t.SourceVersion < 1 || t.Listing.ValidateV7() != nil || t.Revision < 1 || t.Currency != "NGN" || t.Amount < 0 || t.Amount > 9000000000000000 || !t.Deadline.After(now) || t.Deadline.After(now.AddDate(0, 0, 30)) || t.UnitID != nil && t.UnitID.ValidateV7() != nil {
+		return t, false
+	}
+	if t.Tax < 0 || t.Tax > 0 && (action != ManagedPurchase || t.Tax >= t.Amount) {
 		return t, false
 	}
 	if action != ManagedReturn && (t.Amount == 0 || t.Original != nil) {

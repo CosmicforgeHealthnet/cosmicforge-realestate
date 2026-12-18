@@ -24,12 +24,16 @@ import (
 func TestMultiSellerCommitments(t *testing.T) { exerciseCommerce(t, nil) }
 func TestPromotionReservations(t *testing.T)  { exerciseCommerce(t, exercisePromotion) }
 func TestPointOfSale(t *testing.T)            { exerciseCommerce(t, exercisePOS) }
-func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID, ids.ID, ids.ID, domainkit.CommerceLine)) {
+func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID, ids.ID, ids.ID, domainkit.CommerceLine), finance ...http.Handler) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, pauseRead atomic.Bool
 	reading, resume := make(chan struct{}), make(chan struct{})
 	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(finance) > 0 && r.URL.Path == "/internal/v1/financial-attestations" {
+			finance[0].ServeHTTP(w, r)
+			return
+		}
 		p := proofs[strings.TrimPrefix(r.URL.Path, "/internal/v1/verifications/")]
 		if p == nil {
 			http.NotFound(w, r)
@@ -54,12 +58,21 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
 	}))
 	defer verify.Close()
+	if len(finance) > 0 {
+		pay := httptest.NewServer(finance[0])
+		defer pay.Close()
+		t.Setenv("PAYMENT_SERVICE_URL", pay.URL)
+		t.Setenv("VERIFICATION_SERVICE_URL", verify.URL)
+	}
 	k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 		client, err := httpx.NewClient(httpx.ClientConfig{BaseURL: verify.URL, Audience: string(platform.VerificationService), Tokens: rt.Cfg.Identity.Signer})
 		if err != nil {
 			t.Fatal(err)
 		}
 		rt.Cfg.Loader = config.New()
+		if len(finance) > 0 {
+			return usecases.New(rt)
+		}
 		if run == nil {
 			key := []byte(ids.New().String())
 			return usecases.NewWithCarrier(rt, client, &testCarrier{t: t, key: key, quote: ids.New(), job: ids.New()}, key)
@@ -474,6 +487,14 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 				expect(post(url+"/dispatch", map[string]int{"version": 2}), 200)
 				expect(post(url+"/delivered", map[string]any{"version": 3, "proof_ref": ids.New()}), 200)
 			}
+			status := k.Actor(seller, "GET", path, "", nil)
+			expect(status, 200)
+			if !strings.Contains(string(status.Raw), `"state":"DELIVERED"`) || strings.Contains(string(status.Raw), input.Destination.String()) || strings.Contains(string(status.Raw), `"proof_ref"`) {
+				t.Fatal("missing shipment progress or private logistics reference exposed")
+			}
+			if _, err := k.RT.Pool.Exec(ctx, "UPDATE vendor_transport_jobs SET state='BOOKED',version=version+1 WHERE shipment_id=$1", shipment); err == nil {
+				t.Fatal("terminal transport was reopened")
+			}
 		}
 		expect(post(url+"/record-proof", proof), 200)
 		report := domainkit.BuyerInspection{CommerceHoldRequest: buy, PickupInspection: domainkit.PickupInspection{Shipment: ids.MustParse(shipment), Code: code, Outcome: outcome}}
@@ -490,8 +511,33 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 			proof["code"] = code
 			report.Code = code
 			expect(post(url+"/record-proof", proof), 200)
+			permit := domainkit.PickupAuthorization{CommerceHoldRequest: buy, PickupAuthority: domainkit.PickupAuthority{Shipment: report.Shipment, Delegate: foreign}}
+			expect(call(foreign, "commitments/delegate", permit), 404)
+			grant := func() ids.ID {
+				out := call(buy.Buyer, "commitments/delegate", permit)
+				expect(out, 200)
+				return ids.MustParse(out.Data()["id"].(string))
+			}
+			delegated := domainkit.DelegatedInspection{PickupInspection: report.PickupInspection, Permit: grant(), Delegate: foreign}
+			expect(call(buy.Buyer, "commitments/delegate", permit), 409)
+			permit.Revoke = &delegated.Permit
+			expect(call(buy.Buyer, "commitments/delegate", permit), 200)
+			expect(call(foreign, "commitments/delegate-inspection", delegated), 404)
+			permit.Revoke = nil
+			delegated.Permit = grant()
+			expect(call(buy.Buyer, "commitments/delegate-inspection", delegated), 404)
+			delegated.Code = strings.Repeat("3", 16)
+			expect(call(foreign, "commitments/delegate-inspection", delegated), 409)
+			delegated.Code = code
+			result := call(foreign, "commitments/delegate-inspection", delegated)
+			expect(result, 200)
+			if len(result.Data()) != 2 || result.Data()["state"] != outcome {
+				t.Fatal("delegate response exposed order details")
+			}
+			expect(call(foreign, "commitments/delegate-inspection", delegated), 404)
+		} else {
+			expect(call(buy.Buyer, "commitments/inspection", report), 200)
 		}
-		expect(call(buy.Buyer, "commitments/inspection", report), 200)
 		expect(call(buy.Buyer, "commitments/inspection", report), 404)
 		order := k.Actor(seller, "GET", path, "", nil)
 		if outcome == "ACCEPTED" {

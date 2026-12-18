@@ -166,6 +166,16 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			if e != nil {
 				return domainkit.Change{}, e
 			}
+			if state == "SCHEDULED" && (action == "authorize" || action == "check-in") {
+				var contract string
+				err := tx.QueryRow(ctx, "SELECT c.state FROM artisan_service_contracts c JOIN artisan_service_bookings b ON b.contract_id=c.id WHERE b.id=$1 FOR SHARE OF c", id).Scan(&contract)
+				if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+					return domainkit.Change{}, err
+				}
+				if contract == "PAUSED" {
+					return domainkit.Change{}, visitChanged()
+				}
+			}
 			if action == "start" || action == "check-in" {
 				var pending bool
 				if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_mixed_checkouts x JOIN vendor_seller_orders o ON o.id=x.order_id WHERE x.booking_id=$1 AND o.state<>'COLLECTED')`, id).Scan(&pending); e != nil {

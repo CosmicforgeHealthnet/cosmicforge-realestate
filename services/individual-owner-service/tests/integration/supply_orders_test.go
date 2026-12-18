@@ -17,9 +17,15 @@ func TestOwnerSupplyOrder(t *testing.T) {
 	h := newHarness(t)
 	o := h.register(true)
 	other := h.register(true)
+	co := h.register(true)
 	h.secure(o)
 	h.verifyIdentity(o)
 	p := h.createProperty(o, "3 Supply Crescent")
+	invite := h.post(o, "/properties/"+p.ID.String()+"/co-owners", map[string]any{"party_role": "CO_OWNER", "email": co.email, "display_name": "Co Owner", "share_bps": 4000})
+	h.expect(invite, 201, "")
+	var party struct{ ID ids.ID }
+	invite.data(t, &party)
+	h.expect(h.post(co, "/co-owner-invitations/"+party.ID.String()+"/accept", nil), 200, "")
 	h.verifyProperty(o, p.ID)
 	revision := h.count("SELECT version FROM ownership_records WHERE property_id=$1 AND is_primary", p.ID)
 	variant := ids.New()
@@ -35,6 +41,15 @@ func TestOwnerSupplyOrder(t *testing.T) {
 	}
 	h.expect(signed(), 404, "")
 	decision := domainkit.SupplyReview{Version: 1, Action: "AUTHORIZE", Digest: pending.Digest}
+	h.expect(h.post(o, path+"/authorize", decision), 403, "")
+	h.expect(h.get(co, path), 200, "")
+	var consents []struct{ ID ids.ID }
+	h.get(co, "/consents").data(t, &consents)
+	if len(consents) != 1 {
+		t.Fatal(consents)
+	}
+	h.expect(h.post(co, "/consents/"+consents[0].ID.String()+"/decision", map[string]any{"decision": "APPROVED"}), 200, "")
+	h.expect(h.get(co, path), 404, "")
 	h.expect(h.post(o, path+"/authorize", decision), 200, "")
 	h.expect(h.post(o, path+"/authorize", decision), 409, "")
 	h.expect(signed(), 200, "")

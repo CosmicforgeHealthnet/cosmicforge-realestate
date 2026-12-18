@@ -240,6 +240,12 @@ func (c *Conn) Consume(ctx context.Context, cfg ConsumerConfig, h events.Handler
 		DeliverPolicy:  jetstream.DeliverAllPolicy,
 		FilterSubjects: cfg.FilterSubjects,
 	}
+	// A single filter belongs in the create subject, allowing the broker to
+	// enforce the exact upstream subject through its publish ACL.
+	if len(cfg.FilterSubjects) == 1 && !strings.ContainsAny(cfg.FilterSubjects[0], "*>") {
+		jc.FilterSubject = cfg.FilterSubjects[0]
+		jc.FilterSubjects = nil
+	}
 	cons, err := c.js.CreateOrUpdateConsumer(ctx, cfg.Stream, jc)
 	if err != nil {
 		return nil, err

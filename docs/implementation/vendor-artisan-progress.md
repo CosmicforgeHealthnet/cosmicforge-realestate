@@ -2,9 +2,19 @@
 
 ## Session handoff, 18 December 2026
 
-This is a partial implementation on `staging`. Read [the specification](../specifications/vendor-artisan-master-backend-v1.1.md), [the working matrix](vendor-artisan-requirements-matrix.json) and [the compatibility plan](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) before continuing. The tracker has 413 of 428 requirement groups in progress and 15 open. J02 is done, 42 journeys are in progress and 0 are open. A passing feature test does not certify a whole journey.
+This is a partial implementation on `staging`. Read [the specification](../specifications/vendor-artisan-master-backend-v1.1.md), [the working matrix](vendor-artisan-requirements-matrix.json) and [the compatibility plan](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) before continuing. The tracker has 428 of 428 requirement groups in progress and 0 open. J02 is done, 42 journeys are in progress and 0 are open. A passing feature test does not certify a whole journey.
 
 The canonical public prefix is `/api/v1/vendor-artisan`. Preserve the legacy prefix and service identity while J39 is open. The Provider source is in `services/artisan-service`. The two web clients are in `apps/artisan/web` and `apps/marketplace/web`. The source catalogue lives in `services/artisan-service/catalogue/provider-taxonomy-1.1.0.json`. Use the Provider migration command's `catalogue --dry-run` and `catalogue --apply` after database migrations. Production publication still requires approved Admin policy and seller eligibility.
+
+### Staging evidence and next checks
+
+The [generated inventory](vendor-artisan-inventory.json) records migration history, both route prefixes, worker calls and event schemas. The current matrix tracks work at requirement-group level. A status of IN_PROGRESS includes partial work. J02 is the only previously accepted journey. Final joint evidence, permissions and fault cases, residual queue checks and five workflows on one final SHA are still required.
+
+Backend job 145020689669 reported that the Owner API failed to bind 127.0.0.1:35437 alongside the registration 404. The specific other listener was not identified. TestOwnerListenerCollision recreated an occupied port, a successful generic readiness response and a 404 for registration. It passed three times with race detection. The harness allocates unique test ports and checks the reported Owner service before use. The original registration assertions remain in place.
+
+On ed123d92595a8faea42167575b1b7594ff862ad5 the [Images artifact](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50349203746) supplied twelve SHA-256 image references with the matching commit header. Contracts, architecture and security passed on that revision. [Backend](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50349203568) was still running when these notes were recorded. This evidence predates later changes.
+
+Additional local runs passed the populated database restore, consumer replay and grant isolation tests. Service contract controls preserve accepted calendars and record renewal consent on both agreements. The Provider and Marketplace share read-only occurrence status. Missed-visit alerts are unique per booking and slot. The booking payment workflow remains per accepted visit. Tests of independent process snapshots exercised rental, privacy, manufacturing, direct service payment and manager purchase. Rerun all flows together at the candidate revision. See [asset service](asset-service.md), [commercial fees](commercial-fees.md) and [operational notices](provider-notifications.md).
 
 ### Combined backend checkpoint
 
@@ -12,7 +22,7 @@ See [staging and recovery](vendor-artisan-staging.md), [delivery](transport.md),
 
 The integration harness passed TestCrossServiceCertificationFlows, TestOwnerFunctionalJourneyWithRealServices and TestVendorArtisanPublicRouteCompatibility together in 1040.366 seconds with race detection on an intermediate snapshot. The reinstatement case now requires the suspended token to remain revoked and obtains a fresh session. The Owner registration failure did not recur in this run. Three J10 Business, collection and quote completion journeys also passed locally before subsequent edits. Preserve these tests when updating related contracts.
 
-The staging configuration has been checked offline. TestStagingBrokerPermissions used a private JetStream server and separate worker accounts. CI, final joined journeys, full restore and backlog reconciliation are pending. Historical notes below describe their own snapshots.
+The staging configuration has been checked offline. TestStagingBrokerPermissions used a private JetStream server and separate worker accounts. Final CI, joined journeys and backlog reconciliation are pending. The populated Provider restore now passes on an isolated PostgreSQL instance. Historical notes below describe their own snapshots.
 
 ### Field teams and attendance
 

@@ -57,13 +57,22 @@ func (s *svc) changeRental(action string) http.HandlerFunc {
 			}
 			b := env.Data
 			expected := map[string]string{"quote": "QUOTED", "reserve": "HELD", "approve-extension": "HELD", "confirm": "CONFIRMED", "cancel": "CANCELLED", "breakdown": "BREAKDOWN", "accept-replacement": "OUT", "dispute": "DISPUTED", "accept-damage": "REFUND_DUE"}
+			if action == "confirm" && b.Terms.ContinuationOf != nil && b.Terms.Deposit == 0 {
+				expected["confirm"] = "CLOSED"
+			}
+			if action == "receive" && b.ReceivedAt != nil && b.DispatchedAt != nil && in.Destination != nil && b.Terms.Destination != nil && *in.Destination == *b.Terms.Destination {
+				expected["receive"] = "OUT"
+			}
+			if action == "remedy" && (b.State == "REFUND_DUE" || b.State == "DISPUTED") && b.RemedyID != nil && b.RemedyID.ValidateV7() == nil && b.RemedyState == "QUEUED" && in.Damage != nil && *in.Damage == b.Damage {
+				expected["remedy"] = b.State
+			}
 			digest := in.Digest
 			if action == "approve-extension" {
 				digest = in.ExtensionDigest
 			}
-			if b.ID.ValidateV7() != nil || b.Terms.ID != b.ID || b.Digest != b.Terms.Digest() || expected[action] != b.State ||
+			if b.ID.ValidateV7() != nil || b.Terms.ID != b.ID || b.Digest != b.Terms.Digest() || expected[action] == "" || expected[action] != b.State ||
 				action == "accept-replacement" && (b.CurrentEquipment == nil || *b.CurrentEquipment != in.Equipment || in.ReplacementDigest == "" || b.AcceptedReplacement != in.ReplacementDigest) ||
-				action == "quote" && (b.Terms.Equipment != in.Equipment || b.Terms.Units != in.Units || b.Version != 1) ||
+				action == "quote" && (b.Terms.Equipment != in.Equipment || (in.Destination == nil) != (b.Terms.Destination == nil) || in.Destination != nil && *in.Destination != *b.Terms.Destination || b.Terms.Units != in.Units || b.Version != 1) ||
 				action != "quote" && (b.ID != id || b.Version != in.Version+1 || b.Digest != digest) {
 				return apperrors.Conflict("RENTAL_CHANGED", "Review the rental terms.")
 			}

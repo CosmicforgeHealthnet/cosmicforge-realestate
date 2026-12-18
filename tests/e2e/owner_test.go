@@ -144,6 +144,11 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 		p.start(string(s)+" api", string(s)+"-api", env(apiAddr))
 		p.start(string(s)+" worker", string(s)+"-worker", env(workerAddr))
 		waitReady(t, "http://"+apiAddr)
+		if s == platform.IndividualOwnerService {
+			if err := checkOwnerListener(p.internal[s]); err != nil {
+				t.Fatal(err)
+			}
+		}
 		waitReady(t, "http://"+workerAddr)
 	}
 	p.captureFile = filepath.Join(t.TempDir(), "notifications.jsonl")

@@ -319,15 +319,23 @@ S['ProjectLine']['properties']['type_id']={'type':'string','format':'uuid','exam
 S['ProjectSchedule']=fields(grant='ProjectGrant',boq_version='int64',lines='[]ProjectLine',digest='string')
 for model in ('ProjectGrant','ProjectLine','ProjectSchedule'):
  S[model]['required']=list(S[model]['properties'])
-S['ManagedTerms']=fields(property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
+S['ManagedTerms']=fields(goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
 S['ManagedGrant']=fields(command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')
 S['SupplyDecision']=fields(id='ids.ID',action='string',version='int64',digest='string',reason='string')
 S['ManagedGrant']['properties']['decision']=ref('SupplyDecision')
 S['SupplyDelivery']=fields(id='ids.ID',digest='string',reference='string',quantity='string',dispatched_at='time.Time',decision='string',decided_at='time.Time',reason='string')
 S['SupplyQuoteLine']=fields(kind='string',description='string',brand='string',grade='string',quantity='int64',unit='string',unit_minor='int64')
 S['SupplyQuote']=fields(id='ids.ID',request_id='ids.ID',revision='int64',digest='string',demand='any',assessment='string',scope='string',warranty_terms='string',exclusions='string',warranty_days='int64',crew_size='int64',time_zone='string',starts_at='time.Time',valid_until='time.Time',duration_minutes='int64',total_minor='int64',currency='string',lines='[]SupplyQuoteLine')
-S['SupplyStatus']=fields(id='ids.ID',command_id='ids.ID',source_digest='string',state='string',version='int64',warranty_days='int64',deliveries='[]SupplyDelivery',quote='SupplyQuote',booking_id='ids.ID',remaining='string')
-S['SupplyOrder']=fields(id='ids.ID',version='int64',property_id='ids.ID',action='string',terms='ManagedTerms',digest='string',state='string',direct='bool',budget_id='ids.ID',provider='SupplyStatus',pending='SupplyDecision',observed_at='time.Time')
+S['SupplyInvoice']=fields(order_id='ids.ID',command_id='ids.ID',source_digest='string',delivery_digest='string',amount_minor='int64',tax_minor='int64',fee_minor='int64',currency='string',policy_id='ids.ID',policy_version='string',requires_custody='bool',expires_at='time.Time',digest='string')
+S['SupplyCheckout']=fields(version='int64',digest='string',email='string')
+S['SupplyCheckout']['required']=list(S['SupplyCheckout']['properties'])
+S['SupplyPayment']=fields(intent_id='ids.ID',amount_minor='int64',currency='string',state='string',settlement_state='string',funding_confirmed='bool',refunded_minor='int64',reversed_minor='int64')
+S['SupplyCheckoutResult']=copy.deepcopy(S['SupplyPayment'])
+S['SupplyCheckoutResult']['properties']['checkout_url']=typ('string')
+S['SupplyStatus']=fields(invoice='SupplyInvoice',id='ids.ID',command_id='ids.ID',source_digest='string',state='string',version='int64',warranty_days='int64',deliveries='[]SupplyDelivery',quote='SupplyQuote',booking_id='ids.ID',remaining='string')
+S['SupplyHandover']=fields(assignment_id='ids.ID',manager_id='ids.ID',permission_version='int64',expires_at='time.Time')
+S['SupplyHandoverInput']=fields(version='int64',digest='string',action='string',target='SupplyHandover')
+S['SupplyOrder']=fields(handover='SupplyHandover',payment_approval_id='ids.ID',payment_digest='string',payment='SupplyPayment',id='ids.ID',version='int64',property_id='ids.ID',action='string',terms='ManagedTerms',digest='string',state='string',direct='bool',budget_id='ids.ID',provider='SupplyStatus',pending='SupplyDecision',observed_at='time.Time')
 S['SupplyOrders']=fields(items='[]SupplyOrder')
 S['SupplyCatalogue']=fields(items='[]any')
 S['ManagedTerms']['required']=['listing_id','listing_version','source_version','amount_minor','currency','deadline']
@@ -335,9 +343,16 @@ route('GET','/supply/catalogue','maintenance:read',res='SupplyCatalogue',notes='
 route('GET','/supply/orders','finance:read',res='SupplyOrders',notes='Requires property maintenance:read. Page through orders by ID cursor.')
 route('GET','/supply/orders/{id}','finance:read',res='SupplyOrder',notes='Review last known provider receipt, exact delivery and quotation history.')
 route('POST','/supply/purchase-requests','finance:write','BusinessSupplyRequest','SupplyOrder',201,True,True,notes='Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.')
-route('POST','/supply/orders/{id}/approve','finance:approve','BusinessSupplyReview','SupplyOrder',200,True,True,notes='AUTHORIZE and ACCEPT_QUOTE require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.')
+route('POST','/supply/orders/{id}/handover','finance:approve','SupplyHandoverInput','SupplyOrder',200,True,True,notes='GRANT or REVOKE status visibility for the named replacement assignment. Requires maintenance:write and recent MFA.')
+route('POST','/supply/orders/{id}/approve','finance:approve','BusinessSupplyReview','SupplyOrder',200,True,True,notes='AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.')
+route('POST','/supply/orders/{id}/checkout','finance:write','SupplyCheckout','SupplyCheckoutResult',200,True,True,notes='Use the approved delivery invoice digest. Requires recent MFA and maintenance:write.')
+route('GET','/supply/orders/{id}/payment','finance:read',res='SupplyPayment',notes='Read back the exact locked invoice and collection through Payment.')
 route('POST','/supply/orders/{id}/reconcile','finance:write','BusinessSupplyRefresh','SupplyOrder',200,True,True,notes='Forward any durable approval and read the authorized provider outcome.')
 assignment='/provider-assignments/{id}'
+S['AssetServiceReport']=fields(asset_id='ids.ID',version='int64',fault='string',service='string',checklist='string',part='string',part_serial='string',batch='string',recommendation='string',estimated_minor='int64',next_due='time.Time')
+S['AssetVisit']=fields(recorded_at='time.Time',report='AssetServiceReport')
+S['AssetHistory']=fields(asset_id='ids.ID',job_id='ids.ID',request_id='ids.ID',version='int64',name='string',model='string',serial='string',installed_on='string',manufacturer_warranty_until='string',currency='string',job_state='string',warranty_reference='string',warranty_state='string',workmanship_until='string',claim_state='string',record_digest='string',history='[]AssetVisit',repeated_fault='bool')
+route('GET',assignment+'/asset-service','maintenance:read',res='AssetHistory',notes='Read technical service history for an assigned asset within the authorized property.')
 route('POST',assignment+'/payment-approval','finance:approve','MaintenanceCollectionApproval','MaintenanceBinding',201,True,True,notes='Verified work order and completed Artisan assignment with maintenance:approve. Creates one immutable approval per work order.')
 route('POST',assignment+'/checkout','finance:write','MaintenanceCheckout','PaymentIntent',200,True,True,notes='Locks the exact maintenance approval and creates one collection via Payment.')
 route('GET',assignment+'/payment','finance:read',res='MaintenancePayment',notes='Read back the assigned maintenance collection and settlement.')
@@ -463,7 +478,7 @@ for r in R:
  if method=='GET' and path in ('/api/v1/business/supply/catalogue','/api/v1/business/supply/orders'):
   parameters += [{'name':'property_id','in':'query','required':True,'schema':typ('ids.ID')},{'name':'cursor','in':'query','schema':typ('ids.ID')}]
   if path.endswith('/catalogue'):parameters += [{'name':'kind','in':'query','required':True,'schema':{'type':'string','enum':['products','services','equipment','vendors']}},{'name':'q','in':'query','schema':typ('string')},{'name':'region','in':'query','schema':typ('string')}]
- if path=='/internal/v1/business-supply/provider-assignments/{id}/payment':
+ if path in ('/internal/v1/business-supply/provider-assignments/{id}/payment','/internal/v1/business-supply/provider-assignments/{id}/asset-service'):
   parameters.append({'name':'account_id','in':'query','required':True,'schema':typ('ids.ID')})
  if path=='/internal/v1/business-supply/project-authorizations/{id}/schedule':
   parameters.append({'name':'digest','in':'query','required':True,'schema':{'type':'string','pattern':'^[0-9a-f]{64}$'}})

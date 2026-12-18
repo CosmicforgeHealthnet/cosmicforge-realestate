@@ -92,7 +92,7 @@ type harness struct {
 
 var callers = []platform.Service{
 	platform.APIGateway, platform.IndividualOwnerService, platform.MarketplaceService, platform.AdminService,
-	platform.VerificationService, platform.PaymentService, platform.MediaDocumentService,
+	platform.VerificationService, platform.PaymentService, platform.MediaDocumentService, platform.ArtisanService,
 }
 
 func newHarness(t *testing.T) *harness {

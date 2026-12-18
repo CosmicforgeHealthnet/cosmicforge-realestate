@@ -3527,6 +3527,34 @@
   },
   {
     "method": "GET",
+    "path": "/internal/v1/business-supply/provider-assignments/{id}/asset-service",
+    "capability": "signed:artisan-service",
+    "request": null,
+    "response": "AssetHistory",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. ",
+    "transport": "internal",
+    "handler": "internalAssetHistory"
+  },
+  {
+    "method": "POST",
+    "path": "/internal/v1/business-supply/provider-assignments/{id}/asset-service",
+    "capability": "signed:artisan-service",
+    "request": "AssetServiceReport",
+    "response": "AssetHistory",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. ",
+    "transport": "internal",
+    "handler": "internalAssetReport"
+  },
+  {
+    "method": "GET",
     "path": "/internal/v1/business-supply/provider-assignments/{id}/payment",
     "capability": "signed:artisan-service",
     "request": null,
@@ -13781,6 +13809,18 @@
   },
   {
     "method": "POST",
+    "path": "/api/v1/business/supply/orders/{id}/handover",
+    "capability": "finance:approve",
+    "request": "SupplyHandoverInput",
+    "response": "SupplyOrder",
+    "status": 200,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "GRANT or REVOKE status visibility for the named replacement assignment. Requires maintenance:write and recent MFA."
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/business/supply/orders/{id}/approve",
     "capability": "finance:approve",
     "request": "BusinessSupplyReview",
@@ -13789,7 +13829,31 @@
     "idempotent": true,
     "step_up": true,
     "public": false,
-    "notes": "AUTHORIZE and ACCEPT_QUOTE require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest."
+    "notes": "AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/supply/orders/{id}/checkout",
+    "capability": "finance:write",
+    "request": "SupplyCheckout",
+    "response": "SupplyCheckoutResult",
+    "status": 200,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Use the approved delivery invoice digest. Requires recent MFA and maintenance:write."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/supply/orders/{id}/payment",
+    "capability": "finance:read",
+    "request": null,
+    "response": "SupplyPayment",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Read back the exact locked invoice and collection through Payment."
   },
   {
     "method": "POST",
@@ -13802,6 +13866,18 @@
     "step_up": true,
     "public": false,
     "notes": "Forward any durable approval and read the authorized provider outcome."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/provider-assignments/{id}/asset-service",
+    "capability": "maintenance:read",
+    "request": null,
+    "response": "AssetHistory",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Read technical service history for an assigned asset within the authorized property."
   },
   {
     "method": "POST",

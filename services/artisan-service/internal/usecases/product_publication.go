@@ -42,6 +42,9 @@ type moderationCase struct {
 }
 
 func publicationRequirements(p productView, rule domainkit.ProviderPolicy) error {
+	if (slices.Contains(p.Modes, "PREORDER") || slices.Contains(p.Modes, "MADE_TO_ORDER")) && (p.Supply == nil || p.Supply.LeadDays < 1) {
+		return apperrors.Unprocessable("LEAD_TIME_REQUIRED", "Supply an estimated lead time for future production.")
+	}
 	var condition, brand string
 	if len(rule.Brands) > 0 && (json.Unmarshal(p.Attributes["brand"], &brand) != nil || !slices.Contains(rule.Brands, brand)) {
 		return apperrors.Unprocessable("BRAND_RESTRICTED", "Choose a permitted brand for this type.")
@@ -221,6 +224,9 @@ func (s *svc) productTransition(action string) http.HandlerFunc {
 			}
 			_, err = tx.Exec(ctx, `UPDATE vendor_products SET state=$2,updated_at=now() WHERE id=$1`, id, target)
 			p.State = target
+			if err == nil {
+				err = s.productChanged(ctx, tx, p)
+			}
 			return domainkit.Change{Body: p, Audit: &audit.Event{Action: "vendor.product." + action, TargetType: "product", TargetID: id, Changes: map[string]any{"state": target, "version": p.Version}}}, err
 		})
 	}

@@ -123,6 +123,7 @@ func (s *Service) DomainJobs(cfg JobConfig) []Job {
 	}
 	return []Job{
 		{Name: "wallet-registration", Run: s.DeliverWalletRegistrations},
+		{Name: "supply-reconciliation", Run: func(ctx context.Context) error { return s.ReconcileSupplyOrders(ctx, int(cfg.Batch)) }},
 		{Name: "payout-cooling-off", Run: func(ctx context.Context) error {
 			_, err := s.ActivateCooledPayoutAccounts(ctx, cfg.Batch)
 			return err

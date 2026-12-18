@@ -321,11 +321,15 @@ func TestJetStreamRecoveryAndDuplicateTolerance(t *testing.T) {
 	var seen atomic.Int32
 	cons, err := conn.Consume(ctx, jetstream.ConsumerConfig{Stream: "REALESTATE_THING", Durable: "thing-consumer", AckWait: 2 * time.Second},
 		func(ctx context.Context, d events.Delivery) error {
-			seen.Add(1)
 			if err := handler(ctx, d); err != nil {
 				return err
 			}
-			return handler(ctx, d) // duplicate delivery of the same event
+			if err := handler(ctx, d); err != nil { // duplicate delivery of the same event
+				return err
+			}
+			// Count completed duplicate checks, never in-flight transactions.
+			seen.Add(1)
+			return nil
 		})
 	if err != nil {
 		t.Fatal(err)

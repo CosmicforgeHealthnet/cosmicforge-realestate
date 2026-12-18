@@ -26,6 +26,7 @@ var managerRecordKinds = map[string]struct {
 	"maintenance":         {"maintenance_requests", []string{"maintenance:write"}},
 	"rent-obligations":    {"rent_obligations", []string{"residential:write"}},
 	"deposit-obligations": {"deposit_obligations", []string{"residential:write"}},
+	"supply-handovers":    {"", []string{"maintenance:write"}},
 	"vendor-quotes":       {"vendor_quote_refs", []string{"maintenance:write"}},
 	"work-orders":         {"work_orders", []string{"maintenance:write"}},
 	"reservations":        {"reservations", []string{"pms:write", "pms:read", "reservations:write"}},
@@ -69,6 +70,10 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 	}
 	if e != nil {
 		reply(w, r, 0, nil, e)
+		return
+	}
+	if r.URL.Query().Get("kind") == "supply-handovers" {
+		h.managerSupplyHandovers(w, r, org, id, account, a.ScopeID)
 		return
 	}
 	items, e := commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT to_jsonb(x)-'created_by'-'last_actor_id' FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2 ORDER BY created_at DESC,id LIMIT 100`, org, a.ScopeID)

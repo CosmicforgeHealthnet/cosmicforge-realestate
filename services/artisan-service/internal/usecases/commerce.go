@@ -49,6 +49,7 @@ func quoteProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 		out.Conversion = &conversion
 	}
 	v := p.Variants[index]
+	out.Options, out.Supply = v.Options, p.Supply
 	var available bool
 	err = tx.QueryRow(ctx, `SELECT coalesce(sum(l.on_hand-h.held),0)>=$2::text::numeric FROM vendor_stock_lots l
  CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held FROM vendor_stock_reservations

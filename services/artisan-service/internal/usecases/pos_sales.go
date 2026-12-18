@@ -161,6 +161,9 @@ func (s *svc) posSale(offline bool) http.HandlerFunc {
 				return domainkit.Change{}, posError(e)
 			}
 			var id ids.ID
+			if e = lockPOSLocal(ctx, tx, c, false); e != nil {
+				return domainkit.Change{}, e
+			}
 			var prior string
 			e = tx.QueryRow(ctx, "SELECT id,digest FROM vendor_pos_receipts WHERE device_id=$1 AND local_id=$2", c.Device, c.Local).Scan(&id, &prior)
 			if e == nil {

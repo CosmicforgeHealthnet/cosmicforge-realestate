@@ -44,7 +44,7 @@ func feedbackSubject(ctx context.Context, tx pgx.Tx, in domainkit.BuyerFeedback,
 		sql = `SELECT e.workspace_id,v.category_case_id,e.product_id,jsonb_build_object('product_version',e.product_version,'serial',e.serial,'equipment_id',e.id,'payment_quote',b.payment_quote,'agreement_digest',b.agreement->>'digest')
  FROM vendor_rentals b JOIN vendor_equipment e ON e.id=b.equipment_id
  JOIN vendor_publication_reviews v ON v.product_id=e.product_id AND v.version=e.product_version
- WHERE b.id=$1 AND b.buyer_ref=$2 AND (b.state='CLOSED' OR $3 AND b.state NOT IN ('QUOTED','EXPIRED')) FOR SHARE OF b`
+ WHERE b.id=$1 AND b.buyer_ref=$2 AND b.continuation_of IS NULL AND (b.state='CLOSED' OR $3 AND b.state NOT IN ('QUOTED','EXPIRED')) FOR SHARE OF b`
 	case "CUSTOM_ORDER":
 		sql = `SELECT b.workspace_id,v.category_case_id,b.product_id,jsonb_build_object('product_version',b.product_version,'sku_id',b.sku_id,'balance_id',b.balance_id)
  FROM vendor_custom_orders b JOIN vendor_publication_reviews v ON v.product_id=b.product_id AND v.version=b.product_version

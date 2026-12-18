@@ -37,6 +37,9 @@ const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWA
  WHERE x.return_id=r.id AND (x.collected_at IS NOT NULL OR (h.state='HELD' AND h.expires_at>clock_timestamp()))),
  'requested_minor',f.amount_minor,'refunded_minor',f.refunded_minor,'review_received',f.acknowledged_at IS NOT NULL,'state',r.state,'version',r.version,'disposition',coalesce(r.disposition,'')) ORDER BY r.id)
  FROM vendor_returns r LEFT JOIN vendor_refund_requests f ON f.return_id=r.id JOIN vendor_stock_reservations res ON res.id=r.reservation_id JOIN vendor_stock_lots l ON l.id=res.lot_id WHERE r.shipment_id=s.id),
+ 'delivery',(SELECT jsonb_build_object('mode',d.mode,'state',coalesce(j.state,'REQUESTED'),
+ 'version',coalesce(j.version,0),'updated_at',coalesce(j.updated_at,d.requested_at))
+ FROM vendor_delivery_requests d LEFT JOIN vendor_transport_jobs j ON j.shipment_id=d.shipment_id WHERE d.shipment_id=s.id),
  'state',s.state,'proof_until',s.proof_until,'inspected_at',s.inspected_at) ORDER BY s.id) FROM vendor_shipments s WHERE s.order_id=o.id)
  FROM vendor_seller_orders o `
 

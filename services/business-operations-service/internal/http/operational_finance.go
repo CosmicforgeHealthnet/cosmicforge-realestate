@@ -1327,7 +1327,7 @@ func (h *Handler) financeReport(w http.ResponseWriter, r *http.Request) {
 // ProcessFinance runs Section 15 workers: payout change cooling-off with
 // Payment re-verification, channel remittance reconciliation and expiry.
 func (h *Handler) ProcessFinance(ctx context.Context, limit int) error {
-	return errors.Join(h.processPayoutChanges(ctx, limit), h.processSettlements(ctx, limit), h.processExpenseExpiry(ctx, limit))
+	return errors.Join(h.processPayoutChanges(ctx, limit), h.processSettlements(ctx, limit), h.processExpenseExpiry(ctx, limit), h.ReconcileSupplyOrders(ctx, limit))
 }
 
 func (h *Handler) processPayoutChanges(ctx context.Context, limit int) error {

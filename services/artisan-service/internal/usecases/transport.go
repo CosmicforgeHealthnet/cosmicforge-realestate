@@ -32,14 +32,16 @@ func (s *svc) requestDelivery(w http.ResponseWriter, r *http.Request) {
  JOIN vendor_checkout_holds c ON c.id=o.hold_id JOIN vendor_commerce_quotes q ON q.id=c.quote_id
  JOIN vendor_pickup_windows w ON w.id=h.window_id
  WHERE h.id=$1 AND h.state IN ('PICKED','PACKED') AND c.state='PAID' AND q.buyer_ref=$2 AND q.checkout_ref=$3 AND q.digest=$4 AND q.id=$5
- AND o.state IN ('PAID','PARTIAL') AND w.ends_at>now() FOR UPDATE OF o,h`, in.Shipment, in.Buyer, in.Checkout, in.Digest, in.Quote).Scan(&ok)
+ AND o.state IN ('PAID','PARTIAL') AND w.ends_at>now()
+ AND NOT EXISTS(SELECT FROM vendor_pickup_delegations d WHERE d.shipment_id=h.id AND d.revoked_at IS NULL AND d.used_at IS NULL)
+ FOR UPDATE OF o,h`, in.Shipment, in.Buyer, in.Checkout, in.Digest, in.Quote).Scan(&ok)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return domainkit.Change{}, missingOrder()
 		}
 		if e != nil {
 			return domainkit.Change{}, e
 		}
-		tag, e := tx.Exec(ctx, "INSERT INTO vendor_delivery_requests(shipment_id,destination_ref,region,mode) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", in.Shipment, in.Destination, in.Region, in.Mode)
+		tag, e := tx.Exec(ctx, "INSERT INTO vendor_delivery_requests(shipment_id,destination_ref,region,mode) SELECT $1,$2,$3,$4 WHERE NOT EXISTS(SELECT FROM vendor_pickup_delegations WHERE shipment_id=$1 AND revoked_at IS NULL AND used_at IS NULL) ON CONFLICT DO NOTHING", in.Shipment, in.Destination, in.Region, in.Mode)
 		if e != nil {
 			return domainkit.Change{}, e
 		}

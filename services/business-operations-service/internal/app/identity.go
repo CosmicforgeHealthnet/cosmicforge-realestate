@@ -52,6 +52,10 @@ func (a *App) EnableIdentity(loader *config.Loader) error {
 			return e
 		}
 		domain.Payment = client
+		domain.SupplyPayments, e = httpx.NewClient(httpx.ClientConfig{BaseURL: endpoint, Tokens: identity.Signer, Audience: string(platform.PaymentService), Timeout: 8 * time.Second})
+		if e != nil {
+			return e
+		}
 	}
 	domain.ChannelAdapters = map[string]distribution.Adapter{"BOOKING_COM": distribution.DisabledAdapter{Provider: "BOOKING_COM"}, "AIRBNB": distribution.DisabledAdapter{Provider: "AIRBNB"}}
 	if endpoint := loader.String("MARKETPLACE_SERVICE_URL", ""); endpoint != "" {

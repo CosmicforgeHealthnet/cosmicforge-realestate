@@ -19,7 +19,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -254,26 +253,13 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 			"SERVICE_AUTH_KEY_ID": k.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(k.priv), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
 			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms", "DATABASE_URL": p.dbs[s]}
 	}
-	// Hold every listener until all addresses are chosen so no two
-	// processes are handed the same port.
-	var held []net.Listener
-	reserve := func() string {
-		l, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			t.Fatal(err)
-		}
-		held = append(held, l)
-		return l.Addr().String()
-	}
+	reserve := func() string { return freeAddr(t) }
 	addrs := map[platform.Service][2]string{}
 	for _, s := range services[1:] {
 		addrs[s] = [2]string{reserve(), reserve()}
 		p.internal[s] = "http://" + addrs[s][0]
 	}
 	gwAddr := reserve()
-	for _, l := range held {
-		_ = l.Close()
-	}
 	userTokens := func(s platform.Service) []string {
 		d, _ := platform.DomainForService(s)
 		k := p.userKeys[d]

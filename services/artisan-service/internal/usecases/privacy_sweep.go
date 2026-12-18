@@ -184,7 +184,7 @@ func (s *svc) refreshPrivacy(ctx context.Context, p privacyTask) error {
   resolved_at=CASE WHEN $7 IN ('REJECTED','COMPLETED') THEN now() END,
   scrub_at=CASE WHEN $7 IN ('REJECTED','COMPLETED') THEN now()+interval '30 days' END,
   valid_until=CASE WHEN $7='COMPLETED' AND action IN ('ACCESS','EXPORT') THEN now()+interval '15 minutes' END,
-  next_check=CASE WHEN $7 IN ('BLOCKED','READY') THEN now()+interval '5 minutes' END WHERE id=$1`, p.ID, d.ID, d.Version, d.Outcome, d.Maker, d.Checker, next, reason)
+  next_check=CASE WHEN $8='LEGAL_HOLD' THEN now()+interval '1 minute' WHEN $7 IN ('BLOCKED','READY') THEN now()+interval '5 minutes' END WHERE id=$1`, p.ID, d.ID, d.Version, d.Outcome, d.Maker, d.Checker, next, reason)
 		if err != nil {
 			return err
 		}

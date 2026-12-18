@@ -43,6 +43,54 @@ func redisClient(t *testing.T) redis.UniversalClient {
 	return c
 }
 
+func TestPrimePreservesFirstRequestBudget(t *testing.T) {
+	rdb := redisClient(t)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	if err := Prime(ctx, rdb); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := gcra.Exists(ctx, rdb).Result()
+	if err != nil || len(loaded) != 1 || !loaded[0] {
+		t.Fatalf("missing GCRA script %v %v", loaded, err)
+	}
+	l := New(rdb, "preload-test:"+ids.New().String(), logging.Discard())
+	policy := Policy{Rate: 1, Period: time.Minute, Burst: 1, FailClosed: true}
+	for i := range 2 {
+		d, err := l.Allow(t.Context(), "auth-sensitive", "ip:test", policy)
+		if err != nil || d.Allowed != (i == 0) || d.Degraded {
+			t.Fatalf("request %d: %+v %v", i, d, err)
+		}
+	}
+}
+
+type blockedPreload struct {
+	redis.Scripter
+	release chan struct{}
+}
+
+func (b blockedPreload) ScriptLoad(ctx context.Context, _ string) *redis.StringCmd {
+	<-b.release
+	return redis.NewStringResult("", ctx.Err())
+}
+
+func TestPrimeDeadlineDuringDial(t *testing.T) {
+	client := blockedPreload{release: make(chan struct{})}
+	defer close(client.release)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- Prime(ctx, client) }()
+	select {
+	case err := <-done:
+		if err != context.DeadlineExceeded {
+			t.Fatal(err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("preload delayed startup beyond its deadline")
+	}
+}
+
 // Two limiter instances (two gateway replicas) share one budget.
 func TestDistributedBudgetAcrossReplicas(t *testing.T) {
 	rdb := redisClient(t)

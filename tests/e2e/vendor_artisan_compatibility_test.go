@@ -21,10 +21,10 @@ import (
 
 func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	p := startCrossPlatform(t)
-	// Only this disposable test rail accepts the goods category.
+	// Only the disposable test rail accepts these goods, visit, manufacturing and register charges.
 	p.stopAPI(platform.PaymentService)
 	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
-		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","VENDOR_GOODS"`, 1)
+		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","VENDOR_GOODS","ARTISAN_SERVICE","VENDOR_MANUFACTURING","COMMERCE_POS"`, 1)
 	}
 	p.startAPI(platform.PaymentService)
 	p.restartWorker(platform.PaymentService)
@@ -235,7 +235,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		"expected_version": 1, "details": map[string]any{"categories": []string{artisanCategory}, "regions": []string{"NG-LA"}},
 	}, ids.New().String(), http.StatusOK)
 	call(http.MethodPut, flowPath+"/role-details/VENDOR", session.AccessToken, map[string]any{
-		"expected_version": 1, "details": map[string]any{"categories": []string{vendorCategory}, "merchant_models": []string{"RETAIL"}},
+		"expected_version": 1, "details": map[string]any{"categories": []string{vendorCategory}, "merchant_models": []string{"RETAIL", "MANUFACTURER"}},
 	}, ids.New().String(), http.StatusOK)
 	categoryInput := map[string]any{"requirement_key": "CATEGORY_ELIGIBILITY", "role": "ARTISAN", "category_key": artisanCategory, "media_ids": []ids.ID{legalDocument}}
 	call(http.MethodPost, workspace+"/verification-cases", session.AccessToken, categoryInput, ids.New().String(), http.StatusUnprocessableEntity)
@@ -276,7 +276,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	p.run(string(platform.ArtisanService)+"-migrate", map[string]string{"DATABASE_URL": p.dbs[platform.ArtisanService]}, "catalogue", "--apply")
 	policy := map[string]any{
 		"category_type_id": "0b274e69-abc0-55ce-bb9f-bb9fee0863bf", "role": "VENDOR", "schema_version": 1, "version": 1,
-		"effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"READY_STOCK"},
+		"effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"},
 		"conditions": []string{"NEW"}, "required_proofs": []string{"LEGAL", "CATEGORY"},
 	}
 	var rule struct{ ID, Digest, State string }
@@ -616,6 +616,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		return fresh != code
 	})
 	call("POST", canonical+"/auth/step-up/verify", session.AccessToken, map[string]string{"challenge_id": challenge.ID, "code": fresh}, "", 200)
+	exerciseBookingPayment(t, p, draft.WorkspaceID, session.AccessToken, client, otherClient, acceptedJob.Booking)
 	var member struct{ ID string }
 	call("POST", workspace+"/invitations", session.AccessToken, invite, ids.New().String(), 201).data(t, &member)
 	invitationMail := regexp.MustCompile("staff invitation")
@@ -654,7 +655,8 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		return shift.ID != ""
 	})
 	jobRequest["deadline"] = now.Add(20 * time.Hour)
-	jobRequest["description"] = "Repoint a second wall"
+	jobRequest["description"] = "Prepare the wall and install a custom moulded section"
+	estimate["scope"] = "Fit a separately purchased custom cement section"
 	call("POST", jobs, client, jobRequest, ids.New().String(), 200).data(t, &job)
 	providerJob = canonical + "/artisan/job-requests/" + job.ID
 	call("POST", providerJob+"/assess", session.AccessToken, map[string]any{"version": 1, "detail": "Masonry crew required"}, ids.New().String(), 200)
@@ -687,9 +689,16 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 404)
 	call("POST", rolePath+"/renew", session.AccessToken, map[string]any{"version": paused.Version, "category_case_id": verification.ID}, ids.New().String(), 200)
 	active = checkRoles("ACTIVE")
-	call("POST", rolePath+"/withdraw", session.AccessToken, map[string]any{"version": active.Version}, ids.New().String(), 200)
+	withdrawal := call("POST", rolePath+"/withdraw", session.AccessToken, map[string]any{"version": active.Version}, ids.New().String(), 202)
+	if !bytes.Contains(withdrawal.body, []byte(`"state":"PENDING_ADMIN"`)) {
+		t.Fatalf("missing withdrawal review: %s", withdrawal.body)
+	}
 	call("POST", reviewPath, session.AccessToken, nil, ids.New().String(), 200)
-	checkRoles("WITHDRAWING")
+	// Pause new intake while preserving the original private role and existing appointments.
+	if refreshed := checkRoles("ACTIVE"); refreshed.ID != active.ID {
+		t.Fatal("withdrawal review replaced the grant")
+	}
+	call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 404)
 	call(http.MethodGet, casePath, legacySession.AccessToken, nil, "", http.StatusNotFound)
 	call(http.MethodGet, categoryPath, legacySession.AccessToken, nil, "", http.StatusNotFound)
 	call(http.MethodPost, reviewPath, legacySession.AccessToken, nil, ids.New().String(), http.StatusNotFound)
@@ -702,7 +711,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 
 	photo := uploadProof("cement.png", "IMAGE", "")
 	productInput := map[string]any{"workspace_id": draft.WorkspaceID, "category_type_id": policy["category_type_id"], "schema_version": 1,
-		"title": "Portland cement", "description": "Sealed 50 kg bags", "currency": "NGN", "listing_modes": []string{"READY_STOCK"}, "media_ids": []ids.ID{photo},
+		"title": "Portland cement", "description": "Sealed 50 kg bags", "currency": "NGN", "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "media_ids": []ids.ID{photo},
 		"attributes": map[string]any{"brand": "Test Cement", "unit_of_sale": "BAG", "condition": "NEW", "grade": "42.5", "bag_weight_kg": 50, "certification_refs": []ids.ID{productDocument}},
 		"variants":   []map[string]any{{"sku": "CEMENT-50", "label": "50 kg bag", "price_minor": 850000}},
 		"region":     "NG-LA", "delivery_terms": "Pickup only", "return_terms": "Return unopened bags within 14 days", "warranty_terms": "Manufacturer terms apply", "warranty_days": 30, "warranty_issuer": "Test manufacturer", "return_window_days": 14}
@@ -749,8 +758,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	if len(listing.Variants) != 1 {
 		t.Fatalf("expected one variant: %s", detail.body)
 	}
-	customer, _ := p.domainUser(platform.DomainMarketplace, "products@customer.cross")
+	customer, customerID := p.domainUser(platform.DomainMarketplace, "products@customer.cross")
 	otherCustomer, _ := p.domainUser(platform.DomainMarketplace, "other-products@customer.cross")
+	exerciseFactoryPayment(t, p, session.AccessToken, client, otherClient, product.ID, listing.Variants[0].ID, acceptedJob.Booking, productInput)
 	for _, kind := range []string{"saved-items", "comparisons", "commerce-carts"} {
 		path := "/api/v1/marketplace/" + kind
 		input := map[string]any{"product_id": product.ID, "product_version": 1, "variant_id": listing.Variants[0].ID, "quantity": "1"}
@@ -786,7 +796,12 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			cashier := canonical + "/memberships/" + member.ID
 			call("GET", cashier+"?view=VENDOR", employee.AccessToken, nil, "", 200)
 			call("GET", cashier+"?view=ARTISAN", employee.AccessToken, nil, "", 403)
-			call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "TEST-1", "qty": "3", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 201)
+			exerciseManagerPurchase(t, p, session.AccessToken, depot.ID, product.ID, listing.Variants[0].ID)
+			exerciseElectronicRegister(t, p, legacySession.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
+			var retail struct {
+				ID string `json:"lot_id"`
+			}
+			call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "TEST-1", "qty": "3", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 201).data(t, &retail)
 			key := ids.New().String()
 			for range 2 {
 				quote := call("POST", current+"/quote", customer, map[string]int{"version": 1}, key, 200)
@@ -811,10 +826,23 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			}
 			inventory := canonical + "/vendor/inventory?workspace_id=" + draft.WorkspaceID
 			checkReserved := func(qty string) {
-				result := call("GET", inventory, session.AccessToken, nil, "", 200)
-				if !bytes.Contains(result.body, []byte(`"checkout_reserved":"`+qty+`"`)) {
-					t.Fatalf("reserved: %s", result.body)
+				t.Helper()
+				var stock struct {
+					Items []struct {
+						ID       string `json:"lot_id"`
+						Reserved string `json:"checkout_reserved"`
+					}
 				}
+				call("GET", inventory, session.AccessToken, nil, "", 200).data(t, &stock)
+				for _, lot := range stock.Items {
+					if lot.ID == retail.ID {
+						if lot.Reserved != qty {
+							t.Fatalf("retail lot %s reserved %s, expected %s", lot.ID, lot.Reserved, qty)
+						}
+						return
+					}
+				}
+				t.Fatalf("missing retail batch %s", retail.ID)
 			}
 			checkReserved("2.000000")
 			windows := canonical + "/vendor/pickup-windows"
@@ -1019,10 +1047,19 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					}
 				}
 				call("GET", inventory, session.AccessToken, nil, "", 200).data(t, &inv)
-				if inv.Items[0].OnHand != []string{"2.000000", "1.000000"}[i] {
+				retailQuantity := func() string {
+					for _, lot := range inv.Items {
+						if lot.ID == retail.ID {
+							return lot.OnHand
+						}
+					}
+					t.Fatal("missing retail batch", retail.ID)
+					return ""
+				}
+				if retailQuantity() != []string{"2.000000", "1.000000"}[i] {
 					t.Fatal(inv)
 				}
-				ledger := call("GET", canonical+"/vendor/inventory/"+inv.Items[0].ID+"/reconciliation", session.AccessToken, nil, "", 200)
+				ledger := call("GET", canonical+"/vendor/inventory/"+retail.ID+"/reconciliation", session.AccessToken, nil, "", 200)
 				if !bytes.Contains(ledger.body, []byte(`"balanced":true`)) {
 					t.Fatal(string(ledger.body))
 				}
@@ -1048,7 +1085,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					call("POST", item+"/inspect", session.AccessToken, inspect, ids.New().String(), 200)
 					call("POST", item+"/inspect", session.AccessToken, inspect, ids.New().String(), 409)
 					call("GET", inventory, session.AccessToken, nil, "", 200).data(t, &inv)
-					if inv.Items[0].OnHand != "2.000000" {
+					if retailQuantity() != "2.000000" {
 						t.Fatal(inv)
 					}
 					record := call("GET", current+"/orders", customer, nil, "", 200)

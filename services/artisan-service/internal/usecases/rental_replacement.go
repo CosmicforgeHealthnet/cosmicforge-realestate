@@ -33,7 +33,7 @@ func (s *svc) rentalReplacement(vendor bool) http.HandlerFunc {
 			if err != nil {
 				return err
 			}
-			if b.State != "BREAKDOWN" || b.Version != in.Version || b.Digest != in.Digest || b.Payment == nil || !b.Terms.End.After(s.rt.Now()) || in.Equipment.ValidateV7() != nil || in.Equipment == b.ActiveEquipment() {
+			if b.State != "BREAKDOWN" || b.Version != in.Version || b.Digest != in.Digest || b.Payment == nil || !b.DueAt().After(s.rt.Now()) || in.Equipment.ValidateV7() != nil || in.Equipment == b.ActiveEquipment() {
 				return rentalConflict()
 			}
 			if vendor {
@@ -57,6 +57,7 @@ func (s *svc) rentalReplacement(vendor bool) http.HandlerFunc {
 				return rentalConflict()
 			}
 			t := b.Terms
+			t.End = b.DueAt()
 			t.Equipment = in.Equipment
 			checks, err = s.rentalEligibility(ctx, t, b.Buyer)
 			return err
@@ -67,7 +68,7 @@ func (s *svc) rentalReplacement(vendor bool) http.HandlerFunc {
 				return domainkit.Change{}, err
 			}
 			now := s.rt.Now().UTC().Truncate(time.Microsecond)
-			if b.State != "BREAKDOWN" || b.Version != in.Version || b.Digest != in.Digest || !b.Terms.End.After(now) {
+			if b.State != "BREAKDOWN" || b.Version != in.Version || b.Digest != in.Digest || !b.DueAt().After(now) {
 				return domainkit.Change{}, rentalConflict()
 			}
 			original := b.ActiveEquipment()
@@ -76,6 +77,7 @@ func (s *svc) rentalReplacement(vendor bool) http.HandlerFunc {
 				return domainkit.Change{}, err
 			}
 			t := b.Terms
+			t.End = b.DueAt()
 			t.Equipment, t.Start = in.Equipment, now
 			if err = checks.check(ctx, tx, t, b.Buyer, false); err != nil {
 				return domainkit.Change{}, err
@@ -98,7 +100,7 @@ func (s *svc) rentalReplacement(vendor bool) http.HandlerFunc {
 					state string
 				}{{original, "UNSAFE"}, {in.Equipment, "OUT"}} {
 					var v int64
-					err = tx.QueryRow(ctx, "UPDATE vendor_equipment SET state=$2,version=version+1,inspection_until=NULL WHERE id=$1 RETURNING version", change.id, change.state).Scan(&v)
+					err = tx.QueryRow(ctx, "UPDATE vendor_equipment SET state=$2,version=version+1,inspection_until=CASE WHEN $2='OUT' THEN inspection_until END WHERE id=$1 RETURNING version", change.id, change.state).Scan(&v)
 					if err != nil {
 						return domainkit.Change{}, err
 					}

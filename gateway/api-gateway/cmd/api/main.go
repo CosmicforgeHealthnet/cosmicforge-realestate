@@ -8,10 +8,12 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/gateway/api-gateway/internal/config"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/gateway/api-gateway/internal/ratelimit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/gateway/api-gateway/internal/server"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/buildinfo"
 	sharedcfg "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
@@ -58,6 +60,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	// Warm the connection and rate-limit script before the first short
+	// authentication request. Redis remains optional for edge readiness.
+	warmCtx, cancelWarm := context.WithTimeout(ctx, time.Second)
+	if err := ratelimit.Prime(warmCtx, rdb); err != nil {
+		log.Warn("rate limiter preload unavailable, continuing with normal request checks")
+	}
+	cancelWarm()
 	log.Info("api-gateway starting", "routes", len(cfg.Routes), "commit", buildinfo.Get().Commit)
 	return httpx.ListenAndServe(ctx, httpx.ServerConfig{
 		Addr: cfg.HTTPAddr, Handler: gw.Handler, Logger: log,

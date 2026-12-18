@@ -63,6 +63,12 @@ func (s *svc) quoteRental(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return rentalError(e)
 		}
+		if in.Destination != nil {
+			if in.Destination.ValidateV7() != nil || t.DeliveryTerms == "" {
+				return rentalConflict()
+			}
+			t.Destination = in.Destination
+		}
 		t.End = rentalEnd(t.Start, t.Unit, t.Units)
 		if t.Units < t.Minimum || t.Units > t.Maximum || t.End.IsZero() || t.End.After(t.Start.AddDate(1, 0, 0)) {
 			return rentalConflict()
@@ -150,7 +156,7 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 		if vendor {
 			kind = "VENDOR"
 		}
-		needsCheck := action == "earnings" || action == "authorize" || action == "reserve" || action == "confirm" || action == "handover" || action == "extend" || action == "approve-extension"
+		needsCheck := action == "dispatch" || action == "receive" || action == "earnings" || action == "authorize" || action == "reserve" || action == "confirm" || action == "handover" || action == "extend" || action == "approve-extension"
 		pre := func(ctx context.Context) error {
 			var e error
 			rec, e = readRental(ctx, s.rt.Pool, id, vendor, false)
@@ -160,7 +166,7 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 			if rec.Version != in.Version || in.Digest != rec.Digest {
 				return rentalConflict()
 			}
-			if action == "handover" || action == "inspect" || action == "report-damage" {
+			if action == "dispatch" || action == "handover" || action == "inspect" || action == "report-damage" {
 				if !vendor || in.Media == nil || !jobText(in.Detail) {
 					return apperrors.InvalidRequest("Supply an inspection note and a separate scanned photograph.")
 				}
@@ -172,6 +178,14 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 			}
 			if needsCheck {
 				t := rec.Terms
+				if t.ContinuationOf != nil {
+					if action == "extend" || action == "approve-extension" {
+						return rentalConflict()
+					}
+					if e = s.verifyContinuation(ctx, rec, vendor); e != nil {
+						return e
+					}
+				}
 				if action == "extend" {
 					if in.Units <= t.Units || in.Units > t.Maximum {
 						return rentalConflict()
@@ -203,7 +217,7 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 					return e
 				}
 			}
-			if action == "authorize" || action == "confirm" || action == "handover" || action == "close" {
+			if action == "dispatch" || action == "receive" || action == "authorize" || action == "confirm" || action == "handover" || action == "remedy" || action == "close" {
 				ref := rec.Payment
 				if action == "authorize" {
 					if in.Payment == nil || *in.Payment != id {
@@ -291,8 +305,23 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 					return domainkit.Change{}, rentalConflict()
 				}
 				b.State = "CONFIRMED"
+				if b.Terms.ContinuationOf != nil {
+					b.State = "CLOSED"
+				}
+			case "dispatch":
+				if b.State != "CONFIRMED" || b.DispatchedAt != nil || b.Terms.Destination == nil || now.Before(b.Terms.Start) || !now.Before(b.Terms.End) {
+					return domainkit.Change{}, rentalConflict()
+				}
+				b.DispatchedAt = &now
+				newEquipment = "OUT"
+			case "receive":
+				if b.State != "CONFIRMED" || b.DispatchedAt == nil || in.Destination == nil || b.Terms.Destination == nil || *in.Destination != *b.Terms.Destination || !jobText(in.Detail) || !now.Before(b.Terms.End) {
+					return domainkit.Change{}, rentalConflict()
+				}
+				b.ReceivedAt = &now
+				b.State = "OUT"
 			case "handover":
-				if b.State != "CONFIRMED" || now.Before(b.Terms.Start) || !now.Before(b.Terms.End) {
+				if b.Terms.Destination != nil || b.State != "CONFIRMED" || now.Before(b.Terms.Start) || !now.Before(b.Terms.End) {
 					return domainkit.Change{}, rentalConflict()
 				}
 				b.State = "OUT"
@@ -303,7 +332,8 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 				}
 				b.State = "BREAKDOWN"
 			case "return":
-				if b.State != "OUT" && b.State != "OVERDUE" && b.State != "BREAKDOWN" || in.Usage == nil || *in.Usage < 0 || *in.Usage > int64(now.Sub(b.Terms.Start)/time.Minute)+1 || !jobText(in.Detail) {
+				failedDelivery := b.State == "CONFIRMED" && b.DispatchedAt != nil && b.ReceivedAt == nil
+				if b.State != "OUT" && b.State != "OVERDUE" && b.State != "BREAKDOWN" && !failedDelivery || in.Usage == nil || failedDelivery && *in.Usage != 0 || *in.Usage < 0 || *in.Usage > int64(now.Sub(b.Terms.Start)/time.Minute)+1 || !jobText(in.Detail) {
 					return domainkit.Change{}, rentalConflict()
 				}
 				b.Replacement = nil
@@ -311,7 +341,7 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 				b.Usage = *in.Usage
 				newEquipment = "RETURNED"
 			case "inspect":
-				if b.State != "RETURNED" && b.State != "DISPUTED" || in.Damage == nil || *in.Damage < 0 || *in.Damage > b.Terms.Deposit || in.Safe == nil || *in.Safe && *in.Damage > 0 {
+				if b.RemedyState == "QUEUED" || b.RemedyState == "IN_REVIEW" || b.State != "RETURNED" && b.State != "DISPUTED" || in.Damage == nil || *in.Damage < 0 || *in.Damage > b.Terms.Deposit || in.Safe == nil || *in.Safe && *in.Damage > 0 || b.DispatchedAt != nil && b.ReceivedAt == nil && *in.Damage > 0 {
 					return domainkit.Change{}, rentalConflict()
 				}
 				b.Damage = *in.Damage
@@ -334,6 +364,13 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 				if action == "accept-damage" {
 					b.State = "REFUND_DUE"
 				}
+			case "remedy":
+				if vendor || s.admin == nil || cur.Payment == nil || in.Damage == nil || *in.Damage != b.Damage || !jobText(in.Detail) {
+					return domainkit.Change{}, rentalConflict()
+				}
+				if e = queueRentalRemedy(ctx, tx, &b, *cur.Payment, in.Detail); e != nil {
+					return domainkit.Change{}, e
+				}
 			case "close":
 				if b.State != "REFUND_DUE" || backing.State != "VERIFIED_SUCCESS" || backing.Refund != b.Terms.Deposit-b.Damage {
 					return domainkit.Change{}, rentalConflict()
@@ -348,13 +385,18 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 				if action == "extend" {
 					t = *b.Extension
 				}
-				if e = c.check(ctx, tx, t, cur.Buyer, false); e != nil {
+				if t.ContinuationOf != nil {
+					if e = s.applyContinuation(ctx, tx, cur, b.State); e != nil {
+						return domainkit.Change{}, e
+					}
+				}
+				if e = c.check(ctx, tx, t, cur.Buyer, t.ContinuationOf != nil || action == "receive"); e != nil {
 					return domainkit.Change{}, e
 				}
 			}
 			if newEquipment != "" {
 				var version int64
-				e = tx.QueryRow(ctx, "UPDATE vendor_equipment SET state=$2,version=version+1,inspection_until=NULL WHERE id=$1 RETURNING version", b.ActiveEquipment(), newEquipment).Scan(&version)
+				e = tx.QueryRow(ctx, "UPDATE vendor_equipment SET state=$2,version=version+1,inspection_until=CASE WHEN $2='OUT' THEN inspection_until END WHERE id=$1 RETURNING version", b.ActiveEquipment(), newEquipment).Scan(&version)
 				if e != nil {
 					return domainkit.Change{}, e
 				}
@@ -364,9 +406,9 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 			}
 			b.Version++
 			_, e = tx.Exec(ctx, `UPDATE vendor_rentals SET state=$2,version=$3,agreement=$4,ends_at=$5,payment_quote=$6,
- confirmed_at=CASE WHEN $2='CONFIRMED' THEN clock_timestamp() ELSE confirmed_at END,
+ confirmed_at=CASE WHEN $2='CONFIRMED' AND confirmed_at IS NULL OR $2='CLOSED' AND continuation_of IS NOT NULL THEN clock_timestamp() ELSE confirmed_at END,
  handed_at=CASE WHEN $2='OUT' THEN clock_timestamp() ELSE handed_at END,
- returned_at=CASE WHEN $2='RETURNED' THEN clock_timestamp() ELSE returned_at END WHERE id=$1`, id, b.State, b.Version, b, b.Terms.End, cur.Payment)
+ returned_at=CASE WHEN $2='RETURNED' THEN clock_timestamp() ELSE returned_at END WHERE id=$1`, id, b.State, b.Version, b, b.DueAt(), cur.Payment)
 			if e != nil {
 				return domainkit.Change{}, e
 			}

@@ -1,6 +1,12 @@
 package integration
 
 import (
+	"bytes"
+	"encoding/json"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"net/http"
+	"net/http/httptest"
+
 	"testing"
 	"time"
 
@@ -60,8 +66,63 @@ func TestBusinessManagedSupply(t *testing.T) {
 		t.Fatalf("PM read grant %d", status)
 	}
 	send(approve(50000, c.unit.ID, a.Version), 403)
+	// A second purchase consumes the remaining cap until a signed, unused
+	// cancellation is observed. A partial delivery never frees that commitment.
+	second := approve(30000, c.unit.ID, a.Version)
+	send(second, 201)
+	send(approve(30000, c.unit.ID, a.Version), 403)
+	statusReceipt := domainkit.SupplyStatus{ManagedResult: domainkit.ManagedResult{ID: ids.New(), Command: second["command_id"].(ids.ID), Version: 2, State: "CANCELLED"}, Digest: second["digest"].(string)}
+	third := approve(30000, c.unit.ID, a.Version)
+	partial := domainkit.SupplyStatus{ManagedResult: domainkit.ManagedResult{ID: ids.New(), Command: third["command_id"].(ids.ID), Version: 3, State: "EXPIRED"}, Digest: third["digest"].(string), Deliveries: []domainkit.SupplyDelivery{{ID: ids.New(), Quantity: "0.5", Decision: "ACCEPT"}}}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		response := statusReceipt
+		if r.URL.Path == domainkit.SupplyPrefix+"/"+partial.Command.String()+"/status" {
+			response = partial
+		}
+		if r.Method != "GET" || r.URL.Path != domainkit.SupplyPrefix+"/"+response.Command.String()+"/status" || r.Header.Get("Authorization") == "" {
+			t.Error("wrong cancellation readback")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": response})
+	}))
+	defer srv.Close()
+	client, err := httpx.NewClient(httpx.ClientConfig{BaseURL: srv.URL, Tokens: c.supplySigner(platform.BusinessOperationsService), Audience: string(platform.ArtisanService)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.domain.Suppliers = client
+	c.must(c.owner, "POST", "/supply/orders/"+statusReceipt.Command.String()+"/reconcile", map[string]any{"version": 1}, 200)
+	send(third, 201)
+	c.must(c.owner, "POST", "/supply/orders/"+partial.Command.String()+"/reconcile", map[string]any{"version": 1}, 200)
+	send(approve(30000, c.unit.ID, a.Version), 403)
 	c.must(c.owner, "POST", "/manager-assignments/"+a.ID.String()+"/revoke", businesshttp.OpsRecordTransition{Version: a.Version, Reason: "Mandate ended"}, 200)
 	if status, _ := c.rootGet(path, art); status != 403 {
 		t.Fatalf("revoked grant %d", status)
+	}
+
+	originalManager := mgr
+	mgr = ids.New()
+	a = opsRec(c, c.owner, "POST", "/manager-assignments", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, Kind: "PROPERTY_MANAGER", Title: "Managed property", CounterpartyReference: businesshttp.PartnerReference(platform.PropertyManagerService, mgr), EndsAt: &ends, Attributes: map[string]any{"capabilities": []string{"maintenance:write"}, "mandate_reference": "pm-replacement", "supply_limit_minor": 100000}, Reason: "Appoint the manager"}, 201)
+	approval = c.approval(approvals.ActionExternalManagerAccess, "approvals:decide", "", nil, "", map[string]any{"domain": "manager_assignment", "record_id": a.ID, "action": "ACTIVATE", "version": a.Version})
+	a = opsMove(c, c.owner, "/manager-assignments", a, businesshttp.OpsRecordTransition{Action: "ACTIVATE", ApprovalID: approval, EvidenceRefs: []ids.ID{ids.New()}}, 200)
+
+	target := map[string]any{"manager_id": mgr, "assignment_id": a.ID, "permission_version": a.Version, "expires_at": now.Add(time.Hour)}
+	review := map[string]any{"version": 1, "digest": cmd["digest"], "action": "GRANT", "target": target}
+	grant := "/supply/orders/" + cmd["command_id"].(ids.ID).String() + "/handover"
+	list := prefix + "manager-records/" + a.ID.String() + "?account_id=" + mgr.String() + "&kind=supply-handovers"
+	c.must(c.owner, "POST", grant, review, 200)
+	status, raw := c.rootGet(list, pm)
+	if status != 200 || !bytes.Contains(raw, []byte(cmd["command_id"].(ids.ID).String())) || bytes.Contains(raw, []byte(originalManager.String())) || bytes.Contains(raw, []byte("amount_minor")) {
+		t.Fatalf("unexpected successor view %d %s", status, raw)
+	}
+	if status, _ = c.rootGet(path, art); status != 403 {
+		t.Fatalf("revived original grant %d", status)
+	}
+	c.must(c.owner, "POST", grant, review, 409)
+	review["version"], review["action"] = 2, "REVOKE"
+	c.must(c.owner, "POST", grant, review, 200)
+	status, raw = c.rootGet(list, pm)
+	if status != 200 || bytes.Contains(raw, []byte(cmd["command_id"].(ids.ID).String())) {
+		t.Fatalf("handover remained after revocation %d %s", status, raw)
 	}
 }

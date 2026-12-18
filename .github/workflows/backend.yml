@@ -127,6 +127,13 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:9000/minio/health/ready && break; sleep 1; done
           curl -sf http://127.0.0.1:9000/minio/health/ready
           echo "CF_TEST_S3_ENDPOINT=http://127.0.0.1:9000" >> "$GITHUB_ENV"
+      - name: Ensure the Provider restore test has a compatible PostgreSQL client
+        if: matrix.module == 'services/artisan-service'
+        run: |
+          if ! command -v pg_dump || ! command -v pg_restore || [ "$(pg_dump --version | awk '{print $3}' | cut -d. -f1)" -lt 16 ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client-16
+          fi
       - name: go test -race (unit, integration, migrations, contracts)
         run: |
           set -o pipefail

@@ -165,8 +165,8 @@ func (s *svc) managedDispatch(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return domainkit.Change{}, managedError(e)
 		}
-		tag, e := tx.Exec(ctx, `INSERT INTO managed_supply_requests(id,command_id,mandate_source,assignment_id,actor_id,approval_id,digest,action,workspace_id,reservation_id,rental_id,job_id,original_id,snapshot,state,organisation_id,direct_order)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT DO NOTHING`, rec.ID, g.Command, in.Source, g.Assignment, g.Actor, g.Approval, g.Digest, g.Action, rec.workspace, rec.stock, rec.rental, rec.job, rec.original, rec.snapshot, rec.State, in.Organisation, g.Assignment == g.Command)
+		tag, e := tx.Exec(ctx, `INSERT INTO managed_supply_requests(id,command_id,mandate_source,assignment_id,actor_id,approval_id,digest,action,workspace_id,reservation_id,rental_id,job_id,original_id,snapshot,state,organisation_id,direct_order,tax_minor)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) ON CONFLICT DO NOTHING`, rec.ID, g.Command, in.Source, g.Assignment, g.Actor, g.Approval, g.Digest, g.Action, rec.workspace, rec.stock, rec.rental, rec.job, rec.original, rec.snapshot, rec.State, in.Organisation, g.Assignment == g.Command, g.Terms.Tax)
 		if e != nil {
 			return domainkit.Change{}, e
 		}
@@ -186,7 +186,7 @@ func (rec *managedRecord) reserve(ctx context.Context, tx pgx.Tx, t domainkit.Ma
 	if e != nil {
 		return e
 	}
-	if t.Amount != line.Amount {
+	if t.Amount-t.Tax != line.Amount {
 		return staleManaged()
 	}
 	rec.workspace = checks.scopes[0].Workspace

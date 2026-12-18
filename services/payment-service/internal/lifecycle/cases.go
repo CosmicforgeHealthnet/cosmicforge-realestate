@@ -163,7 +163,10 @@ func (s *Service) OpenCase(ctx context.Context, in CaseRequest, key string) (Fin
 	if !errors.Is(e, pgx.ErrNoRows) {
 		return FinancialCase{}, e
 	}
-	if in.Kind == "REFUND_REVIEW" || strings.HasPrefix(in.AuthorityRef, "goods-return:") {
+	if in.Kind == "REFUND_REVIEW" || strings.HasPrefix(in.AuthorityRef, "goods-return:") || strings.HasPrefix(in.AuthorityRef, "rental-deposit:") {
+		if e = validateRentalReturnRefund(ctx, tx, a, FinancialCase{CaseRequest: in}, RefundRequest{LineID: in.LineID, AuthorityRef: in.AuthorityRef, AmountMinor: in.AmountMinor}, true); e != nil {
+			return FinancialCase{}, e
+		}
 		if strings.HasPrefix(in.AuthorityRef, "goods-return:") {
 			if e = core.Require(ctx, platform.AdminService); e != nil {
 				return FinancialCase{}, e

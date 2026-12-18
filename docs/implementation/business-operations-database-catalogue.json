@@ -1,5 +1,5 @@
 {
-  "latest_migration": "00050_property_supply.sql",
+  "latest_migration": "00053_provider_asset_reports.sql",
   "specification": "CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0",
   "aliases": {
     "credentials": "business_credentials",
@@ -10689,7 +10689,9 @@
         "immutable": false,
         "unique_constraint_count": 0,
         "check_constraint_count": 0,
-        "altered_in": []
+        "altered_in": [
+          "00051_supply_reconciliation.sql"
+        ]
       },
       "repository": "internal/repositories/db (SQLC); internal/finance owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
@@ -10714,14 +10716,48 @@
         "lifecycle": true,
         "indexes": [
           "property_supply_budget",
+          "property_supply_due",
+          "property_supply_handover",
           "property_supply_scope"
         ],
         "immutable": false,
         "unique_constraint_count": 1,
         "check_constraint_count": 6,
-        "altered_in": []
+        "altered_in": [
+          "00051_supply_reconciliation.sql",
+          "00052_supply_handover.sql"
+        ]
       },
       "repository": "internal/repositories/db (SQLC); internal/finance owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "provider_asset_service_records",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/maintenance",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00053_provider_asset_reports.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 2,
+        "organisation_column": false,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "provider_asset_service_history"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 0,
+        "check_constraint_count": 2,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/maintenance owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
       "isolation": "Service-local; parent tenant keys and command authorization."
     },

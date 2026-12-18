@@ -17,7 +17,12 @@ func TestManufacturingBalanceRefund(t *testing.T)  { exerciseProviderPayment(t, 
 func TestManufacturingCompanyPayout(t *testing.T)  { exerciseProviderPayment(t, false, true, true) }
 func TestServiceBookingRefund(t *testing.T)        { exerciseProviderPayment(t, true, false, false) }
 func TestServiceBookingCompanyPayout(t *testing.T) { exerciseProviderPayment(t, true, false, true) }
-func exerciseProviderPayment(t *testing.T, booking, balance, company bool) {
+func TestElectronicPOSRefund(t *testing.T)         { exerciseProviderPayment(t, false, false, false, true) }
+func TestElectronicPOSCompanyPayout(t *testing.T) {
+	exerciseProviderPayment(t, false, false, true, true)
+}
+func exerciseProviderPayment(t *testing.T, booking, balance, company bool, register ...bool) {
+	pos := len(register) > 0 && register[0]
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 	f.fund(t)
 	policy := makePolicy("VENDOR_MANUFACTURING")
@@ -29,6 +34,12 @@ func exerciseProviderPayment(t *testing.T, booking, balance, company bool) {
 		policy.ContractType = "VISIT"
 		policy.Product = "SERVICE"
 		component = "LABOUR"
+	}
+	if pos {
+		policy = makePolicy("COMMERCE_POS")
+		policy.ContractType = "RETAIL"
+		policy.Product = "POS"
+		component = "GOODS"
 	}
 	policy.Conditions = []string{"ACCEPTANCE"}
 	policy.Schedules = []string{"ONE_TIME"}
@@ -77,6 +88,10 @@ func exerciseProviderPayment(t *testing.T, booking, balance, company bool) {
 		order, ref = ids.New(), "LABOUR"
 		auth.BusinessRef = "booking:" + order.String()
 	}
+	if pos {
+		auth.BusinessRef = "pos:" + order.String()
+		ref = "GOODS"
+	}
 	auth.MandateRef = "accepted-terms"
 	auth.OwnershipBPS = 0
 	auth.WalletID = &recipient.WalletID
@@ -120,6 +135,16 @@ func exerciseProviderPayment(t *testing.T, booking, balance, company bool) {
 		t.Fatal("wrong advance allocation", a)
 	}
 	readBacking := func(c context.Context, id ids.ID) (lifecycle.ManufacturingBacking, error) {
+		if pos {
+			if _, err := f.l.BookingBacking(c, id); err == nil {
+				t.Fatal("POS transaction matched a visit")
+			}
+			b, e := f.l.POSBacking(c, id)
+			if e == nil && (len(b.Lines) != 1 || b.Lines[0].Amount != 10000 || b.Policy != policy.Version) {
+				t.Fatal("incorrect electronic allocation", b)
+			}
+			return lifecycle.ManufacturingBacking{Order: b.Quote, Buyer: b.Buyer, Amount: b.Amount, Deposit: b.Goods, Protected: b.Protected, Refunded: b.Refunded}, e
+		}
 		if !booking {
 			return f.l.ManufacturingBacking(c, id)
 		}

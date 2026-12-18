@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"testing"
 	"time"
 
@@ -52,12 +53,20 @@ func partnerRecord(t *testing.T, raw []byte) businesshttp.OpsRecord {
 // a different artisan, a different service or a non-allow-listed action is
 // refused, and replays are idempotent.
 func TestPartnerArtisanQuoteAssignmentEvidenceAndBinding(t *testing.T) {
+	exercisePartnerAssignment(t, false)
+}
+func TestPartnerArtisanAssetHistory(t *testing.T) { exercisePartnerAssignment(t, true) }
+func exercisePartnerAssignment(t *testing.T, maintainAsset bool) {
 	a := newAnnexD(t)
 	c := a.commercialHarness
 	artisan, other := ids.New(), ids.New()
 	ref := businesshttp.PartnerReference(platform.ArtisanService, artisan)
 	art := a.partner(platform.ArtisanService)
-	wo := opsRec(c, c.owner, "POST", "/work-orders", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, SubjectID: &c.unit.ID, Kind: "REPAIR", Title: "Fix boiler", Reason: "Guest report"}, 201)
+	subject := c.unit.ID
+	if maintainAsset {
+		subject = c.commercialNode("/assets", map[string]any{"parent_id": c.property.ID, "code": "BOILER-301", "name": "Boiler", "attributes": map[string]any{"serial": "HX-04", "model": "Heat-X"}}).ID
+	}
+	wo := opsRec(c, c.owner, "POST", "/work-orders", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, SubjectID: &subject, Kind: "REPAIR", Title: "Fix boiler", Reason: "Guest report"}, 201)
 	wo = opsMove(c, c.owner, "/work-orders", wo, businesshttp.OpsRecordTransition{Action: "REQUEST_QUOTE", ExternalReference: "artisan-request"}, 200)
 	quote := opsRec(c, c.owner, "POST", "/work-orders/"+wo.ID.String()+"/quotes", businesshttp.OpsRecordCreate{Kind: "FIXED_PRICE", Title: "Boiler quote", CounterpartyReference: ref, Attributes: map[string]any{"scope_of_work": "Replace valve"}, Reason: "Request quote"}, 201)
 	amount := int64(120000)
@@ -101,6 +110,38 @@ func TestPartnerArtisanQuoteAssignmentEvidenceAndBinding(t *testing.T) {
 	wo = opsMove(c, c.approver, "/work-orders", wo, businesshttp.OpsRecordTransition{Action: "VERIFY", EvidenceRefs: evidence()}, 200)
 	if wo.State != "VERIFIED" {
 		t.Fatal(wo.State)
+	}
+	if maintainAsset {
+		base := "/provider-assignments/" + pa.ID.String() + "/asset-service"
+		path := base + "?account_id=" + artisan.String()
+		art.get(base+"?account_id="+other.String(), 404)
+		read := commercialData[domainkit.AssetHistory](t, art.get(path, 200))
+		if read.Serial != "HX-04" || read.AssetID != subject || read.RequestID != wo.ID || read.WarrantyRef != "artisan-warranty-1" {
+			t.Fatal(read)
+		}
+		report := domainkit.AssetServiceReport{AssetID: subject, Version: read.Version, Fault: "Leaking valve", Service: "Replaced valve", Checklist: "Test pressure", Part: "Valve", Batch: "ValveLot9"}
+		art.post(base+"?account_id="+other.String(), report, 404)
+		for range 2 {
+			art.post(path, report, 200)
+		}
+		report.Batch = "Changed"
+		art.post(path, report, 409)
+		start := time.Now().UTC().Add(-time.Hour)
+		end := start.AddDate(0, 3, 0)
+		w := opsRec(c, c.owner, "POST", "/warranties", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, SubjectID: &subject, Kind: "WORKMANSHIP", Title: "Boiler workmanship", CounterpartyReference: ref, StartsAt: &start, EndsAt: &end, Attributes: map[string]any{"work_order_id": wo.ID.String()}, Reason: "Workmanship warranty"}, 201)
+		w = opsMove(c, c.owner, "/warranties", w, businesshttp.OpsRecordTransition{Action: "CLAIM", EvidenceRefs: evidence(), ExternalReference: "warranty-claim-1"}, 200)
+		claimed := commercialData[domainkit.AssetHistory](t, art.get(path, 200))
+		if claimed.WarrantyState != "CLAIMED" || claimed.ClaimState != "CLAIM" {
+			t.Fatal(claimed)
+		}
+		opsMove(c, c.owner, "/warranties", w, businesshttp.OpsRecordTransition{Action: "RECORD_CLAIM_OUTCOME", EvidenceRefs: evidence()}, 200)
+		history := commercialData[domainkit.AssetHistory](t, c.must(c.owner, "GET", base, nil, 200))
+		if history.ClaimState != "RECORD_CLAIM_OUTCOME" || history.WarrantyState != "ACTIVE" {
+			t.Fatal(history)
+		}
+		if len(history.History) != 1 || history.History[0].Report.Batch != "ValveLot9" {
+			t.Fatal(history)
+		}
 	}
 	checkMaintenancePayment(t, c, art, pa, wo, artisan, other)
 	// Another partner service cannot act on artisan records.

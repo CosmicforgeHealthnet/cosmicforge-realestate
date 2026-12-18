@@ -18,9 +18,9 @@
       "api": "Preserve /api/v1/artisan/* and three /internal/v1 legacy routes (Annex B). New canonical prefix P=/api/v1/vendor-artisan. GET P/me returns active workspace, available role grants and compatibility references. Do not mount new internal routes at edge.",
       "events_workers": "Preserve six old event schemas and two durable consumers. Backfill resumable with checkpoint, count/digest verification, no fabricated events; no double event emission. Document old/new subject handling.",
       "acceptance": "Populated 00004 -> head migration preserves row IDs, version, job/quote/warranty links, credentials, legacy account access. Test same request through alias/canonical route, same idempotency outcome, old consumer replay. Build all modules/images with exactly 12 deployables. J01, J02, J39.",
-      "code_path": "tests/e2e/vendor_artisan_compatibility_test.go",
-      "test_name": "TestOwnerFunctionalJourneyWithRealServices; TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "Matched GitHub staging SHA. The Owner journey passed three times from a clean archive of that SHA on Windows with service race instrumentation disabled. The GitHub CI 404 has no confirmed root cause."
+      "code_path": "tests/e2e/listener_test.go",
+      "test_name": "TestOwnerListenerCollision, TestOwnerFunctionalJourneyWithRealServices, TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "Job 145020689669 recorded an Owner API bind collision on 127.0.0.1:35437 alongside the 404. Reproduced a conflicting listener answering /ready and 404 for registration. Allocator prevents reuse and Owner startup checks service identity. Collision regression passed three times with -race. Final Linux process run pending."
     },
     {
       "id": "VA01-02",
@@ -1103,10 +1103,10 @@
       "legacy_v1_sections": [
         5
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/storefront.go",
+      "test_name": "TestReviewedStorefront",
+      "evidence": "Version-bound public profiles use reviewed listing scope, policy, account and grant readback. Draft and reviewer separation tested. Additional directory facets remain under review."
     },
     {
       "id": "VA09-A",
@@ -1131,10 +1131,10 @@
       "legacy_v1_sections": [
         5
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/storefront.go",
+      "test_name": "TestReviewedStorefront",
+      "evidence": "Version-bound public profiles use reviewed listing scope, policy, account and grant readback. Draft and reviewer separation tested. Additional directory facets remain under review."
     },
     {
       "id": "VA09-T",
@@ -1198,14 +1198,14 @@
         6,
         7
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "products, product_versions, variants, sku_registry, product_attributes (typed), media_links, listing_modes, product_certifications, lot/serial links, publication_review; unique workspace/SKU and variant combination.",
       "api": "POST/GET P/vendor/products; GET/PATCH /vendor/products/{id}; POST /variants,/submit,/publish,/pause,/archive; POST /vendor/product-imports and /{id}/commit; GET /vendor/products/{id}/schema. Request {category_type_id,schema_version,title,attributes,variants[],listing_modes[],media_ids}.",
       "events_workers": "product.created/updated/published/restricted, variant.changed; bulk import job, schema migration queue, recall invalidation.",
       "acceptance": "Sofa colour/size variants independently priced and stocked; cement unit/grade validation, invalid used structural item rejected; foreign media denied; recalled SKU cannot be reserved. J12.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/artisan-service/internal/usecases/product_options.go",
+      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership, TestMultiSellerCommitments",
+      "evidence": "Product versions carry typed options, GTIN checksum, handling and lead time. A bundle has independent SKU stock. Alternative and accessory selection is explicit. RFQ is required for a backorder request. Import simulation rolls back draft events. Revisions queue derives from effective policy."
     },
     {
       "id": "VA10-04",
@@ -1285,10 +1285,10 @@
         6,
         7
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/product_options.go",
+      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership, TestMultiSellerCommitments",
+      "evidence": "Product versions carry typed options, GTIN checksum, handling and lead time. A bundle has independent SKU stock. Alternative and accessory selection is explicit. RFQ is required for a backorder request. Import simulation rolls back draft events. Revisions queue derives from effective policy."
     },
     {
       "id": "VA10-T",
@@ -1606,14 +1606,14 @@
       "legacy_v1_sections": [
         12
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "locations, bins, receipt_docs, pick_lists, packing_records, transfers, pickup_appointments, pickup_grants, damage_reports; branch/warehouse scopes and transfer status.",
       "api": "CRUD P/vendor/warehouses,/bins; POST /vendor/transfers, /{id}/dispatch,/receive; POST /vendor/receipts,/pick-lists,/packings; POST /vendor/pickups/{id}/handover; GET location stock.",
       "events_workers": "warehouse.transfer.changed, pickup.completed; overdue transfer and pickup expiry sweep.",
       "acceptance": "Transfer A→B not available twice, receiving discrepancies, wrong branch/pickup code rejected, closing location with stock/commitments blocked. J15.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/artisan-service/internal/usecases/pickup_authority.go",
+      "test_name": "TestMultiSellerCommitments, TestPickupDelegate",
+      "evidence": "Bound and revoked delegate permits, expiry, shipment, buyer, delegate and inspection checks. Location closure and complete KPI coverage remain under review."
     },
     {
       "id": "VA13-D",
@@ -3634,14 +3634,14 @@
       "legacy_v1_sections": [
         21
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "service_contracts, schedule_versions, occurrence_keys, SLA_rules, recurring_jobs, contract_invoices, renewal_decisions.",
       "api": "POST P/artisan/contracts/quote; GET /contracts; POST /contracts/{id}/accept,/renew,/pause,/terminate; GET /contracts/{id}/occurrences; POST /occurrences/{id}/reschedule,/report-missed; source approval counterpart.",
       "events_workers": "service_contract.changed, occurrence.created, visit.missed; exactly-once scheduler timezone/DST, renewals and escalation.",
       "acceptance": "Recurring cleaning/security/maintenance, missed visit and replacement, restart no duplicate occurrence, cancellation stops future jobs only, source preventive plan remains authoritative. J31.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/artisan-service/internal/usecases/contracts.go",
+      "test_name": "TestServiceAppointments",
+      "evidence": "Confirmed schedule readback on both sides, duplicate pause, stale decision, explicit digest renewal, future-only cancellation, repeated missed alert sweep and return acceptance passed on PostgreSQL. Billing is visit scoped. Source schedule reconciliation still needs joined coverage."
     },
     {
       "id": "VA29-D",
@@ -3709,14 +3709,14 @@
         22,
         32
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "asset_service_refs, service_history, parts_replaced, workmanship_warranties, warranty_claims, claim_evidence, rework, preventive_recommendations.",
       "api": "GET P/artisan/assets/{source_ref}/service-history; POST /jobs/{id}/asset-record; GET /artisan/warranties; POST /warranties/{id}/claims; POST /claims/{id}/diagnose,/revisit,/resolve,/reject,/appeal; internal source claim/readback.",
       "events_workers": "asset.serviced, workmanship.warranty.changed; next due, claim SLA and expiry sweep.",
       "acceptance": "Only assigned asset visible, serial and replacement history source updated, warranty claim/revisit/rework, timely claim retained, no duplicate warranty on retry. J32.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/artisan-service/internal/usecases/asset_service.go",
+      "test_name": "TestAssignedAssetHistoryAndMaintenance, TestPartnerArtisanAssetHistory, TestTimelyWorkmanshipClaim",
+      "evidence": "Source-owned history, serial and batch records, claim and remedy checks passed with signed calls and independent service tests. Extended transfer and inspection paths are tracked separately."
     },
     {
       "id": "VA30-02",
@@ -3785,14 +3785,14 @@
         22,
         32
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "asset_service_refs, service_history, parts_replaced, workmanship_warranties, warranty_claims, claim_evidence, rework, preventive_recommendations.",
       "api": "GET P/artisan/assets/{source_ref}/service-history; POST /jobs/{id}/asset-record; GET /artisan/warranties; POST /warranties/{id}/claims; POST /claims/{id}/diagnose,/revisit,/resolve,/reject,/appeal; internal source claim/readback.",
       "events_workers": "asset.serviced, workmanship.warranty.changed; next due, claim SLA and expiry sweep.",
       "acceptance": "Only assigned asset visible, serial and replacement history source updated, warranty claim/revisit/rework, timely claim retained, no duplicate warranty on retry. J32.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/artisan-service/internal/usecases/asset_service.go",
+      "test_name": "TestAssignedAssetHistoryAndMaintenance, TestPartnerArtisanAssetHistory, TestTimelyWorkmanshipClaim",
+      "evidence": "Source-owned history, serial and batch records, claim and remedy checks passed with signed calls and independent service tests. Extended transfer and inspection paths are tracked separately."
     },
     {
       "id": "VA30-D",
@@ -4777,10 +4777,10 @@
         39,
         49
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/fee_preview.go",
+      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership, TestServiceAppointments, TestStagingBrokerPermissions",
+      "evidence": "Admin policy lifecycle events invalidate previews. Payment resolution is mandatory on read. Revocation and service fee tests passed. No commercial plan activated."
     },
     {
       "id": "VA37-T",
@@ -6097,14 +6097,14 @@
         4,
         46
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "Verification case type/policy definitions, subject scope, evidence records, expiry and manual-review routes (reuse); Provider verified case links, requirement scopes, result/version cache. No duplicate identity verification store.",
       "api": "Reuse /internal/v1/verifications and /{verification_id}/evidence,/submit,/process,/result,/reverify,/expire,/manual-review/assign,/manual-review/decision. Extend caller allowlists and case contracts for Provider and required Professional role. GET readback by exact subject/case, reject mismatched refs.",
       "events_workers": "Consume verification.verified/rejected/expired or actual repository families; signed source binding, case-version dedupe and refresh. Revoke eligibility immediately on authoritative read; projection repair.",
       "acceptance": "Identity+CAC reuse, rejected second role, category-specific worker expiry, cross-entity evidence denial, reverify, manual maker/checker, no self-approval; real Verification/Media services. J04–J10, J33.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "services/verification-service/tests/integration/verification_test.go",
+      "test_name": "TestManualReviewAuthorizationAndDecision, TestProviderCategoryCaseScope, TestProviderEmployeeCover, TestProviderTimeoutUnknownThenReadBack",
+      "evidence": "Real Verification case and manual review authorization, subject and scope isolation, controlled provider timeout and readback passed with race detection. No live registry or insurer attestation."
     },
     {
       "id": "VA48-D",
@@ -6146,10 +6146,10 @@
         4,
         46
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/evidence_signals.go",
+      "test_name": "TestEvidenceSignalsPreserveOtherGrant, TestCategoryExpiryPreservesOtherGrant, TestStagingBrokerPermissions",
+      "evidence": "Scoped verification and media consumers reject forged producers, ignore unrelated subjects and prevent stale positive events reopening expired proof. One invalid category preserves another role grant. Source readback remains required."
     },
     {
       "id": "VA48-T",
@@ -6269,10 +6269,10 @@
         44,
         46
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/evidence_signals.go",
+      "test_name": "TestEvidenceSignalsPreserveOtherGrant, TestCategoryExpiryPreservesOtherGrant, TestStagingBrokerPermissions",
+      "evidence": "Scoped verification and media consumers reject forged producers, ignore unrelated subjects and prevent stale positive events reopening expired proof. One invalid category preserves another role grant. Source readback remains required."
     },
     {
       "id": "VA49-T",
@@ -6756,10 +6756,10 @@
       "legacy_v1_sections": [
         48
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "services/artisan-service/internal/usecases/recovery.go",
+      "test_name": "TestBoundedOutboxReplay, TestProviderReplayGovernance",
+      "evidence": "Two-person case control, signed receipt, bounded replay of a failed outbox ID, stale and unauthorized attempts tested."
     },
     {
       "id": "VA53-E",
@@ -7061,14 +7061,14 @@
       "legacy_v1_sections": [
         50
       ],
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "data": "Final matrix/status files, CI evidence, migration manifest, source reference mapping, immutable image digest list; no extra DB or microservice.",
       "api": "Final inventory generated from repository routes; acceptance report links to source, contracts, test names and exact SHA. Deployment readiness scripts dry-run/test only.",
       "events_workers": "Final check: outbox/backlog exceptions documented, no unexplained pending tasks, migrations reversible or restore-tested, live dependencies explicit.",
       "acceptance": "Verdict only VENDOR_ARTISAN_BACKEND_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING when all internal rows DONE, all 43 journeys internally certified, legacy compatibility and five gates green. Approved deferrals: VENDOR_ARTISAN_SCOPE_COMPLETE_WITH_APPROVED_DEFERRALS — CERTIFICATION_LIMITED. Otherwise PARTIAL or CI_PENDING with exact blockers. No invented certification.",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "code_path": "scripts/ci/check-provider-staging.py",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestVendorArtisanPublicRouteCompatibility, TestStagingBrokerPermissions",
+      "evidence": "A real dump and restore after a populated version 4 upgrade preserved 1455 seed nodes, identity, work and processed Owner event. Images run 50349203746 produced all 12 immutable references on ed123d92595a8faea42167575b1b7594ff862ad5. This is intermediate evidence. Final five-gate certification is pending."
     },
     {
       "id": "VA56-04",
@@ -7139,10 +7139,10 @@
       "legacy_v1_sections": [
         50
       ],
-      "status": "OPEN",
-      "code_path": null,
-      "test_name": null,
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "code_path": "scripts/ci/check-provider-staging.py",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestVendorArtisanPublicRouteCompatibility, TestStagingBrokerPermissions",
+      "evidence": "A real dump and restore after a populated version 4 upgrade preserved 1455 seed nodes, identity, work and processed Owner event. Images run 50349203746 produced all 12 immutable references on ed123d92595a8faea42167575b1b7594ff862ad5. This is intermediate evidence. Final five-gate certification is pending."
     }
   ],
   "journeys": [
@@ -7151,7 +7151,9 @@
       "title": "Repository baseline and 12-component compatibility",
       "sections": "01,52,54",
       "acceptance": "Start at audited SHA, compare current staging; legacy API/internal caller/event and image count preserved; baseline register 404 reproduced and fixed; no duplicate service/database.",
-      "status": "IN_PROGRESS"
+      "status": "IN_PROGRESS",
+      "test_name": "TestOwnerListenerCollision, TestOwnerFunctionalJourneyWithRealServices, TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "Job 145020689669 recorded an Owner API bind collision on 127.0.0.1:35437 alongside the 404. Reproduced a conflicting listener answering /ready and 404 for registration. Allocator prevents reuse and Owner startup checks service identity. Collision regression passed three times with -race. Final Linux process run pending."
     },
     {
       "id": "J02",
@@ -7166,14 +7168,18 @@
       "title": "Common email OTP and session security",
       "sections": "02,50",
       "acceptance": "New and returning user, OTP expiry/replay/brute force, refresh rotation, logout/revoke, step-up, recovery and no enumeration.",
-      "status": "IN_PROGRESS"
+      "status": "IN_PROGRESS",
+      "test_name": "TestProviderEmailAccessCreatesOrReusesIdentity, TestProviderPrivacyClosureRealProcess",
+      "evidence": "Email OTP creation, reuse and privacy closure checks passed. Full recovery matrix pending."
     },
     {
       "id": "J04",
       "title": "Six first-registration paths",
       "sections": "03–04,48",
       "acceptance": "Vendor individual/business, Artisan individual/business, Both individual/business; correct labels, CAC/KYB vs individual proof, no third role.",
-      "status": "IN_PROGRESS"
+      "status": "IN_PROGRESS",
+      "test_name": "TestProviderOnboardingCreatesSixIsolatedDraftPaths, TestProviderWorkspaceRegistrationDraftIsPrivate",
+      "evidence": "Six distinct draft paths and private legal registration covered. Full cross-service registration permutations pending."
     },
     {
       "id": "J05",
@@ -7197,7 +7203,8 @@
       "sections": "04–06,48",
       "acceptance": "One identity personal and distinct companies, duplicate CAC rejected; revoke common proof and one trade credential; isolated workspaces/contracts.",
       "status": "IN_PROGRESS",
-      "evidence": "TestProviderWorkspaceRegistrationDraftIsPrivate verified more than one company workspace for a single identity, idempotent creation and isolated workspace records. Verification revocation and commercial contract isolation remain open."
+      "evidence": "TestProviderWorkspaceRegistrationDraftIsPrivate verified more than one company workspace for a single identity, idempotent creation and isolated workspace records. Verification revocation and commercial contract isolation remain open. Scoped verification and media consumers reject forged producers, ignore unrelated subjects and prevent stale positive events reopening expired proof. One invalid category preserves another role grant. Source readback remains required.",
+      "test_name": "TestEvidenceSignalsPreserveOtherGrant, TestCategoryExpiryPreservesOtherGrant, TestStagingBrokerPermissions"
     },
     {
       "id": "J08",
@@ -7231,7 +7238,9 @@
       "title": "Role-specific directory and search",
       "sections": "09,47",
       "acceptance": "Verified product/store and service profile, filters/category search, aliases, no private contact, stale listing fails authoritative check.",
-      "status": "IN_PROGRESS"
+      "status": "IN_PROGRESS",
+      "test_name": "TestReviewedStorefront",
+      "evidence": "Version-bound public profiles use reviewed listing scope, policy, account and grant readback. Draft and reviewer separation tested. Additional directory facets remain under review."
     },
     {
       "id": "J12",
@@ -7239,7 +7248,8 @@
       "sections": "10,49",
       "acceptance": "Furniture/cement/solar/appliance dynamic form, media, SKU/barcode, variant and condition restriction, bulk import and recall.",
       "status": "IN_PROGRESS",
-      "evidence": "Private versioned product drafts, workspace SKU uniqueness, typed attribute checks and stale-edit protection passed. Publication, moderation and import remain open."
+      "evidence": "Private versioned product drafts, workspace SKU uniqueness, typed attribute checks and stale-edit protection passed. Publication, moderation and import remain open. Product versions carry typed options, GTIN checksum, handling and lead time. A bundle has independent SKU stock. Alternative and accessory selection is explicit. RFQ is required for a backorder request. Import simulation rolls back draft events. Revisions queue derives from effective policy.",
+      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership, TestMultiSellerCommitments"
     },
     {
       "id": "J13",
@@ -7263,7 +7273,8 @@
       "sections": "13",
       "acceptance": "Two locations, transfer in transit, receipt discrepancy, pickup authorization, stock reconciliation and branch isolation.",
       "status": "IN_PROGRESS",
-      "evidence": "Warehouse creation and receipt by workspace and SKU passed. Transfer shortage reporting passed. Bins, discrepancy resolution and pickup remain open. Owner-only lot checks rebuilt receipt, transfer and reservation balances. Tests verified access denial and detected a one-unit discrepancy without changing the balance."
+      "evidence": "Warehouse creation and receipt by workspace and SKU passed. Transfer shortage reporting passed. Bins, discrepancy resolution and pickup remain open. Owner-only lot checks rebuilt receipt, transfer and reservation balances. Tests verified access denial and detected a one-unit discrepancy without changing the balance. Bound and revoked delegate permits, expiry, shipment, buyer, delegate and inspection checks. Location closure and complete KPI coverage remain under review.",
+      "test_name": "TestMultiSellerCommitments, TestPickupDelegate"
     },
     {
       "id": "J16",
@@ -7333,8 +7344,8 @@
       "sections": "21",
       "acceptance": "Cash/electronic receipt, stock cap, offline duplicate/conflict, shift close/variance, void/return; no fabricated wallet.",
       "status": "IN_PROGRESS",
-      "test_name": "TestPointOfSale",
-      "evidence": "External cash, store scope, one-time offline receipt, conflict review, returns, approved discount and inclusive tax breakdown, independent variance and physical reconciliation passed. Electronic POS still open."
+      "test_name": "TestPointOfSale, TestElectronicPOS, TestRegisterPaymentConsent",
+      "evidence": "External cash, store scope, one-time offline receipt, conflict review, returns, approved discount and inclusive tax breakdown, independent variance and physical reconciliation passed. Electronic POS still open. Separate electronic tender, reservation, signed consent and refund/restock path tested. Process run pending."
     },
     {
       "id": "J24",
@@ -7409,8 +7420,8 @@
       "acceptance": "Schedule with DST and restart, missed visit/replacement, source service contract, renewal/change/cancel, recurring invoice.",
       "status": "IN_PROGRESS",
       "code_path": "services/artisan-service/internal/usecases/recurrence.go",
-      "test_name": "TestRepeatSchedule; TestServiceAppointments",
-      "evidence": "Fixed term series use anchored local dates, exact schedule acceptance and individual booking events. Tests cover a DST gap, month-end, duplicate holds, three confirmations and cancellation preserving a past obligation. Source contracts, renewal, missed-visit recovery and billing remain open. Missed visit replacement checked conflicts, rejection and stale proposal acceptance. Gateway verified buyer-only viewing of completion photos and approved price changes."
+      "test_name": "TestRepeatSchedule; TestServiceAppointments, TestServiceAppointments",
+      "evidence": "Fixed term series use anchored local dates, exact schedule acceptance and individual booking events. Tests cover a DST gap, month-end, duplicate holds, three confirmations and cancellation preserving a past obligation. Source contracts, renewal, missed-visit recovery and billing remain open. Missed visit replacement checked conflicts, rejection and stale proposal acceptance. Gateway verified buyer-only viewing of completion photos and approved price changes. Confirmed schedule readback on both sides, duplicate pause, stale decision, explicit digest renewal, future-only cancellation, repeated missed alert sweep and return acceptance passed on PostgreSQL. Billing is visit scoped. Source schedule reconciliation still needs joined coverage."
     },
     {
       "id": "J32",
@@ -7419,8 +7430,8 @@
       "acceptance": "Authorized asset model/serial, parts and next due, claim/revisit/rework, timely claim retained, no duplicate warranty.",
       "status": "IN_PROGRESS",
       "code_path": "services/artisan-service/internal/usecases/workmanship.go",
-      "evidence": "PostgreSQL and gateway verified booking-linked workmanship coverage from accepted terms and buyer claim resolution. Installed parts, asset history and cross-source remedies remain open.",
-      "test_name": "TestServiceAppointments; TestVendorArtisanPublicRouteCompatibility"
+      "evidence": "PostgreSQL and gateway verified booking-linked workmanship coverage from accepted terms and buyer claim resolution. Installed parts, asset history and cross-source remedies remain open. Source-owned history, serial and batch records, claim and remedy checks passed with signed calls and independent service tests. Extended transfer and inspection paths are tracked separately.",
+      "test_name": "TestServiceAppointments; TestVendorArtisanPublicRouteCompatibility, TestAssignedAssetHistoryAndMaintenance, TestPartnerArtisanAssetHistory, TestTimelyWorkmanshipClaim"
     },
     {
       "id": "J33",
@@ -7474,14 +7485,17 @@
       "sections": "35–37,51",
       "acceptance": "Actual Payment process + provider double; beneficiary verification, locked policy, collections, holds, releases, refunds, payouts, fees, no double commission; existing J10 internal readback.",
       "status": "IN_PROGRESS",
-      "evidence": "TestMixedCommerceLockedFees passed for payments on a fixture materials and labour quote, including separate role authorities and idempotent allocation. The multi-service mixed checkout and refund journey remains open. Gateway verified business earnings authority, locked tax and fee terms, hosted collection retry with one intent, authenticated charge evidence, allocation and seller readback for one goods seller. Multi-seller collection and release remain unverified. Gateway verified half-order wallet credit across goods, fee and tax under a disposable remedy policy with signed test decisions. Payment readback reached the requested amount only after all three shares. Replacement and original-instrument return testing remain open. Local gateway confirmed buyer-authorized settled seller earnings on one accepted shipment. Replays, premature release, wrong amount and release on a return were checked with a test rail."
+      "evidence": "TestMixedCommerceLockedFees passed for payments on a fixture materials and labour quote, including separate role authorities and idempotent allocation. The multi-service mixed checkout and refund journey remains open. Gateway verified business earnings authority, locked tax and fee terms, hosted collection retry with one intent, authenticated charge evidence, allocation and seller readback for one goods seller. Multi-seller collection and release remain unverified. Gateway verified half-order wallet credit across goods, fee and tax under a disposable remedy policy with signed test decisions. Payment readback reached the requested amount only after all three shares. Replacement and original-instrument return testing remain open. Local gateway confirmed buyer-authorized settled seller earnings on one accepted shipment. Replays, premature release, wrong amount and release on a return were checked with a test rail. Admin policy lifecycle events invalidate previews. Payment resolution is mandatory on read. Revocation and service fee tests passed. No commercial plan activated.",
+      "test_name": "TestVendorProductDraftHistoryAndSKUOwnership, TestServiceAppointments, TestStagingBrokerPermissions"
     },
     {
       "id": "J39",
       "title": "Compatibility cutover, migration and rollback",
       "sections": "01,52,54",
       "acceptance": "Empty and populated 00004 upgrade, restore/replay, old/new route alias, issuer/service ACL, source integrations and 12 images; no data loss.",
-      "status": "IN_PROGRESS"
+      "status": "IN_PROGRESS",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestVendorArtisanPublicRouteCompatibility, TestStagingBrokerPermissions",
+      "evidence": "A real dump and restore after a populated version 4 upgrade preserved 1455 seed nodes, identity, work and processed Owner event. Images run 50349203746 produced all 12 immutable references on ed123d92595a8faea42167575b1b7594ff862ad5. This is intermediate evidence. Final five-gate certification is pending."
     },
     {
       "id": "J40",
@@ -7490,8 +7504,8 @@
       "acceptance": "CF Meet context grants/revoke, Notification capture, signed evidence links, privacy/hold/closure, insurer/AI/channel fallback; no invented external success.",
       "status": "IN_PROGRESS",
       "code_path": "services/artisan-service/internal/usecases/request_alerts.go",
-      "test_name": "TestCompanyFieldTeams; TestUrgentRepairs; TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "CF Meet duplicate handling, outage, membership acknowledgement, worker and principal removal tested. Notification and private evidence tested separately. More templates and delivery cases pending."
+      "test_name": "TestCompanyFieldTeams; TestUrgentRepairs; TestVendorArtisanPublicRouteCompatibility, TestProviderActivityNotices, TestProviderActivityTemplates",
+      "evidence": "CF Meet duplicate handling, outage, membership acknowledgement, worker and principal removal tested. Notification and private evidence tested separately. More templates and delivery cases pending. Provider alert dispatch, deduplication and preference enforcement verified using controlled Notification capture."
     },
     {
       "id": "J41",

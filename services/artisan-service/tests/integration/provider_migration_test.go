@@ -93,6 +93,7 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 	if err := migrate.Up(ctx, db, migrations.FS); err != nil {
 		t.Fatal(err)
 	}
+	t.Run("restore_and_replay", func(t *testing.T) { restoreProvider(t, k, account, snapshot, before) })
 	r := k.Actor(ids.Nil, http.MethodPost, "/auth/refresh", "", map[string]string{"refresh_token": refresh})
 	if r.Status != http.StatusOK || r.Data()["account_id"] != account.String() {
 		t.Fatalf("legacy refresh failed after migration with status %d", r.Status)

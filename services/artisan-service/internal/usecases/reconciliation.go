@@ -46,7 +46,7 @@ const lotReconciliation = `WITH lot AS (
  coalesce(sum(qty) FILTER(WHERE state='HELD'),0) open_qty,
  coalesce(sum(qty) FILTER(WHERE state='HELD' AND expires_at<=now()),0) overdue,
  count(*) FILTER(WHERE EXISTS(SELECT 1 FROM unnest(links) AS movement(link) WHERE link IS DISTINCT FROM commerce_hold)
- OR opened IS DISTINCT FROM CASE WHEN state='HELD' THEN qty+handed ELSE qty END
+ OR opened IS DISTINCT FROM CASE WHEN state='COLLECTED' THEN qty ELSE qty+handed END
  OR (state='COLLECTED') IS DISTINCT FROM (handed=opened) OR balance IS DISTINCT FROM CASE WHEN state='HELD' THEN qty ELSE 0 END
  OR closed IS DISTINCT FROM CASE state WHEN 'EXPIRED' THEN 'EXPIRE' WHEN 'RELEASED' THEN 'RELEASE' END) mismatches
  FROM history FULL JOIN reservations ON reservation_id=id

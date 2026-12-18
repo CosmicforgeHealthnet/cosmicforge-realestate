@@ -266,6 +266,19 @@ func (s *Service) OwnWalletWith(ctx context.Context, db WalletReader, id ids.ID)
 		}
 	}
 	account := p.Delegation.ActorID
+	if ctx.Value(companyPurchase{}) == id {
+		account, err = purchaseAccount(ctx, id)
+		if err != nil {
+			return w, err
+		}
+		var eligible bool
+		if err = db.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wallet_roles WHERE wallet_id=$1 AND role='CORPORATE_OWNER')", id).Scan(&eligible); err != nil {
+			return w, err
+		}
+		if !eligible {
+			return w, Fail(403, "ORGANISATION_PURCHASE_REQUIRED")
+		}
+	}
 	if p.Service == platform.ArtisanService && ctx.Value(providerCompanyWallet{}) == id {
 		account = p.Delegation.OrganizationID
 	}

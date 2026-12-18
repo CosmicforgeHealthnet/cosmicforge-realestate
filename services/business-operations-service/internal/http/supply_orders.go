@@ -9,6 +9,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -130,7 +131,7 @@ func (h *Handler) supplyReview(w http.ResponseWriter, r *http.Request) {
 		if e = h.supplyScope(ctx, tx, t, rec, in.Action == "AUTHORIZE"); e != nil {
 			return 0, nil, e
 		}
-		if in.Action == "AUTHORIZE" || in.Action == "ACCEPT_QUOTE" {
+		if in.Action == "AUTHORIZE" || in.Action == "ACCEPT_QUOTE" || in.Action == "PAY" {
 			amount := o.Terms.Amount
 			if in.Action == "ACCEPT_QUOTE" && o.Provider != nil && o.Provider.Quote != nil {
 				amount = o.Provider.Quote.Total
@@ -185,11 +186,12 @@ func (h *Handler) supplyReconcile(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	rec, e := h.readSupply(r.Context(), id, true)
+	payerCtx, rec, e := h.supplyPayer(r.Context(), id, true)
 	if e != nil {
 		reply(w, r, 0, nil, e)
 		return
 	}
+	var payment *domainkit.SupplyPayment
 	var p domainkit.SupplyStatus
 	if rec.Order.Version == in.Version && rec.Order.State != "PENDING" {
 		p, e = domainkit.ReconcileSupply(r.Context(), h.Suppliers, domainkit.ManagedDispatch{Organisation: &rec.Principal, Source: "BUSINESS", Command: id}, rec.Order)
@@ -198,6 +200,14 @@ func (h *Handler) supplyReconcile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if rec.Order.Payment != nil && rec.Order.Version == in.Version {
+		info, err := rec.ReadSupplyPayment(payerCtx, h.SupplyPayments, platform.DomainBusinessOperations, "cosmicforge-ng")
+		if err != nil {
+			reply(w, r, 0, nil, err)
+			return
+		}
+		payment = &info
+	}
 	h.financeCommand(w, r, "supply-reconcile:"+id.String(), "finance:write", true, in, func(ctx context.Context, tx pgx.Tx, t tenant, _ workforce.Target) (int, any, error) {
 		current, e := domainkit.LoadSupply(ctx, tx, t.Organisation, id, true)
 		if e != nil {
@@ -205,6 +215,9 @@ func (h *Handler) supplyReconcile(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, _, e = h.authorize(ctx, tx, "maintenance:write", "PROPERTY", current.Order.Property, true); e != nil {
 			return 0, nil, e
+		}
+		if payment != nil {
+			current.Order.Payment = payment
 		}
 		if e = current.Observe(p, in.Version, h.Auth.Service.Now()); e != nil {
 			return 0, nil, e

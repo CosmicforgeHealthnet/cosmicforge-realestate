@@ -162,13 +162,44 @@ func (w lockedWriter) Write(p []byte) (int, error) {
 	return w.b.Write(p)
 }
 
+// Ports for service processes come from 20000-31999, below the ephemeral
+// ranges that outgoing connections and ":0" listeners use (Linux
+// 32768-60999, Windows 49152-65535), and none is handed out twice in a test
+// binary. Taking ":0" ports instead let an outgoing connection or another
+// platform take the port between the check and the process binding it
+// ("bind: address already in use").
+var portPool = struct {
+	sync.Mutex
+	next   int
+	issued map[int]bool
+}{issued: map[int]bool{}}
+
+const portPoolLow, portPoolSize = 20000, 12000
+
 func freeAddr(t *testing.T) string {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	t.Helper()
+	portPool.Lock()
+	defer portPool.Unlock()
+	if portPool.next == 0 {
+		portPool.next = int(time.Now().UnixNano() % portPoolSize)
 	}
-	defer l.Close()
-	return l.Addr().String()
+	for range portPoolSize {
+		port := portPoolLow + portPool.next%portPoolSize
+		portPool.next++
+		if portPool.issued[port] {
+			continue
+		}
+		addr := fmt.Sprintf("127.0.0.1:%d", port)
+		l, err := net.Listen("tcp", addr)
+		if err != nil {
+			continue
+		}
+		_ = l.Close()
+		portPool.issued[port] = true
+		return addr
+	}
+	t.Fatal("no free port left for test services")
+	return ""
 }
 
 func (p *platformEnv) start(name, bin string, env map[string]string) *proc {

@@ -39,7 +39,7 @@ func (s *svc) registerEquipment(w http.ResponseWriter, r *http.Request) {
 	q := domainkit.CommerceQuote{}
 	pre := func(ctx context.Context) error {
 		in.Serial = strings.ToUpper(strings.TrimSpace(in.Serial))
-		if in.Product.ValidateV7() != nil || in.Depot.ValidateV7() != nil || in.Revision < 1 || in.Currency != "NGN" || in.Deposit < 0 || in.Deposit > 9000000000000000 || in.Rate < 1 || in.Minimum < 1 || in.Maximum < in.Minimum || in.Maximum > 8784 || in.Rate > 9000000000000000/int64(in.Maximum) || len(in.Serial) < 2 || len(in.Serial) > 100 || !jobText(in.Collection) || rentalEnd(s.rt.Now(), in.Unit, 1).IsZero() {
+		if in.Product.ValidateV7() != nil || in.Depot.ValidateV7() != nil || in.Revision < 1 || in.Currency != "NGN" || in.Deposit < 0 || in.Deposit > 9000000000000000 || in.Rate < 1 || in.Minimum < 1 || in.Maximum < in.Minimum || in.Maximum > 8784 || in.Rate > 9000000000000000/int64(in.Maximum) || len(in.Serial) < 2 || len(in.Serial) > 100 || !jobText(in.Collection) || in.DeliveryTerms != "" && !jobText(in.DeliveryTerms) || rentalEnd(s.rt.Now(), in.Unit, 1).IsZero() {
 			return apperrors.InvalidRequest("Specify a serial, warehouse, product revision, NGN rate, term, deposit and collection terms.")
 		}
 		q.Lines = []domainkit.QuotedLine{{CommerceLine: domainkit.CommerceLine{Product: in.Product}}}

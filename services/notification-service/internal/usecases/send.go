@@ -7,6 +7,7 @@ import (
 	"net/mail"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -118,6 +119,9 @@ var (
 func (s *Service) ValidateSend(p Principal, in *SendInput) error {
 	if err := AuthorizeRecipient(p, in.Recipient); err != nil {
 		return err
+	}
+	if strings.HasPrefix(in.TemplateKey, "artisan.provider_") && (p.Service != platform.ArtisanService || in.Recipient.Domain != platform.DomainArtisan) {
+		return apperrors.PermissionDenied("Only the Provider service may issue provider activity notices.")
 	}
 	if !templateRe.MatchString(in.TemplateKey) {
 		return apperrors.InvalidRequest("template_key is required (e.g. account.security_alert).")

@@ -60,7 +60,7 @@ func (h *Handler) checkManagedSupply(ctx context.Context, tx pgx.Tx, org ids.ID,
 	if commit {
 		var used int64
 		e := tx.QueryRow(ctx, `SELECT coalesce(sum((result->'terms'->>'amount_minor')::bigint),0) FROM delegated_command_receipts
- WHERE organisation_id=$1 AND assignment_id=$2 AND state='COMMITTED' AND action IN ('SUPPLY_PURCHASE','SUPPLY_RENTAL','SUPPLY_SERVICE')`, org, a.ID).Scan(&used)
+ WHERE organisation_id=$1 AND assignment_id=$2 AND state='COMMITTED' AND action IN ('SUPPLY_PURCHASE','SUPPLY_RENTAL','SUPPLY_SERVICE') AND `+domainkit.OpenSupplyCommitment, org, a.ID).Scan(&used)
 		if e != nil {
 			return e
 		}

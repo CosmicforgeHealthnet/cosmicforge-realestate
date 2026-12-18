@@ -1,6 +1,8 @@
 package usecases
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -9,85 +11,101 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/money"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/jackc/pgx/v5"
 )
 
-// A preview is informational. Payment resolves the policy again at quote lock.
+const displayEpoch = `SELECT coalesce(sum(admin_version),0)::text FROM provider_commercial_policy_refs WHERE policy_key=$1`
+
+// No stored display or Admin notification substitutes for live Payment terms.
+// Resolve without holding database locks, then reject a changed policy epoch,
+// withdrawn quote or stale price book before recording the observation.
 func (s *svc) feePreview(w http.ResponseWriter, r *http.Request) {
-	id, err := ids.ParseV7(r.URL.Query().Get("preview_id"))
-	if err != nil {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a price preview."))
-		return
-	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	ctx := r.Context()
-	var amount int64
-	var currency string
-	var expires time.Time
-	err = s.rt.Pool.QueryRow(ctx, `SELECT (v.snapshot->>'subtotal_minor')::bigint,b.currency,v.expires_at
- FROM vendor_price_previews v JOIN vendor_price_books b ON b.id=v.price_book_id
- JOIN vendor_products p ON p.id=b.product_id AND p.version=b.product_version
- JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id AND m.account_id=v.created_by AND m.membership='OWNER'
- WHERE v.id=$1 AND v.created_by=$2 AND p.state<>'ARCHIVED' AND v.expires_at>$3
- AND NOT EXISTS (SELECT 1 FROM vendor_price_books n WHERE n.sku_id=b.sku_id AND n.version>b.version)`, id, domainkit.ActorID(ctx), s.rt.Now()).Scan(&amount, &currency, &expires)
-	if errors.Is(err, pgx.ErrNoRows) {
-		err = apperrors.NotFound("PREVIEW_NOT_CURRENT", "Calculate a new subtotal for this product.")
+	id, e := ids.ParseV7(r.URL.Query().Get("preview_id"))
+	key := r.URL.Query().Get("kind")
+	if key == "" {
+		key = "VENDOR_GOODS"
 	}
-	if err != nil {
-		domainkit.Fail(w, r, err)
+	if e != nil || key != "VENDOR_GOODS" && key != "ARTISAN_SERVICE" {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a price preview or job quote."))
 		return
 	}
-	unavailable := apperrors.Unavailable("An approved goods fee is unavailable. Try again later.")
-	if s.payment == nil || currency != "NGN" {
+	basis, e := s.previewBasis(ctx, s.rt.Pool, id, key)
+	if errors.Is(e, pgx.ErrNoRows) {
+		e = apperrors.NotFound("PREVIEW_NOT_CURRENT", "Choose a current price or service quote.")
+	}
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	unavailable := apperrors.Unavailable("Current approved fees and taxes are unavailable.")
+	var epoch string
+	if s.payment == nil || basis.Currency != "NGN" || s.rt.Pool.QueryRow(ctx, displayEpoch, key).Scan(&epoch) != nil {
 		domainkit.Fail(w, r, unavailable)
 		return
 	}
-	var out struct {
-		Data struct {
-			ID           ids.ID     `json:"policy_id"`
-			Version      string     `json:"version"`
-			Key          string     `json:"policy_key"`
-			Currency     string     `json:"currency"`
-			Jurisdiction string     `json:"jurisdiction"`
-			Contract     string     `json:"contract_type"`
-			Product      string     `json:"product"`
-			Active       bool       `json:"active"`
-			From         time.Time  `json:"effective_from"`
-			Until        *time.Time `json:"effective_until"`
-			Fees         []struct {
-				Component string     `json:"component"`
-				Base      string     `json:"base"`
-				Bearer    string     `json:"bearer"`
-				Rate      money.Rate `json:"rate"`
-			} `json:"component_fees"`
-		} `json:"data"`
-	}
-	err = s.payment.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/financial-policies/resolve", Body: map[string]any{
-		"policy_key": "VENDOR_GOODS", "currency": currency, "jurisdiction": "NG", "contract_type": "READY_STOCK", "product": "GOODS", "effective_at": s.rt.Now().UTC(),
-	}}, &out)
-	p := out.Data
-	now := s.rt.Now()
-	if err != nil || p.ID.ValidateV7() != nil || p.Version == "" || p.Key != "VENDOR_GOODS" || p.Currency != currency || p.Jurisdiction != "NG" || p.Contract != "READY_STOCK" || p.Product != "GOODS" || !p.Active || p.From.IsZero() || p.From.After(now) || !now.Before(expires) || (p.Until != nil && !now.Before(*p.Until)) {
+	var env struct{ Data displayPolicy }
+	e = s.payment.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/financial-policies/resolve", Body: map[string]any{
+		"policy_key": key, "currency": basis.Currency, "jurisdiction": "NG", "contract_type": basis.Contract, "product": basis.Product, "effective_at": s.rt.Now().UTC(),
+	}}, &env)
+	if e != nil {
 		domainkit.Fail(w, r, unavailable)
 		return
 	}
-	if p.Until != nil && p.Until.Before(expires) {
-		expires = *p.Until
+	out, expires, e := basis.display(id, env.Data, s.rt.Now())
+	if e != nil {
+		domainkit.Fail(w, r, unavailable)
+		return
 	}
-	var fee int64
-	var rate *money.Rate
-	for _, f := range p.Fees {
-		if f.Component != "GOODS" || rate != nil || f.Bearer != "BENEFICIARY" || f.Base != "COMPONENT_GROSS" || f.Rate.BPS <= 0 {
-			domainkit.Fail(w, r, unavailable)
-			return
-		}
-		rate = &f.Rate
-		fee, err = rate.Apply(amount)
-		if err != nil {
-			domainkit.Fail(w, r, unavailable)
-			return
-		}
+	ref, e := s.recordFee(ctx, id, basis, epoch, env.Data, expires, out)
+	if e != nil {
+		domainkit.Fail(w, r, unavailable)
+		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	domainkit.Data(w, http.StatusOK, map[string]any{"preview_id": id, "policy_id": p.ID, "policy_version": p.Version, "expires_at": expires, "currency": currency, "component": "GOODS", "bearer": "BENEFICIARY", "base": "COMPONENT_GROSS", "rate": rate, "gross_minor": amount, "fee_minor": fee, "after_fee_minor": amount - fee})
+	out["fee_preview_id"] = ref
+	domainkit.Data(w, http.StatusOK, out)
+}
+func (s *svc) recordFee(ctx context.Context, id ids.ID, basis feeBasis, epoch string, p displayPolicy, expires time.Time, body map[string]any) (ids.ID, error) {
+	raw, e := json.Marshal(body)
+	if e != nil {
+		return ids.Nil, e
+	}
+	digest := security.SHA256Hex(raw)
+	actor := domainkit.ActorID(ctx)
+	var price, job *ids.ID
+	if basis.Key == "VENDOR_GOODS" {
+		price = &id
+	} else {
+		job = &id
+	}
+	var ref ids.ID
+	e = pgx.BeginFunc(ctx, s.rt.Pool, func(tx pgx.Tx) error {
+		if e := lockPolicyFamily(ctx, tx, p.Key); e != nil {
+			return e
+		}
+		var current string
+		if e := tx.QueryRow(ctx, displayEpoch, p.Key).Scan(&current); e != nil {
+			return e
+		}
+		refreshed, e := s.previewBasis(ctx, tx, id, basis.Key)
+		if e != nil {
+			return e
+		}
+		if current != epoch || refreshed != basis || !expires.After(s.rt.Now()) {
+			return errors.New("pricing changed during readback")
+		}
+		if _, e = tx.Exec(ctx, `UPDATE provider_fee_previews SET invalidated_at=clock_timestamp()
+ WHERE created_by=$1 AND (price_preview_id=$2 OR job_quote_id=$3) AND digest<>$4 AND invalidated_at IS NULL`, actor, price, job, digest); e != nil {
+			return e
+		}
+		_, e = tx.Exec(ctx, `INSERT INTO provider_fee_previews(id,created_by,price_preview_id,job_quote_id,policy_id,policy_key,policy_version,payload,digest,expires_at)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(created_by,digest) WHERE invalidated_at IS NULL DO NOTHING`, ids.New(), actor, price, job, p.ID, p.Key, p.Version, body, digest, expires)
+		if e != nil {
+			return e
+		}
+		return tx.QueryRow(ctx, "SELECT id FROM provider_fee_previews WHERE created_by=$1 AND digest=$2 AND invalidated_at IS NULL", actor, digest).Scan(&ref)
+	})
+	return ref, e
 }
