@@ -162,10 +162,14 @@ jobs:
       - name: Coverage summary
         run: go tool cover -func=coverage.out | tail -1
 
-  e2e:
-    name: end-to-end (all foundation components as processes)
+  processes:
+    name: process suite (${{ matrix.suite }})
     runs-on: ubuntu-latest
     needs: [test]
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [provider, platform]
     services:
       postgres:
         image: postgres:16-alpine
@@ -195,11 +199,32 @@ jobs:
         # exceeds go test's default 10m package timeout.
         run: |
           set -o pipefail
-          go test -race -count=1 -timeout=60m -v -json ./... | tee test-results.jsonl
+          # Enumerate before selection. Listing alone needs no service binaries.
+          CF_TEST_POSTGRES_URL="" go test -race -list '^(Test|Example|Fuzz)' -json ./... > test-inventory.jsonl
+          suite="${{ matrix.suite }}"
+          pattern='^Test(Vendor|Provider|CombinedCheckout)'
+          selector="-run=$pattern"
+          if [[ "$suite" == platform ]]; then selector="-skip=$pattern"; fi
+          go test -race -count=1 -timeout=60m -v -json "$selector" ./... | tee test-results.jsonl
+          python3 ../../scripts/ci/check-process-tests.py "$suite" "$pattern"
       - name: Preserve process test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: backend-tests-e2e
-          path: tests/e2e/test-results.jsonl
-          if-no-files-found: warn
+          name: backend-tests-e2e-${{ matrix.suite }}
+          path: |
+            tests/e2e/test-results.jsonl
+            tests/e2e/test-inventory.jsonl
+          if-no-files-found: error
+
+  # Preserve the existing required status name. Both suites must actually pass.
+  e2e:
+    name: end-to-end (all foundation components as processes)
+    runs-on: ubuntu-latest
+    needs: [processes]
+    if: always()
+    steps:
+      - name: Require both process suites
+        env:
+          RESULT: ${{ needs.processes.result }}
+        run: test "$RESULT" = success
