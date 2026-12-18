@@ -9293,7 +9293,7 @@ paths:
         - ServiceBearer: []
       summary: Assigned supply command for the signed Artisan service
       tags:
-        - Delegation
+        - _Supply authority
   /internal/v1/owner/managed/access/grants:
     post:
       operationId: managerRequestAccessGrant
@@ -10863,7 +10863,7 @@ paths:
         - ServiceBearer: []
       summary: Professional Services only. Read current property authority and consent
       tags:
-        - Project authority
+        - _Project authority
   /internal/v1/owner/project-authorizations/{id}/schedule:
     get:
       operationId: professionalReadSchedule
@@ -10903,7 +10903,7 @@ paths:
         - ServiceBearer: []
       summary: Professional Services only. Check the owner-approved schedule digest
       tags:
-        - Project authority
+        - _Project authority
   /internal/v1/owner/properties/{property_id}/lift-restriction:
     post:
       operationId: liftPropertyRestriction

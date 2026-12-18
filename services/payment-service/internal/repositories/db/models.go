@@ -232,6 +232,33 @@ type FinancialStateHistory struct {
 	CreatedAt      time.Time
 }
 
+type GoodsCommitment struct {
+	QuoteID     ids.ID
+	HoldRef     ids.ID
+	Fingerprint string
+	CreatedAt   time.Time
+}
+
+type GoodsRefundDecision struct {
+	ReturnID    ids.ID
+	AdminCase   ids.ID
+	Decision    string
+	Fingerprint string
+	Snapshot    []byte
+	CreatedAt   time.Time
+}
+
+type GoodsRefundReview struct {
+	ReturnID     ids.ID
+	QuoteID      ids.ID
+	AllocationID ids.ID
+	ComponentRef string
+	AmountMinor  int64
+	Fingerprint  string
+	Snapshot     []byte
+	CreatedAt    time.Time
+}
+
 type IdentityBinding struct {
 	Domain          string
 	AccountID       ids.ID

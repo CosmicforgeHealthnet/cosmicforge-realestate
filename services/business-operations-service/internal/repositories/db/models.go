@@ -628,6 +628,23 @@ type BusinessExternalIdentity struct {
 	DisabledAt     *time.Time
 }
 
+type BusinessMaintenanceCollection struct {
+	AssignmentID     ids.ID
+	OrganisationID   ids.ID
+	WorkOrderID      ids.ID
+	QuoteID          ids.ID
+	PolicyID         ids.ID
+	WorkVersion      int64
+	ArtisanAccountID ids.ID
+	ApprovedBy       ids.ID
+	AmountMinor      int64
+	Currency         string
+	Reason           string
+	IntentID         *ids.ID
+	WalletID         *ids.ID
+	CreatedAt        time.Time
+}
+
 type BusinessMfaChallenge struct {
 	ID             ids.ID
 	AccountID      ids.ID
@@ -676,6 +693,35 @@ type BusinessMfaRecoveryCode struct {
 	CodeHash   string
 	ConsumedAt *time.Time
 	CreatedAt  time.Time
+}
+
+type BusinessProjectAuthorization struct {
+	ID                 ids.ID
+	OrganisationID     ids.ID
+	PropertyID         ids.ID
+	CreatedBy          ids.ID
+	BudgetID           ids.ID
+	BudgetLineNo       int32
+	ProjectID          ids.ID
+	ContractID         ids.ID
+	ApprovalID         *ids.ID
+	ScheduleApprovalID *ids.ID
+	GrantData          []byte
+	Schedule           []byte
+	State              string
+	CreatedAt          time.Time
+	RevokedReason      *string
+}
+
+type BusinessProjectCommitment struct {
+	GrantID        ids.ID
+	OrganisationID ids.ID
+	BudgetID       ids.ID
+	BudgetLineNo   int32
+	AmountMinor    int64
+	Digest         string
+	CommittedAt    time.Time
+	ReleasedAt     *time.Time
 }
 
 type BusinessRefreshToken struct {
@@ -5015,6 +5061,33 @@ type PropertyServiceCatalogue struct {
 	CreatedByService      string
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
+}
+
+type PropertySupplyHistory struct {
+	OrderID    ids.ID
+	Version    int64
+	ActorID    ids.ID
+	State      string
+	Projection []byte
+	CreatedAt  time.Time
+}
+
+type PropertySupplyOrder struct {
+	ID           ids.ID
+	PrincipalID  ids.ID
+	PropertyID   ids.ID
+	AuthorityID  ids.ID
+	CreatedBy    ids.ID
+	ApprovalID   *ids.ID
+	BudgetID     *ids.ID
+	BudgetLineNo *int32
+	AmountMinor  int64
+	GrantData    []byte
+	Projection   []byte
+	Version      int64
+	State        string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 type ProtectionCaseRef struct {

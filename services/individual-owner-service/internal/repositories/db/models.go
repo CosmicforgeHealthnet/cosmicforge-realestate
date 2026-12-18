@@ -1584,6 +1584,30 @@ type OwnerProfile struct {
 	UpdatedAt          time.Time
 }
 
+type OwnerProjectAuthorization struct {
+	ID               ids.ID
+	OwnerID          ids.ID
+	PropertyID       ids.ID
+	AuthorityID      ids.ID
+	AuthorityVersion int64
+	ProjectID        ids.ID
+	ContractID       ids.ID
+	ApprovalID       ids.ID
+	GrantData        []byte
+	State            string
+	Schedule         []byte
+	CreatedAt        time.Time
+	RevokedReason    *string
+}
+
+type OwnerProjectCommitment struct {
+	GrantID     ids.ID
+	Digest      string
+	AmountMinor int64
+	Currency    string
+	CommittedAt time.Time
+}
+
 type OwnershipChangeCase struct {
 	ID                 ids.ID
 	PropertyID         ids.ID
@@ -1945,6 +1969,33 @@ type PropertyObservation struct {
 	Version          int64
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+}
+
+type PropertySupplyHistory struct {
+	OrderID    ids.ID
+	Version    int64
+	ActorID    ids.ID
+	State      string
+	Projection []byte
+	CreatedAt  time.Time
+}
+
+type PropertySupplyOrder struct {
+	ID           ids.ID
+	PrincipalID  ids.ID
+	PropertyID   ids.ID
+	AuthorityID  ids.ID
+	CreatedBy    ids.ID
+	ApprovalID   *ids.ID
+	BudgetID     *ids.ID
+	BudgetLineNo *int32
+	AmountMinor  int64
+	GrantData    []byte
+	Projection   []byte
+	Version      int64
+	State        string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 type PropertyUnit struct {
