@@ -4,7 +4,7 @@
 #   docker build -f services/marketplace-service/Dockerfile \
 #     --build-arg VERSION=1.0.0 --build-arg COMMIT=$(git rev-parse HEAD) -t marketplace-service .
 # Run: /app/api (default) | /app/migrate up
-ARG GO_VERSION=1.26
+ARG GO_VERSION=1.26.12
 
 FROM golang:${GO_VERSION}-alpine AS build
 ENV CGO_ENABLED=0 GOWORK=off GOTOOLCHAIN=local GOFLAGS=-trimpath

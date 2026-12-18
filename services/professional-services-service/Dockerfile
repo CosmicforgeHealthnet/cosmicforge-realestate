@@ -4,7 +4,7 @@
 #   docker build -f services/professional-services-service/Dockerfile \
 #     --build-arg VERSION=1.0.0 --build-arg COMMIT=$(git rev-parse HEAD) -t professional-services-service .
 # Run: /app/api (default) | /app/worker | /app/migrate up
-ARG GO_VERSION=1.26
+ARG GO_VERSION=1.26.12
 
 FROM golang:${GO_VERSION}-alpine AS build
 ENV CGO_ENABLED=0 GOWORK=off GOTOOLCHAIN=local GOFLAGS=-trimpath

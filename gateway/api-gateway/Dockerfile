@@ -3,7 +3,7 @@
 #   docker build -f gateway/api-gateway/Dockerfile \
 #     --build-arg VERSION=1.0.0 --build-arg COMMIT=$(git rev-parse HEAD) \
 #     --build-arg BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ) -t api-gateway .
-ARG GO_VERSION=1.26
+ARG GO_VERSION=1.26.12
 
 FROM golang:${GO_VERSION}-alpine AS build
 ENV CGO_ENABLED=0 GOWORK=off GOTOOLCHAIN=local GOFLAGS=-trimpath
