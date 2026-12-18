@@ -103,15 +103,18 @@ func exerciseElectronicRegister(t *testing.T, p *crossEnv, owner, cashier, buyer
 // Payment case procedures as other protected collections.
 func refundRegister(t *testing.T, p *crossEnv, id, intent string, policy ids.ID, reviewer, supervisor string, mfa *bizUser) {
 	t.Helper()
-	var review struct {
-		ID         string
-		Ref        string `json:"source_reference"`
-		Amount     int64  `json:"amount_minor"`
-		Attributes struct {
-			Digest     string `json:"digest"`
-			Allocation string `json:"allocation_id"`
-			Quote      string `json:"quote_id"`
-		} `json:"attributes"`
+	var detail struct {
+		Case struct {
+			ID         string
+			Currency   string `json:"currency"`
+			Ref        string `json:"source_reference"`
+			Amount     int64  `json:"amount_minor"`
+			Attributes struct {
+				Digest     string `json:"digest"`
+				Allocation string `json:"allocation_id"`
+				Quote      string `json:"quote_id"`
+			} `json:"attributes"`
+		} `json:"case"`
 	}
 	eventually(t, 90*time.Second, "Admin register return review", func() bool {
 		var cases struct {
@@ -123,13 +126,17 @@ func refundRegister(t *testing.T, p *crossEnv, id, intent string, policy ids.ID,
 		mustStatus(t, adminRequest(t, p.gateway, reviewer, "GET", "/cases?kind=FINANCIAL_REMEDY&state=OPEN", nil, "", ""), 200).data(t, &cases)
 		for _, c := range cases.Items {
 			if c.Ref == "pos-refund:"+id {
-				mustStatus(t, adminRequest(t, p.gateway, reviewer, "GET", "/cases/"+c.ID, nil, "", ""), 200).data(t, &review)
+				mustStatus(t, adminRequest(t, p.gateway, reviewer, "GET", "/cases/"+c.ID, nil, "", ""), 200).data(t, &detail)
+				if detail.Case.ID != c.ID || detail.Case.Ref != c.Ref {
+					t.Fatal("wrong register case identity")
+				}
 				return true
 			}
 		}
 		return false
 	})
-	if review.Amount != 858500 || review.Attributes.Quote != id || len(review.Attributes.Digest) != 64 || review.Attributes.Allocation == "" {
+	review := detail.Case
+	if review.Currency != "NGN" || review.Amount != 858500 || review.Attributes.Quote != id || len(review.Attributes.Digest) != 64 || review.Attributes.Allocation == "" {
 		t.Fatal("wrong register review", review)
 	}
 	path := "/cases/" + review.ID
