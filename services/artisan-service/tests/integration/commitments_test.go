@@ -132,9 +132,11 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 		proofs[proof.String()] = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + legal.String(), "verification_type": "IDENTITY", "subject": map[string]any{"subject_id": owner, "subject_type": "USER", "subject_domain": "artisan"}}
 		proofs[v.String()] = map[string]any{"verification_id": v, "caller_reference": "provider-category:" + c.String(), "verification_type": "PROVIDER_CATEGORY", "subject": map[string]any{"subject_id": c, "subject_type": "PROVIDER_CATEGORY", "subject_domain": "artisan"}, "provider_category": map[string]any{"workspace_id": workspace, "role": "VENDOR", "category_key": category}}
 		product, sku, depot := ids.New(), ids.New(), ids.New()
+		image := ids.New()
+		exec(`INSERT INTO vendor_product_uploads(media_id,workspace_id,created_by,purpose) VALUES ($1,$2,$3,'IMAGE')`, image, workspace, owner)
 		exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
  INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
- SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": title, "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": unit}, "listing_modes": []string{"READY_STOCK"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": title, "media_ids": []ids.ID{image}, "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": unit}, "listing_modes": []string{"READY_STOCK"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
 		exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
 		exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,$4,$3)`, workspace, product, sku, unit)
 		exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)
@@ -655,6 +657,26 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 			wc.Claim = nil
 			wc.Action = "submit"
 			wc.Version = 0
+			wc.Detail = "Seam reopened after repair"
+			repeat := submit()
+			expect(repeat, 200)
+			reopened := ids.MustParse(repeat.Data()["id"].(string))
+			repeatedPath := "/vendor/claims/" + reopened.String() + "/"
+			expect(post(repeatedPath+"inspect", map[string]any{"version": 1, "detail": "Recurring seam fault confirmed"}), 200)
+			expect(post(repeatedPath+"resolve", map[string]any{"version": 2, "remedy": "REPAIR", "detail": "Replace seam stitching"}), 200)
+			wc.Claim, wc.Version, wc.Action = &reopened, 3, "accept"
+			expect(submit(), 200)
+			wc.Claim, wc.Version, wc.Action = nil, 0, "submit"
+			var workspace ids.ID
+			if e := k.RT.Pool.QueryRow(ctx, "SELECT workspace_id FROM vendor_warehouses WHERE id=$1", depots[b.Variant]).Scan(&workspace); e != nil {
+				t.Fatal(e)
+			}
+			stats := k.Actor(seller, "GET", "/vendor/analytics?workspace_id="+workspace.String()+"&warehouse_id="+depots[b.Variant].String(), "", nil)
+			expect(stats, 200)
+			q := stats.Data()["metrics"].(map[string]any)["quality"].(map[string]any)
+			if q["recurrent_warranties"] != 1.0 || q["recurrent_product_reservations"] != 1.0 || q["accepted_claims"] != 2.0 || q["escalated_claims"] != 1.0 || q["awaiting_response"] != 0.0 || q["mean_seconds_to_first_inspection"] == nil {
+				t.Fatal(q)
+			}
 			wc.Serial = "KIT-101"
 			expect(submit(), 409)
 			record := k.Actor(seller, "GET", path, "", nil)
@@ -750,6 +772,7 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 				t.Fatal("cost rewritten")
 			}
 			view := k.Actor(seller, "GET", path, "", nil)
+			checkFulfilmentQueues(t, k, seller, sellerID, workspace, depots[b.Variant], o["id"].(string), shipment, r1.Data()["id"].(string))
 			if !strings.Contains(string(view.Raw), "KIT-100") || !strings.Contains(string(view.Raw), "KIT-101") || strings.Contains(string(view.Raw), "unit_cost_minor") {
 				t.Fatal("missing replacement or leaked cost", string(view.Raw))
 			}
@@ -783,6 +806,18 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 				expect(submit(), 200)
 				wc.Claim, wc.Version, wc.Action = nil, 0, "submit"
 				expect(submit(), 409)
+				metrics := k.Actor(seller, "GET", "/quality/metrics", "", nil)
+				expect(metrics, 200)
+				found := false
+				for _, item := range metrics.Data()["items"].([]any) {
+					row := item.(map[string]any)
+					if row["workspace_id"] == workspace.String() && row["role"] == "VENDOR" {
+						found = row["warranty_escalations"] == 2.0 && row["warranty"].(map[string]any)["recurrent"] == 1.0
+					}
+				}
+				if !found {
+					t.Fatal("missing seller escalation history", metrics.Data())
+				}
 				rec := k.Actor(seller, "GET", path, "", nil)
 				expect(rec, 200)
 				if !strings.Contains(string(rec.Raw), "EXPIRED") || !strings.Contains(string(rec.Raw), "Confirmed fault on replacement") {

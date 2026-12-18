@@ -285,6 +285,9 @@ func (s *svc) listBookings(provider bool) http.HandlerFunc {
 		list, e := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domainkit.Appointment, error) {
 			var b domainkit.Appointment
 			e := row.Scan(&b.ID, &b.Version, &b.Terms, &b.Digest, &b.State, &b.Expires, &b.Accepted, &b.Visit, &b.Warranty)
+			if provider && b.Terms.Quote != nil {
+				b.Terms.Quote.Demand.Access = ""
+			}
 			return b, e
 		})
 		if e != nil {

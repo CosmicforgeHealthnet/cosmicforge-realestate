@@ -15,8 +15,16 @@ Use the authenticated `/api/v1/vendor-artisan/vendor/procurement` routes. Every 
 
 The existing Provider sweep expires outstanding RFQs and flags late deliveries in batches. Commands check deadlines independently. Transactional outbox events identify request, bid, order or agreement state without revealing prices, names, notes or documents. The owner performance view groups actual outcomes per supplier.
 
+## Stock-backed supplier offers
+
+A platform seller can set `offer.basis` to `STOCK` when one unexpired, vendor-owned lot can cover the offered quantity through the requested delivery date. A bid by itself reserves nothing. Award rechecks stock after locking the lot and creates a PO-specific hold for the awarded quantity. The generic reservation release operation cannot free it. The buyer can cancel before dispatch to release it.
+
+The submitting seller posts `version` and a unique `reference` to `/vendor/procurement/purchase-orders/{id}/dispatch` after award. Current seller and product eligibility still apply. The transaction records a single inventory handover. The buyer can receive the dispatch in parts. Accepted and rejected quantities cannot exceed what the seller dispatched. Before the delivery deadline the seller can dispatch replacements for exactly the rejected and returned quantities. A supplier return creates no automatic saleable inventory. Purchase order reads include shipment quantity, reference, status and dispatch time without disclosing the seller's inventory identifiers.
+
 ## Evidence and limits
 
 `TestProcurement` passed with PostgreSQL and the race detector. Coverage includes two confidential bids, eight concurrent award attempts, stale offer and rule versions, revoked proof, split quantities, spending caps, duplicate receipts, returns, three-way matching, schedule revisions, independent staff purchasing, expiry and overdue processing.
+
+`TestProcurementStock` also passed with the race detector. Two concurrent requests for the same five-unit lot yielded one award. The test rejected manual release and receipt before dispatch, exercised cancellation and a new award, rejected stale proof, recorded two partial receipts and a return, and verified a two-unit replacement dispatch. Seven units moved from stock for one five-unit payable. No post-return inventory was created.
 
 VA14 and J16 remain in progress. This flow covers Provider-owned budgets. For Owner or Business approved BOQs, use the [project procurement and invoice workflow](project-supply.md) through Professional Services. Asset replacement references, scheduled logistics, warehouse receiving, post-match credit notes and live supplier payment still require further integration. Never treat a free-text specification as source approval.

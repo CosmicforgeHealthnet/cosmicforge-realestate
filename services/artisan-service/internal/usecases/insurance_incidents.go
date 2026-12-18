@@ -189,6 +189,7 @@ func (s *svc) reportCase(buyer, incident, job bool) http.HandlerFunc {
 const eligibleIncidentCover = ` FROM provider_cover_versions p JOIN provider_cover_checks c ON c.policy_id=p.id
  WHERE p.category_case_id=f.category_case_id AND p.role=f.role AND p.workspace_id=f.workspace_id
  AND (p.membership_id IS NULL OR p.membership_id=i.membership_id)
+ AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.source_id=p.evidence AND sig.precedence>=3)
  AND p.starts_at<=i.occurred_at AND p.ends_at>i.occurred_at AND c.status IN ('VERIFIED','EXPIRED') AND c.valid_until>i.occurred_at `
 
 func (s *svc) ownReports(buyer bool) http.HandlerFunc {

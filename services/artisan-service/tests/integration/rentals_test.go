@@ -348,6 +348,7 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	payment.Protected = true
 	funding.Store(payment)
 	op("confirm", false, 6, confirm, 200)
+	assertClosureGuard(t, k, workspace, "VENDOR", "RENTAL", id, true)
 	offset.Store(int64(7 * time.Minute))
 	if site {
 		proof := map[string]any{"media_id": photo(), "detail": "Recorded condition at dispatch"}
@@ -514,6 +515,7 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 			t.Fatal(closed)
 		}
 	}
+	assertClosureGuard(t, k, workspace, "VENDOR", "RENTAL", id, false)
 	// Preserve the two cancellations and the settled rental, hide the competing quote.
 	history := k.Actor(owner, "GET", "/vendor/rentals", "", nil)
 	counts := map[string]int{}

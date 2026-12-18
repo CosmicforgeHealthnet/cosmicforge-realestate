@@ -37,6 +37,7 @@ const Consumer = "artisan-service-business-work"
 type svc struct {
 	rt         *domainkit.Runtime
 	insurer    Insurer
+	advisory   AdvisoryRanker
 	carrier    CarrierPort
 	carrierKey []byte
 	meet       meetingClient
@@ -59,7 +60,11 @@ func New(rt *domainkit.Runtime) domainkit.App {
 // NewWithInsurer permits an explicitly supplied authority. No insurer is
 // activated through deployment defaults or by public requests.
 func NewWithInsurer(rt *domainkit.Runtime, authority Insurer) domainkit.App {
-	s := &svc{rt: rt, insurer: authority}
+	return newWithAuthorities(rt, authority, nil)
+}
+
+func newWithAuthorities(rt *domainkit.Runtime, authority Insurer, ranker AdvisoryRanker) domainkit.App {
+	s := &svc{rt: rt, insurer: authority, advisory: ranker}
 	if rt.Cfg.Loader == nil {
 		return s.app()
 	}
@@ -212,6 +217,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/privacy/handovers/{id}/decide", s.decideHandover)
 			r.Get("/insurance/policies", s.ownCover)
 			r.Post("/insurance/policies", s.registerCover)
+			r.Get("/artisan/jobs/{id}/access-instructions", s.jobAccess)
 			r.Get("/artisan/jobs/{id}/field-status", s.fieldStatus)
 			r.Post("/artisan/jobs/{id}/safety-check", s.safetyAction("check"))
 			r.Post("/artisan/jobs/{id}/stop-work", s.safetyAction("stop"))
@@ -298,6 +304,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/vendor/procurement/rfqs/{id}/awards", s.awardSupply)
 			r.Get("/vendor/procurement/purchase-orders", s.purchaseList)
 			r.Post("/vendor/procurement/purchase-orders", s.supplyBid(true))
+			r.Post("/vendor/procurement/purchase-orders/{id}/dispatch", s.dispatchPurchase)
 			r.Post("/vendor/procurement/purchase-orders/{id}/receive", s.purchaseAction("receive"))
 			r.Post("/vendor/procurement/purchase-orders/{id}/return", s.purchaseAction("return"))
 			r.Post("/vendor/procurement/purchase-orders/{id}/match-invoice", s.purchaseAction("match"))
@@ -334,6 +341,10 @@ func (s *svc) app() domainkit.App {
 			r.Get("/artisan/emergency/availability", s.readDispatch)
 			r.Put("/artisan/emergency/availability", s.setDispatch)
 			r.Get("/artisan/job-requests", s.listJobRequests(true))
+			r.Post("/artisan/job-requests/{id}/interest", s.clarifyJob(false, "INTEREST"))
+			r.Post("/artisan/job-requests/{id}/accept-invitation", s.clarifyJob(false, "INVITATION_ACCEPTED"))
+			r.Post("/artisan/job-requests/{id}/clarify", s.clarifyJob(false, "CLARIFY"))
+			r.Get("/artisan/job-requests/{id}/clarifications", s.readJobClarifications(false))
 			r.Post("/artisan/job-requests/{id}/assess", s.respondJob("assess"))
 			r.Post("/artisan/job-requests/{id}/decline", s.respondJob("decline"))
 			r.Post("/artisan/job-requests/{id}/quotes", s.respondJob("quotes"))
@@ -377,11 +388,13 @@ func (s *svc) app() domainkit.App {
 			r.Post("/vendor/claims/{id}/inspect", s.decideProductClaim("inspect"))
 			r.Post("/vendor/claims/{id}/resolve", s.decideProductClaim("resolve"))
 			r.Post("/vendor/claims/{id}/reject", s.decideProductClaim("reject"))
+			r.Get("/vendor/returns", s.fulfilmentQueue(true))
 			r.Get("/vendor/returns/{id}", s.readReturn)
 			r.Post("/vendor/returns/{id}/replace", s.offerReplacement)
 			r.Post("/vendor/returns/{id}/authorize", s.handleReturn("authorize"))
 			r.Post("/vendor/returns/{id}/receive", s.handleReturn("receive"))
 			r.Post("/vendor/returns/{id}/inspect", s.handleReturn("inspect"))
+			r.Get("/vendor/shipments", s.fulfilmentQueue(false))
 			r.Get("/vendor/shipments/{id}", s.packingSlip)
 			r.Post("/vendor/shipments/{id}/quote", s.transportAction("quote"))
 			r.Post("/vendor/shipments/{id}/book", s.transportAction("book"))
@@ -393,6 +406,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/vendor/shipments/{id}/cancel", s.manageShipment("cancel"))
 			r.Post("/vendor/shipments/{id}/record-proof", s.manageShipment("record-proof"))
 			r.Get("/vendor/managed-supply", s.managedRequests)
+			r.Post("/vendor/managed-supply/{id}/claim", s.sellerSupplyClaim)
 			r.Post("/vendor/managed-supply/{id}/invoice", s.issueSupplyInvoice)
 			r.Post("/vendor/managed-supply/{id}/dispatch", s.dispatchSupply)
 			r.Get("/vendor/orders", s.sellerOrders)
@@ -480,6 +494,8 @@ func (s *svc) app() domainkit.App {
 			r.Post("/workspaces/{id}/verification-uploads/{media_id}/complete", s.completeWorkspaceVerificationUpload)
 			r.Get("/verification-cases/{id}", s.getWorkspaceVerification)
 			r.Post("/verification-cases/{id}/reapply", s.replaceEvidence)
+			r.Post("/verification-cases/{id}/appeal", s.proofAppeal)
+			r.Get("/verification-cases/{id}/appeal", s.proofAppeal)
 			r.Post("/verification-cases/{id}/submit", s.submitWorkspaceVerification)
 			r.Post("/verification-cases/{id}/refresh", s.refreshWorkspaceVerification)
 			r.Post("/verification-cases/{id}/eligibility-review", s.reviewEligibility)
@@ -555,6 +571,8 @@ func (s *svc) app() domainkit.App {
 			r.Get("/vendor-artisan/services/{id}/slots", onlyCallers(s.serviceAvailability, platform.MarketplaceService))
 			r.Get("/vendor-artisan/job-requests", onlyCallers(s.listJobRequests(false), platform.MarketplaceService))
 			r.Post("/vendor-artisan/job-requests", onlyCallers(s.requestJob, platform.MarketplaceService))
+			r.Get("/vendor-artisan/job-requests/{id}/clarifications", onlyCallers(s.readJobClarifications(true), platform.MarketplaceService))
+			r.Post("/vendor-artisan/job-requests/{id}/clarify", onlyCallers(s.clarifyJob(true, "CLARIFY"), platform.MarketplaceService))
 			r.Post("/vendor-artisan/job-requests/{id}/accept", onlyCallers(s.decideJob("accept"), platform.MarketplaceService))
 			r.Post("/vendor-artisan/job-requests/{id}/cancel", onlyCallers(s.decideJob("cancel"), platform.MarketplaceService))
 			r.Get("/vendor-artisan/pos-charges/{id}", onlyCallers(s.readCharge(true), platform.MarketplaceService))
@@ -619,6 +637,8 @@ func (s *svc) app() domainkit.App {
 			r.Get("/vendor-artisan/services/{id}", onlyCallers(s.publicServices, platform.MarketplaceService))
 			r.Get("/vendor-artisan/storefronts", onlyCallers(s.profileDirectory, platform.MarketplaceService))
 			r.Get("/vendor-artisan/storefronts/{id}", onlyCallers(s.profileDirectory, platform.MarketplaceService))
+			r.Get("/vendor-artisan/storefronts/{id}/image", onlyCallers(s.profileImage, platform.MarketplaceService))
+			r.Get("/vendor-artisan/categories", onlyCallers(s.directoryCategories, platform.MarketplaceService))
 			r.Get("/vendor-artisan/products", onlyCallers(s.publicProducts, platform.MarketplaceService))
 			r.Get("/vendor-artisan/custom-orders", onlyCallers(s.factoryOrders(true), platform.MarketplaceService))
 			r.Get("/vendor-artisan/custom-orders/{id}", onlyCallers(s.factoryDetail(true), platform.MarketplaceService))
@@ -655,6 +675,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/vendor-artisan/commerce/commitments/hold", onlyCallers(s.changeCommitment(false), platform.MarketplaceService))
 			r.Post("/vendor-artisan/commerce/commitments/cancel", onlyCallers(s.changeCommitment(true), platform.MarketplaceService))
 			r.Get("/vendor-artisan/commerce/commitments/{id}", onlyCallers(s.readCommitment, platform.MarketplaceService))
+			r.Get("/vendor-artisan/products/{id}/image", onlyCallers(s.productImage, platform.MarketplaceService))
 			r.Get("/vendor-artisan/products/{id}", onlyCallers(s.publicProducts, platform.MarketplaceService))
 			r.Post("/vendor-artisan/communications/contexts", communicationBuyer(s.openCommunication))
 			r.Get("/vendor-artisan/communications/contexts/{id}", communicationBuyer(s.getCommunication))

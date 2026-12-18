@@ -21,6 +21,16 @@ def test_index():
     return found
 
 
+def verified_tests(row, index):
+    # Go test names are package-local. Require the exact checked-in source
+    # to declare the test, including when another package uses the same name.
+    names = list(dict.fromkeys(re.findall(r"\bTest\w+", row["test_name"])))
+    refs = row.get("test_sources", {})
+    if set(refs) != set(names) or any(refs[name] not in index[name] for name in names):
+        raise ValueError(f"Stale test source for {row['id']}")
+    return {name: refs[name] for name in names}
+
+
 def references(source):
     anchors = {}
     original = defaultdict(list)
@@ -162,9 +172,22 @@ def render():
            "Clauses inherit the group assessment until reviewed separately. Periods and semicolons separate clauses. "
            "Lists stay with their qualifiers. A linked test identifies a check to review. Its presence does not establish a pass. "
            "Use the [staging evidence instructions](vendor-artisan-staging.md) to collect results for one commit.", "",
-           "## Process journeys", "", "| Journey | Status | Expected | Evidence |", "|---|---|---|---|"]
+           "## Process journeys", "", "| Journey | Status | Expected | Evidence | Named checks |", "|---|---|---|---|---|"]
+    trace["journeys"] = {}
+    if [row["id"] for row in model["journeys"]] != [f"J{i:02}" for i in range(1, 44)]:
+        raise ValueError("Check journey order and completeness")
     for row in model["journeys"]:
-        out.append(f"| {row['id']} {cell(row['title'])} | {row['status']} | {cell(row['acceptance'])} | {cell(row['evidence'])} |")
+        names = verified_tests(row, tests)
+        if not names:
+            raise ValueError(f"Missing journey evidence for {row['id']}")
+        sections = []
+        for part in row["sections"].split(","):
+            span = [int(x) for x in re.findall(r"\d+", part)]
+            sections.extend(range(span[0], span[-1]+1))
+        files = list(dict.fromkeys(f for n in sections for f in model["section_sources"][str(n)]))
+        trace["journeys"][row["id"]] = dict(row, implementation_files=files)
+        named = "<br>".join(link(path, name) for name, path in names.items())
+        out.append(f"| {row['id']} {cell(row['title'])} | {row['status']} | {cell(row['acceptance'])} | {cell(row['evidence'])} | {named} |")
     for section in range(1, 57):
         group = [r for r in rows if r["section"] == section]
         out.extend(["", f"## {section:02} · {group[0]['title']}", "", f"Owned by {group[0]['owner']}."])
@@ -183,15 +206,10 @@ def render():
                 path = path.strip()
                 paths.setdefault(path, f"C{len(paths)+1}")
                 refs.append(paths[path])
-            names = list(dict.fromkeys(re.findall(r"\bTest\w+", row["test_name"])))
-            for name in names:
-                if len(tests[name]) != 1:
-                    raise ValueError(f"Check named test {name} for {row['id']}")
-                checks.setdefault(name, (f"T{len(checks)+1}", tests[name][0]))
-                refs.append(checks[name][0])
-            expected = {name: tests[name][0] for name in names}
-            if row.get("test_sources", {}) != expected:
-                raise ValueError(f"Stale requirement evidence map for {row['id']}")
+            names = verified_tests(row, tests)
+            for name, path in names.items():
+                key = checks.setdefault((name, path), f"T{len(checks)+1}")
+                refs.append(key)
             if not names:
                 path = row["test_name"]
                 if not (ROOT / path).is_file():
@@ -204,7 +222,7 @@ def render():
             out.append(f"| {src} | {row['status']} | {parts} | {', '.join(refs)} | {cell(row['evidence'])} |")
         out.append("")
         out.extend(f"- {key} {link(path, path)}" for path, key in paths.items())
-        out.extend(f"- {key} {link(path, name)}" for name, (key, path) in checks.items())
+        out.extend(f"- {key} {link(path, name)}" for (name, path), key in checks.items())
     print(f"{total} source clauses in {len(rows)} groups, {dict(Counter(r['status'] for r in rows))}")
     index = DOC / "vendor-artisan/acceptance-clauses.json"
     return {OUT: "\n".join(out) + "\n", index: json.dumps(trace, indent=2, ensure_ascii=False) + "\n"}

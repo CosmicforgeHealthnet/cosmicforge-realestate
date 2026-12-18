@@ -31,7 +31,10 @@ const memberAuthority = `SELECT field.id
  WHERE ca.booking_id=r.booking_id AND ca.released_at IS NULL AND ca.departed_at IS NULL AND st.workspace_id=r.workspace_id
  AND 'ARTISAN_FIELD'=ANY(st.permissions) AND st.account_id=$4 AND $3='artisan' LIMIT 1
  ) field ON true
- WHERE r.kind=$1 AND r.resource_id=$2 AND (($3='artisan' AND (w.created_by=$4 OR field.id IS NOT NULL)) OR (r.buyer_domain=$3 AND r.buyer_ref=$4))`
+ WHERE r.kind=$1 AND r.resource_id=$2
+ AND ($3<>'marketplace' OR r.kind NOT IN ('JOB','WORKMANSHIP') OR NOT EXISTS(
+ SELECT FROM artisan_job_requests j WHERE j.id=r.buyer_ref AND j.buyer_ref=j.id))
+ AND (($3='artisan' AND (w.created_by=$4 OR field.id IS NOT NULL)) OR (r.buyer_domain=$3 AND r.buyer_ref=$4))`
 
 type communicationResource struct {
 	Kind     string `json:"resource_type"`

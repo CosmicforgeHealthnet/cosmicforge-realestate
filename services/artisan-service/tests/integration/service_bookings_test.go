@@ -431,6 +431,13 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 	}
 	available(1)
+	for filter, want := range map[string]int{"min_price_minor=150000&max_price_minor=150000&skill=repairs&min_capacity=1": 1, "min_price_minor=150001": 0, "max_price_minor=149999": 0, "min_rating=5": 0, "min_capacity=2": 0, "skill=roofing": 0} {
+		r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/services?available=true&service_type_id="+typ.String()+"&"+filter, "", nil)
+		expect(r, 200)
+		if len(r.Items()) != want {
+			t.Fatal(filter, string(r.Raw))
+		}
+	}
 	slotID := ids.MustParse(slot.Data()["id"].(string))
 	call := func(buyer ids.ID, path string, input domainkit.BookingInput) domaintest.Response {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+path, ids.New().String(), domainkit.BuyerBooking{BookingInput: input, Buyer: buyer})
@@ -604,9 +611,15 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	if !team {
 		managedBusinessFixture(t, k, domainkit.ManagedService, domainkit.ManagedTerms{SourceVersion: 1, Listing: quoteService, Revision: 1, Currency: "NGN", Amount: 200000, Deadline: demand.Deadline, Scope: demand.Description, Region: demand.Region, PropertyType: demand.Property}, owner)
 	}
+	if !team && !urgent {
+		exerciseServiceClarifications(t, k, owner, workspace.(string), demand)
+	}
 	expect(job(winner.buyer, "", demand), 404)
 	opened := job(buyer, "", demand)
 	expect(opened, 200)
+	if !strings.Contains(string(opened.Raw), demand.Access) {
+		t.Fatal("buyer snapshot lost access requirements")
+	}
 	requestPath := "/" + opened.Data()["id"].(string)
 	post := func(action string, body any) domaintest.Response {
 		return k.Actor(owner, "POST", "/artisan/job-requests"+requestPath+"/"+action, ids.New().String(), body)
@@ -622,6 +635,11 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	estimate.Lines[1].Grade = "M5"
 	priced := quote(2)
 	expect(priced, 200)
+	inbox := k.Actor(owner, "GET", "/artisan/job-requests?workspace_id="+workspace.(string), "", nil)
+	expect(inbox, 200)
+	if strings.Contains(string(priced.Raw), demand.Access) || strings.Contains(string(inbox.Raw), demand.Access) {
+		t.Fatal("private access escaped into provider quote")
+	}
 	pricePath := "/finance/fee-preview?kind=ARTISAN_SERVICE&preview_id=" + priced.Data()["quotes"].([]any)[0].(map[string]any)["id"].(string)
 	if !urgent && !team {
 		cost := k.Actor(owner, "GET", pricePath, "", nil)
@@ -656,6 +674,15 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	buyerAction := func(action string, version int64, code string) domaintest.Response {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+visitID+"/visit/"+action, ids.New().String(), domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: version, Code: code}})
 	}
+	access := func(actor ids.ID, status int) {
+		t.Helper()
+		r := k.Actor(actor, "GET", "/artisan/jobs/"+visitID+"/access-instructions", "", nil)
+		expect(r, status)
+		if (status == 200) != strings.Contains(string(r.Raw), demand.Access) {
+			t.Fatal("access instruction disclosure mismatch", status)
+		}
+	}
+	access(owner, 404)
 	proofCode := "abcdabcd12341234"
 	expect(buyerAction("authorize", 1, proofCode), 409)
 	exec("UPDATE artisan_service_slots SET starts_at=now()-interval '1 minute' WHERE id=(SELECT slot_id FROM artisan_service_bookings WHERE id=$1)", visitID)
@@ -677,16 +704,20 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	}
 	expect(arrival(owner, 1, observed, ids.New().String()), 409)
 	expect(buyerAction("authorize", 1, proofCode), 200)
+	access(owner, 200)
+	access(k.Account("otherworkeraccess@example.test"), 404)
 	checkIn := func(actor ids.ID, version int, code string) domaintest.Response {
 		return k.Actor(actor, "POST", "/artisan/bookings/"+visitID+"/visit/check-in", ids.New().String(), map[string]any{"code": code, "version": version})
 	}
 	expect(checkIn(k.Account("otherworker@example.test"), 2, proofCode), 404)
 	expect(buyerAction("revoke", 2, ""), 200)
+	access(owner, 404)
 	expect(checkIn(owner, 3, proofCode), 409)
 	expect(buyerAction("authorize", 3, proofCode), 409)
 	proofCode = "1234567890abcdef"
 	expect(buyerAction("authorize", 3, proofCode), 200)
 	expect(checkIn(owner, 4, proofCode), 200)
+	access(owner, 200)
 	expect(checkIn(owner, 5, proofCode), 409)
 	expect(k.Actor(owner, "POST", "/artisan/bookings/"+visitID+"/visit/start", ids.New().String(), map[string]any{"version": 5, "detail": "Safety checked"}), 400)
 

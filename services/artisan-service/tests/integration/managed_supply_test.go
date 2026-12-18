@@ -57,6 +57,9 @@ func TestManagedSupply(t *testing.T) {
 		g.Approval = ids.New()
 		g.Terms = domainkit.ManagedTerms{SourceVersion: 1, Listing: line.Product, Revision: 1, Original: &original, Scope: "Incorrect quantity", Currency: "NGN", Deadline: time.Now().UTC().Add(10 * time.Minute)}
 		request.Command = g.Command
+		g.Terms.Listing = ids.New()
+		call(g.Actor, "POST", "", request, 409)
+		g.Terms.Listing = line.Product
 		call(g.Actor, "POST", "", request, 201)
 		if state := call(g.Actor, "GET", "/"+original.String(), nil, 200)["state"]; state != "CANCELLED" {
 			t.Fatalf("return %v", state)

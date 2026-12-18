@@ -70,7 +70,7 @@ func (s *svc) workmanshipClaim(w http.ResponseWriter, r *http.Request) {
 		}
 		var current bool
 		e := tx.QueryRow(ctx, `SELECT w.ends_at>clock_timestamp() AND w.state='ACTIVE' FROM artisan_workmanship_warranties w JOIN artisan_service_bookings b ON b.id=w.booking_id
- WHERE w.id=$1 AND w.booking_id=$2 AND b.buyer_ref=$3 FOR UPDATE OF w`, input.Warranty, id, input.Buyer).Scan(&current)
+ WHERE w.id=$1 AND w.booking_id=$2 AND b.buyer_ref=$3`+marketplaceBooking+` FOR UPDATE OF w`, input.Warranty, id, input.Buyer).Scan(&current)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return domainkit.Change{}, missingWarranty()
 		}

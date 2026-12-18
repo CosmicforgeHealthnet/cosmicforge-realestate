@@ -280,4 +280,38 @@ func TestSolarPackage(t *testing.T) {
 		t.Fatal("mixed attribution", attributed, e)
 	}
 	expect(market(buyer, "bookings/"+booking.String()+"/cancel", map[string]any{"buyer_ref": buyer, "version": 2, "digest": digest}), 409)
+
+	// Isolate cost attribution. Visit acceptance itself is exercised by the
+	// real-process installer journey.
+	exec("UPDATE artisan_service_bookings SET visit_state='COMPLETED' WHERE id=$1", booking)
+	manage := func(path string, data any) domaintest.Response {
+		return k.ActorSession(owner, session, "POST", path, ids.New().String(), data)
+	}
+	for _, component := range []struct {
+		source, role, category string
+		id                     any
+		price, cost            int
+	}{
+		{"GOODS", "VENDOR", "MATERIALS", order, 101, 80},
+		{"SERVICE", "ARTISAN", "LABOUR", booking, 204, 135},
+	} {
+		draft := expect(manage("/finance/invoices", map[string]any{"workspace_id": workspace, "source": component.source, "source_id": component.id, "due_at": time.Now().UTC().Add(time.Hour)}), 201)
+		invoice := draft["id"].(string)
+		expect(manage("/finance/invoices/"+invoice+"/issue", map[string]int{"version": 1, "amount_minor": component.price}), 200)
+		exp := map[string]any{"workspace_id": workspace, "invoice_id": invoice, "role": component.role, "category": component.category, "reference": "SOLAR-" + component.role, "detail": "Purchase and installation cost", "amount_minor": component.cost, "currency": "NGN", "occurred_at": time.Now().UTC()}
+		expect(manage("/finance/expenses", exp), 201)
+		expect(manage("/finance/expenses", exp), 409)
+		data := expect(k.Actor(owner, "GET", "/combined/analytics?workspace_id="+workspace.(string), "", nil), 200)
+		metrics := data["metrics"].(map[string]any)
+		mixed := metrics["combined"].(map[string]any)
+		if component.role == "VENDOR" {
+			if mixed["comparable_packages"] != 0.0 || mixed["recorded_cost_minor"] != nil || mixed["recorded_variance_minor"] != nil {
+				t.Fatal("incomplete budget comparison", mixed)
+			}
+			continue
+		}
+		if mixed["comparable_packages"] != 1.0 || mixed["recorded_cost_minor"] != 215.0 || mixed["recorded_variance_minor"] != 15.0 || metrics["financial"].(map[string]any)["margin_on_recorded_costs_minor"] != 78.0 {
+			t.Fatal("package cost comparison", mixed, metrics["financial"])
+		}
+	}
 }

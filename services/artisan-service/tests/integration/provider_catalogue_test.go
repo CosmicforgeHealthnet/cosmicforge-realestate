@@ -6,6 +6,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,6 +45,23 @@ func TestPublicationRequiresDistinctApprovalAndForwardRevision(t *testing.T) {
 		if r.Status != status {
 			t.Fatalf("publication %d %s", r.Status, r.Raw)
 		}
+	}
+	browse := func(path string, want int) []any {
+		t.Helper()
+		r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/categories"+path, "", nil)
+		if r.Status != 200 || len(r.Items()) != want || strings.Contains(string(r.Raw), "publication_policy") || strings.Contains(string(r.Raw), "attributes") {
+			t.Fatalf("marketplace category %s: %d", path, r.Status)
+		}
+		return r.Items()
+	}
+	browse("", 17)
+	vendor := browse("?role=VENDOR", 9)
+	browse("?role=ARTISAN", 8)
+	if r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/categories?role=ARTISAN&parent_id="+vendor[0].(map[string]any)["id"].(string), "", nil); r.Status != 404 {
+		t.Fatal("cross-role tree", r.Status)
+	}
+	if r := k.Service(platform.AdminService, ids.Nil, "GET", "/vendor-artisan/categories", "", nil); r.Status != 403 {
+		t.Fatal("unapproved directory reader", r.Status)
 	}
 	read(404, false)
 	owner, other := k.Account("suggest@example.test"), k.Account("private@example.test")
@@ -106,6 +124,7 @@ func TestPublicationRequiresDistinctApprovalAndForwardRevision(t *testing.T) {
 
 	send(200)
 	read(200, false)
+	browse("?q=Strong+cement", 1)
 	cmd.ID = ids.New()
 	p.Request = nil
 	p.Aliases, p.Brands, p.Collections = nil, nil, nil
@@ -116,6 +135,7 @@ func TestPublicationRequiresDistinctApprovalAndForwardRevision(t *testing.T) {
 	p.Modes, p.Conditions, p.RequiredProofs = nil, nil, nil
 	send(200)
 	read(200, true)
+	browse("?q=Strong+cement", 0)
 	if len(mine(owner, "/brands")) != 0 || len(mine(owner, "/collections")) != 0 || len(mine(owner, "/categories?role=VENDOR&q=strong+cement")) != 0 {
 		t.Fatal("retired display policy")
 	}

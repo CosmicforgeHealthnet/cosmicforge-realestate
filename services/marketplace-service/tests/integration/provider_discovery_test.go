@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/internal/customer"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/migrations"
@@ -33,18 +34,32 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 		}
 		name := strings.TrimPrefix(r.URL.Path, "/internal/v1/vendor-artisan/")
 		q := r.URL.Query()
+		if name == "storefronts/"+id.String()+"/image" || name == "products/"+id.String()+"/image" {
+			if q.Get("version") != "3" || q.Get("position") != "1" || len(q) != 2 {
+				t.Error(q)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"url": "https://files.example.test/temporary", "expires_at": time.Now().UTC().Add(time.Minute), "media_id": "private"}})
+			return
+		}
+		if name == "categories" {
+			if q.Get("parent_id") != typ.String() || q.Get("role") != "VENDOR" || len(q) != 2 {
+				t.Error(q)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"version": "1.1.0", "items": []any{map[string]any{"id": typ, "key": "vendor/test", "role": "VENDOR", "name": "Fixture", "level": "CATEGORY", "attributes": "private"}}}})
+			return
+		}
 		role := "VENDOR"
 		item := map[string]any{"id": id, "version": 3, "contact": "private@example.test", "workspace_id": "private value", "stock_cost": 9912345}
 		switch name {
 		case "products":
-			if q.Get("in_stock") != "true" || q.Get("mode") != "READY_STOCK" || q.Get("category_type_id") != typ.String() {
+			if q.Get("min_price_minor") != "10" || q.Get("max_price_minor") != "20" || q.Get("min_rating") != "4" || q.Get("in_stock") != "true" || q.Get("mode") != "READY_STOCK" || q.Get("category_type_id") != typ.String() {
 				t.Error(q)
 			}
 			item["category_type_id"] = typ
 			item["title"] = "Cement"
 			item["variants"] = []any{map[string]any{"id": ids.New(), "in_stock": true, "cost": "private cost"}}
 		case "services":
-			if q.Get("available") != "true" || q.Get("service_type_id") == "" {
+			if q.Get("min_capacity") != "2" || q.Get("skill") != "fitting" || q.Get("min_rating") != "3" || q.Get("available") != "true" || q.Get("service_type_id") == "" {
 				t.Error(q)
 			}
 			role = "ARTISAN"
@@ -76,9 +91,13 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 		}
 		return customer.NewWith(rt, customer.Deps{Artisans: c})
 	})
+	nav := k.Actor(ids.Nil, "GET", "/catalogue/categories?role=VENDOR&parent_id="+typ.String()+"&workspace_id=hidden", "", nil)
+	if nav.Status != 200 || len(nav.Items()) != 1 || strings.Contains(string(nav.Raw), "private") || nav.Data()["version"] != "1.1.0" {
+		t.Fatal("navigation", nav.Status)
+	}
 	for name, filter := range map[string]string{
-		"products":    "in_stock=true&mode=READY_STOCK&category_type_id=" + typ.String(),
-		"services":    "available=true&service_type_id=4dd8c099-e728-50cd-b421-e90043e61ae7",
+		"products":    "min_rating=4&min_price_minor=10&max_price_minor=20&in_stock=true&mode=READY_STOCK&category_type_id=" + typ.String(),
+		"services":    "min_capacity=2&skill=fitting&min_rating=3&available=true&service_type_id=4dd8c099-e728-50cd-b421-e90043e61ae7",
 		"storefronts": "role=VENDOR&category_type_id=" + typ.String()} {
 		r := k.Actor(ids.Nil, "GET", "/catalogue/"+name+"?q=wall+fitting&limit=1&collection=Finishing&workspace_id=hidden&cursor="+cursor.String()+"&"+filter, "", nil)
 		if r.Status != 200 || strings.Contains(string(r.Raw), "private") || strings.Contains(string(r.Raw), "stock_cost") || strings.Contains(string(r.Raw), "workspace_id") {
@@ -93,7 +112,21 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 			t.Fatal(it)
 		}
 	}
+	image := "/catalogue/storefronts/" + id.String() + "/image?version=3&position=1&media_id=private"
+	if r := k.Actor(ids.Nil, "GET", image, "", nil); r.Status != 200 || strings.Contains(string(r.Raw), "private") || r.Data()["url"] == nil {
+		t.Fatal("unapproved image reference", r.Status)
+	}
+	productPhoto := strings.Replace(image, "/storefronts/", "/products/", 1)
+	if r := k.Actor(ids.Nil, "GET", productPhoto, "", nil); r.Status != 200 || strings.Contains(string(r.Raw), "private") || r.Data()["url"] == nil {
+		t.Fatal("unapproved product photo", r.Status)
+	}
 	stale.Store(true)
+	if r := k.Actor(ids.Nil, "GET", productPhoto, "", nil); r.Status != 404 {
+		t.Fatal("stale product image", r.Status)
+	}
+	if r := k.Actor(ids.Nil, "GET", image, "", nil); r.Status != 404 {
+		t.Fatal("stale profile image", r.Status)
+	}
 	if r := k.Actor(ids.Nil, "GET", "/catalogue/storefronts/"+id.String(), "", nil); r.Status != 404 {
 		t.Fatal(r.Status, string(r.Raw))
 	}

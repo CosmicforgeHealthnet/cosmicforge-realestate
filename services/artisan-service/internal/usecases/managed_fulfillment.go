@@ -41,8 +41,8 @@ func (s *svc) sourceSupplyStatus(w http.ResponseWriter, r *http.Request) {
  coalesce((s.snapshot->>'warranty_days')::integer,0),j.booking_id,CASE WHEN h.state='HELD' THEN h.qty::text ELSE '' END,
  (SELECT q.terms FROM artisan_job_quotes q WHERE q.request_id=j.id ORDER BY q.revision DESC LIMIT 1),
  (SELECT jsonb_agg(jsonb_build_object('id',d.id,'digest',d.digest,'quantity',d.qty::text,'reference',d.reference,'dispatched_at',d.dispatched_at,
- 'decision',d.decision,'decided_at',d.decided_at,'reason',d.reason) ORDER BY d.version DESC) FROM managed_supply_deliveries d WHERE d.request_id=s.id), (SELECT invoice FROM managed_supply_invoices WHERE request_id=s.id)
- `+managedStates+` WHERE s.command_id=$1 AND s.mandate_source=$2 AND s.organisation_id IS NOT DISTINCT FROM $3::uuid`, id, source, org).Scan(&out.ID, &out.Command, &out.Digest, &out.State, &out.Version, &out.WarrantyDays, &out.Booking, &out.Remaining, &out.Quote, &out.Deliveries, &out.Invoice)
+ 'decision',d.decision,'decided_at',d.decided_at,'reason',d.reason) ORDER BY d.version DESC) FROM managed_supply_deliveries d WHERE d.request_id=s.id), (SELECT invoice FROM managed_supply_invoices WHERE request_id=s.id),`+supplyClaimHistory+`,`+latestManagedDelivery+`
+ `+managedStates+` WHERE s.command_id=$1 AND s.mandate_source=$2 AND s.organisation_id IS NOT DISTINCT FROM $3::uuid`, id, source, org).Scan(&out.ID, &out.Command, &out.Digest, &out.State, &out.Version, &out.WarrantyDays, &out.Booking, &out.Remaining, &out.Quote, &out.Deliveries, &out.Invoice, &out.Claim, &out.Delivery)
 	if e != nil {
 		domainkit.Fail(w, r, managedError(e))
 		return
@@ -170,7 +170,8 @@ func (s *svc) sourceSupplyDecision(w http.ResponseWriter, r *http.Request) {
 	s.rt.CommandWithPre(w, r, "managed-supply.decide", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		var state string
 		var hold *ids.ID
-		e := tx.QueryRow(ctx, `SELECT state,reservation_id FROM managed_supply_requests WHERE id=$1 AND command_id=$2 AND version=$3 AND digest=$4 FOR UPDATE`, id, g.Command, in.Version, g.Digest).Scan(&state, &hold)
+		var dispatch domainkit.ManagedDispatch
+		e := tx.QueryRow(ctx, `SELECT state,reservation_id,mandate_source,organisation_id FROM managed_supply_requests WHERE id=$1 AND command_id=$2 AND version=$3 AND digest=$4 FOR UPDATE`, id, g.Command, in.Version, g.Digest).Scan(&state, &hold, &dispatch.Source, &dispatch.Organisation)
 		if e != nil {
 			return domainkit.Change{}, managedError(e)
 		}
@@ -180,16 +181,16 @@ func (s *svc) sourceSupplyDecision(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, staleManaged()
 			}
 			var rec managedRecord
-			if e := s.managedReturn(ctx, tx, &rec, domainkit.ManagedGrant{Assignment: g.Assignment, Terms: domainkit.ManagedTerms{Revision: in.Version, Original: &g.Command}}, func() string {
-				if sourceCaller(ctx, "OWNER") {
-					return "OWNER"
-				}
-				return "BUSINESS"
-			}()); e != nil {
+			g.Terms.Revision = in.Version
+			g.Terms.Original = &g.Command
+			if e := s.managedReturn(ctx, tx, &rec, g, dispatch); e != nil {
 				return domainkit.Change{}, managedError(e)
 			}
 			return domainkit.Change{Body: map[string]any{"state": "CANCELLED", "version": in.Version + 1}, Audit: &audit.Event{Action: "managed_supply.cancelled", TargetType: "managed_supply", TargetID: id}}, nil
 		case "ACCEPT", "DISPUTE":
+			if g.Action == domainkit.ManagedReturn && g.Terms.Claim != "" {
+				return s.advanceSupplyClaim(ctx, tx, id, claimStep{Version: in.Version, Digest: in.Digest, Reason: in.Reason, Action: in.Action}, &in.ID)
+			}
 			if state != "DISPATCHED" || hold == nil || in.Action == "DISPUTE" && !jobText(in.Reason) {
 				return domainkit.Change{}, staleManaged()
 			}

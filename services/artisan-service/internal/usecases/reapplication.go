@@ -83,7 +83,19 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 		if !current {
 			return domainkit.Change{}, stale
 		}
-		if previous.Status == "VERIFIED" {
+		// An Admin category refusal is independent of the Verification result.
+		// Expiring or replacing the document cannot bypass it.
+		var denied, overturned bool
+		e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_eligibility_reviews WHERE category_case_id=$1 AND state='REJECTED'),
+         EXISTS(SELECT FROM provider_proof_appeals a JOIN provider_eligibility_reviews r ON a.parent_case=r.admin_case_id AND a.category_case_id=r.category_case_id
+         WHERE r.category_case_id=$1 AND r.state='REJECTED' AND a.outcome='OVERTURNED' AND a.proof_id=$2)`, id, input.Proof).Scan(&denied, &overturned)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if denied && !overturned {
+			return domainkit.Change{}, stale
+		}
+		if previous.Status == "VERIFIED" && !overturned {
 			// Only an expired review or lost evidence justifies replacing a
 			// still-verified proof. Active category denials require Admin review.
 			var invalid bool

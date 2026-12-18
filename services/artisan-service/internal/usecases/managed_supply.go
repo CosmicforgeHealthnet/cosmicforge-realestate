@@ -60,7 +60,7 @@ func (s *svc) managedGrant(ctx context.Context, in domainkit.ManagedDispatch) (d
 	}
 	now := s.rt.Now()
 	// A residual delivery decision cannot extend authority for new work.
-	if grant.Decision != nil && (grant.Decision.Action == "ACCEPT" || grant.Decision.Action == "DISPUTE") && grant.Action == domainkit.ManagedPurchase && !grant.Terms.Deadline.After(now) {
+	if grant.Decision != nil && (grant.Decision.Action == "ACCEPT" || grant.Decision.Action == "DISPUTE") && (grant.Action == domainkit.ManagedPurchase || grant.Action == domainkit.ManagedReturn && grant.Terms.Claim != "") && !grant.Terms.Deadline.After(now) {
 		now = grant.Terms.Deadline.Add(-time.Second)
 	}
 	_, valid := domainkit.ParseManagedTerms(grant.Action, payload, now)
@@ -74,6 +74,7 @@ type managedRecord struct {
 	domainkit.ManagedResult
 	workspace                    ids.ID
 	stock, job, rental, original *ids.ID
+	claimDelivery                *ids.ID
 	snapshot                     any
 }
 
@@ -158,7 +159,11 @@ func (s *svc) managedDispatch(w http.ResponseWriter, r *http.Request) {
 			rec.job = &rec.ID
 			rec.snapshot = demand
 		case domainkit.ManagedReturn:
-			e = s.managedReturn(ctx, tx, &rec, g, in.Source)
+			if t.Claim != "" {
+				e = prepareSupplyClaim(ctx, tx, &rec, g, in)
+			} else {
+				e = s.managedReturn(ctx, tx, &rec, g, in)
+			}
 		default:
 			return domainkit.Change{}, staleManaged()
 		}
@@ -172,6 +177,12 @@ func (s *svc) managedDispatch(w http.ResponseWriter, r *http.Request) {
 		}
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, staleManaged()
+		}
+		if rec.claimDelivery != nil {
+			event := domainkit.SupplyClaimEvent{Request: rec.ID, Version: 1, Kind: t.Claim, Action: "OPEN", State: rec.State, Reason: t.Scope, Previous: t.Delivery}
+			if e = recordClaimEvent(ctx, tx, event, *rec.claimDelivery, nil, &g.Approval); e != nil {
+				return domainkit.Change{}, e
+			}
 		}
 		e = s.emit(ctx, tx, "artisan.managed_supply.changed.v1", "managed_supply", rec.ID, map[string]any{"id": rec.ID, "command_id": rec.Command, "version": 1, "state": rec.State})
 		return domainkit.Change{Status: 201, Body: rec.ManagedResult, Audit: &audit.Event{Action: "managed_supply.created", TargetType: "managed_supply", TargetID: rec.ID}}, e
@@ -240,12 +251,15 @@ func (s *svc) managedRental(ctx context.Context, tx pgx.Tx, rec *managedRecord, 
 	rec.State = "RESERVED"
 	return e
 }
-func (s *svc) managedReturn(ctx context.Context, tx pgx.Tx, rec *managedRecord, g domainkit.ManagedGrant, source string) error {
+func (s *svc) managedReturn(ctx context.Context, tx pgx.Tx, rec *managedRecord, g domainkit.ManagedGrant, dispatch domainkit.ManagedDispatch) error {
 	var original ids.ID
 	var stock, rental *ids.ID
 	t := g.Terms
 	e := tx.QueryRow(ctx, `SELECT id,reservation_id,rental_id,workspace_id FROM managed_supply_requests
- WHERE command_id=$1 AND assignment_id=$2 AND mandate_source=$3 AND state='RESERVED' AND version=$4 AND NOT EXISTS(SELECT FROM managed_supply_deliveries d WHERE d.request_id=managed_supply_requests.id) FOR UPDATE`, *t.Original, g.Assignment, source, t.Revision).Scan(&original, &stock, &rental, &rec.workspace)
+ WHERE command_id=$1 AND assignment_id=$2 AND mandate_source=$3 AND state='RESERVED' AND version=$4 AND (NOT direct_order OR $7)
+ AND organisation_id IS NOT DISTINCT FROM $5::uuid
+ AND CASE action WHEN 'SUPPLY_PURCHASE' THEN snapshot->>'product_id' WHEN 'SUPPLY_RENTAL' THEN snapshot->'terms'->>'equipment_id' END=$6
+ AND NOT EXISTS(SELECT FROM managed_supply_deliveries d WHERE d.request_id=managed_supply_requests.id) FOR UPDATE`, *t.Original, g.Assignment, dispatch.Source, t.Revision, dispatch.Organisation, t.Listing.String(), g.Command == *t.Original && g.Decision != nil && g.Decision.Action == "CANCEL").Scan(&original, &stock, &rental, &rec.workspace)
 	if e != nil {
 		return e
 	}

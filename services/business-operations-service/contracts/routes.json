@@ -13841,7 +13841,7 @@
     "idempotent": true,
     "step_up": true,
     "public": false,
-    "notes": "Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental."
+    "notes": "Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version."
   },
   {
     "method": "POST",
@@ -13865,7 +13865,7 @@
     "idempotent": true,
     "step_up": true,
     "public": false,
-    "notes": "AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest."
+    "notes": "AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch."
   },
   {
     "method": "POST",
@@ -13901,7 +13901,7 @@
     "idempotent": true,
     "step_up": true,
     "public": false,
-    "notes": "Forward any durable approval and read the authorized provider outcome."
+    "notes": "Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement."
   },
   {
     "method": "GET",

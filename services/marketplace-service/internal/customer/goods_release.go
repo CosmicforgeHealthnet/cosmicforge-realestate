@@ -17,6 +17,31 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Only definitive evidence failures permit a new proof identity. Payment
+// can reject a caller or its policy before reading the release journal.
+func renewGoodsProof(err error, expired bool) bool {
+	var remote *httpx.RemoteError
+	if !expired || !errors.As(err, &remote) {
+		return false
+	}
+	return remote.Status == 403 && remote.Code == "STALE_RELEASE_EVIDENCE" ||
+		remote.Status == 404 && remote.Code == "FINANCIAL_RECORD_NOT_FOUND"
+}
+
+// Bind the inspection and physical goods to acceptance. Warranty status,
+// notifications and carrier progress can change after the accepted handover.
+func goodsProof(buyer, accepted ids.ID, terms string, order ids.ID, shipment domainkit.Shipment, line ids.ID, amount int64) (string, error) {
+	shipment.Delivery = nil
+	shipment.Warranty = nil
+	shipment.ProofUntil = nil
+	shipment.Released = false
+	evidence, e := json.Marshal([]any{buyer, accepted, terms, order, shipment, line, amount})
+	if e != nil {
+		return "", e
+	}
+	return security.SHA256Hex(evidence), nil
+}
+
 func (s *svc) releaseGoods(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
@@ -69,6 +94,13 @@ func (s *svc) releaseGoods(w http.ResponseWriter, r *http.Request) {
 					(o.State != "COLLECTED" && o.State != "PARTIAL") {
 					return checkoutChanged()
 				}
+				if ship.Warranty != nil {
+					for _, claim := range ship.Warranty.Claims {
+						if claim.State != "ACCEPTED" {
+							return checkoutChanged()
+						}
+					}
+				}
 				order = o.ID
 				manifest = ship
 				for _, l := range o.Lines {
@@ -120,11 +152,16 @@ func (s *svc) releaseGoods(w http.ResponseWriter, r *http.Request) {
 		if line.IsZero() {
 			return checkoutChanged()
 		}
-		evidence, e := json.Marshal([]any{buyer, accepted, t.Digest, order, manifest, line, input.Amount})
+		digest, e := goodsProof(buyer, accepted, t.Digest, order, manifest, line, input.Amount)
 		if e != nil {
 			return e
 		}
-		digest := security.SHA256Hex(evidence)
+		// Preserve the original fingerprint of older in-flight proofs that
+		// included the full shipment. Never relabel an already registered ID.
+		legacy, e := json.Marshal([]any{buyer, accepted, t.Digest, order, manifest, line, input.Amount})
+		if e != nil {
+			return e
+		}
 		// Persist one proof identity across timeout retries. Payment locks the
 		// operation by shipment even if two distinct browser commands arrive.
 		var proof ids.ID
@@ -132,9 +169,10 @@ func (s *svc) releaseGoods(w http.ResponseWriter, r *http.Request) {
 		var previous *ids.ID
 		e = s.rt.Pool.QueryRow(ctx, `INSERT INTO commerce_goods_releases AS r(shipment_id,checkout_id,line_ref,amount_minor,evidence_id,evidence_digest,expires_at)
  VALUES($1,$2,$3,$4,$5,$6,now()+interval '10 minutes')
- ON CONFLICT(shipment_id) DO UPDATE SET evidence_digest=excluded.evidence_digest
- WHERE r.checkout_id=excluded.checkout_id AND r.line_ref=excluded.line_ref AND r.evidence_digest=excluded.evidence_digest
- RETURNING evidence_id,expires_at,journal_ref`, input.Shipment, id, line, input.Amount, ids.New(), digest).Scan(&proof, &expires, &previous)
+ ON CONFLICT(shipment_id) DO UPDATE SET evidence_digest=r.evidence_digest
+ WHERE r.checkout_id=excluded.checkout_id AND r.line_ref=excluded.line_ref AND r.amount_minor=excluded.amount_minor
+ AND (r.evidence_digest IN (excluded.evidence_digest,$7) OR r.journal_ref IS NOT NULL)
+ RETURNING evidence_id,expires_at,journal_ref,evidence_digest`, input.Shipment, id, line, input.Amount, ids.New(), digest, security.SHA256Hex(legacy)).Scan(&proof, &expires, &previous, &digest)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return checkoutChanged()
 		}
@@ -158,8 +196,7 @@ func (s *svc) releaseGoods(w http.ResponseWriter, r *http.Request) {
 			"line_id": line, "amount_minor": input.Amount, "policy_version": t.Policy.Version, "evidence_ids": []ids.ID{proof},
 		}}, &result)
 		if e != nil {
-			var remote *httpx.RemoteError
-			if !expires.After(s.rt.Now()) && errors.As(e, &remote) && remote.Status >= 400 && remote.Status < 500 {
+			if renewGoodsProof(e, !expires.After(s.rt.Now())) {
 				// A completed release would have replayed its original journal first.
 				_, renew := s.rt.Pool.Exec(ctx, `UPDATE commerce_goods_releases SET evidence_id=$3,expires_at=now()+interval '10 minutes' WHERE shipment_id=$1 AND evidence_id=$2 AND journal_ref IS NULL`, input.Shipment, proof, ids.New())
 				if renew != nil {

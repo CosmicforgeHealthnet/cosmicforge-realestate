@@ -10,7 +10,8 @@ import (
 
 func (s *svc) ownFeedback(provider bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		where := "f.buyer_ref=$1"
+		where := `f.buyer_ref=$1 AND (f.source_kind<>'BOOKING' OR NOT EXISTS(
+ SELECT FROM artisan_job_requests j WHERE j.booking_id=f.source_id AND j.buyer_ref=j.id))`
 		if provider {
 			where = `EXISTS(SELECT FROM provider_workspace_memberships m WHERE m.workspace_id=f.workspace_id AND m.account_id=$1 AND m.membership='OWNER')
  AND (f.author_role='PROVIDER' AND f.author_ref=$1 OR f.kind='REVIEW' AND f.effective_decision='KEEP' OR f.kind='REPORT' AND f.effective_decision='RESTRICT')`
@@ -80,7 +81,10 @@ func (s *svc) qualityMetrics(w http.ResponseWriter, r *http.Request) {
  UNION ALL SELECT (SELECT count(*) FROM vendor_warranty_claims c WHERE c.service_warranty_id=w.id) FROM artisan_service_warranties w
  WHERE w.workspace_id=m.workspace_id AND m.role='ARTISAN' AND EXISTS(SELECT FROM artisan_service_warranty_history h WHERE h.warranty_id=w.id AND h.action='approve')) covered),
  'warranty_escalations',CASE WHEN m.role='ARTISAN' THEN (SELECT count(*) FROM artisan_service_escalations e
- JOIN vendor_warranty_claims c ON c.id=e.claim_id JOIN artisan_service_warranties w ON w.id=c.service_warranty_id WHERE w.workspace_id=m.workspace_id) END,
+ JOIN vendor_warranty_claims c ON c.id=e.claim_id JOIN artisan_service_warranties w ON w.id=c.service_warranty_id WHERE w.workspace_id=m.workspace_id)
+ ELSE (SELECT count(*) FROM vendor_product_claim_escalations e JOIN vendor_warranty_claims c ON c.id=e.claim_id
+ JOIN vendor_product_warranties w ON w.id=c.warranty_id JOIN vendor_shipments h ON h.id=w.shipment_id
+ JOIN vendor_seller_orders o ON o.id=h.order_id WHERE o.workspace_id=m.workspace_id) END,
  'collection',CASE WHEN m.role='VENDOR' THEN (SELECT jsonb_build_object('accepted_shipments',count(*),
  'mean_seconds_to_acceptance',round(avg(extract(epoch from sh.inspected_at-o.created_at))))
  FROM vendor_shipments sh JOIN vendor_seller_orders o ON o.id=sh.order_id WHERE o.workspace_id=m.workspace_id AND sh.state='ACCEPTED') END,
@@ -118,7 +122,7 @@ func (s *svc) riskAlerts(w http.ResponseWriter, r *http.Request) {
 	s.privatePage(w, r, `WITH active AS (
  SELECT b.id,'BOOKING' kind,v.category_case_id FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id
  JOIN artisan_service_reviews v ON v.service_id=t.service_id AND v.version=t.service_version
- WHERE b.buyer_ref=$1 AND b.state='CONFIRMED' AND b.visit_state<>'COMPLETED'
+ WHERE b.buyer_ref=$1 AND b.state='CONFIRMED' AND b.visit_state<>'COMPLETED'`+marketplaceBooking+`
  UNION ALL SELECT b.id,'RENTAL',v.category_case_id FROM vendor_rentals b JOIN vendor_equipment e ON e.id=b.equipment_id
  JOIN vendor_publication_reviews v ON v.product_id=e.product_id AND v.version=e.product_version WHERE b.buyer_ref=$1 AND b.state IN ('CONFIRMED','PAYMENT_PENDING','OUT','OVERDUE','BREAKDOWN','RETURNED','REVIEW','DISPUTED','REFUND_DUE')
  UNION ALL SELECT o.id,'CUSTOM_ORDER',v.category_case_id FROM vendor_custom_orders o JOIN vendor_publication_reviews v ON v.product_id=o.product_id AND v.version=o.product_version

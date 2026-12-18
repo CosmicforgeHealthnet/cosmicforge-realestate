@@ -287,4 +287,15 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	if e := k.App.Sweep(ctx); e != nil || !delivered.Load() {
 		t.Fatal("undelivered", e)
 	}
+	decide(review, "REJECTED")
+	challenge := map[string]any{"appellant_reference": "provider-category:" + ids.New().String(), "grounds": "Review counter-evidence supplied", "digest": digest}
+	appealPath := "/cases/" + review + "/appeals"
+	expect(intake(platform.ArtisanService, appealPath, challenge), 400)
+	challenge["appellant_reference"] = eligibility["source_reference"]
+	challenged := expect(intake(platform.ArtisanService, appealPath, challenge), 201)
+	if challenged["attributes"].(map[string]any)["digest"] != digest {
+		t.Fatal("missing appeal digest")
+	}
+	expect(intake(platform.ArtisanService, appealPath, challenge), 409)
+	decide(challenged["id"].(string), "OVERTURNED")
 }

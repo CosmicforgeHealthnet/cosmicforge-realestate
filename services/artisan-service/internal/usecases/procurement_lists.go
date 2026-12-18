@@ -48,6 +48,9 @@ func (s *svc) purchaseList(w http.ResponseWriter, r *http.Request) {
 	s.privatePage(w, r, `SELECT o.id,jsonb_build_object('id',o.id,'rfq_id',r.id,'line_id',b.line_id,'bid_id',o.bid_id,'bid_version',o.bid_version,
  'seller_id',b.seller_id,'supplier_id',b.supplier_id,'version',o.version,'state',o.state,'currency',r.currency,'amount_minor',o.amount_minor,
  'quantity',trim_scale(o.qty)::text,'unit',l.unit,'accepted',trim_scale(o.accepted)::text,'terms',v.terms,'due_at',o.due_at,
+ 'dispatches',coalesce((SELECT jsonb_agg(jsonb_build_object('quantity',trim_scale(h.qty)::text,'reference',d.reference,'dispatched_at',d.dispatched_at,
+ 'state',CASE WHEN h.state='HELD' AND h.expires_at<=clock_timestamp() THEN 'EXPIRED' ELSE h.state END) ORDER BY d.id)
+ FROM vendor_purchase_dispatches d JOIN vendor_stock_reservations h ON h.id=d.id WHERE d.order_id=o.id),'[]'::jsonb),
  'overdue_at',o.overdue_at,'approved_at',o.approved_at,'region',w.region,
  'receipts',coalesce((SELECT jsonb_agg(jsonb_build_object('id',g.id,'action',g.action,'accepted',trim_scale(g.accepted)::text,
  'rejected',trim_scale(g.rejected)::text,'created_at',g.created_at) ORDER BY g.id) FROM vendor_goods_receipts g WHERE g.order_id=o.id),'[]'::jsonb))

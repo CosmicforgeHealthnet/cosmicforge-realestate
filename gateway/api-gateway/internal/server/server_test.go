@@ -509,3 +509,66 @@ func TestOpenAPIContractMatchesGatewayHandlers(t *testing.T) {
 	}
 	testkit.AssertRoutesMatchOpenAPI(t, "../../../../contracts/public/openapi/api-gateway.yaml", routes, "/health", "/ready", "/version")
 }
+
+func TestVendorArtisanAliasDelegation(t *testing.T) {
+	upstream := newUpstream(t)
+	e := setup(t, func(cfg *config.Config) {
+		routes, err := routing.Build(map[platform.Service]*url.URL{platform.ArtisanService: upstream.url()}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg.Routes = routes
+	})
+	reg := serviceauth.NewRegistry()
+	if err := reg.Add(platform.APIGateway, "gw-1", e.gwKey.PublicKey()); err != nil {
+		t.Fatal(err)
+	}
+	verifier, err := serviceauth.NewVerifier(serviceauth.VerifierConfig{Self: platform.ArtisanService, Registry: reg})
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, session, org := ids.New(), ids.New(), ids.New()
+	token, _, err := e.ar.Issue(auth.IssueRequest{Subject: subject, SessionID: session, OrganizationID: org})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrong, _ := e.userToken(e.io)
+	forged := map[string]string{
+		"X-Actor-Domain": "admin", "X-Actor-Role": "SUPERVISOR", "X-Actor-ID": ids.New().String(),
+		"X-Role": "OWNER", "X-Provider-Role": "VENDOR", "X-Actor-Session-ID": ids.New().String(),
+		"X-Workspace-Id": ids.New().String(), "X-Organization-ID": ids.New().String(),
+		"X-Org-ID": ids.New().String(), "X-Branch-ID": ids.New().String(), "X-Permissions": "*",
+		"X-Calling-Service": "admin-service", "X-Service-Identity": "admin-service",
+		"X-Service-Authorization": "Bearer forged",
+	}
+	for i, prefix := range []string{platform.VendorArtisanAPIPrefix, "/api/v1/artisan"} {
+		path := prefix + "/me"
+		if r, _ := e.do("GET", path, wrong, forged, ""); r.StatusCode != 403 {
+			t.Fatalf("wrong issuer %s: %d", path, r.StatusCode)
+		}
+		if r, _ := e.do("GET", path, token, forged, ""); r.StatusCode != 200 {
+			t.Fatalf("valid credential %s: %d", path, r.StatusCode)
+		}
+		r, _, n := upstream.snapshot()
+		if n != i+1 || r.URL.Path != path || r.Header.Get("Authorization") != "Bearer "+token {
+			t.Fatalf("domain routing mismatch %s", path)
+		}
+		for name := range forged {
+			if name != serviceauth.HeaderServiceAuthorization && r.Header.Get(name) != "" {
+				t.Fatalf("user asserted %s", name)
+			}
+		}
+		assertion := strings.TrimPrefix(r.Header.Get(serviceauth.HeaderServiceAuthorization), "Bearer ")
+		principal, err := verifier.Verify(context.Background(), assertion)
+		if err != nil || principal.Service != platform.APIGateway || principal.Delegation.ActorDomain != platform.DomainArtisan ||
+			principal.Delegation.ActorID != subject || principal.Delegation.ActorSessionID != session || principal.Delegation.OrganizationID != org {
+			t.Fatalf("unverified identity on %s: %v", path, err)
+		}
+	}
+	if r, _ := e.do("GET", "/internal/v1/vendor-artisan/commands/"+ids.New().String(), token, forged, ""); r.StatusCode != 404 {
+		t.Fatal("internal route exposed")
+	}
+	if _, _, n := upstream.snapshot(); n != 2 {
+		t.Fatal("unexpected forwarding")
+	}
+}

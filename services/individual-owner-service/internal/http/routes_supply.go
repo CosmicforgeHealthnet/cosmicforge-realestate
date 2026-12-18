@@ -51,11 +51,11 @@ func supplyRoutes() []Route {
 			}
 			return c.S.ListSupply(c.Ctx, c.Subj, id, cursor)
 		}).Q(Param{Name: "property_id", Required: true}, Param{Name: "cursor"}),
-		Get(base+"/{id}", "readSupply", tag, "Review supply grant, current quote and delivery history", func(c *Call) (domainkit.SupplyOrder, error) { return c.S.ReadSupply(c.Ctx, c.Subj, c.ID("id")) }),
-		Command("POST", base, "requestSupply", tag, "Propose a property purchase, rental or service and request principal consents", 201, func(c *Call, in *domainkit.SupplyInput) (domainkit.SupplyOrder, error) {
+		Get(base+"/{id}", "readSupply", tag, "Review supply grant, quote, delivery and remedy history", func(c *Call) (domainkit.SupplyOrder, error) { return c.S.ReadSupply(c.Ctx, c.Subj, c.ID("id")) }),
+		Command("POST", base, "requestSupply", tag, "Propose a property purchase, rental, service, return or warranty claim with principal consent", 201, func(c *Call, in *domainkit.SupplyInput) (domainkit.SupplyOrder, error) {
 			return c.S.ProposeSupply(c.Ctx, c.Subj, *in)
 		}).SteppedUp(),
-		Command("POST", base+"/{id}/authorize", "authorizeSupply", tag, "Authorize exact terms, accept a quote or delivery, dispute or cancel", 200, func(c *Call, in *domainkit.SupplyReview) (domainkit.SupplyOrder, error) {
+		Command("POST", base+"/{id}/authorize", "authorizeSupply", tag, "Authorize terms, accept a quote, delivery or remedy, dispute or cancel", 200, func(c *Call, in *domainkit.SupplyReview) (domainkit.SupplyOrder, error) {
 			return c.S.ReviewSupply(c.Ctx, c.Subj, c.ID("id"), *in)
 		}).SteppedUp(),
 		Get(base+"/{id}/visit", "supplyVisit", tag, "Read current booked work and report counts with recent authentication", func(c *Call) (domainkit.SupplyVisit, error) {
@@ -69,7 +69,7 @@ func supplyRoutes() []Route {
 			func(c *Call, in *domainkit.SupplyVisitCommand, out domainkit.VisitReceipt) (domainkit.VisitReceipt, error) {
 				return c.S.BindSupplyVisit(c.Ctx, c.Subj, c.ID("id"), out)
 			}).SteppedUp(),
-		Get(base+"/{id}/payment", "supplyPayment", tag, "Read current collection, funding, reversal and settlement status", func(c *Call) (domainkit.SupplyPayment, error) { return c.S.SupplyPayment(c.Ctx, c.Subj, c.ID("id")) }),
+		Get(base+"/{id}/payment", "supplyPayment", tag, "Read collection, funding, allocation, reversal and settlement status", func(c *Call) (domainkit.SupplyPayment, error) { return c.S.SupplyPayment(c.Ctx, c.Subj, c.ID("id")) }),
 		CommandPre("POST", base+"/{id}/checkout", "checkoutSupply", tag, "Lock the authorized supplier invoice and initiate payment", 200,
 			func(c *Call, in *domainkit.SupplyCheckout) (domainkit.SupplyCheckoutResult, error) {
 				return c.S.SupplyCheckout(c.Ctx, c.Subj, c.ID("id"), *in)
@@ -77,7 +77,7 @@ func supplyRoutes() []Route {
 			func(c *Call, in *domainkit.SupplyCheckout, p domainkit.SupplyCheckoutResult) (domainkit.SupplyCheckoutResult, error) {
 				return c.S.BindSupplyCheckout(c.Ctx, c.Subj, c.ID("id"), *in, p)
 			}).SteppedUp(),
-		CommandPre("POST", base+"/{id}/reconcile", "reconcileSupply", tag, "Forward a durable approval and reconcile the signed supplier receipt", 200,
+		CommandPre("POST", base+"/{id}/reconcile", "reconcileSupply", tag, "Reconcile a signed supplier receipt and request allocation after verified funding", 200,
 			func(c *Call, in *usecases.SupplyRefresh) (domainkit.SupplyObservation, error) {
 				return c.S.FetchSupply(c.Ctx, c.Subj, c.ID("id"), *in)
 			},

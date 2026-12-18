@@ -319,3 +319,15 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	assertSQL("SELECT closed_at IS NULL FROM provider_workspaces WHERE id=$1", elsewhere)
 	assertSQL("SELECT state='ACTIVE' AND permissions=ARRAY['ARTISAN_REPORTS'] FROM provider_staff WHERE account_id=$1", mixed)
 }
+
+// The same view is consulted by the approval sweep and again under lock at
+// final closure. Keep real live obligations in the relevant lifecycle tests.
+func assertClosureGuard(t *testing.T, k *domaintest.Kit, workspace any, role, kind, id string, want bool) {
+	t.Helper()
+	var pending bool
+	err := k.RT.Pool.QueryRow(t.Context(), `SELECT EXISTS(SELECT FROM provider_open_commitments
+ WHERE workspace_id=$1 AND role=$2 AND kind=$3 AND resource_id=$4)`, workspace, role, kind, id).Scan(&pending)
+	if err != nil || pending != want {
+		t.Fatalf("closure guard %s %s pending %v, want %v, error %v", role, kind, pending, want, err)
+	}
+}

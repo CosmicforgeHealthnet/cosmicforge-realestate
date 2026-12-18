@@ -19,7 +19,9 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestProcurement(t *testing.T) {
+func TestProcurement(t *testing.T)      { exerciseProcurement(t, false) }
+func TestProcurementStock(t *testing.T) { exerciseProcurement(t, true) }
+func exerciseProcurement(t *testing.T, stock bool) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked atomic.Bool
@@ -148,6 +150,91 @@ func TestProcurement(t *testing.T) {
 	}
 	bid := func(s domainkit.CommerceLine, price int, v int) domaintest.Response {
 		return post(s.Variant, path+"/bids", offer(s, price, v))
+	}
+	if stock {
+		stockBid := func() body {
+			v := offer(b, 85, 0)
+			v["offer"].(body)["basis"] = "STOCK"
+			return v
+		}
+		sell := func(url string, data any) domaintest.Response {
+			return k.ActorSession(owners[b.Variant], sessions[owners[b.Variant]], "POST", url, ids.New().String(), data)
+		}
+		expect(post(b.Variant, path+"/bids", stockBid()), 409)
+		stockIn := func(batch, qty string) {
+			expect(sell("/vendor/inventory/receive", body{"warehouse_id": depots[b.Variant], "sku_id": b.Variant, "batch": batch, "qty": qty, "unit": "BAG", "owner_ref": "VENDOR"}), 201)
+		}
+		stockIn("warehouse-a", "5")
+		type race struct {
+			url    string
+			bid    any
+			result domaintest.Response
+		}
+		purchase := func(x race) domaintest.Response {
+			return post(a.Variant, x.url+"/awards", body{"version": 1, "bid_id": x.bid, "bid_version": 1, "quantity": "5", "amount_minor": 500, "reason": "Approved exact stock supply"})
+		}
+		sellers := []race{}
+		for range 2 {
+			sellers = append(sellers, race{url: path, bid: expect(post(b.Variant, path+"/bids", stockBid()), 201)["id"]})
+			request = expect(post(a.Variant, "rfqs", tender), 201)
+			path = "rfqs/" + request["id"].(string)
+			lineID = request["line_ids"].([]any)[0]
+		}
+		results := make(chan race, 2)
+		for _, x := range sellers {
+			go func() { x.result = purchase(x); results <- x }()
+		}
+		x, y := <-results, <-results
+		if x.result.Status != 201 {
+			x, y = y, x
+		}
+		winner := expect(x.result, 201)["id"].(string)
+		expect(y.result, 409)
+		var hold string
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT id FROM vendor_purchase_dispatches WHERE order_id=$1", winner).Scan(&hold); err != nil {
+			t.Fatal(err)
+		}
+		expect(sell("/vendor/reservations/"+hold+"/release", nil), 404)
+		cancel := body{"version": 1, "note": "Procurement needs changed"}
+		expect(post(a.Variant, "purchase-orders/"+winner+"/cancel", cancel), 200)
+		id := expect(purchase(y), 201)["id"].(string)
+		po := "purchase-orders/" + id
+		receive := func(v int, ref, qty, rej string) domaintest.Response {
+			return post(a.Variant, po+"/receive", body{"version": v, "reference": ref, "quantity": qty, "rejected": rej, "note": "Warehouse inspection complete"})
+		}
+		expect(receive(1, "GR1", "5", "0"), 409)
+		shipment := body{"version": 1, "reference": "SUPPLIER-DELIVERY-1"}
+		expect(post(c.Variant, po+"/dispatch", shipment), 404)
+		revoked.Store(true)
+		expect(post(b.Variant, po+"/dispatch", shipment), 409)
+		revoked.Store(false)
+		expect(post(b.Variant, po+"/dispatch", shipment), 200)
+		expect(post(b.Variant, po+"/dispatch", shipment), 409)
+		cancel["version"] = 2
+		expect(post(a.Variant, po+"/cancel", cancel), 409)
+		expect(receive(2, "GR1", "3", "1"), 200)
+		expect(receive(3, "GR2", "2", "0"), 409)
+		expect(receive(3, "GR2", "1", "0"), 200)
+		expect(post(a.Variant, po+"/return", body{"version": 4, "reference": "RETURN-1", "quantity": "1", "note": "Damaged packaging"}), 200)
+		stockIn("warehouse-b", "2")
+		shipment["version"] = 5
+		expect(post(b.Variant, po+"/dispatch", shipment), 409)
+		shipment["reference"] = "REPLACEMENTS"
+		if replacement := expect(post(b.Variant, po+"/dispatch", shipment), 200); replacement["quantity"] != "2" {
+			t.Fatalf("incorrect replacement %v", replacement)
+		}
+		expect(receive(6, "GR3", "2", "0"), 200)
+		expect(post(a.Variant, po+"/match-invoice", body{"version": 7, "reference": "INV-STOCK", "quantity": "5", "amount_minor": 500}), 200)
+		if n := len(list(a.Variant, "purchase-orders").Items()); n != 2 {
+			t.Fatalf("purchase orders: %d", n)
+		}
+		var ok bool
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT (SELECT sum(on_hand) FROM vendor_stock_lots WHERE sku_id=$1)=0
+ AND (SELECT sum(qty) FROM vendor_stock_movements WHERE purchase_dispatch_id IS NOT NULL AND action='HANDOVER')=7
+ AND (SELECT count(*) FROM vendor_invoice_matches WHERE order_id=$2 AND qty=5 AND amount_minor=500)=1`, b.Variant, id).Scan(&ok); err != nil || !ok {
+			t.Fatalf("stock and payable reconciliation %v %v", ok, err)
+		}
+		return
 	}
 	expect(bid(outsider, 85, 0), 404)
 	first := expect(bid(b, 85, 0), 201)

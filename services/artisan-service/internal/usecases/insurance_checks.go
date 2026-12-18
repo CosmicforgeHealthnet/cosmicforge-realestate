@@ -54,6 +54,7 @@ func (s *svc) sweepCover(ctx context.Context) error {
 func (s *svc) activeCover(ctx context.Context, category ids.ID, kind string, member *ids.ID) (time.Time, error) {
 	rows, err := s.rt.Pool.Query(ctx, `SELECT `+coverCols+` FROM provider_cover_versions p JOIN provider_cover_checks c ON c.policy_id=p.id
  WHERE p.category_case_id=$1 AND p.kind=$2 AND p.membership_id IS NOT DISTINCT FROM $3 AND p.starts_at<=now() AND p.ends_at>now() AND c.status NOT IN ('EXPIRED','REJECTED','REVOKED')
+ AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.source_id=p.evidence AND sig.precedence>=3)
  ORDER BY (c.status='VERIFIED') DESC,p.ends_at DESC LIMIT 10`, category, kind, member)
 	if err != nil {
 		return time.Time{}, err

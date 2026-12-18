@@ -6,6 +6,20 @@ The [routing decision](../../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) binds
 
 An access challenge expires after ten minutes, with a one-minute resend delay and five code attempts. Keep VENDOR_ARTISAN_OTP_KEY behind a protected secret reference shared by the API and worker. Use the same mailbox challenge for the specified purpose only. Recovery revokes prior sessions. Address changes require current step-up and proof of access to the replacement mailbox. An unknown recovery address must not reveal account existence. Never include a code, session token or signing material in a test report.
 
+## Directory and evidence
+
+An owner uploads a logo or gallery item specifically as `PROFILE_IMAGE` for Vendor or `SERVICE_PROFILE_IMAGE` for Artisan. The owner includes `logo_media_id` and up to twelve distinct `gallery_media_ids` in the profile details. The service checks upload ownership, purpose, workspace and scan state before moderation and again before publication. Showroom labels are public names. Customer locations, personal phone numbers and private access instructions do not belong in them. Contact choices are IN_APP, BOOKING or REQUEST_QUOTE. A company can set `link_other_role` on both revisions. Only two independently eligible and published profiles in the same company may reference each other.
+
+Marketplace reads GET `/api/v1/marketplace/catalogue/storefronts/{id}/image?version=1&position=0` for a logo and positions 1 through 12 for gallery images. It forwards only the revision and position under its own signed identity. An expired, replaced, suspended or paused publication cannot issue another link. Already issued links remain subject to the Media expiry. Buyer visit evidence and verification documents are ineligible. Profile results return the image count and availability without raw Media identifiers. The image response is private and has a no-store policy.
+
+On product and service searches, `min_price_minor` and `max_price_minor` are inclusive NGN list-price bounds. A stock filter must match the same product variant as the price range. Negotiated rates still need an authorized quotation. A quote-only service does not have a zero selling price. Services support `skill` and `min_capacity`. Capacity represents the published limit. Use `available=true` to check availability. A `min_rating` of 1 through 5 filters the average across independently approved reviews for that exact role and listing, with equal weight per review. A reviewer's dimensions are averaged before combining reviews. An unrated listing cannot pass a minimum rating filter. Search results do not reserve inventory.
+
+## Challenges to a rejection
+
+Use POST `/verification-cases/{id}/appeal` after step-up with the original verification ID and grounds. GET on the same path returns only the owner's pending or decided challenge. The worker matches a category appeal to its rejected Admin parent. A challenge to a document rejection goes to independent review in the Admin high-risk queue. Both paths check the evidence digest, case identity, source service, version and distinct reviewers. A mismatch keeps the challenge unresolved. The local grounds are removed on decision. Admin holds the review record.
+
+Overturning a category decision permits fresh evidence under `/verification-cases/{id}/reapply`. A new attempt retains the previous decision and requires new Verification evidence and a separate category approval. The same replacement endpoint handles expiry and rejected documents. Verification remains authoritative for the document outcome. A successful challenge alone grants no permission or financial authority.
+
 ## Authorization checks
 
 | Action | Required scope | Negative check |

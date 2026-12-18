@@ -131,6 +131,9 @@ func TestVendorCleaningAgencyRealProcess(t *testing.T) {
 		t.Fatal("job matching authority or privacy mismatch")
 	}
 	open := agency.request(agency.owner, "GET", providerPrefix+"/artisan/job-requests?workspace_id="+agency.workspace, nil, 200)["items"].([]any)
+	if inbox, _ := json.Marshal(open); bytes.Contains(inbox, []byte(demand.Access)) {
+		t.Fatal("provider inbox disclosed private site instructions")
+	}
 	if len(open) != 1 || open[0].(map[string]any)["state"] != "OPEN" {
 		t.Fatal("recommendation altered the open request")
 	}

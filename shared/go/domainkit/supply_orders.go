@@ -25,7 +25,8 @@ type SupplyDelivery struct {
 	Reason     string     `json:"reason,omitempty"`
 }
 type SupplyStatus struct {
-	Invoice *SupplyInvoice `json:"invoice,omitempty"`
+	Claim   []SupplyClaimEvent `json:"claim_history,omitempty"`
+	Invoice *SupplyInvoice     `json:"invoice,omitempty"`
 	ManagedResult
 	Digest     string           `json:"source_digest"`
 	Deliveries []SupplyDelivery `json:"deliveries,omitempty"`
@@ -66,7 +67,7 @@ type SupplyInput struct {
 func (in SupplyInput) Valid(now time.Time) bool {
 	raw, e := json.Marshal(in.Terms)
 	var fields map[string]any
-	if e != nil || json.Unmarshal(raw, &fields) != nil || in.Property.ValidateV7() != nil || in.Action == ManagedReturn {
+	if e != nil || json.Unmarshal(raw, &fields) != nil || in.Property.ValidateV7() != nil || in.Action == ManagedReturn && in.Terms.Claim == "" {
 		return false
 	}
 	_, ok := ParseManagedTerms(in.Action, fields, now)
@@ -83,6 +84,12 @@ func (o SupplyOrder) Decide(action, digest, reason string, now time.Time) (Suppl
 	d := SupplyDecision{ID: ids.New(), Action: action, JobDecision: JobDecision{Version: p.Version, Digest: digest, Reason: reason}}
 	switch action {
 	case "ACCEPT", "DISPUTE":
+		if o.Terms.Claim != "" {
+			if !currentSupplyClaim(o, *p) || ClaimTransition(p.State, o.Terms.Claim, action) == "" || digest != p.Claim[len(p.Claim)-1].Digest || action == "DISPUTE" && len(reason) < 5 {
+				return SupplyDecision{}, SupplyConflict()
+			}
+			break
+		}
 		if p.State != "DISPATCHED" || len(p.Deliveries) == 0 || p.Deliveries[0].Digest != digest || p.Deliveries[0].Decision != "" || action == "DISPUTE" && len(reason) < 5 {
 			return SupplyDecision{}, SupplyConflict()
 		}
@@ -156,7 +163,7 @@ func reconcileSupply(ctx context.Context, c *httpx.Client, in ManagedDispatch, o
 		return env.Data, httpx.ToAppError(e)
 	}
 	p := env.Data
-	if p.Command != o.ID || p.Digest != o.Digest || p.ID.ValidateV7() != nil || p.Version < 1 || o.Provider != nil && (p.ID != o.Provider.ID || p.Version < o.Provider.Version) {
+	if p.Command != o.ID || p.Digest != o.Digest || p.ID.ValidateV7() != nil || p.Version < 1 || o.Provider != nil && (p.ID != o.Provider.ID || p.Version < o.Provider.Version) || !currentSupplyInvoice(o, p) || !currentSupplyClaim(o, p) {
 		return p, SupplyConflict()
 	}
 	if issue != nil && o.Pending != nil && p.Version == o.Pending.Version {

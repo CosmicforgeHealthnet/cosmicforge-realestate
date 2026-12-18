@@ -138,9 +138,10 @@ func TestCombinedCheckoutRealProcess(t *testing.T) {
 	first := j.solarCompany("DAWN", vendorRule, j.solarRules("ARTISAN"))
 	mixed := j.authorizePackage()
 	t.Log("J36 approved solar goods and installer for one company")
-	first.exercisePackage(buyer, other, mixed)
+	packagePurchase := first.exercisePackage(buyer, other, mixed)
 	t.Log("J19 adding another independent solar vendor")
 	second := j.newProvider("second-supplier@example.test", []string{"VENDOR"}).solarCompany("WEST", vendorRule, "")
 	providerTestPolicy(t, j.crossEnv, "VENDOR_GOODS", "READY_STOCK", "GOODS", "GOODS")
-	first.exerciseSellers(second, buyer, other)
+	sellerPurchase := first.exerciseSellers(second, buyer, other)
+	packagePurchase.releaseInstallation(&sellerPurchase)
 }

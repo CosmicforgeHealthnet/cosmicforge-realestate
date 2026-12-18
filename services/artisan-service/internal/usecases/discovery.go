@@ -40,9 +40,11 @@ SELECT coalesce((SELECT jsonb_agg(item ORDER BY id) FROM page),'[]'::jsonb),
  coalesce((SELECT jsonb_agg(to_jsonb(totals) ORDER BY role,category_key) FROM totals),'[]'::jsonb)`
 
 type discoveryFilter struct {
-	ID, Cursor, Type                         *ids.ID
-	Limit                                    int
-	Text, Region, Category, Collection, Mode string
+	ID, Cursor, Type                           *ids.ID
+	MinPrice, MaxPrice, MinRating, MinCapacity int64
+	Skill                                      string
+	Limit                                      int
+	Text, Region, Category, Collection, Mode   string
 }
 
 func parseDiscovery(r *http.Request, defaultLimit int, typeKey string) (discoveryFilter, error) {
@@ -73,6 +75,19 @@ func parseDiscovery(r *http.Request, defaultLimit int, typeKey string) (discover
 			return q, invalid
 		}
 		q.Limit = n
+	}
+	for name, dst := range map[string]*int64{"min_price_minor": &q.MinPrice, "max_price_minor": &q.MaxPrice, "min_rating": &q.MinRating, "min_capacity": &q.MinCapacity} {
+		if raw := v.Get(name); raw != "" {
+			n, e := strconv.ParseInt(raw, 10, 64)
+			if e != nil || n < 1 || len(v[name]) != 1 {
+				return q, invalid
+			}
+			*dst = n
+		}
+	}
+	q.Skill = strings.TrimSpace(v.Get("skill"))
+	if q.MinRating > 5 || q.MinCapacity > 1000 || q.MaxPrice != 0 && q.MinPrice > q.MaxPrice || len(q.Skill) > 100 {
+		return q, invalid
 	}
 	q.Text = strings.TrimSpace(v.Get("q"))
 	q.Region = strings.ToUpper(strings.TrimSpace(v.Get("region")))

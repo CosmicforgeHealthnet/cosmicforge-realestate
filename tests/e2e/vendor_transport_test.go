@@ -246,10 +246,29 @@ func (c *solarPurchase) replaceSerial(v solarCompany, shipment string) {
 	c.request(v.owner, "POST", url+"/inspect", map[string]any{"version": 3, "findings": "Isolate defective panel", "disposition": "QUARANTINE"}, 200)
 	v.checkStock("0.000000", "0")
 	v.lot = c.request(v.owner, "POST", vendor+"inventory/receive", map[string]any{"warehouse_id": v.warehouse, "sku_id": v.sku, "batch": "SUN-2", "serial": "KIT-202", "unit_cost_minor": 74000, "cost_currency": "NGN", "qty": "1", "unit": "PIECE", "owner_ref": "VENDOR"}, 201)["lot_id"].(string)
-	proof := map[string]any{"version": 4, "batch": "SUN-2", "serial": "KIT-201", "code": "e9e9e9e9e9e9e9e9"}
+	readCoverage := func() map[string]any {
+		t.Helper()
+		r := c.request(c.buyer, "GET", root+"/orders", nil, 200)
+		for _, item := range r["orders"].([]any) {
+			o := item.(map[string]any)
+			if o["id"] == c.orders[v.sku] {
+				for _, row := range o["shipments"].([]any) {
+					manifest := row.(map[string]any)
+					if manifest["id"] == shipment {
+						return manifest["warranty"].(map[string]any)
+					}
+				}
+			}
+		}
+		t.Fatal("missing buyer product warranty")
+		return nil
+	}
+	coverage := readCoverage()
+	proof := map[string]any{"version": 4, "batch": "SUN-2", "serial": "KIT-201", "code": "e9e9e9e9e9e9e9e9", "warranty_id": coverage["id"]}
 	c.request(v.owner, "POST", url+"/replace", proof, 409)
 	proof["serial"] = "KIT-202"
 	c.request(v.owner, "POST", url+"/replace", proof, 200)
+	delete(proof, "warranty_id")
 	proof["version"], proof["return_id"], proof["serial"] = 5, id, "KIT-201"
 	c.request(c.buyer, "POST", root+"/replacements", proof, 409)
 	proof["serial"] = "KIT-202"
@@ -268,4 +287,31 @@ func (c *solarPurchase) replaceSerial(v solarCompany, shipment string) {
 		t.Fatal("buyer replacement absent or private cost exposed")
 	}
 	t.Log("J21 serialized replacement consumed once, no duplicate refund")
+	after := readCoverage()
+	items := after["items"].([]any)
+	if after["id"] != coverage["id"] || after["ends_at"] != coverage["ends_at"] || after["issuer"] != "WEST" || len(items) != 1 || items[0].(map[string]any)["serial"] != "KIT-202" {
+		t.Fatal("unexpected warranty coverage", after)
+	}
+	v.stepUp()
+	workspace := providerPrefix + "/workspaces/" + v.workspace
+	version := v.request(v.owner, "GET", workspace, nil, 200)["version"]
+	v.request(v.owner, "POST", workspace+"/closure-requests", map[string]any{"version": version, "detail": "Closing shop with outstanding customer warranties"}, 202)
+	ticket := map[string]any{"action": "submit", "batch": "SUN-1", "serial": "KIT-201", "warranty_id": coverage["id"], "detail": "Faulty replacement terminal"}
+	c.request(c.buyer, "POST", root+"/claims", ticket, 409)
+	ticket["batch"] = "SUN-2"
+	c.request(c.buyer, "POST", root+"/claims", ticket, 409)
+	ticket["serial"] = "KIT-202"
+	c.request(c.other, "POST", root+"/claims", ticket, 404)
+	ticketID := c.request(c.buyer, "POST", root+"/claims", ticket, 200)["id"].(string)
+	c.request(c.buyer, "POST", root+"/claims", ticket, 409)
+	decision := vendor + "claims/" + ticketID
+	c.request(c.providerJourney.owner, "POST", decision+"/inspect", map[string]any{"version": 1, "detail": "Wrong vendor"}, 404)
+	c.request(v.owner, "POST", decision+"/inspect", map[string]any{"version": 1, "detail": "Terminal fault confirmed"}, 200)
+	c.request(v.owner, "POST", decision+"/resolve", map[string]any{"version": 2, "detail": "Replace faulty terminal", "remedy": "REPAIR"}, 200)
+	c.request(c.buyer, "POST", root+"/claims", map[string]any{"warranty_id": coverage["id"], "action": "accept", "claim_id": ticketID, "version": 3, "detail": "Repair reviewed and accepted"}, 200)
+	resolved := readCoverage()["claims"].([]any)[0].(map[string]any)
+	if resolved["serial"] != "KIT-202" || resolved["state"] != "ACCEPTED" {
+		t.Fatal("missing replacement warranty outcome", resolved)
+	}
+	t.Log("J22 replacement retained the original term and buyer claim access during closure review")
 }

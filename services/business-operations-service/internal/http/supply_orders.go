@@ -201,7 +201,7 @@ func (h *Handler) supplyReconcile(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if rec.Order.Payment != nil && rec.Order.Version == in.Version {
-		info, err := rec.ReadSupplyPayment(payerCtx, h.SupplyPayments, platform.DomainBusinessOperations, "cosmicforge-ng")
+		info, err := rec.ReconcileSupplyPayment(payerCtx, h.SupplyPayments, platform.DomainBusinessOperations, "cosmicforge-ng")
 		if err != nil {
 			reply(w, r, 0, nil, err)
 			return

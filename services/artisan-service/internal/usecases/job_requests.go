@@ -56,6 +56,13 @@ func (s *svc) listJobRequests(provider bool) http.HandlerFunc {
 			}
 			query = "SELECT " + jobColumns + providerJobs + " AND s.workspace_id=$2"
 			args = append(args, workspace)
+			filter, values, e := jobFilters(r.URL.Query())
+			if e != nil {
+				domainkit.Fail(w, r, e)
+				return
+			}
+			query += filter
+			args = append(args, values...)
 		} else if !signedBuyer(ctx, actor) {
 			domainkit.Fail(w, r, missingJob())
 			return
@@ -70,6 +77,12 @@ func (s *svc) listJobRequests(provider bool) http.HandlerFunc {
 			domainkit.Fail(w, r, e)
 			return
 		}
+		if provider {
+			for i := range list {
+				omitJobAccess(&list[i])
+			}
+		}
+		w.Header().Set("Cache-Control", "private, no-store")
 		domainkit.Data(w, 200, map[string]any{"items": list})
 	}
 }
@@ -100,6 +113,9 @@ func (s *svc) writeJob(ctx context.Context, tx pgx.Tx, j domainkit.JobRequest) (
 	}
 	if e := s.jobEvent(ctx, tx, j.ID, j.State, j.Version); e != nil {
 		return domainkit.Change{}, e
+	}
+	if j.State == "ASSESSED" || j.State == "QUOTED" || j.State == "DECLINED" || j.State == "WITHDRAWN" {
+		omitJobAccess(&j)
 	}
 	return domainkit.Change{Body: j, Audit: &audit.Event{Action: "job_request." + strings.ToLower(j.State), TargetType: "job_request", TargetID: j.ID}}, nil
 }

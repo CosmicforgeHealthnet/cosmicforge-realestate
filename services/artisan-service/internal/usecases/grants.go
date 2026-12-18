@@ -42,6 +42,9 @@ func (s *svc) reconcileGrant(ctx context.Context, tx pgx.Tx, caseID ids.ID, d el
  SELECT $1,$2,$3,$4,$5,c.id FROM provider_category_verification_cases c WHERE c.id=$6 AND c.superseded_by IS NULL AND c.workspace_id=$2 AND c.provider_role=$3 AND c.category_key=$4
  ON CONFLICT(role_id,category_key) DO UPDATE SET state=excluded.state,version=g.version+1,category_case_id=excluded.category_case_id
  WHERE (g.category_case_id=excluded.category_case_id AND g.state<>excluded.state AND g.state IN ('UNDER_REVIEW','EVIDENCE_REQUIRED','EXPIRED'))
+ OR (g.state='REJECTED' AND EXISTS(SELECT FROM provider_proof_appeals a JOIN provider_category_verification_cases prior ON prior.id=a.category_case_id
+ JOIN provider_eligibility_reviews old ON old.category_case_id=prior.id AND old.admin_case_id=a.parent_case
+ WHERE a.category_case_id=g.category_case_id AND a.outcome='OVERTURNED' AND prior.superseded_by=excluded.category_case_id))
  OR (g.state='EXPIRED' AND EXISTS(SELECT FROM provider_category_verification_cases previous WHERE previous.id=g.category_case_id AND previous.superseded_by IS NOT NULL))
  RETURNING version`, id, scope.Workspace, scope.Role, scope.Category, state, caseID).Scan(&version)
 	if errors.Is(err, pgx.ErrNoRows) {

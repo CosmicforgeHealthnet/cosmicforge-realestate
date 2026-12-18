@@ -205,6 +205,12 @@ const directoryServices = `SELECT s.id,'ARTISAN'::text,cg.category_key,
  AND (d.matches OR strpos(lower(v.payload->>'scope'),lower($4))>0))
  AND ($8='' OR v.payload->'service_areas' ? $8)
  AND ($9='' OR v.payload->>'mode'=$9)
+ AND ($11::bigint=0 AND $12::bigint=0 OR (
+   (v.payload->>'rate_minor')::bigint>0 AND (v.payload->>'rate_minor')::bigint>=$11
+   AND ($12=0 OR (v.payload->>'rate_minor')::bigint<=$12)))
+ AND ($13::integer=0 OR EXISTS(SELECT FROM provider_listing_ratings rt WHERE rt.role='ARTISAN' AND rt.listing_id=s.id AND rt.rating >= $13))
+ AND ($14::integer=0 OR (v.payload->>'capacity')::integer >= $14)
+ AND ($15='' OR strpos(lower(n.label),lower($15))>0 OR strpos(lower(cg.category_key),lower($15))>0 OR strpos(lower(v.payload->>'scope'),lower($15))>0)
  AND (NOT $10 OR dispatch.service_id IS NOT NULL OR s.id IN(SELECT t.service_id` + availableSlots + `
  AND (t.series_id IS NULL OR t.occurrence=1) AND ($8='' OR t.region=$8)
  AND NOT EXISTS(SELECT FROM artisan_service_bookings b WHERE b.slot_id=t.id AND (b.state='CONFIRMED' OR (b.state='HELD' AND b.expires_at>clock_timestamp())))))`
@@ -228,7 +234,7 @@ func (s *svc) publicServices(w http.ResponseWriter, r *http.Request) {
 		Draft offeringDraft `json:"draft"`
 	}
 	var out domainkit.ServiceResults
-	if e = s.discover(r, q, directoryServices, &list, &out.Facets, q.Mode, available == "true"); e != nil {
+	if e = s.discover(r, q, directoryServices, &list, &out.Facets, q.Mode, available == "true", q.MinPrice, q.MaxPrice, q.MinRating, q.MinCapacity, q.Skill); e != nil {
 		domainkit.Fail(w, r, e)
 		return
 	}

@@ -32,6 +32,9 @@ func TestMixedCheckout(t *testing.T) {
 	var proof atomic.Value
 	var accepted, settled, swapped, reversed atomic.Bool
 	lineID, journal := ids.New(), ids.New()
+	goodsLine, shipment, goodsJournal := ids.New(), ids.New(), ids.New()
+	var acceptedProof atomic.Value
+	var goodsCalls atomic.Int32
 	report := strings.Repeat("c", 64)
 	window := domainkit.PickupGroup{Selected: &pickup, Options: []domainkit.PickupWindow{{ID: pickup, Point: "Solar store", Start: now.Add(time.Hour), End: now.Add(2 * time.Hour)}}}
 	if e := json.Unmarshal([]byte(`[{"variant_id":"`+sku.String()+`","quantity":"1","unit":"PIECE"}]`), &window.Items); e != nil {
@@ -147,12 +150,26 @@ func TestMixedCheckout(t *testing.T) {
 			if posted.Load() > 0 {
 				line["state"], line["released_minor"] = "AVAILABLE", 3960
 			}
+			goods := map[string]any{"line_id": goodsLine, "component_ref": sku, "amount_minor": 5700, "kind": "BENEFICIARY", "authority_id": order, "state": "PROTECTED"}
 			reply(map[string]any{"quote": committed.Load(), "collection_state": "VERIFIED_SUCCESS", "settlement_state": "SETTLED", "funding_confirmed": settled.Load(), "reversed_minor": reversedAmount, "intent_id": intent,
-				"allocations": []any{map[string]any{"allocation_id": allocation, "quote_id": stored.Load().Acceptance, "intent_id": intent, "policy_id": policy, "lines": []any{line}}}})
+				"allocations": []any{map[string]any{"allocation_id": allocation, "quote_id": stored.Load().Acceptance, "intent_id": intent, "policy_id": policy, "lines": []any{line, goods}}}})
 		case strings.HasSuffix(path, "/release-evidence"):
 			var cmd map[string]any
-			if e := json.NewDecoder(r.Body).Decode(&cmd); e != nil || cmd["line_id"] != lineID.String() || cmd["condition"] != "ACCEPTANCE" || cmd["evidence_version"] != report {
-				t.Error("wrong proof", cmd, e)
+			if e := json.NewDecoder(r.Body).Decode(&cmd); e != nil {
+				t.Error(e)
+			}
+			if cmd["line_id"] == goodsLine.String() {
+				if cmd["evidence_version"] != shipment.String() || cmd["condition"] != "ACCEPTANCE" {
+					t.Error("wrong shipment", cmd)
+				}
+				if !acceptedProof.CompareAndSwap(nil, cmd["evidence_id"]) && acceptedProof.Load() != cmd["evidence_id"] {
+					t.Error("proof changed during recovery")
+				}
+				reply(map[string]any{})
+				return
+			}
+			if cmd["line_id"] != lineID.String() || cmd["condition"] != "ACCEPTANCE" || cmd["evidence_version"] != report {
+				t.Error("wrong proof", cmd)
 			}
 			identity := cmd["evidence_id"].(string)
 			if identity == proof.Load() {
@@ -167,8 +184,28 @@ func TestMixedCheckout(t *testing.T) {
 			reply(map[string]any{})
 		case strings.HasSuffix(path, "/allocation-releases"):
 			var cmd map[string]any
-			if e := json.NewDecoder(r.Body).Decode(&cmd); e != nil || cmd["amount_minor"] != 3960.0 || cmd["line_id"] != lineID.String() || cmd["policy_version"] != "test-1" {
-				t.Error("wrong labour allocation", cmd, e)
+			if e := json.NewDecoder(r.Body).Decode(&cmd); e != nil {
+				t.Error(e)
+			}
+			if cmd["line_id"] == goodsLine.String() {
+				if cmd["evidence_ids"].([]any)[0] != acceptedProof.Load() || cmd["amount_minor"] != 5700.0 {
+					t.Error("wrong goods release", cmd)
+				}
+				switch goodsCalls.Add(1) {
+				case 1:
+					w.WriteHeader(503)
+					reply(nil)
+					return
+				case 2:
+					w.WriteHeader(403)
+					_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"code": "SOURCE_NOT_AUTHORIZED", "message": "Unavailable"}})
+					return
+				}
+				reply(map[string]any{"journal_id": goodsJournal})
+				return
+			}
+			if cmd["amount_minor"] != 3960.0 || cmd["line_id"] != lineID.String() || cmd["policy_version"] != "test-1" {
+				t.Error("wrong labour allocation", cmd)
 			}
 			if cmd["evidence_ids"].([]any)[0] != proof.Load() {
 				t.Error("wrong proof identity")
@@ -291,5 +328,34 @@ func TestMixedCheckout(t *testing.T) {
 	}
 	if evidenceCalls.Load() != 3 || releaseCalls.Load() != 4 || posted.Load() != 1 {
 		t.Fatal("duplicate installer release")
+	}
+	// An expired proof with an unknown release result is still the lookup
+	// key for the original journal. Retry it through unrelated 4xx responses.
+	ship := domainkit.Shipment{ID: shipment, Line: stored.Load().Orders[0].Lines[0].ID, Window: pickup, Quantity: "1", State: "ACCEPTED", Inspected: &now, SellerAmount: 5700}
+	warranty := ids.New()
+	update := func(state string) {
+		v := *stored.Load()
+		v.Orders = append([]domainkit.SellerOrder(nil), v.Orders...)
+		v.Orders[0].State = "COLLECTED"
+		ship.Warranty = &domainkit.ProductWarranty{ID: warranty, State: "ACTIVE", Claims: []domainkit.ProductClaim{{State: state}}}
+		v.Orders[0].Shipments = []domainkit.Shipment{ship}
+		stored.Store(&v)
+	}
+	goods := map[string]any{"shipment_id": shipment, "authorize_release": true, "amount_minor": 5700}
+	update("SUBMITTED")
+	call(root+"/release", goods, 409)
+	update("ACCEPTED")
+	call(root+"/release", goods, 503)
+	if _, e := k.RT.Pool.Exec(t.Context(), "UPDATE commerce_goods_releases SET expires_at=now()-interval '1 minute' WHERE shipment_id=$1", shipment); e != nil {
+		t.Fatal(e)
+	}
+	ship.Delivery = &domainkit.DeliveryProgress{State: "DELIVERED"}
+	update("ACCEPTED")
+	call(root+"/release", goods, 403)
+	for range 2 {
+		call(root+"/release", goods, 200)
+	}
+	if goodsCalls.Load() != 3 {
+		t.Fatal("goods replay", goodsCalls.Load())
 	}
 }

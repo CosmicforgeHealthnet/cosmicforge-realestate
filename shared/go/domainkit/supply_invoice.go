@@ -3,6 +3,7 @@ package domainkit
 import (
 	"context"
 	"encoding/json"
+	"math/big"
 	"net/mail"
 	"reflect"
 	"time"
@@ -39,9 +40,48 @@ func (i SupplyInvoice) ComputeDigest() string {
 func (i SupplyInvoice) Valid(o SupplyOrder) bool {
 	p := o.Provider
 	return o.Action == ManagedPurchase && o.State == "ACCEPTED" && p != nil && p.Command == o.ID && p.ID == i.Order && i.Command == o.ID &&
-		p.State == "ACCEPTED" && p.Digest == o.Digest && i.SourceDigest == o.Digest && len(p.Deliveries) > 0 && p.Deliveries[0].Decision == "ACCEPT" && p.Deliveries[0].Digest == i.Delivery &&
+		p.State == "ACCEPTED" && p.Digest == o.Digest && i.SourceDigest == o.Digest && i.received(o.Terms, p.Deliveries) &&
 		i.Currency == o.Terms.Currency && i.Amount == o.Terms.Amount && i.Tax == o.Terms.Tax && i.Fee >= 0 && i.Fee < i.Amount-i.Tax &&
 		i.Policy.ValidateV7() == nil && i.Revision != "" && i.ComputeDigest() == i.Digest
+}
+
+// The delivery digest pins the last dispatch. The receipt must also account
+// for the entire approved quantity, including every earlier partial delivery.
+func (i SupplyInvoice) received(t ManagedTerms, deliveries []SupplyDelivery) bool {
+	if !ValidStockQuantity(t.Quantity, t.Unit) || len(deliveries) == 0 || deliveries[0].Digest != i.Delivery {
+		return false
+	}
+	target, ok := new(big.Rat).SetString(t.Quantity)
+	if !ok {
+		return false
+	}
+	seen := make(map[ids.ID]bool, len(deliveries))
+	var total big.Rat
+	for _, delivery := range deliveries {
+		if delivery.ID.ValidateV7() != nil || seen[delivery.ID] || delivery.Decision != "ACCEPT" || len(delivery.Digest) != 64 || !ValidStockQuantity(delivery.Quantity, t.Unit) {
+			return false
+		}
+		seen[delivery.ID] = true
+		q, ok := new(big.Rat).SetString(delivery.Quantity)
+		if !ok {
+			return false
+		}
+		total.Add(&total, q)
+	}
+	return total.Cmp(target) == 0
+}
+
+func currentSupplyInvoice(o SupplyOrder, p SupplyStatus) bool {
+	if o.Provider != nil && o.Provider.Invoice != nil {
+		if p.Invoice == nil || p.Invoice.Digest != o.Provider.Invoice.Digest || !reflect.DeepEqual(o.Provider.Deliveries, p.Deliveries) {
+			return false
+		}
+	}
+	if p.Invoice == nil {
+		return o.Payment == nil && o.PaymentApproval == nil
+	}
+	o.Provider, o.State = &p, p.State
+	return p.Invoice.Valid(o) && (o.PaymentApproval == nil || o.PaymentDigest == p.Invoice.Digest)
 }
 
 type SupplyCheckout struct {
@@ -54,14 +94,16 @@ type SupplyObservation struct {
 	Payment  *SupplyPayment
 }
 type SupplyPayment struct {
-	Intent     ids.ID `json:"intent_id"`
-	Amount     int64  `json:"amount_minor"`
-	Currency   string `json:"currency"`
-	State      string `json:"state"`
-	Settlement string `json:"settlement_state"`
-	Funded     bool   `json:"funding_confirmed"`
-	Refunded   int64  `json:"refunded_minor"`
-	Reversed   int64  `json:"reversed_minor"`
+	Allocation *SupplyAllocation `json:"allocation,omitempty"`
+	Review     bool              `json:"review_required,omitempty"`
+	Intent     ids.ID            `json:"intent_id"`
+	Amount     int64             `json:"amount_minor"`
+	Currency   string            `json:"currency"`
+	State      string            `json:"state"`
+	Settlement string            `json:"settlement_state"`
+	Funded     bool              `json:"funding_confirmed"`
+	Refunded   int64             `json:"refunded_minor"`
+	Reversed   int64             `json:"reversed_minor"`
 }
 type SupplyCheckoutResult struct {
 	SupplyPayment
@@ -215,8 +257,11 @@ func (s SupplyRecord) readSupplyPayment(ctx context.Context, c *httpx.Client, so
 	var receipt struct {
 		Data struct {
 			SupplyPayment
-			Collection string      `json:"collection_state"`
-			Quote      supplyQuote `json:"quote"`
+			Collection  string                     `json:"collection_state"`
+			Allocations []supplyAllocationSnapshot `json:"allocations"`
+			Pending     int64                      `json:"refund_pending_minor"`
+			Remedy      bool                       `json:"remedy_review_required"`
+			Quote       supplyQuote                `json:"quote"`
 		}
 	}
 	if e := c.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/locked-quotes/" + o.ID.String() + "/receipt"}, &receipt); e != nil {
@@ -232,6 +277,19 @@ func (s SupplyRecord) readSupplyPayment(ctx context.Context, c *httpx.Client, so
 	}
 	out = v.SupplyPayment
 	out.Amount, out.Currency, out.State = q.Amount, q.Currency, v.Collection
+	out.Allocation = nil
+	out.Review = v.Remedy || v.Pending != 0 || v.Reversed != 0
+	prior := o.Payment.Allocation
+	if len(v.Allocations) > 0 {
+		latest := v.Allocations[len(v.Allocations)-1]
+		allocation, e := latest.match(*o.Provider.Invoice, out)
+		if e != nil || allocation.Version != len(v.Allocations) || prior != nil && (prior.Version < 1 || prior.Version > allocation.Version || prior.ID != v.Allocations[prior.Version-1].ID || prior.Version == allocation.Version && prior.Released > allocation.Released) {
+			return SupplyPayment{}, SupplyConflict()
+		}
+		out.Allocation = allocation
+	} else if prior != nil {
+		return SupplyPayment{}, SupplyConflict()
+	}
 	return out, nil
 }
 func (s *SupplyRecord) ApplySupplyPayment(version int64, p SupplyPayment) error {

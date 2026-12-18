@@ -145,6 +145,10 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	}
 	sweep()
 	count(1)
+	var ranked int
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FROM provider_listing_ratings WHERE listing_id=$1 AND role='ARTISAN' AND rating=4.5 AND review_count=1`, service).Scan(&ranked); err != nil || ranked != 1 {
+		t.Fatalf("moderated rating missing: %d %v", ranked, err)
+	}
 	if expect(read("products"), 200)["review_count"] != float64(0) {
 		t.Fatal("role rating crossed")
 	}

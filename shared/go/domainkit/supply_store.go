@@ -87,7 +87,7 @@ func (s *SupplyRecord) Review(r SupplyReview, approval ids.ID, now time.Time) er
 }
 func (s *SupplyRecord) Observe(p SupplyStatus, version int64, now time.Time) error {
 	o := &s.Order
-	if o.Version != version || p.Digest != o.Digest || p.Command != o.ID || o.State == "PENDING" || o.Provider != nil && p.Version < o.Provider.Version {
+	if o.Version != version || p.Digest != o.Digest || p.Command != o.ID || o.State == "PENDING" || o.Provider != nil && p.Version < o.Provider.Version || !currentSupplyInvoice(*o, p) || !currentSupplyClaim(*o, p) {
 		return SupplyConflict()
 	}
 	// Do not resurrect a hold after a terminal observation released its cap.
@@ -107,6 +107,11 @@ func (s *SupplyRecord) Observe(p SupplyStatus, version int64, now time.Time) err
 }
 func (s SupplyRecord) Write(ctx context.Context, tx pgx.Tx, actor ids.ID) error {
 	o := s.Order
+	if o.Terms.Claim != "" && (o.Version == 1 || o.Direct && o.Version == 2) {
+		if e := s.bindClaim(ctx, tx); e != nil {
+			return e
+		}
+	}
 	var approval *ids.ID
 	if !s.Grant.Approval.IsZero() {
 		approval = &s.Grant.Approval

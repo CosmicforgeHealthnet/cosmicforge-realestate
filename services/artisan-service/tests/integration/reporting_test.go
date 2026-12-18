@@ -6,14 +6,21 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/migrations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestDashboard(t *testing.T) {
+func TestDashboard(t *testing.T) { exerciseDashboard(t, nil) }
+
+func exerciseDashboard(t *testing.T, advisor *testAdvisor) {
 	ctx := t.Context()
-	k := domaintest.New(t, platform.ArtisanService, migrations.FS, usecases.New)
+	newApp := usecases.New
+	if advisor != nil {
+		newApp = func(rt *domainkit.Runtime) domainkit.App { return usecases.NewWithAdvisoryRanker(rt, advisor) }
+	}
+	k := domaintest.New(t, platform.ArtisanService, migrations.FS, newApp)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := k.RT.Pool.Exec(ctx, sql, args...); err != nil {
@@ -101,6 +108,17 @@ func TestDashboard(t *testing.T) {
 	if recommendation["engine"] != "DETERMINISTIC" || recommendation["advisory_only"] != true || len(recommendation["items"].([]any)) == 0 {
 		t.Fatal(recommendation)
 	}
+	exerciseRanking(t, k, owner, employee, workspace, recommendation, advisor)
+	staffKey := ids.New().String()
+	staffRequest := func() domaintest.Response {
+		return k.Actor(employee, "POST", "/analytics/recommendations", staffKey, filter)
+	}
+	before := expect(staffRequest(), 200)
+	exec("UPDATE provider_staff SET warehouse_id=$2 WHERE id=$1", member, elsewhere)
+	if after := expect(staffRequest(), 200); after["id"] == before["id"] {
+		t.Fatal("replayed a previous warehouse's advisory receipt")
+	}
+	exec("UPDATE provider_staff SET warehouse_id=$2 WHERE id=$1", member, warehouse)
 	expect(k.Actor(owner, "POST", "/reports/exports", ids.New().String(), filter), 403)
 	export := expect(k.ActorSession(owner, session, "POST", "/reports/exports", ids.New().String(), filter), 201)["id"].(string)
 	download := func() domaintest.Response {

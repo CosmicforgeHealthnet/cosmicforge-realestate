@@ -109,6 +109,11 @@ func (s *svc) purchaseAction(action string) http.HandlerFunc {
 					in.Quantity == "0" && in.Rejected == "0" || action == "return" && in.Rejected != "0" {
 					return domainkit.Change{}, procurementInput()
 				}
+				if action == "receive" {
+					if e = receivePurchaseStock(ctx, tx, id, in.Quantity, in.Rejected); e != nil {
+						return domainkit.Change{}, e
+					}
+				}
 				signed := in.Quantity
 				if action == "return" {
 					signed = "-" + in.Quantity
@@ -143,6 +148,9 @@ func (s *svc) purchaseAction(action string) http.HandlerFunc {
 }
 
 func (s *svc) cancelPurchase(ctx context.Context, tx pgx.Tx, o supplyOrder, reason string) error {
+	if e := cancelPurchaseStock(ctx, tx, o.ID); e != nil {
+		return e
+	}
 	var qty string
 	err := tx.QueryRow(ctx, `UPDATE vendor_purchase_orders SET state='CANCELLED',version=version+1,cancellation_reason=$2
  WHERE id=$1 AND accepted=0 RETURNING qty::text`, o.ID, reason).Scan(&qty)

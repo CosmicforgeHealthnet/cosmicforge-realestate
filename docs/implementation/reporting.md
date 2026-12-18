@@ -6,6 +6,10 @@
 
 `GET /vendor/analytics`, `/artisan/analytics`, `/combined/analytics` and `/combined/alerts` select fixed views. The response includes allowed views, permission descriptors, navigation, queues, filters, source time and live metrics. Staff assigned to a warehouse cannot widen Vendor results beyond that warehouse. Branch filters exclude service records and mixed-transaction totals. Only an unambiguous single warehouse or category can receive a whole seller order. Orders without a unique attribution remain in workspace totals. Single-role access never returns the other role's analytics. No customer names, phone numbers, profile identifiers, wallet destinations or case evidence are returned.
 
+## Seller fulfilment queues
+
+An authenticated Vendor owner can open `GET /vendor/shipments` and `GET /vendor/returns` with `workspace_id`. Optional filters include `warehouse_id`, `order_id`, `state` and `before`. Each page holds up to 50 items, newest first. Continue with `next_before` as the next cursor. Shipments expose the order revision, inspection and transport state. Returns expose their own revision, disposition and follow-up times. Queue rows omit addresses, customer IDs, proof, serials and cost. An existing order remains available for follow-up after withdrawal. Opening a queue never authorizes a subsequent operation.
+
 ## Measurement
 
 All time ranges use an inclusive RFC3339 start and an exclusive end. The default is the trailing 30 days in UTC. The maximum is 366 days. This installation accepts NGN only. Money fields use integer minor units. A missing basis or zero denominator yields null or an explicit unknown status.
@@ -23,12 +27,28 @@ All time ranges use an inclusive RFC3339 start and an exclusive end. The default
 | Delivery | Delivery counts use each transport job's last confirmed state. Late reporting compares the Provider observation of delivery with the reserved window end. This does not establish physical arrival time. Overdue jobs include pending bookings, booked jobs, dispatches and requested cancellations beyond the window. Failures, cancellations and pending inspections have separate counts. The queue contains the first 20 groups by earliest window end, warehouse, region, delivery method and state. No destination or proof references are returned. The advisory groups booked vendor stops by region for route review. |
 | Quality | Rework counts bookings with a rework history. Late pickup compares inspection with the reserved end. Returns and product, workmanship and supplemental warranty claims attach to the original order or booking cohort. Appeals, escalations and revisits count distinct affected claims from their history, including those subsequently resolved. Complaint signals and incident records use their submission times. Repeat buyers have at least two distinct attributed transactions. |
 
+### Warranty follow-up
+
+A recurrent warranty has two or more separately submitted claims. A recurrent product reservation requires two claims against the same physical allocation. An exchange that preserves the warranty but changes the covered allocation does not turn a first claim on the new item into a recurring defect. An appeal updates the open claim without increasing either count. Historical claims without a known allocation contribute only to the warranty count.
+
+The dashboard counts unresolved submissions and appeals waiting for an answer, the subset past their recorded response target, and accepted resolutions. Mean time to first inspection uses seconds from submission to the first recorded inspection for inspected claims only. Escalated claims count once on the dashboard. The owner's separate `/quality/metrics` response counts individual escalation events, including separate unanswered submission and appeal events on one claim.
+
+`TestSolarPackage` authorizes 70 minor units in goods cost and 130 in installer cost. A goods expense of 80 initially leaves the comparison unknown. Adding 135 against the separately issued installer invoice produces 215 of recorded costs, a 15 overrun and 78 of margin on the 293 net receipts. This focused test uses an accepted-visit state fixture to isolate the calculation.
+
 ## Freshness and exports
 
 Interactive figures use one live SQL snapshot. A bounded worker refreshes the rolling workspace projection every five minutes for recently viewed workspaces. It drops inactive projections after 24 hours. `last_rebuild` is separate from the live query time. Workers lock queued rows, skip concurrent leases and emit transactional projection or export events.
 
 `POST /reports/exports` accepts the same filters and requires current step-up. `GET /reports/exports/{id}` returns pending status or a JSON attachment. Snapshot generation and download recheck workspace and branch permissions. A download is bound to the original verified session for 20 minutes. The worker deletes expired exports.
 
-`POST /analytics/recommendations` returns versioned deterministic suggestions, including payment exceptions under `provider-operations-2`, and their aggregate evidence. No external AI call, automatic dispatch, inventory order, regulated decision, fee change or payment action occurs. Route and job suggestions identify review queues. They do not perform geographic optimization or select a worker.
+`POST /analytics/recommendations` returns versioned deterministic suggestions, including payment exceptions under `provider-operations-2`, and their aggregate evidence. There is no automatic dispatch, inventory order, regulated decision, fee change or payment action. Route and job suggestions identify review queues. They do not perform geographic optimization or select a worker.
 
-Focused Provider race tests include `TestDashboard`, `TestServiceAppointments`, `TestElectronicPOS`, `TestSolarPackage`, `TestInstalledPartCoverage`, `TestManufacturing` and `TestWarehouseInventoryControls`. `TestCombinedCheckoutRealProcess` exercises the three authorized role views, a shared sale and a warehouse-specific restocked refund. Geographic routing, richer forecasting and additional authoritative settlement joins remain separate evidence requirements.
+## Optional ranking
+
+Ranking is off by default. A deployment needs an explicitly supplied `AdvisoryRanker`. A workspace owner must enable optional consent in `/privacy/preferences` and opt in on this request with `ai_ranking_consent=true`. Restricted accounts and staff cannot request ranking. The connector receives a version, digest and counts by action name. The request excludes tenant, workspace and account identifiers, free text, payment values, credentials and item evidence.
+
+The adapter may order only the categories present in that request. Each must appear once. Provider checks the digest and model version, reloads the authorized scope and aggregate counts after the call, and persists the consent version and result in migration 109's `provider_advisory_receipts`. Dropped consent prevents release, including a retry of the original request key. An absent, unavailable or invalid adapter leaves the original rule-based suggestions intact with an explicit `DISABLED`, `UNAVAILABLE` or `REJECTED` status. Changed counts return `STALE`. `RANKED` adds advisory priority while preserving the original evidence. No external connector is enabled by default.
+
+Focused Provider race tests include `TestDashboard`, `TestAdvisoryFallback`, `TestServiceAppointments`, `TestElectronicPOS`, `TestSolarPackage`, `TestInstalledPartCoverage`, `TestManufacturing` and `TestWarehouseInventoryControls`. `TestCombinedCheckoutRealProcess` exercises the three authorized role views, a shared sale and a warehouse-specific restocked refund. Geographic routing, richer forecasting and additional authoritative settlement joins remain separate evidence requirements.
+
+`TestDashboard` and `TestAdvisoryFallback` passed locally on 18 December 2026 in 12.826 seconds with Go race instrumentation. A local ranking double exercised outage, invalid digest, attempted injection of a payment action, successful category ranking, repeated keys, mid-call consent withdrawal and replay after withdrawal. The ordinary constructor returned disabled ranking even when the owner requested it. The tests also check newly assigned warehouse scope.

@@ -13,7 +13,10 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestManagedDelivery(t *testing.T) {
+func TestManagedDelivery(t *testing.T)      { exerciseManagedDelivery(t, "") }
+func TestManagedWarrantyClaim(t *testing.T) { exerciseManagedDelivery(t, "WARRANTY") }
+func TestManagedReturnClaim(t *testing.T)   { exerciseManagedDelivery(t, "RETURN") }
+func exerciseManagedDelivery(t *testing.T, kind string) {
 	exerciseCommerce(t, func(t *testing.T, k *domaintest.Kit, seller, other, warehouse ids.ID, line domainkit.CommerceLine) {
 		buyer := ids.New()
 		g := domainkit.ManagedGrant{Command: ids.New(), Property: ids.New(), Actor: buyer, Manager: buyer, Approval: ids.New(), Action: domainkit.ManagedPurchase, Digest: strings.Repeat("c", 64), Terms: domainkit.ManagedTerms{SourceVersion: 1, Listing: line.Product, Revision: 1, Amount: 202, Tax: 2, Currency: "NGN", Deadline: time.Now().UTC().Add(10 * time.Minute), Variant: &line.Variant, Unit: "BAG", Quantity: "2"}}
@@ -36,6 +39,18 @@ func TestManagedDelivery(t *testing.T) {
 		}
 		dispatch := domainkit.ManagedDispatch{Source: "OWNER", Command: g.Command}
 		expect(k.Service(platform.BusinessOperationsService, ids.ID{}, "POST", base, ids.New().String(), dispatch), 409)
+		initial := source("POST", "", dispatch, 201)["id"].(string)
+		cancel := domainkit.SupplyDecision{Action: "CANCEL", ID: ids.New(), JobDecision: domainkit.JobDecision{Digest: g.Digest, Version: 1}}
+		g.Decision = &cancel
+		g.Terms.Listing = ids.New()
+		source("POST", "/"+initial+"/decision", cancel, 409)
+		g.Terms.Listing = line.Product
+		source("POST", "/"+initial+"/decision", cancel, 200)
+		source("POST", "/"+initial+"/decision", cancel, 409)
+		g.Decision = nil
+		g.Command, g.Approval = ids.New(), ids.New()
+		g.Digest = strings.Repeat("a", 64)
+		g.Assignment, dispatch.Command = g.Command, g.Command
 		id := source("POST", "", dispatch, 201)["id"].(string)
 		status := "/" + g.Command.String() + "/status"
 		if source("GET", status, nil, 200)["state"] != "RESERVED" {
@@ -84,6 +99,103 @@ func TestManagedDelivery(t *testing.T) {
 		expect(k.ActorSession(seller, session, "POST", path, ids.New().String(), in), 409)
 		if source("GET", status, nil, 200)["invoice"].(map[string]any)["digest"] != invoice["digest"] {
 			t.Fatal("mismatched invoice readback")
+		}
+		if kind != "" {
+			original := g
+			receipt := source("GET", status, nil, 200)
+			shipment := receipt["delivery_digest"].(string)
+			originalID, err := ids.ParseV7(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			proof := domainkit.SupplyOrigin{Order: originalID, Assignment: original.Assignment, Digest: original.Digest}
+			g.Action = domainkit.ManagedReturn
+			g.Origin = &proof
+			g.Terms = domainkit.ManagedTerms{SourceVersion: 1, Listing: line.Product, Revision: 6, Currency: "NGN", Deadline: time.Now().UTC().Add(10 * time.Minute), Original: &original.Command, Claim: kind, Scope: "Incorrect article supplied", Delivery: shipment}
+			g.Command, g.Approval = ids.New(), ids.New()
+			g.Assignment, dispatch.Command = g.Command, g.Command
+			g.Digest = strings.Repeat("b", 64)
+			g.Terms.Delivery = strings.Repeat("f", 64)
+			source("POST", "", dispatch, 409)
+			g.Terms.Delivery = shipment
+			proof.Digest = strings.Repeat("e", 64)
+			source("POST", "", dispatch, 409)
+			proof.Digest = original.Digest
+			g.Terms.Revision--
+			source("POST", "", dispatch, 409)
+			g.Terms.Revision++
+			claim := source("POST", "", dispatch, 201)["id"].(string)
+			source("POST", "", dispatch, 409)
+			path := "/vendor/managed-supply/" + claim + "/claim"
+			history := func(version int) domainkit.SupplyClaimEvent {
+				t.Helper()
+				v := source("GET", "/"+g.Command.String()+"/status", nil, 200)
+				raw, _ := json.Marshal(v["claim_history"])
+				var list []domainkit.SupplyClaimEvent
+				if err := json.Unmarshal(raw, &list); err != nil || len(list) != version {
+					t.Fatalf("history %s %v", raw, err)
+				}
+				prev := shipment
+				for n, item := range list {
+					if item.Request.String() != claim || item.Kind != kind || item.Version != int64(n+1) || item.Digest != item.ComputeDigest() || item.Previous != prev {
+						t.Fatal("unbound claim evidence")
+					}
+					prev = item.Digest
+				}
+				return list[len(list)-1]
+			}
+			first := history(1)
+			step := map[string]any{"action": "AUTHORIZE", "version": 1, "reason": "Inspection approved", "reference": "RMA-TEST-1", "digest": first.Digest}
+			expect(k.Actor(seller, "POST", path, ids.New().String(), step), 403)
+			otherSession := ids.New()
+			if _, err := k.RT.Pool.Exec(t.Context(), "INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", otherSession, other); err != nil {
+				t.Fatal(err)
+			}
+			expect(k.ActorSession(other, otherSession, "POST", path, ids.New().String(), step), 404)
+			decide := func(want int) {
+				t.Helper()
+				expect(k.ActorSession(seller, session, "POST", path, ids.New().String(), step), want)
+			}
+			decide(200)
+			decide(409)
+			step["version"] = 2
+			step["digest"] = history(2).Digest
+			step["action"] = "ACCEPT"
+			decide(409)
+			step["action"] = "RECEIVED"
+			if kind == "WARRANTY" {
+				decide(409)
+				step["action"] = "REPAIRED"
+			}
+			step["reference"] = "WORK-TEST-1"
+			step["reason"] = "Physical remedy recorded"
+			decide(200)
+			offer := history(3)
+			final := "CLAIM_CLOSED"
+			d := domainkit.SupplyDecision{Action: "ACCEPT", ID: ids.New(), JobDecision: domainkit.JobDecision{Digest: offer.Digest, Version: 3}}
+			if kind == "RETURN" {
+				d.Action = "DISPUTE"
+				d.Reason = "Return still outstanding"
+				final = "CLAIM_DISPUTED"
+			}
+			decision := "/" + claim + "/decision"
+			source("POST", decision, d, 409)
+			g.Decision = &d
+			d.Digest = first.Digest
+			source("POST", decision, d, 409)
+			d.Digest = offer.Digest
+			source("POST", decision, d, 200)
+			source("POST", decision, d, 409)
+			if history(4).State != final {
+				t.Fatal("source decision missing")
+			}
+			if v := source("GET", status, nil, 200); v["state"] != "ACCEPTED" || v["invoice"].(map[string]any)["digest"] != invoice["digest"] {
+				t.Fatal("claim changed original invoice")
+			}
+			if _, err := k.RT.Pool.Exec(t.Context(), "DELETE FROM managed_supply_claim_events WHERE request_id=$1", claim); err == nil {
+				t.Fatal("claim evidence was mutable")
+			}
+			return
 		}
 		// Expiring the uncollected remainder must close only its own quantity.
 		g.Command = ids.New()

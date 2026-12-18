@@ -28,6 +28,8 @@ func ManagedAction(action string) bool {
 // A service request conveys scope and region only. Entry still needs a
 // separate grant, even when the approved spending limit is sufficient.
 type ManagedTerms struct {
+	Claim         string     `json:"claim_kind,omitempty"`
+	Delivery      string     `json:"delivery_digest,omitempty"`
 	Tax           int64      `json:"goods_tax_minor,omitempty"`
 	PropertyType  string     `json:"property_type,omitempty"`
 	SourceVersion int64      `json:"source_version"`
@@ -61,6 +63,11 @@ func ParseManagedTerms(action string, payload map[string]any, now time.Time) (Ma
 	if t.Tax < 0 || t.Tax > 0 && (action != ManagedPurchase || t.Tax >= t.Amount) {
 		return t, false
 	}
+	if t.Claim != "" || t.Delivery != "" {
+		if action != ManagedReturn || (t.Claim != "RETURN" && t.Claim != "WARRANTY") || len(t.Delivery) != 64 || strings.Trim(t.Delivery, "0123456789abcdef") != "" {
+			return t, false
+		}
+	}
 	if action != ManagedReturn && (t.Amount == 0 || t.Original != nil) {
 		return t, false
 	}
@@ -86,6 +93,7 @@ func ParseManagedTerms(action string, payload map[string]any, now time.Time) (Ma
 // ManagedGrant comes exclusively from signed readback of a source receipt.
 // The source binds its own assignment, property, manager, approval and actor.
 type ManagedGrant struct {
+	Origin     *SupplyOrigin   `json:"claim_origin,omitempty"`
 	Decision   *SupplyDecision `json:"decision,omitempty"`
 	Command    ids.ID          `json:"command_id"`
 	Assignment ids.ID          `json:"assignment_id"`
@@ -103,6 +111,7 @@ type ManagedDispatch struct {
 	Command      ids.ID  `json:"command_id"`
 }
 type ManagedResult struct {
+	Delivery     string `json:"delivery_digest,omitempty"`
 	Command      ids.ID `json:"command_id"`
 	ID           ids.ID `json:"id"`
 	State        string `json:"state"`

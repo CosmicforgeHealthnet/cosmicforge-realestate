@@ -17,6 +17,10 @@ The stock test also pauses the applicable role during eight outstanding proof ch
 
 ## Additional local runs
 
+The 687.20 second commerce process run used a local gateway and independent race-enabled services. One of 100 competing requests reserved the final bag, 99 received a stock conflict and none returned an unexpected status. Throughput was 278.86 requests per second, with median 301.56 ms and p95 353.20 ms. The two simultaneous coupon requests yielded one acceptance and one conflict, with median 738.38 ms and maximum 989.59 ms. This sample measures one promotion race.
+
+The later Provider database run through migration 115 used two logical Go processors. Of 100 concurrent calls, one succeeded and 99 were refused. Throughput was 42.73 requests per second, with median 2204.32 ms, p95 2238.27 ms and maximum 2296.30 ms. The test also refused eight pending requests after a role pause. This run overlapped other local test activity. Gateway and direct database results use different binaries and concurrency conditions.
+
 The [local environment and reproduction instructions](../vendor-artisan-load.md) describe the barrier, Go flags, hardware and earlier measurements. On the same Windows system with migrations through 97 the six-test suite passed in 46.276 seconds. Of 100 stock requests one succeeded, 99 returned 409 and none failed unexpectedly. Elapsed time was 2061.73 ms. Median, p95 and maximum were 1929.43, 1971.61 and 2061.73 ms.
 
 After migration 101 the seven pricing and sales tests passed in 56.198 seconds. The stock run returned one success, 99 conflicts, zero unexpected errors, 32.31 requests/s and 3095.17 ms elapsed. Median, p95 and maximum were 2902.20, 2952.35 and 3022.72 ms. All eight paused requests were blocked. These runs shared the machine with other builds. Use a fresh capture for the final commit.

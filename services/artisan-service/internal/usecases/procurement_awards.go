@@ -149,6 +149,11 @@ func (s *svc) awardSupply(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return domainkit.Change{}, e
 		}
+		if src.Offer.Basis == "STOCK" {
+			if _, e = reservePurchase(ctx, tx, po, *src.Seller, src.Line, src.Offer, input.Qty); e != nil {
+				return domainkit.Change{}, e
+			}
+		}
 		if e = s.rfqEvent(ctx, tx, id, state, input.Version+1); e != nil {
 			return domainkit.Change{}, e
 		}

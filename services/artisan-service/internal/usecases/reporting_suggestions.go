@@ -1,34 +1,29 @@
 package usecases
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/jackc/pgx/v5"
 )
 
-func (s *svc) recommendations(w http.ResponseWriter, r *http.Request) {
-	var in reportFilters
-	s.rt.Command(w, r, "report.recommendations", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		if e := in.normalize(s.rt.Now().UTC()); e != nil {
-			return domainkit.Change{}, e
-		}
-		actor := domainkit.ActorID(ctx)
-		if _, e := authorizeReport(ctx, tx, actor, &in); e != nil {
-			return domainkit.Change{}, e
-		}
-		metrics, e := queryReport(ctx, tx, in)
-		if e != nil {
-			return domainkit.Change{}, e
-		}
-		const rules = "provider-operations-2"
-		id := ids.New()
-		var result json.RawMessage
-		e = tx.QueryRow(ctx, `WITH data AS (SELECT $1::jsonb AS m),
+const suggestionRules = "provider-operations-2"
+
+func localSuggestions(ctx context.Context, tx pgx.Tx, id ids.ID, filters reportFilters) (json.RawMessage, error) {
+	metrics, e := queryReport(ctx, tx, filters)
+	if e != nil {
+		return nil, e
+	}
+	var result json.RawMessage
+	e = tx.QueryRow(ctx, `WITH data AS (SELECT $1::jsonb AS m),
  suggestions AS (
  SELECT 'REVIEW_STOCK' action,jsonb_build_object('sku_id',row->'sku_id','unit',row->'unit','weekly_units',row->'trailing_weekly_units','on_hand',row->'on_hand') evidence
  FROM data CROSS JOIN LATERAL jsonb_array_elements(coalesce(nullif(m#>'{vendor,inventory}','null'::jsonb),'[]')) row
@@ -49,11 +44,117 @@ func (s *svc) recommendations(w http.ResponseWriter, r *http.Request) {
  UNION ALL SELECT 'REVIEW_FINANCIAL_BASIS',jsonb_build_object('components',m#>'{financial,missing_net_basis}') FROM data WHERE (m#>>'{financial,missing_net_basis}')::int>0
  )
  SELECT jsonb_build_object('advisory_only',true,'engine','DETERMINISTIC','version',$2::text,'id',$3::uuid,'as_of',m->'as_of',
- 'items',coalesce((SELECT jsonb_agg(jsonb_build_object('action',action,'evidence',evidence) ORDER BY action,evidence::text) FROM suggestions),'[]'::jsonb)) FROM data`, metrics, rules, id).Scan(&result)
+ 'items',coalesce((SELECT jsonb_agg(jsonb_build_object('action',action,'evidence',evidence) ORDER BY action,evidence::text) FROM suggestions),'[]'::jsonb)) FROM data`, metrics, suggestionRules, id).Scan(&result)
+	return result, e
+}
+
+func (s *svc) recommendations(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		reportFilters
+		Consent bool `json:"ai_ranking_consent"`
+	}
+	// Resolve the current role, branch and consent before any cached
+	// response is served. Never reuse a previous warehouse's receipt.
+	w.Header().Set("Cache-Control", "private, no-store")
+	raw, e := httpx.ReadBody(w, r, 16384)
+	if e == nil {
+		e = httpx.DecodeJSONBytes(raw, &in)
+	}
+	if e == nil {
+		e = in.normalize(s.rt.Now().UTC())
+	}
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	actor := domainkit.ActorID(r.Context())
+	var consent int64
+	e = database.WithTx(r.Context(), s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		access, e := authorizeReport(ctx, tx, actor, &in.reportFilters)
+		if e == nil && in.Consent {
+			consent, e = advisoryConsent(ctx, tx, actor, access)
+		}
+		return e
+	})
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	scope := "report.recommendations:" + in.View
+	if in.Warehouse != nil {
+		scope += ":" + in.Warehouse.String()
+	}
+	r.Body = io.NopCloser(bytes.NewReader(raw))
+	var receipt advisoryReceipt
+	id := ids.New()
+	pre := func(ctx context.Context) error {
+		if !in.Consent {
+			return nil
+		}
+		actor := domainkit.ActorID(ctx)
+		var q AdvisoryRequest
+		e := database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+			access, e := authorizeReport(ctx, tx, actor, &in.reportFilters)
+			if e != nil {
+				return e
+			}
+			current, e := advisoryConsent(ctx, tx, actor, access)
+			if e != nil {
+				return e
+			}
+			if current != consent {
+				return reportForbidden()
+			}
+			raw, e := localSuggestions(ctx, tx, id, in.reportFilters)
+			if e != nil {
+				return e
+			}
+			q, e = actionCounts(raw)
+			return e
+		})
+		if e != nil {
+			return e
+		}
+		// Never wait on an adapter while holding an authorization or reporting lock.
+		receipt = rankActions(ctx, s.advisory, q)
+		return nil
+	}
+	s.rt.CommandWithPre(w, r, scope, nil, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		actor := domainkit.ActorID(ctx)
+		access, e := authorizeReport(ctx, tx, actor, &in.reportFilters)
 		if e != nil {
 			return domainkit.Change{}, e
 		}
-		_, e = tx.Exec(ctx, "INSERT INTO provider_recommendations(id,workspace_id,requested_by,filters,rules_version,result) VALUES($1,$2,$3,$4,$5,$6)", id, in.Workspace, actor, in, rules, result)
+		result, e := localSuggestions(ctx, tx, id, in.reportFilters)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if in.Consent {
+			current, e := advisoryConsent(ctx, tx, actor, access)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			if current != consent {
+				return domainkit.Change{}, reportForbidden()
+			}
+			q, e := actionCounts(result)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			if q.Digest != receipt.Request.Digest {
+				receipt.Status = "STALE"
+				receipt.Priority = []string{}
+				receipt.Model = ""
+			}
+			e = tx.QueryRow(ctx, `SELECT $1::jsonb||jsonb_build_object('ranking_status',$2::text,'ranking_model',nullif($3::text,''),'priority',$4::text[])`, result, receipt.Status, receipt.Model, receipt.Priority).Scan(&result)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+		}
+		_, e = tx.Exec(ctx, "INSERT INTO provider_recommendations(id,workspace_id,requested_by,filters,rules_version,result) VALUES($1,$2,$3,$4,$5,$6)", id, in.Workspace, actor, in.reportFilters, suggestionRules, result)
+		if e == nil && in.Consent {
+			e = receipt.record(ctx, tx, id, consent)
+		}
 		return domainkit.Change{Body: result, Audit: &audit.Event{Action: "report.recommendations", TargetType: "recommendation", TargetID: id}}, e
 	})
 }

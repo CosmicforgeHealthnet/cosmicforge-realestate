@@ -90,7 +90,7 @@ func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string,
 	}
 	eventually(t, 90*time.Second, "verified corporate charge", func() bool {
 		v := verified()
-		if v.Funded {
+		if v.Funded || v.Allocation != nil {
 			t.Fatal("unsettled collection was reported funded")
 		}
 		if v.State == "VERIFIED_SUCCESS" {
@@ -113,4 +113,12 @@ func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string,
 	if paid.Payment == nil || paid.Payment.Intent != collection.Intent || paid.Payment.State != "VERIFIED_SUCCESS" || !paid.Payment.Funded || paid.State != "ACCEPTED" {
 		t.Fatal("source did not retain the verified corporate payment")
 	}
+	a := paid.Payment.Allocation
+	if a == nil || a.ID.ValidateV7() != nil || a.Seller != 833000 || a.Released != 0 || a.Version != 1 {
+		t.Fatal("expected exactly 833000 protected for the supplier from the approved invoice")
+	}
+	if v := verified(); v.Allocation == nil || *v.Allocation != *a {
+		t.Fatal("allocation changed across independent receipt reads")
+	}
+	t.Log("PM purchase funded and allocated to supplier with tax and fee retained, no release")
 }

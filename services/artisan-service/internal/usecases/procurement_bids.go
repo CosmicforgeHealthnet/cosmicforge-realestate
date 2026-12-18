@@ -34,7 +34,7 @@ func (b supplyTerms) validate(direct bool) error {
 	const cap = 9000000000000000
 	if b.UnitMinor < 1 || b.UnitMinor > cap || b.Tax == nil || *b.Tax < 0 || *b.Tax > cap || b.Shipping == nil || *b.Shipping < 0 || *b.Shipping > cap ||
 		b.Lead < 0 || b.Lead > 1825 || !jobText(b.Detail) || !jobText(b.Warranty) || len(b.Brand) > 100 || len(b.Grade) > 100 || strings.TrimSpace(b.Brand) == "" || strings.TrimSpace(b.Grade) == "" ||
-		(b.Basis != "PRODUCTION" && b.Basis != "SCHEDULED_SUPPLY") {
+		(b.Basis != "PRODUCTION" && b.Basis != "SCHEDULED_SUPPLY" && (direct || b.Basis != "STOCK")) {
 		return procurementInput()
 	}
 	if direct {
@@ -55,8 +55,8 @@ func (b supplyTerms) quote() domainkit.CommerceQuote {
 	return domainkit.CommerceQuote{Expires: b.Expires, Lines: []domainkit.QuotedLine{{CommerceLine: domainkit.CommerceLine{Product: *b.Product, Revision: b.Revision, Variant: *b.SKU}}}}
 }
 
-// A supplier quote is a contractual promise of future supply. It confers no
-// ready-stock availability and cannot authorize a checkout, pickup or payout.
+// A supplier bid cannot authorize a checkout, pickup or payout. On-hand stock
+// is reserved separately when an approved order is committed.
 func (s *svc) lockSupply(ctx context.Context, tx pgx.Tx, b supplyTerms, checks saleChecks, seller, line ids.ID) error {
 	if e := checks.lock(ctx, tx, b.quote()); e != nil {
 		return e
@@ -181,6 +181,11 @@ func (s *svc) supplyBid(direct bool) http.HandlerFunc {
 					return domainkit.Change{}, e
 				}
 				if e = s.lockSupply(ctx, tx, b, checks, *in.Seller, in.Line); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
+			if b.Basis == "STOCK" {
+				if _, e = purchaseLot(ctx, tx, *in.Seller, in.Line, b, b.Quantity); e != nil {
 					return domainkit.Change{}, e
 				}
 			}

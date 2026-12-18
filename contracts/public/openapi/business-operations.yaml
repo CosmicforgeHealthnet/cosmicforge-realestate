@@ -61900,6 +61900,11 @@
                       "currency": "example",
                       "deadline": "2026-10-30T12:00:00Z"
                     },
+                    "claim_origin": {
+                      "order_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_digest": "example"
+                    },
                     "decision": {
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "action": "example",
@@ -229295,7 +229300,14 @@
                           "settlement_state": "example",
                           "funding_confirmed": true,
                           "refunded_minor": 1,
-                          "reversed_minor": 1
+                          "reversed_minor": 1,
+                          "allocation": {
+                            "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "version": 1,
+                            "seller_minor": 1,
+                            "released_minor": 1
+                          },
+                          "review_required": true
                         },
                         "id": "019a5fb0-0000-7000-8000-000000000001",
                         "version": 1,
@@ -229314,6 +229326,21 @@
                         "direct": true,
                         "budget_id": "019a5fb0-0000-7000-8000-000000000001",
                         "provider": {
+                          "delivery_digest": "example",
+                          "claim_history": [
+                            {
+                              "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "version": 1,
+                              "kind": "example",
+                              "action": "example",
+                              "state": "example",
+                              "reason": "example",
+                              "reference": "example",
+                              "previous_digest": "example",
+                              "at": "2026-10-30T12:00:00Z",
+                              "digest": "example"
+                            }
+                          ],
                           "invoice": {
                             "order_id": "019a5fb0-0000-7000-8000-000000000001",
                             "command_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -229587,7 +229614,14 @@
                       "settlement_state": "example",
                       "funding_confirmed": true,
                       "refunded_minor": 1,
-                      "reversed_minor": 1
+                      "reversed_minor": 1,
+                      "allocation": {
+                        "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "seller_minor": 1,
+                        "released_minor": 1
+                      },
+                      "review_required": true
                     },
                     "id": "019a5fb0-0000-7000-8000-000000000001",
                     "version": 1,
@@ -229606,6 +229640,21 @@
                     "direct": true,
                     "budget_id": "019a5fb0-0000-7000-8000-000000000001",
                     "provider": {
+                      "delivery_digest": "example",
+                      "claim_history": [
+                        {
+                          "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "kind": "example",
+                          "action": "example",
+                          "state": "example",
+                          "reason": "example",
+                          "reference": "example",
+                          "previous_digest": "example",
+                          "at": "2026-10-30T12:00:00Z",
+                          "digest": "example"
+                        }
+                      ],
                       "invoice": {
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -229816,7 +229865,7 @@
       "post": {
         "operationId": "POST_api_v1_business_supply_purchase_requests",
         "summary": "POST /api/v1/business/supply/purchase-requests",
-        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
         "x-permission": "finance:write",
         "x-step-up": true,
         "x-idempotency-key": true,
@@ -229876,7 +229925,14 @@
                       "settlement_state": "example",
                       "funding_confirmed": true,
                       "refunded_minor": 1,
-                      "reversed_minor": 1
+                      "reversed_minor": 1,
+                      "allocation": {
+                        "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "seller_minor": 1,
+                        "released_minor": 1
+                      },
+                      "review_required": true
                     },
                     "id": "019a5fb0-0000-7000-8000-000000000001",
                     "version": 1,
@@ -229895,6 +229951,21 @@
                     "direct": true,
                     "budget_id": "019a5fb0-0000-7000-8000-000000000001",
                     "provider": {
+                      "delivery_digest": "example",
+                      "claim_history": [
+                        {
+                          "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "kind": "example",
+                          "action": "example",
+                          "state": "example",
+                          "reason": "example",
+                          "reference": "example",
+                          "previous_digest": "example",
+                          "at": "2026-10-30T12:00:00Z",
+                          "digest": "example"
+                        }
+                      ],
                       "invoice": {
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -230200,7 +230271,14 @@
                       "settlement_state": "example",
                       "funding_confirmed": true,
                       "refunded_minor": 1,
-                      "reversed_minor": 1
+                      "reversed_minor": 1,
+                      "allocation": {
+                        "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "seller_minor": 1,
+                        "released_minor": 1
+                      },
+                      "review_required": true
                     },
                     "id": "019a5fb0-0000-7000-8000-000000000001",
                     "version": 1,
@@ -230219,6 +230297,21 @@
                     "direct": true,
                     "budget_id": "019a5fb0-0000-7000-8000-000000000001",
                     "provider": {
+                      "delivery_digest": "example",
+                      "claim_history": [
+                        {
+                          "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "kind": "example",
+                          "action": "example",
+                          "state": "example",
+                          "reason": "example",
+                          "reference": "example",
+                          "previous_digest": "example",
+                          "at": "2026-10-30T12:00:00Z",
+                          "digest": "example"
+                        }
+                      ],
                       "invoice": {
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -230450,7 +230543,7 @@
       "post": {
         "operationId": "POST_api_v1_business_supply_orders_id_approve",
         "summary": "POST /api/v1/business/supply/orders/{id}/approve",
-        "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
         "x-permission": "finance:approve",
         "x-step-up": true,
         "x-idempotency-key": true,
@@ -230521,7 +230614,14 @@
                       "settlement_state": "example",
                       "funding_confirmed": true,
                       "refunded_minor": 1,
-                      "reversed_minor": 1
+                      "reversed_minor": 1,
+                      "allocation": {
+                        "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "seller_minor": 1,
+                        "released_minor": 1
+                      },
+                      "review_required": true
                     },
                     "id": "019a5fb0-0000-7000-8000-000000000001",
                     "version": 1,
@@ -230540,6 +230640,21 @@
                     "direct": true,
                     "budget_id": "019a5fb0-0000-7000-8000-000000000001",
                     "provider": {
+                      "delivery_digest": "example",
+                      "claim_history": [
+                        {
+                          "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "kind": "example",
+                          "action": "example",
+                          "state": "example",
+                          "reason": "example",
+                          "reference": "example",
+                          "previous_digest": "example",
+                          "at": "2026-10-30T12:00:00Z",
+                          "digest": "example"
+                        }
+                      ],
                       "invoice": {
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -230828,6 +230943,13 @@
                     "funding_confirmed": true,
                     "refunded_minor": 1,
                     "reversed_minor": 1,
+                    "allocation": {
+                      "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "version": 1,
+                      "seller_minor": 1,
+                      "released_minor": 1
+                    },
+                    "review_required": true,
                     "checkout_url": "example"
                   }
                 }
@@ -231027,7 +231149,14 @@
                     "settlement_state": "example",
                     "funding_confirmed": true,
                     "refunded_minor": 1,
-                    "reversed_minor": 1
+                    "reversed_minor": 1,
+                    "allocation": {
+                      "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "version": 1,
+                      "seller_minor": 1,
+                      "released_minor": 1
+                    },
+                    "review_required": true
                   }
                 }
               }
@@ -231159,7 +231288,7 @@
       "post": {
         "operationId": "POST_api_v1_business_supply_orders_id_reconcile",
         "summary": "POST /api/v1/business/supply/orders/{id}/reconcile",
-        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
         "x-permission": "finance:write",
         "x-step-up": true,
         "x-idempotency-key": true,
@@ -231230,7 +231359,14 @@
                       "settlement_state": "example",
                       "funding_confirmed": true,
                       "refunded_minor": 1,
-                      "reversed_minor": 1
+                      "reversed_minor": 1,
+                      "allocation": {
+                        "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "seller_minor": 1,
+                        "released_minor": 1
+                      },
+                      "review_required": true
                     },
                     "id": "019a5fb0-0000-7000-8000-000000000001",
                     "version": 1,
@@ -231249,6 +231385,21 @@
                     "direct": true,
                     "budget_id": "019a5fb0-0000-7000-8000-000000000001",
                     "provider": {
+                      "delivery_digest": "example",
+                      "claim_history": [
+                        {
+                          "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "kind": "example",
+                          "action": "example",
+                          "state": "example",
+                          "reason": "example",
+                          "reference": "example",
+                          "previous_digest": "example",
+                          "at": "2026-10-30T12:00:00Z",
+                          "digest": "example"
+                        }
+                      ],
                       "invoice": {
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -249011,6 +249162,9 @@
           "terms": {
             "$ref": "#/components/schemas/ManagedTerms"
           },
+          "claim_origin": {
+            "$ref": "#/components/schemas/SupplyOrigin"
+          },
           "decision": {
             "$ref": "#/components/schemas/SupplyDecision"
           }
@@ -249020,6 +249174,12 @@
       "ManagedTerms": {
         "type": "object",
         "properties": {
+          "claim_kind": {
+            "type": "string"
+          },
+          "delivery_digest": {
+            "type": "string"
+          },
           "goods_tax_minor": {
             "type": "integer",
             "format": "int64"
@@ -266596,6 +266756,30 @@
           "subject_id"
         ]
       },
+      "SupplyAllocation": {
+        "type": "object",
+        "properties": {
+          "allocation_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "seller_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "released_minor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": true
+      },
       "SupplyCatalogue": {
         "type": "object",
         "properties": {
@@ -266663,7 +266847,55 @@
             "type": "integer",
             "format": "int64"
           },
+          "allocation": {
+            "$ref": "#/components/schemas/SupplyAllocation"
+          },
+          "review_required": {
+            "type": "boolean"
+          },
           "checkout_url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SupplyClaimEvent": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "previous_digest": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "digest": {
             "type": "string"
           }
         },
@@ -266920,6 +267152,27 @@
         },
         "additionalProperties": true
       },
+      "SupplyOrigin": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "source_digest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
       "SupplyPayment": {
         "type": "object",
         "properties": {
@@ -266952,6 +267205,12 @@
           "reversed_minor": {
             "type": "integer",
             "format": "int64"
+          },
+          "allocation": {
+            "$ref": "#/components/schemas/SupplyAllocation"
+          },
+          "review_required": {
+            "type": "boolean"
           }
         },
         "additionalProperties": true
@@ -267067,6 +267326,15 @@
       "SupplyStatus": {
         "type": "object",
         "properties": {
+          "delivery_digest": {
+            "type": "string"
+          },
+          "claim_history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyClaimEvent"
+            }
+          },
           "invoice": {
             "$ref": "#/components/schemas/SupplyInvoice"
           },

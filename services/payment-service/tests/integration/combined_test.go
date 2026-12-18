@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"context"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/lifecycle"
@@ -8,17 +9,20 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/money"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
+	"strings"
 	"testing"
 	"time"
 )
 
 func TestMarketplacePackageAllocation(t *testing.T) {
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
-	f.fund(t)
+	// One other verified transaction still awaits settlement in this pool.
+	pending, unsettled := f.intent, f.p.charge
 	p := makePolicy("MIXED_GOODS_SERVICES")
 	p.ContractType, p.Product = "SUPPLY_AND_INSTALL", "PACKAGE"
 	p.Schedules = []string{"ONE_TIME"}
 	p.Conditions = []string{"ACCEPTANCE"}
+	p.EvidenceServices = []string{string(platform.MarketplaceService)}
 	p.ComponentTaxes = []lifecycle.ComponentFee{fixtureTax("GOODS", 100), fixtureTax("LABOUR", 200)}
 	p.ComponentFees = []lifecycle.ComponentFee{{Component: "GOODS", Bearer: "BENEFICIARY", Base: "COMPONENT_GROSS", ContractRef: "test", Rate: money.Rate{BPS: 500, Rounding: "DOWN"}}, {Component: "LABOUR", Bearer: "BENEFICIARY", Base: "COMPONENT_GROSS", ContractRef: "test", Rate: money.Rate{BPS: 100, Rounding: "DOWN"}}}
 	if _, e := f.l.PutPolicy(admin(), p); e != nil {
@@ -125,5 +129,179 @@ func TestMarketplacePackageAllocation(t *testing.T) {
 	status, e := f.l.GoodsStatus(provider, q.ID)
 	if e != nil || status.Allocation == nil || *status.Allocation != a.ID {
 		t.Fatal("readback", status, e)
+	}
+	var workLine, goodsLine ids.ID
+	for _, l := range a.Lines {
+		if l.Kind != "BENEFICIARY" {
+			continue
+		}
+		if l.AuthorityID == booking {
+			workLine = l.ID
+		} else {
+			goodsLine = l.ID
+		}
+		if _, e := f.l.Release(f.user, lifecycle.Release{LineID: l.ID, AmountMinor: l.AmountMinor, PolicyVersion: p.Version}, "early"); e == nil {
+			t.Fatal("release before acceptance", l.Kind)
+		}
+	}
+	proof := lifecycle.Evidence{ID: ids.New(), LineID: workLine, Condition: "ACCEPTANCE", Reference: "customer-accepted", Version: "signed-approved-installation", PolicyVersion: p.Version, ExpiresAt: time.Now().Add(time.Hour)}
+	if e = f.l.SubmitEvidence(provider, proof); e == nil {
+		t.Fatal("installer self-approved")
+	}
+	if e = f.l.SubmitEvidence(f.user, proof); e != nil {
+		t.Fatal(e)
+	}
+	release := lifecycle.Release{LineID: workLine, AmountMinor: 3960, PolicyVersion: p.Version, EvidenceIDs: []ids.ID{proof.ID}}
+	if _, e = f.l.Release(provider, release, "installer"); e == nil {
+		t.Fatal("wrong payment source")
+	}
+	if _, e = f.l.Release(f.user, release, "installer"); e == nil {
+		t.Fatal("unsettled installer intent")
+	}
+	f.intent = intent
+	f.p.charge, e = f.fake.VerifyCharge(system(), intent.Reference)
+	if e != nil {
+		t.Fatal(e)
+	}
+	f.fund(t)
+	if _, e = f.l.Release(f.user, release, "installer"); e == nil {
+		t.Fatal("unsettled pool liabilities")
+	}
+	f.intent, f.p.charge = pending, unsettled
+	f.fund(t)
+	substitution := release
+	substitution.LineID = goodsLine
+	if _, e = f.l.Release(f.user, substitution, "installer"); e == nil {
+		t.Fatal("installer proof released goods")
+	}
+	journal, e := f.l.Release(f.user, release, "installer")
+	if e != nil || journal.IsZero() {
+		t.Fatal("installer release", e)
+	}
+	againID, e := f.l.Release(f.user, release, "installer")
+	if e != nil || journal != againID {
+		t.Fatal("replayed release", e)
+	}
+	read, e := f.l.Allocation(f.user, a.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, l := range read.Lines {
+		if (l.ID == workLine && l.ReleasedMinor != 3960) || (l.ID != workLine && l.ReleasedMinor != 0) {
+			t.Fatal("wrong beneficiary release", l)
+		}
+	}
+	exercisePackageGoodsRefund(t, f, provider, q, a, sku, order, workLine)
+}
+
+func exercisePackageGoodsRefund(t *testing.T, f *lifeFixture, provider context.Context, q lifecycle.Quote, a lifecycle.Allocation, sku, order, labour ids.ID) {
+	t.Helper()
+	pack := remedyPack(q.PolicyID)
+	pack.EvidenceServices = []string{string(platform.ArtisanService)}
+	if e := f.l.PutRemedyPolicy(admin(), pack); e != nil {
+		t.Fatal(e)
+	}
+	ev := ids.New()
+	if e := f.l.PutRemedyEvidence(provider, lifecycle.RemedyEvidence{ID: ev, BusinessRef: q.BusinessRef, Reference: "inspection", Version: "v1", ActorRef: "inspector", HashRef: "sha256:test", ObservedAt: time.Now().Add(-time.Minute), ExpiresAt: time.Now().Add(time.Hour)}); e != nil {
+		t.Fatal(e)
+	}
+	review := lifecycle.GoodsReturnReview{Return: ids.New(), Quote: q.ID, Allocation: a.ID, Order: order, Variant: sku, Digest: strings.Repeat("b", 64), Amount: 6061}
+	if _, e := f.l.ReviewGoodsReturn(provider, review); e == nil {
+		t.Fatal("excess over gross goods and tax")
+	}
+	review.Amount = 6060
+	if _, e := f.l.ReviewGoodsReturn(f.user, review); e == nil {
+		t.Fatal("buyer initiated a seller payment review")
+	}
+	for range 2 {
+		if v, e := f.l.ReviewGoodsReturn(provider, review); e != nil || v.State != "PENDING_PAYMENT" || v.Refunded != 0 {
+			t.Fatal("review", v, e)
+		}
+	}
+	extra := review
+	extra.Return = ids.New()
+	if _, e := f.l.ReviewGoodsReturn(provider, extra); e == nil {
+		t.Fatal("excess cumulative review")
+	}
+	decision := lifecycle.GoodsReturnDecision{Return: review.Return, Case: ids.New(), Reviewer: ids.New(), Supervisor: ids.New(), Digest: review.Digest, Decision: "APPROVED", Amount: review.Amount}
+	if _, e := f.l.DecideGoodsReturn(provider, decision); e == nil {
+		t.Fatal("seller approved refund")
+	}
+	if _, e := f.l.DecideGoodsReturn(admin(), decision); e != nil {
+		t.Fatal("approval", e)
+	}
+	auth := "goods-return:" + review.Return.String() + ":" + review.Digest
+	check := func(expected string, amount int64) {
+		t.Helper()
+		if got, e := f.l.GoodsReturnStatus(provider, review.Return); e != nil || got.State != expected || got.Refunded != amount {
+			t.Fatal(expected, amount, got, e)
+		}
+	}
+	var total int64
+	for _, l := range a.Lines {
+		if l.ComponentRef != sku.String() && l.ComponentRef != "tax-"+sku.String() {
+			continue
+		}
+		claim := lifecycle.CaseRequest{ID: ids.New(), LineID: l.ID, Kind: "REFUND_REVIEW", AmountMinor: l.AmountMinor, ClaimantRef: "buyer", RespondentRef: "vendor", AuthorityRef: auth, ReasonRef: "return-inspected", EvidenceIDs: []ids.ID{ev}}
+		c, e := f.l.OpenCase(admin(), claim, "goods-"+l.ID.String())
+		if e != nil {
+			t.Fatal("inspection case", e)
+		}
+		f.decide(t, c, ev)
+		in := lifecycle.RefundRequest{LineID: l.ID, CaseID: c.ID, AmountMinor: l.AmountMinor, Strategy: "ORIGINAL_INSTRUMENT", AuthorityRef: auth, EvidenceIDs: []ids.ID{ev}, Approvers: []string{"a", "b"}}
+		attempt := func(state string) {
+			t.Helper()
+			key := l.ID.String() + "-" + state
+			r, e := f.l.RequestRefund(admin(), in, key)
+			if e != nil {
+				t.Fatal("refund request", state, e)
+			}
+			if replay, e := f.l.RequestRefund(admin(), in, key); e != nil || replay.ID != r.ID {
+				t.Fatal("refund replay", e)
+			}
+			if _, e = f.l.SubmitRefund(admin(), r.ID); e != nil {
+				t.Fatal("refund submission", e)
+			}
+			f.p.mu.Lock()
+			result := f.p.refunds[r.AttemptReference]
+			result.State = state
+			f.p.refunds[r.AttemptReference] = result
+			f.p.mu.Unlock()
+			if state == "CONFIRMED_FAILED" {
+				if x, e := f.l.ResolveRefund(system(), r.ID); e != nil || x.State != "UNKNOWN_OUTCOME" {
+					t.Fatal("unconfirmed failure", x.State, e)
+				}
+				check("PENDING_PAYMENT", 0)
+				f.p.mu.Lock()
+				result.NoEffectConfirmed = true
+				f.p.refunds[r.AttemptReference] = result
+				f.p.mu.Unlock()
+			}
+			if _, e = f.l.ResolveRefund(system(), r.ID); e != nil {
+				t.Fatal("refund resolution", e)
+			}
+		}
+		if total == 0 {
+			attempt("CONFIRMED_FAILED")
+			check("FAILED", 0)
+		}
+		attempt("CONFIRMED_REFUNDED")
+		if _, e = f.l.RequestRefund(admin(), in, ids.New().String()); e == nil {
+			t.Fatal("duplicate return debit")
+		}
+		total += l.AmountMinor
+		if total < review.Amount {
+			check("PENDING_PAYMENT", total)
+		}
+	}
+	check("REFUNDED", 6060)
+	snapshot, e := f.l.Allocation(f.user, a.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, item := range snapshot.Lines {
+		if item.ID == labour && item.ReleasedMinor != 3960 {
+			t.Fatal("goods refund touched installer earnings", item)
+		}
 	}
 }

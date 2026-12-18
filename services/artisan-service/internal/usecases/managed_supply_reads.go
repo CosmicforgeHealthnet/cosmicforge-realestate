@@ -80,7 +80,7 @@ func (s *svc) managedState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out domainkit.ManagedResult
-	e = s.rt.Pool.QueryRow(r.Context(), `SELECT s.id,s.command_id,`+managedStatus+`,coalesce(j.version,b.version,s.version),coalesce((s.snapshot->>'warranty_days')::integer,0)`+managedStates+` WHERE s.command_id=$1 AND s.actor_id=$2`, id, actor.ID).Scan(&out.ID, &out.Command, &out.State, &out.Version, &out.WarrantyDays)
+	e = s.rt.Pool.QueryRow(r.Context(), `SELECT s.id,s.command_id,`+managedStatus+`,coalesce(j.version,b.version,s.version),coalesce((s.snapshot->>'warranty_days')::integer,0),`+latestManagedDelivery+managedStates+` WHERE s.command_id=$1 AND s.actor_id=$2`, id, actor.ID).Scan(&out.ID, &out.Command, &out.State, &out.Version, &out.WarrantyDays, &out.Delivery)
 	if e != nil {
 		domainkit.Fail(w, r, managedError(e))
 		return
@@ -88,7 +88,7 @@ func (s *svc) managedState(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusOK, out)
 }
 func (s *svc) managedRequests(w http.ResponseWriter, r *http.Request) {
-	s.privatePage(w, r, `SELECT s.id,jsonb_build_object('id',s.id,'action',s.action,'state',`+managedStatus+`,'terms',s.snapshot,'version',coalesce(j.version,b.version,s.version),'tax_minor',s.tax_minor,'invoice',(SELECT invoice FROM managed_supply_invoices WHERE request_id=s.id))`+managedStates+`
+	s.privatePage(w, r, `SELECT s.id,jsonb_build_object('id',s.id,'action',s.action,'state',`+managedStatus+`,'terms',s.snapshot,'claim_history',`+supplyClaimHistory+`,'version',coalesce(j.version,b.version,s.version),'tax_minor',s.tax_minor,'invoice',(SELECT invoice FROM managed_supply_invoices WHERE request_id=s.id))`+managedStates+`
  JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id AND m.membership='OWNER'
  WHERE m.account_id=$1 AND ($2::uuid IS NULL OR s.id<$2) ORDER BY s.id DESC LIMIT 51`)
 }

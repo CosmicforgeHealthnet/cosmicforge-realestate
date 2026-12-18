@@ -181,12 +181,12 @@ func authorizeReport(ctx context.Context, tx pgx.Tx, actor ids.ID, f *reportFilt
 	case "VENDOR":
 		access.Menu = []string{"vendor/analytics", "reports/exports"}
 		if access.Owner {
-			access.Menu = append(access.Menu, "vendor/products", "vendor/orders", "vendor/inventory", "vendor/warehouses", "vendor/price-books", "vendor/custom-orders", "vendor/procurement/rfqs", "vendor/rentals", "vendor/pos/registers", "vendor/warranties", "vendor/customers", "finance/statements")
+			access.Menu = append(access.Menu, "vendor/products", "vendor/orders", "vendor/shipments", "vendor/returns", "vendor/inventory", "vendor/warehouses", "vendor/price-books", "vendor/custom-orders", "vendor/procurement/rfqs", "vendor/procurement/supply-agreements", "vendor/procurement/purchase-orders", "vendor/equipment", "vendor/rentals", "vendor/pos/registers", "vendor/warranties", "vendor/customers", "finance/statements")
 		}
 	case "ARTISAN":
 		access.Menu = []string{"artisan/analytics", "reports/exports"}
 		if access.Owner {
-			access.Menu = append(access.Menu, "artisan/services", "artisan/job-requests", "artisan/bookings", "artisan/slots", "memberships", "artisan/timesheets", "complaints", "artisan/customers", "finance/earnings")
+			access.Menu = append(access.Menu, "artisan/services", "artisan/job-requests", "artisan/bookings", "artisan/slots", "memberships", "artisan/timesheets", "artisan/contracts", "artisan/warranties", "artisan/service-warranties", "complaints", "artisan/customers", "finance/earnings")
 		}
 	case "ALL":
 		access.Menu = []string{"combined/analytics", "combined/alerts", "reports/exports"}
@@ -259,7 +259,7 @@ func reportQueues(access reportAccess, f reportFilters) []string {
 		return q
 	}
 	if f.View != "ARTISAN" && !strings.HasPrefix(f.Category, "artisan/") {
-		q = append(q, "vendor/orders", "vendor/inventory/replenishment")
+		q = append(q, "vendor/orders", "vendor/inventory/replenishment", "vendor/shipments", "vendor/returns")
 	}
 	if f.View != "VENDOR" && f.Warehouse == nil && !strings.HasPrefix(f.Category, "vendor/") {
 		q = append(q, "artisan/job-requests", "artisan/bookings")

@@ -123,6 +123,7 @@ func (h *Handler) internalManagedSupply(w http.ResponseWriter, r *http.Request) 
 			return e
 		}
 		g.Decision = rec.Grant.Decision
+		g.Origin = rec.Grant.Origin
 		return h.checkManagedSupply(ctx, tx, org, a, g, false)
 	})
 	w.Header().Set("Cache-Control", "private, no-store")

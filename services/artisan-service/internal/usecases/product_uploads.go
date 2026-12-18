@@ -96,7 +96,7 @@ func (s *svc) startProductUpload(w http.ResponseWriter, r *http.Request) {
 		}
 	case "SERVICE_QUALIFICATION", "SERVICE_INSURANCE", "SERVICE_SAFETY":
 		class, doc = "DOCUMENT", in.Purpose
-	case "IMAGE":
+	case "IMAGE", "PROFILE_IMAGE", "SERVICE_PROFILE_IMAGE":
 	case "CERTIFICATION", "SAFETY":
 		class, doc = "DOCUMENT", "PRODUCT_"+in.Purpose
 	default:

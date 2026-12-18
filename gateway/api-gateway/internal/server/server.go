@@ -37,7 +37,10 @@ import (
 // only from verified credentials and re-asserted by the gateway.
 var strippedRequestHeaders = []string{
 	serviceauth.HeaderServiceAuthorization,
-	"X-Actor-Domain", "X-Actor-Id", "X-Organization-Id", "X-Calling-Service",
+	"X-Actor-Domain", "X-Actor-Id", "X-Actor-Role", "X-Actor-Roles", "X-Actor-Session-Id",
+	"X-Organization-Id", "X-Organisation-Id", "X-Org-Id", "X-Workspace-Id", "X-Branch-Id",
+	"X-Role", "X-Roles", "X-Provider-Role", "X-Permissions", "X-User-Id", "X-Session-Id",
+	"X-Calling-Service", "X-Service-Id", "X-Service-Name", "X-Service-Identity",
 	"X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-Ip", "Forwarded",
 	"Cookie",
 }

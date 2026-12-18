@@ -293,6 +293,15 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			t.Fatalf("catalogue pass %d counts %v: %v", pass, counts, err)
 		}
 	}
+	var browse struct{ Items []struct{ Role string } }
+	call("GET", "/api/v1/marketplace/catalogue/categories", "", nil, "", 200).data(t, &browse)
+	counts := map[string]int{}
+	for _, node := range browse.Items {
+		counts[node.Role]++
+	}
+	if len(browse.Items) != 17 || counts["VENDOR"] != 9 || counts["ARTISAN"] != 8 {
+		t.Fatal("marketplace role navigation", counts)
+	}
 	for role, want := range map[string]int{"VENDOR": 9, "ARTISAN": 8} {
 		var departments struct{ Items []struct{ Role string } }
 		call("GET", canonical+"/categories?role="+role, session.AccessToken, nil, "", 200).data(t, &departments)
@@ -821,6 +830,14 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		t.Fatalf("public catalogue: %s", found.body)
 	}
 	detail := call("GET", directory+"/"+product.ID, "", nil, "", 200)
+	productPhotoPath := directory + "/" + product.ID + "/image?version=1&position="
+	call("GET", productPhotoPath+"0", "", nil, "", 400)
+	call("GET", productPhotoPath+"2", "", nil, "", 404)
+	var imageLink struct{ URL string }
+	call("GET", productPhotoPath+"1", "", nil, "", 200).data(t, &imageLink)
+	if imageLink.URL == "" || bytes.Contains(detail.body, []byte(photo.String())) || bytes.Contains(detail.body, []byte(productDocument.String())) {
+		t.Fatal("missing photo or exposed asset identity")
+	}
 	if !bytes.Contains(detail.body, []byte("Portland cement")) || !bytes.Contains(detail.body, []byte(`"in_stock":false`)) {
 		t.Fatalf("public product: %s", detail.body)
 	}
@@ -1272,6 +1289,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		call("DELETE", path+"/"+line.ID, customer, nil, ids.New().String(), 200)
 	}
 	transition("pause", 200, "PAUSED")
+	call("GET", productPhotoPath+"1", "", nil, "", 404)
 	checkHiddenVendor()
 	call("GET", directory+"/"+product.ID, "", nil, "", 404)
 	transition("archive", 200, "ARCHIVED")

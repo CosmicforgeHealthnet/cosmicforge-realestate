@@ -106,14 +106,20 @@ func (s *svc) productRevisions(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a workspace."))
 		return
 	}
-	rows, e := s.rt.Pool.Query(r.Context(), `SELECT p.id,p.version,v.schema_version,(policy->>'schema_version')::int,rule.id,
- CASE WHEN (policy->>'retired')::boolean THEN 'RETIRED' WHEN (policy->>'schema_version')::int<>v.schema_version THEN 'SCHEMA' ELSE 'REVIEW' END
- FROM vendor_products p JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id AND m.account_id=$2 AND m.membership='OWNER'
- JOIN vendor_product_versions v ON v.product_id=p.id AND p.version=v.version
- LEFT JOIN vendor_publication_reviews pr ON pr.product_id=p.id AND pr.version=p.version
- CROSS JOIN LATERAL (SELECT id,policy FROM provider_publication_policies WHERE type_id=p.category_type_id AND effective_at<=now() ORDER BY revision DESC LIMIT 1) rule
- WHERE p.workspace_id=$1 AND p.state<>'ARCHIVED' AND ((policy->>'retired')::boolean OR (policy->>'schema_version')::int<>v.schema_version OR pr.policy_id<>rule.id)
- ORDER BY p.id LIMIT 100`, workspace, domainkit.ActorID(r.Context()))
+	var cursor *ids.ID
+	if next := r.URL.Query().Get("cursor"); next != "" {
+		id, err := ids.ParseV7(next)
+		if err != nil {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a valid product cursor."))
+			return
+		}
+		cursor = &id
+	}
+	rows, e := s.rt.Pool.Query(r.Context(), `SELECT p.id,p.version,p.schema_version,p.required_schema_version,p.policy_id,p.reason
+ FROM vendor_product_review_queue p JOIN provider_workspace_memberships m
+ ON m.workspace_id=p.workspace_id AND m.account_id=$2 AND m.membership='OWNER'
+ WHERE p.workspace_id=$1 AND ($3::uuid IS NULL OR p.id>$3)
+ ORDER BY p.id LIMIT 101`, workspace, domainkit.ActorID(r.Context()), cursor)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return
@@ -131,5 +137,11 @@ func (s *svc) productRevisions(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": items})
+	result := map[string]any{}
+	if len(items) > 100 {
+		result["next_cursor"] = items[99].ID
+		items = items[:100]
+	}
+	result["items"] = items
+	domainkit.Data(w, http.StatusOK, result)
 }

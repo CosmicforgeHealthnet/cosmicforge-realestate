@@ -54,7 +54,11 @@ func coverRequired() error {
 }
 
 func (s *svc) readCover(ctx context.Context, p coverProof) (string, *time.Time, error) {
-	if !s.rt.Now().Before(p.End) {
+	return s.readCoverAt(ctx, p, s.rt.Now())
+}
+
+func (s *svc) readCoverAt(ctx context.Context, p coverProof, at time.Time) (string, *time.Time, error) {
+	if !at.Before(p.End) {
 		return "EXPIRED", nil, nil
 	}
 	if s.verify == nil {
@@ -77,7 +81,7 @@ func (s *svc) readCover(ctx context.Context, p coverProof) (string, *time.Time, 
 	if p.End.Before(*v.ExpiresAt) {
 		v.ExpiresAt = &p.End
 	}
-	if !s.rt.Now().Before(*v.ExpiresAt) {
+	if !at.Before(*v.ExpiresAt) {
 		return "EXPIRED", v.ExpiresAt, nil
 	}
 	return v.Status, v.ExpiresAt, nil

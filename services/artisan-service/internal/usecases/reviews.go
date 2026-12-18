@@ -39,7 +39,11 @@ func feedbackSubject(ctx context.Context, tx pgx.Tx, in domainkit.BuyerFeedback,
 		sql = `SELECT s.workspace_id,v.category_case_id,s.id,jsonb_build_object('service_version',t.service_version,'report_digest',b.report_digest,'visit_state',b.visit_state,'slot_id',t.id)
  FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_services s ON s.id=t.service_id
  JOIN artisan_service_reviews v ON v.service_id=t.service_id AND v.version=t.service_version
- WHERE b.id=$1 AND b.buyer_ref=$2 AND (b.state='CONFIRMED' AND b.visit_state='COMPLETED' OR $3 AND b.accepted_at IS NOT NULL) FOR SHARE OF b`
+ WHERE b.id=$1 AND b.buyer_ref=$2 AND (b.state='CONFIRMED' AND b.visit_state='COMPLETED' OR $3 AND b.accepted_at IS NOT NULL)`
+		if signedBuyer(ctx, in.Buyer) {
+			sql += marketplaceBooking
+		}
+		sql += " FOR SHARE OF b"
 	case "RENTAL":
 		sql = `SELECT e.workspace_id,v.category_case_id,e.product_id,jsonb_build_object('product_version',e.product_version,'serial',e.serial,'equipment_id',e.id,'payment_quote',b.payment_quote,'agreement_digest',b.agreement->>'digest')
  FROM vendor_rentals b JOIN vendor_equipment e ON e.id=b.equipment_id

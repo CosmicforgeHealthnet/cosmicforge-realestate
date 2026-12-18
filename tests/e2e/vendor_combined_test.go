@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"encoding/json"
 	"strings"
 	"time"
 
@@ -34,7 +35,7 @@ func (v solarCompany) checkStock(onHand, reserved string) {
 	v.t.Fatal("missing kit inventory")
 }
 
-func (v solarCompany) exercisePackage(buyer, other string, policy ids.ID) {
+func (v solarCompany) exercisePackage(buyer, other string, policy ids.ID) solarPurchase {
 	t := v.t
 	t.Helper()
 	root := providerPrefix + "/combined/packages"
@@ -68,6 +69,7 @@ func (v solarCompany) exercisePackage(buyer, other string, policy ids.ID) {
 	c := solarPurchase{providerJourney: v.providerJourney, buyer: buyer, other: other, id: next["id"].(string), digest: q["digest"].(string), booking: booking, version: 2, amount: 253000}
 	t.Log("J36 competing hold denied and replayed, cancellation freed slot and stock for fresh quote")
 	c.buy(v)
+	c.request(c.buyer, "POST", buyerPrefix+"/combined/transactions/"+c.id+"/release", map[string]any{"booking_id": c.booking, "report_digest": strings.Repeat("a", 64), "amount_minor": 48500, "authorize_release": true}, 409)
 	t.Log("J36 paid package and reconciled goods, labour, fee and tax allocations")
 	detail := "/combined/transactions/" + c.id
 	v.request(other, "GET", buyerPrefix+detail, nil, 404)
@@ -110,9 +112,59 @@ func (v solarCompany) exercisePackage(buyer, other string, policy ids.ID) {
 	})
 	t.Log("J37 role switches, shared transaction, branch stock and restocked refund reconciled")
 	t.Log("J36 one allocation, failed installation hold compensated, one kit returned while installation remains confirmed")
+	return c
 }
 
-func (v solarCompany) exerciseSellers(second solarCompany, buyer, other string) {
+func (c *solarPurchase) releaseInstallation(unsettled *solarPurchase) {
+	t := c.t
+	t.Helper()
+	root := buyerPrefix + "/combined/transactions/" + c.id
+	details := c.request(c.buyer, "GET", root, nil, 200)
+	digest, ok := details["accepted_report_digest"].(string)
+	if !ok || len(digest) != 64 {
+		t.Fatal("missing accepted installation report", details)
+	}
+	in := map[string]any{"booking_id": c.booking, "report_digest": digest, "amount_minor": 50000, "authorize_release": true}
+	c.request(c.buyer, "POST", root+"/release", in, 409)
+	in["amount_minor"] = 48500
+	c.request(c.other, "POST", root+"/release", in, 404)
+	// The second checkout is verified but not yet reconciled. The same
+	// settlement pool must cover all customer and beneficiary liabilities.
+	denied := send(t, "POST", c.gateway+root+"/release", c.buyer, "", in, ids.New().String())
+	var result struct{ Error struct{ Code string } }
+	if denied.status != 409 || json.Unmarshal(denied.body, &result) != nil || result.Error.Code != "UNFUNDED_RELEASE" {
+		t.Fatalf("uncovered pool did not block release: %d %s", denied.status, denied.body)
+	}
+	unsettled.paymentCommand("transaction-funding", map[string]any{"intent_id": unsettled.intent, "settlement_ref": unsettled.paystack.settle(unsettled.reference), "cash_evidence_ref": "test-bank-goods", "approvers": []string{"finance-a", "finance-b"}})
+	for range 2 {
+		r := c.request(c.buyer, "POST", root+"/release", in, 200)
+		if r["booking_id"] != c.booking || r["released_minor"] != 48500.0 {
+			t.Fatal("wrong installation release", r)
+		}
+	}
+	allocation := c.checked(c.signedCall(platform.MarketplaceService, platform.PaymentService, serviceauth.Delegation{}, "GET", "/internal/v1/allocations/"+c.allocation, nil, ""), 200)
+	labour := 0
+	for _, row := range allocation["lines"].([]any) {
+		l := row.(map[string]any)
+		if l["kind"] != "BENEFICIARY" {
+			continue
+		}
+		if l["authority_id"] == c.booking {
+			labour++
+			if l["released_minor"] != 48500.0 {
+				t.Fatal("incorrect installer release", l)
+			}
+		} else if l["released_minor"] != 0.0 {
+			t.Fatal("installer release affected merchandise", l)
+		}
+	}
+	if labour != 1 {
+		t.Fatal("missing installer line")
+	}
+	t.Log("J36 buyer released only accepted installer earnings once after partial goods refund")
+}
+
+func (v solarCompany) exerciseSellers(second solarCompany, buyer, other string) solarPurchase {
 	t := v.t
 	t.Helper()
 	dashboard := providerPrefix + "/dashboard?workspace_id=" + second.workspace
@@ -120,17 +172,36 @@ func (v solarCompany) exerciseSellers(second solarCompany, buyer, other string) 
 	second.request(second.owner, "GET", dashboard+"&view=ARTISAN", nil, 403)
 	second.request(second.owner, "GET", dashboard+"&view=VENDOR&warehouse_id="+v.warehouse, nil, 403)
 	v.request(v.owner, "GET", dashboard+"&view=VENDOR", nil, 403)
-	var lines []string
-	for _, seller := range []solarCompany{v, second} {
-		row := v.request(buyer, "POST", buyerPrefix+"/commerce-carts", map[string]any{"product_id": seller.product, "product_version": 1, "variant_id": seller.sku, "quantity": "1"}, 201)
-		lines = append(lines, row["id"].(string))
+	cart := func(token string, seller solarCompany) string {
+		t.Helper()
+		row := v.request(token, "POST", buyerPrefix+"/commerce-carts", map[string]any{"product_id": seller.product, "product_version": 1, "variant_id": seller.sku, "quantity": "1"}, 201)
+		return row["id"].(string)
 	}
+	quote := func(token string, lines []string) solarPurchase {
+		t.Helper()
+		id := v.request(token, "POST", solarCheckout, map[string]any{"cart_line_ids": lines}, 201)["id"].(string)
+		q := v.request(token, "POST", solarCheckout+"/"+id+"/quote", map[string]int{"version": 1}, 200)["quote"].(map[string]any)
+		return solarPurchase{providerJourney: v.providerJourney, buyer: token, id: id, digest: q["digest"].(string), version: 2}
+	}
+	lines := []string{cart(buyer, v), cart(buyer, second)}
+	// Freeze both prices while the serialized kit is available, then exhaust
+	// only the second seller. A partial hold on the first must roll back.
+	refused := quote(buyer, lines)
+	competing := quote(other, []string{cart(other, second)})
+	competing.holdKits(true)
+	refused.holdKits(false)
+	v.checkStock("5.000000", "0")
+	second.checkStock("1.000000", "1.000000")
+	v.request(other, "POST", solarCheckout+"/"+competing.id+"/cancel", map[string]int{"version": competing.version}, 200)
+	refused.holdKits(false)
+	v.checkStock("5.000000", "0")
+	second.checkStock("1.000000", "0")
+	t.Log("J19 second seller reserved after quote, rejected hold left the first untouched and replayed after release")
+	var c solarPurchase
 	for _, cancel := range []bool{true, false} {
-		id := v.request(buyer, "POST", solarCheckout, map[string]any{"cart_line_ids": lines}, 201)["id"].(string)
-		root := solarCheckout + "/" + id
-		q := v.request(buyer, "POST", root+"/quote", map[string]int{"version": 1}, 200)["quote"].(map[string]any)
-		digest := q["digest"].(string)
-		v.request(buyer, "POST", root+"/hold", map[string]any{"version": 2, "quote_digest": digest}, 200)
+		c = quote(buyer, lines)
+		c.holdKits(true)
+		root := solarCheckout + "/" + c.id
 		v.checkStock("5.000000", "1.000000")
 		second.checkStock("1.000000", "1.000000")
 		if cancel {
@@ -139,11 +210,34 @@ func (v solarCompany) exerciseSellers(second solarCompany, buyer, other string) 
 			second.checkStock("1.000000", "0")
 			continue
 		}
-		c := solarPurchase{providerJourney: v.providerJourney, buyer: buyer, other: other, id: id, digest: digest, version: 3, amount: 202000}
+		c.other, c.amount = other, 202000
 		c.buy(v, second)
 		c.exerciseDelivery(second, v)
 	}
 	t.Log("J19 both reservations released, then two confirmed seller orders from one payment")
+	return c
+}
+
+func (c *solarPurchase) holdKits(available bool) {
+	c.t.Helper()
+	root := solarCheckout + "/" + c.id
+	r := send(c.t, "POST", c.gateway+root+"/hold", c.buyer, "", map[string]any{"version": c.version, "quote_digest": c.digest}, ids.New().String())
+	if available {
+		held := c.checked(r, 200)
+		if held["state"] != "HELD" || held["hold_ref"] == nil || held["version"] != 3.0 {
+			c.t.Fatal("missing reservation", held)
+		}
+		c.version++
+		return
+	}
+	var reply struct{ Error struct{ Code string } }
+	if r.status != 409 || json.Unmarshal(r.body, &reply) != nil || reply.Error.Code != "INSUFFICIENT_STOCK" {
+		c.t.Fatalf("expected second seller stock refusal, got %d %s", r.status, r.body)
+	}
+	after := c.request(c.buyer, "GET", root, nil, 200)
+	if after["state"] != "QUOTED" || after["hold_ref"] != nil || after["pending_action"] != nil || after["version"] != 2.0 {
+		c.t.Fatal("failed hold leaked into checkout", after)
+	}
 }
 
 func (c *solarPurchase) buy(companies ...solarCompany) {
@@ -261,6 +355,16 @@ func (c *solarPurchase) checkAllocation(quote string) {
 		amount := line["amount_minor"].(float64)
 		if amount <= 0 || expected[key] != amount || kind == "BENEFICIARY" && line["authority_id"] != beneficiaries[ref] {
 			t.Fatal("incorrect or duplicate allocation", line)
+		}
+		if c.booking != "" && kind == "BENEFICIARY" {
+			// Neither seller nor installer can release before the buyer's
+			// acceptance. This also probes the real Payment policy boundary.
+			body := map[string]any{"line_id": line["line_id"], "amount_minor": amount, "policy_version": "solar-v1", "evidence_ids": []string{}}
+			r := c.signedCall(platform.MarketplaceService, platform.PaymentService, serviceauth.Delegation{}, "POST", "/internal/v1/allocation-releases", body, ids.New().String())
+			var result struct{ Error struct{ Code string } }
+			if r.status != 403 || json.Unmarshal(r.body, &result) != nil || result.Error.Code != "REQUIRED_RELEASE_EVIDENCE_MISSING" {
+				t.Fatalf("missing proof on %s: %d %s", ref, r.status, r.body)
+			}
 		}
 		total += amount
 		delete(expected, key)

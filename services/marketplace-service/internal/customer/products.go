@@ -11,10 +11,10 @@ import (
 )
 
 func (s *svc) catalogueProducts(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "collection", "mode", "in_stock", "cursor", "limit"})
+	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "collection", "mode", "in_stock", "min_price_minor", "max_price_minor", "min_rating", "cursor", "limit"})
 }
 func (s *svc) catalogueServices(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "collection", "mode", "service_type_id", "available", "cursor", "limit"})
+	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "collection", "mode", "service_type_id", "available", "min_price_minor", "max_price_minor", "min_rating", "min_capacity", "skill", "cursor", "limit"})
 }
 func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, detail, list any, keys []string) {
 	if s.deps.Artisans == nil {
@@ -59,4 +59,35 @@ func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, det
 
 func (s *svc) storefronts(w http.ResponseWriter, r *http.Request) {
 	s.directory(w, r, "storefronts", &domainkit.Storefront{}, &domainkit.StorefrontResults{}, []string{"q", "cursor", "role", "category_key", "region", "category_type_id", "collection", "limit"})
+}
+
+func (s *svc) directoryImage(kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := pathID(r)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		if s.deps.Artisans == nil {
+			domainkit.Fail(w, r, apperrors.Unavailable("Directory unavailable."))
+			return
+		}
+		q := r.URL.Query()
+		var result struct{ Data domainkit.VisitLink }
+		err = s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/" + kind + "/" + id.String() + "/image", Query: url.Values{"version": {q.Get("version")}, "position": {q.Get("position")}}}, &result)
+		if err != nil {
+			domainkit.Fail(w, r, httpx.ToAppError(err))
+			return
+		}
+		if !result.Data.Valid(s.rt.Now()) {
+			domainkit.Fail(w, r, apperrors.Unavailable("Directory image unavailable."))
+			return
+		}
+		w.Header().Set("Cache-Control", "private, no-store")
+		domainkit.Data(w, 200, result.Data)
+	}
+}
+
+func (s *svc) catalogueCategories(w http.ResponseWriter, r *http.Request) {
+	s.directory(w, r, "categories", nil, &domainkit.CategoryNavigation{}, []string{"role", "q", "category_key", "parent_id"})
 }

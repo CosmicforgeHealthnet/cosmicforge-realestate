@@ -126,6 +126,7 @@ func (s *Service) ManagedSupply(ctx context.Context, subj authz.Subject, id ids.
 			return err
 		}
 		g.Decision = rec.Grant.Decision
+		g.Origin = rec.Grant.Origin
 		return s.checkManagedSupply(ctx, g, a, p, false)
 	})
 	return g, e

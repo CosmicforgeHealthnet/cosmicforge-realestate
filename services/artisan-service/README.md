@@ -39,6 +39,10 @@ The [pricing guide](../../docs/implementation/vendor-artisan/financial-policies.
 
 Refer to the [operation index](../../docs/implementation/vendor-artisan/api-event-worker-inventory.md), [schema catalogue](../../docs/implementation/vendor-artisan/database-catalogue.md), [cross-service checks](../../docs/implementation/vendor-artisan/cross-service-certification.md) and [staging review](../../docs/implementation/vendor-artisan/staging-readiness.md).
 
+## Public profiles and challenges
+
+Review [directory access and appeals](../../docs/implementation/vendor-artisan/security-and-privacy.md). Dedicated upload purposes separate moderated profile images from job photographs, certificates and identity evidence. Price, skill, capacity and rating filters apply before pagination. A role challenge is bound to the exact rejected decision and never activates a grant on its own.
+
 ## Account and authentication ownership
 
 This service owns the accounts used by its product/domain, including the domain's user records, credentials, sessions, devices, roles and permissions. There is no central Real Estate identity microservice.

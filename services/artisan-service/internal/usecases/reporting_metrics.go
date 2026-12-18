@@ -104,16 +104,26 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  SELECT count(DISTINCT a.shift_id) assigned_shifts,count(*) FILTER(WHERE a.arrived_at IS NOT NULL) arrivals,
  count(*) FILTER(WHERE a.departed_at IS NOT NULL) departures
  FROM artisan_crew_assignments a JOIN dimensions d ON d.source='SERVICE' AND d.source_id=a.booking_id WHERE a.released_at IS NULL
-), quality AS (
- SELECT count(*) warranty_claims,count(*) FILTER(WHERE EXISTS(SELECT FROM vendor_claim_history h WHERE h.claim_id=c.id AND h.state='APPEALED')) appealed,
- count(*) FILTER(WHERE c.service_warranty_id IS NOT NULL) supplemental_claims,
- count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_service_escalations x WHERE x.claim_id=c.id) OR EXISTS(SELECT FROM vendor_product_claim_escalations y WHERE y.claim_id=c.id)) escalated_claims,
- count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_claim_revisits v WHERE v.claim_id=c.id)) revisited_claims
+), claims AS (
+ SELECT c.*,row_number() OVER(PARTITION BY c.warranty_id,c.workmanship_id,c.service_warranty_id ORDER BY c.submitted_at,c.id) claim_ordinal,
+ row_number() OVER(PARTITION BY c.warranty_id,c.covered_reservation ORDER BY c.submitted_at,c.id) item_ordinal
  FROM vendor_warranty_claims c
  LEFT JOIN vendor_product_warranties p ON p.id=c.warranty_id LEFT JOIN vendor_shipments s ON s.id=p.shipment_id
  LEFT JOIN artisan_workmanship_warranties w ON w.id=c.workmanship_id
  LEFT JOIN artisan_service_warranties sw ON sw.id=c.service_warranty_id
  JOIN dimensions d ON d.source_id=coalesce(w.booking_id,sw.booking_id,s.order_id) AND d.source=CASE WHEN c.warranty_id IS NULL THEN 'SERVICE' ELSE 'GOODS' END
+), quality AS (
+ SELECT count(*) warranty_claims,count(*) FILTER(WHERE EXISTS(SELECT FROM vendor_claim_history h WHERE h.claim_id=c.id AND h.state='APPEALED')) appealed,
+ count(*) FILTER(WHERE c.service_warranty_id IS NOT NULL) supplemental_claims,
+ count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_service_escalations x WHERE x.claim_id=c.id) OR EXISTS(SELECT FROM vendor_product_claim_escalations y WHERE y.claim_id=c.id)) escalated_claims,
+ count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_claim_revisits v WHERE v.claim_id=c.id)) revisited_claims,
+ count(*) FILTER(WHERE claim_ordinal=2) recurrent_warranties,
+ count(*) FILTER(WHERE item_ordinal=2 AND covered_reservation IS NOT NULL) recurrent_product_reservations,
+ count(*) FILTER(WHERE c.state='ACCEPTED') accepted_claims,
+ count(*) FILTER(WHERE c.state IN ('SUBMITTED','APPEALED')) awaiting_response,
+ count(*) FILTER(WHERE c.state IN ('SUBMITTED','APPEALED') AND c.response_due<=now()) overdue_responses,
+ round(avg(extract(epoch from first_inspection-c.submitted_at))) mean_seconds_to_first_inspection
+ FROM claims c CROSS JOIN LATERAL (SELECT min(h.created_at) first_inspection FROM vendor_claim_history h WHERE h.claim_id=c.id AND h.state='INSPECTED') initial
 ), complaints AS (
  SELECT count(*) FILTER(WHERE f.kind='REPORT' AND i.id IS NULL) complaints,count(*) FILTER(WHERE i.id IS NOT NULL) incidents
  FROM provider_feedback f LEFT JOIN provider_incidents i ON i.id=f.id JOIN provider_category_verification_cases c ON c.id=f.category_case_id

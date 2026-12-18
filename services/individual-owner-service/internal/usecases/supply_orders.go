@@ -3,6 +3,7 @@ package usecases
 import (
 	"context"
 	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"net/url"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/authz"
@@ -157,7 +158,14 @@ func (s *Service) FetchSupply(ctx context.Context, subj authz.Subject, id ids.ID
 	var result domainkit.SupplyObservation
 	result.Provider, e = domainkit.ReconcileSupply(ctx, s.Suppliers, domainkit.ManagedDispatch{Source: "OWNER", Command: id}, o)
 	if e == nil && o.Payment != nil {
-		payment, err := s.SupplyPayment(ctx, subj, id)
+		rec, err := s.supplyPayer(ctx, subj, id, true)
+		if err != nil {
+			return result, err
+		}
+		if rec.Order.Version != in.Version {
+			return result, domainkit.SupplyConflict()
+		}
+		payment, err := rec.ReconcileSupplyPayment(withAccountActor(ctx, accountOf(subj)), s.SupplyPayments, platform.DomainIndividualOwner, s.SupplyEntity)
 		if err != nil {
 			return result, err
 		}

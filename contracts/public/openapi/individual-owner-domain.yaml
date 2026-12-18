@@ -7956,10 +7956,14 @@ components:
       properties:
         amount_minor:
           type: integer
+        claim_kind:
+          type: string
         currency:
           type: string
         deadline:
           format: date-time
+          type: string
+        delivery_digest:
           type: string
         duration_units:
           type: integer
@@ -8015,10 +8019,14 @@ components:
       properties:
         amount_minor:
           type: integer
+        claim_kind:
+          type: string
         currency:
           type: string
         deadline:
           format: date-time
+          type: string
+        delivery_digest:
           type: string
         duration_units:
           type: integer
@@ -12799,6 +12807,23 @@ components:
           format: uuid
           type: string
       type: object
+    SupplyAllocation:
+      properties:
+        allocation_id:
+          format: uuid
+          type: string
+        released_minor:
+          type: integer
+        seller_minor:
+          type: integer
+        version:
+          type: integer
+      required:
+        - allocation_id
+        - version
+        - seller_minor
+        - released_minor
+      type: object
     SupplyCheckoutInput:
       additionalProperties: false
       properties:
@@ -12811,6 +12836,10 @@ components:
       type: object
     SupplyCheckoutResult:
       properties:
+        allocation:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyAllocation'
+            - type: "null"
         amount_minor:
           type: integer
         checkout_url:
@@ -12828,6 +12857,8 @@ components:
           type: integer
         reversed_minor:
           type: integer
+        review_required:
+          type: boolean
         settlement_state:
           type: string
         state:
@@ -12841,6 +12872,40 @@ components:
         - funding_confirmed
         - refunded_minor
         - reversed_minor
+      type: object
+    SupplyClaimEvent:
+      properties:
+        action:
+          type: string
+        at:
+          format: date-time
+          type: string
+        digest:
+          type: string
+        kind:
+          type: string
+        previous_digest:
+          type: string
+        reason:
+          type: string
+        reference:
+          type: string
+        request_id:
+          format: uuid
+          type: string
+        state:
+          type: string
+        version:
+          type: integer
+      required:
+        - request_id
+        - version
+        - kind
+        - action
+        - state
+        - previous_digest
+        - at
+        - digest
       type: object
     SupplyDecision:
       properties:
@@ -13063,6 +13128,10 @@ components:
       type: object
     SupplyPayment:
       properties:
+        allocation:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyAllocation'
+            - type: "null"
         amount_minor:
           type: integer
         currency:
@@ -13076,6 +13145,8 @@ components:
           type: integer
         reversed_minor:
           type: integer
+        review_required:
+          type: boolean
         settlement_state:
           type: string
         state:
@@ -13118,6 +13189,10 @@ components:
           type:
             - string
             - "null"
+        claim_history:
+          items:
+            $ref: '#/components/schemas/SupplyClaimEvent'
+          type: array
         command_id:
           format: uuid
           type: string
@@ -13125,6 +13200,8 @@ components:
           items:
             $ref: '#/components/schemas/SupplyDelivery'
           type: array
+        delivery_digest:
+          type: string
         id:
           format: uuid
           type: string
@@ -29301,7 +29378,7 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - OwnerBearer: []
-      summary: Propose a property purchase, rental or service and request principal consents
+      summary: Propose a property purchase, rental, service, return or warranty claim with principal consent
       tags:
         - Property supply
   /api/v1/owner/supply/orders/{id}:
@@ -29336,7 +29413,7 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - OwnerBearer: []
-      summary: Review supply grant, current quote and delivery history
+      summary: Review supply grant, quote, delivery and remedy history
       tags:
         - Property supply
   /api/v1/owner/supply/orders/{id}/authorize:
@@ -29387,7 +29464,7 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - OwnerBearer: []
-      summary: Authorize exact terms, accept a quote or delivery, dispute or cancel
+      summary: Authorize terms, accept a quote, delivery or remedy, dispute or cancel
       tags:
         - Property supply
   /api/v1/owner/supply/orders/{id}/checkout:
@@ -29524,7 +29601,7 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - OwnerBearer: []
-      summary: Read current collection, funding, reversal and settlement status
+      summary: Read collection, funding, allocation, reversal and settlement status
       tags:
         - Property supply
   /api/v1/owner/supply/orders/{id}/reconcile:
@@ -29575,7 +29652,7 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - OwnerBearer: []
-      summary: Forward a durable approval and reconcile the signed supplier receipt
+      summary: Reconcile a signed supplier receipt and request allocation after verified funding
       tags:
         - Property supply
   /api/v1/owner/supply/orders/{id}/visit:

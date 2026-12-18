@@ -17,7 +17,7 @@ const publicProductFields = `jsonb_build_object(
  'region',v.payload->>'region','listing_modes',v.payload->'listing_modes','currency',v.payload->>'currency',
  'delivery_terms',v.payload->>'delivery_terms','return_terms',v.payload->>'return_terms','warranty_terms',v.payload->>'warranty_terms',
  'warranty_issuer',v.payload->>'warranty_issuer','warranty_days',v.payload->'warranty_days','return_window_days',v.payload->'return_window_days',
- 'variants',listed.variants)
+ 'variants',listed.variants,'image_count',coalesce(jsonb_array_length(nullif(v.payload->'media_ids','null')),0))
 `
 const publicProductSource = ` FROM vendor_products p
  JOIN vendor_product_versions v ON v.product_id=p.id AND v.version=p.version
@@ -59,7 +59,12 @@ const directoryProducts = `SELECT p.id,'VENDOR'::text,c.category_key,` + publicP
  AND ($9='' OR lower(v.payload->'attributes'->>'brand')=lower($9))
  AND ($10='' OR v.payload->'attributes'->>'condition'=$10)
  AND (NOT $11 OR listed.available)
- AND ($12='' OR v.payload->'listing_modes' ? $12)`
+ AND ($12='' OR v.payload->'listing_modes' ? $12)
+ AND ($13::bigint=0 AND $14::bigint=0 OR EXISTS (
+   SELECT FROM jsonb_array_elements(listed.variants) item
+   WHERE (item->>'price_minor')::bigint >= $13 AND ($14=0 OR (item->>'price_minor')::bigint <= $14)
+   AND (NOT $11 OR (item->>'in_stock')::boolean)))
+ AND ($15::integer=0 OR EXISTS(SELECT FROM provider_listing_ratings rt WHERE rt.role='VENDOR' AND rt.listing_id=p.id AND rt.rating >= $15))`
 
 func (s *svc) publicProducts(w http.ResponseWriter, r *http.Request) {
 	q, err := parseDiscovery(r, 20, "category_type_id")
@@ -77,7 +82,7 @@ func (s *svc) publicProducts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out domainkit.ProductResults
-	if err = s.discover(r, q, directoryProducts, &out.Items, &out.Facets, v.Get("brand"), strings.ToUpper(v.Get("condition")), stock == "true", q.Mode); err != nil {
+	if err = s.discover(r, q, directoryProducts, &out.Items, &out.Facets, v.Get("brand"), strings.ToUpper(v.Get("condition")), stock == "true", q.Mode, q.MinPrice, q.MaxPrice, q.MinRating); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}

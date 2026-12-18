@@ -4629,6 +4629,10 @@ components:
         assignment_id:
           format: uuid
           type: string
+        claim_origin:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyOrigin'
+            - type: "null"
         command_id:
           format: uuid
           type: string
@@ -4661,10 +4665,14 @@ components:
       properties:
         amount_minor:
           type: integer
+        claim_kind:
+          type: string
         currency:
           type: string
         deadline:
           format: date-time
+          type: string
+        delivery_digest:
           type: string
         duration_units:
           type: integer
@@ -6692,6 +6700,21 @@ components:
         - action
         - state
         - expires_at
+      type: object
+    SupplyOrigin:
+      properties:
+        assignment_id:
+          format: uuid
+          type: string
+        order_id:
+          format: uuid
+          type: string
+        source_digest:
+          type: string
+      required:
+        - order_id
+        - assignment_id
+        - source_digest
       type: object
     TemplateClause:
       properties:

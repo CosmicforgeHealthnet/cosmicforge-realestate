@@ -176,7 +176,7 @@ func TestInstalledPartCoverage(t *testing.T) {
 		t.Fatal(string(dashboard.Raw))
 	}
 	totals := dashboard.Data()["metrics"].(map[string]any)["quality"].(map[string]any)
-	if totals["warranty_claims"] != 2.0 || totals["supplemental_claims"] != 2.0 || totals["escalated_claims"] != 1.0 || totals["revisited_claims"] != 1.0 || totals["appealed"] != 1.0 {
+	if totals["recurrent_warranties"] != 1.0 || totals["recurrent_product_reservations"] != 0.0 || totals["warranty_claims"] != 2.0 || totals["supplemental_claims"] != 2.0 || totals["escalated_claims"] != 1.0 || totals["revisited_claims"] != 1.0 || totals["appealed"] != 1.0 {
 		t.Fatal("mismatched warranty totals", totals)
 	}
 	var residual int

@@ -13,8 +13,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Only signed reads are allowed in the worker. Source decisions and payments
-// require a human command. A short claim prevents duplicate polling without
+// The worker reads signed provider and Payment observations and can request
+// a protected allocation for a verified, funded and already approved invoice.
+// It cannot authorize spend or release funds. A short claim prevents duplicate polling without
 // holding a database connection across either service boundary.
 type SupplyPoller struct {
 	Pool              *pgxpool.Pool
@@ -34,7 +35,7 @@ func (p SupplyPoller) Refresh(ctx context.Context, limit int) error {
 	}
 	rows, e := p.Pool.Query(ctx, `UPDATE property_supply_orders SET sync_after=clock_timestamp()+interval '2 minutes'
  WHERE id IN (SELECT id FROM property_supply_orders WHERE sync_after<=clock_timestamp()
- AND state NOT IN ('PENDING','CANCELLED','DECLINED','WITHDRAWN','EXPIRED')
+ AND state NOT IN ('PENDING','CANCELLED','DECLINED','WITHDRAWN','EXPIRED','CLAIM_CLOSED','CLAIM_DISPUTED')
  AND (state<>'AUTHORIZED' OR (grant_data->'terms'->>'deadline')::timestamptz>clock_timestamp()-interval '1 day')
  AND (state<>'ACCEPTED' OR updated_at>clock_timestamp()-interval '30 days')
  ORDER BY sync_after,id LIMIT $1 FOR UPDATE SKIP LOCKED)
@@ -90,7 +91,7 @@ func (p SupplyPoller) read(ctx context.Context, s *SupplyRecord) (bool, error) {
 		return false, e
 	}
 	if o.Payment != nil {
-		payment, e := s.readSupplyPayment(ctx, p.Payment, p.Domain, p.Entity, true)
+		payment, e := s.reconcileSupplyPayment(ctx, p.Payment, p.Domain, p.Entity, true)
 		if e != nil {
 			return false, e
 		}

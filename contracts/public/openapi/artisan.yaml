@@ -18,7 +18,7 @@
   "paths": {
     "/api/v1/artisan/analytics/recommendations": {
       "post": {
-        "summary": "Generate deterministic advisory suggestions from a scoped metric snapshot. No automatic purchases, dispatches or decisions.",
+        "summary": "Generate deterministic advisory suggestions from a scoped metric snapshot. Owners may explicitly request ranking of action counts with current optional consent. No automated decisions.",
         "operationId": "artisanPOST_analytics_recommendations",
         "responses": {
           "200": {
@@ -101,6 +101,9 @@
                   "until": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "ai_ranking_consent": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -3086,6 +3089,64 @@
         ],
         "parameters": [
           {
+            "name": "service_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "property_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "urgent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "min_budget_minor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "max_budget_minor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "deadline_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "workspace_id",
             "in": "query",
             "required": true,
@@ -3095,6 +3156,85 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/artisan/artisan/job-requests/{id}/accept-invitation": {
+      "post": {
+        "summary": "Acknowledge an invitation for assessment without booking work.",
+        "operationId": "artisanPOST_artisan_job_requests_id_accept_invitation",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/artisan/artisan/job-requests/{id}/assess": {
@@ -3180,6 +3320,159 @@
         }
       }
     },
+    "/api/v1/artisan/artisan/job-requests/{id}/clarifications": {
+      "get": {
+        "summary": "Read private service scope questions, answers and invitation history.",
+        "operationId": "artisanGET_artisan_job_requests_id_clarifications",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/artisan/job-requests/{id}/clarify": {
+      "post": {
+        "summary": "Ask a scope question or answer the other party. Use question_id for replies. Price and access require separate approval.",
+        "operationId": "artisanPOST_artisan_job_requests_id_clarify",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "topic": {
+                    "type": "string",
+                    "enum": [
+                      "SCOPE",
+                      "MATERIALS",
+                      "EQUIPMENT",
+                      "WARRANTY",
+                      "TIMING",
+                      "DIMENSIONS"
+                    ]
+                  },
+                  "detail": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "question_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "topic",
+                  "detail"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/artisan/job-requests/{id}/decline": {
       "post": {
         "summary": "Decline the invitation with reasons.",
@@ -3256,6 +3549,85 @@
                 "required": [
                   "version",
                   "detail"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/artisan/job-requests/{id}/interest": {
+      "post": {
+        "summary": "Record interest in an open direct invitation without approving price or attendance.",
+        "operationId": "artisanPOST_artisan_job_requests_id_interest",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
                 ]
               }
             }
@@ -3523,6 +3895,58 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/artisan/artisan/jobs/{id}/access-instructions": {
+      "get": {
+        "summary": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant.",
+        "operationId": "artisanGET_artisan_jobs_id_access_instructions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/artisan/artisan/jobs/{id}/asset-record": {
@@ -14229,6 +14653,39 @@
                       "radius_km": {
                         "type": "integer"
                       },
+                      "logo_media_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "gallery_media_ids": {
+                        "type": "array",
+                        "maxItems": 12,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "link_other_role": {
+                        "type": "boolean"
+                      },
+                      "contact_preference": {
+                        "enum": [
+                          "IN_APP",
+                          "REQUEST_QUOTE",
+                          "BOOKING"
+                        ]
+                      },
+                      "showrooms": {
+                        "type": "array",
+                        "maxItems": 12,
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "capacity": {
+                        "type": "integer"
+                      },
                       "languages": {
                         "type": "array",
                         "items": {
@@ -17817,6 +18274,101 @@
         "description": "Requires an ACTIVE account with role ARTISAN."
       }
     },
+    "/api/v1/artisan/vendor/managed-supply/{id}/claim": {
+      "post": {
+        "summary": "Review the exact claim history digest after recent step-up. Authorize or decline first. Record a received return or repaired or replaced warranty item for source confirmation.",
+        "operationId": "artisanPOST_vendor_managed_supply_id_claim",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role ARTISAN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "enum": [
+                      "AUTHORIZE",
+                      "DECLINE",
+                      "RECEIVED",
+                      "REPAIRED",
+                      "REPLACED"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "reference": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/vendor/managed-supply/{id}/dispatch": {
       "post": {
         "summary": "Dispatch reserved goods on approved purchase order terms. Record a traceable delivery reference and full or partial quantity.",
@@ -20605,6 +21157,89 @@
         }
       }
     },
+    "/api/v1/artisan/vendor/procurement/purchase-orders/{id}/dispatch": {
+      "post": {
+        "summary": "Dispatch the exact seller stock reserved for the PO or replace rejected and returned quantities. Requires current listing and verified seller authority.",
+        "operationId": "artisanPOST_vendor_procurement_purchase_orders_id_dispatch",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reference": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "reference"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/vendor/procurement/purchase-orders/{id}/match-invoice": {
       "post": {
         "summary": "Match invoice amount and quantity to order and net receipts. No funds move.",
@@ -21376,7 +22011,8 @@
                       "basis": {
                         "enum": [
                           "PRODUCTION",
-                          "SCHEDULED_SUPPLY"
+                          "SCHEDULED_SUPPLY",
+                          "STOCK"
                         ]
                       },
                       "product_id": {
@@ -22444,6 +23080,14 @@
             "name": "workspace_id",
             "in": "query",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -26068,6 +26712,104 @@
         ]
       }
     },
+    "/api/v1/artisan/vendor/returns": {
+      "get": {
+        "summary": "List returns visible to the Vendor owner by workspace, branch, order and state.",
+        "operationId": "artisanGET_vendor_returns",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUESTED",
+                "AUTHORIZED",
+                "RECEIVED",
+                "INSPECTED",
+                "DECLINED",
+                "PENDING_PAYMENT",
+                "REFUNDED",
+                "FAILED",
+                "REPLACED"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/vendor/returns/{id}": {
       "get": {
         "summary": "Read a scoped return history, original terms and review ceiling.",
@@ -26642,6 +27384,102 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/artisan/vendor/shipments": {
+      "get": {
+        "summary": "List shipments visible to the Vendor owner by workspace, branch, order and state.",
+        "operationId": "artisanGET_vendor_shipments",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PICKED",
+                "PACKED",
+                "READY",
+                "ACCEPTED",
+                "DAMAGED",
+                "SHORTAGE",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/artisan/vendor/shipments/{id}": {
@@ -29129,6 +29967,136 @@
         ]
       }
     },
+    "/api/v1/artisan/verification-cases/{id}/appeal": {
+      "post": {
+        "summary": "Use recent step-up to challenge the exact rejected proof or category decision. Admin review never grants a role.",
+        "operationId": "artisanPOST_verification_cases_id_appeal",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "verification_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "grounds": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Read the owner-only pending or decided challenge without the private grounds.",
+        "operationId": "artisanGET_verification_cases_id_appeal",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/verification-cases/{id}/eligibility-review": {
       "post": {
         "summary": "Request or refresh Admin review after legal and category proof verification. The case ID identifies the category evidence.",
@@ -30634,6 +31602,7 @@
                     "type": "string",
                     "enum": [
                       "IMAGE",
+                      "PROFILE_IMAGE",
                       "CERTIFICATION",
                       "SAFETY"
                     ]
@@ -30971,6 +31940,7 @@
                       "SERVICE_QUALIFICATION",
                       "SERVICE_INSURANCE",
                       "SERVICE_SAFETY",
+                      "SERVICE_PROFILE_IMAGE",
                       "SERVICE_BEFORE",
                       "SERVICE_AFTER",
                       "SERVICE_CHANGE"
@@ -31734,7 +32704,7 @@
     },
     "/api/v1/vendor-artisan/analytics/recommendations": {
       "post": {
-        "summary": "Generate deterministic advisory suggestions from a scoped metric snapshot. No automatic purchases, dispatches or decisions.",
+        "summary": "Generate deterministic advisory suggestions from a scoped metric snapshot. Owners may explicitly request ranking of action counts with current optional consent. No automated decisions.",
         "operationId": "vendor_artisanPOST_analytics_recommendations",
         "responses": {
           "200": {
@@ -31817,6 +32787,9 @@
                   "until": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "ai_ranking_consent": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -34802,6 +35775,64 @@
         ],
         "parameters": [
           {
+            "name": "service_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "property_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "urgent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "min_budget_minor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "max_budget_minor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "deadline_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "workspace_id",
             "in": "query",
             "required": true,
@@ -34811,6 +35842,85 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/job-requests/{id}/accept-invitation": {
+      "post": {
+        "summary": "Acknowledge an invitation for assessment without booking work.",
+        "operationId": "vendor_artisanPOST_artisan_job_requests_id_accept_invitation",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/vendor-artisan/artisan/job-requests/{id}/assess": {
@@ -34896,6 +36006,159 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/artisan/job-requests/{id}/clarifications": {
+      "get": {
+        "summary": "Read private service scope questions, answers and invitation history.",
+        "operationId": "vendor_artisanGET_artisan_job_requests_id_clarifications",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/job-requests/{id}/clarify": {
+      "post": {
+        "summary": "Ask a scope question or answer the other party. Use question_id for replies. Price and access require separate approval.",
+        "operationId": "vendor_artisanPOST_artisan_job_requests_id_clarify",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "topic": {
+                    "type": "string",
+                    "enum": [
+                      "SCOPE",
+                      "MATERIALS",
+                      "EQUIPMENT",
+                      "WARRANTY",
+                      "TIMING",
+                      "DIMENSIONS"
+                    ]
+                  },
+                  "detail": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "question_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "topic",
+                  "detail"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/artisan/job-requests/{id}/decline": {
       "post": {
         "summary": "Decline the invitation with reasons.",
@@ -34972,6 +36235,85 @@
                 "required": [
                   "version",
                   "detail"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/job-requests/{id}/interest": {
+      "post": {
+        "summary": "Record interest in an open direct invitation without approving price or attendance.",
+        "operationId": "vendor_artisanPOST_artisan_job_requests_id_interest",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
                 ]
               }
             }
@@ -35239,6 +36581,58 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/jobs/{id}/access-instructions": {
+      "get": {
+        "summary": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant.",
+        "operationId": "vendor_artisanGET_artisan_jobs_id_access_instructions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/artisan/jobs/{id}/asset-record": {
@@ -45945,6 +47339,39 @@
                       "radius_km": {
                         "type": "integer"
                       },
+                      "logo_media_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "gallery_media_ids": {
+                        "type": "array",
+                        "maxItems": 12,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "link_other_role": {
+                        "type": "boolean"
+                      },
+                      "contact_preference": {
+                        "enum": [
+                          "IN_APP",
+                          "REQUEST_QUOTE",
+                          "BOOKING"
+                        ]
+                      },
+                      "showrooms": {
+                        "type": "array",
+                        "maxItems": 12,
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "capacity": {
+                        "type": "integer"
+                      },
                       "languages": {
                         "type": "array",
                         "items": {
@@ -49533,6 +50960,101 @@
         "description": "Requires an ACTIVE account with role ARTISAN."
       }
     },
+    "/api/v1/vendor-artisan/vendor/managed-supply/{id}/claim": {
+      "post": {
+        "summary": "Review the exact claim history digest after recent step-up. Authorize or decline first. Record a received return or repaired or replaced warranty item for source confirmation.",
+        "operationId": "vendor_artisanPOST_vendor_managed_supply_id_claim",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role ARTISAN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "enum": [
+                      "AUTHORIZE",
+                      "DECLINE",
+                      "RECEIVED",
+                      "REPAIRED",
+                      "REPLACED"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "reference": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/vendor/managed-supply/{id}/dispatch": {
       "post": {
         "summary": "Dispatch reserved goods on approved purchase order terms. Record a traceable delivery reference and full or partial quantity.",
@@ -52321,6 +53843,89 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{id}/dispatch": {
+      "post": {
+        "summary": "Dispatch the exact seller stock reserved for the PO or replace rejected and returned quantities. Requires current listing and verified seller authority.",
+        "operationId": "vendor_artisanPOST_vendor_procurement_purchase_orders_id_dispatch",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reference": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "reference"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{id}/match-invoice": {
       "post": {
         "summary": "Match invoice amount and quantity to order and net receipts. No funds move.",
@@ -53092,7 +54697,8 @@
                       "basis": {
                         "enum": [
                           "PRODUCTION",
-                          "SCHEDULED_SUPPLY"
+                          "SCHEDULED_SUPPLY",
+                          "STOCK"
                         ]
                       },
                       "product_id": {
@@ -54160,6 +55766,14 @@
             "name": "workspace_id",
             "in": "query",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -57784,6 +59398,104 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/vendor/returns": {
+      "get": {
+        "summary": "List returns visible to the Vendor owner by workspace, branch, order and state.",
+        "operationId": "vendor_artisanGET_vendor_returns",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUESTED",
+                "AUTHORIZED",
+                "RECEIVED",
+                "INSPECTED",
+                "DECLINED",
+                "PENDING_PAYMENT",
+                "REFUNDED",
+                "FAILED",
+                "REPLACED"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/vendor/returns/{id}": {
       "get": {
         "summary": "Read a scoped return history, original terms and review ceiling.",
@@ -58358,6 +60070,102 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/shipments": {
+      "get": {
+        "summary": "List shipments visible to the Vendor owner by workspace, branch, order and state.",
+        "operationId": "vendor_artisanGET_vendor_shipments",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PICKED",
+                "PACKED",
+                "READY",
+                "ACCEPTED",
+                "DAMAGED",
+                "SHORTAGE",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/vendor/shipments/{id}": {
@@ -60845,6 +62653,136 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/verification-cases/{id}/appeal": {
+      "post": {
+        "summary": "Use recent step-up to challenge the exact rejected proof or category decision. Admin review never grants a role.",
+        "operationId": "vendor_artisanPOST_verification_cases_id_appeal",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "verification_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "grounds": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Read the owner-only pending or decided challenge without the private grounds.",
+        "operationId": "vendor_artisanGET_verification_cases_id_appeal",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/verification-cases/{id}/eligibility-review": {
       "post": {
         "summary": "Request or refresh Admin review after legal and category proof verification. The case ID identifies the category evidence.",
@@ -62350,6 +64288,7 @@
                     "type": "string",
                     "enum": [
                       "IMAGE",
+                      "PROFILE_IMAGE",
                       "CERTIFICATION",
                       "SAFETY"
                     ]
@@ -62687,6 +64626,7 @@
                       "SERVICE_QUALIFICATION",
                       "SERVICE_INSURANCE",
                       "SERVICE_SAFETY",
+                      "SERVICE_PROFILE_IMAGE",
                       "SERVICE_BEFORE",
                       "SERVICE_AFTER",
                       "SERVICE_CHANGE"

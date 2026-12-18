@@ -683,6 +683,12 @@ func (s *svc) appeal(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("NOT_APPEALABLE", "Only a decided, non-appeal case can be appealed.")
 		}
 		attrs := map[string]any{}
+		if parent.SourceService == string(platform.ArtisanService) && parent.Kind == "PROVIDER_ELIGIBILITY" {
+			if parent.Outcome == nil || *parent.Outcome != "REJECTED" || !strings.HasPrefix(parent.SourceReference, "provider-category:") || in.AppellantReference != parent.SourceReference || len(in.Digest) != 64 {
+				return domainkit.Change{}, apperrors.InvalidRequest("Choose the exact rejected category and bound appeal.")
+			}
+			attrs["appellant_reference"], attrs["digest"] = in.AppellantReference, in.Digest
+		}
 		if parent.SourceService == string(platform.ArtisanService) && strings.HasPrefix(parent.SourceReference, "feedback:") {
 			if _, e := ids.ParseV7(strings.TrimPrefix(in.AppellantReference, "feedback:")); e != nil || !strings.HasPrefix(in.AppellantReference, "feedback:") || len(in.Digest) != 64 {
 				return domainkit.Change{}, apperrors.InvalidRequest("A provider appeal requires bound evidence.")

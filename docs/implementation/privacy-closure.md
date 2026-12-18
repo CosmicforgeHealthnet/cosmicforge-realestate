@@ -29,6 +29,7 @@ The sweeper leases up to 20 due requests per pass. Failed checks retry after one
 ## Evidence and limits
 
 - Provider `TestProviderPrivacyAndClosure` exercises signed service doubles, role and workspace closure, independent review, hold and late payment blocks, residual obligations, handover privacy, stale versions, staff revocation, personal export, expired Media links and retention.
+- Provider `TestEquipmentRental` checks the canonical closure blocker while a rental is confirmed and its removal upon settlement. `TestProviderCoverage` checks that an open insurance claim, pending activation or unconfirmed insurer settlement keeps the relevant obligation open. These checks passed on 18 December 2026 alongside `TestProviderPrivacyAndClosure`.
 - Admin `TestProviderGovernanceQueuesAndReceipts` exercises real case intake, independent approval, proposal, activation, readback and lifting. `TestPropertyManagerCasesDecidedAndEnforced` checks the other source for privacy cases.
 - Payment `TestRentalBackingDepositRefund` checks service and actor scope plus separate Vendor and Artisan clearance using the Payment lifecycle.
 

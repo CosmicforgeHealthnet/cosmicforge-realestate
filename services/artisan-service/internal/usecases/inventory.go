@@ -195,7 +195,7 @@ func (s *svc) releaseStock(w http.ResponseWriter, r *http.Request) {
 		err := tx.QueryRow(ctx, `SELECT h.state FROM vendor_stock_reservations h JOIN vendor_stock_lots l ON h.lot_id=l.id
 			JOIN provider_workspace_memberships m ON l.workspace_id=m.workspace_id
 			WHERE h.id=$1 AND h.commerce_hold IS NULL AND m.account_id=$2 AND m.membership='OWNER'
-			AND NOT EXISTS(SELECT FROM vendor_pos_charge_holds pc WHERE pc.reservation_id=h.id) AND NOT EXISTS(SELECT FROM managed_supply_requests ms WHERE ms.reservation_id=h.id) AND NOT EXISTS(SELECT FROM project_supply_orders po WHERE po.reservation_id=h.id) AND NOT EXISTS(SELECT FROM vendor_production_materials pm WHERE pm.reservation_id=h.id) FOR UPDATE OF h`, id, actor).Scan(&state)
+			AND NOT EXISTS(SELECT FROM vendor_purchase_dispatches pd WHERE pd.id=h.id) AND NOT EXISTS(SELECT FROM vendor_pos_charge_holds pc WHERE pc.reservation_id=h.id) AND NOT EXISTS(SELECT FROM managed_supply_requests ms WHERE ms.reservation_id=h.id) AND NOT EXISTS(SELECT FROM project_supply_orders po WHERE po.reservation_id=h.id) AND NOT EXISTS(SELECT FROM vendor_production_materials pm WHERE pm.reservation_id=h.id) FOR UPDATE OF h`, id, actor).Scan(&state)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("HOLD_NOT_FOUND", "Reservation not found.")
 		}

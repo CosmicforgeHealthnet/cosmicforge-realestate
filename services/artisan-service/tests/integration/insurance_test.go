@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -21,14 +22,37 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-type testInsurer struct{ bad atomic.Bool }
+type testInsurer struct{ reply atomic.Value }
 
 func (d *testInsurer) Reconcile(_ context.Context, q usecases.Referral) (usecases.InsurerDecision, error) {
-	digest := q.Digest
-	if d.bad.Load() {
-		digest = "substituted"
+	r := usecases.InsurerDecision{Claim: q.Claim, Policy: q.Policy, Digest: q.Digest, State: "AWAITING_PAYMENT_CONFIRMATION", DecisionRef: "claim-decision", SettlementRef: "unconfirmed-settlement", Detail: "Inspection complete, repair authorized."}
+	switch d.reply.Load() {
+	case "OUTAGE":
+		return usecases.InsurerDecision{}, errors.New("insurer unavailable")
+	case "DIGEST":
+		r.Digest = "substituted"
+	case "POLICY":
+		r.Policy = ids.New()
+	case "CLAIM":
+		r.Claim = ids.New()
+	case "PAID":
+		r.State = "PAID"
+	case "EMPTY":
+		r.SettlementRef = "   "
+	case "PENDING":
+		r.State = "PENDING"
+	case "INSPECTION":
+		r.State = "INSPECTION"
+		r.DecisionRef = "inspection-reference"
+		r.Detail = "Inspect window on site."
+		r.SettlementRef = ""
+	case "DECLINED":
+		r.State = "DECLINED"
+		r.DecisionRef = "decline-reference"
+		r.Detail = "Incident outside policy scope."
+		r.SettlementRef = ""
 	}
-	return usecases.InsurerDecision{Claim: q.Claim, Policy: q.Policy, Digest: digest, State: "AWAITING_PAYMENT_CONFIRMATION", DecisionRef: "claim-decision", SettlementRef: "unconfirmed-settlement", Detail: "Inspection complete, repair authorized."}, nil
+	return r, nil
 }
 
 func TestProviderCoverage(t *testing.T) {
@@ -181,8 +205,15 @@ func TestProviderCoverage(t *testing.T) {
 			expect(call(buyer, "POST", claims, claim), 404)
 			claim["policy_id"] = pub
 			expect(call(ids.New(), "POST", claims, claim), 404)
+			revoke.Store(true)
+			expect(call(buyer, "POST", claims, claim), 409)
+			revoke.Store(false)
+			substitute.Store(true)
+			expect(call(buyer, "POST", claims, claim), 409)
+			substitute.Store(false)
 			id := expect(call(buyer, "POST", claims, claim), 202)["id"].(string)
 			base := claims + "/" + id
+			assertClosureGuard(t, k, workspace, "ARTISAN", "INSURANCE_CLAIM", id, true)
 			expect(call(buyer, "POST", claims, claim), 404)
 			expect(call(ids.New(), "GET", base, nil), 404)
 			expect(k.Actor(owner, "GET", base, "", nil), 404)
@@ -193,14 +224,40 @@ func TestProviderCoverage(t *testing.T) {
 				t.Fatal(state)
 			}
 			expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": 3, "state": "PAID"}), 400)
+			version := 3
 			if name == "authority" {
-				insurer.bad.Store(true)
-				if e = k.App.Sweep(ctx); e == nil {
-					t.Fatal("substituted digest accepted")
+				for _, variant := range []string{"OUTAGE", "DIGEST", "POLICY", "CLAIM", "PAID", "EMPTY", "PENDING", "INSPECTION"} {
+					insurer.reply.Store(variant)
+					expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": 3}), 202)
+					e = k.App.Sweep(ctx)
+					if (e == nil) != (variant == "PENDING" || variant == "INSPECTION") {
+						t.Fatalf("outcome %s produced %v", variant, e)
+					}
+					info := expect(call(buyer, "GET", base, nil), 200)
+					if variant == "INSPECTION" {
+						if info["state"] != "INSPECTION" || info["decision_ref"] != "inspection-reference" {
+							t.Fatal(info)
+						}
+					} else if info["state"] != "REFERRED" || info["version"] != 3.0 {
+						t.Fatal("unconfirmed insurer disposition", variant, info)
+					}
 				}
-				insurer.bad.Store(false)
+				version = 4
+				employeeClaim := map[string]any{"policy_id": emp, "incident_id": staffIncident, "requested_remedy": "INSPECTION", "detail": "Review staff incident"}
+				private := claims + "/" + expect(actor(worker, claims, employeeClaim), 202)["id"].(string)
+				expect(actor(worker, private+"/refer", map[string]any{"version": 1}), 202)
+				insurer.reply.Store("DECLINED")
+				if e = k.App.Sweep(ctx); e != nil {
+					t.Fatal(e)
+				}
+				if r := expect(k.Actor(worker, "GET", private, "", nil), 200); r["state"] != "DECLINED" {
+					t.Fatal(r)
+				}
+				expect(k.Actor(owner, "GET", private, "", nil), 404)
+				expect(actor(worker, private+"/record-outcome", map[string]any{"version": 3}), 409)
+				insurer.reply.Store("SETTLEMENT")
 			}
-			expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": 3}), 202)
+			expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": version}), 202)
 			revoke.Store(true)
 			if _, e = k.RT.Pool.Exec(ctx, "UPDATE provider_cover_checks SET next_check=now()"); e != nil {
 				t.Fatal(e)
@@ -209,8 +266,16 @@ func TestProviderCoverage(t *testing.T) {
 				t.Fatal(e)
 			}
 			after := expect(call(buyer, "GET", base, nil), 200)
+			assertClosureGuard(t, k, workspace, "ARTISAN", "INSURANCE_CLAIM", id, true)
 			if name == "authority" && after["state"] != "AWAITING_PAYMENT_CONFIRMATION" || name == "pending" && after["state"] != "EXTERNAL_ACTIVATION_PENDING" {
 				t.Fatal(after)
+			}
+			if name == "authority" {
+				history := after["history"].([]any)
+				if len(history) != 5 || history[3].(map[string]any)["decision_ref"] != "inspection-reference" || history[4].(map[string]any)["settlement_ref"] != "unconfirmed-settlement" {
+					t.Fatal("incomplete insurer history", history)
+				}
+				expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": 5}), 409)
 			}
 			if strings.Contains(string(call(buyer, "GET", "/complaints", nil).Raw), pub.(string)) {
 				t.Fatal("revoked policy still disclosed")

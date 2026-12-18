@@ -1234,6 +1234,37 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/categories": {
+      "get": {
+        "summary": "Marketplace only. Redacted navigation across the two role trees and approved aliases.",
+        "operationId": "internalartisanGET_vendor_artisan_categories",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/vendor-artisan/combined/checkout": {
       "post": {
         "summary": "Create a digest-bound buyer quote for a verified package and available installation slot.",
@@ -4495,6 +4526,108 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/job-requests/{id}/clarifications": {
+      "get": {
+        "summary": "Read the delegated buyer's private scope history.",
+        "operationId": "internalartisanGET_vendor_artisan_job_requests_id_clarifications",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/job-requests/{id}/clarify": {
+      "post": {
+        "summary": "Submit a scope question or answer as the delegated buyer.",
+        "operationId": "internalartisanPOST_vendor_artisan_job_requests_id_clarify",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/managed-supply": {
       "post": {
         "summary": "Signed PM, Owner or Business. Fetch the exact source-approved command and reserve goods or equipment, request a service, or cancel a reservation.",
@@ -5411,6 +5544,48 @@
       "get": {
         "summary": "Marketplace readback of an eligible product.",
         "operationId": "internalartisanGET_vendor_artisan_products_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/products/{id}/image": {
+      "get": {
+        "summary": "Marketplace only. Resolve a scanned image of a currently approved product.",
+        "operationId": "internalartisanGET_vendor_artisan_products_id_image",
         "security": [
           {
             "serviceToken": []
@@ -7808,6 +7983,48 @@
       "get": {
         "summary": "Marketplace only. Current public revision without private workspace details.",
         "operationId": "internalartisanGET_vendor_artisan_storefronts_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/storefronts/{id}/image": {
+      "get": {
+        "summary": "Marketplace only. Resolve a public image by approved version and position.",
+        "operationId": "internalartisanGET_vendor_artisan_storefronts_id_image",
         "security": [
           {
             "serviceToken": []

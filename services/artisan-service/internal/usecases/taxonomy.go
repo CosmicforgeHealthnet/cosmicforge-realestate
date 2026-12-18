@@ -29,6 +29,12 @@ func taxonomyNode(seed *catalogue.Seed, raw, role string) (catalogue.Node, error
 }
 
 func (s *svc) categories(w http.ResponseWriter, r *http.Request) {
+	s.browseCategories(w, r, false)
+}
+func (s *svc) directoryCategories(w http.ResponseWriter, r *http.Request) {
+	s.browseCategories(w, r, true)
+}
+func (s *svc) browseCategories(w http.ResponseWriter, r *http.Request, directory bool) {
 	seed, err := catalogue.Open()
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -48,7 +54,7 @@ func (s *svc) categories(w http.ResponseWriter, r *http.Request) {
 		}
 		role, parentID = node.Role, node.ID
 	}
-	if role != vendorRole && role != Role {
+	if len(filter) > 150 || role != vendorRole && role != Role && !(directory && role == "") {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose Vendor or Artisan."))
 		return
 	}
@@ -81,7 +87,7 @@ func (s *svc) categories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, node := range seed.Nodes {
-		if node.Role != role || !aliases[node.ID] && !strings.Contains(strings.ToLower(node.Name), filter) {
+		if role != "" && node.Role != role || !aliases[node.ID] && !strings.Contains(strings.ToLower(node.Name), filter) {
 			continue
 		}
 		if parent != "" && (node.ParentID == nil || *node.ParentID != parentID) {
@@ -95,6 +101,14 @@ func (s *svc) categories(w http.ResponseWriter, r *http.Request) {
 		}
 		node.Attributes, node.PublicationPolicy = nil, nil
 		items = append(items, node)
+	}
+	if directory {
+		result := domainkit.CategoryNavigation{Version: seed.Version, Items: make([]domainkit.CategoryPath, 0, len(items))}
+		for _, node := range items {
+			result.Items = append(result.Items, domainkit.CategoryPath{ID: node.ID, Role: node.Role, Name: node.Name, Key: node.Key, Level: node.Level, Parent: node.ParentID, Canonical: node.CanonicalID})
+		}
+		domainkit.Data(w, 200, result)
+		return
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": items, "version": seed.Version})
 }

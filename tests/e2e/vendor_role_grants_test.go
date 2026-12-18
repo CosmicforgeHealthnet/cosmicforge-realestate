@@ -140,6 +140,8 @@ func (j *providerJourney) exerciseDualGrants(other string, colleague *providerJo
 	if state[gardenCategory]["category_state"] != "EVIDENCE_REQUIRED" || state[cementCategory]["category_state"] != "ACTIVE" {
 		t.Fatal("category permission leaked across scopes")
 	}
+	j.appealRejectedCategory(caps)
+	state = caps()
 	j.request(j.owner, "POST", path+"/pause", map[string]any{"version": state[cementCategory]["version"]}, 200)
 	j.request(j.owner, "GET", dashboard+"ARTISAN", nil, 200)
 	j.request(j.owner, "GET", dashboard+"VENDOR", nil, 403)
@@ -174,5 +176,47 @@ func (j *providerJourney) exerciseDualGrants(other string, colleague *providerJo
 	j.request(j.owner, "GET", dashboard+"VENDOR", nil, 403)
 	if j.request(j.owner, "GET", another, nil, 200)["id"] != second.workspace {
 		t.Fatal("other workspace lost after proof expiry")
+	}
+}
+
+func (j *providerJourney) appealRejectedCategory(caps func() map[string]map[string]any) {
+	t := j.t
+	t.Helper()
+	upload := func(name string) string {
+		return j.workspaceDocument(name+".pdf", "CATEGORY_ELIGIBILITY", "VENDOR", gardenCategory)
+	}
+	id, proof := j.submitProof(map[string]any{"requirement_key": "CATEGORY_ELIGIBILITY", "role": "VENDOR", "category_key": gardenCategory, "media_ids": []string{upload("garden")}})
+	source := providerPrefix + "/verification-cases/"
+	path := source + id
+	j.request(j.owner, "POST", path+"/eligibility-review", nil, 200)
+	parent := j.openCase("PROVIDER_ELIGIBILITY", "provider-category:"+id)
+	j.decideCase(parent, "REJECTED")
+	j.request(j.owner, "POST", path+"/eligibility-review", nil, 200)
+	denied := func() {
+		state := caps()
+		if state[gardenCategory]["category_state"] != "REJECTED" || state[cementCategory]["category_state"] != "ACTIVE" {
+			t.Fatal("decision crossed category scope")
+		}
+	}
+	denied()
+	replacement := map[string]any{"verification_id": proof, "reason": "New regional supply certificate", "media_ids": []string{upload("new-garden")}}
+	j.request(j.owner, "POST", path+"/reapply", replacement, 409)
+	appeal := map[string]any{"verification_id": proof, "grounds": "Review the supplier category on the original certificate"}
+	j.request(j.owner, "POST", path+"/appeal", appeal, 202)
+	j.request(j.owner, "POST", path+"/appeal", appeal, 409)
+	j.decideCase(j.openCase("APPEAL", "appeal:"+parent), "OVERTURNED")
+	eventually(t, 90*time.Second, "read exact category appeal decision", func() bool {
+		return j.request(j.owner, "GET", path+"/appeal", nil, 200)["state"] == "OVERTURNED"
+	})
+	denied()
+	next := j.request(j.owner, "POST", path+"/reapply", replacement, 201)["id"].(string)
+	j.request(j.owner, "POST", source+next+"/submit", nil, 202)
+	eventually(t, 45*time.Second, "fresh verification after appeal", func() bool { return j.request(j.owner, "GET", source+next, nil, 200)["status"] == "VERIFIED" })
+	j.request(j.owner, "POST", source+next+"/eligibility-review", nil, 200)
+	j.decideCase(j.openCase("PROVIDER_ELIGIBILITY", "provider-category:"+next), "APPROVED")
+	j.request(j.owner, "POST", source+next+"/eligibility-review", nil, 200)
+	state := caps()
+	if state[gardenCategory]["category_state"] != "ACTIVE" || state[gardenCategory]["category_case_id"] != next || state[cementCategory]["category_state"] != "ACTIVE" {
+		t.Fatal("incorrectly replaced grant")
 	}
 }

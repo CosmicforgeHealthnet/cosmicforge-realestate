@@ -56,6 +56,14 @@ func exerciseManagedVisit(t *testing.T, k *domaintest.Kit, org, request, seller 
 		t.Helper()
 		expect(k.Actor(seller, "POST", "/artisan/bookings/"+booking.String()+"/visit/"+action, ids.New().String(), in), want)
 	}
+	collisionActor := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: request}
+	refused := func(route string, in any) {
+		t.Helper()
+		expect(k.ServiceAs(platform.MarketplaceService, collisionActor, "POST", "/vendor-artisan/"+route, ids.New().String(), in), 404)
+	}
+	refused("complaints", domainkit.IncidentReport{Source: "BOOKING", SourceID: booking, Reason: "QUALITY", Detail: "Unrelated account"})
+	refused("risk/report", domainkit.BuyerFeedback{Buyer: request, EmailHash: strings.Repeat("0", 64), FeedbackInput: domainkit.FeedbackInput{Source: "BOOKING", SourceID: booking, Signal: "FALSE_PROGRESS", Detail: "Unrelated account"}})
+	refused("communications/contexts", map[string]any{"resource_type": "JOB", "resource_id": booking})
 	code := domainkit.VisitInput{Version: 1, Code: "aca543cd8178bb34"}
 	expect(k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: request}, "POST", "/vendor-artisan/bookings/"+booking.String()+"/visit/authorize", ids.New().String(), domainkit.BuyerVisit{Buyer: request, VisitInput: code}), 404)
 	expect(k.ServiceAs(platform.BusinessOperationsService, actor, "POST", path+"/authorize", ids.New().String(), domainkit.BuyerVisit{Buyer: ids.New(), VisitInput: code}), 404)

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
@@ -50,6 +51,32 @@ func (s *svc) insuranceClaimChange(ctx context.Context, tx pgx.Tx, c domainkit.C
 	return domainkit.Change{Status: 202, Body: c, Audit: &audit.Event{Action: "insurance." + strings.ToLower(action), TargetType: "insurance_claim", TargetID: c.ID}}, nil
 }
 
+// Eligibility at the time of loss and a verified subject are both required.
+// Recheck the authority before opening a claim, even inside the local refresh
+// window. A policy which naturally expired after a loss can still apply.
+func (s *svc) claimCover(ctx context.Context, in domainkit.InsuranceClaim, author string) error {
+	var proof coverProof
+	var occurred time.Time
+	e := s.rt.Pool.QueryRow(ctx, `SELECT `+coverCols+`,i.occurred_at FROM provider_incidents i
+ JOIN provider_feedback f ON f.id=i.id CROSS JOIN LATERAL
+ (SELECT p.* `+eligibleIncidentCover+` AND p.id=$2) p
+ WHERE i.id=$1 AND f.author_ref=$3 AND f.author_role=$4`, in.Incident, in.Policy, domainkit.ActorID(ctx), author).Scan(&proof.ID, &proof.Check, &proof.Subject, &proof.SubjectType, &proof.Ref, &proof.End, &occurred)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return feedbackMissing()
+	}
+	if e != nil {
+		return e
+	}
+	state, until, e := s.readCoverAt(ctx, proof, occurred)
+	if e != nil {
+		return e
+	}
+	if state != "VERIFIED" && (state != "EXPIRED" || until != nil) {
+		return coverRequired()
+	}
+	return nil
+}
+
 func (s *svc) openClaim(buyer bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var in domainkit.InsuranceClaim
@@ -61,7 +88,10 @@ func (s *svc) openClaim(buyer bool) http.HandlerFunc {
 			if !jobText(in.Detail) || !slices.Contains([]string{"INSPECTION", "REPAIR", "REPLACEMENT", "INDEMNITY"}, in.Remedy) {
 				return apperrors.InvalidRequest("Choose a remedy and describe the loss.")
 			}
-			return s.caseFiles(ctx, buyer, in.Files)
+			if e := s.caseFiles(ctx, buyer, in.Files); e != nil {
+				return e
+			}
+			return s.claimCover(ctx, in, author)
 		}
 		s.rt.CommandWithPre(w, r, "insurance.claim", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			actor := domainkit.ActorID(ctx)
@@ -194,8 +224,9 @@ func (s *svc) readClaim(buyer bool) http.HandlerFunc {
 		var out json.RawMessage
 		err = s.rt.Pool.QueryRow(ctx, `SELECT jsonb_build_object('id',c.id,'version',c.version,'state',c.state,'incident_id',i.id,'policy_id',p.id,
    'requested_remedy',c.requested_remedy,'decision_ref',c.decision_ref,'settlement_ref',c.settlement_ref,'history',
-   (SELECT jsonb_agg(jsonb_build_object('version',h.version,'action',h.action,'detail',h.detail,'evidence_media_ids',h.evidence,'created_at',h.created_at) ORDER BY h.version)
-   FROM provider_claim_history h WHERE h.claim_id=c.id))`+claimFrom+" WHERE "+claimant, id, domainkit.ActorID(ctx), author).Scan(&out)
+   (SELECT jsonb_agg(jsonb_build_object('version',h.version,'action',h.action,'detail',h.detail,'evidence_media_ids',h.evidence,'created_at',h.created_at,
+   'decision_ref',r.decision_ref,'settlement_ref',r.settlement_ref) ORDER BY h.version)
+   FROM provider_claim_history h LEFT JOIN provider_insurer_receipts r ON r.claim_id=h.claim_id AND r.version=h.version WHERE h.claim_id=c.id))`+claimFrom+" WHERE "+claimant, id, domainkit.ActorID(ctx), author).Scan(&out)
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = feedbackMissing()
 		}
@@ -251,15 +282,20 @@ func (s *svc) reconcileClaim(ctx context.Context, id ids.ID, version int64, dige
 	if d.State == "PENDING" {
 		return nil
 	}
-	if !slices.Contains([]string{"INSPECTION", "REPAIR", "REPLACEMENT", "DECLINED", "AWAITING_PAYMENT_CONFIRMATION"}, d.State) || !jobText(d.Detail) || !jobText(d.DecisionRef) || len(d.DecisionRef) > 160 || len(d.SettlementRef) > 160 || (d.State == "AWAITING_PAYMENT_CONFIRMATION") != (d.SettlementRef != "") {
+	if !slices.Contains([]string{"INSPECTION", "REPAIR", "REPLACEMENT", "DECLINED", "AWAITING_PAYMENT_CONFIRMATION"}, d.State) || !jobText(d.Detail) || !jobText(d.DecisionRef) || len(d.DecisionRef) > 160 || len(d.SettlementRef) > 160 || (d.SettlementRef != "" && !jobText(d.SettlementRef)) || (d.State == "AWAITING_PAYMENT_CONFIRMATION") != (d.SettlementRef != "") {
 		return insuranceClaimChanged()
 	}
 	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		tag, e := tx.Exec(ctx, `UPDATE provider_insurance_claims SET version=version+1,state=$3,decision_ref=$4,settlement_ref=nullif($5,''),next_check=CASE WHEN $3='INSPECTION' THEN now()+interval '1 hour' END WHERE id=$1 AND version=$2 AND state<>$3`, id, version, d.State, d.DecisionRef, d.SettlementRef)
+		tag, e := tx.Exec(ctx, `UPDATE provider_insurance_claims SET version=version+1,state=$3,decision_ref=$4,settlement_ref=nullif($5,''),next_check=CASE WHEN $3='INSPECTION' THEN now()+interval '1 hour' END WHERE id=$1 AND version=$2 AND state<>$3 AND referral_digest=$6 AND state IN ('REFERRED','EXTERNAL_ACTIVATION_PENDING','INSPECTION')`, id, version, d.State, d.DecisionRef, d.SettlementRef, digest)
 		if e != nil || tag.RowsAffected() == 0 {
 			return e
 		}
 		_, e = s.insuranceClaimChange(ctx, tx, domainkit.ClaimReceipt{ID: id, Version: version + 1, State: d.State}, d.State, d.Detail, nil, nil)
+		if e != nil {
+			return e
+		}
+		_, e = tx.Exec(ctx, `INSERT INTO provider_insurer_receipts(claim_id,version,referral_digest,decision_ref,settlement_ref)
+ VALUES($1,$2,$3,$4,nullif($5,''))`, id, version+1, digest, d.DecisionRef, d.SettlementRef)
 		return e
 	})
 }

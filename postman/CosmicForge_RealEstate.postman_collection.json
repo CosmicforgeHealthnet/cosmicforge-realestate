@@ -3553,6 +3553,81 @@
           }
         },
         {
+          "name": "GET /service-requests/{id}/clarifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-requests/{{id}}/clarifications",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-requests",
+                "{{id}}",
+                "clarifications"
+              ]
+            },
+            "description": "Read private service scope questions, answers and invitation history."
+          }
+        },
+        {
+          "name": "POST /service-requests/{id}/clarify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-requests/{{id}}/clarify",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-requests",
+                "{{id}}",
+                "clarify"
+              ]
+            },
+            "description": "Ask a scope question or answer the other party. Use question_id for replies. Price and access require separate approval.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"topic\": \"\",\n  \"detail\": \"\",\n  \"question_id\": \"{{question_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /service-requests",
           "request": {
             "method": "GET",
@@ -7188,6 +7263,60 @@
           }
         },
         {
+          "name": "GET /catalogue/storefronts/{id}/image",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/catalogue/storefronts/{{id}}/image",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "catalogue",
+                "storefronts",
+                "{{id}}",
+                "image"
+              ]
+            },
+            "description": "Read an approved profile image link. Position zero is the logo and one through twelve are gallery photographs."
+          }
+        },
+        {
+          "name": "GET /catalogue/categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/catalogue/categories",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "catalogue",
+                "categories"
+              ]
+            },
+            "description": "Browse all departments, a role tree, children or canonical types by category. Navigation gives no purchase entitlement."
+          }
+        },
+        {
           "name": "GET /catalogue/products",
           "request": {
             "method": "GET",
@@ -7238,6 +7367,34 @@
               ]
             },
             "description": "Read current public listing terms and indicative variant prices."
+          }
+        },
+        {
+          "name": "GET /catalogue/products/{id}/image",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/catalogue/products/{{id}}/image",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "catalogue",
+                "products",
+                "{{id}}",
+                "image"
+              ]
+            },
+            "description": "Read an approved product photo by current product version and position from 1 to 20."
           }
         },
         {
@@ -100800,7 +100957,7 @@
               ]
             },
             {
-              "name": "Review supply grant, current quote and delivery history",
+              "name": "Review supply grant, quote, delivery and remedy history",
               "event": [
                 {
                   "listen": "test",
@@ -100844,7 +101001,7 @@
                     "{{id}}"
                   ]
                 },
-                "description": "Review supply grant, current quote and delivery history.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+                "description": "Review supply grant, quote, delivery and remedy history.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
               },
               "response": [
                 {
@@ -100950,7 +101107,7 @@
               ]
             },
             {
-              "name": "Propose a property purchase, rental or service and request principal consents",
+              "name": "Propose a property purchase, rental, service, return or warranty claim with principal consent",
               "event": [
                 {
                   "listen": "test",
@@ -100996,7 +101153,7 @@
                     "orders"
                   ]
                 },
-                "description": "Propose a property purchase, rental or service and request principal consents. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "description": "Propose a property purchase, rental, service, return or warranty claim with principal consent. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
                 "body": {
                   "mode": "raw",
                   "raw": "{}",
@@ -101131,7 +101288,7 @@
               ]
             },
             {
-              "name": "Authorize exact terms, accept a quote or delivery, dispute or cancel",
+              "name": "Authorize terms, accept a quote, delivery or remedy, dispute or cancel",
               "event": [
                 {
                   "listen": "test",
@@ -101179,7 +101336,7 @@
                     "authorize"
                   ]
                 },
-                "description": "Authorize exact terms, accept a quote or delivery, dispute or cancel. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "description": "Authorize terms, accept a quote, delivery or remedy, dispute or cancel. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
                 "body": {
                   "mode": "raw",
                   "raw": "{}",
@@ -101808,7 +101965,7 @@
               ]
             },
             {
-              "name": "Read current collection, funding, reversal and settlement status",
+              "name": "Read collection, funding, allocation, reversal and settlement status",
               "event": [
                 {
                   "listen": "test",
@@ -101853,7 +102010,7 @@
                     "payment"
                   ]
                 },
-                "description": "Read current collection, funding, reversal and settlement status.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+                "description": "Read collection, funding, allocation, reversal and settlement status.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
               },
               "response": [
                 {
@@ -102142,7 +102299,7 @@
               ]
             },
             {
-              "name": "Forward a durable approval and reconcile the signed supplier receipt",
+              "name": "Reconcile a signed supplier receipt and request allocation after verified funding",
               "event": [
                 {
                   "listen": "test",
@@ -102190,7 +102347,7 @@
                     "reconcile"
                   ]
                 },
-                "description": "Forward a durable approval and reconcile the signed supplier receipt. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "description": "Reconcile a signed supplier receipt and request allocation after verified funding. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"version\": 1\n}",
@@ -590434,7 +590591,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"items\": [\n      {\n        \"handover\": {\n          \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"permission_version\": 1,\n          \"expires_at\": \"2026-10-30T12:00:00Z\"\n        },\n        \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"payment_digest\": \"example\",\n        \"payment\": {\n          \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"amount_minor\": 1,\n          \"currency\": \"example\",\n          \"state\": \"example\",\n          \"settlement_state\": \"example\",\n          \"funding_confirmed\": true,\n          \"refunded_minor\": 1,\n          \"reversed_minor\": 1\n        },\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1,\n        \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"action\": \"example\",\n        \"terms\": {\n          \"source_version\": 1,\n          \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"listing_version\": 1,\n          \"amount_minor\": 1,\n          \"currency\": \"example\",\n          \"deadline\": \"2026-10-30T12:00:00Z\"\n        },\n        \"digest\": \"example\",\n        \"state\": \"example\",\n        \"direct\": true,\n        \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"provider\": {\n          \"invoice\": {\n            \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"source_digest\": \"example\",\n            \"delivery_digest\": \"example\",\n            \"amount_minor\": 1,\n            \"tax_minor\": 1,\n            \"fee_minor\": 1,\n            \"currency\": \"example\",\n            \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"policy_version\": \"example\",\n            \"requires_custody\": true,\n            \"expires_at\": \"2026-10-30T12:00:00Z\",\n            \"digest\": \"example\"\n          },\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"source_digest\": \"example\",\n          \"state\": \"example\",\n          \"version\": 1,\n          \"warranty_days\": 1,\n          \"deliveries\": [\n            {\n              \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"digest\": \"example\",\n              \"reference\": \"example\",\n              \"quantity\": \"example\",\n              \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n              \"decision\": \"example\",\n              \"decided_at\": \"2026-10-30T12:00:00Z\",\n              \"reason\": \"example\"\n            }\n          ],\n          \"quote\": {\n            \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"revision\": 1,\n            \"digest\": \"example\",\n            \"demand\": {},\n            \"assessment\": \"example\",\n            \"scope\": \"example\",\n            \"warranty_terms\": \"example\",\n            \"exclusions\": \"example\",\n            \"warranty_days\": 1,\n            \"crew_size\": 1,\n            \"time_zone\": \"example\",\n            \"starts_at\": \"2026-10-30T12:00:00Z\",\n            \"valid_until\": \"2026-10-30T12:00:00Z\",\n            \"duration_minutes\": 1,\n            \"total_minor\": 1,\n            \"currency\": \"example\",\n            \"lines\": [\n              {\n                \"kind\": \"example\",\n                \"description\": \"example\",\n                \"brand\": \"example\",\n                \"grade\": \"example\",\n                \"quantity\": 1,\n                \"unit\": \"example\",\n                \"unit_minor\": 1\n              }\n            ]\n          },\n          \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"remaining\": \"example\"\n        },\n        \"pending\": {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"action\": \"example\",\n          \"version\": 1,\n          \"digest\": \"example\",\n          \"reason\": \"example\"\n        },\n        \"observed_at\": \"2026-10-30T12:00:00Z\",\n        \"last_visit_decision\": {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"version\": 1,\n          \"state\": \"example\"\n        }\n      }\n    ]\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"items\": [\n      {\n        \"handover\": {\n          \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"permission_version\": 1,\n          \"expires_at\": \"2026-10-30T12:00:00Z\"\n        },\n        \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"payment_digest\": \"example\",\n        \"payment\": {\n          \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"amount_minor\": 1,\n          \"currency\": \"example\",\n          \"state\": \"example\",\n          \"settlement_state\": \"example\",\n          \"funding_confirmed\": true,\n          \"refunded_minor\": 1,\n          \"reversed_minor\": 1,\n          \"allocation\": {\n            \"allocation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"version\": 1,\n            \"seller_minor\": 1,\n            \"released_minor\": 1\n          },\n          \"review_required\": true\n        },\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1,\n        \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"action\": \"example\",\n        \"terms\": {\n          \"source_version\": 1,\n          \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"listing_version\": 1,\n          \"amount_minor\": 1,\n          \"currency\": \"example\",\n          \"deadline\": \"2026-10-30T12:00:00Z\"\n        },\n        \"digest\": \"example\",\n        \"state\": \"example\",\n        \"direct\": true,\n        \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"provider\": {\n          \"delivery_digest\": \"example\",\n          \"claim_history\": [\n            {\n              \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"version\": 1,\n              \"kind\": \"example\",\n              \"action\": \"example\",\n              \"state\": \"example\",\n              \"reason\": \"example\",\n              \"reference\": \"example\",\n              \"previous_digest\": \"example\",\n              \"at\": \"2026-10-30T12:00:00Z\",\n              \"digest\": \"example\"\n            }\n          ],\n          \"invoice\": {\n            \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"source_digest\": \"example\",\n            \"delivery_digest\": \"example\",\n            \"amount_minor\": 1,\n            \"tax_minor\": 1,\n            \"fee_minor\": 1,\n            \"currency\": \"example\",\n            \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"policy_version\": \"example\",\n            \"requires_custody\": true,\n            \"expires_at\": \"2026-10-30T12:00:00Z\",\n            \"digest\": \"example\"\n          },\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"source_digest\": \"example\",\n          \"state\": \"example\",\n          \"version\": 1,\n          \"warranty_days\": 1,\n          \"deliveries\": [\n            {\n              \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n              \"digest\": \"example\",\n              \"reference\": \"example\",\n              \"quantity\": \"example\",\n              \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n              \"decision\": \"example\",\n              \"decided_at\": \"2026-10-30T12:00:00Z\",\n              \"reason\": \"example\"\n            }\n          ],\n          \"quote\": {\n            \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"revision\": 1,\n            \"digest\": \"example\",\n            \"demand\": {},\n            \"assessment\": \"example\",\n            \"scope\": \"example\",\n            \"warranty_terms\": \"example\",\n            \"exclusions\": \"example\",\n            \"warranty_days\": 1,\n            \"crew_size\": 1,\n            \"time_zone\": \"example\",\n            \"starts_at\": \"2026-10-30T12:00:00Z\",\n            \"valid_until\": \"2026-10-30T12:00:00Z\",\n            \"duration_minutes\": 1,\n            \"total_minor\": 1,\n            \"currency\": \"example\",\n            \"lines\": [\n              {\n                \"kind\": \"example\",\n                \"description\": \"example\",\n                \"brand\": \"example\",\n                \"grade\": \"example\",\n                \"quantity\": 1,\n                \"unit\": \"example\",\n                \"unit_minor\": 1\n              }\n            ]\n          },\n          \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"remaining\": \"example\"\n        },\n        \"pending\": {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"action\": \"example\",\n          \"version\": 1,\n          \"digest\": \"example\",\n          \"reason\": \"example\"\n        },\n        \"observed_at\": \"2026-10-30T12:00:00Z\",\n        \"last_visit_decision\": {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"version\": 1,\n          \"state\": \"example\"\n        }\n      }\n    ]\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -590977,7 +591134,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1,\n      \"allocation\": {\n        \"allocation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1,\n        \"seller_minor\": 1,\n        \"released_minor\": 1\n      },\n      \"review_required\": true\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"delivery_digest\": \"example\",\n      \"claim_history\": [\n        {\n          \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"version\": 1,\n          \"kind\": \"example\",\n          \"action\": \"example\",\n          \"state\": \"example\",\n          \"reason\": \"example\",\n          \"reference\": \"example\",\n          \"previous_digest\": \"example\",\n          \"at\": \"2026-10-30T12:00:00Z\",\n          \"digest\": \"example\"\n        }\n      ],\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -591386,7 +591543,7 @@
                     "purchase-requests"
                   ]
                 },
-                "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -591440,7 +591597,7 @@
                         "purchase-requests"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -591469,7 +591626,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1,\n      \"allocation\": {\n        \"allocation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1,\n        \"seller_minor\": 1,\n        \"released_minor\": 1\n      },\n      \"review_required\": true\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"delivery_digest\": \"example\",\n      \"claim_history\": [\n        {\n          \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"version\": 1,\n          \"kind\": \"example\",\n          \"action\": \"example\",\n          \"state\": \"example\",\n          \"reason\": \"example\",\n          \"reference\": \"example\",\n          \"previous_digest\": \"example\",\n          \"at\": \"2026-10-30T12:00:00Z\",\n          \"digest\": \"example\"\n        }\n      ],\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -591503,7 +591660,7 @@
                         "purchase-requests"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -591566,7 +591723,7 @@
                         "purchase-requests"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -591629,7 +591786,7 @@
                         "purchase-requests"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -591692,7 +591849,7 @@
                         "purchase-requests"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -591755,7 +591912,7 @@
                         "purchase-requests"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -591818,7 +591975,7 @@
                         "purchase-requests"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -591881,7 +592038,7 @@
                         "purchase-requests"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -592056,7 +592213,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1,\n      \"allocation\": {\n        \"allocation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1,\n        \"seller_minor\": 1,\n        \"released_minor\": 1\n      },\n      \"review_required\": true\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"delivery_digest\": \"example\",\n      \"claim_history\": [\n        {\n          \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"version\": 1,\n          \"kind\": \"example\",\n          \"action\": \"example\",\n          \"state\": \"example\",\n          \"reason\": \"example\",\n          \"reference\": \"example\",\n          \"previous_digest\": \"example\",\n          \"at\": \"2026-10-30T12:00:00Z\",\n          \"digest\": \"example\"\n        }\n      ],\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -592572,7 +592729,7 @@
                     "approve"
                   ]
                 },
-                "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -592628,7 +592785,7 @@
                         "approve"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -592657,7 +592814,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1,\n      \"allocation\": {\n        \"allocation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1,\n        \"seller_minor\": 1,\n        \"released_minor\": 1\n      },\n      \"review_required\": true\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"delivery_digest\": \"example\",\n      \"claim_history\": [\n        {\n          \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"version\": 1,\n          \"kind\": \"example\",\n          \"action\": \"example\",\n          \"state\": \"example\",\n          \"reason\": \"example\",\n          \"reference\": \"example\",\n          \"previous_digest\": \"example\",\n          \"at\": \"2026-10-30T12:00:00Z\",\n          \"digest\": \"example\"\n        }\n      ],\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -592693,7 +592850,7 @@
                         "approve"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -592758,7 +592915,7 @@
                         "approve"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -592823,7 +592980,7 @@
                         "approve"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -592888,7 +593045,7 @@
                         "approve"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -592953,7 +593110,7 @@
                         "approve"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -593018,7 +593175,7 @@
                         "approve"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -593083,7 +593240,7 @@
                         "approve"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT, DISPUTE and CANCEL require the current order and decision digest.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -593258,7 +593415,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"amount_minor\": 1,\n    \"currency\": \"example\",\n    \"state\": \"example\",\n    \"settlement_state\": \"example\",\n    \"funding_confirmed\": true,\n    \"refunded_minor\": 1,\n    \"reversed_minor\": 1,\n    \"checkout_url\": \"example\"\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"amount_minor\": 1,\n    \"currency\": \"example\",\n    \"state\": \"example\",\n    \"settlement_state\": \"example\",\n    \"funding_confirmed\": true,\n    \"refunded_minor\": 1,\n    \"reversed_minor\": 1,\n    \"allocation\": {\n      \"allocation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"seller_minor\": 1,\n      \"released_minor\": 1\n    },\n    \"review_required\": true,\n    \"checkout_url\": \"example\"\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -593831,7 +593988,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"amount_minor\": 1,\n    \"currency\": \"example\",\n    \"state\": \"example\",\n    \"settlement_state\": \"example\",\n    \"funding_confirmed\": true,\n    \"refunded_minor\": 1,\n    \"reversed_minor\": 1\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"amount_minor\": 1,\n    \"currency\": \"example\",\n    \"state\": \"example\",\n    \"settlement_state\": \"example\",\n    \"funding_confirmed\": true,\n    \"refunded_minor\": 1,\n    \"reversed_minor\": 1,\n    \"allocation\": {\n      \"allocation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"seller_minor\": 1,\n      \"released_minor\": 1\n    },\n    \"review_required\": true\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -594249,7 +594406,7 @@
                     "reconcile"
                   ]
                 },
-                "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -594305,7 +594462,7 @@
                         "reconcile"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -594334,7 +594491,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"permission_version\": 1,\n      \"expires_at\": \"2026-10-30T12:00:00Z\"\n    },\n    \"payment_approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"payment_digest\": \"example\",\n    \"payment\": {\n      \"intent_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"state\": \"example\",\n      \"settlement_state\": \"example\",\n      \"funding_confirmed\": true,\n      \"refunded_minor\": 1,\n      \"reversed_minor\": 1,\n      \"allocation\": {\n        \"allocation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"version\": 1,\n        \"seller_minor\": 1,\n        \"released_minor\": 1\n      },\n      \"review_required\": true\n    },\n    \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"version\": 1,\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"digest\": \"example\",\n    \"state\": \"example\",\n    \"direct\": true,\n    \"budget_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"provider\": {\n      \"delivery_digest\": \"example\",\n      \"claim_history\": [\n        {\n          \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"version\": 1,\n          \"kind\": \"example\",\n          \"action\": \"example\",\n          \"state\": \"example\",\n          \"reason\": \"example\",\n          \"reference\": \"example\",\n          \"previous_digest\": \"example\",\n          \"at\": \"2026-10-30T12:00:00Z\",\n          \"digest\": \"example\"\n        }\n      ],\n      \"invoice\": {\n        \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"source_digest\": \"example\",\n        \"delivery_digest\": \"example\",\n        \"amount_minor\": 1,\n        \"tax_minor\": 1,\n        \"fee_minor\": 1,\n        \"currency\": \"example\",\n        \"policy_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"policy_version\": \"example\",\n        \"requires_custody\": true,\n        \"expires_at\": \"2026-10-30T12:00:00Z\",\n        \"digest\": \"example\"\n      },\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\",\n      \"state\": \"example\",\n      \"version\": 1,\n      \"warranty_days\": 1,\n      \"deliveries\": [\n        {\n          \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n          \"digest\": \"example\",\n          \"reference\": \"example\",\n          \"quantity\": \"example\",\n          \"dispatched_at\": \"2026-10-30T12:00:00Z\",\n          \"decision\": \"example\",\n          \"decided_at\": \"2026-10-30T12:00:00Z\",\n          \"reason\": \"example\"\n        }\n      ],\n      \"quote\": {\n        \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"revision\": 1,\n        \"digest\": \"example\",\n        \"demand\": {},\n        \"assessment\": \"example\",\n        \"scope\": \"example\",\n        \"warranty_terms\": \"example\",\n        \"exclusions\": \"example\",\n        \"warranty_days\": 1,\n        \"crew_size\": 1,\n        \"time_zone\": \"example\",\n        \"starts_at\": \"2026-10-30T12:00:00Z\",\n        \"valid_until\": \"2026-10-30T12:00:00Z\",\n        \"duration_minutes\": 1,\n        \"total_minor\": 1,\n        \"currency\": \"example\",\n        \"lines\": [\n          {\n            \"kind\": \"example\",\n            \"description\": \"example\",\n            \"brand\": \"example\",\n            \"grade\": \"example\",\n            \"quantity\": 1,\n            \"unit\": \"example\",\n            \"unit_minor\": 1\n          }\n        ]\n      },\n      \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"remaining\": \"example\"\n    },\n    \"pending\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    },\n    \"observed_at\": \"2026-10-30T12:00:00Z\",\n    \"last_visit_decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\"\n    }\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -594370,7 +594527,7 @@
                         "reconcile"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -594435,7 +594592,7 @@
                         "reconcile"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -594500,7 +594657,7 @@
                         "reconcile"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -594565,7 +594722,7 @@
                         "reconcile"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -594630,7 +594787,7 @@
                         "reconcile"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -594695,7 +594852,7 @@
                         "reconcile"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -594760,7 +594917,7 @@
                         "reconcile"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward any durable approval and read the authorized provider outcome.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -705084,7 +705241,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"actor_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"digest\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    }\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"command_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"manager_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"actor_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"approval_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"action\": \"example\",\n    \"digest\": \"example\",\n    \"terms\": {\n      \"source_version\": 1,\n      \"listing_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"listing_version\": 1,\n      \"amount_minor\": 1,\n      \"currency\": \"example\",\n      \"deadline\": \"2026-10-30T12:00:00Z\"\n    },\n    \"claim_origin\": {\n      \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"source_digest\": \"example\"\n    },\n    \"decision\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"action\": \"example\",\n      \"version\": 1,\n      \"digest\": \"example\",\n      \"reason\": \"example\"\n    }\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -727143,10 +727300,10 @@
                 "recommendations"
               ]
             },
-            "description": "Generate deterministic advisory suggestions from a scoped metric snapshot. No automatic purchases, dispatches or decisions.",
+            "description": "Generate deterministic advisory suggestions from a scoped metric snapshot. Owners may explicitly request ranking of action counts with current optional consent. No automated decisions.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"view\": \"\",\n  \"warehouse_id\": \"{{warehouse_id}}\",\n  \"category_key\": \"\",\n  \"currency\": \"\",\n  \"from\": \"\",\n  \"until\": \"\"\n}",
+              "raw": "{\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"view\": \"\",\n  \"warehouse_id\": \"{{warehouse_id}}\",\n  \"category_key\": \"\",\n  \"currency\": \"\",\n  \"from\": \"\",\n  \"until\": \"\",\n  \"ai_ranking_consent\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -728828,6 +728985,38 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "GET /artisan/jobs/{id}/access-instructions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/jobs/{{id}}/access-instructions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "jobs",
+                "{{id}}",
+                "access-instructions"
+              ]
+            },
+            "description": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant."
           }
         },
         {
@@ -732135,6 +732324,52 @@
           }
         },
         {
+          "name": "POST /vendor/procurement/purchase-orders/{id}/dispatch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{{id}}/dispatch",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "procurement",
+                "purchase-orders",
+                "{{id}}",
+                "dispatch"
+              ]
+            },
+            "description": "Dispatch the exact seller stock reserved for the PO or replace rejected and returned quantities. Requires current listing and verified seller authority.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"reference\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /vendor/procurement/purchase-orders/{id}/receive",
           "request": {
             "method": "POST",
@@ -733532,6 +733767,173 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"service_id\": \"{{service_id}}\",\n  \"service_version\": 1,\n  \"expected_version\": 1,\n  \"state\": \"\",\n  \"regions\": [],\n  \"starts_at\": \"\",\n  \"ends_at\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /artisan/job-requests/{id}/interest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/job-requests/{{id}}/interest",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "job-requests",
+                "{{id}}",
+                "interest"
+              ]
+            },
+            "description": "Record interest in an open direct invitation without approving price or attendance.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /artisan/job-requests/{id}/accept-invitation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/job-requests/{{id}}/accept-invitation",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "job-requests",
+                "{{id}}",
+                "accept-invitation"
+              ]
+            },
+            "description": "Acknowledge an invitation for assessment without booking work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /artisan/job-requests/{id}/clarifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/job-requests/{{id}}/clarifications",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "job-requests",
+                "{{id}}",
+                "clarifications"
+              ]
+            },
+            "description": "Read private service scope questions, answers and invitation history."
+          }
+        },
+        {
+          "name": "POST /artisan/job-requests/{id}/clarify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/job-requests/{{id}}/clarify",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "job-requests",
+                "{{id}}",
+                "clarify"
+              ]
+            },
+            "description": "Ask a scope question or answer the other party. Use question_id for replies. Price and access require separate approval.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"topic\": \"\",\n  \"detail\": \"\",\n  \"question_id\": \"{{question_id}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -735168,6 +735570,36 @@
           }
         },
         {
+          "name": "GET /vendor/returns",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/returns",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "returns"
+              ]
+            },
+            "description": "List returns visible to the Vendor owner by workspace, branch, order and state."
+          }
+        },
+        {
           "name": "GET /vendor/returns/{id}",
           "request": {
             "method": "GET",
@@ -735331,6 +735763,36 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "GET /vendor/shipments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/shipments",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "shipments"
+              ]
+            },
+            "description": "List shipments visible to the Vendor owner by workspace, branch, order and state."
           }
         },
         {
@@ -739854,6 +740316,81 @@
           }
         },
         {
+          "name": "POST /verification-cases/{id}/appeal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/verification-cases/{{id}}/appeal",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "verification-cases",
+                "{{id}}",
+                "appeal"
+              ]
+            },
+            "description": "Use recent step-up to challenge the exact rejected proof or category decision. Admin review never grants a role.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verification_id\": \"{{verification_id}}\",\n  \"grounds\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /verification-cases/{id}/appeal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/verification-cases/{{id}}/appeal",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "verification-cases",
+                "{{id}}",
+                "appeal"
+              ]
+            },
+            "description": "Read the owner-only pending or decided challenge without the private grounds."
+          }
+        },
+        {
           "name": "POST /verification-cases/{id}/submit",
           "request": {
             "method": "POST",
@@ -740510,6 +741047,51 @@
               ]
             },
             "description": "One owner work request with the artisan's quote and job records."
+          }
+        },
+        {
+          "name": "POST /vendor/managed-supply/{id}/claim",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/managed-supply/{{id}}/claim",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "managed-supply",
+                "{{id}}",
+                "claim"
+              ]
+            },
+            "description": "Review the exact claim history digest after recent step-up. Authorize or decline first. Record a received return or repaired or replaced warranty item for source confirmation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"action\": \"\",\n  \"reason\": \"\",\n  \"reference\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
@@ -742948,10 +743530,10 @@
                     "recommendations"
                   ]
                 },
-                "description": "Generate deterministic advisory suggestions from a scoped metric snapshot. No automatic purchases, dispatches or decisions.",
+                "description": "Generate deterministic advisory suggestions from a scoped metric snapshot. Owners may explicitly request ranking of action counts with current optional consent. No automated decisions.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"view\": \"\",\n  \"warehouse_id\": \"{{warehouse_id}}\",\n  \"category_key\": \"\",\n  \"currency\": \"\",\n  \"from\": \"\",\n  \"until\": \"\"\n}",
+                  "raw": "{\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"view\": \"\",\n  \"warehouse_id\": \"{{warehouse_id}}\",\n  \"category_key\": \"\",\n  \"currency\": \"\",\n  \"from\": \"\",\n  \"until\": \"\",\n  \"ai_ranking_consent\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -744633,6 +745215,38 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "GET /artisan/jobs/{id}/access-instructions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/jobs/{{id}}/access-instructions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "jobs",
+                    "{{id}}",
+                    "access-instructions"
+                  ]
+                },
+                "description": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant."
               }
             },
             {
@@ -747940,6 +748554,52 @@
               }
             },
             {
+              "name": "POST /vendor/procurement/purchase-orders/{id}/dispatch",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/procurement/purchase-orders/{{id}}/dispatch",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "procurement",
+                    "purchase-orders",
+                    "{{id}}",
+                    "dispatch"
+                  ]
+                },
+                "description": "Dispatch the exact seller stock reserved for the PO or replace rejected and returned quantities. Requires current listing and verified seller authority.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"reference\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /vendor/procurement/purchase-orders/{id}/receive",
               "request": {
                 "method": "POST",
@@ -749337,6 +749997,173 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"service_id\": \"{{service_id}}\",\n  \"service_version\": 1,\n  \"expected_version\": 1,\n  \"state\": \"\",\n  \"regions\": [],\n  \"starts_at\": \"\",\n  \"ends_at\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /artisan/job-requests/{id}/interest",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/job-requests/{{id}}/interest",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "job-requests",
+                    "{{id}}",
+                    "interest"
+                  ]
+                },
+                "description": "Record interest in an open direct invitation without approving price or attendance.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /artisan/job-requests/{id}/accept-invitation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/job-requests/{{id}}/accept-invitation",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "job-requests",
+                    "{{id}}",
+                    "accept-invitation"
+                  ]
+                },
+                "description": "Acknowledge an invitation for assessment without booking work.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /artisan/job-requests/{id}/clarifications",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/job-requests/{{id}}/clarifications",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "job-requests",
+                    "{{id}}",
+                    "clarifications"
+                  ]
+                },
+                "description": "Read private service scope questions, answers and invitation history."
+              }
+            },
+            {
+              "name": "POST /artisan/job-requests/{id}/clarify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/job-requests/{{id}}/clarify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "job-requests",
+                    "{{id}}",
+                    "clarify"
+                  ]
+                },
+                "description": "Ask a scope question or answer the other party. Use question_id for replies. Price and access require separate approval.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"topic\": \"\",\n  \"detail\": \"\",\n  \"question_id\": \"{{question_id}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -750973,6 +751800,36 @@
               }
             },
             {
+              "name": "GET /vendor/returns",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/returns",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "returns"
+                  ]
+                },
+                "description": "List returns visible to the Vendor owner by workspace, branch, order and state."
+              }
+            },
+            {
               "name": "GET /vendor/returns/{id}",
               "request": {
                 "method": "GET",
@@ -751136,6 +751993,36 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "GET /vendor/shipments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/shipments",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "shipments"
+                  ]
+                },
+                "description": "List shipments visible to the Vendor owner by workspace, branch, order and state."
               }
             },
             {
@@ -755659,6 +756546,81 @@
               }
             },
             {
+              "name": "POST /verification-cases/{id}/appeal",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/verification-cases/{{id}}/appeal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "verification-cases",
+                    "{{id}}",
+                    "appeal"
+                  ]
+                },
+                "description": "Use recent step-up to challenge the exact rejected proof or category decision. Admin review never grants a role.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verification_id\": \"{{verification_id}}\",\n  \"grounds\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /verification-cases/{id}/appeal",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/verification-cases/{{id}}/appeal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "verification-cases",
+                    "{{id}}",
+                    "appeal"
+                  ]
+                },
+                "description": "Read the owner-only pending or decided challenge without the private grounds."
+              }
+            },
+            {
               "name": "POST /verification-cases/{id}/submit",
               "request": {
                 "method": "POST",
@@ -756315,6 +757277,51 @@
                   ]
                 },
                 "description": "One owner work request with the artisan's quote and job records."
+              }
+            },
+            {
+              "name": "POST /vendor/managed-supply/{id}/claim",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/managed-supply/{{id}}/claim",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "managed-supply",
+                    "{{id}}",
+                    "claim"
+                  ]
+                },
+                "description": "Review the exact claim history digest after recent step-up. Authorize or decline first. Record a received return or repaired or replaced warranty item for source confirmation.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"action\": \"\",\n  \"reason\": \"\",\n  \"reference\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {

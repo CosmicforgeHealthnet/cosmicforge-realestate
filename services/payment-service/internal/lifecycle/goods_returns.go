@@ -186,10 +186,20 @@ func (s *Service) GoodsReturnStatus(ctx context.Context, id ids.ID) (GoodsRefund
 		return out, e
 	}
 	var failed, pending bool
-	e = s.DB.QueryRow(ctx, `SELECT coalesce(sum(r.amount_minor) FILTER(WHERE r.state='CONFIRMED_REFUNDED' AND NOT EXISTS(SELECT FROM financial_reversals v WHERE v.refund_id=r.refund_id)),0),
- coalesce(bool_or(r.state IN ('CONFIRMED_FAILED','CANCELLED') OR EXISTS(SELECT FROM financial_reversals v WHERE v.refund_id=r.refund_id)),false),
- coalesce(bool_or(r.state NOT IN ('CONFIRMED_FAILED','CANCELLED','CONFIRMED_REFUNDED')),false)
- FROM refund_attempts r JOIN allocation_lines l ON l.line_id=r.line_id WHERE l.allocation_id=$1 AND r.snapshot->>'authority_ref'=$2`, out.Allocation, out.authority()).Scan(&out.Refunded, &failed, &pending)
+	// A confirmed retry can resolve a failed attempt while other components
+	// are still pending. Never use another line's refund to clear the error.
+	e = s.DB.QueryRow(ctx, `WITH attempts AS (
+ SELECT r.refund_id,r.case_id,r.created_at,r.state,r.amount_minor,
+ EXISTS(SELECT FROM financial_reversals v WHERE v.refund_id=r.refund_id) reversed
+ FROM refund_attempts r JOIN allocation_lines l ON l.line_id=r.line_id WHERE l.allocation_id=$1 AND r.snapshot->>'authority_ref'=$2
+ ), outcomes AS (
+ SELECT *,coalesce(sum(amount_minor) FILTER(WHERE state='CONFIRMED_REFUNDED' AND NOT reversed)
+ OVER(PARTITION BY case_id ORDER BY created_at,refund_id ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING),0) recovered
+ FROM attempts)
+ SELECT coalesce(sum(amount_minor) FILTER(WHERE state='CONFIRMED_REFUNDED' AND NOT reversed),0),
+ coalesce(bool_or(reversed OR state IN ('CONFIRMED_FAILED','CANCELLED') AND recovered<amount_minor),false),
+ coalesce(bool_or(state NOT IN ('CONFIRMED_FAILED','CANCELLED','CONFIRMED_REFUNDED')),false)
+ FROM outcomes`, out.Allocation, out.authority()).Scan(&out.Refunded, &failed, &pending)
 	if e != nil {
 		return out, e
 	}

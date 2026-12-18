@@ -7,6 +7,7 @@ import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 // PublicProduct is the allow-list at both directory boundaries. Never include
 // owner identifiers, raw media, warehouse balances or the seller's internal SKU.
 type PublicProduct struct {
+	ImageCount   int             `json:"image_count,omitempty"`
 	Supply       *SupplyTerms    `json:"supply,omitempty"`
 	PackQuantity string          `json:"pack_quantity,omitempty"`
 	ReturnDays   int             `json:"return_window_days,omitempty"`

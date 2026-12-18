@@ -12,12 +12,17 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 )
 
 func TestRejectedEvidenceReapplication(t *testing.T) {
 	ctx := t.Context()
 	var owner ids.ID
+	var captured atomic.Pointer[map[string]any]
+	var phase atomic.Int32
+	admin, maker, checker := ids.New(), ids.New(), ids.New()
 	proof, prior, media, fresh, session := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
@@ -25,6 +30,32 @@ func TestRejectedEvidenceReapplication(t *testing.T) {
 		}
 		var data any
 		switch r.URL.Path {
+		case "/internal/v1/cases":
+			var b map[string]any
+			if json.NewDecoder(r.Body).Decode(&b) != nil || b["source_reference"] != r.Header.Get("Idempotency-Key") || b["kind"] != "HIGH_RISK" {
+				t.Error("wrong proof review")
+				http.Error(w, "bad", 400)
+				return
+			}
+			captured.Store(&b)
+			w.WriteHeader(201)
+			return
+		case "/internal/v1/cases/by-source":
+			body := *captured.Load()
+			digest := body["attributes"].(map[string]any)["digest"].(string)
+			stage := phase.Load()
+			if stage == 1 {
+				digest = strings.Repeat("0", 64)
+			}
+			d := map[string]any{"source_service": "artisan-service", "source_reference": body["source_reference"], "state": "OPEN", "kind": "HIGH_RISK", "attributes": map[string]string{"digest": digest}, "version": 1, "id": admin}
+			if stage > 0 {
+				d["state"], d["version"], d["outcome"] = "DECIDED", 3, "CLEARED"
+				d["proposed_by"], d["decided_by"] = maker, checker
+				if stage == 2 {
+					d["decided_by"] = maker
+				}
+			}
+			data = d
 		case "/internal/v1/verifications/" + proof.String():
 			data = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + prior.String(), "status": "REJECTED", "verification_type": "IDENTITY", "subject": map[string]any{"subject_type": "USER", "subject_domain": platform.DomainArtisan, "subject_id": owner}}
 		case "/internal/v1/media/" + fresh.String():
@@ -38,6 +69,7 @@ func TestRejectedEvidenceReapplication(t *testing.T) {
 	}))
 	defer source.Close()
 	t.Setenv("VERIFICATION_SERVICE_URL", source.URL)
+	t.Setenv("ADMIN_SERVICE_URL", source.URL)
 	k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 		rt.Cfg.Loader = config.New()
 		c, e := httpx.NewClient(httpx.ClientConfig{BaseURL: source.URL, Audience: string(platform.MediaDocumentService), Tokens: rt.Cfg.Identity.Signer})
@@ -73,8 +105,42 @@ func TestRejectedEvidenceReapplication(t *testing.T) {
 		}
 		return r
 	}
+	appealKey := ids.New().String()
+	challenge := func(key string, want int) map[string]any {
+		t.Helper()
+		r := k.ActorSession(owner, session, "POST", path+"/appeal", key, map[string]any{"verification_id": proof, "grounds": "Mistaken review of original document"})
+		if r.Status != want {
+			t.Fatalf("challenge %d want %d %s", r.Status, want, r.Raw)
+		}
+		return r.Data()
+	}
+	challenge(ids.New().String(), 403)
 	send(ids.New().String(), 403)
 	exec("UPDATE auth_sessions SET provider_step_up_at=now() WHERE id=$1", session)
+	appeal := challenge(appealKey, 202)
+	if appeal["id"] != challenge(appealKey, 202)["id"] {
+		t.Fatal("appeal duplicated")
+	}
+	challenge(ids.New().String(), 409)
+	if denied := k.Actor(k.Account("other-evidence@example.test"), "GET", path+"/appeal", "", nil); denied.Status != 404 {
+		t.Fatal("appeal visible to another provider")
+	}
+	for i := range 5 {
+		phase.Store(int32(i))
+		exec("UPDATE provider_proof_appeals SET next_attempt=now()")
+		e := k.App.Sweep(ctx)
+		if (e != nil) != (i == 1 || i == 2) {
+			t.Fatalf("review phase %d: %v", i, e)
+		}
+		v := k.Actor(owner, "GET", path+"/appeal", "", nil)
+		if v.Status != 200 || (v.Data()["state"] == "OVERTURNED") != (i >= 3) || strings.Contains(string(v.Raw), "Mistaken") {
+			t.Fatalf("challenge %s", v.Raw)
+		}
+	}
+	var stripped bool
+	if e := k.RT.Pool.QueryRow(ctx, `SELECT grounds IS NULL AND proof_id=$1 AND NOT EXISTS(SELECT FROM provider_role_grants WHERE state='ACTIVE') FROM provider_proof_appeals`, proof).Scan(&stripped); e != nil || !stripped {
+		t.Fatal("decision leaked grounds or granted access", e)
+	}
 	body["media_ids"] = []ids.ID{media}
 	send(ids.New().String(), 422)
 	body["media_ids"] = []ids.ID{fresh}
