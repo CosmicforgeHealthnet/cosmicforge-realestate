@@ -52,9 +52,10 @@ func procurementOwner(ctx context.Context, tx pgx.Tx, workspace ids.ID) error {
 }
 func (s *svc) newSupplier(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Workspace ids.ID `json:"workspace_id"`
-		Label     string `json:"label"`
-		Reference string `json:"reference"`
+		Workspace ids.ID     `json:"workspace_id"`
+		Label     string     `json:"label"`
+		Reference string     `json:"reference"`
+		Until     *time.Time `json:"retain_until"`
 	}
 	s.rt.Command(w, r, "procurement.supplier", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		if err := procurementOwner(ctx, tx, in.Workspace); err != nil {
@@ -62,15 +63,18 @@ func (s *svc) newSupplier(w http.ResponseWriter, r *http.Request) {
 		}
 		in.Label = strings.TrimSpace(in.Label)
 		in.Reference = strings.ToUpper(strings.TrimSpace(in.Reference))
-		if len(in.Label) < 2 || len(in.Label) > 160 || len(in.Reference) < 2 || len(in.Reference) > 100 {
+		if !supplierDetails(in.Label, in.Reference, in.Until, s.rt.Now()) {
 			return domainkit.Change{}, procurementInput()
 		}
 		id := ids.New()
-		tag, err := tx.Exec(ctx, "INSERT INTO vendor_supplier_profiles(id,workspace_id,label,reference) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", id, in.Workspace, in.Label, in.Reference)
+		tag, err := tx.Exec(ctx, "INSERT INTO vendor_supplier_profiles(id,workspace_id,label,reference,retain_until) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING", id, in.Workspace, in.Label, in.Reference, in.Until)
 		if err == nil && tag.RowsAffected() != 1 {
 			return domainkit.Change{}, procurementStale()
 		}
-		return procurementChange("supplier_created", "supplier_profile", id, 201, map[string]any{"kind": "DIRECT"}), err
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		return s.supplierChanged(ctx, tx, id, 1, "created", 201)
 	})
 }
 

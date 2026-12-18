@@ -14,11 +14,16 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Both callers bind the audience explicitly. The seller keeps only the
+// claim history from its own servicing period.
 const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWAITING_PAYMENT') AND o.expires_at<=clock_timestamp() THEN 'EXPIRED' ELSE o.state END,
- o.version,o.expires_at,EXISTS(SELECT FROM vendor_order_authorities a WHERE a.order_id=o.id),o.pickup,(SELECT jsonb_agg(jsonb_build_object('id',l.id,'recall_state',(SELECT recall_state FROM vendor_products WHERE id=(l.snapshot->>'product_id')::uuid),'product',l.snapshot,'seller_fee_minor',l.fee_minor,'tax_minor',l.tax_minor) ORDER BY l.id)
- FROM vendor_order_lines l WHERE l.order_id=o.id),
+ o.version,o.expires_at,EXISTS(SELECT FROM vendor_order_authorities a WHERE a.order_id=o.id),o.pickup,(SELECT jsonb_agg(jsonb_build_object('id',l.id,'state',prog.state,'accepted_qty',prog.accepted_qty,'returned_qty',prog.returned_qty,'cancellation',prog.cancellation,'recall_state',(SELECT recall_state FROM vendor_products WHERE id=(l.snapshot->>'product_id')::uuid),'product',l.snapshot,'seller_fee_minor',l.fee_minor,'tax_minor',l.tax_minor) ORDER BY l.id)
+ FROM vendor_order_lines l JOIN vendor_order_line_progress prog ON prog.id=l.id WHERE l.order_id=o.id),
  (SELECT jsonb_agg(jsonb_build_object('id',s.id,'window_id',s.window_id,'line_id',s.line_id,'quantity',s.qty::text,
- 'warranty',(SELECT jsonb_build_object('id',w.id,'issuer',w.issuer,'terms',w.terms,'starts_at',w.starts_at,'ends_at',w.ends_at,
+ 'warranty',(SELECT jsonb_build_object('id',w.id,'issuer',w.issuer,'terms',w.terms,
+ 'handover',(SELECT jsonb_build_object('handover_id',v.handover_id,'terms_digest',v.terms_digest,'servicing_name',v.servicing_name)
+ FROM vendor_warranty_proposals v WHERE audience.buyer AND v.warranty_id=w.id ORDER BY v.handover_id LIMIT 1),
+ 'servicing_name',(SELECT z.servicing_name FROM vendor_warranty_servicing z WHERE z.warranty_id=w.id),'starts_at',w.starts_at,'ends_at',w.ends_at,
  'state',CASE WHEN w.ends_at<=clock_timestamp() THEN 'EXPIRED' ELSE w.state END,
  'items',(SELECT jsonb_agg(jsonb_build_object('batch',i.batch,'serial',i.serial,'quantity',trim_scale(i.qty)::text) ORDER BY i.reservation_id)
  FROM vendor_warranty_items i WHERE i.warranty_id=w.id),
@@ -27,7 +32,7 @@ const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWA
  'response_due',CASE WHEN c.state IN ('SUBMITTED','APPEALED') THEN c.response_due END,'escalated_at',c.escalated_at,'issue',c.issue,'state',c.state,'submitted_at',c.submitted_at,
  'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at,
  'escalated_at',(SELECT late.escalated_at FROM vendor_product_claim_escalations late WHERE late.claim_id=ch.claim_id AND late.version=ch.version)) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id),
- 'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'version',c.version) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id))
+ 'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'version',c.version) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND (audience.buyer OR c.servicing_handover IS NULL)))
  FROM vendor_product_warranties w WHERE w.shipment_id=s.id),
  'seller_amount_minor',CASE WHEN s.state='ACCEPTED' THEN (SELECT
  floor(x.net*(x.prior_qty+s.qty)/x.qty)-floor(x.net*x.prior_qty/x.qty)
@@ -79,7 +84,7 @@ func (s *svc) sellerOrders(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a workspace."))
 		return
 	}
-	rows, err := s.rt.Pool.Query(ctx, sellerOrderSQL+` JOIN provider_workspace_memberships m ON m.workspace_id=o.workspace_id
+	rows, err := s.rt.Pool.Query(ctx, sellerOrderSQL+` CROSS JOIN (SELECT false buyer) audience JOIN provider_workspace_memberships m ON m.workspace_id=o.workspace_id
  WHERE m.account_id=$1 AND m.membership='OWNER' AND ($2::uuid IS NULL OR o.workspace_id=$2) AND ($3::uuid IS NULL OR o.id=$3)
  ORDER BY o.id DESC LIMIT 100`, domainkit.ActorID(ctx), workspace, id)
 	if err != nil {
@@ -105,6 +110,9 @@ func (s *svc) sellerOrders(w http.ResponseWriter, r *http.Request) {
 func missingOrder() error { return apperrors.NotFound("SELLER_ORDER_NOT_FOUND", "Order not found.") }
 
 func (s *svc) orderEvent(ctx context.Context, tx pgx.Tx, id, checkout ids.ID, state string, version int64) error {
+	if e := s.orderLineEvents(ctx, tx, id, version); e != nil {
+		return e
+	}
 	return s.emit(ctx, tx, "artisan.seller_order.updated.v1", "seller_order", id, map[string]any{"checkout_ref": checkout, "state": state, "version": version})
 }
 
@@ -139,7 +147,7 @@ func orderGroup(ctx context.Context, tx pgx.Tx, hold ids.ID) (domainkit.OrderGro
 	if err != nil {
 		return group, err
 	}
-	rows, err := tx.Query(ctx, sellerOrderSQL+" WHERE o.hold_id=$1 ORDER BY o.id", hold)
+	rows, err := tx.Query(ctx, sellerOrderSQL+" CROSS JOIN (SELECT true buyer) audience WHERE o.hold_id=$1 ORDER BY o.id", hold)
 	if err != nil {
 		return group, err
 	}

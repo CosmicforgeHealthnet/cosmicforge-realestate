@@ -79,6 +79,9 @@ type managedRecord struct {
 }
 
 func (s *svc) managedDispatch(w http.ResponseWriter, r *http.Request) {
+	s.submitManagedSupply(w, r, false)
+}
+func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award bool) {
 	var in domainkit.ManagedDispatch
 	var g domainkit.ManagedGrant
 	var quote domainkit.CommerceQuote
@@ -101,6 +104,9 @@ func (s *svc) managedDispatch(w http.ResponseWriter, r *http.Request) {
 			return staleManaged()
 		}
 		t := g.Terms
+		if (t.RFQ != nil) != award || award && (in.Source != "BUSINESS" || in.Organisation == nil || g.Assignment != g.Command || g.Action != domainkit.ManagedPurchase) {
+			return staleManaged()
+		}
 		if g.Decision != nil {
 			return staleManaged()
 		}
@@ -138,7 +144,11 @@ func (s *svc) managedDispatch(w http.ResponseWriter, r *http.Request) {
 		var e error
 		switch g.Action {
 		case domainkit.ManagedPurchase:
-			e = rec.reserve(ctx, tx, t, checks, quote)
+			if award {
+				e = s.awardBusinessStock(ctx, tx, &rec, g, in, checks, quote)
+			} else {
+				e = rec.reserve(ctx, tx, t, checks, quote)
+			}
 		case domainkit.ManagedRental:
 			e = s.managedRental(ctx, tx, &rec, t, equipment, eligibility)
 		case domainkit.ManagedService:
@@ -178,6 +188,13 @@ func (s *svc) managedDispatch(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, staleManaged()
 		}
+		if award {
+			a := t.RFQ
+			_, e = tx.Exec(ctx, "INSERT INTO vendor_business_awards(order_id,line_id,bid_id,bid_version,approved_digest,qty,amount_minor) VALUES($1,$2,$3,$4,$5,$6::text::numeric,$7)", rec.ID, a.Line, a.Bid, a.BidVersion, g.Digest, t.Quantity, t.Amount)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+		}
 		if rec.claimDelivery != nil {
 			event := domainkit.SupplyClaimEvent{Request: rec.ID, Version: 1, Kind: t.Claim, Action: "OPEN", State: rec.State, Reason: t.Scope, Previous: t.Delivery}
 			if e = recordClaimEvent(ctx, tx, event, *rec.claimDelivery, nil, &g.Approval); e != nil {
@@ -197,12 +214,15 @@ func (rec *managedRecord) reserve(ctx context.Context, tx pgx.Tx, t domainkit.Ma
 	if e != nil {
 		return e
 	}
+	return rec.reserveQuoted(ctx, tx, t, checks, line)
+}
+func (rec *managedRecord) reserveQuoted(ctx context.Context, tx pgx.Tx, t domainkit.ManagedTerms, checks saleChecks, line domainkit.QuotedLine) error {
 	if t.Amount-t.Tax != line.Amount {
 		return staleManaged()
 	}
 	rec.workspace = checks.scopes[0].Workspace
 	var lot, seller ids.ID
-	e = tx.QueryRow(ctx, `SELECT l.id,w.created_by FROM vendor_stock_lots l JOIN provider_workspaces w ON w.id=l.workspace_id
+	e := tx.QueryRow(ctx, `SELECT l.id,w.created_by FROM vendor_stock_lots l JOIN provider_workspaces w ON w.id=l.workspace_id
  WHERE l.workspace_id=$1 AND l.sku_id=$2 AND l.owner_ref='VENDOR' AND l.unit=$3 AND (l.expires_at IS NULL OR l.expires_at>$4)
  AND l.on_hand>=$5::text::numeric+(SELECT coalesce(sum(qty),0) FROM vendor_stock_reservations WHERE lot_id=l.id AND state='HELD' AND expires_at>clock_timestamp())
  ORDER BY l.expires_at NULLS LAST,l.id LIMIT 1 FOR UPDATE OF l`, rec.workspace, t.Variant, t.Unit, t.Deadline, t.Quantity).Scan(&lot, &seller)

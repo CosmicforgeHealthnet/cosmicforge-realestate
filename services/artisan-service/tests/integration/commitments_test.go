@@ -37,6 +37,9 @@ func exerciseCommerce(t *testing.T, run commerceScenario, finance ...http.Handle
 	exerciseSupplierCatalogue(t, run, nil, finance...)
 }
 func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier, finance ...http.Handler) {
+	exerciseCatalogue(t, run, extra, false, finance...)
+}
+func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier, servicing bool, finance ...http.Handler) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, pauseRead atomic.Bool
@@ -136,7 +139,7 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 		exec(`INSERT INTO vendor_product_uploads(media_id,workspace_id,created_by,purpose) VALUES ($1,$2,$3,'IMAGE')`, image, workspace, owner)
 		exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
  INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
- SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": title, "media_ids": []ids.ID{image}, "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": unit}, "listing_modes": []string{"READY_STOCK"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": title, "media_ids": []ids.ID{image}, "warranty_terms": "Factory defects", "warranty_days": 30, "allow_warranty_handover": servicing, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": unit}, "listing_modes": []string{"READY_STOCK"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
 		exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
 		exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,$4,$3)`, workspace, product, sku, unit)
 		exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)
@@ -435,6 +438,9 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 	var remainingCoverage func()
 	// Use verified-payment state fixtures to isolate manifest and inspection checks.
 	for i, outcome := range []string{"DAMAGED", "SHORTAGE", "ACCEPTED", "EXPIRY"} {
+		if servicing && outcome != "ACCEPTED" {
+			continue
+		}
 		seller := owners[b.Variant]
 		if outcome == "ACCEPTED" {
 			// A sooner-expiring single-unit lot must be traceable from its
@@ -777,6 +783,10 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 				t.Fatal("missing replacement or leaked cost", string(view.Raw))
 			}
 			expect(post(rma+"/request-refund", map[string]int{"version": 6, "amount_minor": 100}), 404)
+			if servicing {
+				exerciseServicing(t, k, verify.URL, &revoked, seller, sellerID, workspace, wid, buy, path)
+				return
+			}
 			remainingCoverage = func() {
 				t.Helper()
 				// A withdrawn seller still has obligations from the original sale.

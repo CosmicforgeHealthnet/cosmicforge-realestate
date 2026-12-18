@@ -104,14 +104,23 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  SELECT count(DISTINCT a.shift_id) assigned_shifts,count(*) FILTER(WHERE a.arrived_at IS NOT NULL) arrivals,
  count(*) FILTER(WHERE a.departed_at IS NOT NULL) departures
  FROM artisan_crew_assignments a JOIN dimensions d ON d.source='SERVICE' AND d.source_id=a.booking_id WHERE a.released_at IS NULL
-), claims AS (
- SELECT c.*,row_number() OVER(PARTITION BY c.warranty_id,c.workmanship_id,c.service_warranty_id ORDER BY c.submitted_at,c.id) claim_ordinal,
- row_number() OVER(PARTITION BY c.warranty_id,c.covered_reservation ORDER BY c.submitted_at,c.id) item_ordinal
- FROM vendor_warranty_claims c
+), scoped_claims AS (
+ SELECT c.* FROM vendor_warranty_claims c
  LEFT JOIN vendor_product_warranties p ON p.id=c.warranty_id LEFT JOIN vendor_shipments s ON s.id=p.shipment_id
  LEFT JOIN artisan_workmanship_warranties w ON w.id=c.workmanship_id
  LEFT JOIN artisan_service_warranties sw ON sw.id=c.service_warranty_id
  JOIN dimensions d ON d.source_id=coalesce(w.booking_id,sw.booking_id,s.order_id) AND d.source=CASE WHEN c.warranty_id IS NULL THEN 'SERVICE' ELSE 'GOODS' END
+ WHERE c.servicing_handover IS NULL
+ UNION ALL
+ SELECT c.* FROM vendor_warranty_claims c JOIN vendor_warranty_servicing z ON z.handover_id=c.servicing_handover
+ JOIN vendor_product_warranties w ON w.id=c.warranty_id JOIN vendor_shipments sh ON sh.id=w.shipment_id
+ JOIN provider_activity_dimensions d ON d.source='GOODS' AND d.source_id=sh.order_id AND d.workspace_id=z.origin
+ WHERE z.successor=$1 AND $2 IN ('VENDOR','ALL') AND $3::uuid IS NULL AND ($4='' OR d.category_key=$4)
+ AND c.submitted_at>=$5 AND c.submitted_at<$6
+), claims AS (
+ SELECT c.*,row_number() OVER(PARTITION BY c.warranty_id,c.workmanship_id,c.service_warranty_id ORDER BY c.submitted_at,c.id) claim_ordinal,
+ row_number() OVER(PARTITION BY c.warranty_id,c.covered_reservation ORDER BY c.submitted_at,c.id) item_ordinal
+ FROM scoped_claims c
 ), quality AS (
  SELECT count(*) warranty_claims,count(*) FILTER(WHERE EXISTS(SELECT FROM vendor_claim_history h WHERE h.claim_id=c.id AND h.state='APPEALED')) appealed,
  count(*) FILTER(WHERE c.service_warranty_id IS NOT NULL) supplemental_claims,

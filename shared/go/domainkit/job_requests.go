@@ -47,6 +47,7 @@ type QuoteItem struct {
 	Rate        int64  `json:"unit_minor"`
 }
 type JobEstimate struct {
+	Steps        []string    `json:"steps,omitempty"`
 	WarrantyDays int         `json:"warranty_days,omitempty"`
 	Scope        string      `json:"scope"`
 	Warranty     string      `json:"warranty_terms"`
@@ -58,7 +59,9 @@ type JobEstimate struct {
 	Lines        []QuoteItem `json:"lines"`
 }
 type JobQuote struct {
-	CrewSize int `json:"crew_size,omitempty"`
+	OptionGroup  *ids.ID `json:"option_group_id,omitempty"`
+	OptionNumber int     `json:"option_number,omitempty"`
+	CrewSize     int     `json:"crew_size,omitempty"`
 	JobEstimate
 	ID         ids.ID    `json:"id"`
 	Revision   int64     `json:"revision"`
@@ -70,15 +73,16 @@ type JobQuote struct {
 	Digest     string    `json:"digest,omitempty"`
 }
 type JobRequest struct {
-	Dispatch   *EmergencyDispatch `json:"dispatch,omitempty"`
-	ID         ids.ID             `json:"id"`
-	State      string             `json:"state"`
-	Version    int64              `json:"version"`
-	Demand     JobDemand          `json:"demand"`
-	Assessment string             `json:"assessment,omitempty"`
-	Reason     string             `json:"reason,omitempty"`
-	Booking    *ids.ID            `json:"booking_id,omitempty"`
-	Quotes     []JobQuote         `json:"quotes,omitempty"`
+	AcceptedQuoteDigest string             `json:"accepted_quote_digest,omitempty"`
+	Dispatch            *EmergencyDispatch `json:"dispatch,omitempty"`
+	ID                  ids.ID             `json:"id"`
+	State               string             `json:"state"`
+	Version             int64              `json:"version"`
+	Demand              JobDemand          `json:"demand"`
+	Assessment          string             `json:"assessment,omitempty"`
+	Reason              string             `json:"reason,omitempty"`
+	Booking             *ids.ID            `json:"booking_id,omitempty"`
+	Quotes              []JobQuote         `json:"quotes,omitempty"`
 }
 type JobDecision struct {
 	Version int64  `json:"version"`
@@ -92,4 +96,31 @@ type BuyerDemand struct {
 type BuyerJobDecision struct {
 	Buyer ids.ID `json:"buyer_ref"`
 	JobDecision
+}
+
+// CurrentOption resolves only the newest estimate group in a newest-first
+// request history. An older quote may remain visible after it is superseded.
+func (j JobRequest) CurrentOption(digest string) (JobQuote, bool) {
+	if digest == "" || len(j.Quotes) == 0 {
+		return JobQuote{}, false
+	}
+	primary := j.Quotes[0]
+	if primary.OptionGroup == nil {
+		return primary, primary.Digest == digest
+	}
+	if primary.OptionGroup.ValidateV7() != nil {
+		return JobQuote{}, false
+	}
+	for i, q := range j.Quotes {
+		if q.OptionGroup == nil || *q.OptionGroup != *primary.OptionGroup {
+			break
+		}
+		if i >= 3 || q.OptionNumber != i+1 || q.Request != j.ID || !q.Until.Equal(primary.Until) {
+			return JobQuote{}, false
+		}
+		if q.Digest == digest {
+			return q, true
+		}
+	}
+	return JobQuote{}, false
 }

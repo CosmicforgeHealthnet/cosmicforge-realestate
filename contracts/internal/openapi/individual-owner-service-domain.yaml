@@ -4694,6 +4694,10 @@ components:
           type: string
         region:
           type: string
+        rfq:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyAwardRef'
+            - type: "null"
         scope:
           type: string
         source_version:
@@ -6643,6 +6647,31 @@ components:
         - participant_id
         - method
         - status
+      type: object
+    SupplyAwardRef:
+      properties:
+        bid_id:
+          format: uuid
+          type: string
+        bid_version:
+          type: integer
+        line_id:
+          format: uuid
+          type: string
+        offer_digest:
+          type: string
+        request_id:
+          format: uuid
+          type: string
+        request_version:
+          type: integer
+      required:
+        - request_id
+        - line_id
+        - request_version
+        - bid_id
+        - bid_version
+        - offer_digest
       type: object
     SupplyDecision:
       properties:

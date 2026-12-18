@@ -3,6 +3,8 @@ package businesshttp
 import (
 	"context"
 	"net/http"
+	"net/url"
+	"slices"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/workforce"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
@@ -69,6 +71,11 @@ func (h *Handler) supplyScope(ctx context.Context, tx pgx.Tx, t tenant, rec doma
 		}
 		if !ok {
 			return managedDenied()
+		}
+	}
+	if o.Terms.RFQ != nil && (commit || o.Provider == nil && o.State == "AUTHORIZED") {
+		if e := h.checkRFQAward(ctx, tx, t, o, *rec.Line); e != nil {
+			return e
 		}
 	}
 	if commit {
@@ -225,7 +232,37 @@ func (h *Handler) supplyReconcile(w http.ResponseWriter, r *http.Request) {
 		return 200, current.Order, h.saveSupply(ctx, tx, t, current, rec.Order.State)
 	})
 }
-func (h *Handler) supplyOrders(w http.ResponseWriter, r *http.Request) {
+
+// These selectors can only narrow an already authorized property. Never
+// build authority from a department or branch supplied by the caller.
+func supplyHierarchy(q url.Values, target workforce.Target) bool {
+	for key, kind := range map[string]string{"department_id": "DEPARTMENT", "branch_id": "BRANCH"} {
+		if !q.Has(key) {
+			continue
+		}
+		id, e := ids.ParseV7(q.Get(key))
+		if len(q[key]) != 1 || e != nil || !slices.Contains(target.Ancestors, workforce.Scope{Organisation: target.Scope.Organisation, Kind: kind, ID: id}) {
+			return false
+		}
+		q.Del(key)
+	}
+	return true
+}
+func (h *Handler) supplyOrders(w http.ResponseWriter, r *http.Request) { h.supplyLedger(w, r, "", "") }
+func (h *Handler) supplyRentals(w http.ResponseWriter, r *http.Request) {
+	h.supplyLedger(w, r, domainkit.ManagedRental, "")
+}
+func (h *Handler) supplyServices(w http.ResponseWriter, r *http.Request) {
+	h.supplyLedger(w, r, domainkit.ManagedService, "")
+}
+func (h *Handler) supplyReturns(w http.ResponseWriter, r *http.Request) {
+	h.supplyLedger(w, r, domainkit.ManagedReturn, "RETURN")
+}
+func (h *Handler) supplyWarranties(w http.ResponseWriter, r *http.Request) {
+	h.supplyLedger(w, r, domainkit.ManagedReturn, "WARRANTY")
+}
+func (h *Handler) supplyRFQs(w http.ResponseWriter, r *http.Request) { h.supplyLedger(w, r, "RFQ", "") }
+func (h *Handler) supplyLedger(w http.ResponseWriter, r *http.Request, action, claim string) {
 	query := r.URL.Query()
 	property, e := ids.ParseV7(query.Get("property_id"))
 	var cursor ids.ID
@@ -236,19 +273,45 @@ func (h *Handler) supplyOrders(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, domainkit.SupplyConflict())
 		return
 	}
-	var orders []domainkit.SupplyOrder
+	var page any
 	e = database.WithTx(r.Context(), h.Auth.Service.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		t, _, e := h.authorize(ctx, tx, "finance:read", "COMPANY", ids.Nil, false)
 		if e != nil {
 			return e
 		}
-		if _, _, e = h.authorize(ctx, tx, "maintenance:read", "PROPERTY", property, false); e != nil {
+		_, target, e := h.authorize(ctx, tx, "maintenance:read", "PROPERTY", property, false)
+		if e != nil {
 			return e
 		}
-		orders, e = domainkit.ListSupply(ctx, tx, t.Organisation, property, cursor)
+		if !supplyHierarchy(query, target) {
+			return managedDenied()
+		}
+		if action == "" {
+			page, e = domainkit.ListSupply(ctx, tx, t.Organisation, property, cursor)
+			return e
+		}
+		var before *ids.ID
+		if !cursor.IsZero() {
+			before = &cursor
+		}
+		if action == "RFQ" {
+			rows, err := tx.Query(ctx, `SELECT grant_data,state,version,supplier_status,observed_at FROM business_supply_rfqs WHERE organisation_id=$1 AND property_id=$2 AND ($3::uuid IS NULL OR id<$3) ORDER BY id DESC LIMIT 50`, t.Organisation, property, before)
+			if err != nil {
+				return err
+			}
+			page, e = pgx.CollectRows(rows, pgx.RowToStructByPos[CorporateRFQ])
+			return e
+		}
+		rows, err := tx.Query(ctx, `SELECT projection FROM property_supply_orders WHERE principal_id=$1 AND property_id=$2 AND ($3::uuid IS NULL OR id<$3)
+ AND projection->>'action'=$4 AND ($5='' OR projection#>>'{terms,claim_kind}'=$5) ORDER BY id DESC LIMIT 50`, t.Organisation, property, before, action, claim)
+		if err != nil {
+			return err
+		}
+		page, e = pgx.CollectRows(rows, pgx.RowTo[domainkit.SupplyOrder])
 		return e
 	})
-	reply(w, r, 200, map[string]any{"items": orders}, e)
+	w.Header().Set("Cache-Control", "private, no-store")
+	reply(w, r, 200, map[string]any{"items": page}, e)
 }
 func (h *Handler) supplyCatalogue(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
@@ -257,7 +320,11 @@ func (h *Handler) supplyCatalogue(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, domainkit.SupplyConflict())
 		return
 	}
-	if _, _, e = h.authorize(r.Context(), h.Auth.Service.Pool, "maintenance:read", "PROPERTY", property, false); e != nil {
+	_, target, e := h.authorize(r.Context(), h.Auth.Service.Pool, "maintenance:read", "PROPERTY", property, false)
+	if e == nil && !supplyHierarchy(q, target) {
+		e = managedDenied()
+	}
+	if e != nil {
 		reply(w, r, 0, nil, e)
 		return
 	}

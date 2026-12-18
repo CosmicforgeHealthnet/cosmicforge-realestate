@@ -73,8 +73,10 @@ func (s *svc) qualityMetrics(w http.ResponseWriter, r *http.Request) {
  SELECT jsonb_build_object('role',m.role,'workspace_id',m.workspace_id,'commitments',count(x.workspace_id),
  'completed',count(*) FILTER(WHERE x.completed),'cancelled',count(*) FILTER(WHERE x.cancelled),'no_show',count(*) FILTER(WHERE x.missed),'rework',count(*) FILTER(WHERE x.rework),
  'warranty',(SELECT jsonb_build_object('covered',count(*),'claimed',count(*) FILTER(WHERE claims>0),'recurrent',count(*) FILTER(WHERE claims>1)) FROM (
- SELECT (SELECT count(*) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id) claims FROM vendor_product_warranties w JOIN vendor_shipments h ON h.id=w.shipment_id
+ SELECT (SELECT count(*) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND c.servicing_handover IS NULL) claims FROM vendor_product_warranties w JOIN vendor_shipments h ON h.id=w.shipment_id
  JOIN vendor_seller_orders o ON o.id=h.order_id WHERE o.workspace_id=m.workspace_id AND m.role='VENDOR'
+ UNION ALL SELECT (SELECT count(*) FROM vendor_warranty_claims c WHERE c.servicing_handover=z.handover_id) FROM vendor_warranty_servicing z
+ WHERE z.successor=m.workspace_id AND m.role='VENDOR'
  UNION ALL SELECT (SELECT count(*) FROM vendor_warranty_claims c WHERE c.workmanship_id=w.id) FROM artisan_workmanship_warranties w
  JOIN artisan_service_bookings b ON b.id=w.booking_id JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_services s ON s.id=t.service_id
  WHERE s.workspace_id=m.workspace_id AND m.role='ARTISAN'
@@ -84,7 +86,7 @@ func (s *svc) qualityMetrics(w http.ResponseWriter, r *http.Request) {
  JOIN vendor_warranty_claims c ON c.id=e.claim_id JOIN artisan_service_warranties w ON w.id=c.service_warranty_id WHERE w.workspace_id=m.workspace_id)
  ELSE (SELECT count(*) FROM vendor_product_claim_escalations e JOIN vendor_warranty_claims c ON c.id=e.claim_id
  JOIN vendor_product_warranties w ON w.id=c.warranty_id JOIN vendor_shipments h ON h.id=w.shipment_id
- JOIN vendor_seller_orders o ON o.id=h.order_id WHERE o.workspace_id=m.workspace_id) END,
+ JOIN vendor_seller_orders o ON o.id=h.order_id LEFT JOIN vendor_warranty_servicing z ON z.handover_id=c.servicing_handover WHERE coalesce(z.successor,o.workspace_id)=m.workspace_id) END,
  'collection',CASE WHEN m.role='VENDOR' THEN (SELECT jsonb_build_object('accepted_shipments',count(*),
  'mean_seconds_to_acceptance',round(avg(extract(epoch from sh.inspected_at-o.created_at))))
  FROM vendor_shipments sh JOIN vendor_seller_orders o ON o.id=sh.order_id WHERE o.workspace_id=m.workspace_id AND sh.state='ACCEPTED') END,

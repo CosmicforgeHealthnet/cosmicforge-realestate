@@ -6599,6 +6599,13 @@ components:
           items:
             $ref: '#/components/schemas/QuoteItem'
           type: array
+        option_group_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        option_number:
+          type: integer
         request_id:
           format: uuid
           type: string
@@ -7985,6 +7992,10 @@ components:
           type: string
         region:
           type: string
+        rfq:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyAwardRef'
+            - type: "null"
         scope:
           type: string
         source_version:
@@ -8046,6 +8057,8 @@ components:
           type: string
         region:
           type: string
+        rfq:
+          $ref: '#/components/schemas/SupplyAwardRefInput'
         scope:
           type: string
         source_version:
@@ -12823,6 +12836,50 @@ components:
         - version
         - seller_minor
         - released_minor
+      type: object
+    SupplyAwardRef:
+      properties:
+        bid_id:
+          format: uuid
+          type: string
+        bid_version:
+          type: integer
+        line_id:
+          format: uuid
+          type: string
+        offer_digest:
+          type: string
+        request_id:
+          format: uuid
+          type: string
+        request_version:
+          type: integer
+      required:
+        - request_id
+        - line_id
+        - request_version
+        - bid_id
+        - bid_version
+        - offer_digest
+      type: object
+    SupplyAwardRefInput:
+      additionalProperties: false
+      properties:
+        bid_id:
+          format: uuid
+          type: string
+        bid_version:
+          type: integer
+        line_id:
+          format: uuid
+          type: string
+        offer_digest:
+          type: string
+        request_id:
+          format: uuid
+          type: string
+        request_version:
+          type: integer
       type: object
     SupplyCheckoutInput:
       additionalProperties: false

@@ -292,7 +292,7 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],
 			"ADMIN_SERVICE_URL", p.internal[platform.AdminService], "PM_SWEEP_INTERVAL", "1s", "PM_INVITATION_ACCEPT_URL", "https://manager.cross.test/invitations/accept", "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 			"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng"),
-		platform.ArtisanService:              append(userTokens(platform.ArtisanService), "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService]),
+		platform.ArtisanService:              append(userTokens(platform.ArtisanService), "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService]),
 		platform.ProfessionalServicesService: append(userTokens(platform.ProfessionalServicesService), "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService]),
 		platform.AdminService: append(userTokens(platform.AdminService), "ADMIN_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(p.adminMFAKey), "ADMIN_MFA_ENCRYPTION_KEY_ID", "mfa-cross",
 			// Test bootstrap of admin identities only (roles granted at

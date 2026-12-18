@@ -23,6 +23,10 @@ func TestMixedCheckout(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	sku, hold, pickup, policy, slot, pkg, booking, order := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	wallet, intent, allocation := ids.New(), ids.New(), ids.New()
+	var signedBuyer atomic.Value
+	var claims, consents atomic.Int32
+	workWarranty, productWarranty, handover := ids.New(), ids.New(), ids.New()
+	consent := domainkit.WarrantyConsent{ID: handover, Warranty: productWarranty, Accept: true, Terms: strings.Repeat("e", 64)}
 	var preview atomic.Pointer[domainkit.CommerceQuote]
 	var stored atomic.Pointer[domainkit.OrderGroup]
 	var status atomic.Pointer[domainkit.GoodsStatus]
@@ -58,8 +62,32 @@ func TestMixedCheckout(t *testing.T) {
 				Visit: &domainkit.MixedVisit{Package: pkg, Version: 1, Dependency: "COLLECT_BEFORE_INSTALL", Booking: booking, Terms: domainkit.BookingTerms{Property: "RESIDENTIAL", Slot: domainkit.ServiceSlot{ID: slot, Start: now.Add(3 * time.Hour)}, Service: domainkit.PublicService{ServiceTerms: domainkit.ServiceTerms{Rate: 4000, Currency: "NGN"}}}}}
 			raw, _ := json.Marshal(q)
 			q.Digest = security.SHA256Hex(raw)
+			signedBuyer.Store(in.Buyer)
 			preview.Store(&q)
 			reply(q)
+		case path == "/internal/v1/vendor-artisan/bookings/"+booking.String()+"/claims":
+			var b map[string]any
+			if e := json.NewDecoder(r.Body).Decode(&b); e != nil || len(b) != 4 || b["warranty_id"] != workWarranty.String() || b["buyer_ref"] != signedBuyer.Load().(ids.ID).String() || b["detail"] != "Installation fault" || b["action"] != "submit" {
+				t.Error("wrong workmanship claim", e, b)
+			}
+			claims.Add(1)
+			reply(map[string]any{"id": ids.New(), "warranty_id": workWarranty, "state": "SUBMITTED"})
+		case path == "/internal/v1/vendor-artisan/commerce/claims":
+			var b domainkit.BuyerClaim
+			if e := json.NewDecoder(r.Body).Decode(&b); e != nil || b.Warranty != productWarranty || b.Buyer != signedBuyer.Load() || b.Batch != "kit" || b.Serial != "A101" || b.Checkout != preview.Load().Checkout || b.Quote != preview.Load().ID || b.Digest != preview.Load().Digest {
+				t.Error("wrong product claim", e, b)
+			}
+			claims.Add(1)
+			reply(map[string]any{"id": ids.New(), "warranty_id": productWarranty, "state": "SUBMITTED"})
+		case path == "/internal/v1/vendor-artisan/commerce/warranty-handover":
+			var b domainkit.BuyerWarrantyConsent
+			if e := json.NewDecoder(r.Body).Decode(&b); e != nil || b.WarrantyConsent != consent || b.Buyer != signedBuyer.Load() || b.Checkout != preview.Load().Checkout || b.Quote != preview.Load().ID || b.Digest != preview.Load().Digest {
+				t.Error("wrong consent", e, b)
+			}
+			if consents.Add(1) == 1 {
+				b.ID = ids.New()
+			}
+			reply(b.WarrantyConsent)
 		case strings.HasSuffix(path, "/commitments/hold"):
 			q := preview.Load()
 			reply(domainkit.CommerceHold{ID: hold, State: "HELD", Quote: q.ID, Expires: q.Expires})
@@ -279,6 +307,31 @@ func TestMixedCheckout(t *testing.T) {
 		t.Fatal("duplicate payment")
 	}
 	call("/combined/cancel"+query, map[string]int{"version": 3}, 409)
+	denied := consent
+	denied.Accept = false
+	hpath := root + "/warranty-handover"
+	call(hpath, denied, 409)
+	if r := k.Actor(k.Account("another-warranty@example.test"), "POST", hpath, ids.New().String(), consent); r.Status != 404 {
+		t.Fatal("foreign consent", r.Status)
+	}
+	call(hpath, consent, 409)
+	key := ids.New().String()
+	for range 2 {
+		if r := k.Actor(buyer, "POST", hpath, key, consent); r.Status != 200 || r.Data()["handover_id"] != handover.String() {
+			t.Fatal("handover", string(r.Raw))
+		}
+	}
+	input := map[string]any{"coverage_type": "UNSUPPORTED", "action": "submit", "detail": "Installation fault", "warranty_id": workWarranty}
+	call(root+"/claims", input, 409)
+	input["coverage_type"] = "WORKMANSHIP"
+	input["serial"] = "A101"
+	call(root+"/claims", input, 409)
+	delete(input, "serial")
+	call(root+"/claims", input, 200)
+	call(root+"/claims", map[string]any{"action": "submit", "detail": "Factory defect", "warranty_id": productWarranty, "batch": "kit", "serial": "A101"}, 200)
+	if claims.Load() != 2 || consents.Load() != 2 {
+		t.Fatal("duplicate or misrouted claim", claims.Load(), consents.Load())
+	}
 	path := "/combined/transactions/" + id + "/release"
 	release := map[string]any{"booking_id": booking, "amount_minor": 3960, "report_digest": report, "authorize_release": true}
 	call(path, release, 409)

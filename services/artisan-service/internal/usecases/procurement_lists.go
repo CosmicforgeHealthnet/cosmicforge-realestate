@@ -7,15 +7,15 @@ import (
 )
 
 func (s *svc) supplierList(w http.ResponseWriter, r *http.Request) {
-	s.privatePage(w, r, `SELECT p.id,jsonb_build_object('id',p.id,'label',p.label,'reference',p.reference,'workspace_id',p.workspace_id,'kind','DIRECT')
+	s.privatePage(w, r, `SELECT p.id,jsonb_build_object('id',p.id,'label',p.label,'reference',p.reference,'workspace_id',p.workspace_id,'version',p.version,'retain_until',p.retain_until,'kind','DIRECT')
  FROM vendor_supplier_profiles p JOIN provider_workspaces w ON w.id=p.workspace_id
- WHERE ($2::uuid IS NULL OR p.id<$2) AND (w.created_by=$1 OR EXISTS(SELECT FROM provider_staff g WHERE g.workspace_id=w.id
+ WHERE p.erased_at IS NULL AND (p.retain_until IS NULL OR p.retain_until>clock_timestamp()) AND ($2::uuid IS NULL OR p.id<$2) AND (w.created_by=$1 OR EXISTS(SELECT FROM provider_staff g WHERE g.workspace_id=w.id
  AND g.account_id=$1 AND g.state='ACTIVE' AND 'VENDOR_WAREHOUSE'=ANY(g.permissions))) ORDER BY p.id DESC LIMIT 51`)
 }
 
 func (s *svc) rfqList(w http.ResponseWriter, r *http.Request) {
 	// Sellers see neither the competing field, the budget nor the buyer's stock references.
-	s.privatePage(w, r, `SELECT r.id,jsonb_build_object('id',r.id,'access',r.access,'deadline',r.deadline,'currency',r.currency,'region',w.region,
+	s.privatePage(w, r, `SELECT r.id,jsonb_build_object('id',r.id,'access',r.access,'deadline',r.deadline,'currency',r.currency,'region',coalesce(w.region,r.source_region),
  'state',CASE WHEN r.deadline<=clock_timestamp() AND r.state IN ('OPEN','PARTIALLY_AWARDED') THEN 'EXPIRED' ELSE r.state END,
  'lines',(SELECT jsonb_agg(jsonb_build_object('id',l.id,'type_id',l.type_id,'specification',l.specification,
  'quantity',trim_scale(l.qty)::text,'unit',l.unit,'due_at',l.due_at,'allowed_brands',l.allowed_brands,'allowed_grades',l.allowed_grades)
@@ -23,7 +23,7 @@ func (s *svc) rfqList(w http.ResponseWriter, r *http.Request) {
  'replenishment_version',l.replenishment_version) ELSE '{}'::jsonb END ORDER BY l.id) FROM vendor_rfq_lines l WHERE l.rfq_id=r.id))
  ||CASE WHEN r.created_by=$1 THEN jsonb_build_object('workspace_id',r.workspace_id,'warehouse_id',r.warehouse_id,'budget_minor',r.budget,
  'committed_minor',r.committed,'version',r.version,'invite',coalesce((SELECT jsonb_agg(i.seller_id) FROM vendor_rfq_invitations i WHERE i.rfq_id=r.id),'[]'::jsonb)) ELSE '{}'::jsonb END
- FROM vendor_rfqs r JOIN vendor_warehouses w ON w.id=r.warehouse_id
+ FROM vendor_rfqs r LEFT JOIN vendor_warehouses w ON w.id=r.warehouse_id
  WHERE ($2::uuid IS NULL OR r.id<$2) AND (r.created_by=$1 OR (`+activeRFQ+` AND
  ((r.access='DIRECT' AND `+directStaff+`) OR `+bidderAccess+`))) ORDER BY r.id DESC LIMIT 51`)
 }

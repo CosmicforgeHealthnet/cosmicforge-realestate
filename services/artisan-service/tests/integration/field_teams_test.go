@@ -148,13 +148,46 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	expect(post(workers[0], field+"/safety-check", safety), 409)
 	safety["permits_checked"] = true
 	expect(post(workers[0], field+"/safety-check", safety), 200)
-	if status := expect(k.Actor(owner, "GET", field+"/field-status", "", nil), 200); len(status["records"].([]any)) != 3 || status["check_required"] != true {
+	if status := expect(k.Actor(owner, "GET", field+"/field-status", "", nil), 200); len(status["records"].([]any)) != 4 || status["check_required"] != true {
 		t.Fatal(status)
 	}
 	v := map[string]int{"version": 7}
+	guestDevice := ids.New()
+	guestGrant := expect(post(workers[1], field+"/offline-grants", map[string]any{"device_id": guestDevice, "version": 7}), 201)
 	for _, op := range []string{"arrive", "depart"} {
+		kind := map[string]string{"arrive": "CHECK_IN", "depart": "CHECK_OUT"}[op]
+		pending := map[string]any{"device_id": guestDevice, "grant_id": guestGrant["id"], "observed_at": time.Now().UTC(), "operation_id": ids.New(), "kind": kind, "version": 7}
+		observe := func(status int) map[string]any {
+			return expect(post(workers[1], field+"/offline-sync", pending), status)
+		}
+		pending["detail"] = "Private location"
+		observe(400)
+		delete(pending, "detail")
+		if op == "arrive" {
+			pending["kind"] = "CHECK_OUT"
+			observe(409)
+			pending["kind"] = kind
+		}
+		result := observe(202)
+		if result["status"] != "PENDING" || result["received_at"] == nil || result["observed_at"] == nil || observe(200)["id"] != result["id"] {
+			t.Fatal("offline attendance was not pending", result)
+		}
+		pending["operation_id"] = ids.New()
+		observe(409)
+		expect(manage(field+"/offline-review", map[string]any{"record_id": result["id"], "decision": "ACKNOWLEDGED", "reason": "Confirm offline attendance"}), 409)
 		expect(post(workers[1], assistant+"/"+op, v), 200)
 		expect(post(workers[1], assistant+"/"+op, v), 409)
+		records := expect(k.Actor(owner, "GET", field+"/field-status", "", nil), 200)["records"].([]any)
+		matched := false
+		for _, value := range records {
+			rec := value.(map[string]any)
+			if rec["id"] == result["id"] && rec["status"] == "MATCHED" && rec["received_at"] != nil && rec["decided_at"] != nil {
+				matched = true
+			}
+		}
+		if !matched {
+			t.Fatalf("missing live match for %s", kind)
+		}
 	}
 	sheet := map[string]any{"currency": "NGN", "amount_minor": 2400, "work_note": "Site inspection", "break_seconds": 0}
 	expect(post(workers[0], assistant+"/timesheets", sheet), 409)

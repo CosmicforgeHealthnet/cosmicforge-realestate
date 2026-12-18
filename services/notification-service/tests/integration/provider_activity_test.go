@@ -14,6 +14,7 @@ func TestProviderActivityTemplates(t *testing.T) {
 		t.Fatal(r.status, string(r.body))
 	}
 	templates := map[string]string{
+		"publication": "TRANSACTIONAL", "staff": "ACCOUNT", "rfq": "ACTIVITY", "attendance": "TRANSACTIONAL",
 		"role":        "ACCOUNT",
 		"stock":       "ACTIVITY",
 		"order":       "TRANSACTIONAL",

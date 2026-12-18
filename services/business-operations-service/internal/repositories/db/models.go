@@ -769,6 +769,24 @@ type BusinessSession struct {
 	MfaAt           *time.Time
 }
 
+type BusinessSupplyRfq struct {
+	ID             ids.ID
+	OrganisationID ids.ID
+	PropertyID     ids.ID
+	BudgetID       ids.ID
+	LineNo         int32
+	CreatedBy      ids.ID
+	ApprovalID     *ids.ID
+	Version        int64
+	State          string
+	GrantData      []byte
+	SupplierStatus []byte
+	ObservedAt     *time.Time
+	SyncAfter      time.Time
+	SyncFailures   int32
+	CreatedAt      time.Time
+}
+
 type Campaign struct {
 	ID                  ids.ID
 	OrganisationID      ids.ID

@@ -4,6 +4,12 @@
 
 The recorded evidence covers development checkpoints. A release must have a single staging SHA with all internal requirements and journeys accepted and all five gates successful. No release, host change or activation is recorded here.
 
+## Staging checkpoint ce45664
+
+All five workflows succeeded on [ce45664](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/ce45664af9fc18f1cf8e1c66e93c876947bf1629). The [checkpoint record](checkpoint-ce45664.json) contains the five run URLs, 12 image digests, the manifest checksum, 15 test artifact hashes, 44 process results, reported queue counts and contention measurements. The two process suites ran complementary groups of 7 and 37 tests. Across all packages 1,115 top-level tests passed. No top-level result was skipped or failed.
+
+The reviewed matrix at that revision accepted 187 of 428 groups and 24 of 43 journeys. The carrier isolation test required a separate build tag. Four transport groups had no CI result for that specific test. The next workflow retains the ordinary build and runs the isolated transport test separately. The six deployment checks use the staging configuration checker with the matching commit and manifest. They do not represent six additional Go tests.
+
 ## Review evidence
 
 - The [specification](../../specifications/vendor-artisan-master-backend-v1.1.md) defines 56 sections. The [working matrix](../vendor-artisan-requirements-matrix.json) and [clause index](acceptance-clauses.json) record source text, mapped files and tests. The [current counts](../vendor-artisan-inventory.json) are regenerated with the implementation.

@@ -61,7 +61,7 @@ func (s *svc) startProductUpload(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a file for the selected role."))
 		return
 	}
-	visit := in.Purpose == "SERVICE_BEFORE" || in.Purpose == "SERVICE_AFTER" || in.Purpose == "SERVICE_CHANGE"
+	visit := in.Purpose == "SERVICE_DURING" || in.Purpose == "SERVICE_BEFORE" || in.Purpose == "SERVICE_AFTER" || in.Purpose == "SERVICE_CHANGE"
 	if visit != (in.Booking != nil) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a booking for visit evidence only."))
 		return
@@ -75,9 +75,9 @@ func (s *svc) startProductUpload(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	switch in.Purpose {
-	case "SERVICE_BEFORE", "SERVICE_AFTER", "SERVICE_CHANGE":
+	case "SERVICE_BEFORE", "SERVICE_AFTER", "SERVICE_CHANGE", "SERVICE_DURING":
 		err = s.rt.Pool.QueryRow(ctx, "SELECT t.worker_id,w.legal_type"+strings.Replace(visitScope, " WHERE b.id=", " JOIN provider_workspaces w ON w.id=s.workspace_id WHERE b.id=", 1)+currentLead+`=$2 AND s.workspace_id=$3 AND
- (($4='SERVICE_BEFORE' AND b.visit_state IN ('CHECKED_IN','REWORK')) OR ($4='SERVICE_AFTER' AND b.visit_state='WORKING') OR ($4='SERVICE_CHANGE' AND b.visit_state='PAUSED'))`, *in.Booking, domainkit.ActorID(ctx), workspace, in.Purpose).Scan(&creator, &kind)
+ (($4='SERVICE_BEFORE' AND b.visit_state IN ('CHECKED_IN','REWORK')) OR ($4 IN ('SERVICE_AFTER','SERVICE_DURING') AND b.visit_state='WORKING') OR ($4='SERVICE_CHANGE' AND b.visit_state='PAUSED'))`, *in.Booking, domainkit.ActorID(ctx), workspace, in.Purpose).Scan(&creator, &kind)
 		if errors.Is(err, pgx.ErrNoRows) {
 			domainkit.Fail(w, r, missingBooking())
 			return

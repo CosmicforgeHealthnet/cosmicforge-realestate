@@ -28,24 +28,25 @@ type productVariant struct {
 }
 
 type productDraft struct {
-	Supply        *domainkit.SupplyTerms     `json:"supply,omitempty"`
-	ReturnDays    int                        `json:"return_window_days,omitempty"`
-	WarrantyDays  int                        `json:"warranty_days,omitempty"`
-	Issuer        string                     `json:"warranty_issuer,omitempty"`
-	Workspace     ids.ID                     `json:"workspace_id"`
-	Type          ids.ID                     `json:"category_type_id"`
-	SchemaVersion int                        `json:"schema_version"`
-	Title         string                     `json:"title"`
-	Description   string                     `json:"description"`
-	Attributes    map[string]json.RawMessage `json:"attributes"`
-	Modes         []string                   `json:"listing_modes"`
-	Variants      []productVariant           `json:"variants"`
-	Currency      string                     `json:"currency"`
-	MediaIDs      []ids.ID                   `json:"media_ids,omitempty"`
-	Region        string                     `json:"region,omitempty"`
-	Delivery      string                     `json:"delivery_terms,omitempty"`
-	Returns       string                     `json:"return_terms,omitempty"`
-	Warranty      string                     `json:"warranty_terms,omitempty"`
+	Supply                *domainkit.SupplyTerms     `json:"supply,omitempty"`
+	ReturnDays            int                        `json:"return_window_days,omitempty"`
+	AllowWarrantyHandover bool                       `json:"allow_warranty_handover,omitempty"`
+	WarrantyDays          int                        `json:"warranty_days,omitempty"`
+	Issuer                string                     `json:"warranty_issuer,omitempty"`
+	Workspace             ids.ID                     `json:"workspace_id"`
+	Type                  ids.ID                     `json:"category_type_id"`
+	SchemaVersion         int                        `json:"schema_version"`
+	Title                 string                     `json:"title"`
+	Description           string                     `json:"description"`
+	Attributes            map[string]json.RawMessage `json:"attributes"`
+	Modes                 []string                   `json:"listing_modes"`
+	Variants              []productVariant           `json:"variants"`
+	Currency              string                     `json:"currency"`
+	MediaIDs              []ids.ID                   `json:"media_ids,omitempty"`
+	Region                string                     `json:"region,omitempty"`
+	Delivery              string                     `json:"delivery_terms,omitempty"`
+	Returns               string                     `json:"return_terms,omitempty"`
+	Warranty              string                     `json:"warranty_terms,omitempty"`
 }
 
 type productView struct {
@@ -71,7 +72,7 @@ func (d *productDraft) validate() (catalogue.Node, error) {
 		return node, apperrors.Unprocessable("INVALID_PRODUCT_ATTRIBUTES", err.Error())
 	}
 	d.Issuer = strings.TrimSpace(d.Issuer)
-	if d.ReturnDays < 0 || d.ReturnDays > 36500 || d.WarrantyDays < 0 || d.WarrantyDays > 36500 ||
+	if d.AllowWarrantyHandover && d.WarrantyDays == 0 || d.ReturnDays < 0 || d.ReturnDays > 36500 || d.WarrantyDays < 0 || d.WarrantyDays > 36500 ||
 		(d.WarrantyDays > 0) != (d.Issuer != "") || len(d.Issuer) > 160 || d.WarrantyDays > 0 && strings.TrimSpace(d.Warranty) == "" || d.ReturnDays > 0 && strings.TrimSpace(d.Returns) == "" {
 		return node, apperrors.InvalidRequest("Specify whole days and matching terms. A dated warranty needs its issuer.")
 	}

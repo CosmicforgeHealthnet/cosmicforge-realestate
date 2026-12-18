@@ -90,7 +90,11 @@ func exerciseServiceTeam(t *testing.T, urgent, team bool) {
 	var calls atomic.Int32
 	var firstKey, receipt atomic.Value
 	if urgent {
+		scopedNotice := captureScopedNotice(t, "artisan-calendar@example.test", "artisan.provider_publication", "TRANSACTIONAL")
 		mailer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if scopedNotice(w, r) {
+				return
+			}
 			if r.Method == "GET" {
 				snapshot := receipt.Load().(map[string]any)
 				if r.URL.Path != "/internal/v1/notifications/"+snapshot["notification_id"].(ids.ID).String() {
@@ -155,7 +159,7 @@ func exerciseServiceTeam(t *testing.T, urgent, team bool) {
 		case "/internal/v1/beneficiary-authorities":
 			maxMinor := 24000.0
 			if urgent {
-				maxMinor = 170000
+				maxMinor = 180000
 			}
 			if b["role"] != "ARTISAN" || b["max_minor"] != maxMinor || len(b["components"].([]any)) != 2 {
 				t.Errorf("wrong authority %v", b)
@@ -364,26 +368,66 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 		attend("check-in", domainkit.VisitInput{Version: 2, Code: grant.Code})
 		attend("start", domainkit.VisitInput{Version: 3, Media: photo("SERVICE_BEFORE"), Detail: "Isolated valve"})
-		attend("submit", domainkit.VisitInput{Version: 4, Media: photo("SERVICE_AFTER"), Detail: "Temporary seal installed"})
+		attend("pause", domainkit.VisitInput{Version: 4, Detail: "Additional joint needs sealing"})
+		change := domainkit.VisitInput{Version: 5, Amount: 10000, Media: photo("SERVICE_CHANGE"), Detail: "Seal adjacent joint"}
+		expect(k.Actor(owner, "POST", path+"/visit/propose-change", ids.New().String(), change), 409)
+		var original string
+		if e := k.RT.Pool.QueryRow(ctx, "SELECT digest FROM artisan_service_bookings WHERE id=$1", visitID).Scan(&original); e != nil {
+			t.Fatal(e)
+		}
+		limit := domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: 5, Digest: original, Detail: "Allow for the second joint", PreviousCap: 175000, Cap: 185000}}
+		expect(decision("visit/raise-cap", limit), 409)
+		limit.AuthorizeCap = true
+		wrong := limit
+		wrong.Digest = strings.Repeat("0", 64)
+		expect(decision("visit/raise-cap", wrong), 409)
+		wrong = limit
+		wrong.PreviousCap--
+		expect(decision("visit/raise-cap", wrong), 409)
+		wrong = limit
+		wrong.Buyer = ids.New()
+		expect(decision("visit/raise-cap", wrong), 404)
+		raised := decision("visit/raise-cap", limit)
+		expect(raised, 200)
+		if raised.Data()["cap_minor"] != 185000.0 || raised.Data()["state"] != "PAUSED" {
+			t.Fatal("cap approval changed visit state", raised.Data())
+		}
+		expect(decision("visit/raise-cap", limit), 409)
+		change.Version = 6
+		attend("propose-change", change)
+		var amendment string
+		if e := k.RT.Pool.QueryRow(ctx, "SELECT digest FROM artisan_job_changes WHERE booking_id=$1 AND state='PENDING'", visitID).Scan(&amendment); e != nil {
+			t.Fatal(e)
+		}
+		limit.Version, limit.PreviousCap, limit.Cap = 7, 185000, 190000
+		expect(decision("visit/raise-cap", limit), 409)
+		expect(k.Actor(owner, "POST", path+"/visit/resume", ids.New().String(), domainkit.VisitInput{Version: 7, Detail: "Resume without approval"}), 409)
+		expect(decision("visit/approve-change", domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: 7, Digest: amendment, Detail: "Approve joint repair"}}), 200)
+		attend("resume", domainkit.VisitInput{Version: 8, Detail: "Proceed with agreed joint"})
+		var unchanged bool
+		if e := k.RT.Pool.QueryRow(ctx, "SELECT digest=$2 AND snapshot#>>'{quote,demand,budget_minor}'='175000' FROM artisan_service_bookings WHERE id=$1", visitID, original).Scan(&unchanged); e != nil || !unchanged {
+			t.Fatal("changed original authority", e)
+		}
+		attend("submit", domainkit.VisitInput{Version: 9, Media: photo("SERVICE_AFTER"), Detail: "Temporary seal installed"})
 		var hash string
 		if e := k.RT.Pool.QueryRow(ctx, "SELECT report_digest FROM artisan_service_bookings WHERE id=$1", visitID).Scan(&hash); e != nil {
 			t.Fatal(e)
 		}
-		expect(decision("visit/accept", domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: 5, Digest: hash, Detail: "Verified intervention"}}), 200)
+		expect(decision("visit/accept", domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: 10, Digest: hash, Detail: "Verified intervention"}}), 200)
 		session := ids.New()
 		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
-		prepared := k.ActorSession(owner, session, "POST", path+"/earnings", ids.New().String(), map[string]int{"version": 6})
+		prepared := k.ActorSession(owner, session, "POST", path+"/earnings", ids.New().String(), map[string]int{"version": 11})
 		expect(prepared, 200)
 		terms := prepared.Data()
-		backing := domainkit.BookingBacking{Booking: ids.MustParse(visitID), Quote: ids.MustParse(terms["payment_id"].(string)), Buyer: buyer, Agreement: terms["agreement_digest"].(string), Terms: strings.Repeat("a", 64), Labour: 20000, Callout: 150000, Amount: 175001, Tax: 5001, Fee: 1000, Currency: "NGN", State: "READY"}
+		backing := domainkit.BookingBacking{Booking: ids.MustParse(visitID), Quote: ids.MustParse(terms["payment_id"].(string)), Buyer: buyer, Agreement: terms["agreement_digest"].(string), Terms: strings.Repeat("a", 64), Labour: 30000, Callout: 150000, Amount: 185001, Tax: 5001, Fee: 1000, Currency: "NGN", State: "READY"}
 		authorize := func(amount int64) domaintest.Response {
 			backing.Amount = amount
-			backing.Tax = amount - 170000
+			backing.Tax = amount - 180000
 			status.Store(backing)
 			return decision("payment", domainkit.BookingConsent{Payment: backing.Quote, Amount: amount, Terms: backing.Terms, Authorize: true})
 		}
-		expect(authorize(175001), 409)
-		expect(authorize(175000), 200)
+		expect(authorize(185001), 409)
+		expect(authorize(185000), 200)
 
 		// Separate approved listing and independent authorization for
 		// permanent work. Only one active follow-up may refer to a visit.
@@ -655,16 +699,65 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	confirm := func() domaintest.Response { return job(buyer, requestPath+"/accept", decision) }
 	expect(confirm(), 409)
 	estimate.Start = estimate.Start.Add(2 * time.Hour)
-	revised := quote(3)
-	expect(revised, 200)
+	var revised domaintest.Response
+	var alternative string
+	if !urgent && !team {
+		estimate.Steps = []string{"Prepare surface", "Repoint joints"}
+		premium := estimate
+		premium.Scope = "Repair wall with repellent sealant"
+		premium.Lines = append(append([]domainkit.QuoteItem{}, estimate.Lines...), domainkit.QuoteItem{Kind: "MATERIAL", Description: "Sealant", Quantity: 1, Rate: 1000, Brand: "Example", Grade: "X3", Unit: "litre"})
+		issue := func(options ...domainkit.JobEstimate) domaintest.Response {
+			return post("quotes", map[string]any{"version": 3, "estimate": premium, "alternatives": options})
+		}
+		invalid := estimate
+		invalid.Until = invalid.Until.Add(time.Minute)
+		expect(issue(invalid), 400)
+		expect(issue(premium), 400)
+		expect(issue(estimate, estimate, estimate), 400)
+		revised = issue(estimate)
+		expect(revised, 200)
+		options := revised.Data()["quotes"].([]any)
+		if len(options) != 3 {
+			t.Fatal("missing option history", string(revised.Raw))
+		}
+		primary, alt := options[0].(map[string]any), options[1].(map[string]any)
+		if primary["option_group_id"] == nil || primary["option_group_id"] != alt["option_group_id"] || primary["option_number"] != float64(1) || alt["option_number"] != float64(2) || primary["total_minor"] != float64(22000) || alt["total_minor"] != float64(21000) || primary["digest"] == alt["digest"] {
+			t.Fatal("inconsistent alternative estimates", string(revised.Raw))
+		}
+		alternative = alt["digest"].(string)
+		altFee := k.Actor(owner, "GET", "/finance/fee-preview?kind=ARTISAN_SERVICE&preview_id="+alt["id"].(string), "", nil)
+		expect(altFee, 200)
+		if altFee.Data()["fee_minor"] != float64(225) {
+			t.Fatal("alternative fee basis", string(altFee.Raw))
+		}
+	} else {
+		revised = quote(3)
+		expect(revised, 200)
+	}
 	if !urgent && !team {
 		expect(k.Actor(owner, "GET", pricePath, "", nil), 404)
 	}
 	decision.Version = 4
 	expect(confirm(), 409)
 	decision.Digest = digest(revised)
+	if alternative != "" {
+		decision.Digest = alternative
+	}
 	res := confirm()
 	expect(res, 200)
+	if res.Data()["accepted_quote_digest"] != decision.Digest {
+		t.Fatal("selected option receipt", string(res.Raw))
+	}
+	if alternative != "" {
+		primary := decision
+		primary.Digest = digest(revised)
+		expect(job(buyer, requestPath+"/accept", primary), 404)
+		refreshed := k.Actor(owner, "GET", "/artisan/job-requests?workspace_id="+workspace.(string), "", nil)
+		expect(refreshed, 200)
+		if !strings.Contains(string(refreshed.Raw), `"accepted_quote_digest":"`+alternative+`"`) {
+			t.Fatal("missing selected quote on readback", string(refreshed.Raw))
+		}
+	}
 	if !strings.Contains(string(res.Raw), `"total_minor":21000`) || res.Data()["booking_id"] == nil {
 		t.Fatal(string(res.Raw))
 	}
@@ -700,7 +793,11 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(arrival(owner, 1, observed.Add(-time.Hour), ids.New().String()), 409)
 	arrivalKey := ids.New().String()
 	for range 2 {
-		expect(arrival(owner, 1, observed, arrivalKey), 200)
+		pending := arrival(owner, 1, observed, arrivalKey)
+		expect(pending, 200)
+		if pending.Data()["status"] != "PENDING" || pending.Data()["received_at"] == nil || pending.Data()["observed_at"] == nil {
+			t.Fatal("missing pending arrival report")
+		}
 	}
 	expect(arrival(owner, 1, observed, ids.New().String()), 409)
 	expect(buyerAction("authorize", 1, proofCode), 200)
@@ -713,10 +810,19 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(buyerAction("revoke", 2, ""), 200)
 	access(owner, 404)
 	expect(checkIn(owner, 3, proofCode), 409)
+	arrivalDecision := func(want string) {
+		t.Helper()
+		var status string
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT coalesce(d.status,'PENDING') FROM artisan_arrival_reports r LEFT JOIN artisan_arrival_decisions d USING(report_id) WHERE r.booking_id=$1 AND r.worker_id=$2`, visitID, owner).Scan(&status); err != nil || status != want {
+			t.Fatalf("arrival decision %s, expected %s, %v", status, want, err)
+		}
+	}
+	arrivalDecision("PENDING")
 	expect(buyerAction("authorize", 3, proofCode), 409)
 	proofCode = "1234567890abcdef"
 	expect(buyerAction("authorize", 3, proofCode), 200)
 	expect(checkIn(owner, 4, proofCode), 200)
+	arrivalDecision("MATCHED")
 	access(owner, 200)
 	expect(checkIn(owner, 5, proofCode), 409)
 	expect(k.Actor(owner, "POST", "/artisan/bookings/"+visitID+"/visit/start", ids.New().String(), map[string]any{"version": 5, "detail": "Safety checked"}), 400)
@@ -740,8 +846,16 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		exec("INSERT INTO vendor_product_uploads(media_id,workspace_id,created_by,purpose,booking_id) VALUES($1,$2,$3,$4,$5)", id, workspace, owner, purpose, visitID)
 		return id
 	}
+	var work *domainkit.VisitWork
+	if alternative != "" {
+		work = &domainkit.VisitWork{Steps: []domainkit.WorkStep{{Name: "Prepare surface", Status: "DONE"}, {Name: "Repoint joints", Status: "DONE"}}, TestResult: "No movement detected", Cleanup: "All debris removed"}
+	}
 	record := func(action string, version int64, photos ...ids.ID) domaintest.Response {
-		return k.Actor(owner, "POST", "/artisan/bookings/"+visitID+"/visit/"+action, ids.New().String(), domainkit.VisitInput{Version: version, Media: photos, Detail: "Wall inspected and site cleared"})
+		input := domainkit.VisitInput{Version: version, Media: photos, Detail: "Wall inspected and site cleared"}
+		if action == "submit" {
+			input.Work = work
+		}
+		return k.Actor(owner, "POST", "/artisan/bookings/"+visitID+"/visit/"+action, ids.New().String(), input)
 	}
 	before := photo("SERVICE_BEFORE")
 	expect(record("start", 5, ids.New()), 409)
@@ -780,10 +894,78 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(review("rework", 11, first), 200)
 	expect(record("start", 12, before), 409)
 	expect(record("start", 12, photo("SERVICE_BEFORE")), 200)
-	expect(record("submit", 13, photo("SERVICE_AFTER")), 200)
-	expect(review("accept", 14, first), 409)
-	expect(review("accept", 14, report()), 200)
-	expect(review("accept", 14, report()), 409)
+	submission := int64(13)
+	if work != nil {
+		work.Materials = []domainkit.WorkMaterial{{Name: "Mortar", Unit: "kg", Supplied: 12, Used: 7, Remaining: 4}}
+		work.Receipt = true
+		work.Steps[1].Status = "PENDING"
+		receipt := photo("SERVICE_DURING")
+		progress := func(actor ids.ID, media ids.ID) domaintest.Response {
+			return k.Actor(actor, "POST", "/artisan/jobs/"+visitID+"/progress", ids.New().String(), domainkit.VisitInput{Version: 13, Work: work, Detail: "Mortar supplied for rework", Media: []ids.ID{media}})
+		}
+		expect(progress(k.Account("otherprogress@example.test"), receipt), 404)
+		expect(progress(owner, receipt), 400)
+		work.Materials[0].Remaining = 5
+		expect(progress(owner, photo("SERVICE_AFTER")), 409)
+		work.Steps[1].Name = "Extra charge"
+		expect(progress(owner, receipt), 400)
+		work.Steps[1].Name = "Repoint joints"
+		expect(progress(owner, receipt), 200)
+		expect(progress(owner, photo("SERVICE_DURING")), 409)
+		submission++
+		after := photo("SERVICE_AFTER")
+		expect(record("submit", submission, after), 400)
+		work.Receipt = false
+		expect(record("submit", submission, after), 400)
+		work.Steps[1].Status = "DONE"
+		work.Materials[0].Used, work.Materials[0].Remaining = 4, 8
+		expect(record("submit", submission, after), 400)
+		work.Materials[0].Used, work.Materials[0].Remaining = 10, 2
+		work.Cleanup = ""
+		expect(record("submit", submission, after), 400)
+		work.Cleanup = "Disposed waste safely"
+	}
+	expect(record("submit", submission, photo("SERVICE_AFTER")), 200)
+	committedVersion := int(submission + 2)
+	expect(review("accept", submission+1, first), 409)
+	readCertificate := func(actor ids.ID) *domainkit.WorkCertificate {
+		t.Helper()
+		response := k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: actor}, "GET", "/vendor-artisan/bookings", "", nil)
+		expect(response, 200)
+		var records struct {
+			Items []domainkit.Appointment `json:"items"`
+		}
+		raw, _ := json.Marshal(response.Data())
+		if err := json.Unmarshal(raw, &records); err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range records.Items {
+			if entry.ID.String() == visitID {
+				if work != nil {
+					found := false
+					for _, h := range entry.Visit.History {
+						if h.Action == "progress" && h.Work != nil && h.Work.Receipt && len(h.Work.Materials) == 1 && h.Work.Materials[0].Remaining == 5 {
+							found = true
+						}
+					}
+					if !found {
+						t.Fatal("missing cumulative material record")
+					}
+				}
+				return entry.Visit.Certificate
+			}
+		}
+		return nil
+	}
+	if readCertificate(buyer) != nil {
+		t.Fatal("issued before acceptance")
+	}
+	expect(review("accept", submission+1, report()), 200)
+	expect(review("accept", submission+1, report()), 409)
+	cert := readCertificate(buyer)
+	if cert == nil || cert.ReportDigest != report() || cert.Kind != "ARTISAN_WORK_RECORD" || cert.Version != int64(committedVersion) || cert.Authority != "marketplace" || readCertificate(winner.buyer) != nil {
+		t.Fatal("certificate did not match authorized report", cert)
+	}
 	if !team {
 		session := ids.New()
 		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
@@ -791,11 +973,11 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		prepare := func(version int) domaintest.Response {
 			return k.ActorSession(owner, session, "POST", earnings, ids.New().String(), map[string]int{"version": version})
 		}
-		expect(k.Actor(owner, "POST", earnings, ids.New().String(), map[string]int{"version": 15}), 403)
-		expect(prepare(14), 409)
-		prepared := prepare(15)
+		expect(k.Actor(owner, "POST", earnings, ids.New().String(), map[string]int{"version": committedVersion}), 403)
+		expect(prepare(committedVersion-1), 409)
+		prepared := prepare(committedVersion)
 		expect(prepared, 200)
-		expect(prepare(15), 409)
+		expect(prepare(committedVersion), 409)
 		terms := prepared.Data()
 		if terms["labour_minor"] != 23000.0 || terms["materials_minor"] != 1000.0 {
 			t.Fatal(terms)
@@ -864,7 +1046,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		if err := k.RT.Pool.QueryRow(ctx, "SELECT NOT eligible AND verified_minor=0 AND source_state='PAYMENT_REVERSED' FROM provider_commercial_sources WHERE source='SERVICE' AND source_id=$1", q.Booking).Scan(&ok); err != nil || !ok {
 			t.Fatal("reversed service still eligible", err)
 		}
-		expect(prepare(15), 409)
+		expect(prepare(committedVersion), 409)
 	}
 
 	evidence := func(actor ids.ID, index int) domaintest.Response {

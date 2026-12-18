@@ -47,7 +47,7 @@ func visitProof(ctx context.Context, db querier, id ids.ID, lock bool) (saleScop
 	return v, e
 }
 func (s *svc) visitPhotos(ctx context.Context, id, workspace ids.ID, action string, files []ids.ID) error {
-	purpose := map[string]string{"start": "SERVICE_BEFORE", "submit": "SERVICE_AFTER", "propose-change": "SERVICE_CHANGE"}[action]
+	purpose := map[string]string{"start": "SERVICE_BEFORE", "progress": "SERVICE_DURING", "submit": "SERVICE_AFTER", "propose-change": "SERVICE_CHANGE"}[action]
 	if purpose == "" && len(files) == 0 {
 		return nil
 	}
@@ -82,7 +82,7 @@ func (s *svc) visitPhotos(ctx context.Context, id, workspace ids.ID, action stri
 		if e != nil {
 			return e
 		}
-		if f.ID != media || f.OwnerID != owner || f.OwnerType != kind || f.OwnerDomain != string(platform.DomainArtisan) || f.Status != "READY" || f.Classification != "DOMAIN_RESTRICTED" || f.Class != "IMAGE" {
+		if f.ID != media || f.OwnerID != owner || f.OwnerType != kind || f.OwnerDomain != string(platform.DomainArtisan) || f.Status != "READY" || f.Classification != "DOMAIN_RESTRICTED" || f.Class != "IMAGE" || f.ScanStatus != "CLEAN" {
 			return visitChanged()
 		}
 	}
@@ -103,12 +103,15 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			match = "b.buyer_ref=$2" + marketplaceBooking
 		}
 		rebook := action == "propose-return" || action == "accept-return"
-		needsGrant := rebook || action == "authorize" || action == "check-in" || action == "start" || action == "resume" || action == "approve-change" || action == "propose-change"
+		needsGrant := rebook || action == "raise-cap" || action == "progress" || action == "authorize" || action == "check-in" || action == "start" || action == "resume" || action == "approve-change" || action == "propose-change"
 		var checks saleChecks
 		var assigned []workerCheck
 		var projectVisit bool
 		var managedDomain string
 		pre := func(ctx context.Context) error {
+			if action != "raise-cap" && (input.AuthorizeCap || input.Cap != 0 || input.PreviousCap != 0) {
+				return visitChanged()
+			}
 			var authErr error
 			projectVisit, authErr = s.checkProjectVisit(ctx, id, action, buyer)
 			if authErr != nil {
@@ -137,7 +140,7 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			if e != nil {
 				return e
 			}
-			if buyer && len(input.Media) > 0 {
+			if (buyer && len(input.Media) > 0) || (input.Work != nil && action != "progress" && action != "submit") {
 				return visitChanged()
 			}
 			if !buyer {
@@ -285,6 +288,10 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 				report = ""
 			case !buyer && state == "WORKING" && action == "pause":
 				state = "PAUSED"
+			case buyer && state == "PAUSED" && action == "raise-cap":
+				if e = raiseEmergencyLimit(ctx, tx, id, input); e != nil {
+					return domainkit.Change{}, e
+				}
 			case !buyer && state == "PAUSED" && action == "propose-change":
 				if input.Amount < 1 || input.Amount > 9000000000000000 {
 					return domainkit.Change{}, visitChanged()
@@ -292,8 +299,8 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 				var base, capMinor int64
 				e = tx.QueryRow(ctx, `SELECT coalesce((snapshot->'quote'->>'total_minor')::bigint,(snapshot->'service'->>'rate_minor')::bigint)+
  (SELECT coalesce(sum(addition_minor),0) FROM artisan_job_changes WHERE booking_id=$1 AND state='APPROVED')
- ,coalesce((snapshot->'quote'->'demand'->>'budget_minor')::bigint,0) * CASE WHEN snapshot->'quote'->'demand' ? 'urgent' THEN 1 ELSE 0 END
- FROM artisan_service_bookings WHERE id=$1`, id).Scan(&base, &capMinor)
+ ,`+emergencyLimit+` * CASE WHEN snapshot->'quote'->'demand' ? 'urgent' THEN 1 ELSE 0 END
+ FROM artisan_service_bookings b WHERE b.id=$1`, id).Scan(&base, &capMinor)
 				if e != nil {
 					return domainkit.Change{}, e
 				}
@@ -330,13 +337,14 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 					return domainkit.Change{}, visitChanged()
 				}
 				state = "WORKING"
-			case !buyer && state == "WORKING" && action == "submit":
-				state = "SUBMITTED"
-				raw, err := json.Marshal([]any{id, version + 1, detail, input.Media})
-				if err != nil {
-					return domainkit.Change{}, err
+			case !buyer && state == "WORKING" && (action == "submit" || action == "progress"):
+				report, e = workDigest(ctx, tx, id, input.VisitInput, action == "submit")
+				if e != nil {
+					return domainkit.Change{}, e
 				}
-				report = security.SHA256Hex(raw)
+				if action == "submit" {
+					state = "SUBMITTED"
+				}
 			case buyer && state == "SUBMITTED" && report != "" && report == input.Digest && (action == "accept" || action == "rework"):
 				state = map[string]string{"accept": "COMPLETED", "rework": "REWORK"}[action]
 			default:
@@ -352,6 +360,15 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			}
 			if action == "submit" {
 				if _, e = tx.Exec(ctx, "UPDATE artisan_crew_assignments SET departed_at=clock_timestamp() WHERE booking_id=$1 AND released_at IS NULL AND arrived_at IS NOT NULL AND departed_at IS NULL", id); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
+			if action == "submit" || action == "check-in" {
+				kind := "CHECK_OUT"
+				if action == "check-in" {
+					kind = "CHECK_IN"
+				}
+				if e = s.matchAttendance(ctx, tx, id, nil, kind); e != nil {
 					return domainkit.Change{}, e
 				}
 			}
@@ -388,8 +405,21 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 					return domainkit.Change{}, e
 				}
 			}
+			if input.Work != nil {
+				if _, e = tx.Exec(ctx, "INSERT INTO artisan_visit_work(booking_id,version,report) VALUES($1,$2,$3)", id, version, input.Work); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
 			if state == "COMPLETED" {
+				if e = issueWorkRecord(ctx, tx, id, version); e != nil {
+					return domainkit.Change{}, e
+				}
 				if e = s.issueWorkmanship(ctx, tx, id); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
+			if action == "raise-cap" {
+				if e = s.emit(ctx, tx, "artisan.emergency_cap.raised.v1", "service_visit", id, map[string]any{"booking_id": id, "version": version}); e != nil {
 					return domainkit.Change{}, e
 				}
 			}
@@ -401,7 +431,7 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			if e = s.emit(ctx, tx, "artisan.visit.changed.v1", "service_visit", id, map[string]any{"id": id, "version": version, "state": state}); e != nil {
 				return domainkit.Change{}, e
 			}
-			return domainkit.Change{Body: domainkit.VisitReceipt{ID: id, Version: version, State: state}, Audit: &audit.Event{Action: "visit." + strings.ReplaceAll(action, "-", "_"), TargetType: "service_booking", TargetID: id}}, nil
+			return domainkit.Change{Body: domainkit.VisitReceipt{ID: id, Version: version, State: state, Cap: input.Cap}, Audit: &audit.Event{Action: "visit." + strings.ReplaceAll(action, "-", "_"), TargetType: "service_booking", TargetID: id}}, nil
 		})
 	}
 }
@@ -431,11 +461,18 @@ func (s *svc) reportArrival(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, visitChanged()
 		}
 		var report domainkit.ArrivalReport
-		err = tx.QueryRow(ctx, `INSERT INTO artisan_arrival_reports(booking_id,worker_id,booking_version,observed_at,slot_id) SELECT $1,$2,$3,$4,slot_id FROM artisan_service_bookings WHERE id=$1 ON CONFLICT DO NOTHING RETURNING observed_at,received_at`, id, actor, input.Version, input.Observed).Scan(&report.Observed, &report.Received)
+		ref := ids.New()
+		report.Status = "PENDING"
+		err = tx.QueryRow(ctx, `INSERT INTO artisan_arrival_reports(booking_id,worker_id,booking_version,observed_at,slot_id,report_id,assignment_id)
+ SELECT b.id,$2,$3,$4,b.slot_id,$5,(SELECT ca.id FROM artisan_crew_assignments ca WHERE ca.booking_id=b.id AND ca.slot_id=b.slot_id AND ca.lead_worker AND ca.released_at IS NULL)
+ FROM artisan_service_bookings b WHERE b.id=$1 ON CONFLICT DO NOTHING RETURNING observed_at,received_at`, id, actor, input.Version, input.Observed, ref).Scan(&report.Observed, &report.Received)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, visitChanged()
 		}
 		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if err = s.fieldEvent(ctx, tx, ref, "PENDING"); err != nil {
 			return domainkit.Change{}, err
 		}
 		return domainkit.Change{Body: report, Audit: &audit.Event{Action: "visit.report_arrival", TargetType: "service_booking", TargetID: id}}, nil

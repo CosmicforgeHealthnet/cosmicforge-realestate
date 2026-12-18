@@ -17,6 +17,16 @@ func (s *svc) catalogueServices(w http.ResponseWriter, r *http.Request) {
 	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "collection", "mode", "service_type_id", "available", "min_price_minor", "max_price_minor", "min_rating", "min_capacity", "skill", "cursor", "limit"})
 }
 func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, detail, list any, keys []string) {
+	s.readDirectory(w, r, kind, detail, list, keys, "")
+}
+
+func (s *svc) roleProfile(role string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s.readDirectory(w, r, "storefronts", &domainkit.Storefront{}, nil, nil, role)
+	}
+}
+
+func (s *svc) readDirectory(w http.ResponseWriter, r *http.Request, kind string, detail, list any, keys []string, role string) {
 	if s.deps.Artisans == nil {
 		domainkit.Fail(w, r, apperrors.Unavailable("Catalogue unavailable."))
 		return
@@ -51,6 +61,10 @@ func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, det
 			return
 		}
 		domainkit.Fail(w, r, apperrors.Unavailable("Catalogue unavailable."))
+		return
+	}
+	if profile, ok := data.(*domainkit.Storefront); ok && (profile.ID.String() != chi.URLParam(r, "id") || role != "" && profile.Role != role) {
+		domainkit.Fail(w, r, apperrors.NotFound("PROFILE_NOT_FOUND", "No published profile."))
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -90,4 +104,8 @@ func (s *svc) directoryImage(kind string) http.HandlerFunc {
 
 func (s *svc) catalogueCategories(w http.ResponseWriter, r *http.Request) {
 	s.directory(w, r, "categories", nil, &domainkit.CategoryNavigation{}, []string{"role", "q", "category_key", "parent_id"})
+}
+
+func (s *svc) publicRentals(w http.ResponseWriter, r *http.Request) {
+	s.directory(w, r, "rental-catalogue", nil, &domainkit.RentalResults{}, []string{"q", "region", "collection", "category_key", "category_type_id", "cursor", "limit", "starts_at", "units", "rate_unit", "min_price_minor", "max_price_minor", "operator_required", "site_delivery"})
 }

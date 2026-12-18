@@ -231,6 +231,9 @@ func receiveProduction(ctx context.Context, tx pgx.Tx, o factoryOrder, serial st
 
 func (s *svc) sweepManufacturing(ctx context.Context) error {
 	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		if err := s.expireVariations(ctx, tx); err != nil {
+			return err
+		}
 		rows, e := tx.Query(ctx, `SELECT o.id,o.version,o.state FROM vendor_custom_orders o LEFT JOIN vendor_production_orders p ON p.order_id=o.id
  WHERE (o.state='BALANCE_READY' AND EXISTS(SELECT FROM vendor_factory_advances a WHERE a.payment_id=o.balance_id AND a.valid_until<=now()))
  OR (o.state IN ('QUOTED','AWAITING_DEPOSIT','DEPOSIT_READY') AND o.quote_until<=now()) OR (o.state IN ('PLANNED','IN_PROGRESS','QUALITY_CHECK','PASSED','REWORK') AND p.due_at<=now() AND p.overdue_at IS NULL)

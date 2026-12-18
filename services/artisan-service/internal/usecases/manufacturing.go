@@ -186,6 +186,12 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 		var version *int64
 		var body any
 		switch action {
+		case "variations":
+			in := new(factoryVariation)
+			body, version = in, &in.Version
+		case "decide-variation":
+			in := new(domainkit.ManufacturingVariationDecision)
+			body, version = in, &in.Version
 		case "dispatch":
 			in := new(factoryDispatch)
 			body, version = in, &in.Version
@@ -254,6 +260,10 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 				checks, err = s.installationProof(ctx, in)
 				return err
 			}
+			if in, ok := body.(*domainkit.ManufacturingVariationDecision); ok && in.Accept != nil && !*in.Accept {
+				// A rejection never creates obligations and cannot depend on the seller remaining eligible.
+				validate = false
+			}
 			if validate {
 				checks, err = s.verifySale(ctx, previous.scope(s.rt.Now().Add(time.Hour)))
 				if err != nil {
@@ -262,7 +272,7 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 				if in, ok := body.(*factoryEarnings); ok {
 					return s.authorizeFactory(ctx, previous, checks, in)
 				}
-				if action == "plan" || action == "consume" || action == "complete" || action == "changes" || action == "inspect" || action == "dispatch" || action == "receive" {
+				if action == "variations" || action == "decide-variation" || action == "steps" || action == "quality-check" || action == "plan" || action == "consume" || action == "complete" || action == "changes" || action == "inspect" || action == "dispatch" || action == "receive" {
 					return s.checkAdvance(ctx, previous, action)
 				}
 			}
@@ -286,6 +296,15 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 					return domainkit.Change{}, e
 				}
 				return s.commitFactory(ctx, tx, o, o.State, action, map[string]bool{"job_linked": true}, false)
+			}
+			if in, ok := body.(*factoryVariation); ok {
+				return s.proposeVariation(ctx, tx, o, in)
+			}
+			if in, ok := body.(*domainkit.ManufacturingDecision); ok && action == "return" {
+				if !jobText(in.Reason) {
+					return domainkit.Change{}, apperrors.InvalidRequest("Supply a reason.")
+				}
+				return s.factoryReturn(ctx, tx, o, in)
 			}
 			next, e := s.factoryTransition(ctx, tx, o, action, body)
 			if e != nil {
@@ -321,6 +340,8 @@ func (s *svc) commitFactory(ctx context.Context, tx pgx.Tx, o factoryOrder, next
 func (s *svc) factoryTransition(ctx context.Context, tx pgx.Tx, o factoryOrder, action string, body any) (string, error) {
 	state := o.State
 	switch in := body.(type) {
+	case *domainkit.ManufacturingVariationDecision:
+		return decideVariation(ctx, tx, o, in)
 	case *factoryDispatch:
 		return dispatchFactory(ctx, tx, o, in)
 	case *domainkit.ManufacturingHandover:
@@ -431,7 +452,13 @@ func (s *svc) factoryTransition(ctx context.Context, tx pgx.Tx, o factoryOrder, 
 		}
 	case *factoryStep:
 		if state == "IN_PROGRESS" || state == "REWORK" {
-			return recordFactoryStep(ctx, tx, o, in)
+			var ready bool
+			if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM vendor_production_orders WHERE order_id=$1 AND pending_variation IS NULL)", o.ID).Scan(&ready); err != nil {
+				return "", err
+			}
+			if ready {
+				return recordFactoryStep(ctx, tx, o, in)
+			}
 		}
 	case *factoryQC:
 		if state == "QUALITY_CHECK" && jobText(in.Report) {

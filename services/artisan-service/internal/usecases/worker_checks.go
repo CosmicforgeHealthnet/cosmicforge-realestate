@@ -32,7 +32,10 @@ const workerFrom = ` FROM artisan_worker_checks q
  JOIN domain_accounts a ON a.id=g.account_id AND a.status='ACTIVE' AND a.email_verified_at IS NOT NULL
  JOIN provider_role_grants r ON r.workspace_id=g.workspace_id AND r.role='ARTISAN' AND r.state='ACTIVE'
  JOIN provider_category_grants c ON c.role_id=r.id AND c.category_key=q.category_key AND c.state='ACTIVE'
- JOIN provider_eligibility_reviews v ON v.category_case_id=c.category_case_id AND v.state='APPROVED' AND v.expires_at>clock_timestamp() `
+ JOIN provider_eligibility_reviews v ON v.category_case_id=c.category_case_id AND v.state='APPROVED' AND v.expires_at>clock_timestamp()
+ AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.precedence>=3
+ AND ((sig.source_kind='verification' AND sig.source_id IN (q.identity_case,q.trade_case))
+ OR (sig.source_kind='media' AND sig.source_id IN (q.identity_media,q.trade_media)))) `
 const workerCols = `q.id,g.id,g.account_id,g.workspace_id,q.identity_media,q.trade_media,q.identity_case,q.trade_case,q.category_key,q.worker_name`
 
 func readWorker(row pgx.Row) (workerCheck, error) {

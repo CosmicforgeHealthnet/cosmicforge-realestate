@@ -12,9 +12,13 @@ import (
 const factorySummary = `jsonb_build_object('id',o.id,'product_id',o.product_id,'product_version',o.product_version,
  'sku_id',o.sku_id,'state',o.state,'version',o.version,'unit',o.unit,'quantity',o.qty::text,
  'custom',o.buyer_ref IS NOT NULL,'updated_at',o.updated_at,'due_at',p.due_at,'delayed_at',p.overdue_at,
+ 'specification_digest',spec.digest,'finish',spec.snapshot->>'finish','sample_reference',spec.snapshot->>'sample_reference',
+ 'pending_variation',CASE WHEN pending.version IS NOT NULL THEN jsonb_build_object('version',pending.version,'digest',pending.digest,'proposal',pending.snapshot) END,
  'steps_done',p.steps_done,'steps_total',cardinality(p.route))`
 const factoryFrom = ` FROM vendor_custom_orders o JOIN provider_workspaces w ON w.id=o.workspace_id
- LEFT JOIN vendor_production_orders p ON p.order_id=o.id `
+ LEFT JOIN vendor_production_orders p ON p.order_id=o.id
+ LEFT JOIN vendor_manufacturing_history spec ON spec.order_id=o.id AND spec.version=coalesce(p.approved_variation,o.design_version)
+ LEFT JOIN vendor_manufacturing_history pending ON pending.order_id=o.id AND pending.version=p.pending_variation `
 
 func (s *svc) factoryOrders(buyer bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

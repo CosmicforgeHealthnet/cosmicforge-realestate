@@ -54,6 +54,9 @@ func (s *svc) expireContacts(ctx context.Context) error {
 				return e
 			}
 		}
+		if e = s.expireSuppliers(ctx, tx); e != nil {
+			return e
+		}
 		_, e = tx.Exec(ctx, "DELETE FROM provider_crm_exports WHERE id IN (SELECT id FROM provider_crm_exports WHERE valid_until<=now() ORDER BY valid_until LIMIT 500 FOR UPDATE SKIP LOCKED)")
 		return e
 	})

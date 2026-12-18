@@ -112,7 +112,7 @@ func (s *svc) visit(action string) http.HandlerFunc {
 			}
 			d := response.Data
 			validDecline := action == "decline-return" && (d.State == "NO_SHOW" || d.State == "ACCESS_DENIED" || d.State == "REWORK")
-			if d.ID != id || d.Version != input.Version+1 || !validDecline && d.State != map[string]string{"accept-return": "SCHEDULED", "authorize": "SCHEDULED", "revoke": "SCHEDULED", "no-show": "NO_SHOW", "accept": "COMPLETED", "rework": "REWORK", "approve-change": "PAUSED", "decline-change": "PAUSED"}[action] {
+			if d.ID != id || d.Version != input.Version+1 || action == "raise-cap" && (!input.AuthorizeCap || d.Cap != input.Cap || d.Cap <= input.PreviousCap) || !validDecline && d.State != map[string]string{"accept-return": "SCHEDULED", "authorize": "SCHEDULED", "revoke": "SCHEDULED", "no-show": "NO_SHOW", "accept": "COMPLETED", "rework": "REWORK", "approve-change": "PAUSED", "raise-cap": "PAUSED", "decline-change": "PAUSED"}[action] {
 				return apperrors.Conflict("VISIT_CHANGED", "Refresh the appointment.")
 			}
 			return nil

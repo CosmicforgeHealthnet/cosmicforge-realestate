@@ -13,7 +13,8 @@ import (
 
 // A manager can request goods. The payer is the source organisation, with a
 // separate approval covering the exact amount, tax, invoice and order.
-func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string, source ids.ID, policy ids.ID) {
+func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string, purchase managerPurchase, policy ids.ID) {
+	source := purchase.id
 	t.Helper()
 	const amount int64 = 858500
 	const tax int64 = 8500
@@ -121,4 +122,8 @@ func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string,
 		t.Fatal("allocation changed across independent receipt reads")
 	}
 	t.Log("PM purchase funded and allocated to supplier with tax and fee retained, no release")
+	exerciseManagerWarranty(t, p, b, seller, purchase, paid)
+	if v := verified(); v.Allocation == nil || *v.Allocation != *a {
+		t.Fatal("warranty acknowledgment changed protected funds")
+	}
 }

@@ -188,6 +188,23 @@ func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
 	operator, checkOperator := j.reserveOperator(customer, service, shift, start)
 	maintenance := map[string]any{"version": 2, "starts_at": start.Add(150 * time.Minute), "ends_at": start.Add(170 * time.Minute), "detail": "Annual service and guard inspection"}
 	j.request(j.owner, "POST", seller+"/equipment/"+equipment+"/maintenance", maintenance, 200)
+	browse := func(when time.Time, n int) {
+		t.Helper()
+		search := buyerPrefix + "/catalogue/rentals?rate_unit=HOUR&units=1&region=NG-LA&starts_at=" + when.UTC().Format(time.RFC3339Nano)
+		result := j.request("", "GET", search, nil, 200)
+		items := result["items"].([]any)
+		if len(items) != n {
+			t.Fatalf("expected %d public equipment results, got %d", n, len(items))
+		}
+		if n > 0 {
+			row := items[0].(map[string]any)
+			if row["id"] != equipment || row["rate_minor"] != float64(6000) || row["serial"] != nil || row["collection_terms"] != nil || row["workspace_id"] != nil {
+				t.Fatal("invalid public equipment result")
+			}
+		}
+	}
+	browse(maintenance["starts_at"].(time.Time), 0)
+	browse(start, 1)
 	quote := map[string]any{"equipment_id": equipment, "starts_at": maintenance["starts_at"], "units": 1, "operator_booking_id": operator}
 	rentals := buyerPrefix + "/rentals"
 	j.request(customer, "POST", rentals+"/quote", quote, 409)
@@ -199,6 +216,8 @@ func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
 	quote["operator_booking_id"] = operator
 	j.request(other, "POST", rentals+"/quote", quote, 409)
 	terms := j.raceRentalReservation(customer, other, quote)
+	// Probe an overlapping future interval even if the contenders ran past pickup.
+	browse(start.Add(30*time.Minute), 0)
 	if terms["terms"].(map[string]any)["operator_booking_id"] != operator {
 		t.Fatal("operator missing from held terms")
 	}

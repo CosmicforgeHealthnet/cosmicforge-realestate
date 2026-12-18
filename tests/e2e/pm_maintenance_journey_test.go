@@ -57,7 +57,7 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 	created := committed("MAINTENANCE_CREATE", request)
 	rid := created["id"].(string)
 	mr := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/maintenance/"+rid, nil, ""), 200)
-	dataMap(t, p.ifMatch(m.tok, "PATCH", "/api/v1/owner/maintenance/"+rid, versionOf(mr), map[string]any{"priority": "HIGH", "responsibility": "OWNER", "budget_minor": 5000000}), 200)
+	dataMap(t, p.ifMatch(m.tok, "PATCH", "/api/v1/owner/maintenance/"+rid, versionOf(mr), map[string]any{"priority": "HIGH", "responsibility": "OWNER", "budget_minor": 6500000}), 200)
 	committed("MAINTENANCE_QUOTE_REQUEST", map[string]any{"request_id": rid, "sourcing": "PLATFORM"})
 
 	var work map[string]any
@@ -83,6 +83,34 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 		return q["provider_ref"] == artID.String() && r["status"] == "APPROVAL_PENDING"
 	}, "the artisan's quote never reached the owner")
 
+	// A second independent bidder is within the property's budget, but
+	// above the manager's mandate. Owner must refuse the command.
+	var otherTok string
+	if collection == "OFF_PLATFORM" {
+		var otherID ids.ID
+		otherTok, otherID = p.domainAccount(platform.DomainArtisan, "j10-other-"+ids.New().String()[24:]+"@artisan.e2e")
+		dataMap(t, p.asUser(otherTok, "POST", "/api/v1/artisan/owner-work-requests/"+wid+"/quotes", map[string]any{"scope": "Replace sink and waste line", "amount_minor": 5500000, "currency": "NGN", "warranty_days": 30, "valid_until": time.Now().UTC().Add(48 * time.Hour)}, ids.New().String()), 201)
+		var expensive string
+		testkit.Eventually(t, 45*time.Second, func() bool {
+			r := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/maintenance/"+rid, nil, ""), 200)
+			for _, raw := range r["quotes"].([]any) {
+				q := raw.(map[string]any)
+				if q["provider_ref"] == otherID.String() && q["amount_minor"] == 5500000.0 {
+					expensive = q["id"].(string)
+				}
+			}
+			return expensive != "" && r["status"] == "APPROVAL_PENDING"
+		}, "the competing quote never reached the Owner")
+		denied := p.pmCommand(t, m, "MAINTENANCE_APPROVE", map[string]any{"request_id": rid, "decision": "APPROVE", "quote_id": expensive, "payment_collection": collection}, "")
+		if denied["state"] != "DENIED" || denied["reason_code"] != "APPROVAL_LIMIT_EXCEEDED" {
+			t.Fatal("owner did not enforce the delegated spending limit", denied)
+		}
+		unchanged := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/maintenance/"+rid, nil, ""), 200)
+		if unchanged["job"] != nil || unchanged["status"] != "APPROVAL_PENDING" {
+			t.Fatal("unauthorized approval changed the job")
+		}
+		t.Log("J28 Owner refused the above-mandate estimate")
+	}
 	// Within the owner's spend limit the manager approves.
 	committed("MAINTENANCE_APPROVE", map[string]any{"request_id": rid, "decision": "APPROVE", "quote_id": quoteID, "payment_collection": collection})
 	var jobID string
@@ -91,6 +119,16 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 		jobID, _ = w["job_id"].(string)
 		return w["assigned_to_me"] == true && jobID != ""
 	}, "the job never reached the artisan")
+	if otherTok != "" {
+		losing := "/api/v1/artisan/owner-work-requests/" + wid
+		w := dataMap(t, p.asUser(otherTok, "GET", losing, nil, ""), 200)["work_request"].(map[string]any)
+		if w["assigned_elsewhere"] != true || w["job_id"] != nil || strings.Contains(string(p.asUser(otherTok, "GET", losing, nil, "").body), "Replace trap and seal") {
+			t.Fatal("winning assignment leaked to the other bidder")
+		}
+		mustStatus(t, p.asUser(otherTok, "POST", losing+"/job-events", map[string]any{"event_type": "ATTENDED"}, ids.New().String()), 403)
+		mustStatus(t, p.asUser(otherTok, "GET", losing+"/payment", nil, ""), 404)
+		mustStatus(t, p.asUser(otherTok, "GET", providerAssetPath(wid), nil, ""), 404)
+	}
 	event := func(kind string, media ...ids.ID) {
 		t.Helper()
 		body := map[string]any{"event_type": kind, "note": "J10 " + kind}
@@ -123,6 +161,10 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 	if final["status"] != "COMPLETED" {
 		t.Fatalf("the owner's record after the manager accepted: %v", final["status"])
 	}
+	job, ok := final["job"].(map[string]any)
+	if !ok || job["quote_id"] != quoteID || job["provider_ref"] != artID.String() || job["amount_minor"] != 1500000.0 || job["rework_count"] != 1.0 {
+		t.Fatal("approved quote, assignment or rework count drifted", job)
+	}
 	if w, _ := final["warranty"].(map[string]any); w == nil || w["status"] != "ACTIVE" {
 		t.Fatalf("the quoted warranty is active: %v", final["warranty"])
 	}
@@ -151,6 +193,11 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 			data := dataMap(t, p.asUser(artTok, "GET", paymentPath, nil, ""), 200)
 			return data["request_id"] == rid && data["collection_state"] == "VERIFIED_SUCCESS" && data["funding_confirmed"] == true && data["settlement_state"] == "SETTLED"
 		}, "the assigned Artisan did not see the settled Payment receipt")
+	}
+	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke", map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
+	late := p.pmCommand(t, m, "MAINTENANCE_CREATE", map[string]any{"title": "Another repair", "description": "No remaining delegation", "category": "PLUMBING", "priority": "LOW"}, "")
+	if late["local_denial"] != true && late["state"] != "DENIED" {
+		t.Fatal("revoked manager retained maintenance authority", late)
 	}
 }
 

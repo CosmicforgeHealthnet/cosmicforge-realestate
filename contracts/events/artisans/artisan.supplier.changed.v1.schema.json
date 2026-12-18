@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.supplier.changed.v1.schema.json",
+  "title": "artisan.supplier.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.supplier.changed.v1. Aggregate: supplier_profile.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.supplier.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "supplier_profile"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "ACTIVE",
+            "ERASED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

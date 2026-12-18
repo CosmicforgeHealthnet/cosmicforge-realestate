@@ -302,6 +302,54 @@
         }
       }
     },
+    "/api/v1/marketplace/catalogue/artisans/{id}": {
+      "get": {
+        "summary": "Read a reviewed Artisan profile by public profile ID. Other roles are hidden.",
+        "operationId": "marketplaceGET_catalogue_artisans_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/marketplace/catalogue/categories": {
       "get": {
         "summary": "Browse all departments, a role tree, children or canonical types by category. Navigation gives no purchase entitlement.",
@@ -695,6 +743,172 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/catalogue/rentals": {
+      "get": {
+        "summary": "Search inspected equipment. Send starts_at, units and rate_unit together for indicative availability. Price filters apply to the unit rate.",
+        "operationId": "marketplaceGET_catalogue_rentals",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_type_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price_minor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "max_price_minor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "starts_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "rate_unit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HOUR",
+                "DAY",
+                "WEEK",
+                "MONTH"
+              ]
+            }
+          },
+          {
+            "name": "units",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8784
+            }
+          },
+          {
+            "name": "site_delivery",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "operator_required",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
             }
           }
         ]
@@ -1222,6 +1436,54 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/catalogue/vendors/{id}": {
+      "get": {
+        "summary": "Read a reviewed Vendor storefront by public profile ID. Other roles are hidden.",
+        "operationId": "marketplaceGET_catalogue_vendors_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ]
@@ -2778,7 +3040,7 @@
     },
     "/api/v1/marketplace/commerce-checkouts/{id}/claims": {
       "post": {
-        "summary": "Submit a warranty claim with the covered batch and exact serial for serialized goods. Respond by claim ID.",
+        "summary": "Submit a product claim with covered batch and exact serial for serialized goods. For WORKMANSHIP use only the installation attached to this purchase.",
         "operationId": "marketplacePOST_commerce_checkouts_id_claims",
         "responses": {
           "200": {
@@ -2843,6 +3105,12 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "coverage_type": {
+                    "enum": [
+                      "PRODUCT",
+                      "WORKMANSHIP"
+                    ]
+                  },
                   "serial": {
                     "type": "string",
                     "minLength": 2,
@@ -2878,24 +3146,68 @@
                   "action",
                   "detail"
                 ],
-                "if": {
-                  "properties": {
-                    "action": {
-                      "const": "submit"
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "action": {
+                          "enum": [
+                            "appeal",
+                            "accept"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "claim_id",
+                        "version"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "required": [
+                        "coverage_type"
+                      ],
+                      "properties": {
+                        "coverage_type": {
+                          "const": "WORKMANSHIP"
+                        }
+                      }
+                    },
+                    "then": {
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "batch"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "serial"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "else": {
+                      "if": {
+                        "properties": {
+                          "action": {
+                            "const": "submit"
+                          }
+                        }
+                      },
+                      "then": {
+                        "required": [
+                          "batch"
+                        ]
+                      }
                     }
                   }
-                },
-                "then": {
-                  "required": [
-                    "batch"
-                  ]
-                },
-                "else": {
-                  "required": [
-                    "claim_id",
-                    "version"
-                  ]
-                }
+                ]
               }
             }
           }
@@ -3249,6 +3561,109 @@
                   "shipment_id",
                   "outcome",
                   "code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/commerce-checkouts/{id}/line-cancellations": {
+      "post": {
+        "summary": "Request cancellation of one entire unpicked paid goods line at the original tax-inclusive amount. Requires seller acceptance and financial review.",
+        "operationId": "marketplacePOST_commerce_checkouts_id_line_cancellations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "line_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "order_version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "enum": [
+                      "ORDERED_IN_ERROR",
+                      "NO_LONGER_NEEDED",
+                      "DELIVERY_DELAY",
+                      "SAFETY"
+                    ]
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "line_id",
+                  "order_version",
+                  "reason",
+                  "amount_minor"
                 ]
               }
             }
@@ -4338,6 +4753,102 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/marketplace/commerce-checkouts/{id}/warranty-handover": {
+      "post": {
+        "summary": "Accept the exact acknowledged warranty servicing proposal from this purchase. Original issuer, coverage and dates remain unchanged.",
+        "operationId": "marketplacePOST_commerce_checkouts_id_warranty_handover",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "warranty_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "handover_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "terms_digest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "accept": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "warranty_id",
+                  "handover_id",
+                  "terms_digest",
+                  "accept"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/marketplace/communications/contexts": {
@@ -5715,6 +6226,94 @@
                 "required": [
                   "version",
                   "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/custom-orders/{id}/decide-variation": {
+      "post": {
+        "summary": "Accept or decline the exact proposed manufacturing change without repricing.",
+        "operationId": "marketplacePOST_custom_orders_id_decide_variation",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "accept": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "accept"
                 ]
               }
             }
@@ -11216,6 +11815,106 @@
                 "required": [
                   "version",
                   "detail"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/service-bookings/{id}/visit/raise-cap": {
+      "post": {
+        "summary": "Increase a paused emergency booking limit by exact booked digest. Approve the work and payment separately.",
+        "operationId": "marketplacePOST_service_bookings_id_visit_raise_cap",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "detail": {
+                    "type": "string"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "previous_cap_minor": {
+                    "type": "integer"
+                  },
+                  "cap_minor": {
+                    "type": "integer"
+                  },
+                  "authorize_cap": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "version",
+                  "detail",
+                  "digest",
+                  "previous_cap_minor",
+                  "cap_minor",
+                  "authorize_cap"
                 ]
               }
             }

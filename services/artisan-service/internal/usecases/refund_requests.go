@@ -25,6 +25,7 @@ type refundRequest struct {
 	Amount     int64  `json:"amount_minor"`
 }
 type refundObservation struct {
+	Decision string `json:"decision,omitempty"`
 	refundRequest
 	State    string `json:"state"`
 	Refunded int64  `json:"refunded_minor"`
@@ -88,17 +89,22 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
 	if s.payment == nil {
 		return nil
 	}
-	rows, err := s.rt.Pool.Query(ctx, `WITH due AS (SELECT return_id FROM vendor_refund_requests WHERE reconcile_at<=now() ORDER BY reconcile_at LIMIT 30 FOR UPDATE SKIP LOCKED)
+	rows, err := s.rt.Pool.Query(ctx, `WITH due AS (SELECT return_id FROM vendor_refund_requests WHERE reconcile_at<=now() ORDER BY reconcile_at LIMIT 30 FOR UPDATE SKIP LOCKED), returns_due AS (
  UPDATE vendor_refund_requests f SET reconcile_at=now()+interval '60 seconds',observation=observation+1 FROM due WHERE f.return_id=due.return_id
- RETURNING f.request,f.inspection,f.observation,f.acknowledged_at IS NOT NULL`)
+ RETURNING f.request,f.inspection,f.observation,f.acknowledged_at IS NOT NULL),
+ pending AS (SELECT id FROM vendor_line_cancellations WHERE reconcile_at<=now() ORDER BY reconcile_at LIMIT 15 FOR UPDATE SKIP LOCKED),
+ cancellations_due AS (UPDATE vendor_line_cancellations c SET reconcile_at=now()+interval '60 seconds',observation=observation+1
+ FROM pending WHERE c.id=pending.id RETURNING c.request,c.facts,c.observation,c.acknowledged_at IS NOT NULL)
+ SELECT *,false FROM returns_due UNION ALL SELECT *,true FROM cancellations_due`)
 	if err != nil {
 		return err
 	}
 	type task struct {
-		Request    refundRequest
-		Inspection json.RawMessage
-		Sequence   int64
-		Known      bool
+		Request      refundRequest
+		Inspection   json.RawMessage
+		Sequence     int64
+		Known        bool
+		Cancellation bool
 	}
 	tasks, err := pgx.CollectRows(rows, pgx.RowToStructByPos[task])
 	if err != nil {
@@ -117,7 +123,11 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
 				} else {
 					ref := "goods-return:" + req.Return.String()
 					body := map[string]any{"kind": "FINANCIAL_REMEDY", "source_reference": ref, "title": "Review inspected goods return", "summary": "Check the original payment, returned quantity and stock disposition before authorizing a refund.", "currency": "NGN", "amount_minor": req.Amount, "attributes": map[string]any{"digest": req.Digest, "return_id": req.Return, "order_id": req.Order, "variant_id": req.Variant, "allocation_id": req.Allocation}}
-					if len(item.Inspection) > 0 {
+					if item.Cancellation {
+						body["title"] = "Review paid line cancellation"
+						body["summary"] = "Check the original payment and the untouched line held for cancellation before authorizing a refund."
+						body["attributes"].(map[string]any)["cancellation"] = item.Inspection
+					} else if len(item.Inspection) > 0 {
 						body["attributes"].(map[string]any)["inspection"] = item.Inspection
 					}
 					var reply struct {
@@ -143,7 +153,9 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
 			e = s.payment.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/goods-return-reviews/" + req.Return.String()}, &reply)
 			obs = reply.Data
 		}
-		if e == nil {
+		if e == nil && item.Cancellation {
+			e = s.recordLineRefund(ctx, req, item.Sequence, obs)
+		} else if e == nil {
 			e = s.recordGoodsRefund(ctx, req, item.Sequence, obs)
 		}
 		if e != nil {
@@ -153,9 +165,13 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
 	return errors.Join(problems...)
 }
 
+func validRefundObservation(req refundRequest, obs refundObservation) bool {
+	return obs.refundRequest == req && obs.Refunded >= 0 && obs.Refunded <= req.Amount && (obs.State == "REFUNDED") == (obs.Refunded == req.Amount) &&
+		(obs.State == "PENDING_PAYMENT" || obs.State == "FAILED" || obs.State == "DECLINED" || obs.State == "REFUNDED")
+}
+
 func (s *svc) recordGoodsRefund(ctx context.Context, req refundRequest, seq int64, obs refundObservation) error {
-	if obs.refundRequest != req || obs.Refunded < 0 || obs.Refunded > req.Amount || (obs.State == "REFUNDED") != (obs.Refunded == req.Amount) ||
-		(obs.State != "PENDING_PAYMENT" && obs.State != "FAILED" && obs.State != "DECLINED" && obs.State != "REFUNDED") {
+	if !validRefundObservation(req, obs) {
 		return returnConflict()
 	}
 	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {

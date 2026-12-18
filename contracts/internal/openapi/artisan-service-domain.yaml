@@ -1114,6 +1114,66 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/bookings/{id}/visit/raise-cap": {
+      "post": {
+        "summary": "Signed direct customer emergency cap increase against the current paused visit.",
+        "operationId": "internalartisanPOST_vendor_artisan_bookings_id_visit_raise_cap",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/bookings/{id}/visit/revoke": {
       "post": {
         "summary": "Signed buyer visit action revoke.",
@@ -2430,6 +2490,57 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/commerce/line-cancellations": {
+      "post": {
+        "summary": "Hold one unpicked order line for cancellation review as the original signed buyer.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_line_cancellations",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/commerce/quotes": {
       "post": {
         "summary": "Marketplace requests a signed product subtotal for the buyer and checkout. No reservation, tax, shipping or payment.",
@@ -2536,6 +2647,57 @@
       "post": {
         "summary": "Request a return for the signed buyer, original batch and serial when present.",
         "operationId": "internalartisanPOST_vendor_artisan_commerce_returns",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/warranty-handover": {
+      "post": {
+        "summary": "Authorize a pre-agreed servicing proposal as the signed Marketplace buyer.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_warranty_handover",
         "security": [
           {
             "serviceToken": []
@@ -3551,6 +3713,66 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/custom-orders/{id}/decide-variation": {
+      "post": {
+        "summary": "Marketplace delegated customer. Decide the exact proposed finish or schedule variation.",
+        "operationId": "internalartisanPOST_vendor_artisan_custom_orders_id_decide_variation",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/custom-orders/{id}/defects": {
       "post": {
         "summary": "Marketplace delegated customer. Report a defect for rework.",
@@ -4408,7 +4630,7 @@
     },
     "/internal/v1/vendor-artisan/job-requests/{id}/accept": {
       "post": {
-        "summary": "Confirm the current quote as the requesting buyer.",
+        "summary": "Confirm one current quote option by exact digest as the requesting buyer.",
         "operationId": "internalartisanPOST_vendor_artisan_job_requests_id_accept",
         "security": [
           {
@@ -5504,6 +5726,150 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/procurement/awards": {
+      "post": {
+        "summary": "Signed Business only. Revalidate the exact approved bid and atomically reserve its stock as a property order.",
+        "operationId": "internalartisanPOST_vendor_artisan_procurement_awards",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/procurement/requests": {
+      "post": {
+        "summary": "Signed Business only. Publish the exact approved request after verifying the source grant and current budget.",
+        "operationId": "internalartisanPOST_vendor_artisan_procurement_requests",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/procurement/requests/{id}": {
+      "get": {
+        "summary": "Signed Business only. Read current competing offers for the matching organisation and request.",
+        "operationId": "internalartisanGET_vendor_artisan_procurement_requests_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ]
@@ -6692,6 +7058,37 @@
             }
           }
         ]
+      }
+    },
+    "/internal/v1/vendor-artisan/rental-catalogue": {
+      "get": {
+        "summary": "Marketplace only. Search eligible equipment with public price and calendar filters.",
+        "operationId": "internalartisanGET_vendor_artisan_rental_catalogue",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/internal/v1/vendor-artisan/rentals": {

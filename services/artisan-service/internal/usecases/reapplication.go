@@ -16,6 +16,24 @@ import (
 // A fresh local case gives Verification and Admin separate idempotency
 // and moderation identities. It cannot change the prior decision.
 func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
+	s.newProofDraft(w, r, "replace")
+}
+
+func (s *svc) renewEvidence(w http.ResponseWriter, r *http.Request) {
+	s.newProofDraft(w, r, "renew")
+}
+
+func (s *svc) changeRepresentatives(w http.ResponseWriter, r *http.Request) {
+	s.newProofDraft(w, r, "representatives")
+}
+
+func (s *svc) newProofDraft(w http.ResponseWriter, r *http.Request, intent string) {
+	command, action := "provider.verification.replace", "provider.verification.resubmission"
+	if intent == "representatives" {
+		command, action = "provider.verification.representatives", "provider.verification.representatives_changed"
+	} else if intent == "renew" {
+		command, action = "provider.verification.renew", "provider.verification.renewal"
+	}
 	id, err := pathID(r)
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -44,8 +62,24 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 		if e = s.readWorkspaceVerification(ctx, &previous); e != nil {
 			return e
 		}
-		if !slices.Contains([]string{"REJECTED", "EXPIRED", "VERIFIED"}, previous.Status) {
+		if (intent == "renew" && previous.Status != "EXPIRED") || !slices.Contains([]string{"REJECTED", "EXPIRED", "VERIFIED"}, previous.Status) {
 			return stale
+		}
+		if intent == "representatives" {
+			// A change concerns the same registered entity. It never grants access
+			// to any named person or makes a new account the workspace owner.
+			if previous.Requirement != "BUSINESS_REGISTRATION" || previous.Status != "VERIFIED" || previous.RegistryStatus != "REGISTERED" {
+				return stale
+			}
+			if len(input.ProofTypes) != len(input.Media) {
+				return apperrors.InvalidRequest("Classify each document in the updated business dossier.")
+			}
+			for _, label := range []string{"AUTHORIZED_REPRESENTATIVES", "SIGNATORY_AUTHORITY"} {
+				i := slices.Index(input.ProofTypes, label)
+				if i < 0 || slices.Contains(input.ProofTypes[i+1:], label) || slices.Contains(previous.evidence, input.Media[i]) {
+					return apperrors.Unprocessable("FRESH_EVIDENCE_REQUIRED", "Supply updated representative and signing authority documents.")
+				}
+			}
 		}
 		next = previous
 		next.ID = ids.New()
@@ -72,7 +106,7 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 		}
 		return s.verifyWorkspaceEvidence(ctx, next)
 	}
-	s.rt.CommandWithPre(w, r, "provider.verification.replace", &input, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+	s.rt.CommandWithPre(w, r, command, &input, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		if e := requireStaffStepUp(ctx, tx); e != nil {
 			return domainkit.Change{}, e
 		}
@@ -95,7 +129,7 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 		if denied && !overturned {
 			return domainkit.Change{}, stale
 		}
-		if previous.Status == "VERIFIED" && !overturned {
+		if previous.Status == "VERIFIED" && !overturned && intent != "representatives" {
 			// Only an expired review or lost evidence justifies replacing a
 			// still-verified proof. Active category denials require Admin review.
 			var invalid bool
@@ -105,6 +139,21 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, e
 			}
 			if !invalid {
+				return domainkit.Change{}, stale
+			}
+		}
+		if intent == "representatives" {
+			// Older superseded dossiers also contain retired signatories.
+			var retired bool
+			err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_workspace_verification_cases
+ WHERE workspace_id=$1 AND evidence_media_ids && $2::uuid[])`, previous.WorkspaceID, []ids.ID{
+				input.Media[slices.Index(input.ProofTypes, "AUTHORIZED_REPRESENTATIVES")],
+				input.Media[slices.Index(input.ProofTypes, "SIGNATORY_AUTHORITY")],
+			}).Scan(&retired)
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			if retired {
 				return domainkit.Change{}, stale
 			}
 		}
@@ -132,6 +181,6 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, e
 			}
 		}
-		return domainkit.Change{Status: http.StatusCreated, Body: next, Audit: &audit.Event{Action: "provider.verification.resubmission", TargetType: "verification_case", TargetID: next.ID, Changes: map[string]any{"previous_case": id, "reason": strings.TrimSpace(input.Reason)}}}, nil
+		return domainkit.Change{Status: http.StatusCreated, Body: next, Audit: &audit.Event{Action: action, TargetType: "verification_case", TargetID: next.ID, Changes: map[string]any{"previous_case": id, "reason": strings.TrimSpace(input.Reason)}}}, nil
 	})
 }

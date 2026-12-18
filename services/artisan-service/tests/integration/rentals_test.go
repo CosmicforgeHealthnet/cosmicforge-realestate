@@ -210,11 +210,45 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	start := time.Now().UTC().Add(5 * time.Minute)
 	quote := map[string]any{"equipment_id": equipment, "starts_at": start, "units": 1}
 	expect(call(buyer, "quote", quote), 404)
+	browse := func(query string, want int) []any {
+		t.Helper()
+		r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/rental-catalogue?"+query, "", nil)
+		d := expect(r, want)
+		if want != 200 {
+			return nil
+		}
+		for _, raw := range []string{"M-20", workspace, owner.String(), "Collect during opening hours", depot.String()} {
+			if strings.Contains(string(r.Raw), raw) {
+				t.Fatal("private rental data")
+			}
+		}
+		return d["items"].([]any)
+	}
+	period := func(t time.Time) string { return "rate_unit=DAY&units=1&starts_at=" + t.UTC().Format(time.RFC3339Nano) }
+	if len(browse(period(start), 200)) != 0 {
+		t.Fatal("uninspected equipment")
+	}
 	base := "equipment/" + equipment
 	check := map[string]any{"version": 1, "media_id": photo(), "safe": true, "ends_at": start.AddDate(0, 0, 9), "detail": "Engine and blade inspected"}
 	expect(vendor(base+"/inspections", check), 200)
 	maintenance := map[string]any{"version": 2, "starts_at": start.AddDate(0, 0, 3), "ends_at": start.AddDate(0, 0, 4), "detail": "Change blade"}
 	expect(vendor(base+"/maintenance", maintenance), 200)
+	if mode == "depot" {
+		options := period(start) + "&q=mower&region=NG-LA&site_delivery=false&operator_required=false&min_price_minor=4000&max_price_minor=4000"
+		items := browse(options, 200)
+		if len(items) != 1 || items[0].(map[string]any)["id"] != equipment {
+			t.Fatal("available equipment missing", items)
+		}
+		for _, f := range []string{period(start.AddDate(0, 0, 3)), period(start.AddDate(0, 0, 5)), "site_delivery=true", "operator_required=true", "max_price_minor=3999", "q=unknown", options + "&cursor=" + equipment} {
+			if len(browse(f, 200)) != 0 {
+				t.Fatal("wrong rental filter", f)
+			}
+		}
+		for _, f := range []string{"units=1", "starts_at=x", "rate_unit=BAD", "site_delivery=x", "operator_required=x", "units=1&starts_at=2020-01-01T00:00:00Z&rate_unit=DAY"} {
+			browse(f, 400)
+		}
+		expect(k.Service(platform.BusinessOperationsService, ids.Nil, "GET", "/vendor-artisan/rental-catalogue", "", nil), 403)
+	}
 	quote["starts_at"] = start.AddDate(0, 0, 3)
 	expect(call(buyer, "quote", quote), 409)
 	quote["starts_at"] = start
@@ -313,6 +347,9 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 		x, y = y, x
 	}
 	held := expect(x.resp, 200)
+	if mode == "depot" && len(browse(period(start), 200)) != 0 {
+		t.Fatal("overlapping hold visible")
+	}
 	expect(y.resp, 409)
 	buyer = x.who
 	id := held["id"].(string)

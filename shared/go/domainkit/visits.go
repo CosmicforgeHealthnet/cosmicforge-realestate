@@ -7,12 +7,13 @@ import (
 )
 
 type VisitEntry struct {
-	Version  int64     `json:"version"`
-	State    string    `json:"state"`
-	Action   string    `json:"action"`
-	Detail   string    `json:"detail"`
-	At       time.Time `json:"at"`
-	Evidence int       `json:"evidence_count"`
+	Work     *VisitWork `json:"work,omitempty"`
+	Version  int64      `json:"version"`
+	State    string     `json:"state"`
+	Action   string     `json:"action"`
+	Detail   string     `json:"detail"`
+	At       time.Time  `json:"at"`
+	Evidence int        `json:"evidence_count"`
 }
 type PriceChange struct {
 	Version     int64  `json:"version"`
@@ -24,24 +25,36 @@ type PriceChange struct {
 	Note        string `json:"decision_note,omitempty"`
 }
 type ArrivalReport struct {
-	Observed time.Time `json:"observed_at"`
-	Received time.Time `json:"received_at"`
+	Status   string     `json:"status,omitempty"`
+	Decided  *time.Time `json:"decided_at,omitempty"`
+	Observed time.Time  `json:"observed_at"`
+	Received time.Time  `json:"received_at"`
 }
 type ReturnTime struct {
 	Start  time.Time `json:"starts_at"`
 	End    time.Time `json:"ends_at"`
 	Digest string    `json:"digest"`
 }
+type EmergencyCapRevision struct {
+	Version    int64     `json:"version"`
+	Previous   int64     `json:"previous_cap_minor"`
+	Limit      int64     `json:"cap_minor"`
+	Reason     string    `json:"reason"`
+	Authorized time.Time `json:"authorized_at"`
+}
+
 type Visit struct {
-	Current      *ServiceSlot   `json:"current_slot,omitempty"`
-	Proposal     *ReturnTime    `json:"return_time,omitempty"`
-	Arrival      *ArrivalReport `json:"arrival,omitempty"`
-	Changes      []PriceChange  `json:"changes,omitempty"`
-	Worker       string         `json:"worker"`
-	State        string         `json:"state"`
-	CodeUntil    *time.Time     `json:"code_until,omitempty"`
-	ReportDigest string         `json:"report_digest,omitempty"`
-	History      []VisitEntry   `json:"history,omitempty"`
+	EmergencyCaps []EmergencyCapRevision `json:"emergency_caps,omitempty"`
+	Certificate   *WorkCertificate       `json:"certificate,omitempty"`
+	Current       *ServiceSlot           `json:"current_slot,omitempty"`
+	Proposal      *ReturnTime            `json:"return_time,omitempty"`
+	Arrival       *ArrivalReport         `json:"arrival,omitempty"`
+	Changes       []PriceChange          `json:"changes,omitempty"`
+	Worker        string                 `json:"worker"`
+	State         string                 `json:"state"`
+	CodeUntil     *time.Time             `json:"code_until,omitempty"`
+	ReportDigest  string                 `json:"report_digest,omitempty"`
+	History       []VisitEntry           `json:"history,omitempty"`
 }
 type Appointment struct {
 	Warranty *ProductWarranty `json:"warranty,omitempty"`
@@ -49,19 +62,24 @@ type Appointment struct {
 	Visit Visit `json:"visit"`
 }
 type VisitInput struct {
-	Start   *time.Time `json:"starts_at,omitempty"`
-	Amount  int64      `json:"addition_minor,omitempty"`
-	Version int64      `json:"version"`
-	Code    string     `json:"code,omitempty"`
-	Detail  string     `json:"detail,omitempty"`
-	Digest  string     `json:"digest,omitempty"`
-	Media   []ids.ID   `json:"media_ids,omitempty"`
+	PreviousCap  int64      `json:"previous_cap_minor,omitempty"`
+	Cap          int64      `json:"cap_minor,omitempty"`
+	AuthorizeCap bool       `json:"authorize_cap,omitempty"`
+	Work         *VisitWork `json:"work,omitempty"`
+	Start        *time.Time `json:"starts_at,omitempty"`
+	Amount       int64      `json:"addition_minor,omitempty"`
+	Version      int64      `json:"version"`
+	Code         string     `json:"code,omitempty"`
+	Detail       string     `json:"detail,omitempty"`
+	Digest       string     `json:"digest,omitempty"`
+	Media        []ids.ID   `json:"media_ids,omitempty"`
 }
 type BuyerVisit struct {
 	Buyer ids.ID `json:"buyer_ref"`
 	VisitInput
 }
 type VisitReceipt struct {
+	Cap     int64  `json:"cap_minor,omitempty"`
 	ID      ids.ID `json:"id"`
 	Version int64  `json:"version"`
 	State   string `json:"state"`

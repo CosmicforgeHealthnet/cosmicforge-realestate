@@ -39,7 +39,10 @@ const rentalDirectory = ` FROM vendor_equipment e
  JOIN provider_role_grants g ON g.id=cg.role_id AND g.workspace_id=e.workspace_id AND g.state='ACTIVE' AND g.role='VENDOR'
  JOIN provider_workspaces w ON w.id=e.workspace_id AND NOT EXISTS(SELECT FROM provider_intake_paused ip WHERE ip.workspace_id=g.workspace_id AND ip.role=g.role) JOIN domain_accounts a ON a.id=w.created_by AND a.status='ACTIVE'
  JOIN vendor_warehouses d ON d.id=e.warehouse_id
- WHERE pp.id=(SELECT id FROM provider_publication_policies WHERE type_id=p.category_type_id AND effective_at<=statement_timestamp() ORDER BY revision DESC LIMIT 1) `
+ WHERE d.closed_at IS NULL AND w.closed_at IS NULL AND p.workspace_id=e.workspace_id AND d.workspace_id=e.workspace_id
+ AND NOT EXISTS(SELECT FROM provider_evidence_signals sig WHERE sig.source_kind='media' AND sig.precedence>=3
+ AND (v.payload->'media_ids' ? sig.source_id::text OR v.payload->'attributes'->'safety_document_refs' ? sig.source_id::text OR v.payload->'attributes'->'certification_refs' ? sig.source_id::text))
+ AND pp.id=(SELECT id FROM provider_publication_policies WHERE type_id=p.category_type_id AND effective_at<=statement_timestamp() ORDER BY revision DESC LIMIT 1) `
 
 func (s *svc) rentalCatalogue(w http.ResponseWriter, r *http.Request) {
 	if !signedBuyer(r.Context(), domainkit.ActorID(r.Context())) {

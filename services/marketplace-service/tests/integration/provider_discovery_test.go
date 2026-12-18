@@ -41,6 +41,20 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"url": "https://files.example.test/temporary", "expires_at": time.Now().UTC().Add(time.Minute), "media_id": "private"}})
 			return
 		}
+		if name == "rental-catalogue" {
+			if q.Get("rate_unit") != "DAY" || q.Get("units") != "1" || q.Get("site_delivery") != "false" || q.Get("starts_at") == "" || len(q) != 4 {
+				t.Error(q)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"items": []any{map[string]any{"id": id, "product_id": id, "category_type_id": typ, "serial": "private", "rate_minor": 4000, "collection_terms": "private", "workspace_id": "private"}}}})
+			return
+		}
+		if name == "storefronts/"+id.String() || name == "storefronts/"+listing.String() {
+			if len(q) != 0 {
+				t.Error(q)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"id": id, "role": "VENDOR", "workspace_id": "private", "details": map[string]any{"name": "Cement sellers", "phone": "private"}}})
+			return
+		}
 		if name == "categories" {
 			if q.Get("parent_id") != typ.String() || q.Get("role") != "VENDOR" || len(q) != 2 {
 				t.Error(q)
@@ -91,6 +105,16 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 		}
 		return customer.NewWith(rt, customer.Deps{Artisans: c})
 	})
+	rentals := k.Actor(ids.Nil, "GET", "/catalogue/rentals?rate_unit=DAY&units=1&site_delivery=false&starts_at=2030-01-01T12:00:00Z&workspace_id=hidden", "", nil)
+	if rentals.Status != 200 || len(rentals.Items()) != 1 || strings.Contains(string(rentals.Raw), "private") || !strings.Contains(string(rentals.Raw), "4000") {
+		t.Fatal("private rental or missing rate", rentals.Status)
+	}
+	for path, want := range map[string]int{"vendors/" + id.String(): 200, "artisans/" + id.String() + "?role=VENDOR": 404, "vendors/" + listing.String(): 404} {
+		r := k.Actor(ids.Nil, "GET", "/catalogue/"+path, "", nil)
+		if r.Status != want || strings.Contains(string(r.Raw), "private") {
+			t.Fatal("role profile", path, r.Status)
+		}
+	}
 	nav := k.Actor(ids.Nil, "GET", "/catalogue/categories?role=VENDOR&parent_id="+typ.String()+"&workspace_id=hidden", "", nil)
 	if nav.Status != 200 || len(nav.Items()) != 1 || strings.Contains(string(nav.Raw), "private") || nav.Data()["version"] != "1.1.0" {
 		t.Fatal("navigation", nav.Status)

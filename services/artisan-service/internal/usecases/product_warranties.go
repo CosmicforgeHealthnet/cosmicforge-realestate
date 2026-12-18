@@ -90,14 +90,21 @@ func (s *svc) productWarranties(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a workspace."))
 		return
 	}
-	rows, err := s.rt.Pool.Query(r.Context(), `SELECT jsonb_build_object('id',w.id,'order_id',o.id,'shipment_id',s.id,'title',ol.snapshot->>'title',
+	rows, err := s.rt.Pool.Query(r.Context(), `SELECT jsonb_build_object('id',w.id,'order_id',CASE WHEN z.warranty_id IS NULL THEN o.id END,'shipment_id',CASE WHEN z.warranty_id IS NULL THEN s.id END,
+ 'servicing_name',z.servicing_name,
+ 'claims',(SELECT jsonb_agg(jsonb_build_object('id',c.id,'version',c.version,'state',c.state,'issue',c.issue,'batch',c.batch,
+ 'serial',(SELECT sl.serial FROM vendor_stock_reservations res JOIN vendor_stock_lots sl ON sl.id=res.lot_id WHERE res.id=c.covered_reservation),
+ 'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'response_due',c.response_due,
+ 'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id)
+ ) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND c.servicing_handover IS NOT DISTINCT FROM z.handover_id),'title',ol.snapshot->>'title',
  'issuer',w.issuer,'terms',w.terms,'starts_at',w.starts_at,'ends_at',w.ends_at,'state',CASE WHEN w.ends_at<=now() THEN 'EXPIRED' ELSE w.state END,
  'items',(SELECT jsonb_agg(jsonb_build_object('batch',i.batch,'serial',i.serial,'quantity',trim_scale(i.qty)::text) ORDER BY i.reservation_id)
  FROM vendor_warranty_items i WHERE i.warranty_id=w.id),
  'open_claims',(SELECT count(*) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND c.state<>'ACCEPTED'))
  FROM vendor_product_warranties w JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_order_lines ol ON ol.id=s.line_id
- JOIN vendor_seller_orders o ON o.id=ol.order_id JOIN provider_workspace_memberships m ON m.workspace_id=o.workspace_id
- WHERE o.workspace_id=$1 AND m.account_id=$2 AND m.membership='OWNER' ORDER BY w.id DESC LIMIT 100`, workspace, domainkit.ActorID(r.Context()))
+ JOIN vendor_seller_orders o ON o.id=ol.order_id LEFT JOIN vendor_warranty_servicing z ON z.warranty_id=w.id
+ JOIN provider_workspace_memberships m ON m.workspace_id=coalesce(z.successor,o.workspace_id)
+ WHERE m.workspace_id=$1 AND m.account_id=$2 AND m.membership='OWNER' ORDER BY w.id DESC LIMIT 100`, workspace, domainkit.ActorID(r.Context()))
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -162,8 +169,9 @@ func (s *svc) buyerProductClaim(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, claimConflict()
 			}
 			claim := ids.New()
-			tag, e := tx.Exec(ctx, `INSERT INTO vendor_warranty_claims(id,warranty_id,batch,issue,state,covered_reservation,response_due)
- SELECT $1,$2,$3,$4,'SUBMITTED',i.reservation_id,clock_timestamp()+interval '24 hours' FROM vendor_warranty_items i
+			tag, e := tx.Exec(ctx, `INSERT INTO vendor_warranty_claims(id,warranty_id,batch,issue,state,covered_reservation,response_due,servicing_handover)
+ SELECT $1,$2,$3,$4,'SUBMITTED',i.reservation_id,clock_timestamp()+interval '24 hours',
+ (SELECT handover_id FROM vendor_warranty_servicing WHERE warranty_id=i.warranty_id) FROM vendor_warranty_items i
  WHERE i.warranty_id=$2 AND i.batch=$3 AND i.serial IS NOT DISTINCT FROM nullif($5::text,'')
  ORDER BY i.reservation_id LIMIT 1 ON CONFLICT DO NOTHING`, claim, in.Warranty, in.Batch, detail, in.Serial)
 			if e != nil {
@@ -221,7 +229,8 @@ func (s *svc) decideClaim(action string, workmanship bool) http.HandlerFunc {
 			var state string
 			var version int64
 			query := `SELECT w.id,c.state,c.version FROM vendor_warranty_claims c JOIN vendor_product_warranties w ON w.id=c.warranty_id
- JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_seller_orders o ON o.id=s.order_id JOIN provider_workspace_memberships m ON m.workspace_id=o.workspace_id
+ JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_seller_orders o ON o.id=s.order_id LEFT JOIN vendor_warranty_servicing z ON z.warranty_id=w.id
+ JOIN provider_workspace_memberships m ON m.workspace_id=coalesce(z.successor,o.workspace_id)
  WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF c`
 			if workmanship {
 				query = `SELECT coalesce(c.workmanship_id,c.service_warranty_id),c.state,c.version FROM vendor_warranty_claims c JOIN artisan_warranty_jobs w ON c.workmanship_id=w.workmanship_id OR c.service_warranty_id=w.service_warranty_id JOIN artisan_service_bookings b ON b.id=w.booking_id JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_services s ON s.id=t.service_id JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER' FOR UPDATE OF c`

@@ -82,7 +82,7 @@ const directStaff = ` EXISTS(SELECT FROM provider_staff g WHERE g.workspace_id=r
 const bidderAccess = ` EXISTS(SELECT FROM provider_workspace_memberships m JOIN provider_role_grants g ON g.workspace_id=m.workspace_id
  JOIN provider_category_grants cg ON cg.role_id=g.id AND cg.state='ACTIVE'
  JOIN provider_eligibility_reviews v ON v.category_case_id=cg.category_case_id AND v.state='APPROVED' AND v.expires_at>clock_timestamp()
- WHERE m.account_id=$1 AND m.membership='OWNER' AND g.role='VENDOR' AND g.state='ACTIVE' AND m.workspace_id<>r.workspace_id
+ WHERE m.account_id=$1 AND m.membership='OWNER' AND g.role='VENDOR' AND g.state='ACTIVE' AND m.workspace_id IS DISTINCT FROM r.workspace_id
  AND (r.access='OPEN' OR EXISTS(SELECT FROM vendor_rfq_invitations i WHERE i.rfq_id=r.id AND i.seller_id=m.workspace_id))) `
 
 func (s *svc) supplyBid(direct bool) http.HandlerFunc {
@@ -131,7 +131,7 @@ func (s *svc) supplyBid(direct bool) http.HandlerFunc {
 			var ok bool
 			err := s.rt.Pool.QueryRow(ctx, `SELECT true FROM vendor_rfqs r JOIN provider_workspaces w ON w.id=$3 AND w.created_by=$1
  JOIN vendor_products p ON p.workspace_id=w.id AND p.id=$4
- WHERE r.id=$2 AND r.created_by<>$1 AND `+activeRFQ+` AND (r.access='OPEN' OR EXISTS(SELECT FROM vendor_rfq_invitations i WHERE i.rfq_id=r.id AND i.seller_id=w.id))`,
+ WHERE r.id=$2 AND r.created_by IS DISTINCT FROM $1 AND `+activeRFQ+` AND (r.access='OPEN' OR EXISTS(SELECT FROM vendor_rfq_invitations i WHERE i.rfq_id=r.id AND i.seller_id=w.id))`,
 				domainkit.ActorID(ctx), id, in.Seller, in.Terms.Product).Scan(&ok)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return procurementMissing()
@@ -144,7 +144,7 @@ func (s *svc) supplyBid(direct bool) http.HandlerFunc {
 		}
 		s.rt.CommandWithPre(w, r, action, &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			actor := domainkit.ActorID(ctx)
-			var buyer ids.ID
+			var buyer *ids.ID
 			var unit string
 			var e error
 			filter := ` (r.access='OPEN' OR EXISTS(SELECT FROM vendor_rfq_invitations i WHERE i.rfq_id=r.id AND i.seller_id=$4)) AND EXISTS(SELECT FROM provider_workspaces WHERE id=$4 AND created_by=$1) `
@@ -153,15 +153,19 @@ func (s *svc) supplyBid(direct bool) http.HandlerFunc {
 				filter = `r.access='DIRECT' AND EXISTS(SELECT FROM vendor_supplier_profiles sp WHERE sp.id=$4 AND sp.workspace_id=r.workspace_id) AND ` + directStaff
 				party = in.Supplier
 			}
-			e = tx.QueryRow(ctx, `SELECT r.workspace_id,l.unit FROM vendor_rfqs r JOIN vendor_rfq_lines l ON l.rfq_id=r.id WHERE r.id=$2 AND l.id=$3 AND r.created_by<>$1 AND `+activeRFQ+" AND "+filter+" FOR UPDATE OF r", actor, id, in.Line, party).Scan(&buyer, &unit)
+			e = tx.QueryRow(ctx, `SELECT r.workspace_id,l.unit FROM vendor_rfqs r JOIN vendor_rfq_lines l ON l.rfq_id=r.id WHERE r.id=$2 AND l.id=$3 AND r.created_by IS DISTINCT FROM $1 AND `+activeRFQ+" AND "+filter+" FOR UPDATE OF r", actor, id, in.Line, party).Scan(&buyer, &unit)
 			if errors.Is(e, pgx.ErrNoRows) {
 				return domainkit.Change{}, procurementMissing()
 			}
 			if e != nil {
 				return domainkit.Change{}, e
 			}
-			if e = staffRole(ctx, tx, buyer, vendorRole); e != nil {
-				return domainkit.Change{}, e
+			if buyer != nil {
+				if e = staffRole(ctx, tx, *buyer, vendorRole); e != nil {
+					return domainkit.Change{}, e
+				}
+			} else if direct || in.Terms.Basis != "STOCK" {
+				return domainkit.Change{}, procurementInput()
 			}
 			b := in.Terms
 			if _, e = b.amount(unit, b.Quantity); e != nil {
@@ -244,7 +248,7 @@ func (s *svc) bidNote(withdraw bool) http.HandlerFunc {
 				return domainkit.Change{}, procurementInput()
 			}
 			var buyer bool
-			e := tx.QueryRow(ctx, `SELECT r.created_by=$1 FROM vendor_rfqs r JOIN vendor_supplier_bids b ON b.rfq_id=r.id
+			e := tx.QueryRow(ctx, `SELECT coalesce(r.created_by=$1,false) FROM vendor_rfqs r JOIN vendor_supplier_bids b ON b.rfq_id=r.id
  WHERE r.id=$2 AND b.id=$3 AND b.version=$4 AND b.state='SUBMITTED' AND `+activeRFQ+` AND
  (r.created_by=$1 OR (b.submitted_by=$1 AND (b.seller_id IS NOT NULL OR `+directStaff+`))) FOR UPDATE OF r,b`, domainkit.ActorID(ctx), id, in.Bid, in.Version).Scan(&buyer)
 			if errors.Is(e, pgx.ErrNoRows) || e == nil && buyer && withdraw {

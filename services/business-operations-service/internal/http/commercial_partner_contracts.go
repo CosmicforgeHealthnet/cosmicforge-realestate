@@ -412,6 +412,7 @@ func (h *Handler) registerPartnerRoutes(r chi.Router) {
 		r.Get("/provider-assignments/{id}/asset-service", h.internalAssetHistory)
 		r.Post("/provider-assignments/{id}/asset-service", h.internalAssetReport)
 		r.Get("/provider-assignments/{id}/payment", h.internalMaintenanceReadback)
+		r.Get("/procurement/requests/{id}", h.internalRFQ)
 		r.Get("/managed-supply/{id}", h.internalManagedSupply)
 	})
 	r.Group(func(r chi.Router) {

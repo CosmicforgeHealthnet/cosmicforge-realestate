@@ -16,7 +16,7 @@ const publicProductFields = `jsonb_build_object(
  'pack_quantity',v.payload->'attributes'->>'pack_quantity','condition',v.payload->'attributes'->>'condition','unit',v.payload->'attributes'->>'unit_of_sale',
  'region',v.payload->>'region','listing_modes',v.payload->'listing_modes','currency',v.payload->>'currency',
  'delivery_terms',v.payload->>'delivery_terms','return_terms',v.payload->>'return_terms','warranty_terms',v.payload->>'warranty_terms',
- 'warranty_issuer',v.payload->>'warranty_issuer','warranty_days',v.payload->'warranty_days','return_window_days',v.payload->'return_window_days',
+ 'allow_warranty_handover',v.payload->'allow_warranty_handover','warranty_issuer',v.payload->>'warranty_issuer','warranty_days',v.payload->'warranty_days','return_window_days',v.payload->'return_window_days',
  'variants',listed.variants,'image_count',coalesce(jsonb_array_length(nullif(v.payload->'media_ids','null')),0))
 `
 const publicProductSource = ` FROM vendor_products p

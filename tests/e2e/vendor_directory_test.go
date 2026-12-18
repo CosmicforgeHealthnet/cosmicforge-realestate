@@ -89,6 +89,9 @@ func exerciseProviderDirectory(t *testing.T, p *crossEnv, provider, reviewer, wo
 	}
 	var detail domainkit.Storefront
 	mustStatus(t, p.asUser("", "GET", public+"storefronts/"+id, nil, ""), 200).data(t, &detail)
+	byRole := map[string]string{"VENDOR": "vendors/", "ARTISAN": "artisans/"}
+	mustStatus(t, p.asUser("", "GET", public+byRole[role]+id, nil, ""), 200)
+	mustStatus(t, p.asUser("", "GET", public+byRole[other]+id+"?role="+role, nil, ""), 404)
 	if detail.ID != ids.MustParse(id) || detail.Role != role || detail.Type != ids.MustParse(leaf) || detail.Details.Name != details.Name {
 		t.Fatal(detail)
 	}

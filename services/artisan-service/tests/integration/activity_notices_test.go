@@ -144,6 +144,9 @@ func TestProviderActivityNotices(t *testing.T) {
 		case "warehouse.transfer_changed":
 			aggregate = "warehouse_transfer"
 			payload["transfer_id"], payload["state"], payload["version"] = agg, "PENDING", 1
+		case "product.changed":
+			aggregate = "product"
+			payload["id"], payload["version"], payload["variant_ids"] = agg, 1, []ids.ID{ids.New()}
 		case "product_recall.changed":
 			aggregate = "product_recall"
 			payload["product_version"], payload["state"] = 1, "RECALLED"
@@ -227,6 +230,17 @@ func TestProviderActivityNotices(t *testing.T) {
 	if list := k.Actor(outsider, "GET", "/notification-status", "", nil); list.Status != 200 || len(list.Items()) != 0 {
 		t.Fatal("foreign notices")
 	}
+	var ownerCount, otherCount int
+	listing := issue("product.changed", product, map[string]any{"state": "PUBLISHED"})
+	draft := issue("product.changed", product, map[string]any{"state": "DRAFT"})
+	missing := issue("product.changed", ids.New(), map[string]any{"state": "PUBLISHED"})
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FILTER(WHERE event_id=$1 AND recipient_id=$2 AND workspace_id=$3 AND template_key='artisan.provider_publication' AND category='TRANSACTIONAL'),
+        count(*) FILTER(WHERE event_id IN ($4,$5) OR (event_id=$1 AND recipient_id<>$2))
+        FROM provider_activity_notices`, listing, actor, ws, draft, missing).Scan(&ownerCount, &otherCount); err != nil || ownerCount != 1 || otherCount != 0 {
+		t.Fatal("listing notice scope", ownerCount, otherCount, err)
+	}
+	sweep()
+	check(listing, "SUPPRESSED")
 	mu.Lock()
 	defer mu.Unlock()
 	if attempts["activity:"+role.String()+":"+actor.String()] != 6 || len(receipts) != 4 {

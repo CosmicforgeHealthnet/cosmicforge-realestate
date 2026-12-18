@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 
+	"strings"
 	"testing"
 	"time"
 
@@ -18,7 +19,9 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestBusinessManagedSupply(t *testing.T) {
+func TestBusinessManagedSupply(t *testing.T)   { businessManagedSupply(t, false) }
+func TestBusinessManagerWarranty(t *testing.T) { businessManagedSupply(t, true) }
+func businessManagedSupply(t *testing.T, warranty bool) {
 	c := newCommercialHTTP(t)
 	mgr := ids.New()
 	now := time.Now().UTC()
@@ -35,16 +38,21 @@ func TestBusinessManagedSupply(t *testing.T) {
 	}
 	pm, art := signed(platform.PropertyManagerService), signed(platform.ArtisanService)
 	const prefix = "/internal/v1/business-supply/"
-	approve := func(amount int, unit ids.ID, version int64) map[string]any {
-		payload := map[string]any{"source_version": version, "unit_id": unit, "listing_id": ids.New(), "listing_version": 1, "variant_id": ids.New(), "quantity": "1", "unit": "BAG", "currency": "NGN", "amount_minor": amount, "deadline": now.Add(time.Hour)}
+	authorize := func(action string, payload map[string]any) map[string]any {
+		amount := payload["amount_minor"]
+
 		approval := ids.New()
-		digest := commandDigest("SUPPLY_PURCHASE", a.ID, payload)
-		status, raw := c.rootCall(prefix+"manager-approval-requests", map[string]any{"approval_request_id": approval, "account_id": mgr, "assignment_id": a.ID, "property_id": c.property.ID, "action": "SUPPLY_PURCHASE", "payload": payload, "digest": digest, "amount_minor": amount, "currency": "NGN", "summary": "Replacement materials"}, pm)
+		digest := commandDigest(action, a.ID, payload)
+		status, raw := c.rootCall(prefix+"manager-approval-requests", map[string]any{"approval_request_id": approval, "account_id": mgr, "assignment_id": a.ID, "property_id": c.property.ID, "action": action, "payload": payload, "digest": digest, "amount_minor": amount, "currency": "NGN", "summary": "Replacement materials"}, pm)
 		if status != 201 {
 			t.Fatalf("request %d %s", status, raw)
 		}
 		c.must(c.owner, "POST", "/manager-approval-requests/"+approval.String()+"/decision", businesshttp.ManagerApprovalDecision{Decision: "APPROVE", Version: 1}, 200)
-		return map[string]any{"command_id": ids.New(), "account_id": mgr, "assignment_id": a.ID, "property_id": c.property.ID, "performed_by": mgr, "step_up": true, "capability": "maintenance:write", "action": "SUPPLY_PURCHASE", "payload": payload, "digest": digest, "approval_request_id": approval}
+		return map[string]any{"command_id": ids.New(), "account_id": mgr, "assignment_id": a.ID, "property_id": c.property.ID, "performed_by": mgr, "step_up": true, "capability": "maintenance:write", "action": action, "payload": payload, "digest": digest, "approval_request_id": approval}
+	}
+	approve := func(amount int, unit ids.ID, version int64) map[string]any {
+		payload := map[string]any{"source_version": version, "unit_id": unit, "listing_id": ids.New(), "listing_version": 1, "variant_id": ids.New(), "quantity": "1", "unit": "BAG", "currency": "NGN", "amount_minor": amount, "deadline": now.Add(time.Hour)}
+		return authorize("SUPPLY_PURCHASE", payload)
 	}
 	send := func(body map[string]any, want int) {
 		t.Helper()
@@ -52,6 +60,54 @@ func TestBusinessManagedSupply(t *testing.T) {
 		if got != want {
 			t.Fatalf("expected %d got %d %s", want, got, raw)
 		}
+	}
+	if warranty {
+		payload := map[string]any{"source_version": a.Version, "listing_id": ids.New(), "listing_version": 1, "variant_id": ids.New(), "quantity": "1", "unit": "BAG", "currency": "NGN", "amount_minor": 100000, "deadline": now.Add(time.Hour)}
+		parent := authorize(domainkit.ManagedPurchase, payload)
+		send(parent, 201)
+		id := parent["command_id"].(ids.ID)
+		delivery := domainkit.SupplyDelivery{ID: ids.New(), Digest: strings.Repeat("c", 64), Quantity: "1", Decision: "ACCEPT"}
+		out := domainkit.SupplyStatus{ManagedResult: domainkit.ManagedResult{Command: id, ID: ids.New(), State: "ACCEPTED", Version: 4}, Digest: parent["digest"].(string), Deliveries: []domainkit.SupplyDelivery{delivery}}
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != "GET" || r.URL.Path != domainkit.SupplyPrefix+"/"+id.String()+"/status" || r.Header.Get("Authorization") == "" {
+				t.Error("wrong supplier status request")
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": out})
+		}))
+		defer srv.Close()
+		var err error
+		c.domain.Suppliers, err = httpx.NewClient(httpx.ClientConfig{BaseURL: srv.URL, Tokens: c.supplySigner(platform.BusinessOperationsService), Audience: string(platform.ArtisanService)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.must(c.owner, "POST", "/supply/orders/"+id.String()+"/reconcile", map[string]any{"version": 1}, 200)
+		claim := map[string]any{"source_version": a.Version, "listing_id": payload["listing_id"], "listing_version": 4, "original_command_id": id, "claim_kind": "WARRANTY", "delivery_digest": delivery.Digest, "scope": "Material found damaged on opening", "currency": "NGN", "amount_minor": 0, "deadline": now.Add(10 * time.Minute)}
+		// Crossing the seven-day expiry threshold changes the assignment
+		// version. Existing delivery evidence survives but old approval terms do not.
+		if err = c.domain.ProcessOperations(t.Context(), 20); err != nil {
+			t.Fatal(err)
+		}
+		fresh := commercialData[businesshttp.OpsRecordDetail](t, c.must(c.owner, "GET", "/manager-assignments/"+a.ID.String(), nil, 200)).Record
+		if fresh.Version <= a.Version || fresh.State != "EXPIRING" {
+			t.Fatal("assignment was not revalidated")
+		}
+		send(authorize(domainkit.ManagedReturn, claim), 403)
+		claim["source_version"] = fresh.Version
+		cmd := authorize(domainkit.ManagedReturn, claim)
+		send(cmd, 201)
+		got, raw := c.rootGet(prefix+"managed-supply/"+cmd["command_id"].(ids.ID).String(), art)
+		if got != 200 || commercialData[domainkit.ManagedGrant](t, raw).Origin == nil {
+			t.Fatalf("claim %d %s", got, raw)
+		}
+		send(authorize(domainkit.ManagedReturn, claim), 409)
+		for view, want := range map[string]int{"warranties": 1, "returns": 0, "rentals": 0, "service-bookings": 0, "orders": 2} {
+			page := commercialData[struct{ Items []domainkit.SupplyOrder }](t, c.must(c.owner, "GET", "/supply/"+view+"?property_id="+c.property.ID.String()+"&branch_id="+c.property.BranchID.String(), nil, 200))
+			if len(page.Items) != want || view == "warranties" && page.Items[0].ID != cmd["command_id"].(ids.ID) {
+				t.Fatalf("wrong %s projection", view)
+			}
+		}
+		return
 	}
 	send(approve(50000, ids.New(), a.Version), 403)
 	send(approve(50000, c.unit.ID, a.Version-1), 403)

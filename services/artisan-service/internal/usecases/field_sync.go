@@ -145,7 +145,16 @@ func (s *svc) syncField(w http.ResponseWriter, r *http.Request) {
 	}
 	var proof fieldProof
 	pre := func(ctx context.Context) error {
-		if in.Operation.ValidateV7() != nil || in.Grant.ValidateV7() != nil || !jobText(in.Detail) || !slices.Contains([]string{"PROGRESS", "TIME", "CHECKLIST", "EVIDENCE"}, in.Kind) || (in.Kind == "EVIDENCE") != (in.Media != nil) {
+		if attendanceNote(in.Kind) {
+			// Keep only an attendance type and timestamp. Never collect location
+			// or access information through an offline attendance note.
+			if in.Detail != "" || in.Media != nil {
+				return apperrors.InvalidRequest("Offline attendance uses a timestamp only.")
+			}
+		} else if !jobText(in.Detail) {
+			return apperrors.InvalidRequest("Supply an observation.")
+		}
+		if in.Operation.ValidateV7() != nil || in.Grant.ValidateV7() != nil || !slices.Contains([]string{"PROGRESS", "TIME", "CHECKLIST", "EVIDENCE", "CHECK_IN", "CHECK_OUT"}, in.Kind) || (in.Kind == "EVIDENCE") != (in.Media != nil) {
 			return apperrors.InvalidRequest("Choose a device operation and record type with an observation.")
 		}
 		var e error
@@ -162,7 +171,7 @@ func (s *svc) syncField(w http.ResponseWriter, r *http.Request) {
 			if e != nil {
 				return e
 			}
-			action := map[string]string{"SERVICE_BEFORE": "start", "SERVICE_AFTER": "submit", "SERVICE_CHANGE": "propose-change"}[purpose]
+			action := map[string]string{"SERVICE_BEFORE": "start", "SERVICE_DURING": "progress", "SERVICE_AFTER": "submit", "SERVICE_CHANGE": "propose-change"}[purpose]
 			if !proof.Access.Lead || action == "" {
 				return missingBooking()
 			}
@@ -188,17 +197,28 @@ func (s *svc) syncField(w http.ResponseWriter, r *http.Request) {
 		raw, _ := json.Marshal(in)
 		digest := security.SHA256Hex(raw)
 		record, state, status := ids.New(), "RECORDED", 201
+		detail := in.Detail
+		if attendanceNote(in.Kind) {
+			detail = in.Kind
+			state, status = "PENDING", 202
+			if f.Version == in.Version {
+				if e = allowObservation(ctx, tx, f, in.Kind, in.Observed); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
+		}
 		if f.Version != in.Version {
 			state, status = "CONFLICT", 202
 		}
-		tag, e := tx.Exec(ctx, `INSERT INTO artisan_field_records(id,grant_id,device_id,actor_id,operation_id,digest,observed_at,kind,detail,media_id,status)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING`, record, in.Grant, in.Device, actor, in.Operation, digest, in.Observed, in.Kind, in.Detail, in.Media, state)
-		if e != nil {
+		var received time.Time
+		e = tx.QueryRow(ctx, `INSERT INTO artisan_field_records(id,grant_id,device_id,actor_id,operation_id,digest,observed_at,kind,detail,media_id,status)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING RETURNING created_at`, record, in.Grant, in.Device, actor, in.Operation, digest, in.Observed, in.Kind, detail, in.Media, state).Scan(&received)
+		if e != nil && !errors.Is(e, pgx.ErrNoRows) {
 			return domainkit.Change{}, e
 		}
 		var event *audit.Event
-		if tag.RowsAffected() == 0 {
-			e = tx.QueryRow(ctx, "SELECT id,status FROM artisan_field_records WHERE actor_id=$1 AND device_id=$2 AND operation_id=$3 AND digest=$4", actor, in.Device, in.Operation, digest).Scan(&record, &state)
+		if errors.Is(e, pgx.ErrNoRows) {
+			e = tx.QueryRow(ctx, "SELECT id,status,created_at FROM artisan_field_records WHERE actor_id=$1 AND device_id=$2 AND operation_id=$3 AND digest=$4", actor, in.Device, in.Operation, digest).Scan(&record, &state, &received)
 			if errors.Is(e, pgx.ErrNoRows) {
 				return domainkit.Change{}, visitChanged()
 			}
@@ -207,7 +227,7 @@ func (s *svc) syncField(w http.ResponseWriter, r *http.Request) {
 			e = s.fieldEvent(ctx, tx, record, state)
 			event = &audit.Event{Action: "field.record", TargetType: "field_record", TargetID: record}
 		}
-		return domainkit.Change{Status: status, Body: map[string]any{"id": record, "status": state}, Audit: event}, e
+		return domainkit.Change{Status: status, Body: map[string]any{"id": record, "status": state, "observed_at": in.Observed, "received_at": received}, Audit: event}, e
 	})
 }
 
@@ -229,8 +249,8 @@ func (s *svc) fieldReview(w http.ResponseWriter, r *http.Request) {
 		if e := requireStaffStepUp(ctx, tx); e != nil {
 			return domainkit.Change{}, e
 		}
-		tag, e := tx.Exec(ctx, `UPDATE artisan_field_records r SET status=$3,reason=$4,reconciled_by=$5 FROM artisan_field_grants g JOIN artisan_service_slots t ON t.id=g.slot_id
- WHERE r.id=$1 AND r.grant_id=g.id AND g.booking_id=$2 AND t.worker_id=$5 AND r.status='CONFLICT'`, in.Record, id, in.Decision, in.Reason, domainkit.ActorID(ctx))
+		tag, e := tx.Exec(ctx, `UPDATE artisan_field_records r SET status=$3,reason=$4,reconciled_by=$5,decided_at=clock_timestamp() FROM artisan_field_grants g JOIN artisan_service_slots t ON t.id=g.slot_id
+ WHERE r.id=$1 AND r.grant_id=g.id AND g.booking_id=$2 AND t.worker_id=$5 AND r.status='CONFLICT' AND (r.kind NOT IN ('CHECK_IN','CHECK_OUT') OR $3='DISMISSED')`, in.Record, id, in.Decision, in.Reason, domainkit.ActorID(ctx))
 		if e != nil {
 			return domainkit.Change{}, e
 		}
@@ -245,5 +265,8 @@ func (s *svc) expireField(ctx context.Context) error {
 	_, e := s.rt.Pool.Exec(ctx, `UPDATE artisan_field_grants g SET revoked_at=now() WHERE revoked_at IS NULL AND
  (expires_at<=now() OR EXISTS(SELECT FROM artisan_crew_assignments ca WHERE ca.id=g.assignment_id AND (ca.released_at IS NOT NULL OR ca.departed_at IS NOT NULL))
  OR EXISTS(SELECT FROM artisan_service_bookings b WHERE b.id=g.booking_id AND (b.state<>'CONFIRMED' OR b.slot_id<>g.slot_id OR b.visit_state IN ('COMPLETED','SUBMITTED','NO_SHOW','ACCESS_DENIED'))))`)
-	return e
+	if e != nil {
+		return e
+	}
+	return s.dismissAttendance(ctx)
 }

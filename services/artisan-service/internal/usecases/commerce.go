@@ -92,6 +92,7 @@ func priceProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 		out.Book = &book.ID
 		out.Pricing = book.Mode
 	}
+	out.AllowWarrantyHandover = p.AllowWarrantyHandover
 	out.ReturnDays, out.WarrantyDays, out.Issuer = p.ReturnDays, p.WarrantyDays, p.Issuer
 	out.Title, out.Label, out.Delivery, out.Returns, out.Warranty = p.Title, v.Label, p.Delivery, p.Returns, p.Warranty
 	out.Amount, err = book.subtotal(line.Quantity)

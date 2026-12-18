@@ -17,6 +17,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
 
 func TestManufacturingPaymentConsent(t *testing.T) {
@@ -27,7 +28,9 @@ func TestManufacturingPaymentConsent(t *testing.T) {
 	var mu sync.Mutex
 	var locked map[string]any
 	var authorized, allocated bool
-	var charges int
+	var charges, decisions int
+	accept := true
+	decision := domainkit.ManufacturingVariationDecision{Version: 14, Digest: strings.Repeat("b", 64), Accept: &accept}
 	vendor := "/internal/v1/vendor-artisan/custom-orders/" + id.String()
 	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
@@ -65,6 +68,20 @@ func TestManufacturingPaymentConsent(t *testing.T) {
 			}
 			locked = b
 			reply(b)
+		case vendor + "/decide-variation":
+			if b["version"] != 14.0 || b["digest"] != decision.Digest || b["accept"] != true || len(b) != 3 || r.Header.Get("Idempotency-Key") == "" {
+				t.Error("wrong variation consent")
+			}
+			decisions++
+			raw, err := json.Marshal([]any{id, decision.Version + 1, "decide-variation", decision})
+			if err != nil {
+				t.Error(err)
+			}
+			receipt := domainkit.ManufacturingReceipt{ID: id, Version: decision.Version + 1, State: "IN_PROGRESS", Digest: security.SHA256Hex(raw)}
+			if decisions == 1 {
+				receipt.Digest = agreement
+			}
+			reply(receipt)
 		case vendor + "/authorize-deposit":
 			if locked == nil || locked["quote_version"] != b["terms_digest"] || b["authorize_payment"] != true {
 				t.Error("authorization mismatch")
@@ -135,8 +152,17 @@ func TestManufacturingPaymentConsent(t *testing.T) {
 		}
 	}
 	expect(k.Actor(buyer, "POST", path+"/status", ids.New().String(), nil), 200)
+	variationPath := "/custom-orders/" + id.String() + "/decide-variation"
+	expect(k.Actor(buyer, "POST", variationPath, ids.New().String(), decision), 409)
+	key = ids.New().String()
+	for range 2 {
+		expect(k.Actor(buyer, "POST", variationPath, key, decision), 200)
+	}
 	mu.Lock()
 	defer mu.Unlock()
+	if decisions != 2 {
+		t.Fatalf("expected a rejected receipt and one committed variation, got %d attempts", decisions)
+	}
 	if !allocated || charges != 1 {
 		t.Fatalf("charges %d, allocated %v", charges, allocated)
 	}

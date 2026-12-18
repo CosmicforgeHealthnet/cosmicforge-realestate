@@ -136,6 +136,7 @@ def register_commercial(root, schemas, route, obj, arr, ref, typ):
       'internalFunnelObservation':('signed:marketplace-service','FunnelObservationCommand','S1224Object',202,False),
       'internalManagerAuthorization':('signed:property-manager-service',None,'S1224Object',200,False),
       'internalDataRoomAuthorization':('signed:media-document-service|professional-services-service',None,'S1224Object',200,False),
+      'internalRFQ':('signed:artisan-service',None,'SupplyRFQ',200,False),
       'internalManagedSupply':('signed:artisan-service',None,'ManagedGrant',200,False),
       'internalAssetHistory':('signed:artisan-service',None,'AssetHistory',200,False),
       'internalAssetReport':('signed:artisan-service','AssetServiceReport','AssetHistory',200,False),

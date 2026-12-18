@@ -1,5 +1,5 @@
 {
- "total": 1099,
+ "total": 1109,
  "annex_e_required": 213,
  "annex_e_registered": 213,
  "routes": [
@@ -310,7 +310,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "getOrganisation",
-   "source": "internal/http/organisation.go:75",
+   "source": "internal/http/organisation.go:84",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -323,7 +323,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "getOrganisation",
-   "source": "internal/http/organisation.go:79",
+   "source": "internal/http/organisation.go:88",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -336,7 +336,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "updateOrganisation",
-   "source": "internal/http/organisation.go:80",
+   "source": "internal/http/organisation.go:89",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -349,7 +349,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "getKYB",
-   "source": "internal/http/organisation.go:81",
+   "source": "internal/http/organisation.go:90",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -362,7 +362,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "effectiveCapabilities",
-   "source": "internal/http/organisation.go:82",
+   "source": "internal/http/organisation.go:91",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -375,7 +375,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "updateOrganisation",
-   "source": "internal/http/organisation.go:76",
+   "source": "internal/http/organisation.go:85",
    "annex_e": true,
    "openapi": true,
    "postman": true
@@ -388,7 +388,7 @@
    "step_up": true,
    "idempotent": false,
    "handler": "createKYB",
-   "source": "internal/http/organisation.go:83",
+   "source": "internal/http/organisation.go:92",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -401,7 +401,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "getKYB",
-   "source": "internal/http/organisation.go:84",
+   "source": "internal/http/organisation.go:93",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -414,7 +414,7 @@
    "step_up": true,
    "idempotent": false,
    "handler": "renewKYB",
-   "source": "internal/http/organisation.go:87",
+   "source": "internal/http/organisation.go:96",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -427,7 +427,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "refreshKYB",
-   "source": "internal/http/organisation.go:85",
+   "source": "internal/http/organisation.go:94",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -440,7 +440,7 @@
    "step_up": true,
    "idempotent": false,
    "handler": "submitKYB",
-   "source": "internal/http/organisation.go:86",
+   "source": "internal/http/organisation.go:95",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -453,7 +453,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "attachKYBEvidence",
-   "source": "internal/http/organisation.go:88",
+   "source": "internal/http/organisation.go:97",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -466,7 +466,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "capacities",
-   "source": "internal/http/organisation.go:89",
+   "source": "internal/http/organisation.go:98",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3749,13 +3749,26 @@
   },
   {
    "method": "GET",
+   "path": "/internal/v1/business-supply/procurement/requests/{id}",
+   "group": "Internal (service-only)",
+   "capability": "signed:artisan-service",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "internalRFQ",
+   "source": "internal/http/commercial_partner_contracts.go:415",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
    "path": "/internal/v1/business-supply/managed-supply/{id}",
    "group": "Internal (service-only)",
    "capability": "signed:artisan-service",
    "step_up": false,
    "idempotent": false,
    "handler": "internalManagedSupply",
-   "source": "internal/http/commercial_partner_contracts.go:415",
+   "source": "internal/http/commercial_partner_contracts.go:416",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3768,7 +3781,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalPartnerRecord",
-   "source": "internal/http/commercial_partner_contracts.go:419",
+   "source": "internal/http/commercial_partner_contracts.go:420",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3781,7 +3794,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalPartnerTransition",
-   "source": "internal/http/commercial_partner_contracts.go:420",
+   "source": "internal/http/commercial_partner_contracts.go:421",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3794,7 +3807,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalManagerMaintenanceRequest",
-   "source": "internal/http/commercial_partner_contracts.go:424",
+   "source": "internal/http/commercial_partner_contracts.go:425",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -3807,7 +3820,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "internalProfessionalFinding",
-   "source": "internal/http/commercial_partner_contracts.go:430",
+   "source": "internal/http/commercial_partner_contracts.go:431",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -8292,7 +8305,7 @@
    "step_up": false,
    "idempotent": true,
    "handler": "internalProfessionalFinding",
-   "source": "internal/http/commercial_partner_contracts.go:430",
+   "source": "internal/http/commercial_partner_contracts.go:431",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -13914,6 +13927,58 @@
    "postman": true
   },
   {
+   "method": "POST",
+   "path": "/api/v1/business/supply/rfqs",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:write",
+   "step_up": true,
+   "idempotent": true,
+   "handler": "proposeRFQ",
+   "source": "internal/http/organisation.go:37",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/supply/rfqs/{id}",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "getRFQ",
+   "source": "internal/http/organisation.go:38",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/supply/rfqs/{id}/approve",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:approve",
+   "step_up": true,
+   "idempotent": true,
+   "handler": "approveRFQ",
+   "source": "internal/http/organisation.go:39",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/business/supply/rfqs/{id}/reconcile",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:write",
+   "step_up": true,
+   "idempotent": true,
+   "handler": "reconcileRFQ",
+   "source": "internal/http/organisation.go:40",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
    "method": "GET",
    "path": "/api/v1/business/supply/catalogue",
    "group": "Finance/insurance/access/integrations",
@@ -13921,7 +13986,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "supplyCatalogue",
-   "source": "internal/http/organisation.go:37",
+   "source": "internal/http/organisation.go:41",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -13934,7 +13999,7 @@
    "step_up": true,
    "idempotent": false,
    "handler": "supplyVisit",
-   "source": "internal/http/organisation.go:43",
+   "source": "internal/http/organisation.go:52",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -13947,7 +14012,7 @@
    "step_up": true,
    "idempotent": false,
    "handler": "supplyVisitPhoto",
-   "source": "internal/http/organisation.go:45",
+   "source": "internal/http/organisation.go:54",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -13960,7 +14025,72 @@
    "step_up": true,
    "idempotent": true,
    "handler": "supplyVisitDecision",
+   "source": "internal/http/organisation.go:53",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/supply/rfqs",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "supplyRFQs",
+   "source": "internal/http/organisation.go:47",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/supply/rentals",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "supplyRentals",
+   "source": "internal/http/organisation.go:43",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/supply/service-bookings",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "supplyServices",
    "source": "internal/http/organisation.go:44",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/supply/returns",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "supplyReturns",
+   "source": "internal/http/organisation.go:45",
+   "annex_e": false,
+   "openapi": true,
+   "postman": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/business/supply/warranties",
+   "group": "Finance/insurance/access/integrations",
+   "capability": "finance:read",
+   "step_up": false,
+   "idempotent": false,
+   "handler": "supplyWarranties",
+   "source": "internal/http/organisation.go:46",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -13973,7 +14103,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "supplyOrders",
-   "source": "internal/http/organisation.go:38",
+   "source": "internal/http/organisation.go:42",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -13986,7 +14116,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "supplyOrder",
-   "source": "internal/http/organisation.go:39",
+   "source": "internal/http/organisation.go:48",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -13999,7 +14129,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "supplyRequest",
-   "source": "internal/http/organisation.go:40",
+   "source": "internal/http/organisation.go:49",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14012,7 +14142,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "supplyHandover",
-   "source": "internal/http/organisation.go:42",
+   "source": "internal/http/organisation.go:51",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14025,7 +14155,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "supplyReview",
-   "source": "internal/http/organisation.go:41",
+   "source": "internal/http/organisation.go:50",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14038,7 +14168,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "supplyCheckout",
-   "source": "internal/http/organisation.go:47",
+   "source": "internal/http/organisation.go:56",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14051,7 +14181,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "supplyPayment",
-   "source": "internal/http/organisation.go:46",
+   "source": "internal/http/organisation.go:55",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14064,7 +14194,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "supplyReconcile",
-   "source": "internal/http/organisation.go:48",
+   "source": "internal/http/organisation.go:57",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14129,7 +14259,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "projectAftercare",
-   "source": "internal/http/organisation.go:58",
+   "source": "internal/http/organisation.go:67",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14142,7 +14272,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "projectAftercare",
-   "source": "internal/http/organisation.go:59",
+   "source": "internal/http/organisation.go:68",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14155,7 +14285,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "projectPropose",
-   "source": "internal/http/organisation.go:49",
+   "source": "internal/http/organisation.go:58",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14168,7 +14298,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "projectHandover",
-   "source": "internal/http/organisation.go:55",
+   "source": "internal/http/organisation.go:64",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14181,7 +14311,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "projectPhoto",
-   "source": "internal/http/organisation.go:56",
+   "source": "internal/http/organisation.go:65",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14194,7 +14324,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "acceptProjectHandover",
-   "source": "internal/http/organisation.go:57",
+   "source": "internal/http/organisation.go:66",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14207,7 +14337,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "decideProject",
-   "source": "internal/http/organisation.go:51",
+   "source": "internal/http/organisation.go:60",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14220,7 +14350,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "decideProject",
-   "source": "internal/http/organisation.go:54",
+   "source": "internal/http/organisation.go:63",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14233,7 +14363,7 @@
    "step_up": true,
    "idempotent": true,
    "handler": "decideProject",
-   "source": "internal/http/organisation.go:52",
+   "source": "internal/http/organisation.go:61",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14246,7 +14376,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "projectRead",
-   "source": "internal/http/organisation.go:50",
+   "source": "internal/http/organisation.go:59",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14259,7 +14389,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "projectRead",
-   "source": "internal/http/commercial_partner_contracts.go:428",
+   "source": "internal/http/commercial_partner_contracts.go:429",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14272,7 +14402,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "projectRead",
-   "source": "internal/http/organisation.go:53",
+   "source": "internal/http/organisation.go:62",
    "annex_e": false,
    "openapi": true,
    "postman": true
@@ -14285,7 +14415,7 @@
    "step_up": false,
    "idempotent": false,
    "handler": "projectRead",
-   "source": "internal/http/commercial_partner_contracts.go:429",
+   "source": "internal/http/commercial_partner_contracts.go:430",
    "annex_e": false,
    "openapi": true,
    "postman": true

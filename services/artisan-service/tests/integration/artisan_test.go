@@ -69,7 +69,8 @@ func TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit(t *testing.T) {
 	if st := k.Actor(artisan, "GET", "/work-requests/"+wid, "", nil).Data()["work_request"].(map[string]any)["state"]; st != "OFFERED" {
 		t.Fatalf("state changed despite Business rejection: %v", st)
 	}
-	k.Business.Reply = nil
+	k.Business.Reply = businessReportAnswer(k, assignment, workOrder, property, artisan)
+	k.Media.Reply = assignmentFile
 	if r := k.Actor(other, "POST", "/work-requests/"+wid+"/accept", "a2", map[string]any{}); r.Status != 404 {
 		t.Fatalf("other artisan accept %d", r.Status)
 	}

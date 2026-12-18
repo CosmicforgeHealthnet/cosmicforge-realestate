@@ -246,15 +246,17 @@ const appointmentColumns = bookingColumns + `,jsonb_build_object('worker',coales
  JOIN artisan_worker_shifts sh ON sh.id=ca.shift_id JOIN artisan_worker_checks q ON q.id=sh.qualification_id
  WHERE ca.booking_id=b.id AND ca.slot_id=t.id AND ca.released_at IS NULL AND b.state='CONFIRMED'),
  (SELECT display_name FROM domain_accounts WHERE id=t.worker_id AND coalesce((b.snapshot->'service'->>'crew_size')::int,0)<=1)),
- 'arrival',(SELECT jsonb_build_object('observed_at',ar.observed_at,'received_at',ar.received_at) FROM artisan_arrival_reports ar WHERE ar.booking_id=b.id AND ar.slot_id=t.id AND ar.worker_id=` + currentLead + `),
+ 'arrival',(SELECT jsonb_build_object('observed_at',ar.observed_at,'received_at',ar.received_at,'status',CASE WHEN ar.report_id IS NULL THEN 'UNVERIFIED' ELSE coalesce(ad.status,'PENDING') END,'decided_at',ad.decided_at) FROM artisan_arrival_reports ar LEFT JOIN artisan_arrival_decisions ad ON ad.report_id=ar.report_id WHERE ar.booking_id=b.id AND ar.slot_id=t.id AND ar.worker_id=` + currentLead + `),
  'current_slot',CASE WHEN b.snapshot->'slot'->>'id'<>t.id::text THEN jsonb_build_object('id',t.id,'starts_at',t.starts_at,'ends_at',t.ends_at,'region',t.region,'time_zone',t.zone) END,
  'return_time',(SELECT jsonb_build_object('starts_at',rv.starts_at,'ends_at',rv.ends_at,'digest',rv.digest) FROM artisan_return_visits rv WHERE rv.booking_id=b.id AND rv.state='PENDING'),
  'state',b.visit_state,'report_digest',b.report_digest,
+ 'emergency_caps',(SELECT jsonb_agg(jsonb_build_object('version',c.version,'previous_cap_minor',c.previous_minor,'cap_minor',c.cap_minor,'reason',c.reason,'authorized_at',c.authorized_at) ORDER BY c.version) FROM artisan_emergency_caps c WHERE c.booking_id=b.id),
  'changes',(SELECT jsonb_agg(jsonb_build_object('version',c.version,'description',c.description,'addition_minor',c.addition_minor,
  'revised_minor',c.revised_minor,'digest',c.digest,'state',c.state,'decision_note',c.decision_note) ORDER BY c.version)
  FROM artisan_job_changes c WHERE c.booking_id=b.id),
  'code_until',(SELECT expires_at FROM artisan_visit_codes WHERE booking_id=b.id AND revoked_at IS NULL AND used_at IS NULL AND expires_at>clock_timestamp()),
- 'history',(SELECT jsonb_agg(jsonb_build_object('version',h.version,'state',h.state,'action',h.action,'detail',h.detail,'at',h.created_at,
+ 'certificate',(SELECT to_jsonb(c)||jsonb_build_object('kind','ARTISAN_WORK_RECORD') FROM artisan_job_certificates c WHERE c.booking_id=b.id),
+ 'history',(SELECT jsonb_agg(jsonb_build_object('work',(SELECT w.report FROM artisan_visit_work w WHERE w.booking_id=h.booking_id AND w.version=h.version),'version',h.version,'state',h.state,'action',h.action,'detail',h.detail,'at',h.created_at,
  'evidence_count',(SELECT count(*) FROM artisan_visit_evidence e WHERE e.booking_id=b.id AND e.version=h.version)) ORDER BY h.version)
  FROM artisan_visit_history h WHERE h.booking_id=b.id))`
 

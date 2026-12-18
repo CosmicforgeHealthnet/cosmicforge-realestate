@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.order_line.changed.v1.schema.json",
+  "title": "artisan.order_line.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.order_line.changed.v1. Aggregate: order_line.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.order_line.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "order_line"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "AWAITING_SELLER",
+            "AWAITING_PAYMENT",
+            "PAYMENT_PENDING",
+            "PAID",
+            "PICKED",
+            "PACKED",
+            "READY",
+            "PARTIAL",
+            "ACCEPTED",
+            "SHORTAGE",
+            "DAMAGED",
+            "CANCELLED",
+            "EXPIRED",
+            "CANCELLATION_PENDING"
+          ]
+        },
+        "cancellation": {
+          "enum": [
+            "REQUESTED",
+            "DECLINED",
+            "PENDING_PAYMENT",
+            "FAILED",
+            "REFUNDED",
+            "REVIEW"
+          ]
+        }
+      },
+      "required": [
+        "order_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

@@ -13,6 +13,41 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+func (s *svc) confirmPrivacyApproval(ctx context.Context, id, actor ids.ID, version int64, state string) error {
+	// Confirm this exact approval is still current before the owner can
+	// close the scope. A later Admin reversal always fails closed.
+	var p privacyTask
+	var maker, checker ids.ID
+	var approved int64
+	err := s.rt.Pool.QueryRow(ctx, `SELECT `+privacyCols+`,p.maker,p.checker,p.admin_version FROM provider_privacy_requests p
+        WHERE p.id=$1 AND p.state=$4 AND p.version=$2 AND p.owner_id=$3`, id, version, actor, state).Scan(
+		&p.ID, &p.Owner, &p.Workspace, &p.RoleID, &p.Role, &p.Action, &p.Digest, &p.State, &p.Version, &p.Case, &maker, &checker, &approved)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return privacyChanged()
+	}
+	if err != nil {
+		return err
+	}
+	if s.admin == nil {
+		return apperrors.Unavailable("Admin approval unavailable.")
+	}
+	approval, err := s.privacyCase(ctx, p)
+	if err != nil {
+		return err
+	}
+	if approval.State != "DECIDED" || approval.Outcome != "APPROVED" || approval.Version != approved || *approval.Maker != maker || *approval.Checker != checker {
+		return privacyChanged()
+	}
+	held, err := s.privacyHeld(ctx, actor)
+	if err != nil {
+		return err
+	}
+	if held {
+		return privacyChanged()
+	}
+	return nil
+}
+
 func (s *svc) completeClosure(w http.ResponseWriter, r *http.Request) {
 	id, e := pathID(r)
 	if e != nil {
@@ -22,6 +57,7 @@ func (s *svc) completeClosure(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Version int64 `json:"version"`
 	}
+	var checked closureServicing
 	var workspace ids.ID
 	var role string
 	actor := domainkit.ActorID(r.Context())
@@ -38,36 +74,12 @@ func (s *svc) completeClosure(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		// Confirm this exact approval is still current before the owner can
-		// close the scope. A later Admin reversal always fails closed.
-		var p privacyTask
-		var maker, checker ids.ID
-		var approved int64
-		err = s.rt.Pool.QueryRow(ctx, `SELECT `+privacyCols+`,p.maker,p.checker,p.admin_version FROM provider_privacy_requests p
-        WHERE p.id=$1 AND p.state='READY' AND p.version=$2 AND p.owner_id=$3`, id, input.Version, actor).Scan(
-			&p.ID, &p.Owner, &p.Workspace, &p.RoleID, &p.Role, &p.Action, &p.Digest, &p.State, &p.Version, &p.Case, &maker, &checker, &approved)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return privacyChanged()
-		}
-		if err != nil {
+		if err = s.confirmPrivacyApproval(ctx, id, actor, input.Version, "READY"); err != nil {
 			return err
 		}
-		if s.admin == nil {
-			return apperrors.Unavailable("Admin approval unavailable.")
-		}
-		approval, err := s.privacyCase(ctx, p)
+		checked, err = s.checkClosureServicing(ctx, workspace, role)
 		if err != nil {
 			return err
-		}
-		if approval.State != "DECIDED" || approval.Outcome != "APPROVED" || approval.Version != approved || *approval.Maker != maker || *approval.Checker != checker {
-			return privacyChanged()
-		}
-		held, err := s.privacyHeld(ctx, actor)
-		if err != nil {
-			return err
-		}
-		if held {
-			return privacyChanged()
 		}
 		if s.payment == nil {
 			return apperrors.Unavailable("Payment clearance unavailable.")
@@ -127,6 +139,9 @@ func (s *svc) completeClosure(w http.ResponseWriter, r *http.Request) {
 		}
 		if open {
 			return domainkit.Change{}, privacyChanged()
+		}
+		if e = s.lockClosureServicing(ctx, tx, workspace, role, checked); e != nil {
+			return domainkit.Change{}, e
 		}
 		for _, g := range grants {
 			if g.State == "WITHDRAWN" {

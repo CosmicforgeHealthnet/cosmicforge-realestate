@@ -41,7 +41,8 @@ func (s *svc) previewBasis(ctx context.Context, db interface {
  JOIN artisan_services s ON s.id=j.service_id AND s.version=j.service_version
  JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id AND m.membership='OWNER'
  WHERE q.id=$1 AND m.account_id=$2 AND j.state='QUOTED' AND q.valid_until>$3
- AND NOT EXISTS(SELECT FROM artisan_job_quotes n WHERE n.request_id=j.id AND n.revision>q.revision)
+ AND NOT EXISTS(SELECT FROM artisan_job_quotes n WHERE n.request_id=j.id AND n.revision>q.revision
+ AND (q.terms->>'option_group_id' IS NULL OR n.terms->>'option_group_id' IS DISTINCT FROM q.terms->>'option_group_id'))
  AND NOT EXISTS(SELECT FROM project_supply_requests WHERE job_id=j.id)`, id, actor, now).Scan(&q)
 		if e != nil {
 			return b, e

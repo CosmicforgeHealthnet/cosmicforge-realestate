@@ -152,6 +152,19 @@ jobs:
         run: |
           set -o pipefail
           go test -race -json -timeout=90m -count=1 -coverprofile=coverage.out ./... | tee test-results.jsonl
+      - name: Verify the isolated test carrier without enabling it in deployed binaries
+        if: matrix.module == 'services/artisan-service'
+        run: |
+          set -euo pipefail
+          go test -race -count=1 -json -tags=cf_carrier_e2e -run '^TestCarrierFixtureIsolation$' ./internal/usecases | tee -a test-results.jsonl
+          python3 - <<'PY'
+          import json
+          with open('test-results.jsonl') as records:
+              results = [r['Action'] for r in map(json.loads, records)
+                         if r.get('Test') == 'TestCarrierFixtureIsolation' and r['Action'] in {'pass','skip','fail'}]
+          if results != ['pass']:
+              raise SystemExit('Missing or unsuccessful carrier isolation test')
+          PY
       - name: Preserve test diagnostics
         if: always()
         uses: actions/upload-artifact@v4

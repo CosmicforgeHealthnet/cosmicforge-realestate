@@ -98,10 +98,10 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
 				j.State, j.Reason = "CANCELLED", input.Reason
 				return s.writeJob(ctx, tx, j)
 			}
-			if j.State != "QUOTED" || len(j.Quotes) == 0 || j.Quotes[0].Digest != input.Digest {
+			q, activeQuote := j.CurrentOption(input.Digest)
+			if j.State != "QUOTED" || !activeQuote {
 				return domainkit.Change{}, jobChanged()
 			}
-			q := j.Quotes[0]
 			end := q.Start.Add(time.Duration(q.Duration) * time.Minute)
 			if !checks.validUntil.After(end) || !q.Until.After(s.rt.Now()) {
 				return domainkit.Change{}, jobChanged()
@@ -184,7 +184,7 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
 					return domainkit.Change{}, e
 				}
 			}
-			j.State, j.Booking = "ACCEPTED", &b.ID
+			j.State, j.Booking, j.AcceptedQuoteDigest = "ACCEPTED", &b.ID, q.Digest
 			return s.writeJob(ctx, tx, j)
 		})
 	}

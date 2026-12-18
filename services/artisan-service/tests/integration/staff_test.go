@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -21,7 +22,11 @@ func TestCompanyStaffAccess(t *testing.T) {
 	ctx := t.Context()
 	var attempts atomic.Int32
 	var firstKey atomic.Value
+	scopedNotice := captureScopedNotice(t, "company@example.test", "artisan.provider_staff", "ACCOUNT")
 	notify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if scopedNotice(w, r) {
+			return
+		}
 		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
@@ -245,4 +250,49 @@ func TestCompanyStaffAccess(t *testing.T) {
 		t.Fatal("lost original invitation on next page")
 	}
 	expect(get("/memberships?before=invalid"), 400)
+}
+
+// Invitations and urgent requests have their own retry contracts. Also
+// verify independent account or listing messages delivered on the same rail.
+func captureScopedNotice(t *testing.T, email, template, category string) func(http.ResponseWriter, *http.Request) bool {
+	var entries sync.Map
+	return func(w http.ResponseWriter, r *http.Request) bool {
+		var data map[string]any
+		switch r.Method {
+		case http.MethodGet:
+			received, ok := entries.Load(r.URL.Path)
+			if !ok {
+				return false
+			}
+			data = received.(map[string]any)
+		case http.MethodPost:
+			key := r.Header.Get("Idempotency-Key")
+			if !strings.HasPrefix(key, "activity:") {
+				return false
+			}
+			if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+				t.Error(err)
+				return true
+			}
+			destination, _ := data["destinations"].(map[string]any)
+			vars, _ := data["variables"].(map[string]any)
+			if data["template_key"] != template || destination["email"] != email || data["caller_reference"] != key || len(vars) != 0 {
+				t.Errorf("wrong owner notice for %s: %v", template, data["template_key"])
+			}
+			id := ids.New()
+			data["notification_id"] = id
+			data["requested_by_service"] = platform.ArtisanService
+			data["category"] = category
+			data["deliveries"] = []map[string]string{{"channel": "EMAIL", "status": "SENT"}}
+			entries.Store("/internal/v1/notifications/"+id.String(), data)
+		default:
+			return false
+		}
+		if r.Header.Get("Authorization") == "" {
+			t.Error("unsigned owner notification")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+		return true
+	}
 }

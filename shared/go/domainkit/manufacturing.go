@@ -46,6 +46,12 @@ type ManufacturingRequest struct {
 	Brief    string `json:"brief"`
 }
 
+type ManufacturingVariationDecision struct {
+	Version int64  `json:"version"`
+	Digest  string `json:"digest"`
+	Accept  *bool  `json:"accept"`
+}
+
 type ManufacturingApproval struct {
 	Version int64  `json:"version"`
 	Digest  string `json:"digest"`

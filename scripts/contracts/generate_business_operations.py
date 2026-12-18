@@ -333,7 +333,18 @@ S['ProjectPhotoLink']=fields(url='string',expires_at='time.Time')
 S['ProjectSchedule']=fields(grant='ProjectGrant',boq_version='int64',lines='[]ProjectLine',digest='string')
 for model in ('ProjectGrant','ProjectLine','ProjectSchedule'):
  S[model]['required']=[name for name in S[model]['properties'] if name not in ('invoice_required','design_appointment_id','design_digest')]
-S['ManagedTerms']=fields(claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
+S['SupplyAwardRef']=fields(request_id='ids.ID',line_id='ids.ID',request_version='int64',bid_id='ids.ID',bid_version='int64',offer_digest='string')
+S['RFQLineInput']=fields(type_id='ids.ID',specification='string',quantity='string',unit='string',allowed_brands='[]string',allowed_grades='[]string',due_at='time.Time')
+S['SupplyRFQLine']=fields(id='ids.ID',type_id='ids.ID',specification='string',quantity='string',unit='string',allowed_brands='[]string',allowed_grades='[]string',due_at='time.Time')
+S['RFQProposal']=fields(property_id='ids.ID',source_version='int64',budget_id='ids.ID',budget_line_no='int',region='string',budget_minor='int64',deadline='time.Time',invite='[]ids.ID',lines='[]RFQLineInput')
+S['SupplyRFQ']=fields(id='ids.ID',organisation_id='ids.ID',property_id='ids.ID',source_version='int64',budget_id='ids.ID',budget_line_no='int',approval_id='ids.ID',region='string',budget_minor='int64',deadline='time.Time',invite='[]ids.ID',lines='[]SupplyRFQLine',digest='string')
+S['SupplyOffer']=fields(rfq='SupplyAwardRef',seller_id='ids.ID',product_id='ids.ID',variant_id='ids.ID',product_version='int64',unit='string',quantity='string',unit_minor='int64',tax_per_unit_minor='int64',shipping_per_unit_minor='int64',brand='string',grade='string',lead_days='int',warranty='string',terms='string',expires_at='time.Time',due_at='time.Time')
+S['SupplyRFQStatus']=fields(request_id='ids.ID',source_digest='string',state='string',version='int64',committed_minor='int64',offers='[]SupplyOffer')
+S['CorporateRFQ']=fields(grant='SupplyRFQ',state='string',version='int64',supplier='SupplyRFQStatus',observed_at='time.Time')
+S['RFQApproval']=fields(version='int64',digest='string',approval_id='ids.ID')
+for model in ('RFQProposal','RFQApproval','SupplyAwardRef','RFQLineInput'):
+ S[model]['required']=[name for name in S[model]['properties'] if name not in ('allowed_brands','allowed_grades')]
+S['ManagedTerms']=fields(rfq='SupplyAwardRef',claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
 S['SupplyOrigin']=fields(order_id='ids.ID',assignment_id='ids.ID',source_digest='string')
 S['ManagedGrant']=fields(command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')
 S['SupplyDecision']=fields(id='ids.ID',action='string',version='int64',digest='string',reason='string')
@@ -364,12 +375,20 @@ S['SupplyVisitCommand']['required']=['version','action']
 S['SupplyVisitReceipt']=fields(id='ids.ID',version='int64',state='string')
 S['SupplyOrder']['properties']['last_visit_decision']=ref('SupplyVisitReceipt')
 S['SupplyOrders']=fields(items='[]SupplyOrder')
+S['CorporateRFQs']=fields(items='[]CorporateRFQ')
 S['SupplyCatalogue']=fields(items='[]any')
 S['ManagedTerms']['required']=['listing_id','listing_version','source_version','amount_minor','currency','deadline']
+route('POST','/supply/rfqs','finance:write','RFQProposal','CorporateRFQ',201,True,True,notes='Requires property maintenance:write. Propose a stock RFQ for one to ten sellers and one to ten lines. Publication commits no money.')
+route('GET','/supply/rfqs/{id}','finance:read',res='CorporateRFQ',notes='Read last observed private seller offers. Requires property maintenance:read.')
+route('POST','/supply/rfqs/{id}/approve','finance:approve','RFQApproval','CorporateRFQ',200,True,True,notes='Requires property maintenance:write and commercial approval bound to the exact PUBLISH operation, tender digest, version and ceiling.')
+route('POST','/supply/rfqs/{id}/reconcile','finance:write','BusinessSupplyRefresh','CorporateRFQ',200,True,True,notes='Publish an approved tender and refresh signed bids. Attach the exact rfq object to purchase request terms for each separate award approval.')
 route('GET','/supply/catalogue','maintenance:read',res='SupplyCatalogue',notes='Read published products, services, equipment or vendors in an authorized property context.')
 route('GET','/supply/orders/{id}/visit','finance:write',res='SupplyVisit',mfa=True,notes='Read booked work and the exact submitted report. Requires maintenance:write at the property.')
 route('POST','/supply/orders/{id}/visit/evidence','finance:write','SupplyVisitPhoto','ProjectPhotoLink',200,False,True,notes='Review a BEFORE or AFTER photo for the current report digest by zero-based index. Requires maintenance:write.')
 route('POST','/supply/orders/{id}/visit','finance:write','SupplyVisitCommand','SupplyVisitReceipt',200,True,True,notes='Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.')
+route('GET','/supply/rfqs','finance:read',res='CorporateRFQs',notes='Read approved and proposed tender history in the authorized property scope.')
+for suffix in ('rentals','service-bookings','returns','warranties'):
+ route('GET','/supply/'+suffix,'finance:read',res='SupplyOrders',notes='Requires property maintenance:read. Read scoped '+suffix+' through the latest signed order observations.')
 route('GET','/supply/orders','finance:read',res='SupplyOrders',notes='Requires property maintenance:read. Page through orders by ID cursor.')
 route('GET','/supply/orders/{id}','finance:read',res='SupplyOrder',notes='Review last known provider receipt, exact delivery and quotation history.')
 route('POST','/supply/purchase-requests','finance:write','BusinessSupplyRequest','SupplyOrder',201,True,True,notes='Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.')
@@ -510,7 +529,8 @@ for r in R:
  if method=='GET' and path.removeprefix('/api/v1/business/').split('/')[0] in node_kinds and response=='List:Node':
   parameters += [{'name':'branch_id','in':'query','schema':typ('ids.ID')},{'name':'state','in':'query','schema':{'type':'string','enum':['DRAFT','ACTIVE','INACTIVE','RETIRED','ARCHIVED']}},{'name':'q','in':'query','schema':{'type':'string','maxLength':200}}]
  parameters.append({'name':'X-Request-ID','in':'header','required':False,'schema':{'type':'string','maxLength':128}})
- if method=='GET' and path in ('/api/v1/business/supply/catalogue','/api/v1/business/supply/orders'):
+ if method=='GET' and path.startswith('/api/v1/business/supply/') and path.rsplit('/',1)[1] in ('catalogue','orders','rentals','service-bookings','returns','warranties','rfqs'):
+  parameters += [{'name':scope,'in':'query','schema':typ('ids.ID'),'description':'Optional restriction to this verified property ancestor.'} for scope in ('branch_id','department_id')]
   parameters += [{'name':'property_id','in':'query','required':True,'schema':typ('ids.ID')},{'name':'cursor','in':'query','schema':typ('ids.ID')}]
   if path.endswith('/catalogue'):parameters += [{'name':'kind','in':'query','required':True,'schema':{'type':'string','enum':['products','services','equipment','vendors']}},{'name':'q','in':'query','schema':typ('string')},{'name':'region','in':'query','schema':typ('string')}]
  if path in ('/internal/v1/business-supply/provider-assignments/{id}/payment','/internal/v1/business-supply/provider-assignments/{id}/asset-service'):

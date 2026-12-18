@@ -3569,6 +3569,20 @@
   },
   {
     "method": "GET",
+    "path": "/internal/v1/business-supply/procurement/requests/{id}",
+    "capability": "signed:artisan-service",
+    "request": null,
+    "response": "SupplyRFQ",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. ",
+    "transport": "internal",
+    "handler": "internalRFQ"
+  },
+  {
+    "method": "GET",
     "path": "/internal/v1/business-supply/managed-supply/{id}",
     "capability": "signed:artisan-service",
     "request": null,
@@ -13760,6 +13774,54 @@
     "handler": "internalReservationStatus"
   },
   {
+    "method": "POST",
+    "path": "/api/v1/business/supply/rfqs",
+    "capability": "finance:write",
+    "request": "RFQProposal",
+    "response": "CorporateRFQ",
+    "status": 201,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Requires property maintenance:write. Propose a stock RFQ for one to ten sellers and one to ten lines. Publication commits no money."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/supply/rfqs/{id}",
+    "capability": "finance:read",
+    "request": null,
+    "response": "CorporateRFQ",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Read last observed private seller offers. Requires property maintenance:read."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/supply/rfqs/{id}/approve",
+    "capability": "finance:approve",
+    "request": "RFQApproval",
+    "response": "CorporateRFQ",
+    "status": 200,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Requires property maintenance:write and commercial approval bound to the exact PUBLISH operation, tender digest, version and ceiling."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/supply/rfqs/{id}/reconcile",
+    "capability": "finance:write",
+    "request": "BusinessSupplyRefresh",
+    "response": "CorporateRFQ",
+    "status": 200,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Publish an approved tender and refresh signed bids. Attach the exact rfq object to purchase request terms for each separate award approval."
+  },
+  {
     "method": "GET",
     "path": "/api/v1/business/supply/catalogue",
     "capability": "maintenance:read",
@@ -13806,6 +13868,66 @@
     "step_up": true,
     "public": false,
     "notes": "Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/supply/rfqs",
+    "capability": "finance:read",
+    "request": null,
+    "response": "CorporateRFQs",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Read approved and proposed tender history in the authorized property scope."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/supply/rentals",
+    "capability": "finance:read",
+    "request": null,
+    "response": "SupplyOrders",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Requires property maintenance:read. Read scoped rentals through the latest signed order observations."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/supply/service-bookings",
+    "capability": "finance:read",
+    "request": null,
+    "response": "SupplyOrders",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Requires property maintenance:read. Read scoped service-bookings through the latest signed order observations."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/supply/returns",
+    "capability": "finance:read",
+    "request": null,
+    "response": "SupplyOrders",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Requires property maintenance:read. Read scoped returns through the latest signed order observations."
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/supply/warranties",
+    "capability": "finance:read",
+    "request": null,
+    "response": "SupplyOrders",
+    "status": 200,
+    "idempotent": false,
+    "step_up": false,
+    "public": false,
+    "notes": "Requires property maintenance:read. Read scoped warranties through the latest signed order observations."
   },
   {
     "method": "GET",

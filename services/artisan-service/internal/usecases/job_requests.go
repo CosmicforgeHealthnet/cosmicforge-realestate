@@ -27,13 +27,14 @@ func missingJob() error {
 func jobText(s string) bool { return len(strings.TrimSpace(s)) >= 3 && len(s) <= 1500 }
 
 const jobColumns = ` j.id,j.state,j.version,j.demand,coalesce(j.assessment,''),coalesce(j.reason,''),j.booking_id,
+ coalesce((SELECT b.snapshot->'quote'->>'digest' FROM artisan_service_bookings b WHERE b.id=j.booking_id),''),
  (SELECT jsonb_agg(q.terms ORDER BY q.revision DESC) FROM artisan_job_quotes q WHERE q.request_id=j.id) ` + dispatchColumn
 const providerJobs = ` FROM artisan_job_requests j JOIN artisan_services s ON s.id=j.service_id
  JOIN provider_workspace_memberships m ON m.workspace_id=s.workspace_id WHERE m.account_id=$1 AND m.membership='OWNER'`
 
 func scanJob(row pgx.Row) (domainkit.JobRequest, error) {
 	var j domainkit.JobRequest
-	err := row.Scan(&j.ID, &j.State, &j.Version, &j.Demand, &j.Assessment, &j.Reason, &j.Booking, &j.Quotes, &j.Dispatch)
+	err := row.Scan(&j.ID, &j.State, &j.Version, &j.Demand, &j.Assessment, &j.Reason, &j.Booking, &j.AcceptedQuoteDigest, &j.Quotes, &j.Dispatch)
 	if err == nil {
 		describeDispatch(&j, time.Now().UTC())
 	}
@@ -169,7 +170,7 @@ func (s *svc) requestJob(w http.ResponseWriter, r *http.Request) {
 
 func estimateTotal(q domainkit.JobEstimate) (int64, error) {
 	invalid := apperrors.InvalidRequest("Itemize labour and any materials, equipment, transport or discount. Use positive quantities and rates.")
-	if q.WarrantyDays < 0 || q.WarrantyDays > 36500 || len(q.Lines) == 0 || len(q.Lines) > 40 || !jobText(q.Scope) || !jobText(q.Warranty) || !jobText(q.Exclusions) || q.Duration <= 0 || q.Duration > 10080 {
+	if !validStepNames(q.Steps) || q.WarrantyDays < 0 || q.WarrantyDays > 36500 || len(q.Lines) == 0 || len(q.Lines) > 40 || !jobText(q.Scope) || !jobText(q.Warranty) || !jobText(q.Exclusions) || q.Duration <= 0 || q.Duration > 10080 {
 		return 0, invalid
 	}
 	if _, e := time.LoadLocation(q.Zone); e != nil || q.Zone == "" || q.Zone == "Local" {
@@ -212,10 +213,11 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 			return
 		}
 		var input struct {
-			Version  int64                 `json:"version"`
-			Detail   string                `json:"detail"`
-			Shifts   []ids.ID              `json:"shift_ids,omitempty"`
-			Estimate domainkit.JobEstimate `json:"estimate"`
+			Version      int64                   `json:"version"`
+			Detail       string                  `json:"detail"`
+			Shifts       []ids.ID                `json:"shift_ids,omitempty"`
+			Estimate     domainkit.JobEstimate   `json:"estimate"`
+			Alternatives []domainkit.JobEstimate `json:"alternatives,omitempty"`
 		}
 		s.rt.Command(w, r, "job."+action, &input, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			actor := domainkit.ActorID(ctx)
@@ -244,58 +246,68 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 				if len(input.Shifts) > 20 || offer.Crew > 1 && len(input.Shifts) != offer.Crew {
 					return domainkit.Change{}, workerChanged()
 				}
-				estimate := input.Estimate
-				total, e := estimateTotal(estimate)
+				options, group, e := quoteOptions(ctx, tx, j, input.Estimate, input.Alternatives)
 				if e != nil {
 					return domainkit.Change{}, e
 				}
-				var item domainkit.ProjectLine
-				var deadline time.Time
-				e = tx.QueryRow(ctx, "SELECT item,deadline FROM project_supply_requests WHERE job_id=$1", id).Scan(&item, &deadline)
-				if e == nil && !tradeMatches(item, estimate, total, deadline) {
-					return domainkit.Change{}, staleProject()
-				}
-				if e != nil && !errors.Is(e, pgx.ErrNoRows) {
-					return domainkit.Change{}, e
-				}
-				if j.Demand.Urgent != nil && !validCallout(j.Demand, estimate, total, s.rt.Now()) {
-					return domainkit.Change{}, jobChanged()
-				}
-				if !estimate.Until.After(s.rt.Now()) || !estimate.Start.After(estimate.Until) || estimate.Start.Add(time.Duration(estimate.Duration)*time.Minute).After(j.Demand.Deadline) || len(j.Quotes) >= 20 {
-					return domainkit.Change{}, jobChanged()
-				}
-				end := estimate.Start.Add(time.Duration(estimate.Duration) * time.Minute)
-				if e = requireDispatch(ctx, tx, j.Demand, &end); e != nil {
-					return domainkit.Change{}, e
-				}
-				q := domainkit.JobQuote{CrewSize: len(input.Shifts), ID: ids.New(), JobEstimate: estimate, Revision: int64(len(j.Quotes) + 1), Request: id, Demand: j.Demand, Assessment: j.Assessment, Total: total, Currency: "NGN"}
-				raw, e := json.Marshal(q)
-				if e != nil {
-					return domainkit.Change{}, e
-				}
-				q.Digest = security.SHA256Hex(raw)
-				_, e = tx.Exec(ctx, `INSERT INTO artisan_job_quotes(id,request_id,revision,worker_id,terms,digest,valid_until) VALUES($1,$2,$3,$4,$5,$6,$7)`, q.ID, id, q.Revision, actor, q, q.Digest, q.Until)
-				if e != nil {
-					return domainkit.Change{}, e
-				}
-				if len(input.Shifts) > 0 {
-					if e = requireStaffStepUp(ctx, tx); e != nil {
+				for i := len(options) - 1; i >= 0; i-- {
+					estimate := options[i]
+					total, e := estimateTotal(estimate)
+					if e != nil {
 						return domainkit.Change{}, e
 					}
-					crew, err := quotedJob(ctx, tx, q)
-					if err != nil {
-						return domainkit.Change{}, err
+					var item domainkit.ProjectLine
+					var deadline time.Time
+					e = tx.QueryRow(ctx, "SELECT item,deadline FROM project_supply_requests WHERE job_id=$1", id).Scan(&item, &deadline)
+					if e == nil && !tradeMatches(item, estimate, total, deadline) {
+						return domainkit.Change{}, staleProject()
 					}
-					if _, err = crewCandidates(ctx, tx, input.Shifts, crew, true); err != nil {
-						return domainkit.Change{}, err
+					if e != nil && !errors.Is(e, pgx.ErrNoRows) {
+						return domainkit.Change{}, e
 					}
-					for i, shift := range input.Shifts {
-						if _, err = tx.Exec(ctx, "INSERT INTO artisan_quoted_shifts(quote_id,position,shift_id) VALUES($1,$2,$3)", q.ID, i+1, shift); err != nil {
+					if j.Demand.Urgent != nil && !validCallout(j.Demand, estimate, total, s.rt.Now()) {
+						return domainkit.Change{}, jobChanged()
+					}
+					if !estimate.Until.After(s.rt.Now()) || !estimate.Start.After(estimate.Until) || estimate.Start.Add(time.Duration(estimate.Duration)*time.Minute).After(j.Demand.Deadline) || len(j.Quotes) >= 20 {
+						return domainkit.Change{}, jobChanged()
+					}
+					end := estimate.Start.Add(time.Duration(estimate.Duration) * time.Minute)
+					if e = requireDispatch(ctx, tx, j.Demand, &end); e != nil {
+						return domainkit.Change{}, e
+					}
+					q := domainkit.JobQuote{CrewSize: len(input.Shifts), ID: ids.New(), JobEstimate: estimate, Revision: int64(len(j.Quotes) + 1), Request: id, Demand: j.Demand, Assessment: j.Assessment, Total: total, Currency: "NGN"}
+					if group != nil {
+						q.OptionGroup = group
+						q.OptionNumber = i + 1
+					}
+					raw, e := json.Marshal(q)
+					if e != nil {
+						return domainkit.Change{}, e
+					}
+					q.Digest = security.SHA256Hex(raw)
+					_, e = tx.Exec(ctx, `INSERT INTO artisan_job_quotes(id,request_id,revision,worker_id,terms,digest,valid_until) VALUES($1,$2,$3,$4,$5,$6,$7)`, q.ID, id, q.Revision, actor, q, q.Digest, q.Until)
+					if e != nil {
+						return domainkit.Change{}, e
+					}
+					if len(input.Shifts) > 0 {
+						if e = requireStaffStepUp(ctx, tx); e != nil {
+							return domainkit.Change{}, e
+						}
+						crew, err := quotedJob(ctx, tx, q)
+						if err != nil {
 							return domainkit.Change{}, err
 						}
+						if _, err = crewCandidates(ctx, tx, input.Shifts, crew, true); err != nil {
+							return domainkit.Change{}, err
+						}
+						for i, shift := range input.Shifts {
+							if _, err = tx.Exec(ctx, "INSERT INTO artisan_quoted_shifts(quote_id,position,shift_id) VALUES($1,$2,$3)", q.ID, i+1, shift); err != nil {
+								return domainkit.Change{}, err
+							}
+						}
 					}
+					j.Quotes = append([]domainkit.JobQuote{q}, j.Quotes...)
 				}
-				j.Quotes = append([]domainkit.JobQuote{q}, j.Quotes...)
 				j.State = "QUOTED"
 			default:
 				return domainkit.Change{}, jobChanged()

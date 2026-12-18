@@ -101,7 +101,8 @@ func (s *svc) manageShipment(action string) http.HandlerFunc {
 				id = ids.New()
 				var unit string
 				err = tx.QueryRow(ctx, `SELECT snapshot->>'unit' FROM vendor_order_lines WHERE id=$1 AND order_id=$2 AND NOT EXISTS
- (SELECT FROM vendor_shipments WHERE order_id=$2 AND state IN ('PICKED','PACKED','READY'))`, in.Line, order).Scan(&unit)
+ (SELECT FROM vendor_shipments WHERE order_id=$2 AND state IN ('PICKED','PACKED','READY'))
+ AND NOT EXISTS(SELECT FROM vendor_line_cancellations WHERE line_id=$1 AND state<>'DECLINED')`, in.Line, order).Scan(&unit)
 				if errors.Is(err, pgx.ErrNoRows) || err == nil && !validStockQuantity(in.Quantity, unit) {
 					return domainkit.Change{}, shipmentConflict()
 				}

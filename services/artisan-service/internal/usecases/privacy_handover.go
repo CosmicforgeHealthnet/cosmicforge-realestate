@@ -12,7 +12,11 @@ import (
 )
 
 func (s *svc) handoverList(w http.ResponseWriter, r *http.Request) {
-	s.privatePage(w, r, `SELECT h.id,jsonb_build_object('id',h.id,'kind',h.resource_kind,'role',h.role,'state',h.state,'proposed_at',h.proposed_at)
+	s.privatePage(w, r, `SELECT h.id,jsonb_build_object('id',h.id,'kind',h.resource_kind,'role',h.role,'state',h.state,'proposed_at',h.proposed_at,
+ 'warranty',(SELECT jsonb_build_object('issuer',v.issuer,'terms',v.terms,'starts_at',v.starts_at,'ends_at',v.ends_at,
+ 'title',l.snapshot->>'title','terms_digest',o.terms_digest,'quantity',(SELECT trim_scale(sum(i.qty))::text FROM vendor_warranty_items i WHERE i.warranty_id=v.id))
+ FROM vendor_warranty_offers o JOIN vendor_product_warranties v ON v.id=o.warranty_id
+ JOIN vendor_shipments s ON s.id=v.shipment_id JOIN vendor_order_lines l ON l.id=s.line_id WHERE o.handover_id=h.id))
  FROM provider_handover_refs h JOIN provider_workspaces w ON w.id=h.successor AND w.created_by=$1
  WHERE ($2::uuid IS NULL OR h.id<$2) ORDER BY h.id DESC LIMIT 51`)
 }
@@ -65,7 +69,8 @@ func (s *svc) decideHandover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Accept *bool `json:"accept"`
+		Accept *bool  `json:"accept"`
+		Terms  string `json:"terms_digest,omitempty"`
 	}
 	s.rt.Command(w, r, "closure.handover_decide", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		if e := requireStaffStepUp(ctx, tx); e != nil {
@@ -88,9 +93,16 @@ func (s *svc) decideHandover(w http.ResponseWriter, r *http.Request) {
 			if e = staffRole(ctx, tx, workspace, role); e != nil {
 				return domainkit.Change{}, e
 			}
+			var terms string
+			if e = tx.QueryRow(ctx, `SELECT coalesce((SELECT terms_digest FROM vendor_warranty_offers WHERE handover_id=$1),'')`, id).Scan(&terms); e != nil {
+				return domainkit.Change{}, e
+			}
+			if terms != in.Terms {
+				return domainkit.Change{}, privacyChanged()
+			}
 			state = "ACKNOWLEDGED"
 		}
-		_, e = tx.Exec(ctx, "UPDATE provider_handover_refs SET state=$2,decided_at=now(),decision_by=$3 WHERE id=$1", id, state, actor)
+		_, e = tx.Exec(ctx, "UPDATE provider_handover_refs SET state=$2,decided_at=now(),decision_by=$3,servicing_digest=CASE WHEN $2='ACKNOWLEDGED' THEN nullif($4::text,'') END WHERE id=$1", id, state, actor, in.Terms)
 		return domainkit.Change{Body: map[string]any{"id": id, "state": state}, Audit: &audit.Event{Action: "closure.handover_decided", TargetType: "handover", TargetID: id, Changes: map[string]any{"state": state}}}, e
 	})
 }

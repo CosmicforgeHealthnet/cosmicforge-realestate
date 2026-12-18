@@ -18,6 +18,18 @@ import (
 )
 
 func TestRejectedEvidenceReapplication(t *testing.T) {
+	exerciseEvidenceReplacement(t, false)
+}
+
+func TestExpiredEvidenceRenewal(t *testing.T) {
+	exerciseEvidenceReplacement(t, true)
+}
+
+func exerciseEvidenceReplacement(t *testing.T, renewal bool) {
+	outcome, suffix := "REJECTED", "/reapply"
+	if renewal {
+		outcome, suffix = "EXPIRED", "/renew"
+	}
 	ctx := t.Context()
 	var owner ids.ID
 	var captured atomic.Pointer[map[string]any]
@@ -57,7 +69,7 @@ func TestRejectedEvidenceReapplication(t *testing.T) {
 			}
 			data = d
 		case "/internal/v1/verifications/" + proof.String():
-			data = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + prior.String(), "status": "REJECTED", "verification_type": "IDENTITY", "subject": map[string]any{"subject_type": "USER", "subject_domain": platform.DomainArtisan, "subject_id": owner}}
+			data = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + prior.String(), "status": outcome, "verification_type": "IDENTITY", "subject": map[string]any{"subject_type": "USER", "subject_domain": platform.DomainArtisan, "subject_id": owner}}
 		case "/internal/v1/media/" + fresh.String():
 			data = domainkit.MediaRef{ID: fresh, OwnerDomain: string(platform.DomainArtisan), OwnerType: "USER", OwnerID: owner, Class: "VERIFICATION_DOCUMENT", Classification: "DOMAIN_RESTRICTED", Status: "READY"}
 		default:
@@ -99,47 +111,61 @@ func TestRejectedEvidenceReapplication(t *testing.T) {
 	body := map[string]any{"verification_id": proof, "reason": "New image of document", "media_ids": []ids.ID{fresh}}
 	send := func(key string, want int) domaintest.Response {
 		t.Helper()
-		r := k.ActorSession(owner, session, "POST", path+"/reapply", key, body)
+		r := k.ActorSession(owner, session, "POST", path+suffix, key, body)
 		if r.Status != want {
 			t.Fatalf("expected %d, got %d: %s", want, r.Status, r.Raw)
 		}
 		return r
 	}
-	appealKey := ids.New().String()
-	challenge := func(key string, want int) map[string]any {
-		t.Helper()
-		r := k.ActorSession(owner, session, "POST", path+"/appeal", key, map[string]any{"verification_id": proof, "grounds": "Mistaken review of original document"})
-		if r.Status != want {
-			t.Fatalf("challenge %d want %d %s", r.Status, want, r.Raw)
-		}
-		return r.Data()
-	}
-	challenge(ids.New().String(), 403)
 	send(ids.New().String(), 403)
 	exec("UPDATE auth_sessions SET provider_step_up_at=now() WHERE id=$1", session)
-	appeal := challenge(appealKey, 202)
-	if appeal["id"] != challenge(appealKey, 202)["id"] {
-		t.Fatal("appeal duplicated")
-	}
-	challenge(ids.New().String(), 409)
-	if denied := k.Actor(k.Account("other-evidence@example.test"), "GET", path+"/appeal", "", nil); denied.Status != 404 {
-		t.Fatal("appeal visible to another provider")
-	}
-	for i := range 5 {
-		phase.Store(int32(i))
-		exec("UPDATE provider_proof_appeals SET next_attempt=now()")
-		e := k.App.Sweep(ctx)
-		if (e != nil) != (i == 1 || i == 2) {
-			t.Fatalf("review phase %d: %v", i, e)
+	if renewal {
+		body["verification_id"] = ids.New()
+		send(ids.New().String(), 409)
+		body["verification_id"] = proof
+		if res := k.Actor(k.Account("other-renewal@example.test"), "POST", path+suffix, ids.New().String(), body); res.Status != 404 {
+			t.Fatalf("foreign renewal %d", res.Status)
 		}
-		v := k.Actor(owner, "GET", path+"/appeal", "", nil)
-		if v.Status != 200 || (v.Data()["state"] == "OVERTURNED") != (i >= 3) || strings.Contains(string(v.Raw), "Mistaken") {
-			t.Fatalf("challenge %s", v.Raw)
+	} else {
+		if res := k.ActorSession(owner, session, "POST", path+"/renew", ids.New().String(), body); res.Status != 409 {
+			t.Fatalf("rejected proof must use reapplication: %d", res.Status)
 		}
-	}
-	var stripped bool
-	if e := k.RT.Pool.QueryRow(ctx, `SELECT grounds IS NULL AND proof_id=$1 AND NOT EXISTS(SELECT FROM provider_role_grants WHERE state='ACTIVE') FROM provider_proof_appeals`, proof).Scan(&stripped); e != nil || !stripped {
-		t.Fatal("decision leaked grounds or granted access", e)
+		exec("UPDATE auth_sessions SET provider_step_up_at=NULL WHERE id=$1", session)
+		appealKey := ids.New().String()
+		challenge := func(key string, want int) map[string]any {
+			t.Helper()
+			r := k.ActorSession(owner, session, "POST", path+"/appeal", key, map[string]any{"verification_id": proof, "grounds": "Mistaken review of original document"})
+			if r.Status != want {
+				t.Fatalf("challenge %d want %d %s", r.Status, want, r.Raw)
+			}
+			return r.Data()
+		}
+		challenge(ids.New().String(), 403)
+		exec("UPDATE auth_sessions SET provider_step_up_at=now() WHERE id=$1", session)
+		appeal := challenge(appealKey, 202)
+		if appeal["id"] != challenge(appealKey, 202)["id"] {
+			t.Fatal("appeal duplicated")
+		}
+		challenge(ids.New().String(), 409)
+		if denied := k.Actor(k.Account("other-evidence@example.test"), "GET", path+"/appeal", "", nil); denied.Status != 404 {
+			t.Fatal("appeal visible to another provider")
+		}
+		for i := range 5 {
+			phase.Store(int32(i))
+			exec("UPDATE provider_proof_appeals SET next_attempt=now()")
+			e := k.App.Sweep(ctx)
+			if (e != nil) != (i == 1 || i == 2) {
+				t.Fatalf("review phase %d: %v", i, e)
+			}
+			v := k.Actor(owner, "GET", path+"/appeal", "", nil)
+			if v.Status != 200 || (v.Data()["state"] == "OVERTURNED") != (i >= 3) || strings.Contains(string(v.Raw), "Mistaken") {
+				t.Fatalf("challenge %s", v.Raw)
+			}
+		}
+		var stripped bool
+		if e := k.RT.Pool.QueryRow(ctx, `SELECT grounds IS NULL AND proof_id=$1 AND NOT EXISTS(SELECT FROM provider_role_grants WHERE state='ACTIVE') FROM provider_proof_appeals`, proof).Scan(&stripped); e != nil || !stripped {
+			t.Fatal("decision leaked grounds or granted access", e)
+		}
 	}
 	body["media_ids"] = []ids.ID{media}
 	send(ids.New().String(), 422)

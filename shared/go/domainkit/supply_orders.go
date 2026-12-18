@@ -144,6 +144,9 @@ func reconcileSupply(ctx context.Context, c *httpx.Client, in ManagedDispatch, o
 	var req httpx.Request
 	if o.Direct && o.Provider == nil {
 		req = httpx.Request{Method: "POST", Path: SupplyPrefix, Body: in, IdempotencyKey: o.ID.String()}
+		if o.Terms.RFQ != nil {
+			req.Path = ProcurementPrefix + "/awards"
+		}
 	} else if d := o.Pending; d != nil && o.Provider != nil {
 		req = httpx.Request{Method: "POST", Path: SupplyPrefix + "/" + o.Provider.ID.String() + "/decision", Body: d, IdempotencyKey: d.ID.String()}
 		if d.Action == "ACCEPT_QUOTE" {

@@ -72,6 +72,46 @@ func TestContactPrivacy(t *testing.T) {
 	}
 	owner, ws, receipt := merchant("first@example.test", "VENDOR", "ARTISAN")
 	other, elsewhere, foreign := merchant("second@example.test", "VENDOR")
+	const supplierRoot = "/vendor/suppliers"
+	supplier := body{"workspace_id": ws, "label": "Direct parts company", "reference": "SUP-A", "retain_until": time.Now().UTC().Add(48 * time.Hour)}
+	sid := expect(request(owner, "POST", supplierRoot, supplier), 201)["id"].(string)
+	supplier["reference"] = " sup-a "
+	expect(request(owner, "POST", supplierRoot, supplier), 409)
+	profile := supplierRoot + "/" + sid
+	update := body{"version": 1, "label": "Parts and Service", "reference": "new-a"}
+	expect(request(other, "PATCH", profile, update), 404)
+	expect(request(owner, "PATCH", profile, update), 200)
+	expect(request(owner, "PATCH", profile, update), 409)
+	export := supplierRoot + "/exports/" + expect(request(owner, "POST", profile+"/export-request", body{"version": 2}), 201)["export_id"].(string)
+	expect(request(other, "GET", export, nil), 404)
+	expect(k.ActorSession(owner, newSession(owner), "GET", export, "", nil), 404)
+	item := expect(request(owner, "GET", export, nil), 200)
+	if item["label"] != "Parts and Service" || item["reference"] != "NEW-A" || item["purpose"] != "PROCUREMENT" || item["kind"] != "DIRECT" || item["workspace_id"] != nil {
+		t.Fatal("supplier export scope")
+	}
+	exec("UPDATE vendor_supplier_profiles SET preservation_ref=$2 WHERE id=$1", sid, ids.New())
+	expect(request(owner, "POST", profile+"/erase", body{"version": 2}), 409)
+	exec("UPDATE vendor_supplier_profiles SET retain_until=now()-interval '1 minute' WHERE id=$1", sid)
+	expect(request(owner, "GET", export, nil), 404)
+	if e := k.App.Sweep(ctx); e != nil {
+		t.Fatal(e)
+	}
+	var retained bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_supplier_profiles WHERE id=$1 AND erased_at IS NULL)
+ AND EXISTS(SELECT FROM provider_open_commitments WHERE resource_id=$1 AND kind='LEGAL_HOLD')`, sid).Scan(&retained); err != nil || !retained {
+		t.Fatal("supplier preservation", err)
+	}
+	exec("UPDATE vendor_supplier_profiles SET preservation_ref=NULL WHERE id=$1", sid)
+	if e := k.App.Sweep(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_supplier_profiles WHERE id=$1 AND erased_at IS NOT NULL AND label IS NULL AND reference IS NULL AND version=3)
+ AND NOT EXISTS(SELECT FROM vendor_supplier_exports WHERE supplier_id=$1)
+ AND EXISTS(SELECT FROM audit_events WHERE target_id=$1 AND action='crm.supplier_export_read')
+ AND NOT EXISTS(SELECT FROM outbox_events WHERE aggregate_id=$1 AND (payload::text LIKE '%Parts and Service%' OR payload::text LIKE '%NEW-A%'))`, sid).Scan(&retained); err != nil || !retained {
+		t.Fatal("supplier privacy retention", err)
+	}
+	expect(request(owner, "POST", profile+"/export-request", body{"version": 3}), 404)
 	vendor := "/vendor/customers"
 	artisan := "/artisan/customers"
 	walkIn := body{"label": "Ada Visitor", "organization": "Hotel", "group": "Property supplies", "email": "Second@Example.test", "channel": "EMAIL"}
@@ -101,6 +141,7 @@ func TestContactPrivacy(t *testing.T) {
 	expect(request(owner, "POST", path+"/notes", body{"version": 1, "detail": "Stale note"}), 409)
 	expect(request(owner, "POST", path+"/receipts", body{"version": 2, "receipt_id": foreign, "evidence_ref": ids.New()}), 409)
 	expect(request(owner, "POST", path+"/receipts", body{"version": 2, "receipt_id": receipt, "evidence_ref": ids.New()}), 200)
+	walkIn["group"] = "Hospitality customers"
 	walkIn["label"] = "Ada Guest"
 	expect(request(owner, "PATCH", path, body{"version": 3, "details": walkIn, "evidence_ref": ids.New()}), 200)
 	download := vendor + "/exports/" + expect(request(owner, "POST", path+"/export-request", body{"version": 4}), 201)["export_id"].(string)
@@ -108,6 +149,9 @@ func TestContactPrivacy(t *testing.T) {
 	expect(k.ActorSession(owner, newSession(owner), "GET", download, "", nil), 404)
 	result := request(owner, "GET", download, nil)
 	data := expect(result, 200)
+	if data["details"].(body)["group"] != "Hospitality customers" {
+		t.Fatal("corrected group missing from export")
+	}
 	if data["source"] != "WALK_IN" || len(data["receipts"].([]any)) != 1 || len(data["notes"].([]any)) != 1 || strings.Contains(string(result.Raw), other.String()) || strings.Contains(string(result.Raw), trade) {
 		t.Fatalf("scope %s", result.Raw)
 	}

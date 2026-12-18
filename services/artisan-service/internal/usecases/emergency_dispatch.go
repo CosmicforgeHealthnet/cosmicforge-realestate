@@ -14,6 +14,7 @@ import (
 // Reconstruct current authorization from the accepted booking and approved
 // changes, leaving draft estimates and declined changes out of that total.
 const dispatchColumn = `, CASE WHEN j.demand ? 'urgent' THEN jsonb_build_object(
+ 'cap_minor',(SELECT cap_minor FROM artisan_emergency_caps c WHERE c.booking_id=j.booking_id ORDER BY version DESC LIMIT 1),
  'respond_by',least(j.created_at+interval '15 minutes',(j.demand->>'deadline')::timestamptz),
  'visit_state',(SELECT CASE WHEN b.state='CANCELLED' THEN 'CANCELLED' ELSE b.visit_state END FROM artisan_service_bookings b WHERE b.id=j.booking_id),
  'report_digest',(SELECT b.report_digest FROM artisan_service_bookings b WHERE b.id=j.booking_id),
@@ -33,7 +34,9 @@ func describeDispatch(j *domainkit.JobRequest, now time.Time) {
 		return
 	}
 	d.Guidance = publicEmergencyGuidance
-	d.Cap = j.Demand.Budget
+	if d.Cap == 0 {
+		d.Cap = j.Demand.Budget
+	}
 	d.Callout = j.Demand.Urgent.Callout
 	switch {
 	case d.Stopped:

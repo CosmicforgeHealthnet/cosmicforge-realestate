@@ -30,7 +30,7 @@ func exerciseLostDevice(t *testing.T, k *domaintest.Kit, owner, worker, assistan
 	expect(post(worker, "context", map[string]any{"device_id": ids.New(), "grant_id": grant}), 409)
 	response := post(worker, "context", view)
 	snapshot := expect(response, 200)
-	if snapshot["encryption_required"] != true || snapshot["starts_at"] == nil || snapshot["service_name"] == nil || snapshot["expires_at"] == nil || len(snapshot["allowed_operations"].([]any)) != 4 {
+	if snapshot["encryption_required"] != true || snapshot["starts_at"] == nil || snapshot["service_name"] == nil || snapshot["expires_at"] == nil || len(snapshot["allowed_operations"].([]any)) != 6 {
 		t.Fatal("missing offline protections", snapshot)
 	}
 	for _, s := range []string{"buyer", "code", "media_id", "access_instructions", "amount_minor", worker.String(), device.String()} {
@@ -50,6 +50,10 @@ func exerciseLostDevice(t *testing.T, k *domaintest.Kit, owner, worker, assistan
 	}
 	note := map[string]any{"device_id": device, "grant_id": grant, "version": 3, "operation_id": ids.New(), "kind": "CHECKLIST", "detail": "Checked site perimeter", "observed_at": time.Now().UTC()}
 	expect(k.Actor(worker, "POST", field+"/offline-sync", noteKey, note), 201)
+	arrival := expect(post(worker, "sync", map[string]any{"device_id": device, "grant_id": grant, "version": 3, "operation_id": ids.New(), "kind": "CHECK_IN", "observed_at": time.Now().UTC()}), 202)
+	if arrival["status"] != "PENDING" {
+		t.Fatal(arrival)
+	}
 	revoke := map[string]any{"grant_id": grant, "reason": "LOST"}
 	expect(post(assistant, "revoke", revoke), 404)
 	expect(post(owner, "revoke", revoke), 403)
@@ -60,6 +64,13 @@ func exerciseLostDevice(t *testing.T, k *domaintest.Kit, owner, worker, assistan
 		}
 	}
 	expect(post(worker, "context", view), 409)
+	if e := k.App.Sweep(t.Context()); e != nil {
+		t.Fatal(e)
+	}
+	var status string
+	if e := k.RT.Pool.QueryRow(t.Context(), "SELECT status FROM artisan_field_records WHERE id=$1", arrival["id"]).Scan(&status); e != nil || status != "DISMISSED" {
+		t.Fatal("lost installation observation survived", status, e)
+	}
 	fresh := ids.New()
 	if _, e := k.RT.Pool.Exec(t.Context(), `INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at)
  VALUES($1,$2,now(),now(),now()+interval '1 hour',now())`, fresh, worker); e != nil {
@@ -76,6 +87,14 @@ func exerciseLostDevice(t *testing.T, k *domaintest.Kit, owner, worker, assistan
 				t.Fatal(string(rejected.Raw))
 			}
 		}
+	}
+	var notices, scoped int
+	if e := k.RT.Pool.QueryRow(t.Context(), `SELECT count(*),count(*) FILTER(WHERE n.recipient_id=$2 AND n.template_key='artisan.provider_attendance' AND n.workspace_id=s.workspace_id)
+ FROM provider_activity_notices n JOIN outbox_events o USING(event_id)
+ JOIN artisan_field_records r ON r.id=o.aggregate_id JOIN artisan_field_grants g ON g.id=r.grant_id
+ JOIN artisan_service_slots t ON t.id=g.slot_id JOIN artisan_services s ON s.id=t.service_id
+ WHERE o.event_type='artisan.field.changed.v1' AND o.payload->>'action'='DISMISSED' AND o.aggregate_id=$1`, arrival["id"], owner).Scan(&notices, &scoped); e != nil || notices != 1 || scoped != 1 {
+		t.Fatalf("attendance notice %d/%d: %v", scoped, notices, e)
 	}
 	// The device block is scoped to the worker in this workspace.
 	replacement := map[string]any{"device_id": ids.New(), "version": 3}

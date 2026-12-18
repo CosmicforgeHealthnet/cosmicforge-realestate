@@ -24,14 +24,20 @@ func supplyBusinessProperty(t *testing.T, p *crossEnv) *bizEnv {
 	b.supplyBusiness()
 	return b
 }
-func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, warehouse, product, variant string) ids.ID {
+
+type managerPurchase struct {
+	id      ids.ID
+	manager *businessManager
+}
+
+func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, warehouse, product, variant string) managerPurchase {
 	t.Helper()
 	b.stepUp(b.owner)
 	b.stepUp(b.approver)
 	m := &businessManager{p: p, b: b, email: "materials@manager.cross"}
 	m.tok, m.id = p.domainUser(platform.DomainPropertyManager, m.email)
 	evidence := p.upload(b.owner.access, "DOCUMENT", "supply-mandate.pdf", "application/pdf", pdf("Maintenance material requisition"), map[string]any{"document_type": "MANAGEMENT_AGREEMENT"})
-	assignment := b.opsCreate(b.owner, "/manager-assignments", map[string]any{"scope_id": b.property, "kind": "PROPERTY_MANAGER", "title": "Materials management", "counterparty_reference": "property-manager-service:account:" + m.id.String(), "ends_at": time.Now().UTC().Add(48 * time.Hour), "attributes": map[string]any{"capabilities": []string{"maintenance:write"}, "mandate_reference": "supplies", "supply_limit_minor": 858500}})
+	assignment := b.opsCreate(b.owner, "/manager-assignments", map[string]any{"scope_id": b.property, "kind": "PROPERTY_MANAGER", "title": "Materials management", "counterparty_reference": "property-manager-service:account:" + m.id.String(), "ends_at": time.Now().UTC().AddDate(0, 0, 30), "attributes": map[string]any{"capabilities": []string{"maintenance:write"}, "mandate_reference": "supplies", "supply_limit_minor": 858500}})
 	approval := b.approval("EXTERNAL_MANAGER_ACCESS", "approvals:decide", "", nil, "", map[string]any{"domain": "manager_assignment", "record_id": assignment.ID, "action": "ACTIVATE", "version": assignment.Version}, "PROPERTY", b.property)
 	m.assignment = b.opsMove(b.owner, "/manager-assignments", assignment, map[string]any{"action": "ACTIVATE", "approval_id": approval, "evidence_refs": []ids.ID{evidence}})
 	pm := func(method, path string, body any, want int) response {
@@ -102,5 +108,5 @@ func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 		t.Fatal("missing accepted receipt")
 	}
 	read("ACCEPTED")
-	return rc.ID
+	return managerPurchase{id: rc.ID, manager: m}
 }

@@ -134,6 +134,13 @@ func (s *svc) teamAttendance(arrive bool) http.HandlerFunc {
 			if e != nil {
 				return domainkit.Change{}, e
 			}
+			kind := "CHECK_OUT"
+			if arrive {
+				kind = "CHECK_IN"
+			}
+			if e = s.matchAttendance(ctx, tx, booking, &id, kind); e != nil {
+				return domainkit.Change{}, e
+			}
 			body := map[string]any{"id": id, "action": action, "at": at}
 			if e = s.emit(ctx, tx, "artisan.attendance.recorded.v1", "crew_assignment", id, body); e != nil {
 				return domainkit.Change{}, e

@@ -1,5 +1,22 @@
 # Load and conflict results
 
+## Staging commit ce45664af9fc18f1cf8e1c66e93c876947bf1629
+
+The [Backend run](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50385631088) passed with PostgreSQL 16, Redis and independent race-instrumented processes. These are the contention measurements extracted from its Provider and gateway artifacts. Latencies are for the observed test population. The two-request samples cannot estimate production tail latency.
+
+```text
+contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=2.129224285s requests_per_second=46.97 p50=2.002586511s p95=2.041947019s max=2.117446607s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=otp requests=12 outcomes=map[200:1 400:11] elapsed=45.237075ms requests_per_second=265.27 p50=38.365198ms p95=45.210675ms max=45.210675ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=91.283683ms requests_per_second=21.91 p50=18.185623ms p95=91.276242ms max=91.276242ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=87.657398ms requests_per_second=22.82 p50=11.530001ms p95=87.644007ms max=87.644007ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=84.552735ms requests_per_second=23.65 p50=17.551627ms p95=84.537993ms max=84.537993ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=91.343481ms requests_per_second=21.90 p50=19.966515ms p95=91.329229ms max=91.329229ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=emergency-follow-up requests=12 outcomes=map[200:1 409:11] elapsed=31.958685ms requests_per_second=375.48 p50=25.745312ms p95=31.906647ms max=31.906647ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=crew requests=100 outcomes=map[201:1 409:99] elapsed=381.108835ms requests_per_second=262.39 p50=354.441594ms p95=372.125509ms max=376.060141ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=gateway_stock requests=100 outcomes=map[201:1 409:99] elapsed=298.785939ms requests_per_second=334.69 p50=275.200934ms p95=295.84611ms max=297.15003ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=gateway_coupon requests=2 outcomes=map[200:1 409:1] elapsed=143.702862ms requests_per_second=13.92 p50=126.388303ms p95=143.636606ms max=143.636606ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+```
+
 ## Staging commit ce064dcd447ad193a65f0ce10806cab92898cc42
 
 The [Provider job](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50367736165/job/155386205223) passed on a GitHub-hosted Linux amd64 runner with four logical CPUs, GOMAXPROCS 4, race detection, PostgreSQL 16 and Redis. These are simultaneous requests against a disposable migrated database through revision 95. Work starts at the same barrier. The count includes all responses, including correct refusals. Percentiles use nearest rank.

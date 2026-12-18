@@ -19,9 +19,10 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestProcurement(t *testing.T)      { exerciseProcurement(t, false) }
-func TestProcurementStock(t *testing.T) { exerciseProcurement(t, true) }
-func exerciseProcurement(t *testing.T, stock bool) {
+func TestProcurement(t *testing.T)         { exerciseProcurement(t, "scheduled") }
+func TestProcurementStock(t *testing.T)    { exerciseProcurement(t, "stock") }
+func TestBusinessProcurement(t *testing.T) { exerciseProcurement(t, "business") }
+func exerciseProcurement(t *testing.T, mode string) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked atomic.Bool
@@ -151,7 +152,110 @@ func exerciseProcurement(t *testing.T, stock bool) {
 	bid := func(s domainkit.CommerceLine, price int, v int) domaintest.Response {
 		return post(s.Variant, path+"/bids", offer(s, price, v))
 	}
-	if stock {
+	if mode == "business" {
+		asBusiness := func(method, path string, data any, want int) map[string]any {
+			t.Helper()
+			return expect(k.Service(platform.BusinessOperationsService, ids.ID{}, method, "/vendor-artisan/procurement"+path, ids.New().String(), data), want)
+		}
+		sellerB, err := ids.ParseV7(workspaces[b.Variant])
+		if err != nil {
+			t.Fatal(err)
+		}
+		sellerC, err := ids.ParseV7(workspaces[c.Variant])
+		if err != nil {
+			t.Fatal(err)
+		}
+		grant := domainkit.SupplyRFQ{ID: ids.New(), Organisation: ids.New(), Property: ids.New(), SourceVersion: 1, Budget: ids.New(), Line: 1, Approval: ids.New(), Region: "NG-LA", Ceiling: 700, Deadline: now.Add(15 * time.Minute), Sellers: []ids.ID{sellerB, sellerC}, Lines: []domainkit.SupplyRFQLine{{ID: ids.New(), Type: typ, Specification: "Approved Portland cement", Quantity: "7", Unit: "BAG", Grades: []string{"42.5"}, Due: now.Add(35 * time.Minute).Truncate(time.Microsecond)}}}
+		grant.Digest = grant.ComputeDigest()
+		var approval domainkit.ManagedGrant
+		k.Business.Reply = func(call domaintest.Call) (int, any) {
+			if call.Org != grant.Organisation {
+				t.Error("wrong corporate delegation")
+			}
+			switch call.Path {
+			case domainkit.BusinessPrefix + "/procurement/requests/" + grant.ID.String():
+				return 200, grant
+			case domainkit.BusinessPrefix + "/managed-supply/" + approval.Command.String():
+				return 200, approval
+			default:
+				t.Error(call.Path)
+				return 404, nil
+			}
+		}
+		dispatch := domainkit.SupplyRFQDispatch{Request: grant.ID, Organisation: grant.Organisation}
+		canonical := grant.Digest
+		grant.Digest = strings.Repeat("0", 64)
+		asBusiness("POST", "/requests", dispatch, 409)
+		grant.Digest = canonical
+		asBusiness("POST", "/requests", dispatch, 201)
+		asBusiness("POST", "/requests", dispatch, 409)
+		lineID = grant.Lines[0].ID
+		path = "rfqs/" + grant.ID.String()
+		if strings.Contains(string(list(outsider.Variant, "rfqs").Raw), grant.ID.String()) || !strings.Contains(string(list(b.Variant, "rfqs").Raw), grant.ID.String()) {
+			t.Fatal("corporate tender exposure")
+		}
+		for idx, s := range []domainkit.CommerceLine{b, c} {
+			stock := map[string]any{"warehouse_id": depots[s.Variant], "sku_id": s.Variant, "batch": "Corporate", "qty": "5", "unit": "BAG", "owner_ref": "VENDOR"}
+			expect(k.ActorSession(owners[s.Variant], sessions[owners[s.Variant]], "POST", "/vendor/inventory/receive", ids.New().String(), stock), 201)
+			entry := offer(s, 85, 0)
+			quoted := entry["offer"].(body)
+			quoted["basis"] = "STOCK"
+			quoted["lead_days"] = 0
+			quoted["expires_at"] = now.Add(12 * time.Minute)
+			if idx == 1 {
+				quoted["quantity"] = "2"
+			}
+			expect(post(s.Variant, path+"/bids", entry), 201)
+		}
+		if len(list(b.Variant, path+"/bids").Items()) != 1 {
+			t.Fatal("competitor terms exposed")
+		}
+		readPath := "/requests/" + grant.ID.String() + "?organisation_id="
+		asBusiness("GET", readPath+ids.New().String(), nil, 404)
+		supplier := func() domainkit.SupplyRFQStatus {
+			data := asBusiness("GET", readPath+grant.Organisation.String(), nil, 200)
+			raw, _ := json.Marshal(data)
+			var result domainkit.SupplyRFQStatus
+			if e := json.Unmarshal(raw, &result); e != nil {
+				t.Fatal(e)
+			}
+			return result
+		}
+		for n := 0; n < 2; n++ {
+			view := supplier()
+			if len(view.Offers) != 2-n || view.Version != int64(1+n) {
+				t.Fatalf("offers %+v", view)
+			}
+			v := view.Offers[0]
+			gross, tax := int64(500), int64(25)
+			if v.Quantity == "2" {
+				gross, tax = 200, 10
+			}
+			approval = domainkit.ManagedGrant{Command: ids.New(), Property: grant.Property, Actor: ids.New(), Approval: ids.New(), Action: domainkit.ManagedPurchase, Digest: strings.Repeat("c", 64), Terms: domainkit.ManagedTerms{Listing: v.Product, Revision: v.Revision, SourceVersion: 1, Variant: &v.Variant, Quantity: v.Quantity, Unit: v.Unit, Amount: gross, Tax: tax, Currency: "NGN", Deadline: v.Due, RFQ: &v.Award}}
+			approval.Assignment, approval.Manager = approval.Command, approval.Actor
+			cmd := domainkit.ManagedDispatch{Organisation: &grant.Organisation, Command: approval.Command, Source: "BUSINESS"}
+			approval.Terms.Amount++
+			asBusiness("POST", "/awards", cmd, 409)
+			approval.Terms.Amount--
+			approval.Terms.RFQ.Version++
+			asBusiness("POST", "/awards", cmd, 409)
+			approval.Terms.RFQ.Version--
+			accepted := asBusiness("POST", "/awards", cmd, 201)
+			if accepted["state"] != "RESERVED" {
+				t.Fatal("missing PO hold")
+			}
+			asBusiness("POST", "/awards", cmd, 409)
+		}
+		if v := supplier(); v.Committed != 700 || v.State != "AWARDED" || len(v.Offers) != 0 {
+			t.Fatal(v)
+		}
+		var matched bool
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=2 AND sum(qty)=7 AND sum(amount_minor)=700 FROM vendor_business_awards`).Scan(&matched); err != nil || !matched {
+			t.Fatal("split award mismatch", err)
+		}
+		return
+	}
+	if mode == "stock" {
 		stockBid := func() body {
 			v := offer(b, 85, 0)
 			v["offer"].(body)["basis"] = "STOCK"

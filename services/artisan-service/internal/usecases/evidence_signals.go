@@ -71,6 +71,23 @@ func applyEvidence(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
   ) refs JOIN provider_workspaces w ON w.id=refs.workspace_id WHERE
   (w.legal_type='INDIVIDUAL' AND $2='USER' AND $3=refs.opened_by) OR (w.legal_type='BUSINESS' AND $2='BUSINESS' AND $3=w.id))`, p.Media, p.Owner.Type, p.Owner.ID).Scan(&valid)
 	}
+	// Qualifications belong to the individual worker, even in a company
+	// workspace. Only the exact case, subject and proof type can affect them.
+	var worker ids.ID
+	if err == nil && kind == "verification" && p.Subject.Type == "USER" && (p.Type == "IDENTITY" || p.Type == "PROFESSIONAL_CREDENTIAL") {
+		worker = p.Subject.ID
+	} else if err == nil && kind == "media" && p.Owner.Type == "USER" {
+		worker = p.Owner.ID
+	}
+	var workerProof bool
+	if !worker.IsZero() {
+		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM artisan_worker_checks q
+ JOIN provider_staff g ON g.id=q.membership_id AND g.account_id=$1
+ WHERE ($2='verification' AND (($3='IDENTITY' AND q.identity_case=$4)
+ OR ($3='PROFESSIONAL_CREDENTIAL' AND q.trade_case=$4)))
+ OR ($2='media' AND $4 IN (q.identity_media,q.trade_media)))`, worker, kind, p.Type, e.AggregateID).Scan(&workerProof)
+		valid = valid || workerProof
+	}
 	if err != nil || !valid {
 		return err
 	}
@@ -81,6 +98,25 @@ func applyEvidence(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
  ON CONFLICT(source_kind,source_id) DO UPDATE SET event_id=excluded.event_id,status=excluded.status,precedence=excluded.precedence,observed_at=excluded.observed_at WHERE current.precedence<excluded.precedence`, kind, e.AggregateID, e.EventID, p.Status, rank, e.OccurredAt)
 	if err != nil || tag.RowsAffected() == 0 || rank < 3 {
 		return err
+	}
+	if workerProof {
+		// Serialize with the final shift-offer check. Preserve assignments and
+		// their history for reassignment, but retire this proof's live access.
+		if _, err = tx.Exec(ctx, `SELECT id FROM domain_accounts WHERE id=$1 FOR UPDATE`, worker); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `WITH retired AS (
+ UPDATE artisan_worker_shifts sh SET withdrawn_at=clock_timestamp()
+ FROM artisan_worker_checks q JOIN provider_staff g ON g.id=q.membership_id AND g.account_id=$1
+ WHERE sh.qualification_id=q.id AND sh.withdrawn_at IS NULL AND sh.ends_at>clock_timestamp()
+ AND (($2='verification' AND $3 IN(q.identity_case,q.trade_case)) OR ($2='media' AND $3 IN(q.identity_media,q.trade_media)))
+ RETURNING sh.id)
+ UPDATE artisan_field_grants f SET revoked_at=clock_timestamp()
+ FROM artisan_crew_assignments ca JOIN retired x ON x.id=ca.shift_id
+ WHERE f.assignment_id=ca.id AND f.actor_id=$1 AND f.revoked_at IS NULL`, worker, kind, e.AggregateID)
+		if err != nil {
+			return err
+		}
 	}
 	_, err = tx.Exec(ctx, `UPDATE provider_eligibility_reviews r SET expires_at=clock_timestamp()
  WHERE expires_at>clock_timestamp() AND (($1='verification' AND $2 IN (r.category_verification_id,r.legal_verification_id))

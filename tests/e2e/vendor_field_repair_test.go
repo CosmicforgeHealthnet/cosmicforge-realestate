@@ -48,9 +48,20 @@ func (j *plumbingJourney) staffedRepair(request string) {
 	j.request(j.owner, "POST", job+"/assess", map[string]any{"version": 1, "detail": "Quote permanent pipe repair"}, 200)
 	now := time.Now().UTC()
 	estimate := domainkit.JobEstimate{Scope: "Replace leaking pipe section", Exclusions: "Full network rerouting", Warranty: "30 days", WarrantyDays: 30, Start: now.Add(5 * time.Hour), Zone: "Africa/Lagos", Duration: 60, Until: now.Add(time.Hour), Lines: []domainkit.QuoteItem{{Kind: "LABOUR", Description: "Replace and test pipe", Unit: "job", Quantity: 1, Rate: 100000}}}
-	proposal := j.request(j.owner, "POST", job+"/quotes", map[string]any{"version": 2, "estimate": estimate}, 200)
-	digest := proposal["quotes"].([]any)[0].(map[string]any)["digest"]
+	estimate.Steps = []string{"Replace pipe", "Test pressure"}
+	extended := estimate
+	extended.Scope = "Replace leaking section and adjacent union"
+	extended.Lines = []domainkit.QuoteItem{{Kind: "LABOUR", Description: "Replace and test pipe and union", Unit: "job", Quantity: 1, Rate: 125000}}
+	proposal := j.request(j.owner, "POST", job+"/quotes", map[string]any{"version": 2, "estimate": extended, "alternatives": []domainkit.JobEstimate{estimate}}, 200)
+	options := proposal["quotes"].([]any)
+	if len(options) != 2 || options[1].(map[string]any)["option_number"] != float64(2) {
+		t.Fatal("missing comparison group")
+	}
+	digest := options[1].(map[string]any)["digest"]
 	accepted := j.request(j.buyer, "POST", buyerPrefix+"/service-requests/"+request+"/accept", map[string]any{"version": 3, "digest": digest}, 200)
+	if accepted["accepted_quote_digest"] != digest {
+		t.Fatal("alternative selection did not bind the exact quote")
+	}
 	id := accepted["booking_id"].(string)
 	owner := providerPrefix + "/artisan/bookings/" + id
 	field := providerPrefix + "/artisan/jobs/" + id
@@ -81,6 +92,10 @@ func (j *plumbingJourney) staffedRepair(request string) {
 	syncNote := func(status int) map[string]any {
 		return j.request(lead.token, "POST", field+"/offline-sync", note, status)
 	}
+	arrival := j.request(lead.token, "POST", field+"/offline-sync", map[string]any{"grant_id": grant["id"], "device_id": device, "operation_id": ids.New(), "version": 5, "kind": "CHECK_IN", "observed_at": time.Now().UTC()}, 202)
+	if arrival["status"] != "PENDING" || arrival["received_at"] == nil {
+		t.Fatal("offline arrival acquired authority")
+	}
 	firstNote := syncNote(201)
 	if syncNote(200)["id"] != firstNote["id"] {
 		t.Fatal("offline replay duplicated progress")
@@ -97,6 +112,16 @@ func (j *plumbingJourney) staffedRepair(request string) {
 	j.request(j.owner, "POST", field+"/offline-review", map[string]any{"record_id": conflict["id"], "decision": "DISMISSED", "reason": "Older supply note already recorded"}, 200)
 	j.request(lead.token, "POST", visit+"check-in", map[string]any{"version": 6, "code": code}, 200)
 	j.request(lead.token, "POST", visit+"check-in", map[string]any{"version": 7, "code": code}, 409)
+	matched := false
+	for _, row := range j.request(j.owner, "GET", field+"/field-status", nil, 200)["records"].([]any) {
+		rec := row.(map[string]any)
+		if rec["id"] == arrival["id"] && rec["status"] == "MATCHED" && rec["decided_at"] != nil {
+			matched = true
+		}
+	}
+	if !matched {
+		t.Fatal("live code did not reconcile the pending arrival")
+	}
 	stop := j.request(lead.token, "POST", field+"/stop-work", map[string]string{"reason": "Standing water obstructs access"}, 200)
 	syncNote(409)
 	resolve := map[string]any{"stop_id": stop["id"], "version": 8, "reason": "Site cleared and emergency valve isolated"}
@@ -110,17 +135,42 @@ func (j *plumbingJourney) staffedRepair(request string) {
 	j.request(lead.token, "POST", visit+"start", start, 409)
 	j.request(lead.token, "POST", field+"/safety-check", map[string]any{"version": 9, "ppe_checked": true, "hazards_controlled": true, "permits_checked": true}, 200)
 	j.request(lead.token, "POST", visit+"start", start, 200)
+	receipt := actor.workspaceUpload("pipe-receipt.png", "SERVICE_DURING", "", "", id)
+	work := domainkit.VisitWork{Receipt: true, Steps: []domainkit.WorkStep{{Name: "Replace pipe", Status: "DONE"}, {Name: "Test pressure", Status: "PENDING"}}, Materials: []domainkit.WorkMaterial{{Name: "Pipe", Unit: "metres", Supplied: 3, Used: 2, Remaining: 1}}}
+	j.request(lead.token, "POST", field+"/progress", map[string]any{"version": 10, "detail": "Replaced pipe and recorded receipt", "media_ids": []string{receipt}, "work": work}, 200)
 	after := actor.workspaceUpload("pipe-after.png", "SERVICE_AFTER", "", "", id)
-	j.request(lead.token, "POST", visit+"submit", map[string]any{"version": 10, "detail": "Pipe replaced and tested", "media_ids": []string{after}}, 200)
+	submit := map[string]any{"version": 11, "detail": "Pipe replaced and tested", "media_ids": []string{after}, "work": work}
+	j.request(lead.token, "POST", visit+"submit", submit, 400)
+	work.Steps[1].Status = "DONE"
+	work.Receipt = false
+	work.Cleanup = "Removed damaged section and fittings"
+	work.TestResult = "No leakage on pressure test"
+	submit["work"] = work
+	j.request(lead.token, "POST", visit+"submit", submit, 200)
 	j.reviewEvidence(id, 11)
-	j.request(j.owner, "POST", owner+"/earnings", map[string]int{"version": 11}, 409)
+	j.reviewEvidence(id, 12)
+	j.request(j.owner, "POST", owner+"/earnings", map[string]int{"version": 12}, 409)
 	var jobs struct{ Items []domainkit.Appointment }
 	mustStatus(t, j.asUser(j.buyer, "GET", buyerPrefix+"/service-bookings", nil, ""), 200).data(t, &jobs)
 	for _, job := range jobs.Items {
 		if job.ID.String() == id && job.Visit.State == "SUBMITTED" && job.Visit.ReportDigest != "" {
-			j.request(j.buyer, "POST", customer+"accept", map[string]any{"version": 11, "digest": job.Visit.ReportDigest, "detail": "Permanent pipe repair accepted"}, 200)
+			j.request(j.buyer, "POST", customer+"accept", map[string]any{"version": 12, "digest": job.Visit.ReportDigest, "detail": "Permanent pipe repair accepted"}, 200)
 			closed()
-			j.collectVisit(id, 12, 100000, 0, 101000)
+			mustStatus(t, j.asUser(j.buyer, "GET", buyerPrefix+"/service-bookings", nil, ""), 200).data(t, &jobs)
+			var acceptedRecord bool
+			for _, updated := range jobs.Items {
+				if updated.ID.String() != id {
+					continue
+				}
+				c := updated.Visit.Certificate
+				if c != nil && c.Kind == "ARTISAN_WORK_RECORD" && c.ReportDigest == job.Visit.ReportDigest && c.Version == 13 && c.BookingDigest == updated.Digest {
+					acceptedRecord = true
+				}
+			}
+			if !acceptedRecord {
+				t.Fatal("missing accepted, scoped work record")
+			}
+			j.collectVisit(id, 13, 100000, 0, 101000)
 			j.supportCase(id)
 			return
 		}

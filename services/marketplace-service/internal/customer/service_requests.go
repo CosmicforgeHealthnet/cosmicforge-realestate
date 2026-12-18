@@ -68,10 +68,12 @@ func (s *svc) serviceDemand(action string) http.HandlerFunc {
 			demand.Deadline = demand.Deadline.UTC()
 			observed := j.Demand
 			observed.Deadline = observed.Deadline.UTC()
+			option, current := j.CurrentOption(decision.Digest)
 			if j.ID.ValidateV7() != nil || j.State != map[string]string{"request": "OPEN", "accept": "ACCEPTED", "cancel": "CANCELLED"}[action] ||
 				action == "request" && (j.Version != 1 || !reflect.DeepEqual(observed, demand)) ||
 				action != "request" && (j.ID != id || j.Version != decision.Version+1) ||
-				action == "accept" && (j.Booking == nil || len(j.Quotes) == 0 || j.Quotes[0].Digest != decision.Digest) {
+				action == "accept" && (j.Booking == nil || j.Booking.ValidateV7() != nil || !current ||
+					((option.OptionGroup != nil || j.AcceptedQuoteDigest != "") && j.AcceptedQuoteDigest != decision.Digest)) {
 				return apperrors.Conflict("REQUEST_CHANGED", "Refresh your service requests and check the recorded decision.")
 			}
 			return nil

@@ -107,7 +107,7 @@ func (s *svc) authorizeBookingPayment(w http.ResponseWriter, r *http.Request) {
 		}
 		tag, err := tx.Exec(ctx, `UPDATE artisan_booking_payments a SET state='PENDING',terms_digest=$3,amount_minor=$4,next_check=now()
  FROM artisan_service_bookings b WHERE a.id=$1 AND a.booking_id=$2 AND b.id=a.booking_id AND b.state='CONFIRMED' AND b.visit_state='COMPLETED'
- AND (NOT coalesce(b.snapshot->'quote'->'demand' ? 'urgent',false) OR $4<=coalesce((b.snapshot->'quote'->'demand'->>'budget_minor')::bigint,0))
+ AND (NOT coalesce(b.snapshot->'quote'->'demand' ? 'urgent',false) OR $4<=`+emergencyLimit+`)
  AND b.version=a.version AND b.report_digest=a.report_digest AND a.state='READY' AND a.expires_at>clock_timestamp() AND a.workspace_id=$5`, input.Payment, id, p.Terms, input.Amount, scope.Workspace)
 		if err != nil {
 			return domainkit.Change{}, err

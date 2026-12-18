@@ -28,25 +28,26 @@ func ManagedAction(action string) bool {
 // A service request conveys scope and region only. Entry still needs a
 // separate grant, even when the approved spending limit is sufficient.
 type ManagedTerms struct {
-	Claim         string     `json:"claim_kind,omitempty"`
-	Delivery      string     `json:"delivery_digest,omitempty"`
-	Tax           int64      `json:"goods_tax_minor,omitempty"`
-	PropertyType  string     `json:"property_type,omitempty"`
-	SourceVersion int64      `json:"source_version"`
-	UnitID        *ids.ID    `json:"unit_id,omitempty"`
-	Listing       ids.ID     `json:"listing_id"`
-	Revision      int64      `json:"listing_version"`
-	Amount        int64      `json:"amount_minor"`
-	Currency      string     `json:"currency"`
-	Deadline      time.Time  `json:"deadline"`
-	Variant       *ids.ID    `json:"variant_id,omitempty"`
-	Unit          string     `json:"unit,omitempty"`
-	Quantity      string     `json:"quantity,omitempty"`
-	Region        string     `json:"region,omitempty"`
-	Scope         string     `json:"scope,omitempty"`
-	Start         *time.Time `json:"starts_at,omitempty"`
-	Duration      int        `json:"duration_units,omitempty"`
-	Original      *ids.ID    `json:"original_command_id,omitempty"`
+	RFQ           *SupplyAwardRef `json:"rfq,omitempty"`
+	Claim         string          `json:"claim_kind,omitempty"`
+	Delivery      string          `json:"delivery_digest,omitempty"`
+	Tax           int64           `json:"goods_tax_minor,omitempty"`
+	PropertyType  string          `json:"property_type,omitempty"`
+	SourceVersion int64           `json:"source_version"`
+	UnitID        *ids.ID         `json:"unit_id,omitempty"`
+	Listing       ids.ID          `json:"listing_id"`
+	Revision      int64           `json:"listing_version"`
+	Amount        int64           `json:"amount_minor"`
+	Currency      string          `json:"currency"`
+	Deadline      time.Time       `json:"deadline"`
+	Variant       *ids.ID         `json:"variant_id,omitempty"`
+	Unit          string          `json:"unit,omitempty"`
+	Quantity      string          `json:"quantity,omitempty"`
+	Region        string          `json:"region,omitempty"`
+	Scope         string          `json:"scope,omitempty"`
+	Start         *time.Time      `json:"starts_at,omitempty"`
+	Duration      int             `json:"duration_units,omitempty"`
+	Original      *ids.ID         `json:"original_command_id,omitempty"`
 }
 
 func ParseManagedTerms(action string, payload map[string]any, now time.Time) (ManagedTerms, bool) {
@@ -61,6 +62,9 @@ func ParseManagedTerms(action string, payload map[string]any, now time.Time) (Ma
 		return t, false
 	}
 	if t.Tax < 0 || t.Tax > 0 && (action != ManagedPurchase || t.Tax >= t.Amount) {
+		return t, false
+	}
+	if t.RFQ != nil && (action != ManagedPurchase || !t.RFQ.Valid()) {
 		return t, false
 	}
 	if t.Claim != "" || t.Delivery != "" {

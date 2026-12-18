@@ -20,7 +20,11 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestManufacturing(t *testing.T) {
+func TestManufacturing(t *testing.T) { exerciseManufacturing(t, false) }
+
+func TestManufacturingVariations(t *testing.T) { exerciseManufacturing(t, true) }
+
+func exerciseManufacturing(t *testing.T, variations bool) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked atomic.Bool
@@ -170,7 +174,7 @@ func TestManufacturing(t *testing.T) {
 	product, sku, depot := ids.New(), ids.New(), ids.New()
 	exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
  INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
- SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Cabinet", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "PIECE"}, "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Cabinet", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "return_terms": "Fitted returns require review", "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "PIECE"}, "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
 	exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
 	exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,'CABINET',$3)`, workspace, product, sku)
 	exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)
@@ -283,6 +287,91 @@ func TestManufacturing(t *testing.T) {
 	step := map[string]any{"version": 13, "step": 2, "labour_cost_minor": 500, "equipment_cost_minor": 50, "operator": "Operator One", "equipment": "Panel saw", "note": "Cut materials"}
 	expect(post(prod+"/steps", step), 409)
 	step["step"] = 1
+	if variations {
+		detail := func() map[string]any { return expect(request(buyer, "/"+order, nil), 200) }
+		original := detail()
+		deadline := time.Now().UTC().Truncate(time.Second).Add(36 * time.Hour)
+		proposal := map[string]any{"version": 13, "specification_digest": digest, "finish": "brushed", "sample_reference": "OAK-03", "reason": "Alternative finish requested", "due_at": deadline, "valid_until": time.Now().UTC().Add(time.Hour)}
+		propose := func(status int) any { return expect(post(root+"/variations", proposal), status)["digest"] }
+		propose(409)
+		proposal["specification_digest"] = updated
+		proposal["total_minor"] = 1
+		propose(400)
+		delete(proposal, "total_minor")
+		first := propose(200)
+		proposal["version"] = 14
+		propose(409)
+		step["version"] = 14
+		expect(post(prod+"/steps", step), 409)
+		view := detail()
+		if view["specification_digest"] != updated || view["finish"] != "satin" || view["pending_variation"].(map[string]any)["digest"] != first || view["due_at"] != original["due_at"] {
+			t.Fatal("unapproved change became effective")
+		}
+		choice := map[string]any{"version": 14, "digest": first}
+		decide := func(want int) { expect(act("decide-variation", choice), want) }
+		decide(400)
+		choice["accept"] = true
+		expect(request(ids.New(), "/"+order+"/decide-variation", choice), 404)
+		choice["digest"] = updated
+		decide(409)
+		choice["digest"] = first
+		revoked.Store(true)
+		decide(409)
+		revoked.Store(false)
+		backing := firstInstallment.Load().(domainkit.ManufacturingBacking)
+		backing.Protected = false
+		backing.Reversed = true
+		firstInstallment.Store(backing)
+		decide(409)
+		choice["accept"] = false
+		revoked.Store(true)
+		decide(200)
+		revoked.Store(false)
+		view = detail()
+		if view["specification_digest"] != updated || view["pending_variation"] != nil || view["due_at"] != original["due_at"] {
+			t.Fatal("rejection changed approved terms")
+		}
+		step["version"] = 15
+		expect(post(prod+"/steps", step), 409)
+		backing.Protected = true
+		backing.Reversed = false
+		firstInstallment.Store(backing)
+		proposal["version"] = 15
+		accepted := propose(200)
+		choice["version"] = 16
+		choice["accept"] = true
+		decide(409)
+		choice["digest"] = accepted
+		decide(200)
+		decide(409)
+		view = detail()
+		due, err := time.Parse(time.RFC3339Nano, view["due_at"].(string))
+		if err != nil || !due.Equal(deadline) || view["finish"] != "brushed" || view["specification_digest"] != accepted || view["sample_reference"] != "OAK-03" || view["pending_variation"] != nil || view["advance"].(map[string]any)["agreement_digest"] != current {
+			t.Fatalf("variation lost approved terms %v", view)
+		}
+		proposal["version"] = 17
+		proposal["finish"] = "matte"
+		propose(409)
+		proposal["specification_digest"] = accepted
+		choice["digest"] = propose(200)
+		choice["version"] = 18
+		exec("UPDATE vendor_production_orders SET variation_until=now()-interval '1 second' WHERE order_id=$1", order)
+		decide(409)
+		for range 2 {
+			if err := k.App.Sweep(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		view = detail()
+		if view["version"] != float64(19) || view["pending_variation"] != nil || view["specification_digest"] != accepted || view["finish"] != "brushed" || view["history"].([]any)[len(view["history"].([]any))-1].(map[string]any)["action"] != "variation-expired" {
+			t.Fatal("expired proposal altered approved terms or expired twice")
+		}
+		consume["version"] = 19
+		expect(post(prod+"/consume", consume), 409)
+		step["version"] = 19
+		expect(post(prod+"/steps", step), 200)
+		return
+	}
 	expect(post(prod+"/steps", step), 200)
 	step["version"] = 14
 	step["step"] = 2
@@ -426,6 +515,39 @@ func TestManufacturing(t *testing.T) {
 		expect(act("installation", install), 200)
 		install["version"] = 31
 		expect(act("installation", install), 409)
+	}
+	// Even a delivered cabinet still carries a return or warranty obligation.
+	assertObligation := func() {
+		var n int
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM provider_open_commitments WHERE workspace_id=$1 AND role='VENDOR' AND kind='MANUFACTURING' AND resource_id=$2", workspace, order).Scan(&n); err != nil || n != 1 {
+			t.Fatalf("want exactly one open manufacturing obligation, got %d: %v", n, err)
+		}
+	}
+	assertObligation()
+	for index, window := range []string{"IN_WINDOW", "ELAPSED_REVIEW"} {
+		ver := 31 + index*3
+		filing := map[string]any{"version": ver, "reason": "Outer panel was damaged"}
+		expect(request(ids.New(), "/"+order+"/return", filing), 404)
+		clock := k.RT.Now
+		if index == 1 {
+			k.RT.Now = func() time.Time { return clock().Add(15 * 24 * time.Hour) }
+		}
+		result := act("return", filing)
+		k.RT.Now = clock
+		if d := expect(result, 200); d["state"] != "WARRANTY_CLAIM" {
+			t.Fatalf("return not routed for review %v", d)
+		}
+		expect(act("return", filing), 409)
+		assertObligation()
+		review := expect(request(buyer, "/"+order, nil), 200)
+		history := review["history"].([]any)
+		record := history[len(history)-1].(map[string]any)["snapshot"].(map[string]any)
+		if record["window"] != window || record["serial"] != "CABINET-910" || record["batch"] != "cabinets-05" || record["return_terms"] != "Fitted returns require review" || record["return_until"] != review["delivery"].(map[string]any)["return_until"] || review["advance"].(map[string]any)["refunded_minor"] != 0.0 {
+			t.Fatalf("incorrect return policy evidence or refund %v", record)
+		}
+		expect(post(root+"/remedy", map[string]any{"version": ver + 1, "reason": "On-site panel repair"}), 200)
+		expect(act("resolve", map[string]any{"version": ver + 2, "reason": "Repair accepted"}), 200)
+		assertObligation()
 	}
 	for _, id := range []string{lot.String(), output} {
 		result := expect(k.Actor(owner, "GET", "/vendor/inventory/"+id+"/reconciliation", "", nil), 200)

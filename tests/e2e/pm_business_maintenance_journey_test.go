@@ -2,7 +2,12 @@ package e2e
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -111,10 +116,11 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 		return append([]byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 'J', 'F', 'I', 'F', 0x00}, bytes.Repeat([]byte{seed}, 1024)...)
 	}
 	mustStatus(t, p.as(artisan, "POST", path+"/accept", map[string]any{}), 200)
+	mustStatus(t, p.as(artisan, "POST", path+"/evidence", map[string]any{"stage": "BEFORE", "media_reference": p.upload(b.owner.access, "IMAGE", "private.jpg", "image/jpeg", jpeg(0x30), nil)}), 422)
 	mustStatus(t, p.as(artisan, "POST", path+"/evidence", map[string]any{"stage": "BEFORE", "media_reference": p.upload(artisan, "IMAGE", "before.jpg", "image/jpeg", jpeg(0x31), nil)}), 201)
 	mustStatus(t, p.as(artisan, "POST", path+"/arrive", map[string]any{}), 200)
 	mustStatus(t, p.as(artisan, "POST", path+"/evidence", map[string]any{"stage": "AFTER", "media_reference": p.upload(artisan, "IMAGE", "after.jpg", "image/jpeg", jpeg(0x32), nil)}), 201)
-	mustStatus(t, p.as(artisan, "POST", path+"/complete", map[string]any{"warranty_days": 90}), 200)
+	loseAssignmentReply(t, p, artisan, path, pa.ID)
 	if got := b.opsGet("/work-orders/" + wo.ID.String() + "/provider-assignments/" + pa.ID.String()); got.State != "COMPLETED" {
 		t.Fatalf("Business holds the completed assignment: %+v", got)
 	}
@@ -220,4 +226,67 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	if st, rc := m.command(t, "MAINTENANCE_QUOTE_REQUEST", map[string]any{"request_id": wo2.ID.String()}, ""); st == 201 && rc.State == "COMMITTED" {
 		t.Fatal("a revoked manager acted")
 	}
+}
+
+// Simulate a gateway timeout after Business already committed. No local
+// fixture supplies a successful assignment or alters either database.
+func loseAssignmentReply(t *testing.T, p *crossEnv, actor, path string, assignment ids.ID) {
+	t.Helper()
+	business := p.internal[platform.BusinessOperationsService]
+	upstream, err := url.Parse(business)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proxy := httputil.NewSingleHostReverseProxy(upstream)
+	var lost, readBack atomic.Int32
+	target := "/partner-records/provider_assignment/" + assignment.String()
+	proxy.ModifyResponse = func(res *http.Response) error {
+		req := res.Request
+		if res.StatusCode == http.StatusOK && req.Method == http.MethodGet && strings.HasSuffix(req.URL.Path, target) {
+			readBack.Add(1)
+		}
+		if res.StatusCode == http.StatusOK && req.Method == http.MethodPost && strings.HasSuffix(req.URL.Path, target+"/transitions") {
+			lost.Add(1)
+			_ = res.Body.Close()
+			res.StatusCode = http.StatusGatewayTimeout
+			res.Status = "504 Gateway Timeout"
+			res.Header = make(http.Header)
+			res.Body = http.NoBody
+			res.ContentLength = 0
+		}
+		return nil
+	}
+	server := httptest.NewServer(proxy)
+	defer server.Close()
+	p.killWorker(platform.ArtisanService)
+	p.apiEnv[platform.ArtisanService]["BUSINESS_OPERATIONS_SERVICE_URL"] = server.URL
+	p.startAPI(platform.ArtisanService)
+	mustStatus(t, p.as(actor, "POST", path+"/complete", map[string]any{"warranty_days": 90}), 503)
+	if lost.Load() == 0 {
+		t.Fatal("expected a committed Business transition behind the timeout")
+	}
+	local := func() string {
+		var result struct {
+			Work struct {
+				State string `json:"state"`
+			} `json:"work_request"`
+		}
+		mustStatus(t, p.as(actor, "GET", path, nil), 200).data(t, &result)
+		return result.Work.State
+	}
+	if local() != "ON_SITE" {
+		t.Fatal("Provider advanced without confirmed assignment")
+	}
+	if strings.Contains(string(p.as(actor, "GET", "/api/v1/artisan/warranties", nil).body), "ACTIVE") {
+		t.Fatal("warranty began without Business confirmation")
+	}
+	p.apiEnv[platform.ArtisanService]["BUSINESS_OPERATIONS_SERVICE_URL"] = business
+	p.startAPI(platform.ArtisanService)
+	p.env[platform.ArtisanService]["BUSINESS_OPERATIONS_SERVICE_URL"] = server.URL
+	p.restartWorker(platform.ArtisanService)
+	eventually(t, 75*time.Second, "signed Business readback after Provider restart", func() bool { return local() == "COMPLETED" && readBack.Load() > 0 })
+	p.env[platform.ArtisanService]["BUSINESS_OPERATIONS_SERVICE_URL"] = business
+	p.restartWorker(platform.ArtisanService)
+	mustStatus(t, p.as(actor, "POST", path+"/complete", map[string]any{"warranty_days": 90}), 409)
+	t.Log("J27 Business completion recovered by signed readback across restart")
 }

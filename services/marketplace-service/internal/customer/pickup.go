@@ -182,7 +182,8 @@ func (s *svc) productClaim(w http.ResponseWriter, r *http.Request) {
 	}
 	var input struct {
 		domainkit.ClaimInput
-		Serial string `json:"serial,omitempty"`
+		Coverage string `json:"coverage_type,omitempty"`
+		Serial   string `json:"serial,omitempty"`
 	}
 	var out struct {
 		Data struct {
@@ -202,18 +203,71 @@ func (s *svc) productClaim(w http.ResponseWriter, r *http.Request) {
 		if s.deps.Artisans == nil {
 			return apperrors.Unavailable("Collection unavailable.")
 		}
-		body := domainkit.BuyerClaim{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: domainkit.ActorID(ctx), Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, ClaimInput: input.ClaimInput, Serial: input.Serial}
-		e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/vendor-artisan/commerce/claims", Body: body, IdempotencyKey: security.SHA256Hex([]byte(id.String() + ":" + r.Header.Get("Idempotency-Key")))}, &out)
+		actor := domainkit.ActorID(ctx)
+		path := "/internal/v1/vendor-artisan/commerce/claims"
+		var body any
+		switch input.Coverage {
+		case "", "PRODUCT":
+			body = domainkit.BuyerClaim{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: actor, Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, ClaimInput: input.ClaimInput, Serial: input.Serial}
+		case "WORKMANSHIP":
+			// Only the accepted installation for this purchase may be
+			// addressed. Never copy product serials to the installer.
+			if c.Quote.Visit == nil || c.Quote.Visit.Booking.ValidateV7() != nil || input.Batch != "" || input.Serial != "" {
+				return checkoutChanged()
+			}
+			path = "/internal/v1/vendor-artisan/bookings/" + c.Quote.Visit.Booking.String() + "/claims"
+			body = struct {
+				domainkit.ClaimInput
+				Buyer ids.ID `json:"buyer_ref"`
+			}{input.ClaimInput, actor}
+		default:
+			return checkoutChanged()
+		}
+		e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: path, Body: body, IdempotencyKey: security.SHA256Hex([]byte(id.String() + ":" + r.Header.Get("Idempotency-Key")))}, &out)
 		if e != nil {
 			return httpx.ToAppError(e)
 		}
-		if out.Data.Warranty != input.Warranty || out.Data.ID.ValidateV7() != nil || out.Data.State != map[string]string{"submit": "SUBMITTED", "accept": "ACCEPTED", "appeal": "APPEALED"}[input.Action] {
+		if out.Data.Warranty != input.Warranty || out.Data.ID.ValidateV7() != nil || input.Claim != nil && *input.Claim != out.Data.ID || out.Data.State == "" || out.Data.State != map[string]string{"submit": "SUBMITTED", "accept": "ACCEPTED", "appeal": "APPEALED"}[input.Action] {
 			return checkoutChanged()
 		}
 		return nil
 	}
 	s.rt.CommandWithPre(w, r, "commerce.claim", &input, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		return domainkit.Change{Body: out.Data, Audit: &audit.Event{Action: "commerce.warranty_claim", TargetType: "commerce_checkout", TargetID: id}}, nil
+	})
+}
+
+func (s *svc) acceptWarrantyHandover(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var in domainkit.WarrantyConsent
+	var out struct{ Data domainkit.WarrantyConsent }
+	pre := func(ctx context.Context) error {
+		c, e := s.buyerCheckout(ctx, id)
+		if e != nil {
+			return e
+		}
+		if c.State != "PAID" || c.Quote == nil || !in.Accept || in.ID.ValidateV7() != nil || in.Warranty.ValidateV7() != nil || len(in.Terms) != 64 {
+			return checkoutChanged()
+		}
+		if s.deps.Artisans == nil {
+			return apperrors.Unavailable("Warranty servicing unavailable.")
+		}
+		body := domainkit.BuyerWarrantyConsent{WarrantyConsent: in, CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: domainkit.ActorID(ctx), Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}}
+		e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/vendor-artisan/commerce/warranty-handover", Body: body, IdempotencyKey: security.SHA256Hex([]byte("warranty-handover:" + id.String() + ":" + r.Header.Get("Idempotency-Key")))}, &out)
+		if e != nil {
+			return httpx.ToAppError(e)
+		}
+		if out.Data != in {
+			return checkoutChanged()
+		}
+		return nil
+	}
+	s.rt.CommandWithPre(w, r, "commerce.warranty_handover", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		return domainkit.Change{Body: out.Data, Audit: &audit.Event{Action: "commerce.warranty_handover", TargetType: "commerce_checkout", TargetID: id, Changes: map[string]any{"handover_id": in.ID, "warranty_id": in.Warranty}}}, nil
 	})
 }
 

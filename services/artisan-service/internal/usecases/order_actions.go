@@ -97,12 +97,15 @@ func (s *svc) submitOrders(w http.ResponseWriter, r *http.Request) {
 				if err != nil {
 					return domainkit.Change{}, err
 				}
-				if err = s.orderEvent(ctx, tx, id, in.Checkout, "AWAITING_SELLER", 1); err != nil {
-					return domainkit.Change{}, err
-				}
+
 			}
 			_, err = tx.Exec(ctx, `INSERT INTO vendor_order_lines(id,order_id,sku_id,snapshot,tax_minor,fee_minor) VALUES($1,$2,$3,$4,$5,$6)`, ids.New(), id, line.Variant, line, in.Lines[i].Tax, in.Lines[i].Fee)
 			if err != nil {
+				return domainkit.Change{}, err
+			}
+		}
+		for _, order := range orders {
+			if err = s.orderEvent(ctx, tx, order, in.Checkout, "AWAITING_SELLER", 1); err != nil {
 				return domainkit.Change{}, err
 			}
 		}

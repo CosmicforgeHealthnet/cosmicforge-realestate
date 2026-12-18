@@ -61835,6 +61835,217 @@
         ]
       }
     },
+    "/internal/v1/business-supply/procurement/requests/{id}": {
+      "get": {
+        "operationId": "GET_internal_v1_business_supply_procurement_requests_id",
+        "summary": "GET /internal/v1/business-supply/procurement/requests/{id}",
+        "description": "Private service network only. signed:artisan-service. Signed organisation delegation must match the owning connection. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. ",
+        "x-permission": "signed:artisan-service",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupplyRFQ"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "id": "019a5fb0-0000-7000-8000-000000000001",
+                    "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "source_version": 1,
+                    "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "budget_line_no": 1,
+                    "approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "region": "example",
+                    "budget_minor": 1,
+                    "deadline": "2026-10-30T12:00:00Z",
+                    "invite": [
+                      "019a5fb0-0000-7000-8000-000000000001"
+                    ],
+                    "lines": [
+                      {
+                        "id": "019a5fb0-0000-7000-8000-000000000001",
+                        "type_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "specification": "example",
+                        "quantity": "example",
+                        "unit": "example",
+                        "allowed_brands": [
+                          "example"
+                        ],
+                        "allowed_grades": [
+                          "example"
+                        ],
+                        "due_at": "2026-10-30T12:00:00Z"
+                      }
+                    ],
+                    "digest": "example"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ]
+      }
+    },
     "/internal/v1/business-supply/managed-supply/{id}": {
       "get": {
         "operationId": "GET_internal_v1_business_supply_managed_supply_id",
@@ -228424,6 +228635,1348 @@
         ]
       }
     },
+    "/api/v1/business/supply/rfqs": {
+      "post": {
+        "operationId": "POST_api_v1_business_supply_rfqs",
+        "summary": "POST /api/v1/business/supply/rfqs",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property maintenance:write. Propose a stock RFQ for one to ten sellers and one to ten lines. Publication commits no money.",
+        "x-permission": "finance:write",
+        "x-step-up": true,
+        "x-idempotency-key": true,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CorporateRFQ"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "grant": {
+                      "id": "019a5fb0-0000-7000-8000-000000000001",
+                      "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_version": 1,
+                      "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "budget_line_no": 1,
+                      "approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "region": "example",
+                      "budget_minor": 1,
+                      "deadline": "2026-10-30T12:00:00Z",
+                      "invite": [
+                        "019a5fb0-0000-7000-8000-000000000001"
+                      ],
+                      "lines": [
+                        {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "type_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "specification": "example",
+                          "quantity": "example",
+                          "unit": "example",
+                          "allowed_brands": [
+                            "example"
+                          ],
+                          "allowed_grades": [
+                            "example"
+                          ],
+                          "due_at": "2026-10-30T12:00:00Z"
+                        }
+                      ],
+                      "digest": "example"
+                    },
+                    "state": "example",
+                    "version": 1,
+                    "supplier": {
+                      "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_digest": "example",
+                      "state": "example",
+                      "version": 1,
+                      "committed_minor": 1,
+                      "offers": [
+                        {
+                          "rfq": {
+                            "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "line_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "request_version": 1,
+                            "bid_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "bid_version": 1,
+                            "offer_digest": "example"
+                          },
+                          "seller_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "product_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "variant_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "product_version": 1,
+                          "unit": "example",
+                          "quantity": "example",
+                          "unit_minor": 1,
+                          "tax_per_unit_minor": 1,
+                          "shipping_per_unit_minor": 1,
+                          "brand": "example",
+                          "grade": "example",
+                          "lead_days": 1,
+                          "warranty": "example",
+                          "terms": "example",
+                          "expires_at": "2026-10-30T12:00:00Z",
+                          "due_at": "2026-10-30T12:00:00Z"
+                        }
+                      ]
+                    },
+                    "observed_at": "2026-10-30T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RFQProposal"
+              },
+              "example": {
+                "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                "source_version": 1,
+                "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                "budget_line_no": 1,
+                "region": "example",
+                "budget_minor": 1,
+                "deadline": "2026-10-30T12:00:00Z",
+                "invite": [
+                  "019a5fb0-0000-7000-8000-000000000001"
+                ],
+                "lines": [
+                  {
+                    "type_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "specification": "example",
+                    "quantity": "example",
+                    "unit": "example",
+                    "due_at": "2026-10-30T12:00:00Z"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "GET_api_v1_business_supply_rfqs",
+        "summary": "GET /api/v1/business/supply/rfqs",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read approved and proposed tender history in the authorized property scope.",
+        "x-permission": "finance:read",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "property_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CorporateRFQs"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "grant": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "source_version": 1,
+                          "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "budget_line_no": 1,
+                          "approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "region": "example",
+                          "budget_minor": 1,
+                          "deadline": "2026-10-30T12:00:00Z",
+                          "invite": [
+                            "019a5fb0-0000-7000-8000-000000000001"
+                          ],
+                          "lines": [
+                            {
+                              "id": "019a5fb0-0000-7000-8000-000000000001",
+                              "type_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "specification": "example",
+                              "quantity": "example",
+                              "unit": "example",
+                              "allowed_brands": [
+                                "example"
+                              ],
+                              "allowed_grades": [
+                                "example"
+                              ],
+                              "due_at": "2026-10-30T12:00:00Z"
+                            }
+                          ],
+                          "digest": "example"
+                        },
+                        "state": "example",
+                        "version": 1,
+                        "supplier": {
+                          "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "source_digest": "example",
+                          "state": "example",
+                          "version": 1,
+                          "committed_minor": 1,
+                          "offers": [
+                            {
+                              "rfq": {
+                                "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                                "line_id": "019a5fb0-0000-7000-8000-000000000001",
+                                "request_version": 1,
+                                "bid_id": "019a5fb0-0000-7000-8000-000000000001",
+                                "bid_version": 1,
+                                "offer_digest": "example"
+                              },
+                              "seller_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "product_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "variant_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "product_version": 1,
+                              "unit": "example",
+                              "quantity": "example",
+                              "unit_minor": 1,
+                              "tax_per_unit_minor": 1,
+                              "shipping_per_unit_minor": 1,
+                              "brand": "example",
+                              "grade": "example",
+                              "lead_days": 1,
+                              "warranty": "example",
+                              "terms": "example",
+                              "expires_at": "2026-10-30T12:00:00Z",
+                              "due_at": "2026-10-30T12:00:00Z"
+                            }
+                          ]
+                        },
+                        "observed_at": "2026-10-30T12:00:00Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business/supply/rfqs/{id}": {
+      "get": {
+        "operationId": "GET_api_v1_business_supply_rfqs_id",
+        "summary": "GET /api/v1/business/supply/rfqs/{id}",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read last observed private seller offers. Requires property maintenance:read.",
+        "x-permission": "finance:read",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CorporateRFQ"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "grant": {
+                      "id": "019a5fb0-0000-7000-8000-000000000001",
+                      "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_version": 1,
+                      "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "budget_line_no": 1,
+                      "approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "region": "example",
+                      "budget_minor": 1,
+                      "deadline": "2026-10-30T12:00:00Z",
+                      "invite": [
+                        "019a5fb0-0000-7000-8000-000000000001"
+                      ],
+                      "lines": [
+                        {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "type_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "specification": "example",
+                          "quantity": "example",
+                          "unit": "example",
+                          "allowed_brands": [
+                            "example"
+                          ],
+                          "allowed_grades": [
+                            "example"
+                          ],
+                          "due_at": "2026-10-30T12:00:00Z"
+                        }
+                      ],
+                      "digest": "example"
+                    },
+                    "state": "example",
+                    "version": 1,
+                    "supplier": {
+                      "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_digest": "example",
+                      "state": "example",
+                      "version": 1,
+                      "committed_minor": 1,
+                      "offers": [
+                        {
+                          "rfq": {
+                            "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "line_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "request_version": 1,
+                            "bid_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "bid_version": 1,
+                            "offer_digest": "example"
+                          },
+                          "seller_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "product_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "variant_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "product_version": 1,
+                          "unit": "example",
+                          "quantity": "example",
+                          "unit_minor": 1,
+                          "tax_per_unit_minor": 1,
+                          "shipping_per_unit_minor": 1,
+                          "brand": "example",
+                          "grade": "example",
+                          "lead_days": 1,
+                          "warranty": "example",
+                          "terms": "example",
+                          "expires_at": "2026-10-30T12:00:00Z",
+                          "due_at": "2026-10-30T12:00:00Z"
+                        }
+                      ]
+                    },
+                    "observed_at": "2026-10-30T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business/supply/rfqs/{id}/approve": {
+      "post": {
+        "operationId": "POST_api_v1_business_supply_rfqs_id_approve",
+        "summary": "POST /api/v1/business/supply/rfqs/{id}/approve",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires property maintenance:write and commercial approval bound to the exact PUBLISH operation, tender digest, version and ceiling.",
+        "x-permission": "finance:approve",
+        "x-step-up": true,
+        "x-idempotency-key": true,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CorporateRFQ"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "grant": {
+                      "id": "019a5fb0-0000-7000-8000-000000000001",
+                      "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_version": 1,
+                      "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "budget_line_no": 1,
+                      "approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "region": "example",
+                      "budget_minor": 1,
+                      "deadline": "2026-10-30T12:00:00Z",
+                      "invite": [
+                        "019a5fb0-0000-7000-8000-000000000001"
+                      ],
+                      "lines": [
+                        {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "type_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "specification": "example",
+                          "quantity": "example",
+                          "unit": "example",
+                          "allowed_brands": [
+                            "example"
+                          ],
+                          "allowed_grades": [
+                            "example"
+                          ],
+                          "due_at": "2026-10-30T12:00:00Z"
+                        }
+                      ],
+                      "digest": "example"
+                    },
+                    "state": "example",
+                    "version": 1,
+                    "supplier": {
+                      "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_digest": "example",
+                      "state": "example",
+                      "version": 1,
+                      "committed_minor": 1,
+                      "offers": [
+                        {
+                          "rfq": {
+                            "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "line_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "request_version": 1,
+                            "bid_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "bid_version": 1,
+                            "offer_digest": "example"
+                          },
+                          "seller_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "product_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "variant_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "product_version": 1,
+                          "unit": "example",
+                          "quantity": "example",
+                          "unit_minor": 1,
+                          "tax_per_unit_minor": 1,
+                          "shipping_per_unit_minor": 1,
+                          "brand": "example",
+                          "grade": "example",
+                          "lead_days": 1,
+                          "warranty": "example",
+                          "terms": "example",
+                          "expires_at": "2026-10-30T12:00:00Z",
+                          "due_at": "2026-10-30T12:00:00Z"
+                        }
+                      ]
+                    },
+                    "observed_at": "2026-10-30T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RFQApproval"
+              },
+              "example": {
+                "version": 1,
+                "digest": "example",
+                "approval_id": "019a5fb0-0000-7000-8000-000000000001"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business/supply/rfqs/{id}/reconcile": {
+      "post": {
+        "operationId": "POST_api_v1_business_supply_rfqs_id_reconcile",
+        "summary": "POST /api/v1/business/supply/rfqs/{id}/reconcile",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Publish an approved tender and refresh signed bids. Attach the exact rfq object to purchase request terms for each separate award approval.",
+        "x-permission": "finance:write",
+        "x-step-up": true,
+        "x-idempotency-key": true,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CorporateRFQ"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "grant": {
+                      "id": "019a5fb0-0000-7000-8000-000000000001",
+                      "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_version": 1,
+                      "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "budget_line_no": 1,
+                      "approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "region": "example",
+                      "budget_minor": 1,
+                      "deadline": "2026-10-30T12:00:00Z",
+                      "invite": [
+                        "019a5fb0-0000-7000-8000-000000000001"
+                      ],
+                      "lines": [
+                        {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "type_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "specification": "example",
+                          "quantity": "example",
+                          "unit": "example",
+                          "allowed_brands": [
+                            "example"
+                          ],
+                          "allowed_grades": [
+                            "example"
+                          ],
+                          "due_at": "2026-10-30T12:00:00Z"
+                        }
+                      ],
+                      "digest": "example"
+                    },
+                    "state": "example",
+                    "version": 1,
+                    "supplier": {
+                      "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "source_digest": "example",
+                      "state": "example",
+                      "version": 1,
+                      "committed_minor": 1,
+                      "offers": [
+                        {
+                          "rfq": {
+                            "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "line_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "request_version": 1,
+                            "bid_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "bid_version": 1,
+                            "offer_digest": "example"
+                          },
+                          "seller_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "product_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "variant_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "product_version": 1,
+                          "unit": "example",
+                          "quantity": "example",
+                          "unit_minor": 1,
+                          "tax_per_unit_minor": 1,
+                          "shipping_per_unit_minor": 1,
+                          "brand": "example",
+                          "grade": "example",
+                          "lead_days": 1,
+                          "warranty": "example",
+                          "terms": "example",
+                          "expires_at": "2026-10-30T12:00:00Z",
+                          "due_at": "2026-10-30T12:00:00Z"
+                        }
+                      ]
+                    },
+                    "observed_at": "2026-10-30T12:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessSupplyRefresh"
+              },
+              "example": {
+                "version": 1
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/business/supply/catalogue": {
       "get": {
         "operationId": "GET_api_v1_business_supply_catalogue",
@@ -228441,6 +229994,28 @@
               "type": "string",
               "maxLength": 128
             }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
           },
           {
             "name": "property_id",
@@ -229223,6 +230798,1398 @@
         }
       }
     },
+    "/api/v1/business/supply/rentals": {
+      "get": {
+        "operationId": "GET_api_v1_business_supply_rentals",
+        "summary": "GET /api/v1/business/supply/rentals",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property maintenance:read. Read scoped rentals through the latest signed order observations.",
+        "x-permission": "finance:read",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "property_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupplyOrders"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "handover": {
+                          "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "manager_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "permission_version": 1,
+                          "expires_at": "2026-10-30T12:00:00Z"
+                        },
+                        "payment_approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "payment_digest": "example",
+                        "payment": {
+                          "intent_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "amount_minor": 1,
+                          "currency": "example",
+                          "state": "example",
+                          "settlement_state": "example",
+                          "funding_confirmed": true,
+                          "refunded_minor": 1,
+                          "reversed_minor": 1,
+                          "allocation": {
+                            "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "version": 1,
+                            "seller_minor": 1,
+                            "released_minor": 1
+                          },
+                          "review_required": true
+                        },
+                        "id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "action": "example",
+                        "terms": {
+                          "source_version": 1,
+                          "listing_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "amount_minor": 1,
+                          "currency": "example",
+                          "deadline": "2026-10-30T12:00:00Z"
+                        },
+                        "digest": "example",
+                        "state": "example",
+                        "direct": true,
+                        "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "provider": {
+                          "delivery_digest": "example",
+                          "claim_history": [
+                            {
+                              "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "version": 1,
+                              "kind": "example",
+                              "action": "example",
+                              "state": "example",
+                              "reason": "example",
+                              "reference": "example",
+                              "previous_digest": "example",
+                              "at": "2026-10-30T12:00:00Z",
+                              "digest": "example"
+                            }
+                          ],
+                          "invoice": {
+                            "order_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "source_digest": "example",
+                            "delivery_digest": "example",
+                            "amount_minor": 1,
+                            "tax_minor": 1,
+                            "fee_minor": 1,
+                            "currency": "example",
+                            "policy_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "policy_version": "example",
+                            "requires_custody": true,
+                            "expires_at": "2026-10-30T12:00:00Z",
+                            "digest": "example"
+                          },
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "source_digest": "example",
+                          "state": "example",
+                          "version": 1,
+                          "warranty_days": 1,
+                          "deliveries": [
+                            {
+                              "id": "019a5fb0-0000-7000-8000-000000000001",
+                              "digest": "example",
+                              "reference": "example",
+                              "quantity": "example",
+                              "dispatched_at": "2026-10-30T12:00:00Z",
+                              "decision": "example",
+                              "decided_at": "2026-10-30T12:00:00Z",
+                              "reason": "example"
+                            }
+                          ],
+                          "quote": {
+                            "id": "019a5fb0-0000-7000-8000-000000000001",
+                            "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "revision": 1,
+                            "digest": "example",
+                            "demand": {},
+                            "assessment": "example",
+                            "scope": "example",
+                            "warranty_terms": "example",
+                            "exclusions": "example",
+                            "warranty_days": 1,
+                            "crew_size": 1,
+                            "time_zone": "example",
+                            "starts_at": "2026-10-30T12:00:00Z",
+                            "valid_until": "2026-10-30T12:00:00Z",
+                            "duration_minutes": 1,
+                            "total_minor": 1,
+                            "currency": "example",
+                            "lines": [
+                              {
+                                "kind": "example",
+                                "description": "example",
+                                "brand": "example",
+                                "grade": "example",
+                                "quantity": 1,
+                                "unit": "example",
+                                "unit_minor": 1
+                              }
+                            ]
+                          },
+                          "booking_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "remaining": "example"
+                        },
+                        "pending": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "action": "example",
+                          "version": 1,
+                          "digest": "example",
+                          "reason": "example"
+                        },
+                        "observed_at": "2026-10-30T12:00:00Z",
+                        "last_visit_decision": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "state": "example"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business/supply/service-bookings": {
+      "get": {
+        "operationId": "GET_api_v1_business_supply_service_bookings",
+        "summary": "GET /api/v1/business/supply/service-bookings",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property maintenance:read. Read scoped service-bookings through the latest signed order observations.",
+        "x-permission": "finance:read",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "property_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupplyOrders"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "handover": {
+                          "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "manager_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "permission_version": 1,
+                          "expires_at": "2026-10-30T12:00:00Z"
+                        },
+                        "payment_approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "payment_digest": "example",
+                        "payment": {
+                          "intent_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "amount_minor": 1,
+                          "currency": "example",
+                          "state": "example",
+                          "settlement_state": "example",
+                          "funding_confirmed": true,
+                          "refunded_minor": 1,
+                          "reversed_minor": 1,
+                          "allocation": {
+                            "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "version": 1,
+                            "seller_minor": 1,
+                            "released_minor": 1
+                          },
+                          "review_required": true
+                        },
+                        "id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "action": "example",
+                        "terms": {
+                          "source_version": 1,
+                          "listing_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "amount_minor": 1,
+                          "currency": "example",
+                          "deadline": "2026-10-30T12:00:00Z"
+                        },
+                        "digest": "example",
+                        "state": "example",
+                        "direct": true,
+                        "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "provider": {
+                          "delivery_digest": "example",
+                          "claim_history": [
+                            {
+                              "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "version": 1,
+                              "kind": "example",
+                              "action": "example",
+                              "state": "example",
+                              "reason": "example",
+                              "reference": "example",
+                              "previous_digest": "example",
+                              "at": "2026-10-30T12:00:00Z",
+                              "digest": "example"
+                            }
+                          ],
+                          "invoice": {
+                            "order_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "source_digest": "example",
+                            "delivery_digest": "example",
+                            "amount_minor": 1,
+                            "tax_minor": 1,
+                            "fee_minor": 1,
+                            "currency": "example",
+                            "policy_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "policy_version": "example",
+                            "requires_custody": true,
+                            "expires_at": "2026-10-30T12:00:00Z",
+                            "digest": "example"
+                          },
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "source_digest": "example",
+                          "state": "example",
+                          "version": 1,
+                          "warranty_days": 1,
+                          "deliveries": [
+                            {
+                              "id": "019a5fb0-0000-7000-8000-000000000001",
+                              "digest": "example",
+                              "reference": "example",
+                              "quantity": "example",
+                              "dispatched_at": "2026-10-30T12:00:00Z",
+                              "decision": "example",
+                              "decided_at": "2026-10-30T12:00:00Z",
+                              "reason": "example"
+                            }
+                          ],
+                          "quote": {
+                            "id": "019a5fb0-0000-7000-8000-000000000001",
+                            "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "revision": 1,
+                            "digest": "example",
+                            "demand": {},
+                            "assessment": "example",
+                            "scope": "example",
+                            "warranty_terms": "example",
+                            "exclusions": "example",
+                            "warranty_days": 1,
+                            "crew_size": 1,
+                            "time_zone": "example",
+                            "starts_at": "2026-10-30T12:00:00Z",
+                            "valid_until": "2026-10-30T12:00:00Z",
+                            "duration_minutes": 1,
+                            "total_minor": 1,
+                            "currency": "example",
+                            "lines": [
+                              {
+                                "kind": "example",
+                                "description": "example",
+                                "brand": "example",
+                                "grade": "example",
+                                "quantity": 1,
+                                "unit": "example",
+                                "unit_minor": 1
+                              }
+                            ]
+                          },
+                          "booking_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "remaining": "example"
+                        },
+                        "pending": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "action": "example",
+                          "version": 1,
+                          "digest": "example",
+                          "reason": "example"
+                        },
+                        "observed_at": "2026-10-30T12:00:00Z",
+                        "last_visit_decision": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "state": "example"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business/supply/returns": {
+      "get": {
+        "operationId": "GET_api_v1_business_supply_returns",
+        "summary": "GET /api/v1/business/supply/returns",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property maintenance:read. Read scoped returns through the latest signed order observations.",
+        "x-permission": "finance:read",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "property_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupplyOrders"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "handover": {
+                          "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "manager_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "permission_version": 1,
+                          "expires_at": "2026-10-30T12:00:00Z"
+                        },
+                        "payment_approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "payment_digest": "example",
+                        "payment": {
+                          "intent_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "amount_minor": 1,
+                          "currency": "example",
+                          "state": "example",
+                          "settlement_state": "example",
+                          "funding_confirmed": true,
+                          "refunded_minor": 1,
+                          "reversed_minor": 1,
+                          "allocation": {
+                            "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "version": 1,
+                            "seller_minor": 1,
+                            "released_minor": 1
+                          },
+                          "review_required": true
+                        },
+                        "id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "action": "example",
+                        "terms": {
+                          "source_version": 1,
+                          "listing_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "amount_minor": 1,
+                          "currency": "example",
+                          "deadline": "2026-10-30T12:00:00Z"
+                        },
+                        "digest": "example",
+                        "state": "example",
+                        "direct": true,
+                        "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "provider": {
+                          "delivery_digest": "example",
+                          "claim_history": [
+                            {
+                              "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "version": 1,
+                              "kind": "example",
+                              "action": "example",
+                              "state": "example",
+                              "reason": "example",
+                              "reference": "example",
+                              "previous_digest": "example",
+                              "at": "2026-10-30T12:00:00Z",
+                              "digest": "example"
+                            }
+                          ],
+                          "invoice": {
+                            "order_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "source_digest": "example",
+                            "delivery_digest": "example",
+                            "amount_minor": 1,
+                            "tax_minor": 1,
+                            "fee_minor": 1,
+                            "currency": "example",
+                            "policy_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "policy_version": "example",
+                            "requires_custody": true,
+                            "expires_at": "2026-10-30T12:00:00Z",
+                            "digest": "example"
+                          },
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "source_digest": "example",
+                          "state": "example",
+                          "version": 1,
+                          "warranty_days": 1,
+                          "deliveries": [
+                            {
+                              "id": "019a5fb0-0000-7000-8000-000000000001",
+                              "digest": "example",
+                              "reference": "example",
+                              "quantity": "example",
+                              "dispatched_at": "2026-10-30T12:00:00Z",
+                              "decision": "example",
+                              "decided_at": "2026-10-30T12:00:00Z",
+                              "reason": "example"
+                            }
+                          ],
+                          "quote": {
+                            "id": "019a5fb0-0000-7000-8000-000000000001",
+                            "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "revision": 1,
+                            "digest": "example",
+                            "demand": {},
+                            "assessment": "example",
+                            "scope": "example",
+                            "warranty_terms": "example",
+                            "exclusions": "example",
+                            "warranty_days": 1,
+                            "crew_size": 1,
+                            "time_zone": "example",
+                            "starts_at": "2026-10-30T12:00:00Z",
+                            "valid_until": "2026-10-30T12:00:00Z",
+                            "duration_minutes": 1,
+                            "total_minor": 1,
+                            "currency": "example",
+                            "lines": [
+                              {
+                                "kind": "example",
+                                "description": "example",
+                                "brand": "example",
+                                "grade": "example",
+                                "quantity": 1,
+                                "unit": "example",
+                                "unit_minor": 1
+                              }
+                            ]
+                          },
+                          "booking_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "remaining": "example"
+                        },
+                        "pending": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "action": "example",
+                          "version": 1,
+                          "digest": "example",
+                          "reason": "example"
+                        },
+                        "observed_at": "2026-10-30T12:00:00Z",
+                        "last_visit_decision": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "state": "example"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business/supply/warranties": {
+      "get": {
+        "operationId": "GET_api_v1_business_supply_warranties",
+        "summary": "GET /api/v1/business/supply/warranties",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Requires property maintenance:read. Read scoped warranties through the latest signed order observations.",
+        "x-permission": "finance:read",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "property_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupplyOrders"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "handover": {
+                          "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "manager_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "permission_version": 1,
+                          "expires_at": "2026-10-30T12:00:00Z"
+                        },
+                        "payment_approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "payment_digest": "example",
+                        "payment": {
+                          "intent_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "amount_minor": 1,
+                          "currency": "example",
+                          "state": "example",
+                          "settlement_state": "example",
+                          "funding_confirmed": true,
+                          "refunded_minor": 1,
+                          "reversed_minor": 1,
+                          "allocation": {
+                            "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "version": 1,
+                            "seller_minor": 1,
+                            "released_minor": 1
+                          },
+                          "review_required": true
+                        },
+                        "id": "019a5fb0-0000-7000-8000-000000000001",
+                        "version": 1,
+                        "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "action": "example",
+                        "terms": {
+                          "source_version": 1,
+                          "listing_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "amount_minor": 1,
+                          "currency": "example",
+                          "deadline": "2026-10-30T12:00:00Z"
+                        },
+                        "digest": "example",
+                        "state": "example",
+                        "direct": true,
+                        "budget_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "provider": {
+                          "delivery_digest": "example",
+                          "claim_history": [
+                            {
+                              "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "version": 1,
+                              "kind": "example",
+                              "action": "example",
+                              "state": "example",
+                              "reason": "example",
+                              "reference": "example",
+                              "previous_digest": "example",
+                              "at": "2026-10-30T12:00:00Z",
+                              "digest": "example"
+                            }
+                          ],
+                          "invoice": {
+                            "order_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "source_digest": "example",
+                            "delivery_digest": "example",
+                            "amount_minor": 1,
+                            "tax_minor": 1,
+                            "fee_minor": 1,
+                            "currency": "example",
+                            "policy_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "policy_version": "example",
+                            "requires_custody": true,
+                            "expires_at": "2026-10-30T12:00:00Z",
+                            "digest": "example"
+                          },
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "source_digest": "example",
+                          "state": "example",
+                          "version": 1,
+                          "warranty_days": 1,
+                          "deliveries": [
+                            {
+                              "id": "019a5fb0-0000-7000-8000-000000000001",
+                              "digest": "example",
+                              "reference": "example",
+                              "quantity": "example",
+                              "dispatched_at": "2026-10-30T12:00:00Z",
+                              "decision": "example",
+                              "decided_at": "2026-10-30T12:00:00Z",
+                              "reason": "example"
+                            }
+                          ],
+                          "quote": {
+                            "id": "019a5fb0-0000-7000-8000-000000000001",
+                            "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                            "revision": 1,
+                            "digest": "example",
+                            "demand": {},
+                            "assessment": "example",
+                            "scope": "example",
+                            "warranty_terms": "example",
+                            "exclusions": "example",
+                            "warranty_days": 1,
+                            "crew_size": 1,
+                            "time_zone": "example",
+                            "starts_at": "2026-10-30T12:00:00Z",
+                            "valid_until": "2026-10-30T12:00:00Z",
+                            "duration_minutes": 1,
+                            "total_minor": 1,
+                            "currency": "example",
+                            "lines": [
+                              {
+                                "kind": "example",
+                                "description": "example",
+                                "brand": "example",
+                                "grade": "example",
+                                "quantity": 1,
+                                "unit": "example",
+                                "unit_minor": 1
+                              }
+                            ]
+                          },
+                          "booking_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "remaining": "example"
+                        },
+                        "pending": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "action": "example",
+                          "version": 1,
+                          "digest": "example",
+                          "reason": "example"
+                        },
+                        "observed_at": "2026-10-30T12:00:00Z",
+                        "last_visit_decision": {
+                          "id": "019a5fb0-0000-7000-8000-000000000001",
+                          "version": 1,
+                          "state": "example"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/business/supply/orders": {
       "get": {
         "operationId": "GET_api_v1_business_supply_orders",
@@ -229240,6 +232207,28 @@
               "type": "string",
               "maxLength": 128
             }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            },
+            "description": "Optional restriction to this verified property ancestor."
           },
           {
             "name": "property_id",
@@ -244964,6 +247953,42 @@
           "included"
         ]
       },
+      "CorporateRFQ": {
+        "type": "object",
+        "properties": {
+          "grant": {
+            "$ref": "#/components/schemas/SupplyRFQ"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/SupplyRFQStatus"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          }
+        },
+        "additionalProperties": true
+      },
+      "CorporateRFQs": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorporateRFQ"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
       "CostCentreCreate": {
         "type": "object",
         "properties": {
@@ -249174,6 +252199,9 @@
       "ManagedTerms": {
         "type": "object",
         "properties": {
+          "rfq": {
+            "$ref": "#/components/schemas/SupplyAwardRef"
+          },
           "claim_kind": {
             "type": "string"
           },
@@ -259584,6 +262612,139 @@
           "is_reservation"
         ]
       },
+      "RFQApproval": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "version",
+          "digest",
+          "approval_id"
+        ]
+      },
+      "RFQLineInput": {
+        "type": "object",
+        "properties": {
+          "type_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "specification": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "allowed_brands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowed_grades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "type_id",
+          "specification",
+          "quantity",
+          "unit",
+          "due_at"
+        ]
+      },
+      "RFQProposal": {
+        "type": "object",
+        "properties": {
+          "property_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "source_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "budget_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "budget_line_no": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "region": {
+            "type": "string"
+          },
+          "budget_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "invite": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RFQLineInput"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "property_id",
+          "source_version",
+          "budget_id",
+          "budget_line_no",
+          "region",
+          "budget_minor",
+          "deadline",
+          "invite",
+          "lines"
+        ]
+      },
       "RMSAdvancedCommand": {
         "type": "object",
         "properties": {
@@ -266780,6 +269941,49 @@
         },
         "additionalProperties": true
       },
+      "SupplyAwardRef": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "request_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bid_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "bid_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "offer_digest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "request_id",
+          "line_id",
+          "request_version",
+          "bid_id",
+          "bid_version",
+          "offer_digest"
+        ]
+      },
       "SupplyCatalogue": {
         "type": "object",
         "properties": {
@@ -267068,6 +270272,81 @@
         },
         "additionalProperties": true
       },
+      "SupplyOffer": {
+        "type": "object",
+        "properties": {
+          "rfq": {
+            "$ref": "#/components/schemas/SupplyAwardRef"
+          },
+          "seller_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "product_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tax_per_unit_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shipping_per_unit_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "lead_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "warranty": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          }
+        },
+        "additionalProperties": true
+      },
       "SupplyOrder": {
         "type": "object",
         "properties": {
@@ -267319,6 +270598,156 @@
           "unit_minor": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SupplyRFQ": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "organisation_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "property_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "source_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "budget_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "budget_line_no": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "region": {
+            "type": "string"
+          },
+          "budget_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "invite": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyRFQLine"
+            }
+          },
+          "digest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SupplyRFQLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "type_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "specification": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "allowed_brands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowed_grades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SupplyRFQStatus": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "source_digest": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "committed_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyOffer"
+            }
           }
         },
         "additionalProperties": true

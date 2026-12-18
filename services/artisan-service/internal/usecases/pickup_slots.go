@@ -19,7 +19,9 @@ import (
 const pickupUsage = `(SELECT count(*) FROM vendor_pickup_reservations r
  JOIN vendor_checkout_holds h ON h.id=r.hold_id
  JOIN vendor_commerce_quotes q ON q.id=h.quote_id
- WHERE r.window_id=w.id AND ((h.state='HELD' AND q.expires_at>clock_timestamp()) OR h.state IN ('PAYMENT_PENDING','PAID')))`
+ WHERE r.window_id=w.id AND ((h.state='HELD' AND q.expires_at>clock_timestamp()) OR h.state='PAYMENT_PENDING'
+ OR h.state='PAID' AND EXISTS(SELECT FROM vendor_stock_reservations res JOIN vendor_stock_lots t ON t.id=res.lot_id
+ WHERE res.commerce_hold=h.id AND t.warehouse_id=r.warehouse_id AND res.state IN ('HELD','COLLECTED'))))`
 
 func (s *svc) pickupWindows(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()

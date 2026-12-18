@@ -36,7 +36,7 @@ func (s *svc) supplierPrice(w http.ResponseWriter, r *http.Request) {
 		actor := domainkit.ActorID(ctx)
 		var workspace ids.ID
 		e := tx.QueryRow(ctx, `SELECT p.workspace_id FROM vendor_supplier_profiles p JOIN provider_workspaces w ON w.id=p.workspace_id
- WHERE p.id=$1 AND w.created_by=$2 FOR UPDATE OF p`, id, actor).Scan(&workspace)
+ WHERE p.id=$1 AND w.created_by=$2 AND p.erased_at IS NULL AND (p.retain_until IS NULL OR p.retain_until>clock_timestamp()) FOR UPDATE OF p`, id, actor).Scan(&workspace)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return domainkit.Change{}, procurementMissing()
 		}
@@ -68,7 +68,7 @@ func (s *svc) supplierPrice(w http.ResponseWriter, r *http.Request) {
 // slip between selection and award. An expired list never falls back to an old price.
 func lockSupplierPrice(ctx context.Context, tx pgx.Tx, supplier, line ids.ID, b supplyTerms) error {
 	var ok bool
-	e := tx.QueryRow(ctx, "SELECT true FROM vendor_supplier_profiles WHERE id=$1 FOR SHARE", supplier).Scan(&ok)
+	e := tx.QueryRow(ctx, "SELECT true FROM vendor_supplier_profiles WHERE id=$1 AND erased_at IS NULL AND (retain_until IS NULL OR retain_until>clock_timestamp()) FOR SHARE", supplier).Scan(&ok)
 	if e != nil {
 		return procurementErr(e)
 	}

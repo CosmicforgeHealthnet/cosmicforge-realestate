@@ -17,7 +17,9 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestBusinessSupplyOrder(t *testing.T) {
+func TestBusinessSupplyOrder(t *testing.T) { businessPurchase(t, false) }
+func TestBusinessRFQ(t *testing.T)         { businessPurchase(t, true) }
+func businessPurchase(t *testing.T, tender bool) {
 	c, _ := newS15(t)
 	now := time.Now().UTC()
 	type reference struct {
@@ -35,6 +37,111 @@ func TestBusinessSupplyOrder(t *testing.T) {
 	}
 	variant := ids.New()
 	body := businesshttp.BusinessSupplyRequest{Budget: budget.ID, Line: 1, Property: c.property.ID, Action: domainkit.ManagedPurchase, Terms: domainkit.ManagedTerms{SourceVersion: version, Listing: ids.New(), Revision: 1, Currency: "NGN", Deadline: now.Add(time.Hour), Amount: 75000, Quantity: "2", Unit: "BAG", Variant: &variant}}
+	if tender {
+		seller := ids.New()
+		request := domainkit.SupplyRFQ{Property: c.property.ID, SourceVersion: version, Budget: budget.ID, Line: 1, Region: "NG-LA", Ceiling: 75000, Deadline: now.Add(10 * time.Minute), Sellers: []ids.ID{seller}, Lines: []domainkit.SupplyRFQLine{{Type: ids.New(), Specification: "Approved Portland cement", Unit: "BAG", Quantity: "2", Grades: []string{"42.5"}, Due: now.Add(45 * time.Minute)}}}
+		q := commercialData[businesshttp.CorporateRFQ](t, c.must(c.owner, "POST", "/supply/rfqs", request, 201))
+		g := q.Grant
+		if !g.Valid(now) || g.Organisation != c.owner.registered.OrganisationID || q.Version != 1 || q.State != "PROPOSED" {
+			t.Fatal("incorrect source request")
+		}
+		root := "/supply/rfqs/" + g.ID.String()
+		decision := businesshttp.RFQApproval{Version: 1, Digest: g.Digest}
+		c.must(c.owner, "POST", root+"/approve", decision, 403)
+		decision.Approval = c.companyApproval("COMMERCIAL_EXPENSE_APPROVAL", "finance:approve", &g.Ceiling, "NGN", map[string]any{"supply_rfq_id": g.ID, "digest": g.Digest, "decision": "PUBLISH", "version": 1})
+		c.must(c.owner, "POST", root+"/approve", decision, 200)
+		c.must(c.owner, "POST", root+"/approve", decision, 409)
+		for _, svc := range []platform.Service{platform.PropertyManagerService, platform.ArtisanService} {
+			token, e := c.supplySigner(svc).TokenFor(string(platform.BusinessOperationsService), serviceauth.Delegation{OrganizationID: g.Organisation})
+			if e != nil {
+				t.Fatal(e)
+			}
+			got, raw := c.rootGet("/internal/v1/business-supply/procurement/requests/"+g.ID.String(), map[string]string{"Authorization": "Bearer " + token})
+			if svc != platform.ArtisanService {
+				if got != 403 {
+					t.Fatalf("unauthorized grant %d %s", got, raw)
+				}
+				continue
+			}
+			if got != 200 || commercialData[domainkit.SupplyRFQ](t, raw).Approval != decision.Approval {
+				t.Fatalf("grant %d %s", got, raw)
+			}
+		}
+		offer := domainkit.SupplyOffer{Award: domainkit.SupplyAwardRef{Request: g.ID, Line: g.Lines[0].ID, Version: 1, Bid: ids.New(), BidVersion: 1}, Seller: seller, Product: ids.New(), Variant: ids.New(), Revision: 1, Unit: "BAG", Quantity: "2", Price: 36000, Tax: 1000, Shipping: 500, Brand: "Example", Grade: "42.5", Lead: 0, Warranty: "Manufacturer warranty", Detail: "Delivery to buyer warehouse", Expires: now.Add(8 * time.Minute), Due: g.Lines[0].Due}
+		offer.Award.Digest = offer.ComputeDigest()
+		var invalid atomic.Bool
+		var submissions atomic.Int32
+		invalid.Store(true)
+		supplier := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") == "" {
+				t.Error("unsigned supplier call")
+			}
+			w.Header().Set("Content-Type", "application/json")
+			if r.URL.Path == domainkit.SupplyPrefix+"/products" {
+				if r.Method != "GET" || r.URL.Query().Get("q") != "cement" || len(r.URL.Query()) != 1 {
+					t.Error("private property scope leaked to supplier catalogue")
+				}
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"items": []any{}}})
+				return
+			}
+			if r.Method == "POST" {
+				var in domainkit.SupplyRFQDispatch
+				submissions.Add(1)
+				if r.Header.Get("Idempotency-Key") != "rfq-"+g.ID.String() || json.NewDecoder(r.Body).Decode(&in) != nil || in.Organisation != g.Organisation || in.Request != g.ID || r.URL.Path != domainkit.ProcurementPrefix+"/requests" {
+					t.Error("wrong publication")
+				}
+				w.WriteHeader(409) // Original publication response was lost. Read back the signed state.
+				return
+			}
+			if r.Method != "GET" || r.URL.Path != domainkit.ProcurementPrefix+"/requests/"+g.ID.String() || r.URL.Query().Get("organisation_id") != g.Organisation.String() {
+				t.Error("wrong offer readback")
+			}
+			v := offer
+			if invalid.Load() {
+				v.Seller = ids.New()
+				v.Award.Digest = v.ComputeDigest()
+			}
+			out := domainkit.SupplyRFQStatus{Request: g.ID, Digest: g.Digest, State: "OPEN", Version: 1, Offers: []domainkit.SupplyOffer{v}}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": out})
+		}))
+		defer supplier.Close()
+		var err error
+		c.domain.Suppliers, err = httpx.NewClient(httpx.ClientConfig{BaseURL: supplier.URL, Tokens: c.supplySigner(platform.BusinessOperationsService), Audience: string(platform.ArtisanService)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		query := "?property_id=" + c.property.ID.String() + "&branch_id=" + c.property.BranchID.String()
+		c.must(c.owner, "GET", "/supply/catalogue"+query+"&kind=products&q=cement", nil, 200)
+		c.must(c.owner, "GET", "/supply/catalogue"+query+"&kind=products&department_id="+ids.New().String(), nil, 403)
+		c.must(c.owner, "GET", "/supply/rfqs?property_id="+c.property.ID.String()+"&branch_id="+ids.New().String(), nil, 403)
+		refresh := businesshttp.BusinessSupplyRefresh{Version: 2}
+		c.must(c.owner, "POST", root+"/reconcile", refresh, 409)
+		invalid.Store(false)
+		if _, err = c.domain.Auth.Service.Pool.Exec(t.Context(), "UPDATE business_supply_rfqs SET sync_after=now()-interval '1 minute' WHERE id=$1", g.ID); err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			if err = c.domain.ReconcileSupplyOrders(t.Context(), 2); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if submissions.Load() != 2 {
+			t.Fatalf("unexpected publication attempts %d", submissions.Load())
+		}
+		c.must(c.owner, "POST", root+"/reconcile", businesshttp.BusinessSupplyRefresh{Version: 3}, 200)
+		c.must(c.owner, "POST", root+"/reconcile", refresh, 409)
+		published := commercialData[businesshttp.CorporateRFQ](t, c.must(c.owner, "GET", root, nil, 200))
+		page := commercialData[struct{ Items []businesshttp.CorporateRFQ }](t, c.must(c.owner, "GET", "/supply/rfqs"+query, nil, 200))
+		if len(page.Items) != 1 || page.Items[0].Grant.ID != g.ID || page.Items[0].State != "PUBLISHED" {
+			t.Fatal("tender not visible in branch")
+		}
+		if published.State != "PUBLISHED" || published.Supplier == nil || len(published.Supplier.Offers) != 1 || published.Supplier.Offers[0].Award != offer.Award {
+			t.Fatal("lost offer")
+		}
+		body.Terms = domainkit.ManagedTerms{SourceVersion: version, RFQ: &offer.Award, Listing: offer.Product, Revision: offer.Revision, Variant: &offer.Variant, Quantity: offer.Quantity, Unit: offer.Unit, Currency: "NGN", Deadline: offer.Due, Amount: 74000, Tax: 2000}
+		c.must(c.owner, "POST", "/supply/purchase-requests", body, 409)
+		body.Terms.Amount = 75000
+	}
 	pending := commercialData[domainkit.SupplyOrder](t, c.must(c.owner, "POST", "/supply/purchase-requests", body, 201))
 	path := "/supply/orders/" + pending.ID.String()
 	decision := businesshttp.BusinessSupplyReview{Version: 1, Action: "AUTHORIZE", Digest: pending.Digest}
@@ -50,6 +157,52 @@ func TestBusinessSupplyOrder(t *testing.T) {
 		t.Fatalf("%d %s", status, raw)
 	}
 	c.must(c.owner, "GET", path, nil, 200)
+	if tender {
+		grant := commercialData[domainkit.ManagedGrant](t, raw)
+		if grant.Terms.RFQ == nil || *grant.Terms.RFQ != *body.Terms.RFQ {
+			t.Fatal("award omitted from supplier authority")
+		}
+		c.must(c.owner, "POST", "/supply/purchase-requests", body, 409)
+		var posts atomic.Int32
+		reserved := domainkit.SupplyStatus{ManagedResult: domainkit.ManagedResult{Command: pending.ID, ID: ids.New(), State: "RESERVED", Version: 1}, Digest: pending.Digest}
+		processor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") == "" {
+				t.Error("unsigned supplier call")
+			}
+			w.Header().Set("Content-Type", "application/json")
+			if r.Method == "POST" {
+				var in domainkit.ManagedDispatch
+				if json.NewDecoder(r.Body).Decode(&in) != nil || in.Command != pending.ID || in.Organisation == nil || *in.Organisation != c.owner.registered.OrganisationID || r.URL.Path != domainkit.ProcurementPrefix+"/awards" || r.Header.Get("Idempotency-Key") != pending.ID.String() {
+					t.Error("wrong corporate dispatch")
+				}
+				posts.Add(1)
+				w.WriteHeader(409)
+				return
+			}
+			if r.Method != "GET" || r.URL.Path != domainkit.SupplyPrefix+"/"+pending.ID.String()+"/status" || r.URL.Query().Get("organisation_id") != c.owner.registered.OrganisationID.String() {
+				t.Error("wrong order readback")
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": reserved})
+		}))
+		defer processor.Close()
+		c.domain.Suppliers, e = httpx.NewClient(httpx.ClientConfig{BaseURL: processor.URL, Tokens: c.supplySigner(platform.BusinessOperationsService), Audience: string(platform.ArtisanService)})
+		if e != nil {
+			t.Fatal(e)
+		}
+		for range 2 {
+			if _, e = c.domain.Auth.Service.Pool.Exec(t.Context(), "UPDATE property_supply_orders SET sync_after=now()-interval '1 minute' WHERE id=$1", pending.ID); e != nil {
+				t.Fatal(e)
+			}
+			if e = c.domain.ReconcileSupplyOrders(t.Context(), 2); e != nil {
+				t.Fatal(e)
+			}
+		}
+		received := commercialData[domainkit.SupplyOrder](t, c.must(c.owner, "GET", path, nil, 200))
+		if received.State != "RESERVED" || received.Provider == nil || received.Provider.ID != reserved.ID || posts.Load() != 1 {
+			t.Fatal("corporate recovery did not converge")
+		}
+		return
+	}
 	out := domainkit.SupplyStatus{ManagedResult: domainkit.ManagedResult{Command: pending.ID, ID: ids.New(), State: "RESERVED", Version: 1}, Digest: pending.Digest}
 	var delivered atomic.Bool
 	delivery := domainkit.SupplyDelivery{ID: ids.New(), Digest: strings.Repeat("c", 64), Quantity: "2", Decision: "ACCEPT"}

@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -90,12 +91,35 @@ func (s *svc) installationProof(ctx context.Context, in *domainkit.Manufacturing
 	return s.verifyScopes(ctx, saleChecks{[]saleScope{v}, s.rt.Now().Add(time.Hour)}, Role)
 }
 
+// Record exactly what the original purchase promised, even if the advertised
+// window elapsed or no standard return period was offered. Filing for review
+// grants neither an extension of warranty nor authority to move stock or funds.
+func (s *svc) factoryReturn(ctx context.Context, tx pgx.Tx, o factoryOrder, in *domainkit.ManufacturingDecision) (domainkit.Change, error) {
+	if !o.Custom || o.State != "DELIVERED" {
+		return domainkit.Change{}, factoryConflict()
+	}
+	var review json.RawMessage
+	err := tx.QueryRow(ctx, `SELECT jsonb_build_object('version',$2::bigint,'reason',$3::text,'product_version',o.product_version,
+ 'received_at',d.received_at,'batch',l.batch,'serial',l.serial,'return_terms',v.payload->>'return_terms','return_until',d.return_until,
+ 'window',CASE WHEN d.return_until IS NULL THEN 'NO_WINDOW_REVIEW' WHEN d.return_until<=$4::timestamptz THEN 'ELAPSED_REVIEW' ELSE 'IN_WINDOW' END)
+ FROM vendor_custom_orders o JOIN vendor_product_versions v ON v.product_id=o.product_id AND v.version=o.product_version
+ JOIN vendor_factory_deliveries d ON d.order_id=o.id JOIN vendor_stock_lots l ON l.id=d.lot_id
+ WHERE o.id=$1 AND o.buyer_ref=$5`, o.ID, in.Version, in.Reason, s.rt.Now(), domainkit.ActorID(ctx)).Scan(&review)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domainkit.Change{}, factoryConflict()
+	}
+	if err != nil {
+		return domainkit.Change{}, err
+	}
+	return s.commitFactory(ctx, tx, o, "WARRANTY_CLAIM", "return", review, false)
+}
+
 func factoryClaim(ctx context.Context, tx pgx.Tx, o factoryOrder, action string) (string, error) {
 	switch {
-	case (action == "claim" || action == "return") && o.State == "DELIVERED":
+	case action == "claim" && o.State == "DELIVERED":
 		var valid bool
 		e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_factory_deliveries WHERE order_id=$1
- AND CASE WHEN $2='return' THEN return_until ELSE warranty_until END>clock_timestamp())`, o.ID, action).Scan(&valid)
+ AND warranty_until>clock_timestamp())`, o.ID).Scan(&valid)
 		if e != nil {
 			return "", e
 		}

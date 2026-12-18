@@ -277,6 +277,10 @@ func (s *svc) app() domainkit.App {
 			r.Get("/artisan/customers/exports/{id}", s.readContact(Role, true))
 			r.Post("/artisan/customers/{id}/erase", s.contactAction(Role, "erase"))
 			r.Post("/vendor/customers/{id}/receipts", s.contactAction(vendorRole, "receipt"))
+			r.Patch("/vendor/suppliers/{id}", s.supplierPrivacy("correct"))
+			r.Post("/vendor/suppliers/{id}/erase", s.supplierPrivacy("erase"))
+			r.Post("/vendor/suppliers/{id}/export-request", s.supplierPrivacy("export"))
+			r.Get("/vendor/suppliers/exports/{id}", s.supplierExport)
 			r.Get("/vendor/suppliers/{id}/prices", s.supplierPrices)
 			r.Post("/vendor/suppliers/{id}/prices", s.supplierPrice)
 			r.Get("/vendor/suppliers/{id}/disputes", s.supplierDisputes)
@@ -355,6 +359,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/artisan/bookings/{id}/visit/check-in", s.visitAction("check-in", false))
 			r.Post("/artisan/bookings/{id}/visit/access-denied", s.visitAction("access-denied", false))
 			r.Post("/artisan/bookings/{id}/visit/start", s.visitAction("start", false))
+			r.Post("/artisan/jobs/{id}/progress", s.visitAction("progress", false))
 			r.Post("/artisan/bookings/{id}/visit/pause", s.visitAction("pause", false))
 			r.Post("/artisan/bookings/{id}/visit/resume", s.visitAction("resume", false))
 			r.Post("/artisan/bookings/{id}/visit/submit", s.visitAction("submit", false))
@@ -413,12 +418,14 @@ func (s *svc) app() domainkit.App {
 			r.Get("/vendor/orders/{id}", s.sellerOrders)
 			r.Post("/vendor/orders/{id}/earnings", s.authorizeEarnings)
 			r.Post("/vendor/orders/{id}/confirm", s.decideOrder(false))
+			r.Post("/vendor/orders/{id}/line-cancellations", s.decideLineCancellation)
 			r.Post("/vendor/orders/{id}/cancel", s.decideOrder(true))
 			r.Get("/vendor/pickup-windows", s.pickupWindows)
 			r.Get("/vendor/custom-orders", s.factoryOrders(false))
 			r.Get("/vendor/custom-orders/{id}", s.factoryDetail(false))
 			r.Post("/vendor/custom-orders", s.createFactoryOrder(false))
 			r.Post("/vendor/custom-orders/{id}/specifications", s.changeFactoryOrder("specifications", false))
+			r.Post("/vendor/custom-orders/{id}/variations", s.changeFactoryOrder("variations", false))
 			r.Post("/vendor/custom-orders/{id}/changes", s.changeFactoryOrder("changes", false))
 			r.Post("/vendor/custom-orders/{id}/quote", s.changeFactoryOrder("quote", false))
 			r.Post("/vendor/custom-orders/{id}/earnings", s.changeFactoryOrder("earnings", false))
@@ -494,6 +501,8 @@ func (s *svc) app() domainkit.App {
 			r.Post("/workspaces/{id}/verification-uploads/{media_id}/complete", s.completeWorkspaceVerificationUpload)
 			r.Get("/verification-cases/{id}", s.getWorkspaceVerification)
 			r.Post("/verification-cases/{id}/reapply", s.replaceEvidence)
+			r.Post("/verification-cases/{id}/renew", s.renewEvidence)
+			r.Post("/verification-cases/{id}/representatives", s.changeRepresentatives)
 			r.Post("/verification-cases/{id}/appeal", s.proofAppeal)
 			r.Get("/verification-cases/{id}/appeal", s.proofAppeal)
 			r.Post("/verification-cases/{id}/submit", s.submitWorkspaceVerification)
@@ -554,6 +563,9 @@ func (s *svc) app() domainkit.App {
 			r.Get("/vendor-artisan/managed-supply/services", onlyCallers(s.publicServices, platform.PropertyManagerService, platform.IndividualOwnerService, platform.BusinessOperationsService))
 			r.Get("/vendor-artisan/managed-supply/equipment", onlyCallers(s.managedEquipment, platform.PropertyManagerService, platform.IndividualOwnerService, platform.BusinessOperationsService))
 			r.Get("/vendor-artisan/managed-supply/vendors", onlyCallers(s.managedVendors, platform.PropertyManagerService, platform.IndividualOwnerService, platform.BusinessOperationsService))
+			r.Post("/vendor-artisan/procurement/requests", onlyCallers(s.publishBusinessRFQ, platform.BusinessOperationsService))
+			r.Get("/vendor-artisan/procurement/requests/{id}", onlyCallers(s.readBusinessRFQ, platform.BusinessOperationsService))
+			r.Post("/vendor-artisan/procurement/awards", onlyCallers(s.businessAward, platform.BusinessOperationsService))
 			r.Post("/vendor-artisan/managed-supply", onlyCallers(s.managedDispatch, platform.PropertyManagerService, platform.IndividualOwnerService, platform.BusinessOperationsService))
 			r.Get("/vendor-artisan/managed-supply/{id}/status", onlyCallers(s.sourceSupplyStatus, platform.IndividualOwnerService, platform.BusinessOperationsService))
 			r.Post("/vendor-artisan/managed-supply/{id}/decision", onlyCallers(s.sourceSupplyDecision, platform.IndividualOwnerService, platform.BusinessOperationsService))
@@ -590,6 +602,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/vendor-artisan/bookings/{id}/visit/accept-return", onlyCallers(s.visitAction("accept-return", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/visit/decline-return", onlyCallers(s.visitAction("decline-return", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/visit/approve-change", onlyCallers(s.visitAction("approve-change", true), platform.MarketplaceService))
+			r.Post("/vendor-artisan/bookings/{id}/visit/raise-cap", onlyCallers(s.visitAction("raise-cap", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/visit/decline-change", onlyCallers(s.visitAction("decline-change", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/bookings/{id}/evidence", onlyCallers(s.visitEvidence, platform.MarketplaceService))
 			r.Get("/vendor-artisan/contracts", onlyCallers(s.contracts(false), platform.MarketplaceService))
@@ -615,6 +628,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/vendor-artisan/reviews", onlyCallers(s.submitFeedback(false), platform.MarketplaceService))
 			r.Post("/vendor-artisan/reviews/{id}/challenge", onlyCallers(s.feedbackReply("BUYER"), platform.MarketplaceService))
 			r.Post("/vendor-artisan/risk/report", onlyCallers(s.submitFeedback(true), platform.MarketplaceService))
+			r.Get("/vendor-artisan/rental-catalogue", onlyCallers(s.publicRentals, platform.MarketplaceService))
 			r.Get("/vendor-artisan/equipment", onlyCallers(s.rentalCatalogue, platform.MarketplaceService))
 			r.Get("/vendor-artisan/rentals", onlyCallers(s.listRentals(false), platform.MarketplaceService))
 			r.Get("/vendor-artisan/rentals/{id}", onlyCallers(s.rentalRead, platform.MarketplaceService))
@@ -643,6 +657,7 @@ func (s *svc) app() domainkit.App {
 			r.Get("/vendor-artisan/custom-orders", onlyCallers(s.factoryOrders(true), platform.MarketplaceService))
 			r.Get("/vendor-artisan/custom-orders/{id}", onlyCallers(s.factoryDetail(true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/custom-orders", onlyCallers(s.createFactoryOrder(true), platform.MarketplaceService))
+			r.Post("/vendor-artisan/custom-orders/{id}/decide-variation", onlyCallers(s.changeFactoryOrder("decide-variation", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/custom-orders/{id}/approve-design", onlyCallers(s.changeFactoryOrder("approve-design", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/custom-orders/{id}/accept", onlyCallers(s.changeFactoryOrder("accept", true), platform.MarketplaceService))
 			r.Post("/vendor-artisan/custom-orders/{id}/inspect", onlyCallers(s.changeFactoryOrder("inspect", true), platform.MarketplaceService))
@@ -665,6 +680,8 @@ func (s *svc) app() domainkit.App {
 			r.Get("/vendor-artisan/commerce/commitments/{id}/orders", onlyCallers(s.readOrderGroup, platform.MarketplaceService))
 			r.Post("/vendor-artisan/commerce/commitments/authorize", onlyCallers(s.authorizeGoods, platform.MarketplaceService))
 			r.Post("/vendor-artisan/commerce/replacements", onlyCallers(s.collectReplacement, platform.MarketplaceService))
+			r.Post("/vendor-artisan/commerce/line-cancellations", onlyCallers(s.requestLineCancellation, platform.MarketplaceService))
+			r.Post("/vendor-artisan/commerce/warranty-handover", onlyCallers(s.acceptWarrantyHandover, platform.MarketplaceService))
 			r.Post("/vendor-artisan/commerce/claims", onlyCallers(s.buyerProductClaim, platform.MarketplaceService))
 			r.Post("/vendor-artisan/commerce/returns", onlyCallers(s.requestReturn, platform.MarketplaceService))
 			r.Post("/vendor-artisan/commerce/commitments/delivery", onlyCallers(s.requestDelivery, platform.MarketplaceService))
@@ -835,10 +852,16 @@ func (s *svc) addEvidence(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in evidenceInput
-	s.rt.Command(w, r, "work.evidence", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+	pre := func(ctx context.Context) error {
 		if !slices.Contains([]string{"BEFORE", "DURING", "AFTER"}, in.Stage) || in.MediaReference.ValidateV7() != nil || len(in.Note) > 500 {
-			return domainkit.Change{}, apperrors.InvalidRequest("A stage and a Media evidence reference are required.")
+			return apperrors.InvalidRequest("A stage and a Media evidence reference are required.")
 		}
+		if _, err := s.ownedWork(ctx, s.rt.Pool, id, false); err != nil {
+			return err
+		}
+		return s.workMedia(ctx, in.Stage, in.MediaReference)
+	}
+	s.rt.CommandWithPre(w, r, "work.evidence", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		wr, err := s.ownedWork(ctx, tx, id, true)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -847,8 +870,10 @@ func (s *svc) addEvidence(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("WORK_NOT_ACTIVE", "Evidence is added to accepted or on-site work.")
 		}
 		eid := ids.New()
-		if _, err = tx.Exec(ctx, `INSERT INTO work_evidence(id,work_request_id,stage,media_reference,note,created_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (work_request_id,media_reference) DO NOTHING`, eid, wr.ID, in.Stage, in.MediaReference, in.Note, domainkit.ActorID(ctx)); err != nil {
-			return domainkit.Change{}, err
+		if tag, insertErr := tx.Exec(ctx, `INSERT INTO work_evidence(id,work_request_id,stage,media_reference,note,created_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (work_request_id,media_reference) DO NOTHING`, eid, wr.ID, in.Stage, in.MediaReference, in.Note, domainkit.ActorID(ctx)); insertErr != nil {
+			return domainkit.Change{}, insertErr
+		} else if tag.RowsAffected() != 1 {
+			return domainkit.Change{}, apperrors.Conflict("EVIDENCE_EXISTS", "The file is already attached to this assignment.")
 		}
 		return domainkit.Change{Status: http.StatusCreated, Body: Evidence{ID: eid, Stage: in.Stage, MediaReference: in.MediaReference, Note: in.Note},
 			Audit: &audit.Event{Action: "work_request.evidence_added", TargetType: "work_request", TargetID: wr.ID, Metadata: map[string]any{"stage": in.Stage, "media_reference": in.MediaReference}}}, nil
@@ -884,14 +909,13 @@ func (s *svc) action(name string) http.HandlerFunc {
 		}
 		var in actionInput
 		var wr WorkRequest
+		var report workReport
+		var ack assignmentReceipt
 		var stageRefs []ids.ID
 		pre := func(ctx context.Context) error {
 			var err error
 			if wr, err = s.ownedWork(ctx, s.rt.Pool, id, false); err != nil {
 				return err
-			}
-			if in.Version > 0 && in.Version != wr.Version {
-				return apperrors.Conflict("VERSION_CONFLICT", "The work request version has changed.")
 			}
 			if !slices.Contains(a.from, wr.State) {
 				return apperrors.Conflict("INVALID_TRANSITION", name+" is not allowed from "+wr.State+".")
@@ -924,35 +948,18 @@ func (s *svc) action(name string) http.HandlerFunc {
 					body["attributes"] = attrs
 				}
 			}
-			_, err = s.rt.PartnerTransition(ctx, wr.OrganisationID, "provider_assignment", wr.BusinessAssignmentID, domainkit.ActorID(ctx), "artisan:"+wr.ID.String()+":"+a.business, body)
+			if name != "COMPLETE" && in.WarrantyDays != 0 {
+				return apperrors.InvalidRequest("Only completion includes warranty days.")
+			}
+			report, err = s.freezeWorkReport(ctx, wr, name, in, stageRefs)
+			if err != nil {
+				return err
+			}
+			ack, err = s.sendWorkReport(ctx, wr, report, body)
 			return err
 		}
 		s.rt.CommandWithPre(w, r, "work."+strings.ToLower(name), &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-			// The Business call above emits an event this service also consumes, so
-			// the row may have advanced; move under the row lock by state.
-			st, err := domainkit.Move(ctx, tx, "work_requests", wr.ID, 0, a.from, a.to)
-			if err != nil {
-				return domainkit.Change{}, err
-			}
-			if name == "COMPLETE" {
-				if _, err = tx.Exec(ctx, `UPDATE work_requests SET warranty_days=$2,business_state='COMPLETED',version=version+1,updated_at=now() WHERE id=$1`, wr.ID, in.WarrantyDays); err != nil {
-					return domainkit.Change{}, err
-				}
-				st.Version++
-				if in.WarrantyDays > 0 {
-					now := s.rt.Now()
-					if _, err = tx.Exec(ctx, `INSERT INTO warranties(id,work_request_id,artisan_account_id,reference,days,starts_at,expires_at,state) VALUES($1,$2,$3,$4,$5,$6,$7,'ACTIVE')`,
-						ids.New(), wr.ID, domainkit.ActorID(ctx), "artisan-warranty:"+wr.ID.String(), in.WarrantyDays, now, now.AddDate(0, 0, in.WarrantyDays)); err != nil {
-						return domainkit.Change{}, err
-					}
-				}
-			}
-			wr.State, wr.Version = st.State, st.Version
-			ev, err := s.rt.Event(ctx, "artisan.work_request.updated.v1", "work_request", wr.ID, map[string]any{"work_request_id": wr.ID, "business_assignment_id": wr.BusinessAssignmentID, "organisation_id": wr.OrganisationID, "state": st.State, "action": name, "version": st.Version})
-			if err != nil {
-				return domainkit.Change{}, err
-			}
-			return domainkit.Change{Body: wr, Audit: &audit.Event{Action: "work_request." + strings.ToLower(name), TargetType: "work_request", TargetID: wr.ID, Changes: map[string]any{"state": st.State}, Metadata: map[string]any{"business_assignment_id": wr.BusinessAssignmentID, "business_action": a.business}}, Events: []events.Envelope{ev}}, nil
+			return s.applyWorkReport(ctx, tx, report, ack)
 		})
 	}
 }
@@ -1198,7 +1205,7 @@ func (s *svc) sweep(ctx context.Context) error {
 	if _, err := s.rt.Pool.Exec(ctx, `UPDATE warranties SET state='EXPIRED',version=version+1,updated_at=now() WHERE state='ACTIVE' AND expires_at<=now()`); err != nil {
 		return err
 	}
-	return s.expireCredentials(ctx)
+	return errors.Join(s.expireCredentials(ctx), s.reconcileWorkReports(ctx))
 }
 
 func truncate(v string, n int) string {

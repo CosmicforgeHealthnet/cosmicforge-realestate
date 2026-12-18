@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.emergency_cap.raised.v1.schema.json",
+  "title": "artisan.emergency_cap.raised.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.emergency_cap.raised.v1. Aggregate: service_visit.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.emergency_cap.raised.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "service_visit"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "booking_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "booking_id",
+        "version"
+      ]
+    }
+  }
+}

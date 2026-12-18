@@ -35,15 +35,16 @@ type QuoteRequest struct {
 	Lines    []CommerceLine    `json:"lines"`
 }
 type QuotedLine struct {
-	PriceScope   string          `json:"price_scope,omitempty"`
-	Options      *ProductOptions `json:"options,omitempty"`
-	Supply       *SupplyTerms    `json:"supply,omitempty"`
-	Promotion    *ids.ID         `json:"promotion_id,omitempty"`
-	Discount     int64           `json:"discount_minor,omitempty"`
-	Conversion   *UnitConversion `json:"conversion,omitempty"`
-	ReturnDays   int             `json:"return_window_days,omitempty"`
-	WarrantyDays int             `json:"warranty_days,omitempty"`
-	Issuer       string          `json:"warranty_issuer,omitempty"`
+	AllowWarrantyHandover bool            `json:"allow_warranty_handover,omitempty"`
+	PriceScope            string          `json:"price_scope,omitempty"`
+	Options               *ProductOptions `json:"options,omitempty"`
+	Supply                *SupplyTerms    `json:"supply,omitempty"`
+	Promotion             *ids.ID         `json:"promotion_id,omitempty"`
+	Discount              int64           `json:"discount_minor,omitempty"`
+	Conversion            *UnitConversion `json:"conversion,omitempty"`
+	ReturnDays            int             `json:"return_window_days,omitempty"`
+	WarrantyDays          int             `json:"warranty_days,omitempty"`
+	Issuer                string          `json:"warranty_issuer,omitempty"`
 	CommerceLine
 	Title    string  `json:"title"`
 	Label    string  `json:"variant_label"`
@@ -107,12 +108,39 @@ type SellerOrderRequest struct {
 	Version    string           `json:"policy_version"`
 	Lines      []CommerceAmount `json:"lines"`
 }
+type LineCancellationInput struct {
+	Order   ids.ID `json:"order_id"`
+	Line    ids.ID `json:"line_id"`
+	Version int64  `json:"order_version"`
+	Reason  string `json:"reason"`
+	Amount  int64  `json:"amount_minor"`
+}
+type BuyerLineCancellation struct {
+	CommerceHoldRequest
+	LineCancellationInput
+}
+type LineCancellation struct {
+	Order    ids.ID     `json:"order_id"`
+	Line     ids.ID     `json:"line_id"`
+	ID       ids.ID     `json:"id"`
+	Version  int64      `json:"version"`
+	State    string     `json:"state"`
+	Reason   string     `json:"reason"`
+	Amount   int64      `json:"amount_minor"`
+	Refunded int64      `json:"refunded_minor"`
+	Decision string     `json:"decision,omitempty"`
+	Released *time.Time `json:"released_at,omitempty"`
+}
 type SellerOrderLine struct {
-	Recall  string     `json:"recall_state,omitempty"`
-	ID      ids.ID     `json:"id"`
-	Product QuotedLine `json:"product"`
-	Fee     int64      `json:"seller_fee_minor"`
-	Tax     int64      `json:"tax_minor"`
+	State        string            `json:"state,omitempty"`
+	Accepted     string            `json:"accepted_qty,omitempty"`
+	Returned     string            `json:"returned_qty,omitempty"`
+	Cancellation *LineCancellation `json:"cancellation,omitempty"`
+	Recall       string            `json:"recall_state,omitempty"`
+	ID           ids.ID            `json:"id"`
+	Product      QuotedLine        `json:"product"`
+	Fee          int64             `json:"seller_fee_minor"`
+	Tax          int64             `json:"tax_minor"`
 }
 type ReplacementInput struct {
 	Serial  string `json:"serial,omitempty"`
@@ -165,15 +193,32 @@ type BuyerReturn struct {
 	CommerceHoldRequest
 	ReturnRequest
 }
+type WarrantyHandover struct {
+	ID    ids.ID `json:"handover_id"`
+	Name  string `json:"servicing_name"`
+	Terms string `json:"terms_digest"`
+}
+type WarrantyConsent struct {
+	ID       ids.ID `json:"handover_id"`
+	Warranty ids.ID `json:"warranty_id"`
+	Terms    string `json:"terms_digest"`
+	Accept   bool   `json:"accept"`
+}
+type BuyerWarrantyConsent struct {
+	CommerceHoldRequest
+	WarrantyConsent
+}
 type ProductWarranty struct {
-	Items  []ReturnedBatch `json:"items,omitempty"`
-	ID     ids.ID          `json:"id"`
-	Issuer string          `json:"issuer"`
-	Terms  string          `json:"terms"`
-	Start  time.Time       `json:"starts_at"`
-	End    time.Time       `json:"ends_at"`
-	State  string          `json:"state"`
-	Claims []ProductClaim  `json:"claims,omitempty"`
+	Proposal  *WarrantyHandover `json:"handover,omitempty"`
+	Servicing string            `json:"servicing_name,omitempty"`
+	Items     []ReturnedBatch   `json:"items,omitempty"`
+	ID        ids.ID            `json:"id"`
+	Issuer    string            `json:"issuer"`
+	Terms     string            `json:"terms"`
+	Start     time.Time         `json:"starts_at"`
+	End       time.Time         `json:"ends_at"`
+	State     string            `json:"state"`
+	Claims    []ProductClaim    `json:"claims,omitempty"`
 }
 type ClaimEntry struct {
 	Escalated *time.Time `json:"escalated_at,omitempty"`

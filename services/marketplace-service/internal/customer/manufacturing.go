@@ -63,6 +63,9 @@ func (s *svc) manufacturing(action string) http.HandlerFunc {
 		} else {
 			path += "/" + action
 			switch action {
+			case "decide-variation":
+				in := new(domainkit.ManufacturingVariationDecision)
+				body, v = in, &in.Version
 			case "installation":
 				in := new(domainkit.ManufacturingInstallation)
 				body, v = in, &in.Version
@@ -84,6 +87,13 @@ func (s *svc) manufacturing(action string) http.HandlerFunc {
 			}
 			d := receipt.Data
 			target := map[string]string{"create": "REQUESTED", "approve-design": "APPROVED_DESIGN", "accept": "APPROVED", "inspect": "ACCEPTED", "defects": "REWORK", "cancel": "CANCELLED", "receive": "DELIVERED", "claim": "WARRANTY_CLAIM", "return": "WARRANTY_CLAIM", "dispute": "REMEDY_DISPUTED", "resolve": "DELIVERED", "installation": "DELIVERED"}[action]
+			if action == "decide-variation" {
+				raw, err := json.Marshal([]any{id, *v + 1, action, body})
+				if err != nil || d.Digest != security.SHA256Hex(raw) || (d.State != "IN_PROGRESS" && d.State != "REWORK") {
+					return apperrors.Conflict("PRODUCTION_CHANGED", "Refresh the manufacturing variation.")
+				}
+				target = d.State
+			}
 			if d.ID.ValidateV7() != nil || action != "create" && d.ID != id || d.Version != *v+1 || len(d.Digest) != 64 || d.State != target && !(action == "cancel" && d.State == "REFUND_PENDING") && !(action == "accept" && d.State == "AWAITING_DEPOSIT") {
 				return apperrors.Conflict("PRODUCTION_CHANGED", "Refresh the manufacturing order.")
 			}

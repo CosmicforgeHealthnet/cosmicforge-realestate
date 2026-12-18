@@ -154,7 +154,7 @@ func (s *svc) fieldContext(w http.ResponseWriter, r *http.Request) {
  'starts_at',t.starts_at,'ends_at',t.ends_at,'region',t.region,'time_zone',t.zone,
  'service_name',b.snapshot#>>'{service,name}','checklist',jsonb_build_array('PPE','HAZARDS','PERMITS'),
  'expires_at',g.expires_at,'encryption_required',true,
- 'allowed_operations',jsonb_build_array('PROGRESS','TIME','CHECKLIST','EVIDENCE'))
+ 'allowed_operations',jsonb_build_array('PROGRESS','TIME','CHECKLIST','EVIDENCE','CHECK_IN','CHECK_OUT'))
  FROM artisan_field_grants g JOIN artisan_service_bookings b ON b.id=g.booking_id AND b.slot_id=g.slot_id
  JOIN artisan_service_slots t ON t.id=g.slot_id
  WHERE g.id=$1 AND g.device_id=$2 AND g.actor_id=$3 AND g.booking_id=$4
