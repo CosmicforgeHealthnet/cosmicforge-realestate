@@ -222,6 +222,11 @@ func (s *svc) setCrew(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		if len(input.Shifts) == 0 {
+			if err := checkOperatorAvailability(ctx, tx, id, nil, nil); err != nil {
+				return domainkit.Change{}, err
+			}
+		}
 		if err := releaseCrew(ctx, tx, id, input.Reason); err != nil {
 			return domainkit.Change{}, err
 		}

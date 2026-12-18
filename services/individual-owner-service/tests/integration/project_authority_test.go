@@ -30,6 +30,18 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 	p := h.propertyOf(o, "3 Project Court", category, kind)
 	h.verifyProperty(o, p.ID)
 	body := map[string]any{"property_id": p.ID, "contractor_account_id": ids.New(), "inspector_account_id": ids.New(), "scope": "Install irrigation and drainage", "currency": "NGN", "budget_minor": 100000, "expires_at": h.clock.now().Add(48 * time.Hour)}
+	if complete {
+		appointment, design, otherReport := ids.New(), ids.New(), ids.New()
+		if _, e := h.db.Pool.Exec(t.Context(), `INSERT INTO professional_appointments(id,owner_account_id,property_id,purpose,scope,professional_ref,professional_label,status,currency,report_signed,report_media_id,created_at,updated_at)
+ VALUES($1,$2,$3,'OTHER','Drainage design',$4,'Site architect','ACCEPTED','NGN',true,$5,now(),now())`, appointment, o.id, p.ID, ids.New(), design); e != nil {
+			t.Fatal(e)
+		}
+		body["design_appointment_id"] = appointment
+		h.expect(h.post(o, "/project-authorizations", body), 400, "")
+		body["design_report_id"] = otherReport
+		h.expect(h.post(o, "/project-authorizations", body), 409, "")
+		body["design_report_id"] = design
+	}
 	r := h.post(o, "/project-authorizations", body)
 	h.expect(r, 201, "")
 	var pending domainkit.ProjectGrant
@@ -54,18 +66,29 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 	}
 	schedule := domainkit.ProjectSchedule{Grant: grant, Version: 1, Lines: []domainkit.ProjectLine{{ID: ids.New(), Type: ids.New(), Kind: "MATERIAL", Unit: "BAG", Quantity: "10", Ceiling: 100000, Specification: "Cement"}}}
 	schedule.Lines[0].Ceiling = 60000
+	schedule.Lines[0].InvoiceRequired = true
 	schedule.Lines = append(schedule.Lines, domainkit.ProjectLine{ID: ids.New(), Type: ids.New(), Kind: "TRADE", Unit: "HOUR", Quantity: "1", Ceiling: 10000, Specification: "One hour drainage repair"})
+	if complete && (grant.DesignAppointment == nil || grant.DesignDigest == "") {
+		t.Fatal("missing approved design")
+	}
 	schedule.Digest = schedule.ComputeDigest()
 	booking := ids.New()
 	photo := domainkit.ProjectPhoto{Request: ids.New(), Booking: booking, Digest: strings.Repeat("b", 64), Phase: "AFTER"}
-	outcome := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: schedule.Digest, Currency: grant.Currency, Total: 65000, Lines: []domainkit.ProjectLineOutcome{
+	outcome := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: schedule.Digest, DesignDigest: grant.DesignDigest, Currency: grant.Currency, Total: 65000, Lines: []domainkit.ProjectLineOutcome{
 		{Line: schedule.Lines[0].ID, Request: ids.New(), Amount: 55000, Evidence: strings.Repeat("a", 64), Orders: 2, Consumed: "9", Waste: "1", Loss: "0", Returned: "0"},
 		{Line: schedule.Lines[1].ID, Request: photo.Request, Booking: &booking, Evidence: photo.Digest, Amount: 10000},
 	}}
+	for _, qty := range []string{"4", "6"} {
+		amount := int64(22000)
+		if qty == "6" {
+			amount = 33000
+		}
+		outcome.Lines[0].Invoices = append(outcome.Lines[0].Invoices, domainkit.ProjectInvoiceMatch{Invoice: ids.New(), Order: ids.New(), Amount: amount, Quantity: qty, Digest: strings.Repeat("c", 64), Receipt: strings.Repeat("d", 64)})
+	}
 	outcome.Digest = outcome.ComputeDigest()
 	report := domainkit.ProjectHandover{ID: ids.New(), Version: 6, State: "APPROVED", Contractor: grant.Contractor, Inspector: &grant.Inspector, Finding: "Nine bags consumed, one damaged", Summary: "Works complete", Outcome: outcome}
 	report.Digest = report.ComputeDigest()
-	var forged atomic.Bool
+	var forged, unbalanced atomic.Bool
 	review := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" && r.URL.Path == "/internal/v1/vendor-artisan/project-supply/evidence" {
 			var input domainkit.ProjectPhotoScope
@@ -79,6 +102,13 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 		}
 		if r.Method == "GET" && r.URL.Path == "/internal/v1/professionals/project-contracts/"+grant.Contract.String()+"/handover" && r.Header.Get("Authorization") != "" {
 			v := report
+			if unbalanced.Load() {
+				v.Outcome.Lines = append([]domainkit.ProjectLineOutcome(nil), v.Outcome.Lines...)
+				v.Outcome.Lines[0].Invoices = append([]domainkit.ProjectInvoiceMatch(nil), v.Outcome.Lines[0].Invoices...)
+				v.Outcome.Lines[0].Invoices[0].Amount++
+				v.Outcome.Digest = v.Outcome.ComputeDigest()
+				v.Digest = v.ComputeDigest()
+			}
 			if forged.Load() {
 				v.Inspector = &grant.Contractor
 				v.Digest = v.ComputeDigest()
@@ -121,6 +151,9 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 		forged.Store(true)
 		h.expect(h.get(o, final), 409, "")
 		forged.Store(false)
+		unbalanced.Store(true)
+		h.expect(h.get(o, final), 409, "")
+		unbalanced.Store(false)
 		h.expect(h.get(other, final), 404, "")
 		h.expect(h.get(o, final), 200, "")
 		input := map[string]any{"version": report.Version, "digest": schedule.Digest}

@@ -49,6 +49,9 @@ func (s *Seed) Inspect(ctx context.Context, db importQuery) (Plan, error) {
 	if pinned != s.SHA256 || recorded != len(s.Nodes) || persisted != recorded {
 		return plan, fmt.Errorf("catalogue: import manifest or stored node count differs for %s", s.Version)
 	}
+	if err := s.verifyDraft(ctx, db); err != nil {
+		return plan, err
+	}
 	plan.NewNodes, plan.Applied = 0, true
 	return plan, nil
 }

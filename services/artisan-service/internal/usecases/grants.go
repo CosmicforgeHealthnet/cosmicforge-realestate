@@ -159,6 +159,18 @@ func (s *svc) capabilities(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	items, err := s.workspaceGrants(ctx, workspace)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, map[string]any{"workspace_id": workspace, "items": items})
+}
+
+// Read the selected workspace on each request. Never promote token role
+// claims to catalogue or booking authority.
+func (s *svc) workspaceGrants(ctx context.Context, workspace ids.ID) ([]map[string]any, error) {
 	rows, err := s.rt.Pool.Query(ctx, `SELECT g.id,g.role,g.state,g.version,k.key,c.category_case_id,
  CASE WHEN review.expires_at<=now() THEN 'EXPIRED' ELSE coalesce(c.state,'EVIDENCE_REQUIRED') END
  FROM provider_role_grants g JOIN provider_onboarding_flows f ON f.workspace_id=g.workspace_id
@@ -168,10 +180,9 @@ func (s *svc) capabilities(w http.ResponseWriter, r *http.Request) {
  LEFT JOIN provider_eligibility_reviews review ON review.category_case_id=c.category_case_id
  WHERE g.workspace_id=$1 AND f.account_id=$2 ORDER BY g.role,k.key`, workspace, domainkit.ActorID(ctx))
 	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
+		return nil, err
 	}
-	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (map[string]any, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (map[string]any, error) {
 		var id ids.ID
 		var caseID *ids.ID
 		var role, state, key, category string
@@ -181,9 +192,4 @@ func (s *svc) capabilities(w http.ResponseWriter, r *http.Request) {
 		}
 		return map[string]any{"role_id": id, "role": role, "role_state": state, "version": version, "category_key": key, "category_state": category, "category_case_id": caseID}, nil
 	})
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"workspace_id": workspace, "items": items})
 }

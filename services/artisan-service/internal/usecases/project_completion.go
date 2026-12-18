@@ -22,7 +22,8 @@ func (s *svc) projectCompletion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g := plan.Grant
-	rows, e := s.rt.Pool.Query(ctx, `SELECT payload FROM provider_project_outcomes
+	rows, e := s.rt.Pool.Query(ctx, `SELECT m.payload || COALESCE((SELECT jsonb_build_object('invoice_matches',jsonb_agg(r.payload ORDER BY r.order_id))
+ FROM project_invoice_readback r WHERE r.request_id=m.id AND r.payload->>'receipt_digest' IS NOT NULL HAVING count(*)>0),'{}'::jsonb) FROM provider_project_outcomes m
  WHERE contract_id=$1 AND source_domain=$2 AND grant_id=$3 AND contractor=$4 AND inspector=$5 AND digest=$6`, g.Contract, g.Source, g.ID, g.Contractor, g.Inspector, plan.Digest)
 	if e != nil {
 		domainkit.Fail(w, r, e)
@@ -42,7 +43,7 @@ func (s *svc) projectCompletion(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
-	out := domainkit.ProjectOutcome{Grant: g.ID, Contract: g.Contract, Schedule: plan.Digest, Currency: g.Currency}
+	out := domainkit.ProjectOutcome{Grant: g.ID, Contract: g.Contract, Schedule: plan.Digest, DesignDigest: g.DesignDigest, Currency: g.Currency}
 	for _, line := range plan.Lines {
 		x, ok := byLine[line.ID]
 		if !ok || x.Amount > line.Ceiling {

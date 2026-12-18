@@ -21,7 +21,7 @@ def journey_results(sha, folder):
     # name in a different package as coverage, or copy raw logs to the report.
     source = "docs/implementation/vendor-artisan-requirements-matrix.json"
     raw = subprocess.check_output(["git", "show", f"{sha}:{source}"], cwd=CHECK.parents[2])
-    journeys = json.loads(raw)["journeys"]
+    matrix = json.loads(raw)
     results = {}
     timings = []
     for path in sorted(folder.rglob("test-results.jsonl")):
@@ -38,16 +38,22 @@ def journey_results(sha, folder):
                     output = record.get("Output", "")
                     if "contention=" in output:
                         timings.append(output[output.index("contention="):].strip())
-    report = []
-    for journey in journeys:
-        tests = {}
-        for test, path in journey.get("test_sources", {}).items():
-            package = Path(path).parent.as_posix()
-            tests[test] = {"source": path, **results.get((package, test), {"result": "missing"})}
-        report.append({"id": journey["id"], "expected": journey["acceptance"],
-                       "status_in_reviewed_matrix": journey["status"], "tests": tests,
-                       "all_named_tests_passed": bool(tests) and all(t["result"] == "pass" for t in tests.values())})
-    return {"journeys": report, "contention": timings}
+    def report(rows, expectation):
+        entries = []
+        for row in rows:
+            tests = {}
+            for test, path in row.get("test_sources", {}).items():
+                package = Path(path).parent.as_posix()
+                tests[test] = {"source": path, **results.get((package, test), {"result": "missing"})}
+            entries.append({"id": row["id"], "expected": row[expectation],
+                            "status_in_reviewed_matrix": row["status"], "tests": tests,
+                            "review_note": row["evidence"],
+                            "all_named_tests_passed": bool(tests) and all(t["result"] == "pass" for t in tests.values())})
+        return entries
+
+    return {"journeys": report(matrix["journeys"], "acceptance"),
+            "requirements": report(matrix["requirements"], "requirement"),
+            "contention": timings}
 
 
 def collect(sha, folder):

@@ -155,9 +155,24 @@ func (s *svc) reportCase(buyer, incident, job bool) http.HandlerFunc {
 				if _, err = tx.Exec(ctx, "INSERT INTO provider_incidents(id,occurred_at,membership_id) VALUES($1,$2,$3)", id, in.Occurred, member); err != nil {
 					return ch, err
 				}
-				if in.Source == "BOOKING" && (in.Reason == "UNSAFE_WORK" || in.Reason == "ACCIDENT" || in.Reason == "INJURY") {
-					if _, err = s.stopField(ctx, tx, in.SourceID, in.Reason, &id); err != nil {
-						return ch, err
+				if in.Reason == "UNSAFE_WORK" || in.Reason == "ACCIDENT" || in.Reason == "INJURY" {
+					var booking *ids.ID
+					switch in.Source {
+					case "BOOKING":
+						booking = &in.SourceID
+					case "RENTAL":
+						// Only the confirmed, still active agreement can stop its linked
+						// operator. Do not copy private incident evidence into field records.
+						err = tx.QueryRow(ctx, `SELECT operator_booking FROM vendor_rentals WHERE id=$1
+						  AND state IN ('CONFIRMED','OUT','BREAKDOWN','OVERDUE') AND operator_booking IS NOT NULL FOR SHARE`, in.SourceID).Scan(&booking)
+						if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+							return ch, err
+						}
+					}
+					if booking != nil {
+						if _, err = s.stopField(ctx, tx, *booking, in.Reason, &id); err != nil {
+							return ch, err
+						}
 					}
 				}
 				if err = s.emit(ctx, tx, "artisan.incident.reported.v1", "incident", id, map[string]any{"id": id, "role": scope.Role}); err != nil {

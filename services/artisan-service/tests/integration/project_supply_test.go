@@ -43,9 +43,15 @@ func projectFixture(t *testing.T, items ...domainkit.ProjectLine) (domainkit.Pro
 func TestProjectSupply(t *testing.T)             { exerciseSupplyProject(t, false) }
 func TestProjectMaterialCompletion(t *testing.T) { exerciseSupplyProject(t, true) }
 func exerciseSupplyProject(t *testing.T, complete bool) {
-	item := domainkit.ProjectLine{ID: ids.New(), Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Kind: "MATERIAL", Unit: "BAG", Specification: "Sealed cement", Quantity: "1000", Ceiling: 100000}
-	p, changed := projectFixture(t, item)
-	exerciseCommerce(t, func(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {
+	item := domainkit.ProjectLine{ID: ids.New(), Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Kind: "MATERIAL", Unit: "BAG", Specification: "Sealed cement", Quantity: "1000", Ceiling: 100000, InvoiceRequired: complete}
+	var furniture *extraSupplier
+	lines := []domainkit.ProjectLine{item}
+	if complete {
+		furniture = &extraSupplier{Type: ids.MustParse("c0570dc0-aa38-5a05-88de-ed21cf3d4873"), Category: "vendor/furniture-home-accessories-interior-living/furniture", Unit: "PIECE", Title: "Living room display cabinet"}
+		lines = append(lines, domainkit.ProjectLine{ID: ids.New(), Type: furniture.Type, Kind: "MATERIAL", Unit: furniture.Unit, Specification: furniture.Title, Quantity: "1", Ceiling: 100, InvoiceRequired: true})
+	}
+	p, changed := projectFixture(t, lines...)
+	exerciseSupplierCatalogue(t, func(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {
 		ctx := t.Context()
 		expect := func(r domaintest.Response, want int) map[string]any {
 			t.Helper()
@@ -62,7 +68,7 @@ func exerciseSupplyProject(t *testing.T, complete bool) {
 		now := time.Now().UTC()
 		request := domainkit.ProjectRequest{Contract: p.Grant.Contract, Line: item.ID, Digest: p.Digest, Listings: []ids.ID{line.Product}, Deadline: now.Add(35 * time.Minute)}
 		var second, sku ids.ID
-		e := k.RT.Pool.QueryRow(ctx, "SELECT product_id,variant_id FROM vendor_product_skus WHERE variant_id<>$1", line.Variant).Scan(&second, &sku)
+		e := k.RT.Pool.QueryRow(ctx, "SELECT s.product_id,s.variant_id FROM vendor_product_skus s JOIN vendor_products p ON p.id=s.product_id WHERE s.variant_id<>$1 AND p.category_type_id=$2", line.Variant, item.Type).Scan(&second, &sku)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -75,14 +81,13 @@ func exerciseSupplyProject(t *testing.T, complete bool) {
 		path := invites + "/" + id
 		bid := func(vendor, listing, variant ids.ID, quantity string, price int) (string, ids.ID) {
 			t.Helper()
-			var lot ids.ID
-			if e := k.RT.Pool.QueryRow(ctx, "SELECT id FROM vendor_stock_lots WHERE sku_id=$1 AND batch='a'", variant).Scan(&lot); e != nil {
+			var depot ids.ID
+			var unit string
+			if e := k.RT.Pool.QueryRow(ctx, "SELECT warehouse_id,unit FROM vendor_stock_lots WHERE sku_id=$1 AND batch='a'", variant).Scan(&depot, &unit); e != nil {
 				t.Fatal(e)
 			}
-			if _, e := k.RT.Pool.Exec(ctx, `WITH stocked AS (UPDATE vendor_stock_lots SET on_hand=on_hand+999,version=version+1 WHERE id=$1 RETURNING id)
- INSERT INTO vendor_stock_movements(id,lot_id,action,qty,actor_id) SELECT $2,id,'RECEIVE',999,$3 FROM stocked`, lot, ids.New(), vendor); e != nil {
-				t.Fatal(e)
-			}
+			received := expect(k.Actor(vendor, "POST", "/vendor/inventory/receive", ids.New().String(), map[string]any{"warehouse_id": depot, "sku_id": variant, "batch": "SITE", "qty": quantity, "unit": unit, "owner_ref": "VENDOR"}), 201)
+			lot := ids.MustParse(received["lot_id"].(string))
 			b := map[string]any{"listing_id": listing, "listing_version": 1, "variant_id": variant, "lot_id": lot, "quantity": quantity, "amount_minor": price, "expires_at": now.Add(25 * time.Minute), "terms": "Same day site delivery"}
 			return expect(k.Actor(vendor, "POST", path+"/bids", ids.New().String(), b), 201)["id"].(string), lot
 		}
@@ -132,22 +137,85 @@ func exerciseSupplyProject(t *testing.T, complete bool) {
 		if complete {
 			send["order_id"] = undelivered
 			expect(k.Actor(other, "POST", path+"/dispatch", ids.New().String(), send), 200)
+			issue := func(seller ids.ID, order string, version int, qty string, amount int) map[string]any {
+				t.Helper()
+				invoice := map[string]any{"order_id": order, "version": version, "reference": ids.New(), "quantity": qty, "amount_minor": amount + 1}
+				submit := func(key string) domaintest.Response { return k.Actor(seller, "POST", path+"/invoices", key, invoice) }
+				expect(submit(ids.New().String()), 404)
+				invoice["amount_minor"] = amount
+				key := ids.New().String()
+				result := expect(submit(key), 201)
+				if expect(submit(key), 201)["invoice_id"] != result["invoice_id"] {
+					t.Fatal("invoice replay changed")
+				}
+				invoice["version"] = version + 1
+				expect(submit(ids.New().String()), 409)
+				return map[string]any{"invoice_id": result["invoice_id"], "order_id": order, "version": version + 1, "digest": result["digest"]}
+			}
+			firstInvoice := issue(owner, order, 5, "600", 60000)
+			match := id + "/match-invoice"
+			expect(post(match, firstInvoice), 409)
+			expect(call(p.Grant.Inspector, "POST", match, firstInvoice), 404)
+			if strings.Contains(string(k.Actor(other, "GET", invites, "", nil).Raw), firstInvoice["invoice_id"].(string)) {
+				t.Fatal("competing supplier invoice leaked")
+			}
+
 			for _, line := range []struct {
 				id      string
 				version int
 				qty     string
-			}{{order, 5, "100"}, {undelivered, 2, "400"}} {
+			}{{order, 6, "100"}, {undelivered, 2, "400"}} {
 				entry["order_id"], entry["version"], entry["quantity"], entry["reference"], entry["action"] = line.id, line.version, line.qty, ids.New(), "RECEIVE"
 				expect(post(id+"/receipts", entry), 200)
 				entry["version"], entry["reference"], entry["action"] = line.version+1, ids.New(), "CONSUME"
 				expect(post(id+"/usage", entry), 200)
 			}
+			expect(call(p.Grant.Contractor, "GET", proof, nil), 409)
+			firstInvoice["version"] = 8
+			secondInvoice := issue(other, undelivered, 4, "400", 40000)
+			changed.Store(true)
+			expect(post(match, firstInvoice), 409)
+			changed.Store(false)
+			mixed := map[string]any{"order_id": undelivered, "invoice_id": firstInvoice["invoice_id"], "digest": firstInvoice["digest"], "version": 5}
+			expect(post(match, mixed), 404)
+			expect(post(match, firstInvoice), 200)
+			firstInvoice["version"] = 9
+			expect(post(match, firstInvoice), 409)
+			expect(call(p.Grant.Contractor, "GET", proof, nil), 409)
+			expect(post(match, secondInvoice), 200)
+			// Both material awards are matched, but a separate approved furniture
+			// line must be delivered and reconciled before the project can close.
+			expect(call(p.Grant.Contractor, "GET", proof, nil), 409)
+			cabinet := p.Lines[1]
+			request.Line = cabinet.ID
+			expect(post("requests", request), 409)
+			request.Listings = []ids.ID{furniture.Line.Product}
+			furnitureID := expect(post("requests", request), 201)["id"].(string)
+			path = invites + "/" + furnitureID
+			cabinetOffer, _ := bid(furniture.Owner, furniture.Line.Product, furniture.Line.Variant, "1", 100)
+			cabinetOrder := expect(post(furnitureID+"/awards", map[string]any{"version": 1, "offer_id": cabinetOffer, "amount_minor": 100}), 201)["id"].(string)
+			send["order_id"] = cabinetOrder
+			expect(k.Actor(owner, "POST", path+"/dispatch", ids.New().String(), send), 404)
+			expect(k.Actor(furniture.Owner, "POST", path+"/dispatch", ids.New().String(), send), 200)
+			receipt := map[string]any{"order_id": cabinetOrder, "version": 2, "reference": ids.New(), "quantity": "1", "action": "RECEIVE", "reason": "Cabinet inspected on delivery"}
+			expect(post(furnitureID+"/receipts", receipt), 200)
+			receipt["version"], receipt["reference"], receipt["action"], receipt["reason"] = 3, ids.New(), "CONSUME", "Installed at the property"
+			expect(post(furnitureID+"/usage", receipt), 200)
+			matched := issue(furniture.Owner, cabinetOrder, 4, "1", 100)
+			expect(post(furnitureID+"/match-invoice", matched), 200)
 			changed.Store(true)
 			expect(call(p.Grant.Contractor, "GET", proof, nil), 409)
 			changed.Store(false)
 			result := expect(call(p.Grant.Inspector, "GET", proof, nil), 200)
+			if len(result["lines"].([]any)) != 2 {
+				t.Fatal("missing approved line")
+			}
+			cabinetOutcome := result["lines"].([]any)[1].(map[string]any)
+			if cabinetOutcome["line_id"] != cabinet.ID.String() || cabinetOutcome["consumed"] != "1" || len(cabinetOutcome["invoice_matches"].([]any)) != 1 {
+				t.Fatal(cabinetOutcome)
+			}
 			lineOutcome := result["lines"].([]any)[0].(map[string]any)
-			if result["supply_total_minor"] != float64(100000) || lineOutcome["consumed"] != "995" || lineOutcome["waste"] != "5" || lineOutcome["received_orders"] != float64(2) {
+			if len(lineOutcome["invoice_matches"].([]any)) != 2 || result["supply_total_minor"] != float64(100100) || lineOutcome["consumed"] != "995" || lineOutcome["waste"] != "5" || lineOutcome["received_orders"] != float64(2) {
 				t.Fatal(result)
 			}
 			return
@@ -169,5 +237,5 @@ func exerciseSupplyProject(t *testing.T, complete bool) {
 		if expect(k.Actor(owner, "GET", "/vendor/inventory/"+lot.String()+"/reconciliation", "", nil), 200)["balanced"] != true {
 			t.Fatal("unbalanced")
 		}
-	})
+	}, furniture)
 }

@@ -160,7 +160,7 @@ func exerciseProviderPayment(t *testing.T, booking, balance, company bool, regis
 	if _, e = readBacking(ctx(platform.MarketplaceService, platform.DomainMarketplace, ids.New()), q.ID); e == nil {
 		t.Fatal("other customer read the advance")
 	}
-	if b, e := readBacking(provider, q.ID); e != nil || b.Protected {
+	if b, e := readBacking(provider, q.ID); e != nil || b.Protected || b.Funded {
 		t.Fatal("unfunded manufacturing", b, e)
 	}
 	f.p.charge, _ = f.fake.VerifyCharge(system(), i.Reference)
@@ -170,6 +170,9 @@ func exerciseProviderPayment(t *testing.T, booking, balance, company bool, regis
 	b, e := readBacking(provider, q.ID)
 	if e != nil || !b.Protected || b.Order != order || b.Deposit != 10000 || b.Amount != 10000 || b.Buyer != buyer {
 		t.Fatal("funded readback", b, e)
+	}
+	if !pos && !booking && (!b.Funded || b.Reversed || b.Fee == nil || *b.Fee != 0) {
+		t.Fatal("missing funding or zero-fee evidence", b)
 	}
 	if company {
 		if _, e = f.s.OwnWallet(provider, recipient.WalletID); e == nil {

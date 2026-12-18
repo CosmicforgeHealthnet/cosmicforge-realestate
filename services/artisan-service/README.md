@@ -21,6 +21,12 @@ At cutover, set `ARTISAN_LEGACY_SELF_REGISTRATION=false` so new accounts enter t
 
 After upgrading the Provider database, run `migrate catalogue --dry-run` to review the pinned source version, digest, and insert count. Run `migrate catalogue --apply` against the intended Provider database to import the draft. The importer refuses changes to a recorded seed checksum and refuses collisions with different existing data. The seed contains no publication approvals.
 
+Reapplication checks the exact prior verification and latest attempt. A replacement needs step-up and fresh proof. For itemized legal submissions, pass parallel `evidence_types` and `media_ids` arrays. Read `/onboarding/options` for the legal entity's required and optional types. A combined legacy dossier can omit the type list. Addresses, tax, ownership, signatory and bank documents stay in restricted Media. Payment retains control of beneficiary and account verification. Role preferences and availability never authorize a listing or reserve a worker.
+
+The owner may create named staff permission bundles through `/workspaces/{id}/staff-roles` and invite by `template_id`. Each invitation copies the exact permissions and warehouse. A retired template cannot be used for new acceptance. Revoke active memberships separately to preserve a deliberate handover. The register owner can reconcile an open drawer after a cashier departs.
+
+For a pristine, unused seed only, `migrate catalogue --rollback-draft <sha256>` requires the full embedded digest and a database connection. Run inspection first. A changed label, relation, schema, policy or unit set stops the operation. Any recorded publication policy, listing, role application or other import blocks deletion. Foreign keys remain enabled. The command operates on the configured Provider database. Once a release has dependent records, use the [staging recovery procedure](../../docs/implementation/vendor-artisan-staging.md).
+
 ## Account and authentication ownership
 
 This service owns the accounts used by its product/domain, including the domain's user records, credentials, sessions, devices, roles and permissions. There is no central Real Estate identity microservice.

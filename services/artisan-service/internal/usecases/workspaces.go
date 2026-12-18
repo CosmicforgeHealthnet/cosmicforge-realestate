@@ -116,25 +116,32 @@ func (s *svc) saveProviderWorkspace(w http.ResponseWriter, r *http.Request) {
 
 type providerAccountView struct {
 	domainkit.Account
-	ActiveWorkspace *onboardingFlow `json:"active_workspace"`
-	LegacyAccountID *ids.ID         `json:"legacy_account_id,omitempty"`
+	Grants          []map[string]any `json:"role_grants"`
+	ActiveWorkspace *onboardingFlow  `json:"active_workspace"`
+	LegacyAccountID *ids.ID          `json:"legacy_account_id,omitempty"`
 }
 
 func (s *svc) providerAccountView(w http.ResponseWriter, r *http.Request) {
 	account, _ := domainkit.AccountFrom(r.Context())
-	view := providerAccountView{Account: account}
+	view := providerAccountView{Account: account, Grants: []map[string]any{}}
 	if account.HasRole(Role) {
 		view.LegacyAccountID = &account.ID
 	}
 	workspace, err := scanOnboarding(s.rt.Pool.QueryRow(r.Context(), onboardingQuery+`
-		AND EXISTS (SELECT 1 FROM provider_workspace_selections selection WHERE selection.account_id=f.account_id AND selection.workspace_id=f.workspace_id)`, account.ID))
+		AND w.closed_at IS NULL AND EXISTS (SELECT 1 FROM provider_workspace_selections selection WHERE selection.account_id=f.account_id AND selection.workspace_id=f.workspace_id)`, account.ID))
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	if err == nil {
 		view.ActiveWorkspace = &workspace
+		view.Grants, err = s.workspaceGrants(r.Context(), workspace.WorkspaceID)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	domainkit.Data(w, http.StatusOK, view)
 }
 
@@ -146,7 +153,7 @@ func (s *svc) selectProviderWorkspace(w http.ResponseWriter, r *http.Request) {
 	}
 	s.rt.Command(w, r, "provider.workspace.select", nil, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		account := domainkit.ActorID(ctx)
-		f, err := scanOnboarding(tx.QueryRow(ctx, onboardingQuery+` AND f.workspace_id=$2`, account, workspace))
+		f, err := scanOnboarding(tx.QueryRow(ctx, onboardingQuery+` AND f.workspace_id=$2 AND w.closed_at IS NULL`, account, workspace))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("WORKSPACE_NOT_FOUND", "The workspace was not found.")
 		}

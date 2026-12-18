@@ -19,15 +19,17 @@ import (
 )
 
 type ProjectAuthorityProposal struct {
-	Property   ids.ID    `json:"property_id"`
-	Budget     ids.ID    `json:"budget_id"`
-	Line       int       `json:"budget_line_no"`
-	Contractor ids.ID    `json:"contractor_account_id"`
-	Inspector  ids.ID    `json:"inspector_account_id"`
-	Scope      string    `json:"scope"`
-	Currency   string    `json:"currency"`
-	Amount     int64     `json:"budget_minor"`
-	Expires    time.Time `json:"expires_at"`
+	DesignAppointment *ids.ID   `json:"design_appointment_id,omitempty"`
+	DesignReport      *ids.ID   `json:"design_report_id,omitempty"`
+	Property          ids.ID    `json:"property_id"`
+	Budget            ids.ID    `json:"budget_id"`
+	Line              int       `json:"budget_line_no"`
+	Contractor        ids.ID    `json:"contractor_account_id"`
+	Inspector         ids.ID    `json:"inspector_account_id"`
+	Scope             string    `json:"scope"`
+	Currency          string    `json:"currency"`
+	Amount            int64     `json:"budget_minor"`
+	Expires           time.Time `json:"expires_at"`
 }
 type ProjectAuthorityDecision struct {
 	Version  int64  `json:"version"`
@@ -59,6 +61,27 @@ func (h *Handler) projectEvent(ctx context.Context, tx pgx.Tx, t tenant, g domai
 func (h *Handler) checkProjectScope(ctx context.Context, tx pgx.Tx, t tenant, p businessProject, commit bool) error {
 	if e := h.commercialGate(ctx, tx, t, p.Grant.Property); e != nil {
 		return e
+	}
+	if p.Grant.DesignAppointment != nil {
+		var reports []ids.ID
+		e := tx.QueryRow(ctx, `SELECT evidence_refs FROM professional_appointments WHERE organisation_id=$1 AND id=$2 AND property_id=$3
+ AND state='COMPLETED' AND kind IN ('ARCHITECT','ENGINEER') FOR SHARE`, t.Organisation, *p.Grant.DesignAppointment, p.Grant.Property).Scan(&reports)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return projectConflict()
+		}
+		if e != nil {
+			return e
+		}
+		found := false
+		for _, id := range reports {
+			if p.Grant.MatchesDesign(id) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return projectConflict()
+		}
 	}
 	var ok bool
 	e := tx.QueryRow(ctx, `SELECT true FROM budgets b JOIN cost_centres c ON c.id=b.cost_centre_id
@@ -97,6 +120,9 @@ func (h *Handler) projectPropose(w http.ResponseWriter, r *http.Request) {
 			return 0, nil, e
 		}
 		g := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainBusinessOperations, Property: in.Property, Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Contractor: in.Contractor, Inspector: in.Inspector, Version: 1, Scope: strings.TrimSpace(in.Scope), Currency: in.Currency, Budget: in.Amount, Expires: in.Expires.UTC().Truncate(time.Microsecond), State: "APPROVED"}
+		if !g.BindDesign(in.DesignAppointment, in.DesignReport) {
+			return 0, nil, apperrors.InvalidRequest("Design appointment and report identifiers must be provided together.")
+		}
 		g.Digest = g.ComputeDigest()
 		if !g.Valid(h.Auth.Service.Now()) || in.Budget.ValidateV7() != nil || in.Line <= 0 {
 			return 0, nil, apperrors.InvalidRequest("Choose a property, budget line, scope, NGN ceiling, distinct professionals and future expiry.")

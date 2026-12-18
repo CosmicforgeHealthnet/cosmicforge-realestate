@@ -1,12 +1,16 @@
 package usecases
 
 import (
+	"encoding/json"
 	"errors"
+	"net/http"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/jackc/pgx/v5"
-	"net/http"
 )
 
 func registrationPaths() []map[string]any {
@@ -18,10 +22,11 @@ func registrationPaths() []map[string]any {
 			common = "BUSINESS_REGISTRATION"
 			fields = append(fields, "registration_country", "registration_registry", "registration_number")
 		}
+		required, optional := legalProofTypes(legal)
 		for i, roles := range [][]string{{vendorRole}, {Role}, {vendorRole, Role}} {
 			result = append(result, map[string]any{
 				"label": []string{"Vendor", "Artisan", "Both"}[i], "roles": roles, "legal_type": legal,
-				"legal_fields": fields, "common_proof": common, "category_proof": categoryEligibility,
+				"legal_fields": fields, "common_proof": common, "legal_evidence_types": required, "additional_evidence_types": optional, "category_proof": categoryEligibility,
 			})
 		}
 	}
@@ -52,6 +57,8 @@ func (s *svc) onboardingRequirements(w http.ResponseWriter, r *http.Request) {
 		Case        *ids.ID `json:"case_id,omitempty"`
 		State       string  `json:"state"`
 		Registry    string  `json:"registration_status,omitempty"`
+		Action      string  `json:"next_action,omitempty"`
+		Schemas     []int   `json:"schema_versions,omitempty"`
 	}
 	common := "IDENTITY"
 	if f.LegalType == "BUSINESS" {
@@ -79,7 +86,15 @@ func (s *svc) onboardingRequirements(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	options, err := onboardingCategories()
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	for i, it := range items {
+		if option := options[it.Category]; option != nil {
+			items[i].Schemas = option.Schemas
+		}
 		if it.Case == nil {
 			continue
 		}
@@ -94,6 +109,56 @@ func (s *svc) onboardingRequirements(w http.ResponseWriter, r *http.Request) {
 		items[i].State = c.Status
 		items[i].Registry = c.RegistryStatus
 	}
+	actions := []string{}
+	offer := func(action string) {
+		if action != "" && !slices.Contains(actions, action) {
+			actions = append(actions, action)
+		}
+	}
+	if f.LegalName == "" {
+		offer("SAVE_LEGAL_DETAILS")
+	}
+	pending := map[string]bool{}
+	for _, role := range f.Roles {
+		var a struct {
+			State   string
+			Details draftRoleDetails
+		}
+		if err = json.Unmarshal(f.Applications[role], &a); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		if a.State == "DRAFT" {
+			pending[role] = true
+			if !(draftRoleApplication{role: role, details: a.Details}).ready() {
+				offer("SAVE_ROLE_DETAILS")
+			}
+		}
+	}
+	if len(pending) > 0 && !slices.Contains(actions, "SAVE_ROLE_DETAILS") {
+		offer("SUBMIT_APPLICATION")
+	}
+	for i, it := range items {
+		switch {
+		case f.LegalName == "" || pending[it.Role]:
+			continue
+		case it.Registry == "REGISTRATION_CONFLICT":
+			items[i].Action = "CONTACT_SUPPORT"
+		case it.Registry == "AWAITING_REGISTRATION":
+			items[i].Action = "REFRESH_REGISTRATION"
+		case it.State == "MISSING":
+			items[i].Action = "PROVIDE_EVIDENCE"
+		case it.State == "DRAFT":
+			items[i].Action = "SUBMIT_EVIDENCE"
+		case it.State == "REJECTED" || it.State == "EXPIRED":
+			items[i].Action = "REAPPLY"
+		case it.State == "VERIFIED" && it.Role != "" && items[0].State == "VERIFIED" && (items[0].Registry == "" || items[0].Registry == "REGISTERED"):
+			items[i].Action = "CHECK_ELIGIBILITY_REVIEW"
+		case it.State != "VERIFIED":
+			items[i].Action = "AWAIT_VERIFICATION"
+		}
+		offer(items[i].Action)
+	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	domainkit.Data(w, http.StatusOK, map[string]any{"workspace_id": f.WorkspaceID, "legal_type": f.LegalType, "legal_details_required": f.LegalName == "", "items": items})
+	domainkit.Data(w, http.StatusOK, map[string]any{"workspace_id": f.WorkspaceID, "legal_type": f.LegalType, "legal_details_required": f.LegalName == "", "items": items, "next_actions": actions})
 }

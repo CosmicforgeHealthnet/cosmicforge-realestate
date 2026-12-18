@@ -52,6 +52,20 @@ func TestCanonicalAttributeSchemas(t *testing.T) {
 		if node.ValidateAttributes(node.Role, node.SchemaVersion+1, values) == nil || node.ValidateAttributes("BOTH", node.SchemaVersion, values) == nil {
 			t.Fatalf("wrong role or stale schema accepted for %s", node.Key)
 		}
+		for _, field := range fields {
+			if field.Type != "enum" && field.Type != "enum_set" {
+				continue
+			}
+			backup := values[field.Key]
+			values[field.Key] = json.RawMessage(`"UNKNOWN_TEST_VALUE"`)
+			if field.Type == "enum_set" {
+				values[field.Key] = json.RawMessage(`["UNKNOWN_TEST_VALUE"]`)
+			}
+			if node.ValidateAttributes(node.Role, node.SchemaVersion, values) == nil {
+				t.Fatalf("invalid %s accepted for %s", field.Key, node.Key)
+			}
+			values[field.Key] = backup
+		}
 		values["unlisted_field"] = json.RawMessage("true")
 		if node.ValidateAttributes(node.Role, node.SchemaVersion, values) == nil {
 			t.Fatalf("unknown attribute accepted for %s", node.Key)
@@ -59,5 +73,37 @@ func TestCanonicalAttributeSchemas(t *testing.T) {
 	}
 	if checked != 1089 {
 		t.Fatalf("checked %d canonical schemas", checked)
+	}
+}
+
+func TestCatalogueRejectsMalformedHierarchy(t *testing.T) {
+	seed, err := Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []string{"cycle", "duplicate", "cross-link", "unreviewed-policy"} {
+		draft := *seed
+		draft.Nodes = append([]Node(nil), seed.Nodes...)
+		changed := false
+		for i := range draft.Nodes {
+			n := &draft.Nodes[i]
+			switch {
+			case test == "cycle" && n.Level == "CATEGORY":
+				n.ParentID = &n.ID
+			case test == "duplicate" && n.Level == "PRODUCT_TYPE":
+				n.ID = draft.Nodes[0].ID
+			case test == "cross-link" && n.Level == "CROSS_LINK":
+				n.CanonicalID = &n.ID
+			case test == "unreviewed-policy" && n.Level == "SERVICE_TYPE":
+				n.PublicationPolicy = json.RawMessage(`{"state":"PUBLISHED","allow_paid_publication":true}`)
+			default:
+				continue
+			}
+			changed = true
+			break
+		}
+		if !changed || draft.validate() == nil {
+			t.Fatalf("invalid draft %s accepted", test)
+		}
 	}
 }

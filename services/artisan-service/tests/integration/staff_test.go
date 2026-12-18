@@ -162,14 +162,38 @@ func TestCompanyStaffAccess(t *testing.T) {
 	delete(invite, "warehouse_id")
 	invite["permissions"] = []string{"COMBINED_REPORTS"}
 	expect(send(), 409)
-	invite["permissions"] = []string{"VENDOR_REPORTS", "ARTISAN_REPORTS", "COMBINED_REPORTS"}
+	rolesPath := base + "/staff-roles"
+	reports := map[string]any{"label": "Dual role analyst", "permissions": []string{"VENDOR_REPORTS", "ARTISAN_REPORTS", "COMBINED_REPORTS"}}
+	expect(k.Actor(owner, "POST", rolesPath, ids.New().String(), reports), 403)
+	expect(k.Actor(employee, "GET", rolesPath, "", nil), 404)
+	expect(manage(rolesPath, map[string]any{"label": "Payment signer", "permissions": []string{"PAYOUT"}}), 409)
+	template := expect(manage(rolesPath, reports), 201)["id"].(string)
+	expect(manage(rolesPath, reports), 409)
+	templates := expect(k.Actor(owner, "GET", rolesPath, "", nil), 200)
+	if len(templates["items"].([]any)) != 1 {
+		t.Fatal("role template not listed")
+	}
+	invite["template_id"] = template
+	expect(send(), 409) // templates cannot be combined with inline permissions
+	delete(invite, "permissions")
+	invite["warehouse_id"] = warehouse
+	expect(send(), 409)
+	delete(invite, "warehouse_id")
 	id = expect(send(), 201)["id"].(string)
+	invite["email"] = "other@example.test"
+	pending := expect(send(), 201)["id"].(string)
 	expect(k.Actor(employee, "POST", "/invitations/"+id+"/accept", ids.New().String(), version), 200)
 	path = "/memberships/" + id
 	counts = expect(get(path+"?view=ALL"), 200)["counts"].(map[string]any)
 	if len(counts) != 2 || counts["orders_awaiting_seller"] == nil || counts["open_requests"] == nil {
 		t.Fatalf("combined scope: %v", counts)
 	}
+	expect(manage("/staff-roles/"+template+"/retire", nil), 200)
+	expect(k.Actor(other, "POST", "/invitations/"+pending+"/accept", ids.New().String(), version), 409)
+	expect(manage("/memberships/"+pending+"/revoke", map[string]any{"version": 1, "reason": "Role retired"}), 200)
+	expect(send(), 409)
+	expect(get(path+"?view=ALL"), 200)
+	delete(invite, "template_id")
 	exec("UPDATE provider_role_grants SET state='PAUSED' WHERE role='ARTISAN'")
 	expect(get(path+"?view=ALL"), 409)
 	expect(get(path+"?view=VENDOR"), 200)

@@ -1923,6 +1923,9 @@
                         },
                         "ceiling_minor": {
                           "type": "integer"
+                        },
+                        "invoice_required": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -2893,6 +2896,100 @@
                 "required": [
                   "version",
                   "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/project-supply/{id}/match-invoice": {
+      "post": {
+        "summary": "Principal contractor only. Match a supplier invoice against immutable order terms and full receipts.",
+        "operationId": "professional_servicesPOST_project_supply_id_match_invoice",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "invoice_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "version",
+                  "invoice_id",
+                  "digest"
                 ]
               }
             }

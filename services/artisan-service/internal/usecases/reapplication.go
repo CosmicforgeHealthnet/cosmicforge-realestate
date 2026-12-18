@@ -22,9 +22,10 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Proof  ids.ID   `json:"verification_id"`
-		Media  []ids.ID `json:"media_ids"`
-		Reason string   `json:"reason"`
+		Proof      ids.ID   `json:"verification_id"`
+		Media      []ids.ID `json:"media_ids"`
+		Reason     string   `json:"reason"`
+		ProofTypes []string `json:"evidence_types"`
 	}
 	var previous, next workspaceVerification
 	stale := apperrors.Conflict("PROOF_CHANGED", "Reload the current verification case before submitting replacement evidence.")
@@ -53,6 +54,10 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 		next.ExpiresAt = nil
 		next.Status = "DRAFT"
 		next.evidence = input.Media
+		if len(previous.proofTypes) > 0 && len(input.ProofTypes) == 0 {
+			return apperrors.Unprocessable("LEGAL_EVIDENCE_INCOMPLETE", "Classify the replacement documents.")
+		}
+		next.proofTypes = input.ProofTypes
 		if next.Requirement == categoryEligibility {
 			next.subjectID = next.ID
 		}
@@ -110,8 +115,8 @@ func (s *svc) replaceEvidence(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, e
 			}
 		} else {
-			if _, e = tx.Exec(ctx, `INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,evidence_media_ids)
- VALUES($1,$2,$3,$4,$5,$6)`, next.ID, next.WorkspaceID, next.Requirement, next.subjectID, next.openedBy, next.evidence); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,evidence_media_ids,evidence_types)
+ VALUES($1,$2,$3,$4,$5,$6,coalesce($7::text[],ARRAY[]::text[]))`, next.ID, next.WorkspaceID, next.Requirement, next.subjectID, next.openedBy, next.evidence, next.proofTypes); e != nil {
 				return domainkit.Change{}, e
 			}
 		}

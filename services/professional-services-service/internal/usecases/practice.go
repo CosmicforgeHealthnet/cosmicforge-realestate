@@ -101,6 +101,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/project-supply/{id}/awards", s.supplyCommand("awards"))
 			r.Post("/project-supply/{id}/receipts", s.supplyCommand("receipts"))
 			r.Post("/project-supply/{id}/usage", s.supplyCommand("usage"))
+			r.Post("/project-supply/{id}/match-invoice", s.supplyCommand("match-invoice"))
 			r.Post("/project-supply/{id}/accept", s.supplyCommand("accept"))
 			r.Post("/project-supply/{id}/cancel", s.supplyCommand("cancel"))
 			r.Post("/project-supply/{id}/visit/authorize", s.supplyCommand("visit/authorize"))

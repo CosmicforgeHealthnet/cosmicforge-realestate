@@ -56,6 +56,8 @@ func (s *svc) supplyCommand(action string) http.HandlerFunc {
 				input = &domainkit.JobDecision{}
 			case strings.HasPrefix(action, "visit/"):
 				input = &domainkit.VisitInput{}
+			case action == "match-invoice":
+				input = &domainkit.ProjectMatchInput{}
 			case action != "read":
 				input = &domainkit.ProjectAction{}
 			}

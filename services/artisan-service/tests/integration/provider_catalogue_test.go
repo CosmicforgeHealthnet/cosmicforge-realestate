@@ -158,4 +158,36 @@ func TestProviderCatalogueImportsPinnedDraftIdempotently(t *testing.T) {
 	if vendors != 802 || artisans != 287 || links != 23 || drafts != vendors+artisans || units != 20 {
 		t.Fatalf("imported nodes do not match approved input counts: %d %d %d %d %d", vendors, artisans, links, drafts, units)
 	}
+	if _, err = seed.RollbackDraft(ctx, db.Pool, "wrong"); err == nil {
+		t.Fatal("unconfirmed rollback")
+	}
+	if _, err = db.Pool.Exec(ctx, "UPDATE provider_taxonomy_nodes SET label='Changed' WHERE id=$1", seed.Nodes[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = seed.Apply(ctx, db.Pool); err == nil {
+		t.Fatal("undetected draft drift")
+	}
+	if _, err = seed.RollbackDraft(ctx, db.Pool, seed.SHA256); err == nil {
+		t.Fatal("rollback erased changed label")
+	}
+	if _, err = db.Pool.Exec(ctx, "UPDATE provider_taxonomy_nodes SET label=$2 WHERE id=$1", seed.Nodes[0].ID, seed.Nodes[0].Name); err != nil {
+		t.Fatal(err)
+	}
+	rolled, err := seed.RollbackDraft(ctx, db.Pool, seed.SHA256)
+	if err != nil || rolled.Applied || rolled.NewNodes != 1455 {
+		t.Fatalf("draft rollback: %+v %v", rolled, err)
+	}
+	if _, err = seed.Apply(ctx, db.Pool); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Pool.Exec(ctx, `INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
+ SELECT $1,node_id,version,1,now(),'{}',repeat('0',64),$2,$3 FROM provider_taxonomy_schema_drafts LIMIT 1`, ids.New(), ids.New(), ids.New()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = seed.RollbackDraft(ctx, db.Pool, seed.SHA256); err == nil {
+		t.Fatal("rollback allowed after policy")
+	}
+	if kept, err := seed.Inspect(ctx, db.Pool); err != nil || !kept.Applied {
+		t.Fatalf("policy rollback lost data %v", err)
+	}
 }

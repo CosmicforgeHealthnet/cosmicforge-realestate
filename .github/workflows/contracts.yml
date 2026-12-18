@@ -21,6 +21,10 @@ jobs:
         run: python scripts/ci/check-provider-staging.py
       - name: Provider migration, API and worker inventory matches staging sources
         run: python scripts/contracts/render_provider_inventory.py --check
+      - name: Provider registered routes, signed callers and scheduled work
+        run: python scripts/contracts/render_provider_operations.py --check
+      - name: Provider source and named test references
+        run: python scripts/contracts/render_provider_matrix.py --check
       - name: Business Operations generated contracts and examples
         run: |
           python scripts/contracts/generate_business_operations.py --check --validate

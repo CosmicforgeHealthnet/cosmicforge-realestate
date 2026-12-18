@@ -25,6 +25,7 @@ UUID = {"type": "string", "format": "uuid"}
 TIME = {"type": "string", "format": "date-time"}
 DATE = {"type": "string", "format": "date"}
 S, I, B = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
+LEGAL_EVIDENCE_TYPES = {"type":"array","minItems":1,"maxItems":10,"items":{"type":"string","enum":["IDENTITY_DOCUMENT","CONTACT_ADDRESS","WORK_DETAILS","BUSINESS_REGISTRATION_DOCUMENT","REGISTERED_ADDRESS","BENEFICIAL_OWNERS","AUTHORIZED_REPRESENTATIVES","SIGNATORY_AUTHORITY","TAX_REGISTRATION","BUSINESS_LICENCE","BANK_CONFIRMATION"]}}
 UUIDS = {"type": "array", "items": UUID, "maxItems": 20}
 PROJECT_PHOTO = {"request_id": UUID, "booking_id": UUID, "report_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
                  "phase": {"type": "string", "enum": ["BEFORE", "AFTER"]}, "index": {"type": "integer", "minimum": 0, "maximum": 7}}
@@ -286,7 +287,7 @@ SERVICES = {
             ("POST", "/auth/email-change/verify", "account", "Confirm the new mailbox, retire password access and sign out all sessions.", {"challenge_id":UUID,"code":S}, 204),
             ("POST", "/auth/step-up/request", "account", "Send a short-lived verification code bound to the current session.", None, 202),
             ("POST", "/auth/step-up/verify", "account", "Verify a code for the current session. A step-up code cannot be exchanged for sign-in tokens.", {"challenge_id": UUID, "code": {"type": "string", "pattern": "^[0-9]{6}$"}}, 200),
-            ("GET", "/onboarding/{id}/requirements", "account", "Read missing and verified common and category evidence for this application.", None, 200),
+            ("GET", "/onboarding/{id}/requirements", "account", "Read current common and category evidence, schema versions and next actions for this application.", None, 200),
             ("GET", "/onboarding/options", "account", "List the Vendor and Artisan roles and Individual and Business legal types.", None, 200),
             ("GET", "/categories", "account", "Browse role departments, child categories or name search results from the draft catalogue.", None, 200),
             ("POST", "/communications/contexts", "account", "Request access to an existing commercial context.", {"resource_type":S,"resource_id":UUID}, 202),
@@ -348,6 +349,7 @@ SERVICES = {
             ("POST", "/vendor/promotions/{id}/withdraw", "account", "Stop new discounts without altering previous holds.", None, 200),
             ("GET", "/vendor/project-supply", "account", "Read private material invitations, submitted prices, dispatch and receipt outcomes.", None, 200),
             ("POST", "/vendor/project-supply/{id}/bids", "account", "Offer a listed ready-stock batch against an approved material line.", {"listing_id":UUID,"listing_version":I,"variant_id":UUID,"lot_id":UUID,"amount_minor":I,"terms":S,"expires_at":TIME,"quantity":S}, 201),
+            ("POST", "/vendor/project-supply/{id}/invoices", "account", "Issue one invoice against an exact dispatched project purchase order requiring invoice matching.", {"order_id":UUID,"version":I,"reference":UUID,"quantity":S,"amount_minor":I}, 201),
             ("POST", "/vendor/project-supply/{id}/dispatch", "account", "Dispatch a reserved site order after live approval and product checks.", {"order_id":UUID,"version":I}, 200),
             ("GET", "/vendor/price-books", "account", "Read the latest price book per SKU, including the product version on which it was set.", None, 200),
             ("POST", "/vendor/products/{id}/prices", "account", "Version a SKU price book. Thresholds are inclusive. Omit the final through_qty for an unbounded tier.", {"sku_id": UUID, "product_version": I, "expected_version": I, "mode": {"type": "string", "enum": ["ALL_UNITS", "MARGINAL"]}, "tiers": {"type": "array", "items": {"type": "object", "properties": {"through_qty": S, "unit_price_minor": I}}}}, 201),
@@ -469,7 +471,10 @@ SERVICES = {
             ("PUT", "/notifications/preferences","account","Change configurable channels and local quiet hours. Security alerts are mandatory.",{"preferences":{"type":"array","maxItems":9,"items":{"type":"object","properties":{"category":{"enum":["ACCOUNT","ACTIVITY","TRANSACTIONAL"]},"channel":{"enum":["EMAIL","PUSH","SMS"]},"enabled":{"type":"boolean"}},"required":["category","channel","enabled"]}},"quiet_hours":{"type":"object","properties":{"start":S,"end":S,"timezone":S}},"clear_quiet_hours":{"type":"boolean"}},200),
             ("GET", "/notifications/status", "account", "Read recent service alert status. Use scope=activity for operational notices.", None, 200),
             ("GET", "/workspaces/{id}/memberships", "account", "Review invitations and staff access as the company owner.", None, 200),
-            ("POST", "/workspaces/{id}/invitations", "account", "Invite by verified email for 72 hours after owner step-up. Cashier and warehouse access require a warehouse. Combined reporting requires both role reports.", {"email":{"type":"string","format":"email"},"permissions":STAFF_PERMISSIONS,"warehouse_id":UUID}, 201),
+            ("GET", "/workspaces/{id}/staff-roles", "account", "List active staff role templates for the company owner.", None, 200),
+            ("POST", "/workspaces/{id}/staff-roles", "account", "Create a fixed company permission bundle after step-up. A warehouse is required for cashier and warehouse work.", {"label":S,"permissions":STAFF_PERMISSIONS,"warehouse_id":UUID}, 201),
+            ("POST", "/staff-roles/{id}/retire", "account", "After step-up prevent new invitations and acceptance. Revoke active memberships separately.", None, 200),
+            ("POST", "/workspaces/{id}/invitations", "account", "Choose a template or explicit permissions. Invite by verified email for 72 hours after owner step-up. Cashier and warehouse access require a warehouse. Combined reporting requires both role reports.", {"email":{"type":"string","format":"email"},"permissions":STAFF_PERMISSIONS,"warehouse_id":UUID,"template_id":UUID}, 201),
             ("GET", "/memberships", "account", "List your pending invitations and active staff memberships.", None, 200),
             ("GET", "/memberships/{id}", "account", "Read permitted operational counts for your membership and selected view.", None, 200),
             ("POST", "/invitations/{id}/accept", "account", "Accept with the verified invited email. Rechecks current role approvals.", {"version":I}, 200),
@@ -611,14 +616,14 @@ SERVICES = {
             ("GET", "/workspaces/{id}", "account", "Read legal details for a workspace owned by the authenticated account.", None, 200),
             ("PATCH", "/workspaces/{id}", "account", "Save versioned legal details before opening a verification case. A registration number is claimed only after Verification confirms the business.", {"expected_version": I, "legal_name": S, "registration_country": S, "registration_registry": S, "registration_number": S}, 200),
             ("POST", "/workspaces/{id}/select", "account", "Select a workspace the signed-in account belongs to. Selection does not grant role permissions.", None, 200),
-            ("PUT", "/onboarding/{id}/role-details/{role}", "account", "Save role-specific draft details using the current application version. Categories must belong to the requested role.", {"expected_version": I, "details": {"type": "object", "additionalProperties": False, "properties": {"categories": {"type": "array", "items": S}, "merchant_models": {"type": "array", "items": S}, "regions": {"type": "array", "items": S}, "skills": {"type": "array", "items": S}, "crew_capacity": I}}}, 200),
+            ("PUT", "/onboarding/{id}/role-details/{role}", "account", "Save role-specific draft details using the current application version. Categories must belong to the requested role.", {"expected_version": I, "details": {"type": "object", "additionalProperties": False, "properties": {"categories": {"type": "array", "items": S}, "merchant_models": {"type": "array", "items": S}, "regions": {"type": "array", "items": S}, "skills": {"type": "array", "items": S}, "crew_capacity": I, "listing_modes":{"type":"array","uniqueItems":True,"items":S},"availability":{"type":"array","uniqueItems":True,"items":{"enum":["WEEKDAYS","WEEKENDS","EVENINGS","ON_CALL","BY_APPOINTMENT"]}}}}}, 200),
             ("POST", "/workspaces/{id}/verification-uploads", "account", "Request a signed upload for a private legal document or a document bound to a submitted role and category.", {"filename": S, "mime_type": S, "size_bytes": I, "checksum_sha256": S, "purpose": {"type": "string", "enum": ["CATEGORY_ELIGIBILITY"]}, "role": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}, "category_key": S}, 201),
             ("GET", "/workspaces/{id}/verification-uploads/{media_id}", "account", "Read the scan status for a verification document owned by this legal subject.", None, 200),
             ("POST", "/workspaces/{id}/verification-uploads/{media_id}/complete", "account", "Complete the upload and send the document to Media for scanning.", None, 200),
             ("GET", "/workspaces/{id}/verification-cases", "account", "List legal verification cases, or list category case references for the requested role. Read an individual category case for its current outcome.", None, 200),
-            ("POST", "/workspaces/{id}/verification-cases", "account", "Open a legal or category verification draft. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.", {"requirement_key": {"type": "string", "enum": ["IDENTITY", "BUSINESS_REGISTRATION", "CATEGORY_ELIGIBILITY"]}, "role": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}, "category_key": S, "media_ids": {"type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": True, "items": UUID}}, 201),
+            ("POST", "/workspaces/{id}/verification-cases", "account", "Open a legal or category verification draft. For an itemized legal case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.", {"requirement_key": {"type": "string", "enum": ["IDENTITY", "BUSINESS_REGISTRATION", "CATEGORY_ELIGIBILITY"]}, "role": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}, "category_key": S, "evidence_types": LEGAL_EVIDENCE_TYPES, "media_ids": {"type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": True, "items": UUID}}, 201),
             ("GET", "/verification-cases/{id}", "account", "Read one workspace verification case and its current authoritative outcome.", None, 200),
-            ("POST", "/verification-cases/{id}/reapply", "account", "After step-up, replace expired or rejected evidence with a fresh draft. Existing decisions remain historical.", {"verification_id":UUID,"media_ids":UUIDS,"reason":S}, 201),
+            ("POST", "/verification-cases/{id}/reapply", "account", "After step-up, replace expired or rejected evidence with a fresh draft. Existing decisions remain historical.", {"verification_id":UUID,"media_ids":UUIDS,"reason":S,"evidence_types":LEGAL_EVIDENCE_TYPES}, 201),
             ("POST", "/verification-cases/{id}/submit", "account", "Send attached private evidence to Verification for processing. This action does not grant Vendor or Artisan permissions.", None, 202),
             ("POST", "/verification-cases/{id}/refresh", "account", "Read the bound outcome from Verification and record a verified business registration if it is available.", None, 200),
             ("GET", "/profile", "actor", "The artisan's trade profile and credential state.", None, 200),
@@ -710,6 +715,7 @@ SERVICES = {
             ("POST", "/vendor-artisan/project-supply/evidence", "Resolve an exact submitted trade photo after live project verification. Requires the delegated Professional inspector or an active Owner or Business grant and completed trade."),
             ("POST", "/vendor-artisan/project-supply/{id}/awards", "Professional Services only. Award one exact offer and reserve the goods within the spending and quantity ceiling."),
             ("POST", "/vendor-artisan/project-supply/{id}/receipts", "Professional Services only. Record a partial site delivery with action RECEIVE."),
+            ("POST", "/vendor-artisan/project-supply/{id}/match-invoice", "Professional Services only. Match the exact purchase order, invoice and complete site receipts."),
             ("POST", "/vendor-artisan/project-supply/{id}/usage", "Professional Services only. Record site CONSUME, WASTE, LOSS or RETURN against received quantities."),
             ("POST", "/vendor-artisan/project-supply/{id}/accept", "Professional Services only. Accept the priced and authorized trade scope."),
             ("POST", "/vendor-artisan/project-supply/{id}/cancel", "Professional Services only. Cancel an unaccepted trade request."),
@@ -810,6 +816,7 @@ SERVICES = {
             "artisan.warehouse.transfer_changed.v1": ("warehouse_transfer", {"workspace_id":UUID,"transfer_id":UUID,"version":I,"state":S}, ["workspace_id","transfer_id","version","state"]),
             "artisan.category.eligibility_changed.v1": ("category_case", {"workspace_id": UUID, "role": S, "category_key": S, "state": S, "version": I, "reason": S}, ["workspace_id","role","category_key","state","version","reason"]),
             "artisan.role.state_changed.v1": ("role_grant", {"role_id": UUID, "workspace_id": UUID, "role": S, "state": S, "version": I, "reason": S}, ["role_id","workspace_id","role","state","version","reason"]),
+            "artisan.role.application_submitted.v1": ("onboarding_flow", {"flow_id":UUID,"workspace_id":UUID,"role":{"enum":["VENDOR","ARTISAN"]}}, ["flow_id","workspace_id","role"]),
             "artisan.onboarding.submitted.v1": ("onboarding_flow", {"flow_id": UUID, "workspace_id": UUID, "roles": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": True, "items": {"enum": ["VENDOR", "ARTISAN"]}}}, ["flow_id", "workspace_id", "roles"]),
             "artisan.pos.receipt_changed.v1": ("pos_receipt", {"id":UUID,"state":{"enum":["RECORDED","REVIEW","DISMISS","VOID","RETURN"]}}, ["id","state"]),
             "artisan.pos.shift_reconciled.v1": ("pos_shift", {"id":UUID,"state":{"enum":["VARIANCE","CLOSED"]}}, ["id","state"]),
@@ -895,7 +902,7 @@ SERVICES = {
             ("POST", "/certifications/{id}/reject", "actor", "Reject the certification request.", {"reason": S}, 200),
             ("GET", "/project-contracts", "actor", "Read your contracts, current bill of quantities and independent reviews. Use the last ID as the next cursor.", None, 200),
             ("POST", "/project-contracts", "actor", "Accept the exact grant from the property source as its verified principal contractor.", {"grant_id":UUID,"source_domain":{"enum":["business-operations","individual-owner"]},"digest":S}, 201),
-            ("POST", "/project-contracts/{id}/boq", "actor", "Propose distinct material or trade lines against the source ceiling.", {"version":I,"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","properties":{"id":UUID,"kind":{"enum":["MATERIAL","TRADE"]},"type_id":UUID,"specification":S,"unit":S,"quantity":S,"ceiling_minor":I},"required":["id","kind","type_id","specification","unit","quantity","ceiling_minor"],"additionalProperties":False}}}, 200),
+            ("POST", "/project-contracts/{id}/boq", "actor", "Propose distinct material or trade lines against the source ceiling.", {"version":I,"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","properties":{"id":UUID,"kind":{"enum":["MATERIAL","TRADE"]},"type_id":UUID,"specification":S,"unit":S,"quantity":S,"ceiling_minor":I,"invoice_required":B},"required":["id","kind","type_id","specification","unit","quantity","ceiling_minor"],"additionalProperties":False}}}, 200),
             ("GET", "/project-contracts/{id}/handover", "actor", "Read current reconciled supply outcomes, contract version and handover findings as contractor or inspector.", None, 200),
             ("POST", "/project-contracts/{id}/handover", "actor", "Principal contractor proposes handover against the current contract version and live outcome digest.", {"version":I,"digest":S,"reason":S}, 200),
             ("POST", "/project-contracts/{id}/handover/review", "actor", "Independent inspector approves or returns the exact proposal with findings.", {"version":I,"digest":S,"decision":{"enum":["APPROVED","RETURNED"]},"reason":S}, 200),
@@ -909,6 +916,7 @@ SERVICES = {
             ("POST", "/project-supply/evidence", "actor", "Assigned inspector only. Read a temporary link for the current report and a zero-based photo index within BEFORE or AFTER.", PROJECT_PHOTO, 200),
             ("POST", "/project-supply/{id}/awards", "actor", "Award one exact offer and reserve the goods within the spending and quantity ceiling.", {"version":I,"offer_id":UUID,"amount_minor":I}, 201),
             ("POST", "/project-supply/{id}/receipts", "actor", "Record a partial site delivery with action RECEIVE.", {"version":I,"order_id":UUID,"reference":UUID,"action":S,"quantity":S,"reason":S}, 200),
+            ("POST", "/project-supply/{id}/match-invoice", "actor", "Principal contractor only. Match a supplier invoice against immutable order terms and full receipts.", {"order_id":UUID,"version":I,"invoice_id":UUID,"digest":S}, 200),
             ("POST", "/project-supply/{id}/usage", "actor", "Record site CONSUME, WASTE, LOSS or RETURN against received quantities.", {"version":I,"order_id":UUID,"reference":UUID,"action":S,"quantity":S,"reason":S}, 200),
             ("POST", "/project-supply/{id}/accept", "actor", "Accept the priced and authorized trade scope.", {"version":I,"digest":S}, 200),
             ("POST", "/project-supply/{id}/cancel", "actor", "Cancel an unaccepted trade request.", {"version":I,"reason":S}, 200),
@@ -1144,6 +1152,10 @@ def openapi(domain, cfg):
             op["requestBody"] = {"required": True, "content": {"application/json": {"schema": schema(body)}}}
             if domain == "artisan" and path in ("/vendor/promotions", "/artisan/assignments/{id}/timesheets", "/artisan/timesheets/{id}/review", "/memberships/{id}/qualifications", "/memberships/{id}/shifts", "/artisan/bookings/{id}/assign-crew", "/artisan/assignments/{id}/arrive", "/artisan/assignments/{id}/depart", "/workspaces/{id}/invitations", "/invitations/{id}/accept", "/invitations/{id}/decline", "/memberships/{id}/revoke"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k != "warehouse_id"]
+            if domain == "artisan" and path == "/workspaces/{id}/invitations":
+                op["requestBody"]["content"]["application/json"]["schema"].update(required=["email"],oneOf=[{"required":["template_id"],"not":{"required":["warehouse_id"]}},{"required":["permissions"]}])
+            if domain == "artisan" and method == "POST" and path == "/workspaces/{id}/staff-roles":
+                op["requestBody"]["content"]["application/json"]["schema"]["required"] = ["label","permissions"]
             if domain == "artisan" and path.startswith(("/vendor/customers","/artisan/customers","/vendor/suppliers")):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k != "resolve_id"]
             if domain == "artisan" and path.startswith("/vendor/procurement/"):
@@ -1190,6 +1202,8 @@ def openapi(domain, cfg):
                 op["responses"]["200"] = {"description":"Receipt already recorded."}
             if path == "/vendor/pos/sync":
                 op["responses"]["202"] = {"description":"Supervisor review required. No stock has been deducted."}
+        if path in ("/project-supply/{id}/match-invoice", "/vendor/project-supply/{id}/invoices"):
+            op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
         if path == "/project-supply/evidence":
             project_photo_schema(op)
         paths.setdefault("/api/v1/" + domain + path, {})[method.lower()] = op
@@ -1211,6 +1225,9 @@ def internal_openapi(domain, cfg):
         if method == "POST":
             params.append({"name": "Idempotency-Key", "in": "header", "required": path != "/vendor-artisan/project-supply/evidence", "schema": S})
             op["requestBody"] = {"required": True, "content": {"application/json": {"schema": {"type": "object"}}}}
+        if path == "/vendor-artisan/project-supply/{id}/match-invoice":
+            fields = {"order_id": UUID, "version": I, "invoice_id": UUID, "digest": S}
+            op["requestBody"]["content"]["application/json"]["schema"] = {**schema(fields), "required": list(fields)}
         if path == "/vendor-artisan/project-supply/evidence":
             project_photo_schema(op, internal=True)
         if path == "/vendor-artisan/project-supply/contracts/{id}/completion":

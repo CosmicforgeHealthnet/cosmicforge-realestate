@@ -12,7 +12,7 @@ import (
 
 // Exercise a distinct stock batch before the Marketplace fixture receives
 // its lots. Only public APIs are used to establish and fulfil this order.
-func exerciseManagerPurchase(t *testing.T, p *crossEnv, seller, warehouse, product, variant string) {
+func supplyBusinessProperty(t *testing.T, p *crossEnv) *bizEnv {
 	t.Helper()
 	for _, env := range []map[string]string{p.apiEnv[platform.BusinessOperationsService], p.env[platform.BusinessOperationsService]} {
 		env["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
@@ -22,6 +22,12 @@ func exerciseManagerPurchase(t *testing.T, p *crossEnv, seller, warehouse, produ
 	p.restartWorker(platform.BusinessOperationsService)
 	b := onboardBusinessAs(t, p, "Supply House", "RC6321800")
 	b.supplyBusiness()
+	return b
+}
+func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, warehouse, product, variant string) {
+	t.Helper()
+	b.stepUp(b.owner)
+	b.stepUp(b.approver)
 	m := &businessManager{p: p, b: b, email: "materials@manager.cross"}
 	m.tok, m.id = p.domainUser(platform.DomainPropertyManager, m.email)
 	evidence := p.upload(b.owner.access, "DOCUMENT", "supply-mandate.pdf", "application/pdf", pdf("Maintenance material requisition"), map[string]any{"document_type": "MANAGEMENT_AGREEMENT"})
@@ -95,5 +101,4 @@ func exerciseManagerPurchase(t *testing.T, p *crossEnv, seller, warehouse, produ
 		t.Fatal("missing accepted receipt")
 	}
 	read("ACCEPTED")
-	exerciseProjectHandover(t, p, b, seller, warehouse, product, variant)
 }

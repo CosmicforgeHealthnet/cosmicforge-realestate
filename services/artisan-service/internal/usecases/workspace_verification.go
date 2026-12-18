@@ -32,16 +32,17 @@ type workspaceVerification struct {
 	legalType      string
 	openedBy       ids.ID
 	evidence       []ids.ID
+	proofTypes     []string
 }
 
 const categoryEligibility = "CATEGORY_ELIGIBILITY"
 
 const workspaceVerificationCases = `(
 	SELECT id,workspace_id,requirement_key,'' AS provider_role,'' AS category_key,subject_id,opened_by,
-		verification_id,evidence_media_ids,created_at FROM provider_workspace_verification_cases WHERE superseded_by IS NULL
+		verification_id,evidence_media_ids,created_at,evidence_types FROM provider_workspace_verification_cases WHERE superseded_by IS NULL
 	UNION ALL
 	SELECT id,workspace_id,'CATEGORY_ELIGIBILITY',provider_role,category_key,id AS subject_id,opened_by,
-		verification_id,evidence_media_ids,created_at FROM provider_category_verification_cases WHERE superseded_by IS NULL
+		verification_id,evidence_media_ids,created_at,ARRAY[]::text[] AS evidence_types FROM provider_category_verification_cases WHERE superseded_by IS NULL
 )`
 
 type verificationView struct {
@@ -100,10 +101,10 @@ func (s *svc) ownedWorkspaceVerification(ctx context.Context, id ids.ID) (worksp
 	var c workspaceVerification
 	c.Status = "DRAFT"
 	err := s.rt.Pool.QueryRow(ctx, `SELECT c.id,c.workspace_id,c.requirement_key,c.provider_role,c.category_key,
-		c.subject_id,c.opened_by,c.verification_id,c.evidence_media_ids,w.legal_type FROM `+workspaceVerificationCases+` c
+		c.subject_id,c.opened_by,c.verification_id,c.evidence_media_ids,w.legal_type,c.evidence_types FROM `+workspaceVerificationCases+` c
 		JOIN provider_workspaces w ON w.id=c.workspace_id JOIN provider_workspace_memberships m ON m.workspace_id=c.workspace_id
 		WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER'`, id, domainkit.ActorID(ctx)).
-		Scan(&c.ID, &c.WorkspaceID, &c.Requirement, &c.Role, &c.Category, &c.subjectID, &c.openedBy, &c.VerificationID, &c.evidence, &c.legalType)
+		Scan(&c.ID, &c.WorkspaceID, &c.Requirement, &c.Role, &c.Category, &c.subjectID, &c.openedBy, &c.VerificationID, &c.evidence, &c.legalType, &c.proofTypes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = apperrors.NotFound("WORKSPACE_VERIFICATION_NOT_FOUND", "The workspace verification case was not found.")
 	}
@@ -121,11 +122,13 @@ func (s *svc) openWorkspaceVerification(w http.ResponseWriter, r *http.Request) 
 		Role        string   `json:"role"`
 		Category    string   `json:"category_key"`
 		MediaIDs    []ids.ID `json:"media_ids"`
+		ProofTypes  []string `json:"evidence_types"`
 	}
 	account := domainkit.ActorID(r.Context())
 	c := workspaceVerification{ID: ids.New(), WorkspaceID: workspace, Status: "DRAFT", openedBy: account}
 	var legalVersion int64
 	pre := func(ctx context.Context) error {
+		c.proofTypes = in.ProofTypes
 		c.Requirement, c.Role, c.Category, c.evidence = in.Requirement, in.Role, in.Category, in.MediaIDs
 		legal, err := readWorkspaceLegalDetails(s.rt.Pool.QueryRow(ctx, ownedWorkspaceLegalDetails, workspace, account))
 		if err != nil {
@@ -164,8 +167,8 @@ func (s *svc) openWorkspaceVerification(w http.ResponseWriter, r *http.Request) 
 		if c.Requirement == categoryEligibility {
 			return s.openCategoryVerification(ctx, tx, c)
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,evidence_media_ids)
-			VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (workspace_id,requirement_key) WHERE superseded_by IS NULL DO NOTHING`, c.ID, c.WorkspaceID, c.Requirement, c.subjectID, account, c.evidence)
+		tag, err := tx.Exec(ctx, `INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,evidence_media_ids,evidence_types)
+			VALUES($1,$2,$3,$4,$5,$6,coalesce($7::text[],ARRAY[]::text[])) ON CONFLICT (workspace_id,requirement_key) WHERE superseded_by IS NULL DO NOTHING`, c.ID, c.WorkspaceID, c.Requirement, c.subjectID, account, c.evidence, c.proofTypes)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -217,6 +220,18 @@ func categoryEvidenceApplication(ctx context.Context, db querier, workspace ids.
 func (s *svc) verifyWorkspaceEvidence(ctx context.Context, c workspaceVerification) error {
 	if len(c.evidence) == 0 || len(c.evidence) > 10 {
 		return apperrors.InvalidRequest("Supply between one and ten verification documents.")
+	}
+	if err := c.validateProofTypes(); err != nil {
+		return err
+	}
+	if c.Requirement != categoryEligibility {
+		var scoped bool
+		if err := s.rt.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_category_verification_uploads WHERE media_id=ANY($1::uuid[]))`, c.evidence).Scan(&scoped); err != nil {
+			return err
+		}
+		if scoped {
+			return apperrors.Unprocessable("LEGAL_DOCUMENT_MISMATCH", "Provide common legal evidence separately from category proof.")
+		}
 	}
 	ownerType, ownerID := c.evidenceOwner()
 	seen := make(map[ids.ID]bool, len(c.evidence))
@@ -430,9 +445,13 @@ func (s *svc) advanceWorkspaceVerification(ctx context.Context, c *workspaceVeri
 	}
 	base := "/internal/v1/verifications/" + c.VerificationID.String()
 	if c.Status == "DRAFT" {
-		for _, media := range c.evidence {
+		for i, media := range c.evidence {
+			kind := c.Requirement + "_DOCUMENT"
+			if len(c.proofTypes) > 0 {
+				kind = c.proofTypes[i]
+			}
 			if err := s.verify.Do(ctx, httpx.Request{Method: http.MethodPost, Path: base + "/evidence", IdempotencyKey: c.reference() + ":evidence:" + media.String(),
-				Body: map[string]any{"media_id": media, "evidence_type": c.Requirement + "_DOCUMENT"}}, nil); err != nil {
+				Body: map[string]any{"media_id": media, "evidence_type": kind}}, nil); err != nil {
 				return httpx.ToAppError(err)
 			}
 		}

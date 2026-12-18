@@ -39,7 +39,8 @@ func (s *svc) sweepCover(ctx context.Context) error {
 				return err
 			}
 			_, err := tx.Exec(ctx, `UPDATE provider_cover_checks SET status=$2,valid_until=CASE WHEN $2='EXPIRED' THEN least(valid_until,coalesce($3,valid_until)) ELSE $3 END,version=version+($4::boolean)::int,checked_at=clock_timestamp(),
-   next_check=CASE WHEN $2 IN ('EXPIRED','REVOKED','REJECTED') THEN 'infinity'::timestamptz ELSE least($5,$3,now()+interval '5 minutes') END WHERE policy_id=$1`, p.ID, state, until, changed, p.End)
+   next_check=CASE WHEN $2 IN ('EXPIRED','REVOKED','REJECTED') THEN 'infinity'::timestamptz
+   WHEN $2 IN ('SUBMITTED','PROCESSING') THEN least($5,now()+interval '15 seconds') ELSE least($5,$3,now()+interval '5 minutes') END WHERE policy_id=$1`, p.ID, state, until, changed, p.End)
 			if err != nil || !changed {
 				return err
 			}

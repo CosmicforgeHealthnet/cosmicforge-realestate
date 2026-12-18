@@ -24,7 +24,19 @@ import (
 func TestMultiSellerCommitments(t *testing.T) { exerciseCommerce(t, nil) }
 func TestPromotionReservations(t *testing.T)  { exerciseCommerce(t, exercisePromotion) }
 func TestPointOfSale(t *testing.T)            { exerciseCommerce(t, exercisePOS) }
-func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID, ids.ID, ids.ID, domainkit.CommerceLine), finance ...http.Handler) {
+
+type commerceScenario func(*testing.T, *domaintest.Kit, ids.ID, ids.ID, ids.ID, domainkit.CommerceLine)
+type extraSupplier struct {
+	Type                  ids.ID
+	Category, Unit, Title string
+	Owner                 ids.ID
+	Line                  domainkit.CommerceLine
+}
+
+func exerciseCommerce(t *testing.T, run commerceScenario, finance ...http.Handler) {
+	exerciseSupplierCatalogue(t, run, nil, finance...)
+}
+func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier, finance ...http.Handler) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, pauseRead atomic.Bool
@@ -100,7 +112,7 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
  VALUES($1,$2,1,1,now(),'{"retired":false,"aliases":["Grey binder"],"collections":["Foundation"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
 	owners := map[ids.ID]ids.ID{}
 	depots := map[ids.ID]ids.ID{}
-	seller := func(email string) domainkit.CommerceLine {
+	seller := func(email, category, unit, title string, typ, policy ids.ID) domainkit.CommerceLine {
 		owner := k.Account(email)
 		exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
 		draft := k.Actor(owner, "POST", "/onboarding", ids.New().String(), map[string]any{"legal_type": "INDIVIDUAL", "roles": []string{"VENDOR"}})
@@ -122,22 +134,29 @@ func exerciseCommerce(t *testing.T, run func(*testing.T, *domaintest.Kit, ids.ID
 		product, sku, depot := ids.New(), ids.New(), ids.New()
 		exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
  INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
- SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Bags", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "BAG"}, "listing_modes": []string{"READY_STOCK"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": title, "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": unit}, "listing_modes": []string{"READY_STOCK"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
 		exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
-		exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,'BAG',$3)`, workspace, product, sku)
+		exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,$4,$3)`, workspace, product, sku, unit)
 		exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)
 		exec(`INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand,expires_at)
- VALUES($1,$2,$3,$4,'a','BAG','VENDOR',1,NULL),($5,$2,$3,$4,'b','BAG','VENDOR',2,NULL),
- ($6,$2,$3,$4,'c','BAG','CUSTOMER',100,NULL),($7,$2,$3,$4,'d','BAG','VENDOR',100,now()+interval '2 minutes')`, ids.New(), workspace, depot, sku, ids.New(), ids.New(), ids.New())
+ VALUES($1,$2,$3,$4,'a',$8,'VENDOR',1,NULL),($5,$2,$3,$4,'b',$8,'VENDOR',2,NULL),
+ ($6,$2,$3,$4,'c',$8,'CUSTOMER',100,NULL),($7,$2,$3,$4,'d',$8,'VENDOR',100,now()+interval '2 minutes')`, ids.New(), workspace, depot, sku, ids.New(), ids.New(), ids.New(), unit)
 		for _, batch := range []string{"a", "b", "c", "d"} {
 			exec(`INSERT INTO vendor_stock_movements(id,lot_id,action,qty,actor_id)
                 SELECT $1,id,'RECEIVE',on_hand,$2 FROM vendor_stock_lots WHERE sku_id=$3 AND batch=$4`, ids.New(), owner, sku, batch)
 		}
 		owners[sku] = owner
 		depots[sku] = depot
-		return domainkit.CommerceLine{Product: product, Revision: 1, Variant: sku, Unit: "BAG", Quantity: "3"}
+		return domainkit.CommerceLine{Product: product, Revision: 1, Variant: sku, Unit: unit, Quantity: "3"}
 	}
-	a, b := seller("merchant-a@example.test"), seller("merchant-b@example.test")
+	a, b := seller("merchant-a@example.test", category, "BAG", "Bags", typ, policy), seller("merchant-b@example.test", category, "BAG", "Bags", typ, policy)
+	if extra != nil {
+		approved := ids.New()
+		exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
+ VALUES($1,$2,1,1,now(),'{"retired":false,"listing_modes":["READY_STOCK"]}',repeat('c',64),$3,$4)`, approved, extra.Type, ids.New(), ids.New())
+		extra.Line = seller("merchant-c@example.test", extra.Category, extra.Unit, extra.Title, extra.Type, approved)
+		extra.Owner = owners[extra.Line.Variant]
+	}
 	if run != nil {
 		run(t, k, owners[a.Variant], owners[b.Variant], depots[a.Variant], a)
 		return

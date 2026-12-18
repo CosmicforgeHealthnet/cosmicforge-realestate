@@ -15,13 +15,15 @@ import (
 )
 
 type ProjectProposal struct {
-	Property   ids.ID    `json:"property_id" v:"required"`
-	Contractor ids.ID    `json:"contractor_account_id" v:"required"`
-	Inspector  ids.ID    `json:"inspector_account_id" v:"required"`
-	Scope      string    `json:"scope" v:"required,max=1500"`
-	Currency   string    `json:"currency" v:"required,enum=NGN"`
-	Budget     int64     `json:"budget_minor" v:"required,min=1"`
-	Expires    time.Time `json:"expires_at" v:"required"`
+	DesignAppointment *ids.ID   `json:"design_appointment_id,omitempty"`
+	DesignReport      *ids.ID   `json:"design_report_id,omitempty"`
+	Property          ids.ID    `json:"property_id" v:"required"`
+	Contractor        ids.ID    `json:"contractor_account_id" v:"required"`
+	Inspector         ids.ID    `json:"inspector_account_id" v:"required"`
+	Scope             string    `json:"scope" v:"required,max=1500"`
+	Currency          string    `json:"currency" v:"required,enum=NGN"`
+	Budget            int64     `json:"budget_minor" v:"required,min=1"`
+	Expires           time.Time `json:"expires_at" v:"required"`
 }
 type ProjectDecision struct {
 	Version int64  `json:"version" v:"required,min=1"`
@@ -74,6 +76,9 @@ func (s *Service) projectAuthority(ctx context.Context, property, owner ids.ID) 
 
 func (s *Service) ProposeProject(ctx context.Context, subj authz.Subject, in ProjectProposal) (domainkit.ProjectGrant, error) {
 	g := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainIndividualOwner, Property: in.Property, Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Contractor: in.Contractor, Inspector: in.Inspector, Version: 1, Scope: strings.TrimSpace(in.Scope), Currency: in.Currency, Budget: in.Budget, Expires: in.Expires.UTC().Truncate(time.Microsecond), State: "APPROVED"}
+	if !g.BindDesign(in.DesignAppointment, in.DesignReport) {
+		return domainkit.ProjectGrant{}, apperrors.InvalidRequest("Design appointment and report identifiers must be provided together.")
+	}
 	g.Digest = g.ComputeDigest()
 	if !g.Valid(s.now()) {
 		return domainkit.ProjectGrant{}, apperrors.InvalidRequest("Choose a scope, NGN ceiling, future expiry and distinct contractor and inspector.")
@@ -90,6 +95,9 @@ func (s *Service) ProposeProject(ctx context.Context, subj authz.Subject, in Pro
 		owner := accountOf(subj)
 		authority, revision, e := s.projectAuthority(ctx, g.Property, owner)
 		if e != nil {
+			return e
+		}
+		if e = s.checkProjectDesign(ctx, owner, g); e != nil {
 			return e
 		}
 		tx := mustTx(ctx)
@@ -114,6 +122,28 @@ func (s *Service) ProposeProject(ctx context.Context, subj authz.Subject, in Pro
 		return s.publishProject(ctx, g, g.State)
 	})
 	return g, e
+}
+
+// Only an accepted signed report from an existing property engagement can
+// support the design reference. Professional Services also checks its author.
+func (s *Service) checkProjectDesign(ctx context.Context, owner ids.ID, g domainkit.ProjectGrant) error {
+	if g.DesignAppointment == nil {
+		return nil
+	}
+	var report ids.ID
+	e := s.dbq(ctx).QueryRow(ctx, `SELECT report_media_id FROM professional_appointments
+ WHERE id=$1 AND owner_account_id=$2 AND property_id=$3 AND sale_id IS NULL AND status='ACCEPTED'
+ AND report_signed AND report_media_id IS NOT NULL AND purpose IN ('OTHER','SURVEY') FOR SHARE`, *g.DesignAppointment, owner, g.Property).Scan(&report)
+	if isNoRows(e) {
+		return projectChanged()
+	}
+	if e != nil {
+		return e
+	}
+	if !g.MatchesDesign(report) {
+		return projectChanged()
+	}
+	return nil
 }
 
 func (s *Service) loadProject(ctx context.Context, subj authz.Subject, id ids.ID, write, revoking bool) (ownerProject, error) {
@@ -171,6 +201,9 @@ func (s *Service) loadProject(ctx context.Context, subj authz.Subject, id ids.ID
 	}
 	if authority != p.Authority || revision != p.Revision || g.Digest != g.ComputeDigest() || !g.Expires.After(s.now()) {
 		return p, projectChanged()
+	}
+	if e = s.checkProjectDesign(ctx, p.Owner, g); e != nil {
+		return p, e
 	}
 	if internal || g.State == "APPROVED" || write {
 		ok, _, e := s.consentSatisfied(ctx, g.Property, "PROJECT_SUPPLY", id, p.Owner)

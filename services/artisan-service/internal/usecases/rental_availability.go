@@ -165,14 +165,11 @@ func (c rentalEligibility) check(ctx context.Context, tx pgx.Tx, t domainkit.Ren
 	if err != nil {
 		return err
 	}
-	var busy bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_rentals WHERE operator_booking=$1 AND id<>$2 AND ($3::uuid IS NULL OR id<>$3)
- AND (state IN ('PAYMENT_PENDING','CONFIRMED','OUT','BREAKDOWN','OVERDUE') OR state='HELD' AND expires_at>clock_timestamp()))`, id, t.ID, t.ContinuationOf).Scan(&busy)
-	if err != nil {
+	if err = requireClearance(ctx, tx, id, "rental"); err != nil {
 		return err
 	}
-	if busy {
-		return workerChanged()
+	if err = checkOperatorAvailability(ctx, tx, id, &t.ID, t.ContinuationOf); err != nil {
+		return err
 	}
 	proof, e := visitProof(ctx, tx, id, true)
 	if e != nil {
@@ -182,4 +179,20 @@ func (c rentalEligibility) check(ctx context.Context, tx pgx.Tx, t domainkit.Ren
 		return workerChanged()
 	}
 	return lockCrew(ctx, tx, id, c.crew)
+}
+
+// Call only after locking the booking. Recheck in a separate statement to see
+// competing reservations that committed while acquiring that lock.
+func checkOperatorAvailability(ctx context.Context, tx pgx.Tx, booking ids.ID, current, previous *ids.ID) error {
+	var busy bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_rentals WHERE operator_booking=$1
+ AND id IS DISTINCT FROM $2::uuid AND id IS DISTINCT FROM $3::uuid
+ AND (state IN ('PAYMENT_PENDING','CONFIRMED','OUT','BREAKDOWN','OVERDUE') OR state='HELD' AND expires_at>clock_timestamp()))`, booking, current, previous).Scan(&busy)
+	if err != nil {
+		return err
+	}
+	if busy {
+		return workerChanged()
+	}
+	return nil
 }

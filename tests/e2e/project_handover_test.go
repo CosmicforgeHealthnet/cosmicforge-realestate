@@ -10,9 +10,10 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-// Continue with the same verified Business property but a distinct project,
-// budget, inventory lot, contractor and inspector. No seeded authority.
-func exerciseProjectHandover(t *testing.T, p *crossEnv, b *bizEnv, seller, warehouse, product, variant string) {
+// Start while the published trade service is active. Continue with the same
+// approved schedule and property when the seller's goods are published.
+func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category string, upload func(string, string, string) ids.ID) (*bizEnv, func(string, string, string)) {
+	b := supplyBusinessProperty(t, p)
 	t.Helper()
 	const professional = "/api/v1/professional-services"
 	const vendor = platform.VendorArtisanAPIPrefix + "/vendor"
@@ -34,8 +35,39 @@ func exerciseProjectHandover(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 	}
 	principal, principalID := person("build@projects.cross", "PRINCIPAL_CONTRACTOR", "PC-NG-8391")
 	inspector, inspectorID := person("inspect@projects.cross", "INSPECTOR", "IN-NG-5721")
+	architect, architectID := person("design@projects.cross", "ARCHITECT", "AR-NG-7591")
 	b.stepUp(b.owner)
 	b.stepUp(b.approver)
+	appointment := b.opsCreate(b.owner, "/professional-appointments", map[string]any{"scope_id": b.property, "kind": "ARCHITECT", "title": "Wall reconstruction plans", "counterparty_reference": "professional-services-service:account:" + architectID.String(), "attributes": map[string]any{"purpose": "Site design for approved project"}})
+	designPath := professional + "/appointments"
+	var designID string
+	checkAppointment := func(want string) bool {
+		var page struct {
+			Items []struct {
+				ID          string `json:"id"`
+				Appointment ids.ID `json:"business_appointment_id"`
+				State       string `json:"state"`
+			}
+		}
+		p.as(architect, "GET", designPath, nil).data(t, &page)
+		for _, item := range page.Items {
+			if item.Appointment == appointment.ID && item.State == want {
+				designID = item.ID
+				return true
+			}
+		}
+		return false
+	}
+	eventually(t, 60*time.Second, "Professional design appointment", func() bool { return checkAppointment("OFFERED") })
+	for _, step := range []string{"accept", "start"} {
+		mustStatus(t, p.as(architect, "POST", designPath+"/"+designID+"/"+step, map[string]any{}), 200)
+	}
+	design := p.upload(architect, "DOCUMENT", "design.pdf", "application/pdf", pdf("Architectural survey and wall reconstruction plan"), map[string]any{"document_type": "SURVEY_REPORT"})
+	mustStatus(t, p.as(architect, "POST", designPath+"/"+designID+"/report", map[string]any{"report_reference": design}), 200)
+	businessPath := "/professional-appointments"
+	submitted := b.opsGet(businessPath + "/" + appointment.ID.String())
+	b.opsMove(b.approver, businessPath, submitted, map[string]any{"action": "COMPLETE"})
+	eventually(t, 60*time.Second, "Business acceptance of Professional design", func() bool { return checkAppointment("COMPLETED") })
 	now := time.Now().UTC()
 	type reference struct {
 		ID      ids.ID `json:"id"`
@@ -47,7 +79,8 @@ func exerciseProjectHandover(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 	}
 	centre := create("/cost-centres", map[string]any{"property_id": b.property, "code": "WORKS", "name": "Building works", "reason": "Approved construction"})
 	period := create("/fiscal-periods", map[string]any{"code": "WORKS", "starts_on": now.AddDate(0, 0, -1).Format(time.DateOnly), "ends_on": now.AddDate(0, 1, 0).Format(time.DateOnly), "reason": "Project period"})
-	amount := int64(850000)
+	const materials int64 = 850000
+	amount := materials + 150000
 	budget := create("/budgets", map[string]any{"cost_centre_id": centre.ID, "fiscal_period_id": period.ID, "currency": "NGN", "reason": "Property repairs", "lines": []map[string]any{{"line_no": 1, "category": "CAPEX", "amount_minor": amount, "approval_threshold_minor": 10000}}})
 	approve := func(action string, operation any) ids.ID {
 		t.Helper()
@@ -56,6 +89,9 @@ func exerciseProjectHandover(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 	activation := approve("COMMERCIAL_BUDGET_ACTIVATION", map[string]any{"budget_id": budget.ID, "budget_version": 1})
 	b.must(b.owner, "POST", "/budgets/"+budget.ID.String()+"/activate", map[string]any{"version": budget.Version, "approval_id": activation, "reason": "Approved capital budget"}, 200)
 	input := map[string]any{"property_id": b.property, "budget_id": budget.ID, "budget_line_no": 1, "contractor_account_id": principalID, "inspector_account_id": inspectorID, "scope": "Repair garden wall", "currency": "NGN", "budget_minor": amount, "expires_at": now.Add(24 * time.Hour)}
+	input["design_appointment_id"], input["design_report_id"] = appointment.ID, ids.New()
+	b.must(b.owner, "POST", "/project-authorizations", input, 409)
+	input["design_report_id"] = design
 	pending := dataOf[domainkit.ProjectGrant](t, b.must(b.owner, "POST", "/project-authorizations", input, 201))
 	source := "/project-authorizations/" + pending.ID.String()
 	authorize := func(action, digest string, version int64) response {
@@ -64,6 +100,9 @@ func exerciseProjectHandover(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 		return b.must(b.owner, "POST", source+"/"+action, map[string]any{"approval_id": approval, "version": version, "digest": digest, "reason": "Independent project review"}, 200)
 	}
 	grant := dataOf[domainkit.ProjectGrant](t, authorize("approve", pending.Digest, pending.Version))
+	if !grant.MatchesDesign(design) || grant.DesignAppointment == nil || *grant.DesignAppointment != appointment.ID {
+		t.Fatal("unbound source design")
+	}
 	pro := func(token, method, path string, body any, want int) response {
 		t.Helper()
 		return mustStatus(t, p.as(token, method, professional+path, body), want)
@@ -72,47 +111,74 @@ func exerciseProjectHandover(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 	pro(inspector, "POST", "/project-contracts", terms, 403)
 	pro(principal, "POST", "/project-contracts", terms, 201)
 	contract := "/project-contracts/" + grant.Contract.String()
-	line := domainkit.ProjectLine{ID: ids.New(), Kind: "MATERIAL", Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Specification: "Sealed Portland cement bag", Unit: "BAG", Quantity: "1", Ceiling: amount}
-	plan := domainkit.ProjectSchedule{Grant: grant, Version: 1, Lines: []domainkit.ProjectLine{line}}
+	line := domainkit.ProjectLine{ID: ids.New(), Kind: "MATERIAL", Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Specification: "Sealed Portland cement bag", Unit: "BAG", Quantity: "1", Ceiling: materials, InvoiceRequired: true}
+	trade := domainkit.ProjectLine{ID: ids.New(), Kind: "TRADE", Type: ids.MustParse(category), Specification: "Repair garden wall", Unit: "HOUR", Quantity: "2", Ceiling: 150000}
+	plan := domainkit.ProjectSchedule{Grant: grant, Version: 1, Lines: []domainkit.ProjectLine{line, trade}}
 	plan.Digest = plan.ComputeDigest()
 	pro(principal, "POST", contract+"/boq", map[string]any{"version": 1, "lines": plan.Lines}, 200)
 	review := map[string]any{"version": 2, "decision": "APPROVED", "digest": plan.Digest, "reason": "Specification checked against site requirements"}
 	pro(principal, "POST", contract+"/review", review, 403)
 	pro(inspector, "POST", contract+"/review", review, 200)
 	authorize("schedule", plan.Digest, plan.Version)
-	supply := "/project-supply"
-	request := domainkit.ProjectRequest{Line: line.ID, Contract: grant.Contract, Digest: plan.Digest, Listings: []ids.ID{ids.MustParse(product)}, Deadline: now.Add(12 * time.Minute)}
-	orderRequest := dataOf[reference](t, pro(principal, "POST", supply+"/requests", request, 201))
-	path := supply + "/" + orderRequest.ID.String()
-	sell := func(path string, body any, want int) response {
+	photo := exerciseProjectTrade(t, p, plan, service, seller, principal, inspector, upload)
+	return b, func(warehouse, product, variant string) {
 		t.Helper()
-		return mustStatus(t, p.as(seller, "POST", vendor+path, body), want)
-	}
-	lot := dataOf[struct {
-		ID ids.ID `json:"lot_id"`
-	}](t, sell("/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": variant, "batch": "SITE-REPAIR", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}, 201))
-	offer := dataOf[reference](t, sell(path+"/bids", map[string]any{"listing_id": product, "listing_version": 1, "variant_id": variant, "lot_id": lot.ID, "quantity": "1", "amount_minor": amount, "expires_at": now.Add(10 * time.Minute), "terms": "Same day delivery"}, 201))
-	award := dataOf[reference](t, pro(principal, "POST", path+"/awards", map[string]any{"version": 1, "offer_id": offer.ID, "amount_minor": amount}, 201))
-	sell(path+"/dispatch", map[string]any{"version": 1, "order_id": award.ID}, 200)
-	handover := contract + "/handover"
-	pro(principal, "GET", handover, nil, 409)
-	for i, step := range []string{"receipts", "usage"} {
-		pro(principal, "POST", path+"/"+step, map[string]any{"order_id": award.ID, "version": i + 2, "reference": ids.New(), "action": []string{"RECEIVE", "CONSUME"}[i], "quantity": "1", "reason": "Site wall repair"}, 200)
-	}
-	current := dataOf[struct {
-		Version int64                    `json:"version"`
-		Outcome domainkit.ProjectOutcome `json:"outcome"`
-	}](t, pro(principal, "GET", handover, nil, 200))
-	if !current.Outcome.Valid(plan, time.Now().UTC()) || current.Outcome.Total != amount {
-		t.Fatal("unreconciled project evidence")
-	}
-	submission := dataOf[domainkit.ProjectHandover](t, pro(principal, "POST", handover, map[string]any{"version": current.Version, "digest": current.Outcome.Digest, "reason": "Wall repair completed"}, 200))
-	review["version"], review["digest"], review["reason"] = submission.Version, submission.Digest, "Independent material usage and site inspection completed"
-	pro(principal, "POST", handover+"/review", review, 403)
-	approved := dataOf[domainkit.ProjectHandover](t, pro(inspector, "POST", handover+"/review", review, 200))
-	receipt := dataOf[domainkit.ProjectReceipt](t, authorize("handover", approved.Digest, approved.Version))
-	saved := dataOf[domainkit.ProjectReceipt](t, b.must(b.owner, "GET", source+"/handover", nil, 200))
-	if receipt.Acceptance == nil || saved.Acceptance == nil || *saved.Acceptance != *receipt.Acceptance || saved.Handover.Digest != approved.Digest || !saved.Handover.Approved(plan, time.Now().UTC()) {
-		t.Fatal("handover did not bind the exact approved project")
+		b.stepUp(b.owner)
+		b.stepUp(b.approver)
+		now := time.Now().UTC()
+		supply := "/project-supply"
+		request := domainkit.ProjectRequest{Line: line.ID, Contract: grant.Contract, Digest: plan.Digest, Listings: []ids.ID{ids.MustParse(product)}, Deadline: now.Add(12 * time.Minute)}
+		orderRequest := dataOf[reference](t, pro(principal, "POST", supply+"/requests", request, 201))
+		path := supply + "/" + orderRequest.ID.String()
+		sell := func(path string, body any, want int) response {
+			t.Helper()
+			return mustStatus(t, p.as(seller, "POST", vendor+path, body), want)
+		}
+		lot := dataOf[struct {
+			ID ids.ID `json:"lot_id"`
+		}](t, sell("/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": variant, "batch": "SITE-REPAIR", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}, 201))
+		offer := dataOf[reference](t, sell(path+"/bids", map[string]any{"listing_id": product, "listing_version": 1, "variant_id": variant, "lot_id": lot.ID, "quantity": "1", "amount_minor": materials, "expires_at": now.Add(10 * time.Minute), "terms": "Same day delivery"}, 201))
+		award := dataOf[reference](t, pro(principal, "POST", path+"/awards", map[string]any{"version": 1, "offer_id": offer.ID, "amount_minor": materials}, 201))
+		sell(path+"/dispatch", map[string]any{"version": 1, "order_id": award.ID}, 200)
+		handover := contract + "/handover"
+		pro(principal, "GET", handover, nil, 409)
+		invoiceInput := map[string]any{"order_id": award.ID, "version": 2, "reference": ids.New(), "quantity": "1", "amount_minor": materials + 1}
+		sell(path+"/invoices", invoiceInput, 404)
+		invoiceInput["amount_minor"] = materials
+		invoice := dataOf[domainkit.ProjectMatchInput](t, sell(path+"/invoices", invoiceInput, 201))
+		invoice.Order = award.ID
+		pro(principal, "POST", path+"/match-invoice", invoice, 409)
+		for i, step := range []string{"receipts", "usage"} {
+			pro(principal, "POST", path+"/"+step, map[string]any{"order_id": award.ID, "version": i + 3, "reference": ids.New(), "action": []string{"RECEIVE", "CONSUME"}[i], "quantity": "1", "reason": "Site wall repair"}, 200)
+		}
+		pro(principal, "GET", handover, nil, 409)
+		invoice.Version = 5
+		pro(inspector, "POST", path+"/match-invoice", invoice, 404)
+		pro(principal, "POST", path+"/match-invoice", invoice, 200)
+		current := dataOf[struct {
+			Version int64                    `json:"version"`
+			Outcome domainkit.ProjectOutcome `json:"outcome"`
+		}](t, pro(principal, "GET", handover, nil, 200))
+		if !current.Outcome.Valid(plan, time.Now().UTC()) || current.Outcome.Total != amount {
+			t.Fatal("unreconciled project evidence")
+		}
+		submission := dataOf[domainkit.ProjectHandover](t, pro(principal, "POST", handover, map[string]any{"version": current.Version, "digest": current.Outcome.Digest, "reason": "Wall repair completed"}, 200))
+		review["version"], review["digest"], review["reason"] = submission.Version, submission.Digest, "Independent material usage and site inspection completed"
+		pro(principal, "POST", handover+"/review", review, 403)
+		approved := dataOf[domainkit.ProjectHandover](t, pro(inspector, "POST", handover+"/review", review, 200))
+		evidence := source + "/handover/evidence"
+		wrong := photo
+		wrong.Request = ids.New()
+		b.must(b.owner, "POST", evidence, wrong, 404)
+		link := dataOf[domainkit.VisitLink](t, b.must(b.owner, "POST", evidence, photo, 200))
+		if !link.Valid(time.Now().UTC()) {
+			t.Fatal("missing source evidence access")
+		}
+		receipt := dataOf[domainkit.ProjectReceipt](t, authorize("handover", approved.Digest, approved.Version))
+		b.must(b.owner, "POST", evidence, photo, 404)
+		saved := dataOf[domainkit.ProjectReceipt](t, b.must(b.owner, "GET", source+"/handover", nil, 200))
+		if receipt.Acceptance == nil || saved.Acceptance == nil || *saved.Acceptance != *receipt.Acceptance || saved.Handover.Digest != approved.Digest || !saved.Handover.Approved(plan, time.Now().UTC()) {
+			t.Fatal("handover did not bind the exact approved project")
+		}
 	}
 }

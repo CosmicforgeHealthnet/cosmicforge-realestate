@@ -24,20 +24,58 @@ import (
 func TestEquipmentRental(t *testing.T)              { exerciseEquipmentRental(t, "depot") }
 func TestSiteDeliveredEquipmentRental(t *testing.T) { exerciseEquipmentRental(t, "site") }
 func TestFailedRentalDelivery(t *testing.T)         { exerciseEquipmentRental(t, "failed") }
+func TestReferredPartialRentalRefund(t *testing.T)  { exerciseEquipmentRental(t, "partial") }
+func TestMandatoryRentalOperator(t *testing.T)      { exerciseEquipmentRental(t, "operator") }
 func exerciseEquipmentRental(t *testing.T, mode string) {
-	site := mode != "depot"
+	required := mode == "operator"
+	site := mode == "site" || mode == "failed"
+	partial := mode == "partial"
+	wantAmount, wantAssessment := 5000.0, 1500.0
+	if partial {
+		wantAmount, wantAssessment = 4000.0, 1000.0
+	}
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var funding, extraFunding, referral atomic.Value
 	var forged atomic.Bool
 	adminCase := ids.New()
 	wallet, identity := ids.New(), ids.New()
-	var revoked, licenseLost atomic.Bool
+	var revoked, licenseLost, expiredCover atomic.Bool
+	var policyProof atomic.Value
+	policyCheck, policyDocument := ids.New(), ids.New()
 	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
 			t.Error("unsigned readback")
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if required && strings.HasPrefix(r.URL.Path, "/internal/v1/verifications") {
+			switch {
+			case r.Method == "POST" && r.URL.Path == "/internal/v1/verifications":
+				var d map[string]any
+				if err := json.NewDecoder(r.Body).Decode(&d); err != nil {
+					t.Error(err)
+					return
+				}
+				d["verification_id"] = policyCheck
+				policyProof.Store(d)
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": d})
+				return
+			case r.Method == "POST":
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{}})
+				return
+			case r.URL.Path == "/internal/v1/verifications/"+policyCheck.String():
+				d := map[string]any{}
+				for k, v := range policyProof.Load().(map[string]any) {
+					d[k] = v
+				}
+				d["status"], d["expires_at"] = "VERIFIED", time.Now().UTC().AddDate(0, 1, 0)
+				if expiredCover.Load() {
+					d["expires_at"] = time.Now().UTC().Add(-time.Hour)
+				}
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": d})
+				return
+			}
+		}
 		if r.Method == "POST" {
 			var d map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&d); err != nil {
@@ -46,14 +84,14 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 			}
 			switch r.URL.Path {
 			case "/internal/v1/rental-return-reviews":
-				if d["amount_minor"] != 5000.0 || d["rental_id"] != d["quote_id"] || len(d["digest"].(string)) != 64 {
+				if d["amount_minor"] != wantAmount || d["rental_id"] != d["quote_id"] || len(d["digest"].(string)) != 64 {
 					t.Error("wrong dispute", d)
 				}
 				referral.Store(d)
 			case "/internal/v1/cases":
 				req := referral.Load().(map[string]any)
 				attrs := d["attributes"].(map[string]any)
-				if d["source_reference"] != "rental-deposit:"+req["return_id"].(string) || attrs["digest"] != req["digest"] || attrs["inspection"].(map[string]any)["assessment_minor"] != 1500.0 {
+				if d["source_reference"] != "rental-deposit:"+req["return_id"].(string) || attrs["digest"] != req["digest"] || attrs["inspection"].(map[string]any)["assessment_minor"] != wantAssessment {
 					t.Error("unbound review", d)
 				}
 				d["id"] = adminCase
@@ -112,7 +150,7 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
 	}))
 	defer verify.Close()
-	if site {
+	if site || partial {
 		t.Setenv("ADMIN_SERVICE_URL", verify.URL)
 	}
 	t.Setenv("PAYMENT_SERVICE_URL", verify.URL)
@@ -136,8 +174,11 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	if _, err = seed.Apply(ctx, k.RT.Pool); err != nil {
 		t.Fatal(err)
 	}
-	owner, workspace, product, depot, _ := seedRentalProduct(t, k, proofs)
+	owner, workspace, product, depot, _ := seedRentalProduct(t, k, proofs, required)
 	k.Media.Reply = func(c domaintest.Call) (int, any) {
+		if c.Path == "/internal/v1/media/"+policyDocument.String() {
+			return 200, map[string]any{"media_id": policyDocument, "owner_domain": "artisan", "owner_type": "USER", "owner_id": owner, "media_class": "VERIFICATION_DOCUMENT", "access_classification": "DOMAIN_RESTRICTED", "status": "READY", "scan_status": "CLEAN"}
+		}
 		return 200, map[string]any{"media_id": strings.TrimPrefix(c.Path, "/internal/v1/media/"), "owner_domain": "artisan", "owner_type": "USER", "owner_id": owner, "media_class": "IMAGE", "access_classification": "DOMAIN_RESTRICTED", "status": "READY", "scan_status": "CLEAN"}
 	}
 	photo := func() ids.ID {
@@ -177,6 +218,20 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	quote["starts_at"] = start.AddDate(0, 0, 3)
 	expect(call(buyer, "quote", quote), 409)
 	quote["starts_at"] = start
+	if required {
+		assertCode := func(code string) {
+			t.Helper()
+			denied := call(buyer, "quote", quote)
+			expect(denied, 409)
+			if !strings.Contains(string(denied.Raw), code) {
+				t.Fatalf("expected %s: %s", code, denied.Raw)
+			}
+		}
+		assertCode("COVERAGE_REQUIRED")
+		evidence := map[string]any{"workspace_id": workspace, "role": "VENDOR", "category_key": "vendor/garden-outdoor-property-exterior/gardening-tools", "cover_kind": "EQUIPMENT", "issuer": "Insurance Test", "policy_number": "ABC-123", "limit_minor": 30000, "currency": "NGN", "exclusions": "Commercial use", "starts_at": time.Now().UTC().Add(-time.Hour), "ends_at": time.Now().UTC().AddDate(0, 1, 0), "media_id": policyDocument}
+		expect(k.Actor(owner, "POST", "/insurance/policies", ids.New().String(), evidence), 202)
+		assertCode("WORKER_UNAVAILABLE")
+	}
 	quote["operator_booking_id"] = ids.New()
 	expect(call(buyer, "quote", quote), 409)
 	operator := seedRentalOperator(t, k, buyer, start, proofs)
@@ -188,9 +243,45 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	operatorTerms := map[string]any{"digest": withOperator["digest"], "version": 1}
 	expect(call(buyer, operatorBooking+"/reserve", operatorTerms), 409)
 	licenseLost.Store(false)
+	if required {
+		expiredCover.Store(true)
+		result := call(buyer, operatorBooking+"/reserve", operatorTerms)
+		expect(result, 409)
+		if !strings.Contains(string(result.Raw), "COVERAGE_REQUIRED") {
+			t.Fatal(string(result.Raw))
+		}
+		expiredCover.Store(false)
+	}
 	expect(call(buyer, operatorBooking+"/reserve", operatorTerms), 200)
+	cancelOperator := func() domaintest.Response {
+		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+operator.String()+"/cancel", ids.New().String(), domainkit.BuyerBooking{BookingInput: domainkit.BookingInput{Version: 1, Digest: strings.Repeat("c", 64)}, Buyer: buyer})
+	}
+	expect(cancelOperator(), 409)
+	if required {
+		var supervisor ids.ID
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT t.worker_id FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id WHERE b.id=$1", operator).Scan(&supervisor); err != nil {
+			t.Fatal(err)
+		}
+		session := ids.New()
+		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, supervisor)
+		unassign := func() domaintest.Response {
+			return k.ActorSession(supervisor, session, "POST", "/artisan/bookings/"+operator.String()+"/assign-crew", ids.New().String(), map[string]any{"version": 1, "shift_ids": []ids.ID{}, "reason": "Release the operator for reassignment"})
+		}
+		expect(unassign(), 409)
+		operatorTerms["version"] = 2
+		expect(call(buyer, operatorBooking+"/cancel", operatorTerms), 200)
+		expect(k.Actor(supervisor, "POST", "/artisan/jobs/"+operator.String()+"/stop-work", ids.New().String(), map[string]any{"version": 1, "reason": "Unsafe access to equipment"}), 200)
+		stopped := call(buyer, "quote", quote)
+		expect(stopped, 409)
+		if !strings.Contains(string(stopped.Raw), "SITE_SAFETY_REQUIRED") {
+			t.Fatal(string(stopped.Raw))
+		}
+		expect(k.ActorSession(supervisor, session, "POST", "/artisan/bookings/"+operator.String()+"/assign-crew", ids.New().String(), map[string]any{"version": 2, "shift_ids": []ids.ID{}, "reason": "Reassign operator after cancellation"}), 200)
+		return
+	}
 	operatorTerms["version"] = 2
 	expect(call(buyer, operatorBooking+"/cancel", operatorTerms), 200)
+	expect(cancelOperator(), 200)
 	delete(quote, "operator_booking_id")
 	revoked.Store(true)
 	expect(call(buyer, "quote", quote), 409)
@@ -395,8 +486,31 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 		payment.Refund = 4000
 		payment.Protected = false
 		funding.Store(payment)
-		closed := op("close", true, 17, map[string]any{}, 200)
-		if closed["state"] != "CLOSED" {
+		version := 17
+		if partial {
+			payment.Refund, payment.Protected = 0, true
+			funding.Store(payment)
+			op("remedy", false, 17, map[string]any{"damage_minor": 1000, "detail": "Please return the remaining deposit"}, 200)
+			payment.Refund, payment.Protected = 4000, false
+			funding.Store(payment)
+			op("close", true, 18, map[string]any{}, 409)
+			exec("UPDATE vendor_rentals SET next_payment_check=now() WHERE state='REFUND_DUE'")
+			if e := k.App.Sweep(ctx); e != nil {
+				t.Fatal(e)
+			}
+			op("close", true, 19, map[string]any{}, 409)
+			exec("UPDATE vendor_rental_remedies SET next_attempt=now()")
+			payment.Refund, payment.Protected = 0, true
+			funding.Store(payment)
+			if e := k.App.Sweep(ctx); e != nil {
+				t.Fatal(e)
+			}
+			payment.Refund, payment.Protected = 4000, false
+			funding.Store(payment)
+			version = 20
+		}
+		closed := op("close", true, version, map[string]any{}, 200)
+		if closed["state"] != "CLOSED" || closed["refunded_minor"] != 4000.0 || closed["damage_minor"] != 1000.0 || partial && closed["remedy_state"] != "APPROVED" {
 			t.Fatal(closed)
 		}
 	}
@@ -464,7 +578,7 @@ func seedRentalOperator(t *testing.T, k *domaintest.Kit, buyer ids.ID, start tim
 	exec(`INSERT INTO artisan_service_reviews(service_id,version,policy_id,category_case_id,digest,admin_case,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, service, policy, c, ids.New())
 	end := start.AddDate(0, 0, 1)
 	exec(`INSERT INTO artisan_service_slots(id,service_id,service_version,worker_id,region,zone,starts_at,ends_at) VALUES($1,$2,1,$3,'NG-LA','Africa/Lagos',$4,$5)`, slot, service, owner, start, end)
-	exec(`INSERT INTO artisan_service_bookings(id,slot_id,buyer_ref,snapshot,digest,state,expires_at,accepted_at) VALUES($1,$2,$3,'{}',repeat('c',64),'CONFIRMED',$4,now())`, booking, slot, buyer, end)
+	exec(`INSERT INTO artisan_service_bookings(id,slot_id,buyer_ref,snapshot,digest,state,expires_at,accepted_at) VALUES($1,$2,$3,$5,repeat('c',64),'CONFIRMED',$4,now())`, booking, slot, buyer, end, domainkit.BookingTerms{Service: domainkit.PublicService{ID: service}})
 	member, qual, shift, doc, cert, identity, license := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	exec(`INSERT INTO provider_staff(id,workspace_id,invited_by,invitee_email,account_id,permissions,state,notification_recipient,accepted_at) VALUES($1,$2,$3,'qualified-operator@example.test',$4,ARRAY['ARTISAN_FIELD'],'ACTIVE',$5,now())`, member, workspace, owner, worker, ids.New())
 	exec(`INSERT INTO artisan_worker_checks(id,membership_id,category_key,worker_name,identity_media,trade_media,identity_case,trade_case) VALUES($1,$2,$3,'Equipment Operator',$4,$5,$6,$7)`, qual, member, category, doc, cert, identity, license)
@@ -481,7 +595,7 @@ func seedRentalOperator(t *testing.T, k *domaintest.Kit, buyer ids.ID, start tim
 	return booking
 }
 
-func seedRentalProduct(t *testing.T, k *domaintest.Kit, proofs map[string]map[string]any) (ids.ID, string, ids.ID, ids.ID, ids.ID) {
+func seedRentalProduct(t *testing.T, k *domaintest.Kit, proofs map[string]map[string]any, required ...bool) (ids.ID, string, ids.ID, ids.ID, ids.ID) {
 	t.Helper()
 	exec := func(sql string, args ...any) {
 		t.Helper()
@@ -515,7 +629,7 @@ func seedRentalProduct(t *testing.T, k *domaintest.Kit, proofs map[string]map[st
 	product, sku, depot := ids.New(), ids.New(), ids.New()
 	exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
  INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
- SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Mower", "region": "NG-LA", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "EACH", "operator_required": false}, "listing_modes": []string{"RENTAL"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Mower", "region": "NG-LA", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "EACH", "operator_required": len(required) > 0 && required[0]}, "listing_modes": []string{"RENTAL"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
 	exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
 
 	exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)

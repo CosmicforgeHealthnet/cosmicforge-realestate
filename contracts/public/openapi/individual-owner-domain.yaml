@@ -10441,6 +10441,13 @@ components:
           type: string
         currency:
           type: string
+        design_appointment_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        design_digest:
+          type: string
         digest:
           type: string
         expires_at:
@@ -10517,6 +10524,30 @@ components:
         - outcome
         - digest
       type: object
+    ProjectInvoiceMatch:
+      properties:
+        amount_minor:
+          type: integer
+        digest:
+          type: string
+        invoice_id:
+          format: uuid
+          type: string
+        order_id:
+          format: uuid
+          type: string
+        quantity:
+          type: string
+        receipt_digest:
+          type: string
+      required:
+        - order_id
+        - invoice_id
+        - amount_minor
+        - quantity
+        - digest
+        - receipt_digest
+      type: object
     ProjectLine:
       properties:
         ceiling_minor:
@@ -10524,6 +10555,8 @@ components:
         id:
           format: uuid
           type: string
+        invoice_required:
+          type: boolean
         kind:
           type: string
         quantity:
@@ -10557,6 +10590,10 @@ components:
           type: string
         evidence_digest:
           type: string
+        invoice_matches:
+          items:
+            $ref: '#/components/schemas/ProjectInvoiceMatch'
+          type: array
         line_id:
           format: uuid
           type: string
@@ -10583,6 +10620,8 @@ components:
           format: uuid
           type: string
         currency:
+          type: string
+        design_digest:
           type: string
         digest:
           type: string
@@ -10634,6 +10673,12 @@ components:
         currency:
           enum:
             - NGN
+          type: string
+        design_appointment_id:
+          format: uuid
+          type: string
+        design_report_id:
+          format: uuid
           type: string
         expires_at:
           format: date-time

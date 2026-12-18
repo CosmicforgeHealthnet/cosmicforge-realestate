@@ -18,20 +18,31 @@ type providerJourney struct {
 	*crossEnv
 	reviewer, supervisor, owner, email, code, workspace, flow string
 	checker                                                   *bizUser
+	reviewerID                                                ids.ID
 }
 
 func startProviderJourney(t *testing.T, rental bool) *providerJourney {
 	t.Helper()
-	p := startCrossPlatform(t)
 	if rental {
+		return startProviderTest(t, []string{"VENDOR"}, "VENDOR_RENTAL")
+	}
+	return startProviderTest(t, []string{"VENDOR"})
+}
+
+func startProviderTest(t *testing.T, roles []string, categories ...string) *providerJourney {
+	t.Helper()
+	p := startCrossPlatform(t)
+	if len(categories) > 0 {
 		// Restrict category activation to this disposable, loopback test rail.
+		allowed := `"MANAGER_FEE","` + strings.Join(categories, `","`) + `"`
 		for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
-			env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","VENDOR_RENTAL"`, 1)
+			env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, allowed, 1)
 		}
 		p.startAPI(platform.PaymentService)
 		p.restartWorker(platform.PaymentService)
 		for _, env := range []map[string]string{p.apiEnv[platform.MarketplaceService], p.env[platform.MarketplaceService]} {
 			env["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
+			env["MEDIA_SERVICE_URL"] = p.internal[platform.MediaDocumentService]
 		}
 		p.startAPI(platform.MarketplaceService)
 		p.restartWorker(platform.MarketplaceService)
@@ -48,14 +59,21 @@ func startProviderJourney(t *testing.T, rental bool) *providerJourney {
 	}
 	p.startAPI(platform.ArtisanService)
 	p.restartWorker(platform.ArtisanService)
-	j := &providerJourney{crossEnv: p, email: "garden-vendor@example.test"}
-	j.reviewer, _ = p.domainUser(platform.DomainAdmin, "reviewer@admin.cross")
+	j := &providerJourney{crossEnv: p}
+	j.reviewer, j.reviewerID = p.domainUser(platform.DomainAdmin, "reviewer@admin.cross")
 	j.supervisor, _ = p.domainUser(platform.DomainAdmin, "supervisor@admin.cross")
 	j.checker = p.adminMFA(j.supervisor)
+	return j.newProvider("garden-vendor@example.test", roles)
+}
+
+// Keep the signed-in reviewers while giving each company a distinct owner.
+func (base *providerJourney) newProvider(email string, roles []string) *providerJourney {
+	base.t.Helper()
+	j := &providerJourney{crossEnv: base.crossEnv, reviewer: base.reviewer, reviewerID: base.reviewerID, supervisor: base.supervisor, checker: base.checker, email: email}
 	c := j.request("", "POST", providerPrefix+"/auth/otp/request", map[string]any{"email": j.email, "purpose": "ACCESS"}, 202)
-	j.code = p.capturedCode(j.email)
+	j.code = j.capturedCode(j.email)
 	j.owner = j.request("", "POST", providerPrefix+"/auth/otp/verify", map[string]any{"challenge_id": c["challenge_id"], "code": j.code}, 200)["access_token"].(string)
-	draft := j.request(j.owner, "POST", providerPrefix+"/onboarding", map[string]any{"legal_type": "BUSINESS", "roles": []string{"VENDOR"}}, 201)
+	draft := j.request(j.owner, "POST", providerPrefix+"/onboarding", map[string]any{"legal_type": "BUSINESS", "roles": roles}, 201)
 	j.workspace = draft["workspace_id"].(string)
 	j.flow = draft["id"].(string)
 	return j

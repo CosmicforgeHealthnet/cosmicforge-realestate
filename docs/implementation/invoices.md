@@ -10,6 +10,8 @@ Issue with `POST /finance/invoices/{id}/issue` after email step-up, specifying t
 
 `GET /finance/invoices/{id}` shows the items, credits and current amounts. `GET /finance/invoices`, `/finance/expenses`, `/finance/earnings`, `/finance/statements` and `/finance/reconciliation` take a workspace and optional role and warehouse filters. Vendor and Artisan amounts stay separate by role, direction and source. A production advance contributes only once its allocation is known. A rejected or unallocated collection does not reduce a receivable. Cash receipts stay in a separate category. Credits awaiting refund or changed source obligations go to review. A worker records one overdue reminder per issued invoice using row locks and the transactional outbox.
 
+Migration 95 keeps manufacturing installments separate and schedules a fresh signed Payment readback every ten minutes after allocation. An allocated advance can appear in the dashboard before production finishes. The final invoice still requires the production receipt and the agreed price. Only a known fee on each installment gives an aggregate fee. A missing fee remains unknown during upgrade. A reversed installment no longer reduces the receivable and puts an existing invoice into review. A refresh of a previously paid deposit cannot settle the balance. Existing payment readbacks must be retained during rollback.
+
 `POST /finance/expenses` records a referenced cost and can assign it to a compatible invoice or warehouse. Margin is reported against recorded costs when the tax and fee bases are known. Missing bases are counted explicitly. This does not constitute inventory valuation, statutory reporting, payroll or automatic tax filing.
 
 ## Statement downloads

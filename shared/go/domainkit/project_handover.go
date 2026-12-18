@@ -17,25 +17,27 @@ import (
 // Line evidence references immutable site entries or a completed, accepted
 // trade report. The amount is the agreed supply price, never a payment claim.
 type ProjectLineOutcome struct {
-	Line     ids.ID  `json:"line_id"`
-	Request  ids.ID  `json:"request_id"`
-	Amount   int64   `json:"amount_minor"`
-	Evidence string  `json:"evidence_digest"`
-	Booking  *ids.ID `json:"booking_id,omitempty"`
-	Orders   int     `json:"received_orders,omitempty"`
-	Consumed string  `json:"consumed,omitempty"`
-	Waste    string  `json:"waste,omitempty"`
-	Loss     string  `json:"loss,omitempty"`
-	Returned string  `json:"returned,omitempty"`
+	Line     ids.ID                `json:"line_id"`
+	Request  ids.ID                `json:"request_id"`
+	Amount   int64                 `json:"amount_minor"`
+	Evidence string                `json:"evidence_digest"`
+	Booking  *ids.ID               `json:"booking_id,omitempty"`
+	Orders   int                   `json:"received_orders,omitempty"`
+	Consumed string                `json:"consumed,omitempty"`
+	Waste    string                `json:"waste,omitempty"`
+	Loss     string                `json:"loss,omitempty"`
+	Returned string                `json:"returned,omitempty"`
+	Invoices []ProjectInvoiceMatch `json:"invoice_matches,omitempty"`
 }
 type ProjectOutcome struct {
-	Grant    ids.ID               `json:"grant_id"`
-	Contract ids.ID               `json:"contract_id"`
-	Schedule string               `json:"schedule_digest"`
-	Lines    []ProjectLineOutcome `json:"lines"`
-	Total    int64                `json:"supply_total_minor"`
-	Currency string               `json:"currency"`
-	Digest   string               `json:"digest"`
+	Grant        ids.ID               `json:"grant_id"`
+	Contract     ids.ID               `json:"contract_id"`
+	Schedule     string               `json:"schedule_digest"`
+	DesignDigest string               `json:"design_digest,omitempty"`
+	Lines        []ProjectLineOutcome `json:"lines"`
+	Total        int64                `json:"supply_total_minor"`
+	Currency     string               `json:"currency"`
+	Digest       string               `json:"digest"`
 }
 
 func (p ProjectOutcome) ComputeDigest() string {
@@ -67,14 +69,15 @@ func (x ProjectLineOutcome) balances(line ProjectLine) bool {
 	return target.Sign() == 0
 }
 func (p ProjectOutcome) Valid(s ProjectSchedule, now time.Time) bool {
-	if !s.Valid(now) || p.Contract != s.Grant.Contract || p.Grant != s.Grant.ID || p.Schedule != s.Digest || p.Currency != s.Grant.Currency || len(p.Lines) != len(s.Lines) || p.Digest != p.ComputeDigest() {
+	if !s.Valid(now) || p.Contract != s.Grant.Contract || p.Grant != s.Grant.ID || p.Schedule != s.Digest || p.DesignDigest != s.Grant.DesignDigest || p.Currency != s.Grant.Currency || len(p.Lines) != len(s.Lines) || p.Digest != p.ComputeDigest() {
 		return false
 	}
 	seen := map[ids.ID]bool{}
+	matchedIDs := map[ids.ID]bool{}
 	var sum int64
 	for i, x := range p.Lines {
 		line := s.Lines[i]
-		if line.ID != x.Line || x.Request.ValidateV7() != nil || seen[x.Request] || x.Amount <= 0 || x.Amount > line.Ceiling || len(x.Evidence) != 64 {
+		if line.ID != x.Line || x.Request.ValidateV7() != nil || seen[x.Request] || x.Amount <= 0 || x.Amount > line.Ceiling || !projectDigest(x.Evidence) || !x.matched(line, matchedIDs) {
 			return false
 		}
 		if line.Kind == "TRADE" {

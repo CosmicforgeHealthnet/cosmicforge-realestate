@@ -90,7 +90,7 @@ func (s *svc) syncRentalPayments(ctx context.Context) error {
 		switch {
 		case b.State == "PAYMENT_PENDING" && (d.State == "CANCELLED" || d.State == "VERIFIED_FAILURE" || d.State == "EXPIRED"):
 			b.State = "CANCELLED"
-		case b.State == "REFUND_DUE" && d.Refund > 0 && d.Refund == b.Terms.Deposit-b.Damage:
+		case canCloseRental(b, d) && d.Refund > 0:
 			b.State = "CLOSED"
 			b.Refund = d.Refund
 		case b.State == "CLOSED" && b.Refund != d.Refund:

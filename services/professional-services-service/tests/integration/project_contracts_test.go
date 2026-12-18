@@ -243,4 +243,48 @@ func TestIndependentProjectApproval(t *testing.T) {
 	if r := read(platform.ArtisanService); r.Status < 400 {
 		t.Fatal("revoked source")
 	}
+	// Independent designs are scoped to a verified professional, property and
+	// source appointment. An unrelated report cannot be substituted by a client.
+	designer := create("ARCHITECT")
+	for _, source := range []platform.Domain{platform.DomainIndividualOwner, platform.DomainBusinessOperations} {
+		appointment, reportID, wrongReport := ids.New(), ids.New(), ids.New()
+		g := grant
+		g.ID, g.Source, g.Contract, g.Property, g.Project = ids.New(), source, ids.New(), ids.New(), ids.New()
+		var projected atomic.Value
+		serve := func(c domaintest.Call) (int, any) {
+			if c.Method != "GET" || !strings.HasSuffix(c.Path, "/project-authorizations/"+g.ID.String()) {
+				t.Error("wrong design source path")
+			}
+			return 200, projected.Load()
+		}
+		designGrant := func(media ids.ID) domaintest.Response {
+			candidate := g
+			if !candidate.BindDesign(&appointment, &media) {
+				t.Fatal("invalid fixture design")
+			}
+			candidate.Digest = candidate.ComputeDigest()
+			projected.Store(candidate)
+			return post(contractor, "", map[string]any{"source_domain": source, "grant_id": candidate.ID, "digest": candidate.Digest})
+		}
+		if source == platform.DomainIndividualOwner {
+			k.Owner.Reply = serve
+			engagement := ids.New()
+			if _, e := k.RT.Pool.Exec(t.Context(), `INSERT INTO owner_engagements(id,owner_appointment_id,professional_account_id,professional_ref,property_id,purpose,status,owner_version)
+ VALUES($1,$2,$3,$3,$4,'OTHER','ACCEPTED',4)`, engagement, appointment, designer, g.Property); e != nil {
+				t.Fatal(e)
+			}
+			if _, e := k.RT.Pool.Exec(t.Context(), `INSERT INTO owner_engagement_updates(id,engagement_id,update_type,body,created_by)
+ VALUES($1,$2,'REPORT',jsonb_build_object('report_media_id',$3::uuid,'report_signed',true),$4)`, ids.New(), engagement, reportID, designer); e != nil {
+				t.Fatal(e)
+			}
+		} else {
+			k.Business.Reply = serve
+			if _, e := k.RT.Pool.Exec(t.Context(), `INSERT INTO appointments(id,business_appointment_id,organisation_id,property_id,professional_account_id,kind,title,state,business_state,report_reference)
+ VALUES($1,$2,$3,$4,$5,'ARCHITECT','Site plans','COMPLETED','COMPLETED',$6)`, ids.New(), appointment, ids.New(), g.Property, designer, reportID); e != nil {
+				t.Fatal(e)
+			}
+		}
+		expect(designGrant(wrongReport), 403)
+		expect(designGrant(reportID), 201)
+	}
 }

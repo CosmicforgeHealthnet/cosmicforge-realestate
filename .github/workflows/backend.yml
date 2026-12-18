@@ -127,13 +127,27 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:9000/minio/health/ready && break; sleep 1; done
           curl -sf http://127.0.0.1:9000/minio/health/ready
           echo "CF_TEST_S3_ENDPOINT=http://127.0.0.1:9000" >> "$GITHUB_ENV"
-      - name: Ensure the Provider restore test has a compatible PostgreSQL client
+      - name: Use backup clients from the same PostgreSQL service as the restore test
         if: matrix.module == 'services/artisan-service'
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          if ! command -v pg_dump || ! command -v pg_restore || [ "$(pg_dump --version | awk '{print $3}' | cut -d. -f1)" -lt 16 ]; then
-            sudo apt-get update
-            sudo apt-get install -y postgresql-client-16
-          fi
+          set -eu
+          test -n "$POSTGRES_CONTAINER"
+          tools="$RUNNER_TEMP/provider-postgres"
+          mkdir -p "$tools"
+          for client in pg_dump pg_restore; do
+            cat > "$tools/$client" <<'SH'
+          #!/usr/bin/env bash
+          set -eu
+          exec docker exec -i -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGSSLMODE \
+            "$CF_POSTGRES_CONTAINER" "${0##*/}" "$@"
+          SH
+            chmod +x "$tools/$client"
+            CF_POSTGRES_CONTAINER="$POSTGRES_CONTAINER" "$tools/$client" --version
+          done
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "CF_POSTGRES_CONTAINER=$POSTGRES_CONTAINER" >> "$GITHUB_ENV"
       - name: go test -race (unit, integration, migrations, contracts)
         run: |
           set -o pipefail

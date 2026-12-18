@@ -1,0 +1,39 @@
+package usecases
+
+import (
+	"slices"
+
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+)
+
+// Store purpose labels only. The address, people, tax and bank details stay
+// in restricted Media. Payment still owns beneficiary authentication.
+func legalProofTypes(legal string) (required, optional []string) {
+	optional = []string{"TAX_REGISTRATION", "BUSINESS_LICENCE", "BANK_CONFIRMATION"}
+	if legal == "BUSINESS" {
+		return []string{"BUSINESS_REGISTRATION_DOCUMENT", "REGISTERED_ADDRESS", "BENEFICIAL_OWNERS", "AUTHORIZED_REPRESENTATIVES", "SIGNATORY_AUTHORITY"}, optional
+	}
+	return []string{"IDENTITY_DOCUMENT", "CONTACT_ADDRESS", "WORK_DETAILS"}, optional
+}
+
+func (c workspaceVerification) validateProofTypes() error {
+	// Existing clients send a single dossier with optional supporting files.
+	if len(c.proofTypes) == 0 {
+		return nil
+	}
+	if c.Requirement == categoryEligibility || len(c.proofTypes) != len(c.evidence) {
+		return apperrors.InvalidRequest("Supply one legal evidence type per document on a common case only.")
+	}
+	required, optional := legalProofTypes(c.legalType)
+	for _, kind := range c.proofTypes {
+		if !slices.Contains(required, kind) && !slices.Contains(optional, kind) {
+			return apperrors.InvalidRequest("Select an evidence type for the current legal entity.")
+		}
+	}
+	for _, kind := range required {
+		if !slices.Contains(c.proofTypes, kind) {
+			return apperrors.Unprocessable("LEGAL_EVIDENCE_INCOMPLETE", "Missing legal evidence for "+kind+".")
+		}
+	}
+	return nil
+}

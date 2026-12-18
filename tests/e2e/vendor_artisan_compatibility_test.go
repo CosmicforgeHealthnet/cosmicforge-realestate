@@ -713,6 +713,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	if !bytes.Contains(crewView.body, []byte("Morgan Edwards")) || bytes.Contains(crewView.body, []byte(identityProof.String())) {
 		t.Fatal("buyer crew disclosure mismatch")
 	}
+	supply, finishProject := beginSupplyProject(t, p, session.AccessToken, work.ID, tradeLeaf, uploadProof)
 	active := checkRoles("ACTIVE")
 	rolePath := canonical + "/roles/" + active.ID
 	pause := map[string]any{"version": active.Version}
@@ -837,8 +838,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			cashier := canonical + "/memberships/" + member.ID
 			call("GET", cashier+"?view=VENDOR", employee.AccessToken, nil, "", 200)
 			call("GET", cashier+"?view=ARTISAN", employee.AccessToken, nil, "", 403)
-			exerciseManagerPurchase(t, p, session.AccessToken, depot.ID, product.ID, listing.Variants[0].ID)
-			exerciseElectronicRegister(t, p, legacySession.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, draft.WorkspaceID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
+			exerciseManagerPurchase(t, p, supply, session.AccessToken, depot.ID, product.ID, listing.Variants[0].ID)
+			finishProject(depot.ID, product.ID, listing.Variants[0].ID)
+			exerciseElectronicRegister(t, p, session.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, draft.WorkspaceID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
 			var retail struct {
 				ID string `json:"lot_id"`
 			}
@@ -1242,8 +1244,13 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 }
 
 // The test uses signed service identities and a disposable remedy policy.
-// The returned bag represents exactly half of each protected charge share.
+// The returned unit represents exactly half of its goods, fee and tax.
 func exerciseGoodsRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout, intent, reference string, amount int64) {
+	t.Helper()
+	exerciseItemRefund(t, p, policy, rma, checkout, intent, reference, amount, 3)
+}
+
+func exerciseItemRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout, intent, reference string, amount int64, expectedLines int) {
 	t.Helper()
 	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
 	admin := func(method, path string, body any) map[string]any {
@@ -1257,9 +1264,10 @@ func exerciseGoodsRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout
 	})
 	authority := "goods-return:" + rma + ":" + review["digest"].(string)
 	allocation := p.checked(p.signedCall(platform.MarketplaceService, platform.PaymentService, serviceauth.Delegation{}, "GET", "/internal/v1/allocations/"+review["allocation_id"].(string), nil, ""), 200)
-	if allocation["intent_id"] != intent || len(allocation["lines"].([]any)) != 3 {
+	if allocation["intent_id"] != intent || len(allocation["lines"].([]any)) != expectedLines {
 		t.Fatal("goods allocation", allocation)
 	}
+	variant := review["variant_id"].(string)
 	admin("POST", "transaction-funding", map[string]any{"intent_id": intent, "settlement_ref": p.paystack.settle(reference), "cash_evidence_ref": "test-bank-goods", "approvers": []string{"finance-a", "finance-b"}})
 	admin("POST", "remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "test-review", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "refund_strategies": []string{"WALLET_CREDIT"}, "evidence_services": []string{string(platform.ArtisanService)}})
 	ev := ids.New()
@@ -1267,6 +1275,10 @@ func exerciseGoodsRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout
 	var confirmed int64
 	for _, raw := range allocation["lines"].([]any) {
 		line := raw.(map[string]any)
+		if line["component_ref"] != variant && line["component_ref"] != "tax-"+variant {
+			// A second seller or the installer keeps their own allocation.
+			continue
+		}
 		share := int64(line["amount_minor"].(float64)) / 2
 		caseID := ids.New()
 		admin("POST", "financial-cases", map[string]any{"case_id": caseID, "line_id": line["line_id"], "kind": "REFUND_REVIEW", "contested_minor": share, "claimant_ref": "payer", "respondent_ref": review["order_id"], "authority_ref": authority, "reason_ref": "returned-goods", "evidence_ids": []ids.ID{ev}})

@@ -5629,6 +5629,13 @@ components:
           type: string
         currency:
           type: string
+        design_appointment_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        design_digest:
+          type: string
         digest:
           type: string
         expires_at:
@@ -5678,6 +5685,8 @@ components:
         id:
           format: uuid
           type: string
+        invoice_required:
+          type: boolean
         kind:
           type: string
         quantity:

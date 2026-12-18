@@ -19,3 +19,11 @@ Business decisions require a reason, company finance approval and property proje
 Only signed Professional Services calls can read GET `/project-authorizations/{id}` and GET `/project-authorizations/{id}/schedule?digest=…` beneath `/internal/v1/owner` or `/internal/v1/business-supply`. The responses contain the shared ProjectGrant or ProjectSchedule in the data envelope. A stale mandate, revoked authority or absent approval cannot be replaced with caller-supplied data.
 
 The focused PostgreSQL integration tests are `TestOwnerProjectAuthority` and `TestBusinessProjectAuthority`. They use a local HTTP double for the Professional Services schedule, test signed caller restrictions, digest checks and withdrawal, and check Business budget enforcement. These tests cover the source services in isolation.
+
+## Design evidence
+
+A source can attach a prior design using both `design_appointment_id` and `design_report_id` on the initial project proposal. In Owner, select the accepted signed report from a property survey or other non-sale professional engagement. In Business, select a completed ARCHITECT or ENGINEER appointment at the authorized property and a document recorded against that appointment. A mismatched property, report or unfinished source appointment blocks proposal and subsequent grant reads.
+
+The grant binds the appointment ID and a digest over the source, property, appointment and report reference. It does not disclose the raw report identifier downstream. Professional Services checks its own completed appointment or accepted engagement, requires the identical report and revalidates the architect or engineer's active credential before accepting the contract or serving approved project evidence. The designer must be distinct from both contractor and inspector. Wait for the accepted appointment to synchronize if the projection is still pending.
+
+The approved schedule and final handover carry that same design digest. Grant approval covers the exact design. A replacement design needs a new source decision. Existing proposals without a design retain their prior digest representation. This check binds an existing report reference and does not issue planning permission, determine title or release funds.

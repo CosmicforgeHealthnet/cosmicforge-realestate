@@ -23,6 +23,9 @@ type ManufacturingBacking struct {
 	Allocation *ids.ID `json:"allocation_id,omitempty"`
 	State      string  `json:"state"`
 	Refunded   int64   `json:"refunded_minor"`
+	Fee        *int64  `json:"fee_minor,omitempty"`
+	Funded     bool    `json:"funding_confirmed"`
+	Reversed   bool    `json:"reversed"`
 	Protected  bool    `json:"protected"`
 }
 

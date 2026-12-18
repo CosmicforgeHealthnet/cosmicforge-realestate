@@ -3,10 +3,10 @@ package integration
 import (
 	"context"
 	"errors"
+	"io"
 	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +42,13 @@ func restoreProvider(t *testing.T, k *domaintest.Kit, account ids.ID, snapshot, 
 		t.Fatal(e)
 	}
 	target := testkit.NewDatabase(t, nil)
-	archive := filepath.Join(t.TempDir(), "provider.dump")
+	// Stream a custom archive through standard I/O so CI can execute the
+	// matching clients inside the PostgreSQL service without a host mount.
+	archive, err := os.CreateTemp(t.TempDir(), "provider-*.dump")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer archive.Close()
 	run := func(dsn, tool string, args ...string) {
 		t.Helper()
 		u, err := url.Parse(dsn)
@@ -52,12 +58,24 @@ func restoreProvider(t *testing.T, k *domaintest.Kit, account ids.ID, snapshot, 
 		pass, _ := u.User.Password()
 		cmd := exec.CommandContext(ctx, tool, append([]string{"--no-password", "--dbname=" + strings.TrimPrefix(u.Path, "/")}, args...)...)
 		cmd.Env = append(os.Environ(), "PGHOST="+u.Hostname(), "PGPORT="+u.Port(), "PGUSER="+u.User.Username(), "PGPASSWORD="+pass, "PGSSLMODE="+u.Query().Get("sslmode"))
+		if tool == "pg_dump" {
+			cmd.Stdout = archive
+		} else {
+			size, err := archive.Seek(0, io.SeekCurrent)
+			if err != nil || size < 5 {
+				t.Fatalf("missing backup stream: %v", err)
+			}
+			if _, err = archive.Seek(0, io.SeekStart); err != nil {
+				t.Fatal(err)
+			}
+			cmd.Stdin = archive
+		}
 		if err := cmd.Run(); err != nil {
 			t.Fatalf("%s failed on disposable database: %v", tool, err)
 		}
 	}
-	run(k.RT.Cfg.DatabaseURL.Reveal(), "pg_dump", "--format=custom", "--no-owner", "--no-privileges", "--file="+archive)
-	run(target.URL, "pg_restore", "--exit-on-error", "--single-transaction", "--no-owner", "--no-privileges", archive)
+	run(k.RT.Cfg.DatabaseURL.Reveal(), "pg_dump", "--format=custom", "--no-owner", "--no-privileges")
+	run(target.URL, "pg_restore", "--exit-on-error", "--single-transaction", "--no-owner", "--no-privileges")
 	db, err := migrate.Open(target.URL)
 	if err != nil {
 		t.Fatal(err)

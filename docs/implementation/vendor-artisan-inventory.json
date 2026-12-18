@@ -2,20 +2,21 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "IN_PROGRESS": 428
+      "DONE": 8,
+      "IN_PROGRESS": 420
     },
     "journeys": {
-      "DONE": 3,
-      "IN_PROGRESS": 40
+      "DONE": 7,
+      "IN_PROGRESS": 36
     },
-    "public_per_prefix": 380,
-    "internal": 141,
-    "event_schemas": 76,
+    "public_per_prefix": 384,
+    "internal": 142,
+    "event_schemas": 77,
     "durables": 5,
     "sweep_calls": 40,
     "migration_heads": {
       "admin-service": 11,
-      "artisan-service": 91,
+      "artisan-service": 95,
       "business-operations-service": 54,
       "individual-owner-service": 36,
       "marketplace-service": 14,
@@ -156,6 +157,7 @@
     "GET /api/v1/vendor-artisan/workspaces/{id}/roles",
     "GET /api/v1/vendor-artisan/workspaces/{id}/service-uploads/{media_id}",
     "GET /api/v1/vendor-artisan/workspaces/{id}/shifts",
+    "GET /api/v1/vendor-artisan/workspaces/{id}/staff-roles",
     "GET /api/v1/vendor-artisan/workspaces/{id}/verification-cases",
     "GET /api/v1/vendor-artisan/workspaces/{id}/verification-uploads/{media_id}",
     "PATCH /api/v1/vendor-artisan/artisan/customers/{id}",
@@ -269,6 +271,7 @@
     "POST /api/v1/vendor-artisan/roles/{id}/pause",
     "POST /api/v1/vendor-artisan/roles/{id}/renew",
     "POST /api/v1/vendor-artisan/roles/{id}/withdraw",
+    "POST /api/v1/vendor-artisan/staff-roles/{id}/retire",
     "POST /api/v1/vendor-artisan/storefronts",
     "POST /api/v1/vendor-artisan/storefronts/{id}/archive",
     "POST /api/v1/vendor-artisan/storefronts/{id}/pause",
@@ -348,6 +351,7 @@
     "POST /api/v1/vendor-artisan/vendor/products/{id}/submit",
     "POST /api/v1/vendor-artisan/vendor/project-supply/{id}/bids",
     "POST /api/v1/vendor-artisan/vendor/project-supply/{id}/dispatch",
+    "POST /api/v1/vendor-artisan/vendor/project-supply/{id}/invoices",
     "POST /api/v1/vendor-artisan/vendor/promotions",
     "POST /api/v1/vendor-artisan/vendor/promotions/{id}/withdraw",
     "POST /api/v1/vendor-artisan/vendor/quotes/preview",
@@ -402,6 +406,7 @@
     "POST /api/v1/vendor-artisan/workspaces/{id}/select",
     "POST /api/v1/vendor-artisan/workspaces/{id}/service-uploads",
     "POST /api/v1/vendor-artisan/workspaces/{id}/service-uploads/{media_id}/complete",
+    "POST /api/v1/vendor-artisan/workspaces/{id}/staff-roles",
     "POST /api/v1/vendor-artisan/workspaces/{id}/verification-cases",
     "POST /api/v1/vendor-artisan/workspaces/{id}/verification-uploads",
     "POST /api/v1/vendor-artisan/workspaces/{id}/verification-uploads/{media_id}/complete",
@@ -527,6 +532,7 @@
     "POST /internal/v1/vendor-artisan/project-supply/{id}/accept",
     "POST /internal/v1/vendor-artisan/project-supply/{id}/awards",
     "POST /internal/v1/vendor-artisan/project-supply/{id}/cancel",
+    "POST /internal/v1/vendor-artisan/project-supply/{id}/match-invoice",
     "POST /internal/v1/vendor-artisan/project-supply/{id}/receipts",
     "POST /internal/v1/vendor-artisan/project-supply/{id}/usage",
     "POST /internal/v1/vendor-artisan/project-supply/{id}/visit/accept",
@@ -613,6 +619,7 @@
     "artisan.review.moderated.v1",
     "artisan.review.submitted.v1",
     "artisan.rfq.changed.v1",
+    "artisan.role.application_submitted.v1",
     "artisan.role.state_changed.v1",
     "artisan.seller_order.updated.v1",
     "artisan.service.published.v1",
@@ -1456,6 +1463,31 @@
       {
         "file": "00091_verification_attempts.sql",
         "sha256_lf": "a38fe315083bba632bfe64659650d578791bbf37f3c6c039a76b330b8aa3239b",
+        "tables_introduced": []
+      },
+      {
+        "file": "00092_legal_evidence_types.sql",
+        "sha256_lf": "2bfb328d1b41b2231d809f5897f51c8c3e20700d81508067e9d96e669065c66b",
+        "tables_introduced": []
+      },
+      {
+        "file": "00093_project_invoices.sql",
+        "sha256_lf": "506a06ce77ff76603f081736367e10c4ef2c2cc578830f793e351e839731a5bf",
+        "tables_introduced": [
+          "project_supplier_invoices",
+          "project_invoice_matches"
+        ]
+      },
+      {
+        "file": "00094_staff_role_templates.sql",
+        "sha256_lf": "c4056d5260f71c7572673e1dae68275c3a71eec741968f9862aec2b8d39a92dc",
+        "tables_introduced": [
+          "provider_staff_templates"
+        ]
+      },
+      {
+        "file": "00095_manufacturing_reporting.sql",
+        "sha256_lf": "f3c38cc3201195db393487c2e7f281526df83bca1024cbc8ed0a8d3665bd9c81",
         "tables_introduced": []
       }
     ],

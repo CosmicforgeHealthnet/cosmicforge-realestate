@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.role.application_submitted.v1.schema.json",
+  "title": "artisan.role.application_submitted.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.role.application_submitted.v1. Aggregate: onboarding_flow.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.role.application_submitted.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "onboarding_flow"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "flow_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "workspace_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "role": {
+          "enum": [
+            "VENDOR",
+            "ARTISAN"
+          ]
+        }
+      },
+      "required": [
+        "flow_id",
+        "workspace_id",
+        "role"
+      ]
+    }
+  }
+}

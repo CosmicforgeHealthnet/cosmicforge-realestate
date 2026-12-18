@@ -32,15 +32,20 @@ func exerciseProviderDirectory(t *testing.T, p *crossEnv, provider, reviewer, wo
 				t.Fatalf("private %s field in %s", role, path)
 			}
 		}
-		items, facets := data["items"].([]any), data["category_facets"].([]any)
+		items, itemsOK := data["items"].([]any)
+		facets, facetsOK := data["category_facets"].([]any)
+		if !itemsOK || !facetsOK {
+			t.Fatalf("%s search must return items and category_facets arrays: %s", path, r.body)
+		}
 		if len(items) != n || len(facets) != n {
 			t.Fatalf("%s search count mismatch: %s", path, r.body)
 		}
 		if n == 0 {
 			return nil
 		}
-		item, facet := items[0].(map[string]any), facets[0].(map[string]any)
-		if facet["role"] != role || facet["count"] != float64(1) || facet["category_key"] != item["category_key"] {
+		item, itemOK := items[0].(map[string]any)
+		facet, facetOK := facets[0].(map[string]any)
+		if !itemOK || !facetOK || facet["role"] != role || facet["count"] != float64(1) || facet["category_key"] != item["category_key"] {
 			t.Fatal("wrong canonical category", facet)
 		}
 		return item

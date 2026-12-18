@@ -48,17 +48,22 @@ func (s *svc) getOnboardingOptions(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	categories := make([]map[string]string, 0, 122)
+	options, err := onboardingCategories()
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	categories := make([]*onboardingCategory, 0, 122)
 	for _, node := range seed.Nodes {
 		if node.Level == "CATEGORY" {
-			categories = append(categories, map[string]string{"role": node.Role, "key": node.Key, "label": node.Name})
+			categories = append(categories, options[node.Key])
 		}
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{
-		"categories":      categories,
+		"categories": categories, "catalogue_version": seed.Version, "availability_choices": availabilityChoices,
 		"merchant_models": merchantModels,
 		"paths":           registrationPaths(),
-		"role_fields":     map[string][]string{vendorRole: {"categories", "merchant_models"}, Role: {"categories", "regions", "skills", "crew_capacity"}},
+		"role_fields":     map[string][]string{vendorRole: {"categories", "merchant_models", "listing_modes"}, Role: {"categories", "regions", "skills", "crew_capacity", "listing_modes", "availability"}},
 		"roles": []map[string]string{
 			{"key": vendorRole, "label": "Vendor", "description": "Sell or rent goods and equipment."},
 			{"key": Role, "label": "Artisan", "description": "Offer trade work, installation, repairs and property services."},
@@ -71,6 +76,8 @@ func (s *svc) getOnboardingOptions(w http.ResponseWriter, r *http.Request) {
 }
 
 type draftRoleDetails struct {
+	Modes          []string `json:"listing_modes,omitempty"`
+	Availability   []string `json:"availability,omitempty"`
 	Categories     []string `json:"categories"`
 	MerchantModels []string `json:"merchant_models,omitempty"`
 	Regions        []string `json:"regions,omitempty"`
@@ -138,12 +145,15 @@ func (d draftRoleDetails) validate(role string) error {
 			return apperrors.InvalidRequest("Choose distinct categories belonging to the requested role.")
 		}
 	}
+	if err := d.validatePreferences(role); err != nil {
+		return err
+	}
 	if role == vendorRole {
 		if len(d.Regions) != 0 || len(d.Skills) != 0 || d.CrewCapacity != nil || len(d.MerchantModels) > len(merchantModels) {
 			return apperrors.InvalidRequest("Vendor details accept categories and merchant models.")
 		}
-		for _, model := range d.MerchantModels {
-			if !slices.Contains(merchantModels, model) {
+		for i, model := range d.MerchantModels {
+			if !slices.Contains(merchantModels, model) || slices.Contains(d.MerchantModels[:i], model) {
 				return apperrors.InvalidRequest("Invalid merchant model.")
 			}
 		}
@@ -357,7 +367,15 @@ func (s *svc) submitOnboarding(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		return domainkit.Change{Status: http.StatusAccepted, Body: f, Events: []events.Envelope{event},
+		emitted := []events.Envelope{event}
+		for _, role := range roles {
+			submitted, e := s.rt.Event(ctx, "artisan.role.application_submitted.v1", "onboarding_flow", f.ID, map[string]any{"flow_id": f.ID, "workspace_id": f.WorkspaceID, "role": role})
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			emitted = append(emitted, submitted)
+		}
+		return domainkit.Change{Status: http.StatusAccepted, Body: f, Events: emitted,
 			Audit: &audit.Event{Action: "provider.onboarding.submitted", TargetType: "onboarding_flow", TargetID: f.ID}}, nil
 	})
 }

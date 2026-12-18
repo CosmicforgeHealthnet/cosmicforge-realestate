@@ -58,7 +58,8 @@ func (s *svc) factoryDetail(buyer bool) http.HandlerFunc {
  'delivery',(SELECT jsonb_build_object('tracking_reference',d.tracking_reference,'proof_until',d.proof_until,'received_at',v.received_at,
  'warranty_until',v.warranty_until,'return_until',v.return_until) FROM vendor_factory_dispatches d LEFT JOIN vendor_factory_deliveries v ON v.order_id=d.order_id WHERE d.order_id=o.id),
  'advance',(SELECT jsonb_build_object('deposit_minor',deposit_minor,'agreement_digest',quote_digest,'valid_until',valid_until,
- 'terms_digest',terms_digest,'amount_minor',amount_minor,'funded',allocation_ref IS NOT NULL) FROM vendor_factory_advances WHERE order_id=o.id AND retired_at IS NULL ORDER BY (phase='BALANCE') DESC LIMIT 1),
+ 'terms_digest',terms_digest,'amount_minor',amount_minor,'funded',allocation_ref IS NOT NULL AND coalesce(funding_confirmed,true) AND NOT coalesce(reversed,false),
+ 'fee_minor',fee_minor,'refunded_minor',refunded_minor,'reserved',protected,'reversed',reversed,'checked_at',checked_at) FROM vendor_factory_advances WHERE order_id=o.id AND retired_at IS NULL ORDER BY (phase='BALANCE') DESC LIMIT 1),
  'terms',(SELECT jsonb_build_object('warranty',v.payload->>'warranty_terms','warranty_days',v.payload->'warranty_days',
  'returns',v.payload->>'return_terms','delivery',v.payload->>'delivery_terms') FROM vendor_product_versions v WHERE v.product_id=o.product_id AND v.version=o.product_version))
  ` + factoryFrom + " WHERE o.id=$1 AND " + where

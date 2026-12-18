@@ -314,17 +314,23 @@ register_operations(ROOT,S,route,obj,arr,ref,typ)
 S['ProjectGrant']=fields(id='ids.ID',source_domain='string',property_id='ids.ID',project_id='ids.ID',approval_id='ids.ID',contract_id='ids.ID',contractor_account_id='ids.ID',inspector_account_id='ids.ID',version='int64',scope='string',currency='string',budget_minor='int64',expires_at='time.Time',state='string',digest='string')
 S['ProjectGrant']['properties']['approval_id']['type']=['string','null']
 S['ProjectGrant']['properties']['source_domain']={'const':'business-operations'}
+S['ProjectGrant']['properties']['design_appointment_id']={'type':'string','format':'uuid','example':UID}
+S['ProjectGrant']['properties']['design_digest']={'type':'string','description':'Digest of the completed design appointment and report bound to this property.'}
 S['ProjectLine']=fields(id='ids.ID',kind='string',specification='string',quantity='string',unit='string',ceiling_minor='int64')
+S['ProjectLine']['properties']['invoice_required']={'type':'boolean','description':'Require three-way matching for every material purchase order before handover.'}
+S['ProjectInvoiceMatch']=fields(order_id='ids.ID',invoice_id='ids.ID',amount_minor='int64',quantity='string',digest='string',receipt_digest='string')
 S['ProjectLine']['properties']['type_id']={'type':'string','format':'uuid','example':UID}
 S['ProjectLineOutcome']=fields(line_id='ids.ID',request_id='ids.ID',amount_minor='int64',evidence_digest='string',booking_id='ids.ID',received_orders='int',consumed='string',waste='string',loss='string',returned='string')
+S['ProjectLineOutcome']['properties']['invoice_matches']=arr(ref('ProjectInvoiceMatch'))
 S['ProjectOutcome']=fields(grant_id='ids.ID',contract_id='ids.ID',schedule_digest='string',lines='[]ProjectLineOutcome',supply_total_minor='int64',currency='string',digest='string')
 S['ProjectHandover']=fields(id='ids.ID',version='int64',state='string',contractor_account_id='ids.ID',summary='string',inspector_account_id='ids.ID',finding='string',outcome='ProjectOutcome',digest='string')
 S['ProjectReceipt']=fields(handover='ProjectHandover',acceptance_id='ids.ID',accepted_at='time.Time')
+S['ProjectOutcome']['properties']['design_digest']={'type':'string','description':'Approved design digest, if supplied.'}
 S['ProjectPhoto']=fields(request_id='ids.ID',booking_id='ids.ID',report_digest='string',phase='string',index='int')
 S['ProjectPhotoLink']=fields(url='string',expires_at='time.Time')
 S['ProjectSchedule']=fields(grant='ProjectGrant',boq_version='int64',lines='[]ProjectLine',digest='string')
 for model in ('ProjectGrant','ProjectLine','ProjectSchedule'):
- S[model]['required']=list(S[model]['properties'])
+ S[model]['required']=[name for name in S[model]['properties'] if name not in ('invoice_required','design_appointment_id','design_digest')]
 S['ManagedTerms']=fields(goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
 S['ManagedGrant']=fields(command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')
 S['SupplyDecision']=fields(id='ids.ID',action='string',version='int64',digest='string',reason='string')

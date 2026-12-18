@@ -608021,7 +608021,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\",\n      \"contractor_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"summary\": \"example\",\n      \"inspector_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"finding\": \"example\",\n      \"outcome\": {\n        \"grant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"contract_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"schedule_digest\": \"example\",\n        \"lines\": [\n          {\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"amount_minor\": 1,\n            \"evidence_digest\": \"example\",\n            \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"received_orders\": 1,\n            \"consumed\": \"example\",\n            \"waste\": \"example\",\n            \"loss\": \"example\",\n            \"returned\": \"example\"\n          }\n        ],\n        \"supply_total_minor\": 1,\n        \"currency\": \"example\",\n        \"digest\": \"example\"\n      },\n      \"digest\": \"example\"\n    },\n    \"acceptance_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"accepted_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\",\n      \"contractor_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"summary\": \"example\",\n      \"inspector_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"finding\": \"example\",\n      \"outcome\": {\n        \"grant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"contract_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"schedule_digest\": \"example\",\n        \"lines\": [\n          {\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"amount_minor\": 1,\n            \"evidence_digest\": \"example\",\n            \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"received_orders\": 1,\n            \"consumed\": \"example\",\n            \"waste\": \"example\",\n            \"loss\": \"example\",\n            \"returned\": \"example\",\n            \"invoice_matches\": [\n              {\n                \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"invoice_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"amount_minor\": 1,\n                \"quantity\": \"example\",\n                \"digest\": \"example\",\n                \"receipt_digest\": \"example\"\n              }\n            ]\n          }\n        ],\n        \"supply_total_minor\": 1,\n        \"currency\": \"example\",\n        \"digest\": \"example\",\n        \"design_digest\": \"example\"\n      },\n      \"digest\": \"example\"\n    },\n    \"acceptance_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"accepted_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -609071,7 +609071,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\",\n      \"contractor_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"summary\": \"example\",\n      \"inspector_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"finding\": \"example\",\n      \"outcome\": {\n        \"grant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"contract_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"schedule_digest\": \"example\",\n        \"lines\": [\n          {\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"amount_minor\": 1,\n            \"evidence_digest\": \"example\",\n            \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"received_orders\": 1,\n            \"consumed\": \"example\",\n            \"waste\": \"example\",\n            \"loss\": \"example\",\n            \"returned\": \"example\"\n          }\n        ],\n        \"supply_total_minor\": 1,\n        \"currency\": \"example\",\n        \"digest\": \"example\"\n      },\n      \"digest\": \"example\"\n    },\n    \"acceptance_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"accepted_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"handover\": {\n      \"id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"version\": 1,\n      \"state\": \"example\",\n      \"contractor_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"summary\": \"example\",\n      \"inspector_account_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n      \"finding\": \"example\",\n      \"outcome\": {\n        \"grant_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"contract_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n        \"schedule_digest\": \"example\",\n        \"lines\": [\n          {\n            \"line_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"request_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"amount_minor\": 1,\n            \"evidence_digest\": \"example\",\n            \"booking_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n            \"received_orders\": 1,\n            \"consumed\": \"example\",\n            \"waste\": \"example\",\n            \"loss\": \"example\",\n            \"returned\": \"example\",\n            \"invoice_matches\": [\n              {\n                \"order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"invoice_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n                \"amount_minor\": 1,\n                \"quantity\": \"example\",\n                \"digest\": \"example\",\n                \"receipt_digest\": \"example\"\n              }\n            ]\n          }\n        ],\n        \"supply_total_minor\": 1,\n        \"currency\": \"example\",\n        \"digest\": \"example\",\n        \"design_digest\": \"example\"\n      },\n      \"digest\": \"example\"\n    },\n    \"acceptance_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"accepted_at\": \"2026-10-30T12:00:00Z\"\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -722249,7 +722249,7 @@
                 "requirements"
               ]
             },
-            "description": "Read missing and verified common and category evidence for this application."
+            "description": "Read current common and category evidence, schema versions and next actions for this application."
           }
         },
         {
@@ -724454,6 +724454,51 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"listing_id\": \"{{listing_id}}\",\n  \"listing_version\": 1,\n  \"variant_id\": \"{{variant_id}}\",\n  \"lot_id\": \"{{lot_id}}\",\n  \"amount_minor\": 1,\n  \"terms\": \"\",\n  \"expires_at\": \"\",\n  \"quantity\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /vendor/project-supply/{id}/invoices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/vendor/project-supply/{{id}}/invoices",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "vendor",
+                "project-supply",
+                "{{id}}",
+                "invoices"
+              ]
+            },
+            "description": "Issue one invoice against an exact dispatched project purchase order requiring invoice matching.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"version\": 1,\n  \"reference\": \"{{reference}}\",\n  \"quantity\": \"\",\n  \"amount_minor\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -729315,6 +729360,116 @@
           }
         },
         {
+          "name": "GET /workspaces/{id}/staff-roles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/staff-roles",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "staff-roles"
+              ]
+            },
+            "description": "List active staff role templates for the company owner."
+          }
+        },
+        {
+          "name": "POST /workspaces/{id}/staff-roles",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/workspaces/{{id}}/staff-roles",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "workspaces",
+                "{{id}}",
+                "staff-roles"
+              ]
+            },
+            "description": "Create a fixed company permission bundle after step-up. A warehouse is required for cashier and warehouse work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"\",\n  \"permissions\": [],\n  \"warehouse_id\": \"{{warehouse_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /staff-roles/{id}/retire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/staff-roles/{{id}}/retire",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "staff-roles",
+                "{{id}}",
+                "retire"
+              ]
+            },
+            "description": "After step-up prevent new invitations and acceptance. Revoke active memberships separately."
+          }
+        },
+        {
           "name": "POST /workspaces/{id}/invitations",
           "request": {
             "method": "POST",
@@ -729346,7 +729501,7 @@
                 "invitations"
               ]
             },
-            "description": "Invite by verified email for 72 hours after owner step-up. Cashier and warehouse access require a warehouse. Combined reporting requires both role reports.",
+            "description": "Choose a template or explicit permissions. Invite by verified email for 72 hours after owner step-up. Cashier and warehouse access require a warehouse. Combined reporting requires both role reports.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"worker@example.test\",\n  \"permissions\": [\n    \"ARTISAN_FIELD\"\n  ]\n}",
@@ -735298,10 +735453,10 @@
                 "verification-cases"
               ]
             },
-            "description": "Open a legal or category verification draft. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
+            "description": "Open a legal or category verification draft. For an itemized legal case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"requirement_key\": \"\",\n  \"role\": \"\",\n  \"category_key\": \"\",\n  \"media_ids\": []\n}",
+              "raw": "{\n  \"requirement_key\": \"\",\n  \"role\": \"\",\n  \"category_key\": \"\",\n  \"evidence_types\": [],\n  \"media_ids\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -735375,7 +735530,7 @@
             "description": "After step-up, replace expired or rejected evidence with a fresh draft. Existing decisions remain historical.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"verification_id\": \"{{verification_id}}\",\n  \"media_ids\": [],\n  \"reason\": \"\"\n}",
+              "raw": "{\n  \"verification_id\": \"{{verification_id}}\",\n  \"media_ids\": [],\n  \"reason\": \"\",\n  \"evidence_types\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -737175,7 +737330,7 @@
                     "requirements"
                   ]
                 },
-                "description": "Read missing and verified common and category evidence for this application."
+                "description": "Read current common and category evidence, schema versions and next actions for this application."
               }
             },
             {
@@ -739380,6 +739535,51 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"listing_id\": \"{{listing_id}}\",\n  \"listing_version\": 1,\n  \"variant_id\": \"{{variant_id}}\",\n  \"lot_id\": \"{{lot_id}}\",\n  \"amount_minor\": 1,\n  \"terms\": \"\",\n  \"expires_at\": \"\",\n  \"quantity\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /vendor/project-supply/{id}/invoices",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/vendor/project-supply/{{id}}/invoices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "vendor",
+                    "project-supply",
+                    "{{id}}",
+                    "invoices"
+                  ]
+                },
+                "description": "Issue one invoice against an exact dispatched project purchase order requiring invoice matching.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"version\": 1,\n  \"reference\": \"{{reference}}\",\n  \"quantity\": \"\",\n  \"amount_minor\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -744241,6 +744441,116 @@
               }
             },
             {
+              "name": "GET /workspaces/{id}/staff-roles",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/staff-roles",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "staff-roles"
+                  ]
+                },
+                "description": "List active staff role templates for the company owner."
+              }
+            },
+            {
+              "name": "POST /workspaces/{id}/staff-roles",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/workspaces/{{id}}/staff-roles",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "workspaces",
+                    "{{id}}",
+                    "staff-roles"
+                  ]
+                },
+                "description": "Create a fixed company permission bundle after step-up. A warehouse is required for cashier and warehouse work.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"label\": \"\",\n  \"permissions\": [],\n  \"warehouse_id\": \"{{warehouse_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /staff-roles/{id}/retire",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/staff-roles/{{id}}/retire",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "staff-roles",
+                    "{{id}}",
+                    "retire"
+                  ]
+                },
+                "description": "After step-up prevent new invitations and acceptance. Revoke active memberships separately."
+              }
+            },
+            {
               "name": "POST /workspaces/{id}/invitations",
               "request": {
                 "method": "POST",
@@ -744272,7 +744582,7 @@
                     "invitations"
                   ]
                 },
-                "description": "Invite by verified email for 72 hours after owner step-up. Cashier and warehouse access require a warehouse. Combined reporting requires both role reports.",
+                "description": "Choose a template or explicit permissions. Invite by verified email for 72 hours after owner step-up. Cashier and warehouse access require a warehouse. Combined reporting requires both role reports.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"email\": \"worker@example.test\",\n  \"permissions\": [\n    \"ARTISAN_FIELD\"\n  ]\n}",
@@ -750224,10 +750534,10 @@
                     "verification-cases"
                   ]
                 },
-                "description": "Open a legal or category verification draft. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
+                "description": "Open a legal or category verification draft. For an itemized legal case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"requirement_key\": \"\",\n  \"role\": \"\",\n  \"category_key\": \"\",\n  \"media_ids\": []\n}",
+                  "raw": "{\n  \"requirement_key\": \"\",\n  \"role\": \"\",\n  \"category_key\": \"\",\n  \"evidence_types\": [],\n  \"media_ids\": []\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -750301,7 +750611,7 @@
                 "description": "After step-up, replace expired or rejected evidence with a fresh draft. Existing decisions remain historical.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"verification_id\": \"{{verification_id}}\",\n  \"media_ids\": [],\n  \"reason\": \"\"\n}",
+                  "raw": "{\n  \"verification_id\": \"{{verification_id}}\",\n  \"media_ids\": [],\n  \"reason\": \"\",\n  \"evidence_types\": []\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -752852,6 +753162,50 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1,\n  \"order_id\": \"{{order_id}}\",\n  \"reference\": \"{{reference}}\",\n  \"action\": \"\",\n  \"quantity\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /project-supply/{id}/match-invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-supply/{{id}}/match-invoice",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-supply",
+                "{{id}}",
+                "match-invoice"
+              ]
+            },
+            "description": "Principal contractor only. Match a supplier invoice against immutable order terms and full receipts.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"version\": 1,\n  \"invoice_id\": \"{{invoice_id}}\",\n  \"digest\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

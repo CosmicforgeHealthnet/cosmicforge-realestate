@@ -43,8 +43,9 @@ func main() {
 }
 
 func runCatalogue(ctx context.Context, args []string, databaseURL string) error {
-	if len(args) != 1 || args[0] != "--dry-run" && args[0] != "--apply" {
-		return fmt.Errorf("usage: migrate catalogue --dry-run|--apply")
+	rollback := len(args) == 2 && args[0] == "--rollback-draft"
+	if !rollback && (len(args) != 1 || args[0] != "--dry-run" && args[0] != "--apply") {
+		return fmt.Errorf("usage: migrate catalogue --dry-run|--apply|--rollback-draft <sha256>")
 	}
 	seed, err := catalogue.Open()
 	if err != nil {
@@ -52,8 +53,8 @@ func runCatalogue(ctx context.Context, args []string, databaseURL string) error 
 	}
 	var plan catalogue.Plan
 	if databaseURL == "" {
-		if args[0] == "--apply" {
-			return fmt.Errorf("catalogue apply requires the Provider DATABASE_URL")
+		if args[0] != "--dry-run" {
+			return fmt.Errorf("catalogue change requires the Provider DATABASE_URL")
 		}
 		plan, err = seed.Inspect(ctx, nil)
 	} else {
@@ -62,7 +63,9 @@ func runCatalogue(ctx context.Context, args []string, databaseURL string) error 
 			return fmt.Errorf("open Provider database: %w", openErr)
 		}
 		defer pool.Close()
-		if args[0] == "--apply" {
+		if rollback {
+			plan, err = seed.RollbackDraft(ctx, pool, args[1])
+		} else if args[0] == "--apply" {
 			plan, err = seed.Apply(ctx, pool)
 		} else {
 			plan, err = seed.Inspect(ctx, pool)

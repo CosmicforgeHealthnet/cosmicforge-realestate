@@ -30,11 +30,12 @@ type staffGrant struct {
 	State         string    `json:"state"`
 	Version       int64     `json:"version"`
 	Expires       time.Time `json:"invite_expires_at"`
+	Template      *ids.ID   `json:"template_id,omitempty"`
 }
 
 const staffColumns = `g.id,g.workspace_id,coalesce(w.legal_name,''),g.invitee_email,g.permissions,g.warehouse_id,
  coalesce((SELECT name FROM vendor_warehouses WHERE workspace_id=g.workspace_id AND id=g.warehouse_id),''),
- g.state,g.version,g.expires_at`
+ g.state,g.version,g.expires_at,g.template_id`
 const staffFrom = ` FROM provider_staff g JOIN provider_workspaces w ON w.id=g.workspace_id AND w.legal_type='BUSINESS' `
 
 func missingStaff() error {
@@ -218,6 +219,7 @@ func (s *svc) inviteStaff(w http.ResponseWriter, r *http.Request) {
 		Email       string   `json:"email"`
 		Permissions []string `json:"permissions"`
 		Warehouse   *ids.ID  `json:"warehouse_id,omitempty"`
+		Template    *ids.ID  `json:"template_id,omitempty"`
 	}
 	s.rt.Command(w, r, "staff.invite", &input, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		actor := domainkit.ActorID(ctx)
@@ -232,16 +234,19 @@ func (s *svc) inviteStaff(w http.ResponseWriter, r *http.Request) {
 		if err != nil || address.Address != email || len(email) > 254 {
 			return domainkit.Change{}, apperrors.InvalidRequest("Enter a valid staff email address.")
 		}
-		g := staffGrant{ID: ids.New(), Workspace: workspace, Permissions: input.Permissions, Warehouse: input.Warehouse, Email: email, State: "INVITED", Version: 1}
+		g := staffGrant{ID: ids.New(), Workspace: workspace, Template: input.Template, Permissions: input.Permissions, Warehouse: input.Warehouse, Email: email, State: "INVITED", Version: 1}
+		if err = applyStaffTemplate(ctx, tx, &g); err != nil {
+			return domainkit.Change{}, err
+		}
 		if err = checkStaffGrant(ctx, tx, &g); err != nil {
 			return domainkit.Change{}, err
 		}
 		// Freeze the routing identity across retries, even for an email that
 		// has yet to sign up. Only acceptance can bind the staff account.
-		err = tx.QueryRow(ctx, `INSERT INTO provider_staff(id,workspace_id,invited_by,invitee_email,permissions,warehouse_id,notification_recipient)
- SELECT $1,$2,$3,$4,$5,$6,coalesce((SELECT id FROM domain_accounts WHERE email=$4),$7)
+		err = tx.QueryRow(ctx, `INSERT INTO provider_staff(id,workspace_id,invited_by,invitee_email,permissions,warehouse_id,notification_recipient,template_id)
+ SELECT $1,$2,$3,$4,$5,$6,coalesce((SELECT id FROM domain_accounts WHERE email=$4),$7),$8
  WHERE NOT EXISTS(SELECT FROM domain_accounts WHERE id=$3 AND email=$4)
- ON CONFLICT DO NOTHING RETURNING expires_at,(SELECT coalesce(legal_name,'') FROM provider_workspaces WHERE id=$2)`, g.ID, workspace, actor, email, g.Permissions, g.Warehouse, ids.New()).Scan(&g.Expires, &g.Company)
+ ON CONFLICT DO NOTHING RETURNING expires_at,(SELECT coalesce(legal_name,'') FROM provider_workspaces WHERE id=$2)`, g.ID, workspace, actor, email, g.Permissions, g.Warehouse, ids.New(), g.Template).Scan(&g.Expires, &g.Company)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, staffChanged()
 		}
@@ -342,6 +347,17 @@ func (s *svc) staffDecision(action string) http.HandlerFunc {
 				}
 			}
 			if action == "accept" {
+				if g.Template != nil {
+					var current bool
+					err = tx.QueryRow(ctx, `SELECT true FROM provider_staff_templates WHERE workspace_id=$1 AND id=$2 AND retired_at IS NULL
+  AND warehouse_id IS NOT DISTINCT FROM $3::uuid AND permissions=$4 FOR SHARE`, g.Workspace, g.Template, g.Warehouse, g.Permissions).Scan(&current)
+					if errors.Is(err, pgx.ErrNoRows) {
+						return domainkit.Change{}, staffChanged()
+					}
+					if err != nil {
+						return domainkit.Change{}, err
+					}
+				}
 				if err = checkStaffGrant(ctx, tx, &g); err != nil {
 					return domainkit.Change{}, err
 				}
@@ -365,6 +381,9 @@ func (s *svc) staffDecision(action string) http.HandlerFunc {
 				return domainkit.Change{}, staffChanged()
 			}
 			if action == "revoke" {
+				if _, err = tx.Exec(ctx, "UPDATE vendor_pos_supervisors SET enabled=false WHERE membership_id=$1 AND enabled", g.ID); err != nil {
+					return domainkit.Change{}, err
+				}
 				if err = s.handoverWorker(ctx, tx, g.ID); err != nil {
 					return domainkit.Change{}, err
 				}

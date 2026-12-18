@@ -372,7 +372,7 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 					return domainkit.Change{}, e
 				}
 			case "close":
-				if b.State != "REFUND_DUE" || backing.State != "VERIFIED_SUCCESS" || backing.Refund != b.Terms.Deposit-b.Damage {
+				if !canCloseRental(b, backing) {
 					return domainkit.Change{}, rentalConflict()
 				}
 				b.State = "CLOSED"

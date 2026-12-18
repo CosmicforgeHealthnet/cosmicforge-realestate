@@ -167,6 +167,18 @@ func TestInstalledPartCoverage(t *testing.T) {
 	if quality["warranty_escalations"] != float64(1) || quality["warranty"].(map[string]any)["recurrent"] != float64(1) {
 		t.Fatal(quality)
 	}
+	var workspace ids.ID
+	if e = k.RT.Pool.QueryRow(t.Context(), "SELECT workspace_id FROM artisan_service_warranties WHERE id=$1", id).Scan(&workspace); e != nil {
+		t.Fatal(e)
+	}
+	dashboard := k.Actor(owner, "GET", "/artisan/analytics?workspace_id="+workspace.String(), "", nil)
+	if dashboard.Status != 200 {
+		t.Fatal(string(dashboard.Raw))
+	}
+	totals := dashboard.Data()["metrics"].(map[string]any)["quality"].(map[string]any)
+	if totals["warranty_claims"] != 2.0 || totals["supplemental_claims"] != 2.0 || totals["escalated_claims"] != 1.0 || totals["revisited_claims"] != 1.0 || totals["appealed"] != 1.0 {
+		t.Fatal("mismatched warranty totals", totals)
+	}
 	var residual int
 	if e = k.RT.Pool.QueryRow(t.Context(), "SELECT count(*) FROM provider_open_commitments WHERE kind IN ('SERVICE_WARRANTY','SERVICE_CLAIM')").Scan(&residual); e != nil || residual != 0 {
 		t.Fatal(e, residual)

@@ -59,7 +59,48 @@ func (s *svc) projectGrant(ctx context.Context, source platform.Domain, id ids.I
 	return g, nil
 }
 
-type projectProofs struct{ contractor, inspector ids.ID }
+type projectProofs struct {
+	contractor, inspector, designer, designCredential ids.ID
+}
+type projectReader interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}
+
+// The property source has confirmed acceptance. Bind its exact report to
+// the Professional appointment or immutable Owner engagement submission.
+func designAuthor(ctx context.Context, db projectReader, g domainkit.ProjectGrant) (ids.ID, string, error) {
+	if g.DesignAppointment == nil {
+		return ids.Nil, "", projectDenied()
+	}
+	var account, report ids.ID
+	var role string
+	var e error
+	if g.Source == platform.DomainBusinessOperations {
+		e = db.QueryRow(ctx, `SELECT a.professional_account_id,p.profession,a.report_reference
+ FROM appointments a JOIN professional_profiles p ON p.account_id=a.professional_account_id AND p.profession=a.kind
+ JOIN domain_accounts d ON d.id=p.account_id AND d.status='ACTIVE'
+ WHERE a.business_appointment_id=$1 AND a.property_id=$2 AND a.kind IN ('ARCHITECT','ENGINEER')
+ AND a.state='COMPLETED' AND a.business_state='COMPLETED' AND a.report_reference IS NOT NULL FOR SHARE OF a,p,d`, *g.DesignAppointment, g.Property).Scan(&account, &role, &report)
+	} else if g.Source == platform.DomainIndividualOwner {
+		e = db.QueryRow(ctx, `SELECT a.professional_account_id,p.profession,(u.body->>'report_media_id')::uuid
+ FROM owner_engagements a JOIN professional_profiles p ON p.account_id=a.professional_account_id
+ JOIN domain_accounts d ON d.id=p.account_id AND d.status='ACTIVE'
+ JOIN owner_engagement_updates u ON u.engagement_id=a.id AND u.created_by=a.professional_account_id AND u.update_type='REPORT'
+ WHERE a.owner_appointment_id=$1 AND a.property_id=$2 AND a.sale_id IS NULL AND a.status='ACCEPTED'
+ AND a.purpose IN ('OTHER','SURVEY') AND p.profession IN ('ARCHITECT','ENGINEER')
+ AND u.body->>'report_signed'='true' AND u.body->>'report_media_id' IS NOT NULL
+ ORDER BY u.created_at DESC,u.id DESC LIMIT 1 FOR SHARE OF a,p,d`, *g.DesignAppointment, g.Property).Scan(&account, &role, &report)
+	} else {
+		return ids.Nil, "", projectDenied()
+	}
+	if e != nil {
+		return ids.Nil, "", projectErr(e)
+	}
+	if account == g.Contractor || account == g.Inspector || !g.MatchesDesign(report) {
+		return ids.Nil, "", projectDenied()
+	}
+	return account, role, nil
+}
 
 func (s *svc) projectCredential(ctx context.Context, account ids.ID, role string) (ids.ID, error) {
 	p, e := s.profile(ctx, s.rt.Pool, account)
@@ -103,12 +144,29 @@ func (s *svc) projectProfiles(ctx context.Context, g domainkit.ProjectGrant) (pr
 		return p, e
 	}
 	p.inspector, e = s.projectCredential(ctx, g.Inspector, "INSPECTOR")
+	if e == nil && g.DesignAppointment != nil {
+		var role string
+		p.designer, role, e = designAuthor(ctx, s.rt.Pool, g)
+		if e == nil {
+			p.designCredential, e = s.projectCredential(ctx, p.designer, role)
+		}
+	}
 	return p, e
 }
-func (p projectProofs) check(ctx context.Context, db interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}, g domainkit.ProjectGrant) error {
+func (p projectProofs) check(ctx context.Context, db projectReader, g domainkit.ProjectGrant) error {
 	var ok bool
+	if g.DesignAppointment != nil {
+		author, _, e := designAuthor(ctx, db, g)
+		if e != nil {
+			return e
+		}
+		if p.designer != author {
+			return projectDenied()
+		}
+		if e = db.QueryRow(ctx, `SELECT true FROM professional_profiles WHERE account_id=$1 AND verification_id=$2 AND state='VERIFIED' AND expires_at>clock_timestamp() FOR SHARE`, author, p.designCredential).Scan(&ok); e != nil {
+			return projectErr(e)
+		}
+	}
 	e := db.QueryRow(ctx, `SELECT true FROM professional_profiles c JOIN domain_accounts a ON a.id=c.account_id
  JOIN professional_profiles i ON i.account_id=$2 JOIN domain_accounts b ON b.id=i.account_id
  WHERE c.account_id=$1 AND c.profession='PRINCIPAL_CONTRACTOR' AND i.profession='INSPECTOR'

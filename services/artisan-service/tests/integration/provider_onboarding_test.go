@@ -52,6 +52,17 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 				input := map[string]any{"expected_version": 1, "details": map[string]any{
 					"categories": []string{"vendor/building-materials-construction-supplies/cement-concrete-aggregates"}, "merchant_models": []string{"RETAIL"},
 				}}
+				vendor := input["details"].(map[string]any)
+				vendor["listing_modes"] = []string{"BOOKING"}
+				if r := k.Actor(account, "PUT", path, ids.New().String(), input); r.Status != 400 {
+					t.Fatalf("invalid mode %d", r.Status)
+				}
+				vendor["listing_modes"] = []string{"WHOLESALE"}
+				vendor["availability"] = []string{"EVENINGS"}
+				if r := k.Actor(account, "PUT", path, ids.New().String(), input); r.Status != 400 {
+					t.Fatalf("wrong role availability %d", r.Status)
+				}
+				delete(vendor, "availability")
 				if r := k.Actor(account, http.MethodPut, path, ids.New().String(), input); r.Status != http.StatusOK {
 					t.Fatalf("save Vendor application details: %d %s", r.Status, r.Raw)
 				}
@@ -69,7 +80,7 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 					t.Fatalf("submission with an unfinished role returned %d", r.Status)
 				}
 				input := map[string]any{"expected_version": 1, "details": map[string]any{
-					"categories": []string{"artisan/building-construction-trades/masonry-bricklaying"}, "regions": []string{"NG-LA"},
+					"categories": []string{"artisan/building-construction-trades/masonry-bricklaying"}, "regions": []string{"NG-LA"}, "listing_modes": []string{"BOOKING"}, "availability": []string{"BY_APPOINTMENT"},
 				}}
 				if r := k.Actor(account, http.MethodPut, "/onboarding/"+flow+"/role-details/ARTISAN", ids.New().String(), input); r.Status != http.StatusOK {
 					t.Fatalf("save Artisan application details: %d %s", r.Status, r.Raw)
@@ -84,6 +95,13 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 					t.Fatalf("role %s bypassed evidence", role)
 				}
 			}
+			if replay := k.Actor(account, "POST", "/onboarding/"+flow+"/submit", ids.New().String(), nil); replay.Status != 202 || !reflect.DeepEqual(replay.Data(), submitted.Data()) {
+				t.Fatalf("replayed submit changed application: %s", replay.Raw)
+			}
+			var events int
+			if err := k.RT.Pool.QueryRow(t.Context(), `SELECT count(*) FROM outbox_events WHERE aggregate_id=$1 AND event_type='artisan.role.application_submitted.v1'`, flow).Scan(&events); err != nil || events != len(roles) {
+				t.Fatalf("submission events %d %v", events, err)
+			}
 			checklist := "/onboarding/" + flow + "/requirements"
 			if r := k.Actor(other, "GET", checklist, "", nil); r.Status != 404 {
 				t.Fatalf("foreign checklist: %d", r.Status)
@@ -91,6 +109,10 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 			r := k.Actor(account, "GET", checklist, "", nil)
 			if r.Status != 200 {
 				t.Fatalf("checklist: %s", r.Raw)
+			}
+			actions := r.Data()["next_actions"].([]any)
+			if len(actions) != 1 || actions[0] != "SAVE_LEGAL_DETAILS" {
+				t.Fatalf("incorrect next actions %v", actions)
 			}
 			requirements := r.Data()["items"].([]any)
 			common := "IDENTITY"
@@ -102,6 +124,9 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 			}
 			for index, raw := range requirements {
 				it := raw.(map[string]any)
+				if index > 0 && len(it["schema_versions"].([]any)) == 0 {
+					t.Fatal("missing category schema versions")
+				}
 				if it["state"] != "MISSING" || index > 0 && (it["requirement_key"] != "CATEGORY_ELIGIBILITY" || !slices.Contains(roles, it["role"].(string))) {
 					t.Fatalf("incorrect proof: %v", it)
 				}
@@ -118,6 +143,10 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 				t.Fatalf("workspace selection: %d %s", r.Status, r.Raw)
 			}
 			me := k.Actor(account, http.MethodGet, "/me", "", nil)
+			caps := k.Actor(account, "GET", "/capabilities?workspace_id="+workspaceID, "", nil)
+			if caps.Status != 200 || len(caps.Items()) != 2 || !reflect.DeepEqual(me.Data()["role_grants"], caps.Data()["items"]) {
+				t.Fatalf("workspace grants mismatch: %s vs %s", me.Raw, caps.Raw)
+			}
 			if current, ok := me.Data()["active_workspace"].(map[string]any); !ok || current["workspace_id"] != workspaceID {
 				t.Fatalf("selected workspace was not read back: %d %s", me.Status, me.Raw)
 			}

@@ -225,7 +225,8 @@ func TestManufacturing(t *testing.T) {
 	initial := domainkit.ManufacturingConsent{Version: 9, Amount: 51000, Deposit: 50000, Agreement: current.(string), Terms: strings.Repeat("e", 64), Authorize: true}
 	expect(act("authorize-deposit", initial), 200)
 	initialIntent, initialAllocation := ids.New(), ids.New()
-	firstInstallment.Store(domainkit.ManufacturingBacking{Order: ids.MustParse(order), Quote: ids.MustParse(order), Buyer: buyer, Agreement: initial.Agreement, Terms: initial.Terms, Amount: initial.Amount, Deposit: initial.Deposit, Currency: "NGN", Intent: &initialIntent, Allocation: &initialAllocation, State: "VERIFIED_SUCCESS", Protected: true})
+	firstFee, finalFee := int64(1000), int64(3800)
+	firstInstallment.Store(domainkit.ManufacturingBacking{Order: ids.MustParse(order), Quote: ids.MustParse(order), Buyer: buyer, Agreement: initial.Agreement, Terms: initial.Terms, Amount: initial.Amount, Deposit: initial.Deposit, Currency: "NGN", Intent: &initialIntent, Allocation: &initialAllocation, Fee: &firstFee, Funded: true, State: "VERIFIED_SUCCESS", Protected: true})
 	if e := k.App.Sweep(ctx); e != nil {
 		t.Fatal(e)
 	}
@@ -318,21 +319,44 @@ func TestManufacturing(t *testing.T) {
 	if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "PARTIAL" || v["outstanding_minor"] != 190000.0 || v["inventory_cost_minor"] != 2550.0 {
 		t.Fatal("partial collection", v)
 	}
+	// Even if the deposit refresh is due, it cannot pay the outstanding balance.
+	exec("UPDATE vendor_factory_advances SET next_check=now() WHERE payment_id=$1", order)
+	if e := k.App.Sweep(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "PARTIAL" {
+		t.Fatal("deposit paid the balance", v)
+	}
+	exec("UPDATE vendor_factory_advances SET next_check=now() WHERE payment_id=$1", paymentID)
 	advance, share := ids.New(), ids.New()
-	paid := domainkit.ManufacturingBacking{Order: ids.MustParse(order), Quote: paymentID, Buyer: buyer, Agreement: pay.Agreement, Terms: pay.Terms, Amount: pay.Amount, Deposit: pay.Deposit, Currency: "NGN", Intent: &advance, Allocation: &share, State: "VERIFIED_SUCCESS", Protected: true}
+	paid := domainkit.ManufacturingBacking{Order: ids.MustParse(order), Quote: paymentID, Buyer: buyer, Agreement: pay.Agreement, Terms: pay.Terms, Amount: pay.Amount, Deposit: pay.Deposit, Currency: "NGN", Intent: &advance, Allocation: &share, Fee: &finalFee, Funded: true, State: "VERIFIED_SUCCESS", Protected: true}
 	backing.Store(paid)
 	if e := k.App.Sweep(ctx); e != nil {
 		t.Fatal(e)
 	}
-	if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "COLLECTED" || v["outstanding_minor"] != 0.0 {
+	if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "COLLECTED" || v["outstanding_minor"] != 0.0 || v["fee_minor"] != 4800.0 {
 		t.Fatal("balance collection", v)
 	}
 	dispatch["version"] = 23
 	paid.Protected = false
+	paid.Reversed = true
 	backing.Store(paid)
+	checkFunding := func(want string) {
+		t.Helper()
+		exec("UPDATE vendor_factory_advances SET next_check=now() WHERE payment_id=$1", paymentID)
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+		if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != want {
+			t.Fatal("stale payment basis", v)
+		}
+	}
+	checkFunding("REVIEW")
 	expect(post(root+"/dispatch", dispatch), 409)
 	paid.Protected = true
+	paid.Reversed = false
 	backing.Store(paid)
+	checkFunding("COLLECTED")
 	expect(post(root+"/dispatch", dispatch), 200)
 	expect(act("receive", map[string]any{"version": 24, "code": "4444444444444444"}), 409)
 	expect(act("receive", map[string]any{"version": 24, "code": dispatch["code"]}), 200)

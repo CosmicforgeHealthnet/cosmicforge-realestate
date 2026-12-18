@@ -35,6 +35,9 @@ func getBookingScope(ctx context.Context, db querier, id ids.ID, revision int64,
 
 func (s *svc) bookingEvent(ctx context.Context, tx pgx.Tx, b domainkit.Booking) error {
 	if b.State == "CANCELLED" {
+		if err := checkOperatorAvailability(ctx, tx, b.ID, nil, nil); err != nil {
+			return err
+		}
 		if err := releaseCrew(ctx, tx, b.ID, "CANCELLED"); err != nil {
 			return err
 		}

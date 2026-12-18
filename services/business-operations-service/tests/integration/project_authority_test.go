@@ -33,6 +33,18 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 	c.must(c.owner, "POST", "/budgets/"+budget.ID.String()+"/activate", businesshttp.FinanceApprovalCommand{Version: budget.Version, ApprovalID: activation, Reason: "Approved capital budget"}, 200)
 
 	proposal := businesshttp.ProjectAuthorityProposal{Property: c.property.ID, Budget: budget.ID, Line: 1, Contractor: ids.New(), Inspector: ids.New(), Amount: 70000, Currency: "NGN", Scope: "Refurbish garage", Expires: now.Add(48 * time.Hour)}
+	if complete {
+		appointment, design, otherReport := ids.New(), ids.New(), ids.New()
+		if _, e := c.domain.Auth.Service.Pool.Exec(t.Context(), `INSERT INTO professional_appointments(id,organisation_id,scope_kind,scope_id,property_id,kind,state,title,counterparty_reference,created_by_service,evidence_refs)
+ SELECT $1,organisation_id,'PROPERTY',id,id,'ARCHITECT','COMPLETED','Garage design','architect:project','professional-services-service',jsonb_build_array($2::uuid) FROM properties WHERE id=$3`, appointment, design, c.property.ID); e != nil {
+			t.Fatal(e)
+		}
+		proposal.DesignAppointment = &appointment
+		c.must(c.owner, "POST", "/project-authorizations", proposal, 400)
+		proposal.DesignReport = &otherReport
+		c.must(c.owner, "POST", "/project-authorizations", proposal, 409)
+		proposal.DesignReport = &design
+	}
 	pending := commercialData[domainkit.ProjectGrant](t, c.must(c.owner, "POST", "/project-authorizations", proposal, 201))
 	path := "/project-authorizations/" + pending.ID.String()
 	signed := func(signer *serviceauth.Signer, suffix string, want int) []byte {
@@ -68,18 +80,29 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 
 	schedule := domainkit.ProjectSchedule{Grant: grant, Version: 1, Lines: []domainkit.ProjectLine{{ID: ids.New(), Type: ids.New(), Kind: "MATERIAL", Unit: "BAG", Quantity: "10", Ceiling: 70000, Specification: "Cement"}}}
 	schedule.Lines[0].Ceiling = 60000
+	schedule.Lines[0].InvoiceRequired = true
 	schedule.Lines = append(schedule.Lines, domainkit.ProjectLine{ID: ids.New(), Type: ids.New(), Kind: "TRADE", Unit: "HOUR", Quantity: "1", Ceiling: 10000, Specification: "One hour drainage repair"})
+	if complete && (grant.DesignAppointment == nil || grant.DesignDigest == "") {
+		t.Fatal("missing approved design")
+	}
 	schedule.Digest = schedule.ComputeDigest()
 	booking := ids.New()
 	photo := domainkit.ProjectPhoto{Request: ids.New(), Booking: booking, Digest: strings.Repeat("b", 64), Phase: "AFTER"}
-	outcome := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: schedule.Digest, Currency: grant.Currency, Total: 65000, Lines: []domainkit.ProjectLineOutcome{
+	outcome := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: schedule.Digest, DesignDigest: grant.DesignDigest, Currency: grant.Currency, Total: 65000, Lines: []domainkit.ProjectLineOutcome{
 		{Line: schedule.Lines[0].ID, Request: ids.New(), Amount: 55000, Evidence: strings.Repeat("a", 64), Orders: 2, Consumed: "9", Waste: "1", Loss: "0", Returned: "0"},
 		{Line: schedule.Lines[1].ID, Request: photo.Request, Booking: &booking, Evidence: photo.Digest, Amount: 10000},
 	}}
+	for _, qty := range []string{"4", "6"} {
+		amount := int64(22000)
+		if qty == "6" {
+			amount = 33000
+		}
+		outcome.Lines[0].Invoices = append(outcome.Lines[0].Invoices, domainkit.ProjectInvoiceMatch{Invoice: ids.New(), Order: ids.New(), Amount: amount, Quantity: qty, Digest: strings.Repeat("c", 64), Receipt: strings.Repeat("d", 64)})
+	}
 	outcome.Digest = outcome.ComputeDigest()
 	report := domainkit.ProjectHandover{ID: ids.New(), Version: 6, State: "APPROVED", Contractor: grant.Contractor, Inspector: &grant.Inspector, Finding: "Nine bags consumed, one damaged", Summary: "Works complete", Outcome: outcome}
 	report.Digest = report.ComputeDigest()
-	var forged atomic.Bool
+	var forged, unbalanced atomic.Bool
 	review := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" && r.URL.Path == "/internal/v1/vendor-artisan/project-supply/evidence" {
 			var input domainkit.ProjectPhotoScope
@@ -93,6 +116,13 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 		}
 		if r.Method == "GET" && r.URL.Path == "/internal/v1/professionals/project-contracts/"+grant.Contract.String()+"/handover" && r.Header.Get("Authorization") != "" {
 			v := report
+			if unbalanced.Load() {
+				v.Outcome.Lines = append([]domainkit.ProjectLineOutcome(nil), v.Outcome.Lines...)
+				v.Outcome.Lines[0].Invoices = append([]domainkit.ProjectInvoiceMatch(nil), v.Outcome.Lines[0].Invoices...)
+				v.Outcome.Lines[0].Invoices[0].Amount++
+				v.Outcome.Digest = v.Outcome.ComputeDigest()
+				v.Digest = v.ComputeDigest()
+			}
 			if forged.Load() {
 				v.Inspector = &grant.Contractor
 				v.Digest = v.ComputeDigest()
@@ -137,6 +167,9 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 		forged.Store(true)
 		c.must(c.owner, "GET", final, nil, 409)
 		forged.Store(false)
+		unbalanced.Store(true)
+		c.must(c.owner, "GET", final, nil, 409)
+		unbalanced.Store(false)
 		c.must(c.owner, "GET", final, nil, 200)
 		decision.Version, decision.Digest, decision.Approval = report.Version, report.Digest, ids.Nil
 		c.must(c.owner, "POST", final, decision, 403)

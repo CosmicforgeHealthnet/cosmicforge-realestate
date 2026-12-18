@@ -1,0 +1,681 @@
+# Provider operations, events and workers
+
+Generated from the registered methods, caller restrictions, migration inventory and OpenAPI. Account access requires an active domain session. Each handler applies further checks for workspace ownership, staff scope, verification or the underlying transaction. Signed service calls also require the correct audience and delegated actor where applicable.
+
+## Gateway operations
+
+384 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+The legacy /api/v1/artisan prefix uses the same handlers.
+
+| Method and relative path | Access | Handler | Success | Idempotency header |
+|---|---|---|---|---|
+| DELETE /auth/sessions/{id} | Account | [revokeProviderSession](../../../services/artisan-service/internal/usecases/provider_sessions.go) | 204 | Declared |
+| GET /artisan/analytics | Account | [dashboard](../../../services/artisan-service/internal/usecases/reporting.go) | 200 | Absent |
+| GET /artisan/assets/{id}/service-history | Account | [assetHistory](../../../services/artisan-service/internal/usecases/asset_service.go) | 200 | Absent |
+| GET /artisan/bookings | Account | [listBookings](../../../services/artisan-service/internal/usecases/service_bookings.go) | 200 | Absent |
+| GET /artisan/bookings/{id}/payment | Account | [bookingPayment](../../../services/artisan-service/internal/usecases/booking_payment.go) | 200 | Absent |
+| GET /artisan/contracts | Account | [contracts](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Absent |
+| GET /artisan/contracts/{id}/occurrences | Account | [contracts](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Absent |
+| GET /artisan/customers | Account | [contactList](../../../services/artisan-service/internal/usecases/crm_read.go) | 200 | Absent |
+| GET /artisan/customers/exports/{id} | Account | [readContact](../../../services/artisan-service/internal/usecases/crm_read.go) | 200 | Absent |
+| GET /artisan/customers/{id} | Account | [readContact](../../../services/artisan-service/internal/usecases/crm_read.go) | 200 | Absent |
+| GET /artisan/job-requests | Account | [listJobRequests](../../../services/artisan-service/internal/usecases/job_requests.go) | 200 | Absent |
+| GET /artisan/jobs/{id}/field-status | Account | [fieldStatus](../../../services/artisan-service/internal/usecases/field_safety.go) | 200 | Absent |
+| GET /artisan/service-warranties | Account | [serviceWarranties](../../../services/artisan-service/internal/usecases/service_warranty_claims.go) | 200 | Absent |
+| GET /artisan/services | Account | [readOfferings](../../../services/artisan-service/internal/usecases/service_offerings.go) | 200 | Absent |
+| GET /artisan/services/{id} | Account | [readOfferings](../../../services/artisan-service/internal/usecases/service_offerings.go) | 200 | Absent |
+| GET /artisan/services/{id}/schema | Account | [readOfferings](../../../services/artisan-service/internal/usecases/service_offerings.go) | 200 | Absent |
+| GET /artisan/slots | Account | [workerCalendar](../../../services/artisan-service/internal/usecases/service_slots.go) | 200 | Absent |
+| GET /artisan/timesheets | Account | [timesheets](../../../services/artisan-service/internal/usecases/timesheets.go) | 200 | Absent |
+| GET /artisan/warranties | Account | [artisanWarranties](../../../services/artisan-service/internal/usecases/asset_service.go) | 200 | Absent |
+| GET /auth/sessions | Account | [listProviderSessions](../../../services/artisan-service/internal/usecases/provider_sessions.go) | 200 | Absent |
+| GET /brands | Account | [catalogueLabels](../../../services/artisan-service/internal/usecases/category_requests.go) | 200 | Absent |
+| GET /capabilities | Account | [capabilities](../../../services/artisan-service/internal/usecases/grants.go) | 200 | Absent |
+| GET /categories | Account | [categories](../../../services/artisan-service/internal/usecases/taxonomy.go) | 200 | Absent |
+| GET /categories/{id}/children | Account | [categories](../../../services/artisan-service/internal/usecases/taxonomy.go) | 200 | Absent |
+| GET /categories/{id}/schema | Account | [categorySchema](../../../services/artisan-service/internal/usecases/taxonomy.go) | 200 | Absent |
+| GET /category-requests | Account | [categoryQueue](../../../services/artisan-service/internal/usecases/category_requests.go) | 200 | Absent |
+| GET /collections | Account | [catalogueLabels](../../../services/artisan-service/internal/usecases/category_requests.go) | 200 | Absent |
+| GET /combined/alerts | Account | [dashboard](../../../services/artisan-service/internal/usecases/reporting.go) | 200 | Absent |
+| GET /combined/analytics | Account | [dashboard](../../../services/artisan-service/internal/usecases/reporting.go) | 200 | Absent |
+| GET /combined/packages | Account | [mixedPackages](../../../services/artisan-service/internal/usecases/combined_packages.go) | 200 | Absent |
+| GET /combined/transactions/{id} | Account | [mixedTransaction](../../../services/artisan-service/internal/usecases/combined_checkout.go) | 200 | Absent |
+| GET /communications/contexts/{id} | Account | [getCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 200 | Absent |
+| GET /complaints | Account | [ownReports](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 200 | Absent |
+| GET /dashboard | Account | [dashboard](../../../services/artisan-service/internal/usecases/reporting.go) | 200 | Absent |
+| GET /finance/commercial-features | Account | [commercialFeatures](../../../services/artisan-service/internal/usecases/commercial_policy.go) | 200 | Absent |
+| GET /finance/earnings | Account | [commercialReport](../../../services/artisan-service/internal/usecases/invoice_reports.go) | 200 | Absent |
+| GET /finance/expenses | Account | [commercialReport](../../../services/artisan-service/internal/usecases/invoice_reports.go) | 200 | Absent |
+| GET /finance/fee-preview | Account | [feePreview](../../../services/artisan-service/internal/usecases/fee_preview.go) | 200 | Absent |
+| GET /finance/invoices | Account | [commercialReport](../../../services/artisan-service/internal/usecases/invoice_reports.go) | 200 | Absent |
+| GET /finance/invoices/{id} | Account | [invoiceByID](../../../services/artisan-service/internal/usecases/invoice_reports.go) | 200 | Absent |
+| GET /finance/reconciliation | Account | [commercialReport](../../../services/artisan-service/internal/usecases/invoice_reports.go) | 200 | Absent |
+| GET /finance/statement-exports/{id} | Account | [readStatement](../../../services/artisan-service/internal/usecases/invoice_exports.go) | 200 | Absent |
+| GET /finance/statements | Account | [commercialReport](../../../services/artisan-service/internal/usecases/invoice_reports.go) | 200 | Absent |
+| GET /finance/wallet-readback | Account | [walletReadback](../../../services/artisan-service/internal/usecases/invoice_payment.go) | 200 | Absent |
+| GET /insurance/claims/{id} | Account | [readClaim](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 200 | Absent |
+| GET /insurance/policies | Account | [ownCover](../../../services/artisan-service/internal/usecases/insurance.go) | 200 | Absent |
+| GET /me | Account | Shared domain runtime | 200 | Absent |
+| GET /memberships | Account | [staffList](../../../services/artisan-service/internal/usecases/staff.go) | 200 | Absent |
+| GET /memberships/{id} | Account | [staffOverview](../../../services/artisan-service/internal/usecases/staff.go) | 200 | Absent |
+| GET /memberships/{id}/shifts | Account | [teamCalendar](../../../services/artisan-service/internal/usecases/field_teams.go) | 200 | Absent |
+| GET /notification-status | Account | [noticeStatus](../../../services/artisan-service/internal/usecases/activity_notices.go) | 200 | Absent |
+| GET /notifications/preferences | Account | [noticePreferences](../../../services/artisan-service/internal/usecases/activity_preferences.go) | 200 | Absent |
+| GET /notifications/status | Account | [alertStatus](../../../services/artisan-service/internal/usecases/request_alerts.go) | 200 | Absent |
+| GET /onboarding | Account | [listOnboarding](../../../services/artisan-service/internal/usecases/onboarding.go) | 200 | Absent |
+| GET /onboarding/options | Account | [getOnboardingOptions](../../../services/artisan-service/internal/usecases/onboarding.go) | 200 | Absent |
+| GET /onboarding/{id} | Account | [getOnboarding](../../../services/artisan-service/internal/usecases/onboarding.go) | 200 | Absent |
+| GET /onboarding/{id}/requirements | Account | [onboardingRequirements](../../../services/artisan-service/internal/usecases/onboarding_progress.go) | 200 | Absent |
+| GET /owner-work-requests | Legacy Artisan | [listOwnerWork](../../../services/artisan-service/internal/usecases/owner.go) | 200 | Absent |
+| GET /owner-work-requests/{id} | Legacy Artisan | [getOwnerWork](../../../services/artisan-service/internal/usecases/owner.go) | 200 | Absent |
+| GET /owner-work-requests/{id}/payment | Legacy Artisan | [getOwnerWorkPayment](../../../services/artisan-service/internal/usecases/owner.go) | 200 | Absent |
+| GET /privacy/handovers | Account | [handoverList](../../../services/artisan-service/internal/usecases/privacy_handover.go) | 200 | Absent |
+| GET /privacy/preferences | Account | [readPreferences](../../../services/artisan-service/internal/usecases/privacy.go) | 200 | Absent |
+| GET /privacy/requests/{id} | Account | [readPrivacy](../../../services/artisan-service/internal/usecases/privacy.go) | 200 | Absent |
+| GET /privacy/requests/{id}/document | Account | [privacyDocument](../../../services/artisan-service/internal/usecases/privacy_exports.go) | 200 | Absent |
+| GET /privacy/requests/{id}/export | Account | [privacyExport](../../../services/artisan-service/internal/usecases/privacy_exports.go) | 200 | Absent |
+| GET /profile | Legacy Artisan | [getProfile](../../../services/artisan-service/internal/usecases/profile.go) | 200 | Absent |
+| GET /quality/metrics | Account | [qualityMetrics](../../../services/artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
+| GET /quote-requests | Legacy Artisan | [listQuotes](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| GET /reports/exports/{id} | Account | [readReport](../../../services/artisan-service/internal/usecases/reporting_worker.go) | 200 | Absent |
+| GET /reviews | Account | [ownFeedback](../../../services/artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
+| GET /storefronts/{id} | Account | [previewProfile](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Absent |
+| GET /units | Account | [units](../../../services/artisan-service/internal/usecases/taxonomy.go) | 200 | Absent |
+| GET /vendor/analytics | Account | [dashboard](../../../services/artisan-service/internal/usecases/reporting.go) | 200 | Absent |
+| GET /vendor/custom-orders | Account | [factoryOrders](../../../services/artisan-service/internal/usecases/manufacturing_read.go) | 200 | Absent |
+| GET /vendor/custom-orders/{id} | Account | [factoryDetail](../../../services/artisan-service/internal/usecases/manufacturing_read.go) | 200 | Absent |
+| GET /vendor/customers | Account | [contactList](../../../services/artisan-service/internal/usecases/crm_read.go) | 200 | Absent |
+| GET /vendor/customers/exports/{id} | Account | [readContact](../../../services/artisan-service/internal/usecases/crm_read.go) | 200 | Absent |
+| GET /vendor/customers/{id} | Account | [readContact](../../../services/artisan-service/internal/usecases/crm_read.go) | 200 | Absent |
+| GET /vendor/equipment | Account | [listEquipment](../../../services/artisan-service/internal/usecases/rental_equipment.go) | 200 | Absent |
+| GET /vendor/inventory | Account | [vendorStockList](../../../services/artisan-service/internal/usecases/inventory.go) | 200 | Absent |
+| GET /vendor/inventory/replenishment | Account | [replenishment](../../../services/artisan-service/internal/usecases/replenishment.go) | 200 | Absent |
+| GET /vendor/inventory/{id}/reconciliation | Account | [reconcileLot](../../../services/artisan-service/internal/usecases/reconciliation.go) | 200 | Absent |
+| GET /vendor/managed-supply | Account | [managedRequests](../../../services/artisan-service/internal/usecases/managed_supply_reads.go) | 200 | Absent |
+| GET /vendor/orders | Account | [sellerOrders](../../../services/artisan-service/internal/usecases/seller_orders.go) | 200 | Absent |
+| GET /vendor/orders/{id} | Account | [sellerOrders](../../../services/artisan-service/internal/usecases/seller_orders.go) | 200 | Absent |
+| GET /vendor/pickup-windows | Account | [pickupWindows](../../../services/artisan-service/internal/usecases/pickup_slots.go) | 200 | Absent |
+| GET /vendor/pos/electronic/{id} | Account | [readCharge](../../../services/artisan-service/internal/usecases/pos_electronic.go) | 200 | Absent |
+| GET /vendor/pos/receipts/{id} | Account | [readPOS](../../../services/artisan-service/internal/usecases/pos_receipts.go) | 200 | Absent |
+| GET /vendor/pos/registers | Account | [registers](../../../services/artisan-service/internal/usecases/pos_registers.go) | 200 | Absent |
+| GET /vendor/pos/registers/{id}/stock | Account | [posSKU](../../../services/artisan-service/internal/usecases/pos_receipts.go) | 200 | Absent |
+| GET /vendor/pos/shifts/{id}/receipts | Account | [tillReceipts](../../../services/artisan-service/internal/usecases/pos_receipts.go) | 200 | Absent |
+| GET /vendor/price-books | Account | [listPriceBooks](../../../services/artisan-service/internal/usecases/prices.go) | 200 | Absent |
+| GET /vendor/procurement/purchase-orders | Account | [purchaseList](../../../services/artisan-service/internal/usecases/procurement_lists.go) | 200 | Absent |
+| GET /vendor/procurement/rfqs | Account | [rfqList](../../../services/artisan-service/internal/usecases/procurement_lists.go) | 200 | Absent |
+| GET /vendor/procurement/rfqs/{id}/bids | Account | [bidList](../../../services/artisan-service/internal/usecases/procurement_lists.go) | 200 | Absent |
+| GET /vendor/procurement/supplier-performance | Account | [supplierPerformance](../../../services/artisan-service/internal/usecases/procurement_agreements.go) | 200 | Absent |
+| GET /vendor/procurement/suppliers | Account | [supplierList](../../../services/artisan-service/internal/usecases/procurement_lists.go) | 200 | Absent |
+| GET /vendor/procurement/supply-agreements | Account | [supplyList](../../../services/artisan-service/internal/usecases/procurement_agreements.go) | 200 | Absent |
+| GET /vendor/product-revisions | Account | [productRevisions](../../../services/artisan-service/internal/usecases/product_options.go) | 200 | Absent |
+| GET /vendor/production-orders/{id} | Account | [factoryDetail](../../../services/artisan-service/internal/usecases/manufacturing_read.go) | 200 | Absent |
+| GET /vendor/products | Account | [listProducts](../../../services/artisan-service/internal/usecases/products.go) | 200 | Absent |
+| GET /vendor/products/{id} | Account | [getProduct](../../../services/artisan-service/internal/usecases/products.go) | 200 | Absent |
+| GET /vendor/project-supply | Account | [siteInvites](../../../services/artisan-service/internal/usecases/project_site.go) | 200 | Absent |
+| GET /vendor/promotions | Account | [listPromotions](../../../services/artisan-service/internal/usecases/promotions.go) | 200 | Absent |
+| GET /vendor/quotes/{id} | Account | [getPricePreview](../../../services/artisan-service/internal/usecases/prices.go) | 200 | Absent |
+| GET /vendor/rentals | Account | [listRentals](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Absent |
+| GET /vendor/returns/{id} | Account | [readReturn](../../../services/artisan-service/internal/usecases/returns.go) | 200 | Absent |
+| GET /vendor/shipments/{id} | Account | [packingSlip](../../../services/artisan-service/internal/usecases/manifest.go) | 200 | Absent |
+| GET /vendor/suppliers | Account | [supplierList](../../../services/artisan-service/internal/usecases/procurement_lists.go) | 200 | Absent |
+| GET /vendor/suppliers/{id}/disputes | Account | [supplierDisputes](../../../services/artisan-service/internal/usecases/crm_suppliers.go) | 200 | Absent |
+| GET /vendor/suppliers/{id}/performance | Account | [supplierPerformance](../../../services/artisan-service/internal/usecases/procurement_agreements.go) | 200 | Absent |
+| GET /vendor/suppliers/{id}/prices | Account | [supplierPrices](../../../services/artisan-service/internal/usecases/crm_suppliers.go) | 200 | Absent |
+| GET /vendor/transfers | Account | [listTransfers](../../../services/artisan-service/internal/usecases/transfers.go) | 200 | Absent |
+| GET /vendor/warehouses | Account | [vendorStockList](../../../services/artisan-service/internal/usecases/inventory.go) | 200 | Absent |
+| GET /vendor/warranties | Account | [productWarranties](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Absent |
+| GET /verification-cases/{id} | Account | [getWorkspaceVerification](../../../services/artisan-service/internal/usecases/workspace_verification.go) | 200 | Absent |
+| GET /warranties | Legacy Artisan | [listWarranties](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| GET /work-requests | Legacy Artisan | [listWork](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| GET /work-requests/{id} | Legacy Artisan | [getWork](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| GET /work-requests/{id}/payment | Legacy Artisan | [businessPayment](../../../services/artisan-service/internal/usecases/business_payment.go) | 200 | Absent |
+| GET /workspaces/{id} | Account | [getProviderWorkspace](../../../services/artisan-service/internal/usecases/workspaces.go) | 200 | Absent |
+| GET /workspaces/{id}/memberships | Account | [staffList](../../../services/artisan-service/internal/usecases/staff.go) | 200 | Absent |
+| GET /workspaces/{id}/onboarding | Account | [getWorkspaceOnboarding](../../../services/artisan-service/internal/usecases/onboarding.go) | 200 | Absent |
+| GET /workspaces/{id}/product-uploads/{media_id} | Account | [productUpload](../../../services/artisan-service/internal/usecases/product_uploads.go) | 200 | Absent |
+| GET /workspaces/{id}/roles | Account | [workspaceRoles](../../../services/artisan-service/internal/usecases/eligibility.go) | 200 | Absent |
+| GET /workspaces/{id}/service-uploads/{media_id} | Account | [productUpload](../../../services/artisan-service/internal/usecases/product_uploads.go) | 200 | Absent |
+| GET /workspaces/{id}/shifts | Account | [teamCalendar](../../../services/artisan-service/internal/usecases/field_teams.go) | 200 | Absent |
+| GET /workspaces/{id}/staff-roles | Account | [staffTemplates](../../../services/artisan-service/internal/usecases/staff_templates.go) | 200 | Absent |
+| GET /workspaces/{id}/verification-cases | Account | [listWorkspaceVerifications](../../../services/artisan-service/internal/usecases/workspace_verification.go) | 200 | Absent |
+| GET /workspaces/{id}/verification-uploads/{media_id} | Account | [getWorkspaceVerificationUpload](../../../services/artisan-service/internal/usecases/workspace_verification_uploads.go) | 200 | Absent |
+| PATCH /artisan/customers/{id} | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| PATCH /artisan/services/{id} | Account | [saveOffering](../../../services/artisan-service/internal/usecases/service_offerings.go) | 200 | Required |
+| PATCH /vendor/customers/{id} | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| PATCH /vendor/products/{id} | Account | [saveProduct](../../../services/artisan-service/internal/usecases/products.go) | 200 | Required |
+| PATCH /workspaces/{id} | Account | [saveProviderWorkspace](../../../services/artisan-service/internal/usecases/workspaces.go) | 200 | Required |
+| POST /analytics/recommendations | Account | [recommendations](../../../services/artisan-service/internal/usecases/reporting_suggestions.go) | 200 | Required |
+| POST /artisan/assignments/{id}/arrive | Account | [teamAttendance](../../../services/artisan-service/internal/usecases/crew_attendance.go) | 200 | Required |
+| POST /artisan/assignments/{id}/depart | Account | [teamAttendance](../../../services/artisan-service/internal/usecases/crew_attendance.go) | 200 | Required |
+| POST /artisan/assignments/{id}/timesheets | Account | [submitTimesheet](../../../services/artisan-service/internal/usecases/timesheets.go) | 201 | Required |
+| POST /artisan/bookings/{id}/assign-crew | Account | [setCrew](../../../services/artisan-service/internal/usecases/field_teams.go) | 200 | Required |
+| POST /artisan/bookings/{id}/earnings | Account | [bookingEarnings](../../../services/artisan-service/internal/usecases/booking_payment.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/access-denied | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/check-in | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/pause | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/propose-change | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/propose-return | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/report-arrival | Account | [reportArrival](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/resume | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/start | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/submit | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/bookings/{id}/visit/withdraw-change | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /artisan/claims/{id}/diagnose | Account | [decideClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
+| POST /artisan/claims/{id}/reject | Account | [decideClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
+| POST /artisan/claims/{id}/resolve | Account | [decideClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
+| POST /artisan/claims/{id}/revisit | Account | [workmanshipRevisit](../../../services/artisan-service/internal/usecases/workmanship_revisit.go) | 200 | Required |
+| POST /artisan/customers | Account | [newContact](../../../services/artisan-service/internal/usecases/crm.go) | 201 | Required |
+| POST /artisan/customers/{id}/consent | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| POST /artisan/customers/{id}/erase | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| POST /artisan/customers/{id}/export-request | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 201 | Required |
+| POST /artisan/customers/{id}/notes | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| POST /artisan/job-requests/{id}/assess | Account | [respondJob](../../../services/artisan-service/internal/usecases/job_requests.go) | 200 | Required |
+| POST /artisan/job-requests/{id}/decline | Account | [respondJob](../../../services/artisan-service/internal/usecases/job_requests.go) | 200 | Required |
+| POST /artisan/job-requests/{id}/quotes | Account | [respondJob](../../../services/artisan-service/internal/usecases/job_requests.go) | 200 | Required |
+| POST /artisan/job-requests/{id}/withdraw | Account | [respondJob](../../../services/artisan-service/internal/usecases/job_requests.go) | 200 | Required |
+| POST /artisan/jobs/{id}/asset-record | Account | [recordAsset](../../../services/artisan-service/internal/usecases/asset_service.go) | 200 | Required |
+| POST /artisan/jobs/{id}/clear-stop | Account | [safetyAction](../../../services/artisan-service/internal/usecases/field_safety.go) | 200 | Required |
+| POST /artisan/jobs/{id}/incidents | Account | [reportCase](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 202 | Required |
+| POST /artisan/jobs/{id}/offline-grants | Account | [issueFieldGrant](../../../services/artisan-service/internal/usecases/field_sync.go) | 201 | Required |
+| POST /artisan/jobs/{id}/offline-review | Account | [fieldReview](../../../services/artisan-service/internal/usecases/field_sync.go) | 200 | Required |
+| POST /artisan/jobs/{id}/offline-sync | Account | [syncField](../../../services/artisan-service/internal/usecases/field_sync.go) | 201 | Required |
+| POST /artisan/jobs/{id}/safety-check | Account | [safetyAction](../../../services/artisan-service/internal/usecases/field_safety.go) | 200 | Required |
+| POST /artisan/jobs/{id}/service-warranties | Account | [offerWarranty](../../../services/artisan-service/internal/usecases/service_warranties.go) | 200 | Required |
+| POST /artisan/jobs/{id}/stop-work | Account | [safetyAction](../../../services/artisan-service/internal/usecases/field_safety.go) | 200 | Required |
+| POST /artisan/reviews/{id}/respond | Account | [feedbackReply](../../../services/artisan-service/internal/usecases/reviews.go) | 202 | Required |
+| POST /artisan/service-warranties/{id}/extend | Account | [extendWarranty](../../../services/artisan-service/internal/usecases/service_warranties.go) | 200 | Required |
+| POST /artisan/services | Account | [saveOffering](../../../services/artisan-service/internal/usecases/service_offerings.go) | 201 | Required |
+| POST /artisan/services/{id}/pause | Account | [transitionOffering](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Required |
+| POST /artisan/services/{id}/publish | Account | [transitionOffering](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Required |
+| POST /artisan/services/{id}/slots | Account | [addServiceSlot](../../../services/artisan-service/internal/usecases/service_slots.go) | 201 | Required |
+| POST /artisan/services/{id}/submit | Account | [transitionOffering](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Required |
+| POST /artisan/shifts/{id}/withdraw | Account | [withdrawShift](../../../services/artisan-service/internal/usecases/field_teams.go) | 200 | Required |
+| POST /artisan/slots/{id}/close | Account | [closeServiceSlot](../../../services/artisan-service/internal/usecases/service_slots.go) | 200 | Required |
+| POST /artisan/timesheets/{id}/review | Account | [reviewTimesheet](../../../services/artisan-service/internal/usecases/timesheets.go) | 200 | Required |
+| POST /auth/email-change | Account | [mailboxRequest](../../../services/artisan-service/internal/usecases/mailbox.go) | 202 | Declared |
+| POST /auth/email-change/verify | Account | [mailboxVerify](../../../services/artisan-service/internal/usecases/mailbox.go) | 204 | Declared |
+| POST /auth/login | Public | Shared domain runtime | 200 | Declared |
+| POST /auth/logout | Account | Shared domain runtime | 200 | Required |
+| POST /auth/logout-all | Account | [revokeAllProviderSessions](../../../services/artisan-service/internal/usecases/provider_sessions.go) | 204 | Declared |
+| POST /auth/otp/request | Public | [requestEmailCode](../../../services/artisan-service/internal/usecases/email_access.go) | 202 | Declared |
+| POST /auth/otp/verify | Public | [verifyEmailCode](../../../services/artisan-service/internal/usecases/email_access.go) | 200 | Declared |
+| POST /auth/recovery | Public | [mailboxRequest](../../../services/artisan-service/internal/usecases/mailbox.go) | 202 | Declared |
+| POST /auth/recovery/verify | Public | [mailboxVerify](../../../services/artisan-service/internal/usecases/mailbox.go) | 200 | Declared |
+| POST /auth/refresh | Public | Shared domain runtime | 200 | Declared |
+| POST /auth/register | Public | Shared domain runtime | 201 | Required |
+| POST /auth/step-up/request | Account | [requestProviderStepUp](../../../services/artisan-service/internal/usecases/provider_sessions.go) | 202 | Declared |
+| POST /auth/step-up/verify | Account | [verifyProviderStepUp](../../../services/artisan-service/internal/usecases/provider_sessions.go) | 200 | Declared |
+| POST /categories/{id}/validate | Account | [categorySchema](../../../services/artisan-service/internal/usecases/taxonomy.go) | 200 | Required |
+| POST /category-requests | Account | [suggestCategory](../../../services/artisan-service/internal/usecases/category_requests.go) | 201 | Required |
+| POST /combined/packages | Account | [createMixedPackage](../../../services/artisan-service/internal/usecases/combined_packages.go) | 201 | Required |
+| POST /combined/packages/{id}/budget | Account | [approvePackageBudget](../../../services/artisan-service/internal/usecases/reporting_budget.go) | 200 | Required |
+| POST /combined/packages/{id}/publish | Account | [publishMixedPackage](../../../services/artisan-service/internal/usecases/combined_packages.go) | 200 | Required |
+| POST /communications/contexts | Account | [openCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 202 | Required |
+| POST /communications/contexts/{id}/participants/revoke | Account | [leaveCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 202 | Required |
+| POST /complaints | Account | [reportCase](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 202 | Required |
+| POST /finance/expenses | Account | [expense](../../../services/artisan-service/internal/usecases/invoices.go) | 201 | Required |
+| POST /finance/invoices | Account | [draftInvoice](../../../services/artisan-service/internal/usecases/invoices.go) | 201 | Required |
+| POST /finance/invoices/{id}/credit-note | Account | [invoiceAction](../../../services/artisan-service/internal/usecases/invoices.go) | 200 | Required |
+| POST /finance/invoices/{id}/issue | Account | [invoiceAction](../../../services/artisan-service/internal/usecases/invoices.go) | 200 | Required |
+| POST /finance/payout-requests | Account | [payoutRequest](../../../services/artisan-service/internal/usecases/invoice_payment.go) | 200 | Required |
+| POST /finance/statement-exports | Account | [requestStatement](../../../services/artisan-service/internal/usecases/invoice_exports.go) | 201 | Required |
+| POST /incidents | Account | [reportCase](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 202 | Required |
+| POST /insurance/claims | Account | [openClaim](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 202 | Required |
+| POST /insurance/claims/{id}/evidence | Account | [claimAction](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 202 | Required |
+| POST /insurance/claims/{id}/record-outcome | Account | [claimAction](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 202 | Required |
+| POST /insurance/claims/{id}/refer | Account | [claimAction](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 202 | Required |
+| POST /insurance/policies | Account | [registerCover](../../../services/artisan-service/internal/usecases/insurance.go) | 202 | Required |
+| POST /invitations/{id}/accept | Account | [staffDecision](../../../services/artisan-service/internal/usecases/staff.go) | 200 | Required |
+| POST /invitations/{id}/decline | Account | [staffDecision](../../../services/artisan-service/internal/usecases/staff.go) | 200 | Required |
+| POST /memberships/{id}/qualifications | Account | [qualifyWorker](../../../services/artisan-service/internal/usecases/worker_checks.go) | 202 | Required |
+| POST /memberships/{id}/revoke | Account | [staffDecision](../../../services/artisan-service/internal/usecases/staff.go) | 200 | Required |
+| POST /memberships/{id}/shifts | Account | [offerShift](../../../services/artisan-service/internal/usecases/worker_checks.go) | 201 | Required |
+| POST /notifications/{id}/retry | Account | [retryNotice](../../../services/artisan-service/internal/usecases/activity_notices.go) | 200 | Required |
+| POST /onboarding | Account | [startOnboarding](../../../services/artisan-service/internal/usecases/onboarding.go) | 201, 200 | Required |
+| POST /onboarding/{id}/submit | Account | [submitOnboarding](../../../services/artisan-service/internal/usecases/onboarding.go) | 202 | Required |
+| POST /owner-work-requests/{id}/job-events | Legacy Artisan | [recordOwnerJobEvent](../../../services/artisan-service/internal/usecases/owner.go) | 201 | Required |
+| POST /owner-work-requests/{id}/quotes | Legacy Artisan | [submitOwnerQuote](../../../services/artisan-service/internal/usecases/owner.go) | 201 | Required |
+| POST /privacy/handovers/{id}/decide | Account | [decideHandover](../../../services/artisan-service/internal/usecases/privacy_handover.go) | 200 | Required |
+| POST /privacy/preferences | Account | [privacyPreferences](../../../services/artisan-service/internal/usecases/privacy.go) | 200 | Required |
+| POST /privacy/requests | Account | [requestPrivacy](../../../services/artisan-service/internal/usecases/privacy.go) | 202 | Required |
+| POST /privacy/requests/{id}/complete | Account | [completeClosure](../../../services/artisan-service/internal/usecases/privacy_closure.go) | 200 | Required |
+| POST /privacy/requests/{id}/handovers | Account | [proposeHandover](../../../services/artisan-service/internal/usecases/privacy_handover.go) | 201 | Required |
+| POST /profile/verification | Legacy Artisan | [startVerification](../../../services/artisan-service/internal/usecases/profile.go) | 202 | Required |
+| POST /profile/verification/refresh | Legacy Artisan | [refreshVerification](../../../services/artisan-service/internal/usecases/profile.go) | 200 | Required |
+| POST /quote-requests/{id}/submit | Legacy Artisan | [submitQuote](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /reports/exports | Account | [requestReport](../../../services/artisan-service/internal/usecases/reporting_worker.go) | 201 | Required |
+| POST /reviews/{id}/challenge | Account | [feedbackReply](../../../services/artisan-service/internal/usecases/reviews.go) | 202 | Required |
+| POST /roles/applications | Account | [startAdditionalRole](../../../services/artisan-service/internal/usecases/onboarding.go) | 201, 200 | Required |
+| POST /roles/{id}/categories | Account | [expandRole](../../../services/artisan-service/internal/usecases/onboarding.go) | 200 | Required |
+| POST /roles/{id}/pause | Account | [changeRole](../../../services/artisan-service/internal/usecases/grants.go) | 200 | Required |
+| POST /roles/{id}/renew | Account | [changeRole](../../../services/artisan-service/internal/usecases/grants.go) | 200 | Required |
+| POST /roles/{id}/withdraw | Account | [requestPrivacy](../../../services/artisan-service/internal/usecases/privacy.go) | 202 | Required |
+| POST /staff-roles/{id}/retire | Account | [retireStaffTemplate](../../../services/artisan-service/internal/usecases/staff_templates.go) | 200 | Required |
+| POST /storefronts | Account | [saveProfile](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Required |
+| POST /storefronts/{id}/archive | Account | [changeProfile](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Required |
+| POST /storefronts/{id}/pause | Account | [changeProfile](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Required |
+| POST /storefronts/{id}/publish | Account | [changeProfile](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Required |
+| POST /storefronts/{id}/submit | Account | [changeProfile](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Required |
+| POST /vendor/claims/{id}/inspect | Account | [decideProductClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
+| POST /vendor/claims/{id}/reject | Account | [decideProductClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
+| POST /vendor/claims/{id}/resolve | Account | [decideProductClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
+| POST /vendor/custom-orders | Account | [createFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 201 | Required |
+| POST /vendor/custom-orders/{id}/cancel | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/custom-orders/{id}/changes | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/custom-orders/{id}/dispatch | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/custom-orders/{id}/earnings | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/custom-orders/{id}/quote | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/custom-orders/{id}/remedy | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/custom-orders/{id}/specifications | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/customers | Account | [newContact](../../../services/artisan-service/internal/usecases/crm.go) | 201 | Required |
+| POST /vendor/customers/{id}/consent | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| POST /vendor/customers/{id}/erase | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| POST /vendor/customers/{id}/export-request | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 201 | Required |
+| POST /vendor/customers/{id}/notes | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| POST /vendor/customers/{id}/receipts | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
+| POST /vendor/equipment | Account | [registerEquipment](../../../services/artisan-service/internal/usecases/rental_equipment.go) | 201 | Required |
+| POST /vendor/equipment/{id}/inspections | Account | [inspectEquipment](../../../services/artisan-service/internal/usecases/rental_equipment.go) | 200 | Required |
+| POST /vendor/equipment/{id}/maintenance | Account | [inspectEquipment](../../../services/artisan-service/internal/usecases/rental_equipment.go) | 200 | Required |
+| POST /vendor/inventory/receive | Account | [receiveStock](../../../services/artisan-service/internal/usecases/inventory.go) | 201 | Required |
+| POST /vendor/inventory/replenishment | Account | [setReplenishment](../../../services/artisan-service/internal/usecases/replenishment.go) | 200 | Required |
+| POST /vendor/inventory/reserve | Account | [reserveStock](../../../services/artisan-service/internal/usecases/inventory.go) | 201 | Required |
+| POST /vendor/managed-supply/{id}/dispatch | Account | [dispatchSupply](../../../services/artisan-service/internal/usecases/managed_fulfillment.go) | 200 | Required |
+| POST /vendor/managed-supply/{id}/invoice | Account | [issueSupplyInvoice](../../../services/artisan-service/internal/usecases/managed_invoice.go) | 201 | Required |
+| POST /vendor/orders/{id}/cancel | Account | [decideOrder](../../../services/artisan-service/internal/usecases/order_actions.go) | 200 | Required |
+| POST /vendor/orders/{id}/confirm | Account | [decideOrder](../../../services/artisan-service/internal/usecases/order_actions.go) | 200 | Required |
+| POST /vendor/orders/{id}/earnings | Account | [authorizeEarnings](../../../services/artisan-service/internal/usecases/order_earnings.go) | 200 | Required |
+| POST /vendor/orders/{id}/shipments | Account | [manageShipment](../../../services/artisan-service/internal/usecases/shipments.go) | 200 | Required |
+| POST /vendor/pickup-windows | Account | [createPickupWindow](../../../services/artisan-service/internal/usecases/pickup_slots.go) | 201 | Required |
+| POST /vendor/pickup-windows/{id}/close | Account | [closePickupWindow](../../../services/artisan-service/internal/usecases/pickup_slots.go) | 200 | Required |
+| POST /vendor/pos/approve-cart | Account | [approveCart](../../../services/artisan-service/internal/usecases/pos_approvals.go) | 201 | Required |
+| POST /vendor/pos/electronic | Account | [createCharge](../../../services/artisan-service/internal/usecases/pos_electronic.go) | 201, 200 | Required |
+| POST /vendor/pos/electronic/{id}/earnings | Account | [chargeEarnings](../../../services/artisan-service/internal/usecases/pos_electronic.go) | 200 | Required |
+| POST /vendor/pos/registers | Account | [newRegister](../../../services/artisan-service/internal/usecases/pos_registers.go) | 201 | Required |
+| POST /vendor/pos/registers/{id}/supervisors | Account | [posSupervisor](../../../services/artisan-service/internal/usecases/pos_approvals.go) | 200 | Required |
+| POST /vendor/pos/sales | Account | [posSale](../../../services/artisan-service/internal/usecases/pos_sales.go) | 201, 200 | Required |
+| POST /vendor/pos/sales/{id}/dismiss | Account | [adjustReceipt](../../../services/artisan-service/internal/usecases/pos_receipts.go) | 200 | Required |
+| POST /vendor/pos/sales/{id}/return | Account | [adjustReceipt](../../../services/artisan-service/internal/usecases/pos_receipts.go) | 200, 202 | Required |
+| POST /vendor/pos/sales/{id}/void | Account | [adjustReceipt](../../../services/artisan-service/internal/usecases/pos_receipts.go) | 200, 202 | Required |
+| POST /vendor/pos/shifts | Account | [openTill](../../../services/artisan-service/internal/usecases/pos_registers.go) | 201 | Required |
+| POST /vendor/pos/shifts/{id}/approve-variance | Account | [settleTill](../../../services/artisan-service/internal/usecases/pos_registers.go) | 200 | Required |
+| POST /vendor/pos/shifts/{id}/close | Account | [settleTill](../../../services/artisan-service/internal/usecases/pos_registers.go) | 200 | Required |
+| POST /vendor/pos/sync | Account | [posSale](../../../services/artisan-service/internal/usecases/pos_sales.go) | 201, 200, 202 | Required |
+| POST /vendor/procurement/purchase-orders | Account | [supplyBid](../../../services/artisan-service/internal/usecases/procurement_bids.go) | 201 | Required |
+| POST /vendor/procurement/purchase-orders/{id}/cancel | Account | [purchaseAction](../../../services/artisan-service/internal/usecases/procurement_orders.go) | 200 | Required |
+| POST /vendor/procurement/purchase-orders/{id}/match-invoice | Account | [purchaseAction](../../../services/artisan-service/internal/usecases/procurement_orders.go) | 200 | Required |
+| POST /vendor/procurement/purchase-orders/{id}/receive | Account | [purchaseAction](../../../services/artisan-service/internal/usecases/procurement_orders.go) | 200 | Required |
+| POST /vendor/procurement/purchase-orders/{id}/return | Account | [purchaseAction](../../../services/artisan-service/internal/usecases/procurement_orders.go) | 200 | Required |
+| POST /vendor/procurement/rfqs | Account | [newRFQ](../../../services/artisan-service/internal/usecases/procurement.go) | 201 | Required |
+| POST /vendor/procurement/rfqs/{id}/awards | Account | [awardSupply](../../../services/artisan-service/internal/usecases/procurement_awards.go) | 201 | Required |
+| POST /vendor/procurement/rfqs/{id}/bids | Account | [supplyBid](../../../services/artisan-service/internal/usecases/procurement_bids.go) | 201 | Required |
+| POST /vendor/procurement/rfqs/{id}/cancel | Account | [cancelRFQ](../../../services/artisan-service/internal/usecases/procurement.go) | 200 | Required |
+| POST /vendor/procurement/rfqs/{id}/clarifications | Account | [bidNote](../../../services/artisan-service/internal/usecases/procurement_bids.go) | 200 | Required |
+| POST /vendor/procurement/rfqs/{id}/withdraw | Account | [bidNote](../../../services/artisan-service/internal/usecases/procurement_bids.go) | 200 | Required |
+| POST /vendor/procurement/suppliers | Account | [newSupplier](../../../services/artisan-service/internal/usecases/procurement.go) | 201 | Required |
+| POST /vendor/procurement/supply-agreements | Account | [proposeSupply](../../../services/artisan-service/internal/usecases/procurement_agreements.go) | 201 | Required |
+| POST /vendor/procurement/supply-agreements/{id}/decide | Account | [decideSupply](../../../services/artisan-service/internal/usecases/procurement_agreements.go) | 200 | Required |
+| POST /vendor/product-imports | Account | [previewImport](../../../services/artisan-service/internal/usecases/imports.go) | 201 | Required |
+| POST /vendor/product-imports/{id}/commit | Account | [commitImport](../../../services/artisan-service/internal/usecases/imports.go) | 200 | Required |
+| POST /vendor/production-orders | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/production-orders/{id}/complete | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/production-orders/{id}/consume | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/production-orders/{id}/quality-check | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/production-orders/{id}/steps | Account | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor/products | Account | [saveProduct](../../../services/artisan-service/internal/usecases/products.go) | 201 | Required |
+| POST /vendor/products/{id}/archive | Account | [productTransition](../../../services/artisan-service/internal/usecases/product_publication.go) | 200 | Required |
+| POST /vendor/products/{id}/pause | Account | [productTransition](../../../services/artisan-service/internal/usecases/product_publication.go) | 200 | Required |
+| POST /vendor/products/{id}/prices | Account | [setPrices](../../../services/artisan-service/internal/usecases/prices.go) | 201 | Required |
+| POST /vendor/products/{id}/publish | Account | [productTransition](../../../services/artisan-service/internal/usecases/product_publication.go) | 200 | Required |
+| POST /vendor/products/{id}/recall | Account | [reportRecall](../../../services/artisan-service/internal/usecases/product_recalls.go) | 200 | Required |
+| POST /vendor/products/{id}/submit | Account | [productTransition](../../../services/artisan-service/internal/usecases/product_publication.go) | 200 | Required |
+| POST /vendor/project-supply/{id}/bids | Account | [submitSiteBid](../../../services/artisan-service/internal/usecases/project_materials.go) | 201 | Required |
+| POST /vendor/project-supply/{id}/dispatch | Account | [dispatchSiteOrder](../../../services/artisan-service/internal/usecases/project_materials.go) | 200 | Required |
+| POST /vendor/project-supply/{id}/invoices | Account | [issueSiteInvoice](../../../services/artisan-service/internal/usecases/project_invoice.go) | 201 | Required |
+| POST /vendor/promotions | Account | [newPromotion](../../../services/artisan-service/internal/usecases/promotions.go) | 201 | Required |
+| POST /vendor/promotions/{id}/withdraw | Account | [withdrawPromotion](../../../services/artisan-service/internal/usecases/promotions.go) | 200 | Required |
+| POST /vendor/quotes/preview | Account | [previewPrice](../../../services/artisan-service/internal/usecases/prices.go) | 201 | Required |
+| POST /vendor/rentals/{id}/close | Account | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor/rentals/{id}/continuations | Account | [rentalContinuation](../../../services/artisan-service/internal/usecases/rental_continuations.go) | 201 | Required |
+| POST /vendor/rentals/{id}/dispatch | Account | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor/rentals/{id}/earnings | Account | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor/rentals/{id}/extend | Account | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor/rentals/{id}/handover | Account | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor/rentals/{id}/inspect | Account | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor/rentals/{id}/offer-replacement | Account | [rentalReplacement](../../../services/artisan-service/internal/usecases/rental_replacement.go) | 200 | Required |
+| POST /vendor/rentals/{id}/report-damage | Account | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor/rentals/{id}/return | Account | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor/reservations/{id}/release | Account | [releaseStock](../../../services/artisan-service/internal/usecases/inventory.go) | 200 | Required |
+| POST /vendor/returns/{id}/authorize | Account | [handleReturn](../../../services/artisan-service/internal/usecases/returns.go) | 200 | Required |
+| POST /vendor/returns/{id}/inspect | Account | [handleReturn](../../../services/artisan-service/internal/usecases/returns.go) | 200 | Required |
+| POST /vendor/returns/{id}/receive | Account | [handleReturn](../../../services/artisan-service/internal/usecases/returns.go) | 200 | Required |
+| POST /vendor/returns/{id}/replace | Account | [offerReplacement](../../../services/artisan-service/internal/usecases/replacements.go) | 200 | Required |
+| POST /vendor/returns/{id}/request-refund | Account | [requestGoodsRefund](../../../services/artisan-service/internal/usecases/refund_requests.go) | 200 | Required |
+| POST /vendor/reviews/{id}/respond | Account | [feedbackReply](../../../services/artisan-service/internal/usecases/reviews.go) | 202 | Required |
+| POST /vendor/shipments/{id}/book | Account | [transportAction](../../../services/artisan-service/internal/usecases/transport.go) | 200 | Required |
+| POST /vendor/shipments/{id}/cancel | Account | [manageShipment](../../../services/artisan-service/internal/usecases/shipments.go) | 200 | Required |
+| POST /vendor/shipments/{id}/cancel-delivery | Account | [transportAction](../../../services/artisan-service/internal/usecases/transport.go) | 200 | Required |
+| POST /vendor/shipments/{id}/delivered | Account | [transportAction](../../../services/artisan-service/internal/usecases/transport.go) | 200 | Required |
+| POST /vendor/shipments/{id}/dispatch | Account | [transportAction](../../../services/artisan-service/internal/usecases/transport.go) | 200 | Required |
+| POST /vendor/shipments/{id}/fail | Account | [transportAction](../../../services/artisan-service/internal/usecases/transport.go) | 200 | Required |
+| POST /vendor/shipments/{id}/pack | Account | [manageShipment](../../../services/artisan-service/internal/usecases/shipments.go) | 200 | Required |
+| POST /vendor/shipments/{id}/quote | Account | [transportAction](../../../services/artisan-service/internal/usecases/transport.go) | 200 | Required |
+| POST /vendor/shipments/{id}/record-proof | Account | [manageShipment](../../../services/artisan-service/internal/usecases/shipments.go) | 200 | Required |
+| POST /vendor/suppliers | Account | [newSupplier](../../../services/artisan-service/internal/usecases/procurement.go) | 201 | Required |
+| POST /vendor/suppliers/{id}/disputes | Account | [supplierDispute](../../../services/artisan-service/internal/usecases/crm_suppliers.go) | 200 | Required |
+| POST /vendor/suppliers/{id}/prices | Account | [supplierPrice](../../../services/artisan-service/internal/usecases/crm_suppliers.go) | 201 | Required |
+| POST /vendor/transfers | Account | [warehouseTransfer](../../../services/artisan-service/internal/usecases/transfers.go) | 201 | Required |
+| POST /vendor/transfers/{id}/cancel | Account | [warehouseTransfer](../../../services/artisan-service/internal/usecases/transfers.go) | 200 | Required |
+| POST /vendor/transfers/{id}/dispatch | Account | [warehouseTransfer](../../../services/artisan-service/internal/usecases/transfers.go) | 200 | Required |
+| POST /vendor/transfers/{id}/receive | Account | [warehouseTransfer](../../../services/artisan-service/internal/usecases/transfers.go) | 200 | Required |
+| POST /vendor/warehouses | Account | [createWarehouse](../../../services/artisan-service/internal/usecases/inventory.go) | 201 | Required |
+| POST /verification-cases/{id}/eligibility-review | Account | [reviewEligibility](../../../services/artisan-service/internal/usecases/eligibility.go) | 200 | Required |
+| POST /verification-cases/{id}/reapply | Account | [replaceEvidence](../../../services/artisan-service/internal/usecases/reapplication.go) | 201 | Required |
+| POST /verification-cases/{id}/refresh | Account | [refreshWorkspaceVerification](../../../services/artisan-service/internal/usecases/workspace_verification.go) | 200 | Required |
+| POST /verification-cases/{id}/submit | Account | [submitWorkspaceVerification](../../../services/artisan-service/internal/usecases/workspace_verification.go) | 202 | Required |
+| POST /work-requests/{id}/accept | Legacy Artisan | [action](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /work-requests/{id}/arrive | Legacy Artisan | [action](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /work-requests/{id}/complete | Legacy Artisan | [action](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /work-requests/{id}/decline | Legacy Artisan | [action](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /work-requests/{id}/evidence | Legacy Artisan | [addEvidence](../../../services/artisan-service/internal/usecases/artisan.go) | 201 | Required |
+| POST /workspaces | Account | [createBusinessWorkspace](../../../services/artisan-service/internal/usecases/onboarding.go) | 201 | Required |
+| POST /workspaces/{id}/closure-requests | Account | [requestPrivacy](../../../services/artisan-service/internal/usecases/privacy.go) | 202 | Required |
+| POST /workspaces/{id}/invitations | Account | [inviteStaff](../../../services/artisan-service/internal/usecases/staff.go) | 201 | Required |
+| POST /workspaces/{id}/product-uploads | Account | [startProductUpload](../../../services/artisan-service/internal/usecases/product_uploads.go) | 201 | Required |
+| POST /workspaces/{id}/product-uploads/{media_id}/complete | Account | [productUpload](../../../services/artisan-service/internal/usecases/product_uploads.go) | 200 | Required |
+| POST /workspaces/{id}/select | Account | [selectProviderWorkspace](../../../services/artisan-service/internal/usecases/workspaces.go) | 200 | Required |
+| POST /workspaces/{id}/service-uploads | Account | [startProductUpload](../../../services/artisan-service/internal/usecases/product_uploads.go) | 201 | Required |
+| POST /workspaces/{id}/service-uploads/{media_id}/complete | Account | [productUpload](../../../services/artisan-service/internal/usecases/product_uploads.go) | 200 | Required |
+| POST /workspaces/{id}/staff-roles | Account | [createStaffTemplate](../../../services/artisan-service/internal/usecases/staff_templates.go) | 201 | Required |
+| POST /workspaces/{id}/verification-cases | Account | [openWorkspaceVerification](../../../services/artisan-service/internal/usecases/workspace_verification.go) | 201 | Required |
+| POST /workspaces/{id}/verification-uploads | Account | [initiateWorkspaceVerificationUpload](../../../services/artisan-service/internal/usecases/workspace_verification_uploads.go) | 201 | Required |
+| POST /workspaces/{id}/verification-uploads/{media_id}/complete | Account | [completeWorkspaceVerificationUpload](../../../services/artisan-service/internal/usecases/workspace_verification_uploads.go) | 200 | Declared |
+| PUT /dashboard/preferences | Account | [dashboardPreference](../../../services/artisan-service/internal/usecases/reporting.go) | 200 | Required |
+| PUT /notifications/preferences | Account | [noticePreferences](../../../services/artisan-service/internal/usecases/activity_preferences.go) | 200 | Required |
+| PUT /onboarding/{id}/role-details/{role} | Account | [saveOnboardingRole](../../../services/artisan-service/internal/usecases/onboarding.go) | 200 | Required |
+| PUT /profile | Legacy Artisan | [putProfile](../../../services/artisan-service/internal/usecases/profile.go) | 200 | Required |
+
+## Internal operations
+
+142 methods under /internal/v1. See [OpenAPI](../../../contracts/internal/openapi/artisan-service-domain.yaml) for parameters, requests and responses.
+
+| Method and relative path | Access | Handler | Success | Idempotency header |
+|---|---|---|---|---|
+| GET /artisans/search | BusinessOperationsService, IndividualOwnerService, PropertyManagerService | [internalSearch](../../../services/artisan-service/internal/usecases/profile.go) | 200 | Absent |
+| GET /vendor-artisan/admin/roles/{id}/oversight | AdminService | [providerOversight](../../../services/artisan-service/internal/usecases/provider_oversight.go) | 200 | Absent |
+| GET /vendor-artisan/artisans | MarketplaceService | [marketplaceArtisanSearch](../../../services/artisan-service/internal/usecases/profile.go) | 200 | Absent |
+| GET /vendor-artisan/bookings | MarketplaceService | [listBookings](../../../services/artisan-service/internal/usecases/service_bookings.go) | 200 | Absent |
+| GET /vendor-artisan/bookings/{id}/payment | MarketplaceService | [bookingPayment](../../../services/artisan-service/internal/usecases/booking_payment.go) | 200 | Absent |
+| GET /vendor-artisan/combined/packages | MarketplaceService | [mixedPackages](../../../services/artisan-service/internal/usecases/combined_packages.go) | 200 | Absent |
+| GET /vendor-artisan/combined/transactions/{id} | MarketplaceService | [mixedTransaction](../../../services/artisan-service/internal/usecases/combined_checkout.go) | 200 | Absent |
+| GET /vendor-artisan/commands/{id} | AdminService | [recoveryRead](../../../services/artisan-service/internal/usecases/recovery.go) | 200 | Absent |
+| GET /vendor-artisan/commerce/commitments/{id} | MarketplaceService | [readCommitment](../../../services/artisan-service/internal/usecases/commitments.go) | 200 | Absent |
+| GET /vendor-artisan/commerce/commitments/{id}/orders | MarketplaceService | [readOrderGroup](../../../services/artisan-service/internal/usecases/seller_orders.go) | 200 | Absent |
+| GET /vendor-artisan/commerce/commitments/{id}/pickup | MarketplaceService | [readPickup](../../../services/artisan-service/internal/usecases/checkout_pickup.go) | 200 | Absent |
+| GET /vendor-artisan/communications/contexts/{id} | MarketplaceService, ProfessionalServicesService | [getCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 200 | Absent |
+| GET /vendor-artisan/complaints | MarketplaceService | [ownReports](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 200 | Absent |
+| GET /vendor-artisan/contracts | MarketplaceService | [contracts](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Absent |
+| GET /vendor-artisan/contracts/{id}/occurrences | MarketplaceService | [contracts](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Absent |
+| GET /vendor-artisan/custom-orders | MarketplaceService | [factoryOrders](../../../services/artisan-service/internal/usecases/manufacturing_read.go) | 200 | Absent |
+| GET /vendor-artisan/custom-orders/{id} | MarketplaceService | [factoryDetail](../../../services/artisan-service/internal/usecases/manufacturing_read.go) | 200 | Absent |
+| GET /vendor-artisan/equipment | MarketplaceService | [rentalCatalogue](../../../services/artisan-service/internal/usecases/rental_availability.go) | 200 | Absent |
+| GET /vendor-artisan/insurance/claims/{id} | MarketplaceService | [readClaim](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 200 | Absent |
+| GET /vendor-artisan/job-requests | MarketplaceService | [listJobRequests](../../../services/artisan-service/internal/usecases/job_requests.go) | 200 | Absent |
+| GET /vendor-artisan/managed-supply/equipment | BusinessOperationsService, IndividualOwnerService, PropertyManagerService | [managedEquipment](../../../services/artisan-service/internal/usecases/managed_supply_reads.go) | 200 | Absent |
+| GET /vendor-artisan/managed-supply/products | BusinessOperationsService, IndividualOwnerService, PropertyManagerService | [publicProducts](../../../services/artisan-service/internal/usecases/public_products.go) | 200 | Absent |
+| GET /vendor-artisan/managed-supply/services | BusinessOperationsService, IndividualOwnerService, PropertyManagerService | [publicServices](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Absent |
+| GET /vendor-artisan/managed-supply/vendors | BusinessOperationsService, IndividualOwnerService, PropertyManagerService | [managedVendors](../../../services/artisan-service/internal/usecases/managed_supply_reads.go) | 200 | Absent |
+| GET /vendor-artisan/managed-supply/{id} | PropertyManagerService | [managedState](../../../services/artisan-service/internal/usecases/managed_supply_reads.go) | 200 | Absent |
+| GET /vendor-artisan/managed-supply/{id}/status | BusinessOperationsService, IndividualOwnerService | [sourceSupplyStatus](../../../services/artisan-service/internal/usecases/managed_fulfillment.go) | 200 | Absent |
+| GET /vendor-artisan/pos-charges/{id} | MarketplaceService | [readCharge](../../../services/artisan-service/internal/usecases/pos_electronic.go) | 200 | Absent |
+| GET /vendor-artisan/products | MarketplaceService | [publicProducts](../../../services/artisan-service/internal/usecases/public_products.go) | 200 | Absent |
+| GET /vendor-artisan/products/{id} | MarketplaceService | [publicProducts](../../../services/artisan-service/internal/usecases/public_products.go) | 200 | Absent |
+| GET /vendor-artisan/products/{id}/reviews | MarketplaceService | [listingReviews](../../../services/artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
+| GET /vendor-artisan/project-supply/contracts/{id}/completion | ProfessionalServicesService | [projectCompletion](../../../services/artisan-service/internal/usecases/project_completion.go) | 200 | Absent |
+| GET /vendor-artisan/project-supply/{id} | ProfessionalServicesService | [readSupply](../../../services/artisan-service/internal/usecases/project_site.go) | 200 | Absent |
+| GET /vendor-artisan/reconciliation/{id} | AdminService | [recoveryRead](../../../services/artisan-service/internal/usecases/recovery.go) | 200 | Absent |
+| GET /vendor-artisan/rentals | MarketplaceService | [listRentals](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Absent |
+| GET /vendor-artisan/rentals/{id} | MarketplaceService | [rentalRead](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Absent |
+| GET /vendor-artisan/reviews | MarketplaceService | [ownFeedback](../../../services/artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
+| GET /vendor-artisan/risk/alerts | MarketplaceService | [riskAlerts](../../../services/artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
+| GET /vendor-artisan/service-warranties | MarketplaceService | [serviceWarranties](../../../services/artisan-service/internal/usecases/service_warranty_claims.go) | 200 | Absent |
+| GET /vendor-artisan/services | MarketplaceService | [publicServices](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Absent |
+| GET /vendor-artisan/services/{id} | MarketplaceService | [publicServices](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Absent |
+| GET /vendor-artisan/services/{id}/reviews | MarketplaceService | [listingReviews](../../../services/artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
+| GET /vendor-artisan/services/{id}/slots | MarketplaceService | [serviceAvailability](../../../services/artisan-service/internal/usecases/service_slots.go) | 200 | Absent |
+| GET /vendor-artisan/storefronts | MarketplaceService | [profileDirectory](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Absent |
+| GET /vendor-artisan/storefronts/{id} | MarketplaceService | [profileDirectory](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Absent |
+| GET /vendor-artisan/taxonomy/requests | AdminService | [categoryQueue](../../../services/artisan-service/internal/usecases/category_requests.go) | 200 | Absent |
+| GET /vendor-artisan/taxonomy/{id}/effective-policy | AdminService, MarketplaceService | [effectivePolicy](../../../services/artisan-service/internal/usecases/publication.go) | 200 | Absent |
+| GET /work-requests/by-assignment/{id} | AdminService, BusinessOperationsService | [internalWork](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| POST /accounts/{id}/status | AdminService, BusinessOperationsService | [internalAccountStatus](../../../services/artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /vendor-artisan/admin/decisions | AdminService | [adminDecision](../../../services/artisan-service/internal/usecases/provider_admin_decisions.go) | 200 | Required |
+| POST /vendor-artisan/artisan/work-packages/requests | ProfessionalServicesService | [requestProject](../../../services/artisan-service/internal/usecases/project_requests.go) | 200 | Required |
+| POST /vendor-artisan/bookings/hold | MarketplaceService | [buyerBooking](../../../services/artisan-service/internal/usecases/service_bookings.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/accept | MarketplaceService | [buyerBooking](../../../services/artisan-service/internal/usecases/service_bookings.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/cancel | MarketplaceService | [buyerBooking](../../../services/artisan-service/internal/usecases/service_bookings.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/claims | MarketplaceService | [workmanshipClaim](../../../services/artisan-service/internal/usecases/workmanship.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/evidence | MarketplaceService | [visitEvidence](../../../services/artisan-service/internal/usecases/visit_evidence.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/payment | MarketplaceService | [authorizeBookingPayment](../../../services/artisan-service/internal/usecases/booking_payment_sync.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/accept | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/accept-return | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/approve-change | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/authorize | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/decline-change | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/decline-return | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/no-show | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/revoke | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/bookings/{id}/visit/rework | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/combined/checkout | MarketplaceService | [mixedQuote](../../../services/artisan-service/internal/usecases/combined_packages.go) | 200 | Required |
+| POST /vendor-artisan/commerce/claims | MarketplaceService | [buyerProductClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/authorize | MarketplaceService | [authorizeGoods](../../../services/artisan-service/internal/usecases/goods_payment.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/cancel | MarketplaceService | [changeCommitment](../../../services/artisan-service/internal/usecases/commitments.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/delegate | MarketplaceService | [authorizePickup](../../../services/artisan-service/internal/usecases/pickup_authority.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/delegate-inspection | MarketplaceService | [inspectAsDelegate](../../../services/artisan-service/internal/usecases/pickup_authority.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/delivery | MarketplaceService | [requestDelivery](../../../services/artisan-service/internal/usecases/transport.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/hold | MarketplaceService | [changeCommitment](../../../services/artisan-service/internal/usecases/commitments.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/inspection | MarketplaceService | [inspectPickup](../../../services/artisan-service/internal/usecases/shipments.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/orders | MarketplaceService | [submitOrders](../../../services/artisan-service/internal/usecases/order_actions.go) | 200 | Required |
+| POST /vendor-artisan/commerce/commitments/pickup | MarketplaceService | [reservePickup](../../../services/artisan-service/internal/usecases/checkout_pickup.go) | 200 | Required |
+| POST /vendor-artisan/commerce/quotes | MarketplaceService | [commerceQuote](../../../services/artisan-service/internal/usecases/commerce.go) | 200 | Required |
+| POST /vendor-artisan/commerce/replacements | MarketplaceService | [collectReplacement](../../../services/artisan-service/internal/usecases/replacements.go) | 200 | Required |
+| POST /vendor-artisan/commerce/returns | MarketplaceService | [requestReturn](../../../services/artisan-service/internal/usecases/returns.go) | 200 | Required |
+| POST /vendor-artisan/communications/contexts | MarketplaceService, ProfessionalServicesService | [openCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 200 | Required |
+| POST /vendor-artisan/communications/contexts/{id}/participants/revoke | MarketplaceService, ProfessionalServicesService | [leaveCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 200 | Required |
+| POST /vendor-artisan/complaints | MarketplaceService | [reportCase](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 200 | Required |
+| POST /vendor-artisan/contracts/{id}/pause | MarketplaceService | [manageContract](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Required |
+| POST /vendor-artisan/contracts/{id}/renew | MarketplaceService | [manageContract](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Required |
+| POST /vendor-artisan/contracts/{id}/resume | MarketplaceService | [manageContract](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders | MarketplaceService | [createFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/accept | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/approve-design | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/authorize-balance | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/authorize-deposit | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/cancel | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/claim | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/defects | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/dispute | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/inspect | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/installation | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/receive | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/resolve | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/custom-orders/{id}/return | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
+| POST /vendor-artisan/incidents | MarketplaceService | [reportCase](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 200 | Required |
+| POST /vendor-artisan/insurance/claims | MarketplaceService | [openClaim](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 200 | Required |
+| POST /vendor-artisan/insurance/claims/{id}/evidence | MarketplaceService | [claimAction](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 200 | Required |
+| POST /vendor-artisan/insurance/claims/{id}/record-outcome | MarketplaceService | [claimAction](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 200 | Required |
+| POST /vendor-artisan/insurance/claims/{id}/refer | MarketplaceService | [claimAction](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 200 | Required |
+| POST /vendor-artisan/job-requests | MarketplaceService | [requestJob](../../../services/artisan-service/internal/usecases/job_requests.go) | 200 | Required |
+| POST /vendor-artisan/job-requests/{id}/accept | MarketplaceService | [decideJob](../../../services/artisan-service/internal/usecases/job_decisions.go) | 200 | Required |
+| POST /vendor-artisan/job-requests/{id}/cancel | MarketplaceService | [decideJob](../../../services/artisan-service/internal/usecases/job_decisions.go) | 200 | Required |
+| POST /vendor-artisan/managed-supply | BusinessOperationsService, IndividualOwnerService, PropertyManagerService | [managedDispatch](../../../services/artisan-service/internal/usecases/managed_supply.go) | 200 | Required |
+| POST /vendor-artisan/managed-supply/{id}/accept | BusinessOperationsService, IndividualOwnerService | [decideJob](../../../services/artisan-service/internal/usecases/job_decisions.go) | 200 | Required |
+| POST /vendor-artisan/managed-supply/{id}/decision | BusinessOperationsService, IndividualOwnerService | [sourceSupplyDecision](../../../services/artisan-service/internal/usecases/managed_fulfillment.go) | 200 | Required |
+| POST /vendor-artisan/pos-charges/{id} | MarketplaceService | [acceptCharge](../../../services/artisan-service/internal/usecases/pos_payment.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/evidence | BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService | [projectPhoto](../../../services/artisan-service/internal/usecases/project_photo.go) | 200 | Declared |
+| POST /vendor-artisan/project-supply/requests | ProfessionalServicesService | [requestProject](../../../services/artisan-service/internal/usecases/project_requests.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/accept | ProfessionalServicesService | [decideJob](../../../services/artisan-service/internal/usecases/job_decisions.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/awards | ProfessionalServicesService | [awardSiteOrder](../../../services/artisan-service/internal/usecases/project_materials.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/cancel | ProfessionalServicesService | [decideJob](../../../services/artisan-service/internal/usecases/job_decisions.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/match-invoice | ProfessionalServicesService | [matchSiteInvoice](../../../services/artisan-service/internal/usecases/project_invoice.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/receipts | ProfessionalServicesService | [siteEntry](../../../services/artisan-service/internal/usecases/project_site.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/usage | ProfessionalServicesService | [siteEntry](../../../services/artisan-service/internal/usecases/project_site.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/visit/accept | ProfessionalServicesService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/visit/authorize | ProfessionalServicesService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/visit/revoke | ProfessionalServicesService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/visit/rework | ProfessionalServicesService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/reconciliation/{id}/replay | AdminService | [recoverEvent](../../../services/artisan-service/internal/usecases/recovery.go) | 200 | Required |
+| POST /vendor-artisan/rentals/quote | MarketplaceService | [quoteRental](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/accept-damage | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/accept-replacement | MarketplaceService | [rentalReplacement](../../../services/artisan-service/internal/usecases/rental_replacement.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/approve-extension | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/authorize | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/breakdown | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/cancel | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/confirm | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/dispute | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/receive | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/remedy | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/rentals/{id}/reserve | MarketplaceService | [rentalAction](../../../services/artisan-service/internal/usecases/rentals.go) | 200 | Required |
+| POST /vendor-artisan/reviews | MarketplaceService | [submitFeedback](../../../services/artisan-service/internal/usecases/reviews.go) | 200 | Required |
+| POST /vendor-artisan/reviews/{id}/challenge | MarketplaceService | [feedbackReply](../../../services/artisan-service/internal/usecases/reviews.go) | 200 | Required |
+| POST /vendor-artisan/risk/report | MarketplaceService | [submitFeedback](../../../services/artisan-service/internal/usecases/reviews.go) | 200 | Required |
+| POST /vendor-artisan/service-warranties/{id}/actions | MarketplaceService | [buyerWarranty](../../../services/artisan-service/internal/usecases/service_warranties.go) | 200 | Required |
+| POST /vendor-artisan/taxonomy/commands | AdminService | [applyPublication](../../../services/artisan-service/internal/usecases/publication.go) | 200 | Required |
+| POST /vendor-artisan/taxonomy/validate | AdminService | [checkPublication](../../../services/artisan-service/internal/usecases/publication.go) | 200 | Required |
+
+## Event schemas
+
+Use the schema links to inspect each version. The outbox persists a stable event ID. The consumer must acknowledge a duplicate without repeating its side effects.
+
+- [artisan.account.registered.v1](../../../contracts/events/artisans/artisan.account.registered.v1.schema.json)
+- [artisan.account.security_changed.v1](../../../contracts/events/artisans/artisan.account.security_changed.v1.schema.json)
+- [artisan.asset.serviced.v1](../../../contracts/events/artisans/artisan.asset.serviced.v1.schema.json)
+- [artisan.attendance.recorded.v1](../../../contracts/events/artisans/artisan.attendance.recorded.v1.schema.json)
+- [artisan.bid.changed.v1](../../../contracts/events/artisans/artisan.bid.changed.v1.schema.json)
+- [artisan.booking.changed.v1](../../../contracts/events/artisans/artisan.booking.changed.v1.schema.json)
+- [artisan.category.eligibility_changed.v1](../../../contracts/events/artisans/artisan.category.eligibility_changed.v1.schema.json)
+- [artisan.claim.changed.v1](../../../contracts/events/artisans/artisan.claim.changed.v1.schema.json)
+- [artisan.combined_checkout.changed.v1](../../../contracts/events/artisans/artisan.combined_checkout.changed.v1.schema.json)
+- [artisan.commerce_hold.updated.v1](../../../contracts/events/artisans/artisan.commerce_hold.updated.v1.schema.json)
+- [artisan.communication.changed.v1](../../../contracts/events/artisans/artisan.communication.changed.v1.schema.json)
+- [artisan.complaint.filed.v1](../../../contracts/events/artisans/artisan.complaint.filed.v1.schema.json)
+- [artisan.component.changed.v1](../../../contracts/events/artisans/artisan.component.changed.v1.schema.json)
+- [artisan.consent.revoked.v1](../../../contracts/events/artisans/artisan.consent.revoked.v1.schema.json)
+- [artisan.contract.changed.v1](../../../contracts/events/artisans/artisan.contract.changed.v1.schema.json)
+- [artisan.credential.updated.v1](../../../contracts/events/artisans/artisan.credential.updated.v1.schema.json)
+- [artisan.crew.changed.v1](../../../contracts/events/artisans/artisan.crew.changed.v1.schema.json)
+- [artisan.custom_order.changed.v1](../../../contracts/events/artisans/artisan.custom_order.changed.v1.schema.json)
+- [artisan.emergency.changed.v1](../../../contracts/events/artisans/artisan.emergency.changed.v1.schema.json)
+- [artisan.equipment.condition_changed.v1](../../../contracts/events/artisans/artisan.equipment.condition_changed.v1.schema.json)
+- [artisan.field.changed.v1](../../../contracts/events/artisans/artisan.field.changed.v1.schema.json)
+- [artisan.fraud.flagged.v1](../../../contracts/events/artisans/artisan.fraud.flagged.v1.schema.json)
+- [artisan.incident.reported.v1](../../../contracts/events/artisans/artisan.incident.reported.v1.schema.json)
+- [artisan.insurance.changed.v1](../../../contracts/events/artisans/artisan.insurance.changed.v1.schema.json)
+- [artisan.invoice.issued.v1](../../../contracts/events/artisans/artisan.invoice.issued.v1.schema.json)
+- [artisan.job.event_recorded.v1](../../../contracts/events/artisans/artisan.job.event_recorded.v1.schema.json)
+- [artisan.job_request.changed.v1](../../../contracts/events/artisans/artisan.job_request.changed.v1.schema.json)
+- [artisan.managed_supply.changed.v1](../../../contracts/events/artisans/artisan.managed_supply.changed.v1.schema.json)
+- [artisan.membership.changed.v1](../../../contracts/events/artisans/artisan.membership.changed.v1.schema.json)
+- [artisan.metric_projection.updated.v1](../../../contracts/events/artisans/artisan.metric_projection.updated.v1.schema.json)
+- [artisan.obligation.changed.v1](../../../contracts/events/artisans/artisan.obligation.changed.v1.schema.json)
+- [artisan.occurrence.alert.v1](../../../contracts/events/artisans/artisan.occurrence.alert.v1.schema.json)
+- [artisan.onboarding.started.v1](../../../contracts/events/artisans/artisan.onboarding.started.v1.schema.json)
+- [artisan.onboarding.submitted.v1](../../../contracts/events/artisans/artisan.onboarding.submitted.v1.schema.json)
+- [artisan.package.published.v1](../../../contracts/events/artisans/artisan.package.published.v1.schema.json)
+- [artisan.pos.receipt_changed.v1](../../../contracts/events/artisans/artisan.pos.receipt_changed.v1.schema.json)
+- [artisan.pos.shift_reconciled.v1](../../../contracts/events/artisans/artisan.pos.shift_reconciled.v1.schema.json)
+- [artisan.price_book.changed.v1](../../../contracts/events/artisans/artisan.price_book.changed.v1.schema.json)
+- [artisan.privacy.changed.v1](../../../contracts/events/artisans/artisan.privacy.changed.v1.schema.json)
+- [artisan.product.changed.v1](../../../contracts/events/artisans/artisan.product.changed.v1.schema.json)
+- [artisan.product_claim.changed.v1](../../../contracts/events/artisans/artisan.product_claim.changed.v1.schema.json)
+- [artisan.product_recall.changed.v1](../../../contracts/events/artisans/artisan.product_recall.changed.v1.schema.json)
+- [artisan.product_warranty.changed.v1](../../../contracts/events/artisans/artisan.product_warranty.changed.v1.schema.json)
+- [artisan.production.completed.v1](../../../contracts/events/artisans/artisan.production.completed.v1.schema.json)
+- [artisan.production.started.v1](../../../contracts/events/artisans/artisan.production.started.v1.schema.json)
+- [artisan.project_supply.changed.v1](../../../contracts/events/artisans/artisan.project_supply.changed.v1.schema.json)
+- [artisan.promotion.changed.v1](../../../contracts/events/artisans/artisan.promotion.changed.v1.schema.json)
+- [artisan.purchase_order.changed.v1](../../../contracts/events/artisans/artisan.purchase_order.changed.v1.schema.json)
+- [artisan.quality.rejected.v1](../../../contracts/events/artisans/artisan.quality.rejected.v1.schema.json)
+- [artisan.quote.submitted.v1](../../../contracts/events/artisans/artisan.quote.submitted.v1.schema.json)
+- [artisan.quote.updated.v1](../../../contracts/events/artisans/artisan.quote.updated.v1.schema.json)
+- [artisan.relationship.changed.v1](../../../contracts/events/artisans/artisan.relationship.changed.v1.schema.json)
+- [artisan.rental.state_changed.v1](../../../contracts/events/artisans/artisan.rental.state_changed.v1.schema.json)
+- [artisan.report.ready.v1](../../../contracts/events/artisans/artisan.report.ready.v1.schema.json)
+- [artisan.restriction.changed.v1](../../../contracts/events/artisans/artisan.restriction.changed.v1.schema.json)
+- [artisan.return.changed.v1](../../../contracts/events/artisans/artisan.return.changed.v1.schema.json)
+- [artisan.review.moderated.v1](../../../contracts/events/artisans/artisan.review.moderated.v1.schema.json)
+- [artisan.review.submitted.v1](../../../contracts/events/artisans/artisan.review.submitted.v1.schema.json)
+- [artisan.rfq.changed.v1](../../../contracts/events/artisans/artisan.rfq.changed.v1.schema.json)
+- [artisan.role.application_submitted.v1](../../../contracts/events/artisans/artisan.role.application_submitted.v1.schema.json)
+- [artisan.role.state_changed.v1](../../../contracts/events/artisans/artisan.role.state_changed.v1.schema.json)
+- [artisan.seller_order.updated.v1](../../../contracts/events/artisans/artisan.seller_order.updated.v1.schema.json)
+- [artisan.service.published.v1](../../../contracts/events/artisans/artisan.service.published.v1.schema.json)
+- [artisan.service.withdrawn.v1](../../../contracts/events/artisans/artisan.service.withdrawn.v1.schema.json)
+- [artisan.service_warranty.changed.v1](../../../contracts/events/artisans/artisan.service_warranty.changed.v1.schema.json)
+- [artisan.shipment.changed.v1](../../../contracts/events/artisans/artisan.shipment.changed.v1.schema.json)
+- [artisan.storefront.changed.v1](../../../contracts/events/artisans/artisan.storefront.changed.v1.schema.json)
+- [artisan.supply_agreement.changed.v1](../../../contracts/events/artisans/artisan.supply_agreement.changed.v1.schema.json)
+- [artisan.taxonomy.effective.v1](../../../contracts/events/artisans/artisan.taxonomy.effective.v1.schema.json)
+- [artisan.timesheet.changed.v1](../../../contracts/events/artisans/artisan.timesheet.changed.v1.schema.json)
+- [artisan.transport.changed.v1](../../../contracts/events/artisans/artisan.transport.changed.v1.schema.json)
+- [artisan.variation.changed.v1](../../../contracts/events/artisans/artisan.variation.changed.v1.schema.json)
+- [artisan.visit.changed.v1](../../../contracts/events/artisans/artisan.visit.changed.v1.schema.json)
+- [artisan.warehouse.transfer_changed.v1](../../../contracts/events/artisans/artisan.warehouse.transfer_changed.v1.schema.json)
+- [artisan.work_request.updated.v1](../../../contracts/events/artisans/artisan.work_request.updated.v1.schema.json)
+- [artisan.workmanship.changed.v1](../../../contracts/events/artisans/artisan.workmanship.changed.v1.schema.json)
+- [artisan.workmanship_claim.changed.v1](../../../contracts/events/artisans/artisan.workmanship_claim.changed.v1.schema.json)
+
+## Worker
+
+The shared worker takes the sweep lease every 15 seconds. The linked functions own the selection limits, deadline tests, retry and reconciliation rules. The outbox and JetStream consumers run separately. Follow the [recovery instructions](../vendor-artisan-staging.md) before any replay.
+
+### Durable subscriptions
+
+- artisan-service-business-work
+- artisan-service-financial-policy
+- artisan-service-media
+- artisan-service-owner-work
+- artisan-service-verification
+
+### Sweep operations
+
+- [activatePolicies](../../../services/artisan-service/internal/usecases/category_requests.go)
+- [buildReports](../../../services/artisan-service/internal/usecases/reporting_worker.go)
+- [buildStatements](../../../services/artisan-service/internal/usecases/invoice_exports.go)
+- [checkRequestAlerts](../../../services/artisan-service/internal/usecases/request_alerts.go)
+- [contractAlerts](../../../services/artisan-service/internal/usecases/contracts.go)
+- [expireBookings](../../../services/artisan-service/internal/usecases/service_bookings.go)
+- [expireCommitments](../../../services/artisan-service/internal/usecases/commitments.go)
+- [expireContacts](../../../services/artisan-service/internal/usecases/crm_retention.go)
+- [expireField](../../../services/artisan-service/internal/usecases/field_sync.go)
+- [expireGrants](../../../services/artisan-service/internal/usecases/expiry.go)
+- [expirePickupProofs](../../../services/artisan-service/internal/usecases/manifest.go)
+- [expireProcurement](../../../services/artisan-service/internal/usecases/procurement_orders.go)
+- [expireProductWarranties](../../../services/artisan-service/internal/usecases/product_warranties.go)
+- [expireRequests](../../../services/artisan-service/internal/usecases/job_requests.go)
+- [expireStaff](../../../services/artisan-service/internal/usecases/staff.go)
+- [expireStock](../../../services/artisan-service/internal/usecases/inventory.go)
+- [expireWorkmanship](../../../services/artisan-service/internal/usecases/workmanship.go)
+- [overdueInvoices](../../../services/artisan-service/internal/usecases/invoice_reports.go)
+- [reconcileSales](../../../services/artisan-service/internal/usecases/goods_payment.go)
+- [refreshReports](../../../services/artisan-service/internal/usecases/reporting_worker.go)
+- [sendProviderEmailCodes](../../../services/artisan-service/internal/usecases/email_access.go)
+- [sendRequestAlerts](../../../services/artisan-service/internal/usecases/request_alerts.go)
+- [sendStaffInvitations](../../../services/artisan-service/internal/usecases/staff_alerts.go)
+- [sweep](../../../services/artisan-service/internal/usecases/artisan.go)
+- [sweepAssetServices](../../../services/artisan-service/internal/usecases/asset_service.go)
+- [sweepClaims](../../../services/artisan-service/internal/usecases/insurance_claims.go)
+- [sweepCommunications](../../../services/artisan-service/internal/usecases/communications_worker.go)
+- [sweepCover](../../../services/artisan-service/internal/usecases/insurance_checks.go)
+- [sweepFeedback](../../../services/artisan-service/internal/usecases/reviews_moderation.go)
+- [sweepManufacturing](../../../services/artisan-service/internal/usecases/manufacturing_stock.go)
+- [sweepNotices](../../../services/artisan-service/internal/usecases/activity_notices.go)
+- [sweepPrivacy](../../../services/artisan-service/internal/usecases/privacy_sweep.go)
+- [sweepRentals](../../../services/artisan-service/internal/usecases/rental_sweep.go)
+- [sweepServiceWarranties](../../../services/artisan-service/internal/usecases/service_warranty_claims.go)
+- [sweepTransport](../../../services/artisan-service/internal/usecases/carrier.go)
+- [syncBookingPayments](../../../services/artisan-service/internal/usecases/booking_payment_sync.go)
+- [syncGoodsRefunds](../../../services/artisan-service/internal/usecases/refund_requests.go)
+- [syncManufacturing](../../../services/artisan-service/internal/usecases/manufacturing_payment.go)
+- [syncPOS](../../../services/artisan-service/internal/usecases/pos_settlement.go)
+- [syncRecalls](../../../services/artisan-service/internal/usecases/product_recalls.go)

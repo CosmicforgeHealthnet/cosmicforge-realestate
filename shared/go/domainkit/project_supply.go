@@ -14,21 +14,45 @@ import (
 // principal contractor and independent inspector. The owning service keeps
 // the underlying property, approval and project budget. No funds move here.
 type ProjectGrant struct {
-	ID         ids.ID          `json:"id"`
-	Source     platform.Domain `json:"source_domain"`
-	Property   ids.ID          `json:"property_id"`
-	Project    ids.ID          `json:"project_id"`
-	Approval   ids.ID          `json:"approval_id"`
-	Contract   ids.ID          `json:"contract_id"`
-	Contractor ids.ID          `json:"contractor_account_id"`
-	Inspector  ids.ID          `json:"inspector_account_id"`
-	Version    int64           `json:"version"`
-	Scope      string          `json:"scope"`
-	Currency   string          `json:"currency"`
-	Budget     int64           `json:"budget_minor"`
-	Expires    time.Time       `json:"expires_at"`
-	State      string          `json:"state"`
-	Digest     string          `json:"digest"`
+	ID                ids.ID          `json:"id"`
+	Source            platform.Domain `json:"source_domain"`
+	Property          ids.ID          `json:"property_id"`
+	Project           ids.ID          `json:"project_id"`
+	Approval          ids.ID          `json:"approval_id"`
+	Contract          ids.ID          `json:"contract_id"`
+	Contractor        ids.ID          `json:"contractor_account_id"`
+	Inspector         ids.ID          `json:"inspector_account_id"`
+	Version           int64           `json:"version"`
+	Scope             string          `json:"scope"`
+	Currency          string          `json:"currency"`
+	Budget            int64           `json:"budget_minor"`
+	Expires           time.Time       `json:"expires_at"`
+	State             string          `json:"state"`
+	Digest            string          `json:"digest"`
+	DesignAppointment *ids.ID         `json:"design_appointment_id,omitempty"`
+	DesignDigest      string          `json:"design_digest,omitempty"`
+}
+
+// BindDesign pins the accepted appointment and report to this source
+// property without forwarding a document ID to downstream suppliers.
+func (g *ProjectGrant) BindDesign(appointment, report *ids.ID) bool {
+	if appointment == nil && report == nil {
+		return true
+	}
+	if appointment == nil || report == nil || appointment.ValidateV7() != nil || report.ValidateV7() != nil {
+		return false
+	}
+	g.DesignAppointment = appointment
+	g.DesignDigest = g.designHash(*report)
+	return true
+}
+
+func (g ProjectGrant) designHash(report ids.ID) string {
+	return security.SHA256Hex([]byte("project-design:v1:" + string(g.Source) + ":" + g.Property.String() + ":" + g.DesignAppointment.String() + ":" + report.String()))
+}
+
+func (g ProjectGrant) MatchesDesign(report ids.ID) bool {
+	return g.DesignAppointment != nil && report.ValidateV7() == nil && g.DesignDigest == g.designHash(report)
 }
 
 func (g ProjectGrant) ComputeDigest() string {
@@ -43,19 +67,23 @@ func (g ProjectGrant) Valid(now time.Time) bool {
 			return false
 		}
 	}
+	if g.DesignAppointment == nil && g.DesignDigest != "" || g.DesignAppointment != nil && (g.DesignAppointment.ValidateV7() != nil || !projectDigest(g.DesignDigest)) {
+		return false
+	}
 	return g.Contractor != g.Inspector && g.State == "APPROVED" && g.Version > 0 && g.Currency == "NGN" && g.Budget > 0 && g.Budget <= 9000000000000000 &&
 		g.Expires.After(now) && len(strings.TrimSpace(g.Scope)) >= 3 && len(g.Scope) <= 1500 &&
 		(g.Source == platform.DomainBusinessOperations || g.Source == platform.DomainIndividualOwner) && g.Digest == g.ComputeDigest()
 }
 
 type ProjectLine struct {
-	ID            ids.ID `json:"id"`
-	Kind          string `json:"kind"`
-	Type          ids.ID `json:"type_id"`
-	Specification string `json:"specification"`
-	Quantity      string `json:"quantity"`
-	Unit          string `json:"unit"`
-	Ceiling       int64  `json:"ceiling_minor"`
+	ID              ids.ID `json:"id"`
+	Kind            string `json:"kind"`
+	Type            ids.ID `json:"type_id"`
+	Specification   string `json:"specification"`
+	Quantity        string `json:"quantity"`
+	Unit            string `json:"unit"`
+	Ceiling         int64  `json:"ceiling_minor"`
+	InvoiceRequired bool   `json:"invoice_required,omitempty"`
 }
 type ProjectSchedule struct {
 	Grant   ProjectGrant  `json:"grant"`
@@ -78,7 +106,7 @@ func (p ProjectSchedule) Valid(now time.Time) bool {
 	seen := map[ids.ID]bool{}
 	for _, line := range p.Lines {
 		if line.ID.ValidateV7() != nil || seen[line.ID] || (line.Type.Version() != 5 && line.Type.Version() != 7) || line.Kind != "MATERIAL" && line.Kind != "TRADE" ||
-			!ValidStockQuantity(line.Quantity, line.Unit) || line.Ceiling <= 0 || line.Ceiling > remaining || len(strings.TrimSpace(line.Specification)) < 3 || len(line.Specification) > 1500 {
+			line.InvoiceRequired && line.Kind != "MATERIAL" || !ValidStockQuantity(line.Quantity, line.Unit) || line.Ceiling <= 0 || line.Ceiling > remaining || len(strings.TrimSpace(line.Specification)) < 3 || len(line.Specification) > 1500 {
 			return false
 		}
 		remaining -= line.Ceiling

@@ -177,3 +177,9 @@ func (s *svc) syncRentalRemedy(ctx context.Context, work rentalReviewWork) error
 		return e
 	})
 }
+
+// A matching refund alone cannot resolve an outstanding or rejected referral.
+func canCloseRental(b domainkit.Rental, backing domainkit.RentalBacking) bool {
+	return b.State == "REFUND_DUE" && (b.RemedyID == nil || b.RemedyState == "APPROVED") &&
+		backing.State == "VERIFIED_SUCCESS" && backing.Refund == b.Terms.Deposit-b.Damage
+}

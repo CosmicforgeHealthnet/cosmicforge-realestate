@@ -231944,12 +231944,23 @@
                             "consumed": "example",
                             "waste": "example",
                             "loss": "example",
-                            "returned": "example"
+                            "returned": "example",
+                            "invoice_matches": [
+                              {
+                                "order_id": "019a5fb0-0000-7000-8000-000000000001",
+                                "invoice_id": "019a5fb0-0000-7000-8000-000000000001",
+                                "amount_minor": 1,
+                                "quantity": "example",
+                                "digest": "example",
+                                "receipt_digest": "example"
+                              }
+                            ]
                           }
                         ],
                         "supply_total_minor": 1,
                         "currency": "example",
-                        "digest": "example"
+                        "digest": "example",
+                        "design_digest": "example"
                       },
                       "digest": "example"
                     },
@@ -232162,12 +232173,23 @@
                             "consumed": "example",
                             "waste": "example",
                             "loss": "example",
-                            "returned": "example"
+                            "returned": "example",
+                            "invoice_matches": [
+                              {
+                                "order_id": "019a5fb0-0000-7000-8000-000000000001",
+                                "invoice_id": "019a5fb0-0000-7000-8000-000000000001",
+                                "amount_minor": 1,
+                                "quantity": "example",
+                                "digest": "example",
+                                "receipt_digest": "example"
+                              }
+                            ]
                           }
                         ],
                         "supply_total_minor": 1,
                         "currency": "example",
-                        "digest": "example"
+                        "digest": "example",
+                        "design_digest": "example"
                       },
                       "digest": "example"
                     },
@@ -257161,6 +257183,18 @@
       "ProjectAuthorityProposal": {
         "type": "object",
         "properties": {
+          "design_appointment_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "design_report_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
           "property_id": {
             "type": "string",
             "format": "uuid",
@@ -257293,6 +257327,15 @@
           },
           "digest": {
             "type": "string"
+          },
+          "design_appointment_id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "design_digest": {
+            "type": "string",
+            "description": "Digest of the completed design appointment and report bound to this property."
           }
         },
         "additionalProperties": true,
@@ -257357,6 +257400,37 @@
         },
         "additionalProperties": true
       },
+      "ProjectInvoiceMatch": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "receipt_digest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
       "ProjectLine": {
         "type": "object",
         "properties": {
@@ -257381,6 +257455,10 @@
           "ceiling_minor": {
             "type": "integer",
             "format": "int64"
+          },
+          "invoice_required": {
+            "type": "boolean",
+            "description": "Require three-way matching for every material purchase order before handover."
           },
           "type_id": {
             "type": "string",
@@ -257442,6 +257520,12 @@
           },
           "returned": {
             "type": "string"
+          },
+          "invoice_matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectInvoiceMatch"
+            }
           }
         },
         "additionalProperties": true
@@ -257479,6 +257563,10 @@
           },
           "digest": {
             "type": "string"
+          },
+          "design_digest": {
+            "type": "string",
+            "description": "Approved design digest, if supplied."
           }
         },
         "additionalProperties": true

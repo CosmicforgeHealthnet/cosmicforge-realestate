@@ -3185,6 +3185,13 @@
             "format": "int64",
             "type": "integer"
           },
+          "fee_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "funding_confirmed": {
+            "type": "boolean"
+          },
           "intent_id": {
             "format": "uuid",
             "type": "string"
@@ -3204,6 +3211,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "reversed": {
+            "type": "boolean"
+          },
           "state": {
             "type": "string"
           },
@@ -3222,6 +3232,8 @@
           "currency",
           "state",
           "refunded_minor",
+          "funding_confirmed",
+          "reversed",
           "protected"
         ],
         "type": "object"
@@ -6707,7 +6719,6 @@
     "MANAGER_FEE_CONTRACT_REQUIRED",
     "MANAGER_FEE_ONLY",
     "MANAGER_MANDATE_REQUIRED",
-    "MANUFACTURING_BACKING_NOT_FOUND",
     "MANUFACTURING_QUOTE_MISMATCH",
     "MATCHED_SETTLEMENT_UNAVAILABLE",
     "MONEY_OVERFLOW",

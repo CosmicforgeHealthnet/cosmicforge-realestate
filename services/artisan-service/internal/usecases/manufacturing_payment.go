@@ -63,14 +63,15 @@ func factoryCancelled(ctx context.Context, tx pgx.Tx, id ids.ID, otherwise strin
 }
 
 type factoryAdvance struct {
-	Order, Buyer, Payment          ids.ID
-	State, Agreement, Terms        string
-	Version, Amount, Deposit       int64
-	Intent, Allocation, RefundCase *ids.ID
+	Order, Buyer, Payment             ids.ID
+	State, Agreement, Terms           string
+	Version, Amount, Deposit, Attempt int64
+	Intent, Allocation, RefundCase    *ids.ID
 }
 
-const advanceSelect = `SELECT o.id,o.buyer_ref,a.payment_id,o.state,a.quote_digest,a.terms_digest,o.version,a.amount_minor,a.deposit_minor,a.intent_ref,a.allocation_ref,a.refund_case
- FROM vendor_factory_advances a JOIN vendor_custom_orders o ON o.id=a.order_id `
+const advanceFields = `SELECT o.id,o.buyer_ref,a.payment_id,o.state,a.quote_digest,a.terms_digest,o.version,a.amount_minor,a.deposit_minor,a.attempts,a.intent_ref,a.allocation_ref,a.refund_case `
+const advanceJoin = ` a JOIN vendor_custom_orders o ON o.id=a.order_id `
+const advanceSelect = advanceFields + " FROM vendor_factory_advances" + advanceJoin
 
 func (s *svc) readAdvance(ctx context.Context, a factoryAdvance) (domainkit.ManufacturingBacking, error) {
 	var response struct {
@@ -85,6 +86,7 @@ func (s *svc) readAdvance(ctx context.Context, a factoryAdvance) (domainkit.Manu
 	}
 	d := response.Data
 	if d.Order != a.Order || d.Quote != a.Payment || d.Buyer != a.Buyer || d.Agreement != a.Agreement || d.Terms != a.Terms || d.Amount != a.Amount || d.Deposit != a.Deposit || d.Currency != "NGN" ||
+		d.Refunded < 0 || d.Refunded > a.Amount || d.Fee != nil && (*d.Fee < 0 || *d.Fee >= d.Deposit || d.Protected && !d.Funded) || d.Reversed && d.Protected ||
 		a.Allocation != nil && (d.Allocation == nil || *d.Allocation != *a.Allocation || d.Intent == nil || *d.Intent != *a.Intent) {
 		return d, factoryConflict()
 	}
@@ -121,9 +123,9 @@ func (s *svc) syncManufacturing(ctx context.Context) error {
 	if s.payment == nil {
 		return nil
 	}
-	rows, e := s.rt.Pool.Query(ctx, `WITH due AS (SELECT payment_id FROM vendor_factory_advances WHERE next_check<=now() ORDER BY next_check LIMIT 20 FOR UPDATE SKIP LOCKED),
- leased AS (UPDATE vendor_factory_advances a SET next_check=now()+least(60,1+attempts)*interval '15 seconds',attempts=least(1000,attempts+1)
- FROM due WHERE a.payment_id=due.payment_id RETURNING a.payment_id) `+advanceSelect+" JOIN leased ON leased.payment_id=a.payment_id")
+	rows, e := s.rt.Pool.Query(ctx, `WITH due AS (SELECT payment_id FROM vendor_factory_advances WHERE retired_at IS NULL AND next_check<=now() ORDER BY next_check LIMIT 20 FOR UPDATE SKIP LOCKED),
+ leased AS (UPDATE vendor_factory_advances a SET next_check=now()+least(60,1+attempts)*interval '15 seconds',attempts=attempts+1
+ FROM due WHERE a.payment_id=due.payment_id RETURNING a.*) `+advanceFields+" FROM leased"+advanceJoin)
 	if e != nil {
 		return e
 	}
@@ -135,6 +137,21 @@ func (s *svc) syncManufacturing(ctx context.Context) error {
 		d, err := s.readAdvance(ctx, a)
 		if err != nil {
 			continue
+		}
+		// Refresh settled installments without driving another installment's
+		// state machine. An old deposit cannot pay a pending balance.
+		if a.Allocation != nil {
+			tag, e := s.rt.Pool.Exec(ctx, `UPDATE vendor_factory_advances SET fee_minor=coalesce($3,fee_minor),
+ refunded_minor=$4, funding_confirmed=$5, protected=$6, reversed=$7, checked_at=clock_timestamp(),
+ next_check=CASE WHEN $8 THEN now()+interval '15 seconds' ELSE now()+interval '10 minutes' END
+ WHERE payment_id=$1 AND attempts=$2 AND retired_at IS NULL AND allocation_ref=$9
+ AND (fee_minor IS NULL OR fee_minor=$3 OR $3 IS NULL)`, a.Payment, a.Attempt, d.Fee, d.Refunded, d.Funded || d.Protected, d.Protected, d.Reversed, a.State == "REFUND_PENDING", a.Allocation)
+			if e != nil {
+				return e
+			}
+			if tag.RowsAffected() != 1 || a.State != "REFUND_PENDING" {
+				continue
+			}
 		}
 		if a.State == "REFUND_PENDING" && a.RefundCase == nil && d.Refunded < a.Amount {
 			if e := s.requestFactoryRemedy(ctx, a); e != nil {
@@ -153,7 +170,7 @@ func (s *svc) syncManufacturing(ctx context.Context) error {
 			if a.State == "BALANCE_PENDING" {
 				next = "FINISHED"
 			}
-		case a.State == "REFUND_PENDING" && d.Refunded == a.Amount:
+		case a.State == "REFUND_PENDING" && !d.Reversed && d.Refunded == a.Amount:
 			next, action = "CANCELLED", "refunded"
 		default:
 			continue
@@ -171,7 +188,11 @@ func (s *svc) syncManufacturing(ctx context.Context) error {
 			if d.Allocation == nil {
 				intent = nil
 			}
-			if _, err = tx.Exec(ctx, `UPDATE vendor_factory_advances SET intent_ref=$2,allocation_ref=$3,next_check=NULL WHERE payment_id=$1`, a.Payment, intent, d.Allocation); err != nil {
+			tag, err := tx.Exec(ctx, `UPDATE vendor_factory_advances SET intent_ref=$2,allocation_ref=$3,fee_minor=coalesce($4,fee_minor),
+ refunded_minor=$5,funding_confirmed=$6,protected=$7,reversed=$8,checked_at=clock_timestamp(),
+ next_check=CASE WHEN $3::uuid IS NOT NULL THEN now()+interval '10 minutes' END
+ WHERE payment_id=$1 AND attempts=$9 AND retired_at IS NULL`, a.Payment, intent, d.Allocation, d.Fee, d.Refunded, d.Funded || d.Protected, d.Protected, d.Reversed, a.Attempt)
+			if err != nil || tag.RowsAffected() != 1 {
 				return err
 			}
 			if next == "FINISHED" {

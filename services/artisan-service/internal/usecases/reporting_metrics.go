@@ -13,9 +13,10 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  s.verified_minor,s.cash_minor,s.refunded_minor,s.inventory_cost_minor,s.source_state,
  greatest(0,s.verified_minor+s.cash_minor-greatest(s.refunded_minor,s.deposit_minor)) gross
  FROM dimensions d JOIN provider_commercial_sources s USING(source,source_id,workspace_id)
- WHERE s.direction='RECEIVABLE' AND (s.source<>'POS' OR s.eligible)
+ WHERE s.direction='RECEIVABLE' AND (s.source<>'POS' OR s.eligible OR s.source_state IN ('VOID','RETURN','REFUND_PENDING','REVIEW','REFUNDED'))
 ), paid AS MATERIALIZED (
  SELECT *,CASE WHEN tax_minor IS NOT NULL AND fee_minor IS NOT NULL AND verified_minor+cash_minor=amount_minor AND refunded_minor<=deposit_minor
+ AND source_state NOT IN ('PAYMENT_REVIEW','REFUND_PENDING','REVIEW')
  THEN gross-tax_minor-fee_minor END net FROM facts WHERE verified_minor+cash_minor>0
 ), expenses AS (
  SELECT x.role,sum(x.amount_minor) cost FROM provider_expenses x
@@ -29,6 +30,7 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  coalesce(sum(refunded_minor),0) refunds_minor,coalesce(sum(deposit_minor),0) deposits_minor,
  coalesce(sum(gross),0) gross_minor,sum(fee_minor) fees_minor,sum(tax_minor) tax_minor,
  count(*) FILTER(WHERE net IS NULL) missing_net_basis,
+ count(*) FILTER(WHERE source_state IN ('PAYMENT_REVIEW','REFUND_PENDING','REVIEW')) payment_reviews,
  CASE WHEN count(net)=count(*) THEN sum(net) END net_minor,
  coalesce(sum(inventory_cost_minor),0) manufacturing_cost_minor,
  coalesce((SELECT sum(cost) FROM expenses),0) expenses_minor,
@@ -81,11 +83,15 @@ const reportQuery = `WITH dimensions AS MATERIALIZED (
  count(*) FILTER(WHERE a.departed_at IS NOT NULL) departures
  FROM artisan_crew_assignments a JOIN dimensions d ON d.source='SERVICE' AND d.source_id=a.booking_id WHERE a.released_at IS NULL
 ), quality AS (
- SELECT count(*) warranty_claims,count(*) FILTER(WHERE c.state='APPEALED') appealed
+ SELECT count(*) warranty_claims,count(*) FILTER(WHERE EXISTS(SELECT FROM vendor_claim_history h WHERE h.claim_id=c.id AND h.state='APPEALED')) appealed,
+ count(*) FILTER(WHERE c.service_warranty_id IS NOT NULL) supplemental_claims,
+ count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_service_escalations x WHERE x.claim_id=c.id)) escalated_claims,
+ count(*) FILTER(WHERE EXISTS(SELECT FROM artisan_claim_revisits v WHERE v.claim_id=c.id)) revisited_claims
  FROM vendor_warranty_claims c
  LEFT JOIN vendor_product_warranties p ON p.id=c.warranty_id LEFT JOIN vendor_shipments s ON s.id=p.shipment_id
  LEFT JOIN artisan_workmanship_warranties w ON w.id=c.workmanship_id
- JOIN dimensions d ON d.source_id=coalesce(w.booking_id,s.order_id) AND d.source=CASE WHEN w.booking_id IS NOT NULL THEN 'SERVICE' ELSE 'GOODS' END
+ LEFT JOIN artisan_service_warranties sw ON sw.id=c.service_warranty_id
+ JOIN dimensions d ON d.source_id=coalesce(w.booking_id,sw.booking_id,s.order_id) AND d.source=CASE WHEN c.warranty_id IS NULL THEN 'SERVICE' ELSE 'GOODS' END
 ), complaints AS (
  SELECT count(*) FILTER(WHERE f.kind='REPORT' AND i.id IS NULL) complaints,count(*) FILTER(WHERE i.id IS NOT NULL) incidents
  FROM provider_feedback f LEFT JOIN provider_incidents i ON i.id=f.id JOIN provider_category_verification_cases c ON c.id=f.category_case_id

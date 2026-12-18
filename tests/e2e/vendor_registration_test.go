@@ -12,6 +12,7 @@ func exerciseProviderRegistration(t *testing.T, shared *providerJourney) {
 	t.Helper()
 	const auth = providerPrefix + "/auth/"
 	const onboarding = providerPrefix + "/onboarding"
+	var colleague *providerJourney
 	for i, roles := range [][]string{{"VENDOR"}, {"ARTISAN"}, {"VENDOR", "ARTISAN"}} {
 		j := &providerJourney{crossEnv: shared.crossEnv, email: fmt.Sprintf("start-%d@example.test", i)}
 		request := map[string]any{"email": j.email, "purpose": "ACCESS"}
@@ -51,6 +52,8 @@ func exerciseProviderRegistration(t *testing.T, shared *providerJourney) {
 			if legal == "BUSINESS" {
 				common = "BUSINESS_REGISTRATION"
 				company = path
+				j.workspace = draft["workspace_id"].(string)
+				j.flow = draft["id"].(string)
 			}
 			items := j.request(j.owner, "GET", path+"/requirements", nil, 200)["items"].([]any)
 			if len(items) != len(roles)+1 || items[0].(map[string]any)["requirement_key"] != common {
@@ -59,11 +62,14 @@ func exerciseProviderRegistration(t *testing.T, shared *providerJourney) {
 			j.request(shared.owner, "GET", path+"/requirements", nil, 404)
 		}
 		if i != 2 {
+			j.exerciseAdditionalRole(roles[0])
+			colleague = j
 			continue
 		}
+		j.reviewer, j.supervisor, j.checker, j.reviewerID = shared.reviewer, shared.supervisor, shared.checker, shared.reviewerID
 		destination := map[string]any{"email": "changed-start@example.test"}
 		j.request(j.owner, "POST", auth+"email-change", destination, 403)
-		j.stepUp()
+		j.exerciseDualGrants(shared.owner, colleague)
 		change := j.request(j.owner, "POST", auth+"email-change", destination, 202)
 		newCode := j.capturedCode(destination["email"].(string))
 		proof := map[string]any{"challenge_id": change["challenge_id"], "code": newCode}
