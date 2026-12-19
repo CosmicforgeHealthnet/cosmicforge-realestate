@@ -24,6 +24,7 @@ import (
 func TestProjectEquipmentHire(t *testing.T)         { exerciseEquipmentRental(t, "project") }
 func TestManagedRentalInvoice(t *testing.T)         { exerciseEquipmentRental(t, "managed") }
 func TestEarlyRentalTermination(t *testing.T)       { exerciseEquipmentRental(t, "early") }
+func TestRentalReservationContention(t *testing.T)  { exerciseEquipmentRental(t, "contention") }
 func TestEquipmentRental(t *testing.T)              { exerciseEquipmentRental(t, "depot") }
 func TestSiteDeliveredEquipmentRental(t *testing.T) { exerciseEquipmentRental(t, "site") }
 func TestFailedRentalDelivery(t *testing.T)         { exerciseEquipmentRental(t, "failed") }
@@ -367,6 +368,43 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 		return call(who, data["id"].(string)+"/reserve", map[string]any{"digest": data["digest"], "version": 1})
 	}
 	expect(reserve(other, a), 404)
+	if mode == "contention" {
+		// Each buyer reviews a different quote. The shared resource is the
+		// equipment calendar, not an idempotency key or a checkout record.
+		buyers := []ids.ID{buyer, other}
+		offers := []map[string]any{a, b}
+		for len(buyers) < 100 {
+			user := ids.New()
+			buyers = append(buyers, user)
+			offers = append(offers, expect(call(user, "quote", quote), 200))
+		}
+		results := concurrentRequests(t, "rental", len(buyers), func(i int) domaintest.Response { return reserve(buyers[i], offers[i]) })
+		wins := 0
+		var winner int
+		for i, r := range results {
+			if r.Status != 200 {
+				expect(r, 409)
+				continue
+			}
+			wins++
+			winner = i
+			if r.Data()["id"] != offers[i]["id"] || r.Data()["state"] != "HELD" {
+				t.Fatal("unrelated reservation")
+			}
+		}
+		if wins != 1 {
+			t.Fatalf("expected one reservation, got %d", wins)
+		}
+		var count int
+		var matched bool
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*),coalesce(bool_and(id=$2 AND buyer_ref=$3),false) FROM vendor_rentals WHERE equipment_id=$1 AND state='HELD'`, equipment, offers[winner]["id"], buyers[winner]).Scan(&count, &matched); err != nil || count != 1 || !matched {
+			t.Fatal("unexpected persisted rental holder", count, matched, err)
+		}
+		if len(browse(period(start), 200)) != 0 {
+			t.Fatal("held equipment still available")
+		}
+		return
+	}
 	type result struct {
 		who  ids.ID
 		resp domaintest.Response
@@ -419,7 +457,15 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	payment.State = "VERIFIED_SUCCESS"
 	payment.Protected = true
 	funding.Store(payment)
+	op("confirm", false, 6, confirm, 409)
+	intentID, allocationID := ids.New(), ids.New()
+	payment.Intent, payment.Allocation = &intentID, &allocationID
+	funding.Store(payment)
 	op("confirm", false, 6, confirm, 200)
+	var matched bool
+	if err := k.RT.Pool.QueryRow(t.Context(), "SELECT EXISTS(SELECT FROM provider_earning_references WHERE authority_id=$1 AND quote_ref=$1 AND intent_ref=$2 AND allocation_ref=$3 AND workspace_id=$4 AND role='VENDOR')", id, intentID, allocationID, workspace).Scan(&matched); err != nil || !matched {
+		t.Fatal("missing rental earnings authority", err)
+	}
 	assertClosureGuard(t, k, workspace, "VENDOR", "RENTAL", id, true)
 	offset.Store(int64(7 * time.Minute))
 	if site {
@@ -484,6 +530,8 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	expect(call(buyer, additionalID+"/confirm", body), 409)
 	nextPay.State = "VERIFIED_SUCCESS"
 	nextPay.Protected = true
+	extraIntent, extraAllocation := ids.New(), ids.New()
+	nextPay.Intent, nextPay.Allocation = &extraIntent, &extraAllocation
 	extraFunding.Store(nextPay)
 	if addon := expect(call(buyer, additionalID+"/confirm", body), 200); addon["state"] != "CLOSED" {
 		t.Fatal(addon)

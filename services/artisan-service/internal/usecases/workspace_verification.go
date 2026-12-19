@@ -19,20 +19,21 @@ import (
 )
 
 type workspaceVerification struct {
-	ID             ids.ID     `json:"id"`
-	WorkspaceID    ids.ID     `json:"workspace_id"`
-	Requirement    string     `json:"requirement_key"`
-	Role           string     `json:"role,omitempty"`
-	Category       string     `json:"category_key,omitempty"`
-	VerificationID *ids.ID    `json:"verification_id,omitempty"`
-	Status         string     `json:"status"`
-	RegistryStatus string     `json:"registry_status,omitempty"`
-	ExpiresAt      *time.Time `json:"expires_at,omitempty"`
-	subjectID      ids.ID
-	legalType      string
-	openedBy       ids.ID
-	evidence       []ids.ID
-	proofTypes     []string
+	ID                              ids.ID     `json:"id"`
+	WorkspaceID                     ids.ID     `json:"workspace_id"`
+	Requirement                     string     `json:"requirement_key"`
+	Role                            string     `json:"role,omitempty"`
+	Category                        string     `json:"category_key,omitempty"`
+	VerificationID                  *ids.ID    `json:"verification_id,omitempty"`
+	Status                          string     `json:"status"`
+	RegistryStatus                  string     `json:"registry_status,omitempty"`
+	ExpiresAt                       *time.Time `json:"expires_at,omitempty"`
+	subjectID                       ids.ID
+	legalType                       string
+	businessForm, country, registry string
+	openedBy                        ids.ID
+	evidence                        []ids.ID
+	proofTypes                      []string
 }
 
 const categoryEligibility = "CATEGORY_ELIGIBILITY"
@@ -101,10 +102,10 @@ func (s *svc) ownedWorkspaceVerification(ctx context.Context, id ids.ID) (worksp
 	var c workspaceVerification
 	c.Status = "DRAFT"
 	err := s.rt.Pool.QueryRow(ctx, `SELECT c.id,c.workspace_id,c.requirement_key,c.provider_role,c.category_key,
-		c.subject_id,c.opened_by,c.verification_id,c.evidence_media_ids,w.legal_type,c.evidence_types FROM `+workspaceVerificationCases+` c
+		c.subject_id,c.opened_by,c.verification_id,c.evidence_media_ids,w.legal_type,c.evidence_types,coalesce(w.business_form,''),coalesce(w.registration_country,''),coalesce(w.registration_registry,'') FROM `+workspaceVerificationCases+` c
 		JOIN provider_workspaces w ON w.id=c.workspace_id JOIN provider_workspace_memberships m ON m.workspace_id=c.workspace_id
 		WHERE c.id=$1 AND m.account_id=$2 AND m.membership='OWNER'`, id, domainkit.ActorID(ctx)).
-		Scan(&c.ID, &c.WorkspaceID, &c.Requirement, &c.Role, &c.Category, &c.subjectID, &c.openedBy, &c.VerificationID, &c.evidence, &c.legalType, &c.proofTypes)
+		Scan(&c.ID, &c.WorkspaceID, &c.Requirement, &c.Role, &c.Category, &c.subjectID, &c.openedBy, &c.VerificationID, &c.evidence, &c.legalType, &c.proofTypes, &c.businessForm, &c.country, &c.registry)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = apperrors.NotFound("WORKSPACE_VERIFICATION_NOT_FOUND", "The workspace verification case was not found.")
 	}
@@ -139,6 +140,7 @@ func (s *svc) openWorkspaceVerification(w http.ResponseWriter, r *http.Request) 
 		}
 		legalVersion = legal.Version
 		c.legalType = legal.LegalType
+		c.businessForm, c.country, c.registry = legal.BusinessForm, legal.RegistrationCountry, legal.RegistrationRegistry
 		switch {
 		case in.Requirement == categoryEligibility:
 			if _, err := categoryEvidenceApplication(ctx, s.rt.Pool, workspace, c.Role, c.Category); err != nil {
@@ -350,6 +352,18 @@ func (s *svc) refreshWorkspaceVerification(w http.ResponseWriter, r *http.Reques
 		if c.Requirement != "BUSINESS_REGISTRATION" || c.Status != "VERIFIED" || c.RegistryStatus == "REGISTERED" {
 			return domainkit.Change{Body: c}, nil
 		}
+		// Serialize with supervised corrections and evidence renewal. A stale
+		// reply from Verification must never claim a replacement number.
+		if _, e := readWorkspaceLegalDetails(tx.QueryRow(ctx, ownedWorkspaceLegalDetails+" FOR UPDATE OF w", c.WorkspaceID, domainkit.ActorID(ctx))); e != nil {
+			return domainkit.Change{}, e
+		}
+		var active bool
+		if e := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM provider_workspace_verification_cases WHERE id=$1 AND workspace_id=$2 AND verification_id=$3 AND superseded_by IS NULL)", c.ID, c.WorkspaceID, c.VerificationID).Scan(&active); e != nil {
+			return domainkit.Change{}, e
+		}
+		if !active {
+			return domainkit.Change{}, apperrors.Conflict("PROOF_CHANGED", "Refresh the active business registration case.")
+		}
 		tag, err := tx.Exec(ctx, `INSERT INTO provider_verified_business_registrations(country,registry,registration_no,workspace_id,verification_id)
 			SELECT registration_country,registration_registry,registration_number,id,$2 FROM provider_workspaces WHERE id=$1 ON CONFLICT DO NOTHING`, c.WorkspaceID, c.VerificationID)
 		if err != nil {
@@ -411,6 +425,9 @@ func (s *svc) createWorkspaceVerification(ctx context.Context, c *workspaceVerif
 		metadata["registration_country"] = legal.RegistrationCountry
 		metadata["registration_registry"] = legal.RegistrationRegistry
 		metadata["registration_number"] = legal.RegistrationNumber
+		if legal.BusinessForm != "" {
+			metadata["business_form"] = legal.BusinessForm
+		}
 	}
 	var created struct{ Data verificationView }
 	err = s.verify.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/verifications", IdempotencyKey: c.reference(), Body: map[string]any{

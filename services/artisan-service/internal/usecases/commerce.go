@@ -71,8 +71,8 @@ func priceProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 	}
 	book := priceBook{Unit: p.Unit, Product: p.ID}
 	var scoped bool
-	err = tx.QueryRow(ctx, `SELECT id,mode,tiers,coalesce(trim_scale(minimum_qty)::text,''),starts_at,ends_at,
- EXISTS(SELECT FROM vendor_price_audiences a WHERE a.price_book_id=b.id) FROM vendor_price_books b WHERE sku_id=$1 AND product_id=$2 AND product_version=$3 ORDER BY version DESC LIMIT 1`, v.ID, p.ID, p.Version).Scan(&book.ID, &book.Mode, &book.Tiers, &book.Minimum, &book.Starts, &book.Ends, &scoped)
+	err = tx.QueryRow(ctx, `SELECT id,mode,tiers,coalesce(trim_scale(minimum_qty)::text,''),starts_at,ends_at,wholesale,
+ EXISTS(SELECT FROM vendor_price_audiences a WHERE a.price_book_id=b.id) FROM vendor_price_books b WHERE sku_id=$1 AND product_id=$2 AND product_version=$3 ORDER BY version DESC LIMIT 1`, v.ID, p.ID, p.Version).Scan(&book.ID, &book.Mode, &book.Tiers, &book.Minimum, &book.Starts, &book.Ends, &book.Wholesale, &scoped)
 	if errors.Is(err, pgx.ErrNoRows) {
 		book.Mode = "ALL_UNITS"
 		book.Tiers = []volumeTier{{Price: v.Price}}
@@ -85,6 +85,21 @@ func priceProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 		}
 		if book.Ends != nil && book.Ends.Before(scope.Through) {
 			return out, quoteExpired()
+		}
+		if book.Wholesale {
+			if scope.BusinessBook != nil {
+				// A company can buy from the current public book only. Its account is
+				// never evaluated as a Marketplace customer or private tier member.
+				if scoped || *scope.BusinessBook != book.ID || scope.Buyer != nil || scope.Checkout != nil {
+					return out, wholesaleUnavailable()
+				}
+			} else if scope.Buyer == nil || scope.Checkout == nil {
+				return out, wholesaleUnavailable()
+			}
+			if e := requireWholesale(ctx, tx, p.ID, p.Version); e != nil {
+				return out, e
+			}
+			out.Wholesale = true
 		}
 		if scoped {
 			audience, e := book.selectTiers(ctx, tx, scope)
@@ -130,6 +145,9 @@ func (s *svc) commerceQuote(w http.ResponseWriter, r *http.Request) {
 					return domainkit.Change{}, err
 				}
 				applied++
+			}
+			if len(quote.Lines) > 0 && quote.Lines[0].Wholesale != item.Wholesale {
+				return domainkit.Change{}, wholesaleUnavailable()
 			}
 			if item.Amount > math.MaxInt64-quote.Amount {
 				return domainkit.Change{}, apperrors.InvalidRequest("Subtotal exceeds the supported range.")

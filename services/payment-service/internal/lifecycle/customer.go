@@ -445,7 +445,7 @@ func (s *Service) SpendWallet(ctx context.Context, in WalletSpend, key string) (
 	if e = load(ctx, tx, `SELECT snapshot FROM financial_policies WHERE policy_id=$1`, q.PolicyID, &policy); e != nil {
 		return Allocation{}, e
 	}
-	if (policy.Key == "VENDOR_GOODS" || policy.Key == "MIXED_GOODS_SERVICES") && q.Domain == "marketplace" {
+	if (policy.Key == "VENDOR_GOODS" || policy.Key == "VENDOR_WHOLESALE" || policy.Key == "MIXED_GOODS_SERVICES") && q.Domain == "marketplace" {
 		var committed bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM goods_commitments WHERE quote_id=$1)`, q.ID).Scan(&committed); err != nil {
 			return Allocation{}, err

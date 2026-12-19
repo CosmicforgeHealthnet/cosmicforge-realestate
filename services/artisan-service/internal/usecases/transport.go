@@ -103,6 +103,7 @@ type TransportTerms struct {
 	End         time.Time `json:"end"`
 }
 type transportJob struct {
+	Contract          *CarrierContract `json:"-"`
 	Terms             TransportTerms
 	Version, Remote   int64
 	Digest, State     string
@@ -112,11 +113,11 @@ type transportJob struct {
 	Reason            string
 }
 
-const transportColumns = `terms,version,remote_version,digest,state,quote_ref,job_ref,proof_ref,quote_expiry,fee_minor,coalesce(explanation,'')`
+const transportColumns = `terms,version,remote_version,digest,state,quote_ref,job_ref,proof_ref,quote_expiry,fee_minor,coalesce(explanation,''),carrier_contract`
 
 func loadTransport(row pgx.Row) (transportJob, error) {
 	var j transportJob
-	e := row.Scan(&j.Terms, &j.Version, &j.Remote, &j.Digest, &j.State, &j.Quote, &j.Ref, &j.Proof, &j.Expires, &j.Fee, &j.Reason)
+	e := row.Scan(&j.Terms, &j.Version, &j.Remote, &j.Digest, &j.State, &j.Quote, &j.Ref, &j.Proof, &j.Expires, &j.Fee, &j.Reason, &j.Contract)
 	if errors.Is(e, pgx.ErrNoRows) {
 		e = shipmentConflict()
 	}
@@ -137,7 +138,7 @@ func (s *svc) transportRecord(ctx context.Context, tx pgx.Tx, j transportJob) er
 }
 func (s *svc) advanceTransport(ctx context.Context, tx pgx.Tx, j *transportJob) error {
 	tag, e := tx.Exec(ctx, `UPDATE vendor_transport_jobs SET version=version+1,remote_version=$3,state=$4,quote_ref=$5,job_ref=$6,proof_ref=$7,quote_expiry=$8,
- fee_minor=$9,explanation=nullif($10,''),next_attempt=now(),updated_at=clock_timestamp() WHERE id=$1 AND version=$2`, j.Terms.ID, j.Version, j.Remote, j.State, j.Quote, j.Ref, j.Proof, j.Expires, j.Fee, j.Reason)
+ fee_minor=$9,carrier_contract=$11,explanation=nullif($10,''),next_attempt=now(),updated_at=clock_timestamp() WHERE id=$1 AND version=$2`, j.Terms.ID, j.Version, j.Remote, j.State, j.Quote, j.Ref, j.Proof, j.Expires, j.Fee, j.Reason, j.Contract)
 	if e != nil {
 		return e
 	}

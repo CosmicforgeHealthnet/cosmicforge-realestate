@@ -258,7 +258,10 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 		sweep()
 		return "/privacy/requests/" + id
 	}
-	personal("CORRECT")
+	correction := personal("CORRECT")
+	if receipt := read(correction)["outcome_receipt"].(body); receipt["action"] != "CORRECT" || receipt["display_name_erased"] != false || receipt["account_version"] == nil {
+		t.Fatal(receipt)
+	}
 	policy, media := ids.New(), ids.New()
 	exec(`INSERT INTO provider_cover_versions(id,workspace_id,role,category_case_id,subject_type,subject_id,created_by,kind,starts_at,ends_at,terms,evidence,reference,verification_id)
  SELECT $1,$2,'ARTISAN',category_case_id,'USER',$3,$3,'PUBLIC_LIABILITY',now(),now()+interval '1 month','{}',$4,'personal',$5 FROM provider_category_grants WHERE workspace_id=$2`, policy, workspace, owner, media, ids.New())
@@ -279,6 +282,50 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	}
 	export := personal("EXPORT")
 	doc := export + "/document?policy_id=" + policy.String()
+	if d := read(prefs); d["assistant_id"] != nil {
+		t.Fatal("revoked staff still assisted", d)
+	}
+	refs := make([]ids.ID, 51)
+	for i := range refs {
+		refs[i] = ids.New()
+	}
+	privateSite := ids.New()
+	exec(`INSERT INTO work_requests(id,business_assignment_id,organisation_id,property_id,work_order_id,artisan_account_id,kind,title,scope_of_work,state)
+ SELECT id,id,$2,$3,id,$4,'STANDARD','Private customer','Restricted directions','COMPLETED' FROM unnest($1::uuid[]) AS v(id)`, refs, ids.New(), privateSite, owner)
+	exec(`INSERT INTO work_requests(id,business_assignment_id,organisation_id,property_id,work_order_id,artisan_account_id,kind,title,scope_of_work,state)
+ VALUES($1,$1,$2,$3,$1,$4,'STANDARD','Other job','Not visible','COMPLETED')`, ids.New(), ids.New(), privateSite, other)
+	page := export + "/records?source="
+	expect(request(owner, "GET", page+"UNSUPPORTED", nil), 400)
+	expect(request(owner, "GET", page+"BUSINESS_WORK&before=invalid", nil), 400)
+	expect(k.Actor(owner, "GET", page+"BUSINESS_WORK", "", nil), 403)
+	expect(request(worker, "GET", page+"BUSINESS_WORK", nil), 404)
+	first := request(owner, "GET", page+"BUSINESS_WORK", nil)
+	expect(first, 200)
+	if len(first.Items()) != 50 || strings.Contains(string(first.Raw), privateSite.String()) || strings.Contains(string(first.Raw), "Private customer") || strings.Contains(string(first.Raw), "Restricted directions") {
+		t.Fatalf("customer scope leaked or export unbounded: %s", first.Raw)
+	}
+	next := first.Data()["next_before"].(string)
+	second := request(owner, "GET", page+"BUSINESS_WORK&before="+next, nil)
+	if second.Status != 200 || len(second.Items()) != 1 || strings.Contains(string(first.Raw), second.Items()[0].(body)["id"].(string)) {
+		t.Fatalf("bad next page %s", second.Raw)
+	}
+	for _, src := range []string{"OWNER_WORK", "OWNER_QUOTES", "MEMBERSHIPS", "TIMESHEETS", "ATTENDANCE", "POLICIES", "WORKSPACES", "REQUESTS"} {
+		r := request(owner, "GET", page+src, nil)
+		expect(r, 200)
+		if strings.Contains(string(r.Raw), media.String()) || strings.Contains(string(r.Raw), "private detail") || strings.Contains(string(r.Raw), "proposed_name") || strings.Contains(string(r.Raw), "assistant_id") {
+			t.Fatal("unnecessary disclosure", src, string(r.Raw))
+		}
+	}
+	workerReq := expect(request(worker, "POST", "/privacy/requests", body{"action": "ACCESS", "detail": "Review my own attendance"}), 202)
+	sweep()
+	workerPage := "/privacy/requests/" + workerReq["id"].(string) + "/records?source="
+	if list := expect(request(worker, "GET", workerPage+"MEMBERSHIPS", nil), 200)["items"].([]any); len(list) != 1 || list[0].(body)["state"] != "REVOKED" {
+		t.Fatal("worker history", list)
+	}
+	if list := expect(request(worker, "GET", workerPage+"ATTENDANCE", nil), 200)["items"].([]any); len(list) != 1 || list[0].(body)["booking_id"] != nil {
+		t.Fatal("worker attendance", list)
+	}
+	expect(request(owner, "GET", workerPage+"ATTENDANCE", nil), 404)
 	expect(request(worker, "GET", doc, nil), 404)
 	dirty.Store(true)
 	expect(request(owner, "GET", doc, nil), 404)
@@ -296,7 +343,14 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	exec("UPDATE provider_privacy_requests SET valid_until=now() WHERE action='EXPORT'")
 	expect(request(owner, "GET", export+"/export", nil), 404)
 	expect(request(owner, "GET", doc, nil), 404)
-	personal("RESTRICT")
+	expect(request(owner, "GET", page+"BUSINESS_WORK", nil), 404)
+	access := personal("ACCESS")
+	expect(request(owner, "GET", access+"/records?source=WORKSPACES", nil), 200)
+	restriction := personal("RESTRICT")
+	expect(request(owner, "GET", access+"/records?source=WORKSPACES", nil), 404)
+	if d := read(restriction)["outcome_receipt"].(body); d["retired_exports"] != 1.0 || d["optional_contact_blocked"] != true || d["directory_hidden"] != true {
+		t.Fatal("unbound restriction", d)
+	}
 	if d := read(prefs); d["optional_consent"] != false || d["restricted"] != true || d["assistant_id"] != nil {
 		t.Fatal(d)
 	}
@@ -305,6 +359,7 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	if d := read(erasure); d["reason"] != "LEGAL_HOLD" {
 		t.Fatal(d)
 	}
+	expect(request(owner, "POST", "/privacy/requests", body{"action": "CORRECT", "display_name": "Rejected name", "detail": "Overlapping remedy"}), 409)
 	exec("UPDATE provider_privacy_requests SET scrub_at=now() WHERE action='CORRECT'")
 	sweep()
 	assertSQL("SELECT proposed_name IS NOT NULL FROM provider_privacy_requests WHERE action='CORRECT'")
@@ -313,6 +368,10 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	sweep()
 	assertSQL("SELECT proposed_name IS NULL AND detail IS NULL FROM provider_privacy_requests WHERE action='CORRECT'")
 	assertSQL("SELECT display_name='Former provider' FROM domain_accounts WHERE id=$1", owner)
+	if d := read(erasure)["outcome_receipt"].(body); d["display_name_erased"] != true || d["assistance_revoked"] != true || d["retained"] == nil {
+		t.Fatal("unbound erasure", d)
+	}
+	expect(request(worker, "GET", erasure, nil), 404)
 	var role ids.ID
 	if err = k.RT.Pool.QueryRow(ctx, "SELECT id FROM provider_role_grants WHERE workspace_id=$1 AND role='VENDOR'", elsewhere).Scan(&role); err != nil {
 		t.Fatal(err)

@@ -59,9 +59,21 @@ type pendingSupply struct {
 	attempts int
 	key      string
 	booked   domainkit.ManagedResult
+	variant  ids.ID
 }
 
 func (d *pendingSupply) Do(ctx context.Context, req httpx.Request, out any) error {
+	if req.Method == "GET" && req.Path == domainkit.SupplyPrefix+"/products" {
+		if req.Query.Get("q") != "pump" || req.Query.Get("region") != "NG-LA" {
+			d.t.Error("missing scoped pump search")
+		}
+		product := map[string]any{"id": d.id, "title": "Replacement water pump", "version": 1, "unit": "PIECE", "region": "NG-LA", "currency": "NGN", "variants": []any{map[string]any{"id": d.variant, "label": "Submersible pump", "price_minor": 4500000, "in_stock": true}}}
+		raw, err := json.Marshal(map[string]any{"data": map[string]any{"items": []any{product}}})
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(raw, out)
+	}
 	if req.Method != "POST" || d.claim.Load() {
 		return d.managedDirectory.Do(ctx, req, out)
 	}
@@ -84,16 +96,24 @@ func (d *pendingSupply) Do(ctx context.Context, req httpx.Request, out any) erro
 	return json.Unmarshal(raw, out)
 }
 
-func TestManagerManagedSupply(t *testing.T) {
+func TestManagerManagedSupply(t *testing.T)        { exerciseManagerSupply(t, false) }
+func TestManagerPendingSupplyRevoked(t *testing.T) { exerciseManagerSupply(t, true) }
+func exerciseManagerSupply(t *testing.T, revoke bool) {
 	mail := &identitytest.Capture{}
 	offer := ids.New()
 	var claim atomic.Bool
-	directory := &pendingSupply{managedDirectory: managedDirectory{t, offer, &claim}}
+	directory := &pendingSupply{managedDirectory: managedDirectory{t, offer, &claim}, variant: ids.New()}
 	k := build(t, app.Deps{Artisans: directory, Identity: identity.Deps{Mailer: mail}}, mail, nil)
 	mgr := k.Account("manager@pm.test")
 	k.stepUp(mgr, "manager@pm.test")
 	src := newSourceDouble()
-	src.answer["SUPPLY_PURCHASE"] = committed(map[string]any{"state": "APPROVED"})
+	src.answer["SUPPLY_PURCHASE"] = func(c domaintest.Call) (int, any) {
+		item := c.Body["payload"].(map[string]any)
+		if item["listing_id"] != offer.String() || item["variant_id"] != directory.variant.String() || item["unit"] != "PIECE" || item["quantity"] != "1" || item["amount_minor"] != float64(4500000) {
+			t.Error("replacement pump commit departed from the exact published offer")
+		}
+		return committed(map[string]any{"state": "APPROVED"})(c)
+	}
 	src.answer["SUPPLY_RETURN"] = committed(map[string]any{"state": "APPROVED"})
 	k.Owner.Reply = src.reply
 	assignment, property := ids.New(), ids.New()
@@ -104,11 +124,14 @@ func TestManagerManagedSupply(t *testing.T) {
 	}
 	mandate := k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, assignment).(string)
 	q := "?mandate_source=OWNER&mandate_id=" + mandate
-	if r := k.Actor(mgr, "GET", "/supply-offers"+q, "", nil); r.Status != 200 || len(r.Items()) != 1 {
+	offers := k.Actor(mgr, "GET", "/supply-offers"+q+"&q=pump&region=NG-LA", "", nil)
+	if r := offers; r.Status != 200 || len(r.Items()) != 1 {
 		t.Fatalf("offers %d %s", r.Status, r.Raw)
 	}
-	terms := map[string]any{"listing_id": offer, "listing_version": 1, "variant_id": ids.New(), "unit": "BAG", "quantity": "1", "source_version": 1, "amount_minor": 100, "currency": "NGN", "deadline": time.Now().UTC().Add(5 * time.Minute)}
-	approval := k.Actor(mgr, "POST", "/approval-requests", "ap-supply", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "SUPPLY_PURCHASE", "payload": terms, "amount_minor": 100, "currency": "NGN", "summary": "Replacement materials"})
+	item := offers.Items()[0].(map[string]any)
+	sku := item["variants"].([]any)[0].(map[string]any)
+	terms := map[string]any{"listing_id": item["id"], "listing_version": item["version"], "variant_id": sku["id"], "unit": item["unit"], "quantity": "1", "source_version": offers.Data()["source_version"], "amount_minor": sku["price_minor"], "currency": item["currency"], "deadline": time.Now().UTC().Add(5 * time.Minute)}
+	approval := k.Actor(mgr, "POST", "/approval-requests", "ap-supply", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "SUPPLY_PURCHASE", "payload": terms, "amount_minor": sku["price_minor"], "currency": item["currency"], "summary": "Replacement water pump"})
 	if approval.Status != 201 {
 		t.Fatalf("approval %d %s", approval.Status, approval.Raw)
 	}
@@ -137,6 +160,30 @@ func TestManagerManagedSupply(t *testing.T) {
 	}
 	if _, err := k.RT.Pool.Exec(t.Context(), "UPDATE manager_supply_dispatch SET retry_at=now() WHERE command_id=$1", orderID); err != nil {
 		t.Fatal(err)
+	}
+	if revoke {
+		// The first request may have been accepted by Provider. Delivery of
+		// revocation before retry must close PM access without another purchase.
+		assignmentChange := assignmentPayload(assignment, property, mgr, "REVOKED", 2, time.Now().UTC().Add(60*24*time.Hour))
+		if e := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentChange)); e != nil {
+			t.Fatal(e)
+		}
+		for range 2 {
+			if e := worker.Sweep(t.Context()); e != nil {
+				t.Fatal(e)
+			}
+		}
+		if directory.attempts != 1 {
+			t.Fatal("revocation allowed a second supplier submission")
+		}
+		var blocked bool
+		if e := k.RT.Pool.QueryRow(t.Context(), `SELECT state='BLOCKED' AND provider_result IS NULL AND observed_at IS NOT NULL FROM manager_supply_dispatch WHERE command_id=$1`, orderID).Scan(&blocked); e != nil || !blocked {
+			t.Fatal("pending revoked purchase was not blocked", e)
+		}
+		if r = k.Actor(mgr, "GET", detail, "", nil); r.Status != 403 {
+			t.Fatalf("revoked order read %d", r.Status)
+		}
+		return
 	}
 	results := make(chan error, 2)
 	for range 2 {

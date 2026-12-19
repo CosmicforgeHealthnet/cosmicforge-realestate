@@ -3063,7 +3063,7 @@
         ]
       },
       "put": {
-        "summary": "Pause urgent dispatch or schedule a window of up to seven days within the approved regions. Use expected_version zero for initial setup.",
+        "summary": "Pause urgent dispatch or schedule a window of up to seven days within the approved regions. Optional centre and radius_km must be supplied together. Use tenths of a degree and a radius from 1 to 500 km. Use expected_version zero for initial setup.",
         "operationId": "artisanPUT_artisan_emergency_availability",
         "responses": {
           "200": {
@@ -3118,6 +3118,31 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "centre": {
+                    "type": "object",
+                    "required": [
+                      "lat_e1",
+                      "lon_e1"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "lat_e1": {
+                        "type": "integer",
+                        "minimum": -900,
+                        "maximum": 900
+                      },
+                      "lon_e1": {
+                        "type": "integer",
+                        "minimum": -1800,
+                        "maximum": 1800
+                      }
+                    }
+                  },
+                  "radius_km": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
                   "service_id": {
                     "type": "string",
                     "format": "uuid"
@@ -3194,10 +3219,46 @@
                         "required": [
                           "ends_at"
                         ]
+                      },
+                      {
+                        "required": [
+                          "centre"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "radius_km"
+                        ]
                       }
                     ]
                   }
-                }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "required": [
+                        "centre"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "radius_km"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "required": [
+                        "radius_km"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "centre"
+                      ]
+                    }
+                  }
+                ]
               }
             }
           }
@@ -3872,6 +3933,11 @@
                   "estimate": {
                     "type": "object",
                     "properties": {
+                      "milestone": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 160
+                      },
                       "steps": {
                         "type": "array",
                         "maxItems": 16,
@@ -3976,6 +4042,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "milestone": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 160
+                        },
                         "steps": {
                           "type": "array",
                           "maxItems": 16,
@@ -6427,6 +6498,11 @@
                   "estimate": {
                     "type": "object",
                     "properties": {
+                      "milestone": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 160
+                      },
                       "steps": {
                         "type": "array",
                         "maxItems": 16,
@@ -6531,6 +6607,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "milestone": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 160
+                        },
                         "steps": {
                           "type": "array",
                           "maxItems": 16,
@@ -9475,6 +9556,10 @@
                   "policy_version": {
                     "type": "integer"
                   },
+                  "inspection_certificate_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "attributes": {
                     "type": "object"
                   }
@@ -11532,6 +11617,185 @@
         ]
       }
     },
+    "/api/v1/artisan/finance/delivery-payments": {
+      "get": {
+        "summary": "Stepped-up carrier owner reads issued freight invoice references for their designated workspace.",
+        "operationId": "artisanGET_finance_delivery_payments",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/finance/delivery-payments/{id}": {
+      "get": {
+        "summary": "Preview the signed carrier company agreement and approved fee breakdown for one issued delivery payable with owner step-up.",
+        "operationId": "artisanGET_finance_delivery_payments_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Carrier PREPARE, seller AUTHORIZE and explicit COLLECT, CHECK or RELEASE of a separately invoiced freight charge after buyer inspection.",
+        "operationId": "artisanPOST_finance_delivery_payments_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "PREPARE",
+                      "AUTHORIZE",
+                      "COLLECT",
+                      "CHECK",
+                      "RELEASE"
+                    ]
+                  },
+                  "terms_digest": {
+                    "type": "string"
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/finance/earnings": {
       "get": {
         "summary": "Receivable breakdown by role, product family and currency. No payout status inferred.",
@@ -11797,7 +12061,7 @@
     },
     "/api/v1/artisan/finance/fee-preview": {
       "get": {
-        "summary": "Read the current Payment-approved component fees and taxes for an owned, unexpired NGN price preview or Artisan job quote. The preview does not lock or collect funds.",
+        "summary": "Read the current Payment-approved component fees and taxes for an owned, unexpired NGN price preview, Artisan job quote or ready service period or staffing payment. The preview does not lock or collect funds.",
         "operationId": "artisanGET_finance_fee_preview",
         "responses": {
           "200": {
@@ -11851,7 +12115,11 @@
               "type": "string",
               "enum": [
                 "VENDOR_GOODS",
-                "ARTISAN_SERVICE"
+                "VENDOR_WHOLESALE",
+                "ARTISAN_SERVICE",
+                "ARTISAN_RECURRING",
+                "ARTISAN_MANPOWER",
+                "ARTISAN_TRADE"
               ],
               "default": "VENDOR_GOODS"
             }
@@ -12005,7 +12273,8 @@
                       "SUPPLY",
                       "PURCHASE",
                       "SERVICE",
-                      "CREW"
+                      "CREW",
+                      "DELIVERY"
                     ]
                   },
                   "source_id": {
@@ -12340,6 +12609,67 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/artisan/finance/payment-outcomes": {
+      "get": {
+        "summary": "Read the last Payment-confirmed allocation outcome for an issued earnings authority after role, workspace and owner step-up checks. Refresh pending means the outcome is unknown or stale.",
+        "operationId": "artisanGET_finance_payment_outcomes",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "authority_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/artisan/finance/payout-requests": {
@@ -16040,6 +16370,84 @@
         }
       }
     },
+    "/api/v1/artisan/privacy/requests/{id}/records": {
+      "get": {
+        "summary": "Read a private personal source page of up to 50 records after an approved access or export request and step-up. Use next_before for the next page.",
+        "operationId": "artisanGET_privacy_requests_id_records",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "BUSINESS_WORK",
+                "OWNER_WORK",
+                "OWNER_QUOTES",
+                "MEMBERSHIPS",
+                "TIMESHEETS",
+                "ATTENDANCE",
+                "POLICIES",
+                "WORKSPACES",
+                "REQUESTS"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/privacy/requests/{id}/rental-custody": {
       "get": {
         "summary": "Owner-only, cursor-paginated physical return obligations and archived equipment status for this closure.",
@@ -16801,6 +17209,145 @@
                 "required": [
                   "detail"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/reviews/{id}/remediations": {
+      "get": {
+        "summary": "Read the original confirmed report reference and history of corrective actions as the workspace owner.",
+        "operationId": "artisanGET_reviews_id_remediations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Request independent verification of a changed, unpublished listing revision against a confirmed report. Supply 10 to 1500 characters per action field.",
+        "operationId": "artisanPOST_reviews_id_remediations",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "listing_version": {
+                    "type": "integer"
+                  },
+                  "source_case_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "cause": {
+                    "type": "string"
+                  },
+                  "correction": {
+                    "type": "string"
+                  },
+                  "prevention": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -22464,7 +23011,7 @@
     },
     "/api/v1/artisan/vendor/managed-supply": {
       "get": {
-        "summary": "Managed supply requests for the signed-in workspace owner without occupant or manager identities.",
+        "summary": "Read managed requests for the workspace owner, including claim history and the latest verified refund amount. Occupant and manager identities remain private.",
         "operationId": "artisanGET_vendor_managed_supply",
         "responses": {
           "200": {
@@ -22506,7 +23053,7 @@
     },
     "/api/v1/artisan/vendor/managed-supply/{id}/claim": {
       "post": {
-        "summary": "Review the exact claim history digest after recent step-up. Authorize or decline first. Record a received return or repaired or replaced warranty item for source confirmation.",
+        "summary": "Review the exact claim history digest after recent step-up. Authorize or decline first. Record a received return or repaired or replaced warranty item for source confirmation. Only an acknowledged return on protected funds can queue an independent financial review.",
         "operationId": "artisanPOST_vendor_managed_supply_id_claim",
         "responses": {
           "200": {
@@ -28154,6 +28701,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "inspection_certificate_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Choose a private certification_refs document for inspection review. Required by INSPECTION and for non-new goods at elevated or restricted risk."
+                        },
                         "supply": {
                           "type": "object",
                           "additionalProperties": false,
@@ -29116,6 +29668,11 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "inspection_certificate_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Choose a private certification_refs document for inspection review. Required by INSPECTION and for non-new goods at elevated or restricted risk."
+                  },
                   "supply": {
                     "type": "object",
                     "additionalProperties": false,
@@ -29411,6 +29968,11 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "inspection_certificate_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Choose a private certification_refs document for inspection review. Required by INSPECTION and for non-new goods at elevated or restricted risk."
+                  },
                   "supply": {
                     "type": "object",
                     "additionalProperties": false,
@@ -29908,7 +30470,7 @@
     },
     "/api/v1/artisan/vendor/products/{id}/prices": {
       "post": {
-        "summary": "Version SKU prices, minimum quantity and selling dates. Inclusive tiers can vary by cashier branch, a collected order or a completed order threshold. Omit final through_qty for an unbounded tier.",
+        "summary": "An owner or a stepped-up company member with VENDOR_PRICING and a current approved product category can version SKU prices, wholesale eligibility, minimum quantity and selling dates. Inclusive tiers can vary by cashier branch, a collected order or a completed order threshold. Omit final through_qty for an unbounded tier.",
         "operationId": "artisanPOST_vendor_products_id_prices",
         "responses": {
           "201": {
@@ -30009,6 +30571,9 @@
                         "unit_price_minor"
                       ]
                     }
+                  },
+                  "wholesale": {
+                    "type": "boolean"
                   },
                   "minimum_qty": {
                     "type": "string"
@@ -36914,6 +37479,10 @@
                         "BENEFICIAL_OWNERS",
                         "AUTHORIZED_REPRESENTATIVES",
                         "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
                         "BANK_CONFIRMATION"
@@ -36985,6 +37554,122 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/artisan/verification-cases/{id}/registration-correction": {
+      "post": {
+        "summary": "Request a supervised correction for a conflicting registration before category verification. Repeat the same proposal with a new command key to read the decision. Clearance creates an unverified draft only.",
+        "operationId": "artisanPOST_verification_cases_id_registration_correction",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "verification_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_version": {
+                    "type": "integer"
+                  },
+                  "registration_number": {
+                    "type": "string"
+                  },
+                  "media_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 20
+                  },
+                  "evidence_types": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "IDENTITY_DOCUMENT",
+                        "CONTACT_ADDRESS",
+                        "WORK_DETAILS",
+                        "BUSINESS_REGISTRATION_DOCUMENT",
+                        "REGISTERED_ADDRESS",
+                        "BENEFICIAL_OWNERS",
+                        "AUTHORIZED_REPRESENTATIVES",
+                        "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
+                        "TAX_REGISTRATION",
+                        "BUSINESS_LICENCE",
+                        "BANK_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/artisan/verification-cases/{id}/renew": {
@@ -37083,6 +37768,10 @@
                         "BENEFICIAL_OWNERS",
                         "AUTHORIZED_REPRESENTATIVES",
                         "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
                         "BANK_CONFIRMATION"
@@ -37192,6 +37881,10 @@
                         "BENEFICIAL_OWNERS",
                         "AUTHORIZED_REPRESENTATIVES",
                         "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
                         "BANK_CONFIRMATION"
@@ -38075,6 +38768,15 @@
                   },
                   "registration_number": {
                     "type": "string"
+                  },
+                  "business_form": {
+                    "type": "string",
+                    "enum": [
+                      "COMPANY",
+                      "SOLE_PROPRIETORSHIP",
+                      "PARTNERSHIP",
+                      "OTHER"
+                    ]
                   }
                 }
               }
@@ -38898,6 +39600,7 @@
                         "VENDOR_CASHIER",
                         "VENDOR_WAREHOUSE",
                         "VENDOR_REPORTS",
+                        "VENDOR_PRICING",
                         "ARTISAN_FIELD",
                         "ARTISAN_REPORTS",
                         "COMBINED_REPORTS"
@@ -39800,6 +40503,7 @@
                         "VENDOR_CASHIER",
                         "VENDOR_WAREHOUSE",
                         "VENDOR_REPORTS",
+                        "VENDOR_PRICING",
                         "ARTISAN_FIELD",
                         "ARTISAN_REPORTS",
                         "COMBINED_REPORTS"
@@ -40129,6 +40833,10 @@
                         "BENEFICIAL_OWNERS",
                         "AUTHORIZED_REPRESENTATIVES",
                         "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
                         "BANK_CONFIRMATION"
@@ -43430,7 +44138,7 @@
         ]
       },
       "put": {
-        "summary": "Pause urgent dispatch or schedule a window of up to seven days within the approved regions. Use expected_version zero for initial setup.",
+        "summary": "Pause urgent dispatch or schedule a window of up to seven days within the approved regions. Optional centre and radius_km must be supplied together. Use tenths of a degree and a radius from 1 to 500 km. Use expected_version zero for initial setup.",
         "operationId": "vendor_artisanPUT_artisan_emergency_availability",
         "responses": {
           "200": {
@@ -43485,6 +44193,31 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "centre": {
+                    "type": "object",
+                    "required": [
+                      "lat_e1",
+                      "lon_e1"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "lat_e1": {
+                        "type": "integer",
+                        "minimum": -900,
+                        "maximum": 900
+                      },
+                      "lon_e1": {
+                        "type": "integer",
+                        "minimum": -1800,
+                        "maximum": 1800
+                      }
+                    }
+                  },
+                  "radius_km": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  },
                   "service_id": {
                     "type": "string",
                     "format": "uuid"
@@ -43561,10 +44294,46 @@
                         "required": [
                           "ends_at"
                         ]
+                      },
+                      {
+                        "required": [
+                          "centre"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "radius_km"
+                        ]
                       }
                     ]
                   }
-                }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "required": [
+                        "centre"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "radius_km"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "required": [
+                        "radius_km"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "centre"
+                      ]
+                    }
+                  }
+                ]
               }
             }
           }
@@ -44239,6 +45008,11 @@
                   "estimate": {
                     "type": "object",
                     "properties": {
+                      "milestone": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 160
+                      },
                       "steps": {
                         "type": "array",
                         "maxItems": 16,
@@ -44343,6 +45117,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "milestone": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 160
+                        },
                         "steps": {
                           "type": "array",
                           "maxItems": 16,
@@ -46794,6 +47573,11 @@
                   "estimate": {
                     "type": "object",
                     "properties": {
+                      "milestone": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 160
+                      },
                       "steps": {
                         "type": "array",
                         "maxItems": 16,
@@ -46898,6 +47682,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "milestone": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 160
+                        },
                         "steps": {
                           "type": "array",
                           "maxItems": 16,
@@ -49842,6 +50631,10 @@
                   "policy_version": {
                     "type": "integer"
                   },
+                  "inspection_certificate_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "attributes": {
                     "type": "object"
                   }
@@ -51899,6 +52692,185 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/finance/delivery-payments": {
+      "get": {
+        "summary": "Stepped-up carrier owner reads issued freight invoice references for their designated workspace.",
+        "operationId": "vendor_artisanGET_finance_delivery_payments",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/finance/delivery-payments/{id}": {
+      "get": {
+        "summary": "Preview the signed carrier company agreement and approved fee breakdown for one issued delivery payable with owner step-up.",
+        "operationId": "vendor_artisanGET_finance_delivery_payments_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Carrier PREPARE, seller AUTHORIZE and explicit COLLECT, CHECK or RELEASE of a separately invoiced freight charge after buyer inspection.",
+        "operationId": "vendor_artisanPOST_finance_delivery_payments_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "PREPARE",
+                      "AUTHORIZE",
+                      "COLLECT",
+                      "CHECK",
+                      "RELEASE"
+                    ]
+                  },
+                  "terms_digest": {
+                    "type": "string"
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/finance/earnings": {
       "get": {
         "summary": "Receivable breakdown by role, product family and currency. No payout status inferred.",
@@ -52164,7 +53136,7 @@
     },
     "/api/v1/vendor-artisan/finance/fee-preview": {
       "get": {
-        "summary": "Read the current Payment-approved component fees and taxes for an owned, unexpired NGN price preview or Artisan job quote. The preview does not lock or collect funds.",
+        "summary": "Read the current Payment-approved component fees and taxes for an owned, unexpired NGN price preview, Artisan job quote or ready service period or staffing payment. The preview does not lock or collect funds.",
         "operationId": "vendor_artisanGET_finance_fee_preview",
         "responses": {
           "200": {
@@ -52218,7 +53190,11 @@
               "type": "string",
               "enum": [
                 "VENDOR_GOODS",
-                "ARTISAN_SERVICE"
+                "VENDOR_WHOLESALE",
+                "ARTISAN_SERVICE",
+                "ARTISAN_RECURRING",
+                "ARTISAN_MANPOWER",
+                "ARTISAN_TRADE"
               ],
               "default": "VENDOR_GOODS"
             }
@@ -52372,7 +53348,8 @@
                       "SUPPLY",
                       "PURCHASE",
                       "SERVICE",
-                      "CREW"
+                      "CREW",
+                      "DELIVERY"
                     ]
                   },
                   "source_id": {
@@ -52707,6 +53684,67 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/vendor-artisan/finance/payment-outcomes": {
+      "get": {
+        "summary": "Read the last Payment-confirmed allocation outcome for an issued earnings authority after role, workspace and owner step-up checks. Refresh pending means the outcome is unknown or stale.",
+        "operationId": "vendor_artisanGET_finance_payment_outcomes",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "authority_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/finance/payout-requests": {
@@ -56407,6 +57445,84 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/privacy/requests/{id}/records": {
+      "get": {
+        "summary": "Read a private personal source page of up to 50 records after an approved access or export request and step-up. Use next_before for the next page.",
+        "operationId": "vendor_artisanGET_privacy_requests_id_records",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "BUSINESS_WORK",
+                "OWNER_WORK",
+                "OWNER_QUOTES",
+                "MEMBERSHIPS",
+                "TIMESHEETS",
+                "ATTENDANCE",
+                "POLICIES",
+                "WORKSPACES",
+                "REQUESTS"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/privacy/requests/{id}/rental-custody": {
       "get": {
         "summary": "Owner-only, cursor-paginated physical return obligations and archived equipment status for this closure.",
@@ -57168,6 +58284,145 @@
                 "required": [
                   "detail"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/reviews/{id}/remediations": {
+      "get": {
+        "summary": "Read the original confirmed report reference and history of corrective actions as the workspace owner.",
+        "operationId": "vendor_artisanGET_reviews_id_remediations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Request independent verification of a changed, unpublished listing revision against a confirmed report. Supply 10 to 1500 characters per action field.",
+        "operationId": "vendor_artisanPOST_reviews_id_remediations",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "listing_version": {
+                    "type": "integer"
+                  },
+                  "source_case_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "cause": {
+                    "type": "string"
+                  },
+                  "correction": {
+                    "type": "string"
+                  },
+                  "prevention": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -62831,7 +64086,7 @@
     },
     "/api/v1/vendor-artisan/vendor/managed-supply": {
       "get": {
-        "summary": "Managed supply requests for the signed-in workspace owner without occupant or manager identities.",
+        "summary": "Read managed requests for the workspace owner, including claim history and the latest verified refund amount. Occupant and manager identities remain private.",
         "operationId": "vendor_artisanGET_vendor_managed_supply",
         "responses": {
           "200": {
@@ -62873,7 +64128,7 @@
     },
     "/api/v1/vendor-artisan/vendor/managed-supply/{id}/claim": {
       "post": {
-        "summary": "Review the exact claim history digest after recent step-up. Authorize or decline first. Record a received return or repaired or replaced warranty item for source confirmation.",
+        "summary": "Review the exact claim history digest after recent step-up. Authorize or decline first. Record a received return or repaired or replaced warranty item for source confirmation. Only an acknowledged return on protected funds can queue an independent financial review.",
         "operationId": "vendor_artisanPOST_vendor_managed_supply_id_claim",
         "responses": {
           "200": {
@@ -68521,6 +69776,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "inspection_certificate_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Choose a private certification_refs document for inspection review. Required by INSPECTION and for non-new goods at elevated or restricted risk."
+                        },
                         "supply": {
                           "type": "object",
                           "additionalProperties": false,
@@ -69483,6 +70743,11 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "inspection_certificate_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Choose a private certification_refs document for inspection review. Required by INSPECTION and for non-new goods at elevated or restricted risk."
+                  },
                   "supply": {
                     "type": "object",
                     "additionalProperties": false,
@@ -69778,6 +71043,11 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "inspection_certificate_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Choose a private certification_refs document for inspection review. Required by INSPECTION and for non-new goods at elevated or restricted risk."
+                  },
                   "supply": {
                     "type": "object",
                     "additionalProperties": false,
@@ -70275,7 +71545,7 @@
     },
     "/api/v1/vendor-artisan/vendor/products/{id}/prices": {
       "post": {
-        "summary": "Version SKU prices, minimum quantity and selling dates. Inclusive tiers can vary by cashier branch, a collected order or a completed order threshold. Omit final through_qty for an unbounded tier.",
+        "summary": "An owner or a stepped-up company member with VENDOR_PRICING and a current approved product category can version SKU prices, wholesale eligibility, minimum quantity and selling dates. Inclusive tiers can vary by cashier branch, a collected order or a completed order threshold. Omit final through_qty for an unbounded tier.",
         "operationId": "vendor_artisanPOST_vendor_products_id_prices",
         "responses": {
           "201": {
@@ -70376,6 +71646,9 @@
                         "unit_price_minor"
                       ]
                     }
+                  },
+                  "wholesale": {
+                    "type": "boolean"
                   },
                   "minimum_qty": {
                     "type": "string"
@@ -77281,6 +78554,10 @@
                         "BENEFICIAL_OWNERS",
                         "AUTHORIZED_REPRESENTATIVES",
                         "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
                         "BANK_CONFIRMATION"
@@ -77352,6 +78629,122 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/vendor-artisan/verification-cases/{id}/registration-correction": {
+      "post": {
+        "summary": "Request a supervised correction for a conflicting registration before category verification. Repeat the same proposal with a new command key to read the decision. Clearance creates an unverified draft only.",
+        "operationId": "vendor_artisanPOST_verification_cases_id_registration_correction",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "verification_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_version": {
+                    "type": "integer"
+                  },
+                  "registration_number": {
+                    "type": "string"
+                  },
+                  "media_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 20
+                  },
+                  "evidence_types": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "IDENTITY_DOCUMENT",
+                        "CONTACT_ADDRESS",
+                        "WORK_DETAILS",
+                        "BUSINESS_REGISTRATION_DOCUMENT",
+                        "REGISTERED_ADDRESS",
+                        "BENEFICIAL_OWNERS",
+                        "AUTHORIZED_REPRESENTATIVES",
+                        "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
+                        "TAX_REGISTRATION",
+                        "BUSINESS_LICENCE",
+                        "BANK_CONFIRMATION"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/vendor-artisan/verification-cases/{id}/renew": {
@@ -77450,6 +78843,10 @@
                         "BENEFICIAL_OWNERS",
                         "AUTHORIZED_REPRESENTATIVES",
                         "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
                         "BANK_CONFIRMATION"
@@ -77559,6 +78956,10 @@
                         "BENEFICIAL_OWNERS",
                         "AUTHORIZED_REPRESENTATIVES",
                         "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
                         "BANK_CONFIRMATION"
@@ -78442,6 +79843,15 @@
                   },
                   "registration_number": {
                     "type": "string"
+                  },
+                  "business_form": {
+                    "type": "string",
+                    "enum": [
+                      "COMPANY",
+                      "SOLE_PROPRIETORSHIP",
+                      "PARTNERSHIP",
+                      "OTHER"
+                    ]
                   }
                 }
               }
@@ -79265,6 +80675,7 @@
                         "VENDOR_CASHIER",
                         "VENDOR_WAREHOUSE",
                         "VENDOR_REPORTS",
+                        "VENDOR_PRICING",
                         "ARTISAN_FIELD",
                         "ARTISAN_REPORTS",
                         "COMBINED_REPORTS"
@@ -80167,6 +81578,7 @@
                         "VENDOR_CASHIER",
                         "VENDOR_WAREHOUSE",
                         "VENDOR_REPORTS",
+                        "VENDOR_PRICING",
                         "ARTISAN_FIELD",
                         "ARTISAN_REPORTS",
                         "COMBINED_REPORTS"
@@ -80496,6 +81908,10 @@
                         "BENEFICIAL_OWNERS",
                         "AUTHORIZED_REPRESENTATIVES",
                         "SIGNATORY_AUTHORITY",
+                        "PROPRIETOR_IDENTITY",
+                        "PARTNERSHIP_AGREEMENT",
+                        "CONSTITUTION_DOCUMENT",
+                        "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
                         "BANK_CONFIRMATION"

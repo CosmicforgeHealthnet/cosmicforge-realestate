@@ -53,6 +53,7 @@ type ProviderConfig struct {
 	SettlementAccountRef    string   `json:"settlement_account_ref"`
 }
 type Adapter struct {
+	Claims     ClaimStatementReader
 	Collection providers.Collection
 	DVA        providers.DedicatedAccounts
 	Settlement providers.SettlementProvider
@@ -288,7 +289,7 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 		if err = core.DomainCaller(ctx, domain); err != nil {
 			return Intent{}, err
 		}
-		if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_RENTAL") && domain == "business-operations" {
+		if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_WHOLESALE" || in.Category == "VENDOR_RENTAL") && domain == "business-operations" {
 			walletCtx = core.CompanyPurchaseContext(ctx, in.WalletID)
 		} else if !commerce {
 			walletCtx = internal(ctx)
@@ -342,18 +343,18 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 			return Intent{}, e
 		}
 		if commerce {
-			if in.Category == "VENDOR_RENTAL" {
+			if in.Category == "VENDOR_RENTAL" || in.Category == "COMMERCE_DELIVERY" && domain == "artisan" {
 				if _, e = tx.Exec(ctx, "SELECT quote_id FROM locked_quotes WHERE quote_id=$1 FOR UPDATE", *in.LockedQuoteID); e != nil {
 					return Intent{}, e
 				}
 			}
-			if (in.Category == "VENDOR_MANUFACTURING" || in.Category == "ARTISAN_SERVICE" || in.Category == "COMMERCE_POS") && domain == "marketplace" {
+			if (in.Category == "VENDOR_MANUFACTURING" || in.Category == "ARTISAN_SERVICE" || in.Category == "ARTISAN_RECURRING" || in.Category == "ARTISAN_MANPOWER" || in.Category == "ARTISAN_TRADE" || in.Category == "COMMERCE_POS") && domain == "marketplace" {
 				// Share the quote lock with the final no-intent readback before expiry.
 				if _, e = tx.Exec(ctx, "SELECT quote_id FROM locked_quotes WHERE quote_id=$1 FOR UPDATE", *in.LockedQuoteID); e != nil {
 					return Intent{}, e
 				}
 			}
-			if (in.Category == "VENDOR_GOODS" || in.Category == "MIXED_GOODS_SERVICES") && domain == "marketplace" {
+			if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_WHOLESALE" || in.Category == "MIXED_GOODS_SERVICES") && domain == "marketplace" {
 				var locked ids.ID
 				if err := tx.QueryRow(ctx, `SELECT q.quote_id FROM locked_quotes q JOIN goods_commitments g USING(quote_id) WHERE q.quote_id=$1 FOR UPDATE OF q`, *in.LockedQuoteID).Scan(&locked); err != nil {
 					if errors.Is(err, pgx.ErrNoRows) {

@@ -19,3 +19,11 @@ Use `POST /internal/v1/media/{media_id}/case-holds` with the case ID and `PLACE`
 A safety report immediately blocks sales in Provider. Its transaction records the exact referenced photos, safety documents and certifications owned by that workspace for the reported product revision. A leased worker separately requests preservation from Media and verifies each response before acknowledging it. An unavailable or inconsistent response leaves the request open for retry. An independent clearance triggers release. A confirmed recall keeps its evidence on hold. Inspect `vendor_recall_evidence` for pending placement or release and investigate unresolved retries before allowing destructive cleanup.
 
 A confirmed customer notice uses the original event ID even after relay history is purged. Only Marketplace can read the confirmation. It contains the product, version, recall and event identifiers and the decision state. It excludes case text, actor details, evidence references and Admin metadata.
+
+## Visit and inspection downloads
+
+For each successful visit link, match the receipt ID in Media's purpose to the row in `artisan_visit_downloads`. The booking, file index, evidence version, actor, caller and grant identify the authorized read. A project completion also binds the report digest. The access scopes distinguish the buyer, triage staff, the managed buyer, the project source and an independent inspector. Check current authority before issuing another link. A prior receipt cannot authorize a download.
+
+Inspection documents for listing moderation require an assigned, open review. The reviewer must request the exact referenced certificate. Provider checks the assignment and revision again after the Media response. Only the time-limited response contains the URL. Keep that response out of logs, ticket exports and support messages.
+
+A successful link records authorization to read. It does not prove that the recipient downloaded a file. The Media object, checksum, expiration and hold remain authoritative.

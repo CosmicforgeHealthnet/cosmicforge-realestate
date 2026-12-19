@@ -116,6 +116,17 @@ func (s *svc) currentTerms(ctx context.Context, c commerceCheckout) (checkoutTer
 	}
 	t = checkoutTerms{Checkout: c.ID, Version: c.Version, QuoteDigest: c.Quote.Digest, Pickup: response.Data, Expires: c.Quote.Expires.UTC()}
 	family, contract, product, components := "VENDOR_GOODS", "READY_STOCK", "GOODS", 1
+	if len(c.Quote.Lines) == 0 {
+		return t, checkoutChanged()
+	}
+	for _, line := range c.Quote.Lines {
+		if line.Wholesale != c.Quote.Lines[0].Wholesale || line.Wholesale && (line.Book == nil || line.Book.ValidateV7() != nil || c.Quote.Visit != nil) {
+			return t, checkoutChanged()
+		}
+	}
+	if c.Quote.Lines[0].Wholesale {
+		family, contract = "VENDOR_WHOLESALE", "WHOLESALE"
+	}
 	if c.Quote.Visit != nil {
 		family, contract, product, components = "MIXED_GOODS_SERVICES", "SUPPLY_AND_INSTALL", "PACKAGE", 2
 		for _, g := range t.Pickup.Groups {

@@ -86,12 +86,40 @@ func exerciseCommunications(t *testing.T, k *domaintest.Kit, buyer, lead, other 
 		}
 		return r.Data()
 	}
+	profile, logo := ids.New(), ids.New()
+	details := map[string]any{"name": "Field team", "languages": []string{"English", "Yoruba"}, "contact_preference": "IN_APP",
+		"logo_media_id": logo, "description": "Building systems", "region": "NG-LA", "hours": "Weekdays", "accessibility": "Text", "terms": "Per visit", "team_size": 20}
+	if _, err := k.RT.Pool.Exec(t.Context(), `WITH profile AS (
+ INSERT INTO provider_public_profiles(id,workspace_id,role,version,state)
+ SELECT $1,workspace_id,'ARTISAN',1,'PUBLISHED' FROM provider_communication_resources WHERE resource_id=$2 AND kind='JOB' RETURNING id
+ ), revision AS (
+ INSERT INTO provider_profile_revisions(profile_id,version,listing_id,listing_version,category_case_id,policy_id,attributes,digest)
+ SELECT p.id,1,r.service_id,r.version,r.category_case_id,r.policy_id,$3,repeat('b',64) FROM profile p
+ JOIN artisan_service_bookings b ON b.id=$2 JOIN artisan_service_slots t ON t.id=b.slot_id
+ JOIN artisan_service_reviews r ON r.service_id=t.service_id AND r.version=t.service_version RETURNING profile_id)
+ INSERT INTO provider_profile_reviews(profile_id,version,admin_case,decision,published_at)
+ SELECT profile_id,1,$4,'KEEP',now() FROM revision`, profile, booking, details, ids.New()); err != nil {
+		t.Fatal(err)
+	}
 	resource := map[string]any{"resource_id": booking, "resource_type": "JOB"}
 	check(who(ids.New(), "POST", "", resource), 404)
 	data := check(who(buyer, "POST", "", resource), 202)
 	path := "/" + data["id"].(string)
 	if data["state"] != "PENDING_AUTHORITY" || data["conversation_ref"] != nil {
 		t.Fatal(data)
+	}
+	view := who(buyer, "GET", path, nil)
+	card := check(view, 200)
+	display, ok := card["provider_display"].(map[string]any)
+	if !ok || card["contact_mode"] != "MASKED" || display["profile_id"] != profile.String() || display["contact_preference"] != "IN_APP" || display["name"] != "Field team" ||
+		display["logo_position"] != float64(0) || !strings.Contains(string(view.Raw), "Yoruba") || strings.Contains(string(view.Raw), logo.String()) || strings.Contains(string(view.Raw), "@") {
+		t.Fatal("incorrect contact display", card)
+	}
+	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE provider_public_profiles SET state='PAUSED' WHERE id=$1`, profile); err != nil {
+		t.Fatal(err)
+	}
+	if card := check(who(buyer, "GET", path, nil), 200); card["provider_display"] != nil || card["contact_mode"] != "MASKED" {
+		t.Fatal("stale profile remained visible")
 	}
 	check(k.Actor(other, "POST", base, ids.New().String(), resource), 404)
 	member := check(k.Actor(lead, "POST", base, ids.New().String(), resource), 202)

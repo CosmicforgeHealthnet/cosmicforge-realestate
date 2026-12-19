@@ -170,7 +170,7 @@ func (s *svc) registerVendorEarnings(ctx context.Context, legal saleScope, works
 		return staleSale()
 	}
 	walletKey := "earnings-" + workspace.String()
-	if component == "LABOUR" {
+	if component == "LABOUR" || component == "MANPOWER" || component == "MILESTONE" || component == "DELIVERY" {
 		role = "ARTISAN"
 		if kind == "ORGANIZATION" {
 			role = "SERVICE_COMPANY"

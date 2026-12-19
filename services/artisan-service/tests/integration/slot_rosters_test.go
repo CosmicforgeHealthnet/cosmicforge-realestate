@@ -16,12 +16,32 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestRecurringSecurityTeams(t *testing.T) {
-	t.Setenv("NOTIFICATION_SERVICE_URL", "")
-	exerciseServiceTeam(t, false, true, false, true)
+type workforceScenario struct {
+	category, typ, scope, worker string
 }
 
-func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspace, category string, service, buyer ids.ID, lost *atomic.Bool) {
+func TestTemporaryConstructionWorkforce(t *testing.T) {
+	t.Setenv("NOTIFICATION_SERVICE_URL", "")
+	exerciseServiceTeam(t, false, true, false, workforceScenario{
+		category: "artisan/manpower-property-support/general-construction-labour",
+		typ:      "64761934-13af-536f-a69c-7f9822f0d42b",
+		scope:    "Two temporary helpers on a supervised site clearing shift",
+		worker:   "Site Helper",
+	})
+}
+
+func TestRecurringSecurityTeams(t *testing.T) {
+	t.Setenv("NOTIFICATION_SERVICE_URL", "")
+	exerciseServiceTeam(t, false, true, false, workforceScenario{
+		category: "artisan/security-property-operations/security-manpower",
+		typ:      "710b209c-5438-5680-b419-9cc49a12a88b",
+		scope:    "Two qualified guards on evening patrol",
+		worker:   "Security Guard",
+	})
+}
+
+func exerciseShiftRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspace string, crew workforceScenario, service, buyer ids.ID, lost *atomic.Bool) {
+	category := crew.category
 	t.Helper()
 	ctx := t.Context()
 	exec := func(sql string, args ...any) {
@@ -54,7 +74,7 @@ func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspa
 	expect(k.Actor(owner, "PUT", path+"/role-details/ARTISAN", ids.New().String(), map[string]any{"expected_version": 1, "details": map[string]any{"categories": []string{category}, "regions": []string{"NG-LA"}}}), 200)
 	expect(manage(path+"/submit", nil), 202)
 	attrs := map[string]any{"property_type": []string{"RESIDENTIAL"}, "duration_minutes": 240, "pricing_model": "RECURRING", "supervisor_required": true, "materials_included": false, "recurring_available": true, "emergency_available": false}
-	offer := map[string]any{"workspace_id": workspace, "service_type_id": "710b209c-5438-5680-b419-9cc49a12a88b", "schema_version": 1, "scope": "Evening patrol", "exclusions": "No equipment rental", "materials": "None included", "booking_conditions": "Clear shift access", "warranty_terms": "Replacement guards available", "mode": "RECURRING", "price_model": "RECURRING", "rate_minor": 150000, "currency": "NGN", "capacity": 1, "service_areas": []string{"NG-LA"}, "attributes": attrs}
+	offer := map[string]any{"workspace_id": workspace, "service_type_id": crew.typ, "schema_version": 1, "scope": crew.scope, "exclusions": "No equipment rental", "materials": "None included", "booking_conditions": "Clear shift access", "warranty_terms": "Qualified replacements available", "mode": "RECURRING", "price_model": "RECURRING", "rate_minor": 150000, "currency": "NGN", "capacity": 1, "service_areas": []string{"NG-LA"}, "attributes": attrs}
 	expect(manage(manpower, offer), 400)
 	attrs["headcount"] = 2
 	if saved := expect(manage(manpower, offer), 201); saved["state"] != "DRAFT" {
@@ -74,7 +94,7 @@ func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspa
 	start := time.Now().UTC().Truncate(time.Second).Add(2 * time.Hour)
 	shifts := [][]ids.ID{{}, {}}
 	for i := range 3 {
-		email := fmt.Sprintf("security%d@example.test", i)
+		email := fmt.Sprintf("employee%d@example.test", i)
 		worker := k.Account(email)
 		exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", worker)
 		member := expect(manage("/workspaces/"+workspace+"/invitations", map[string]any{"email": email, "permissions": []string{"ARTISAN_FIELD"}}), 201)["id"].(string)
@@ -84,7 +104,7 @@ func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspa
 		docs.Store(a.String(), worker)
 		docs.Store(b.String(), worker)
 		base := "/memberships/" + member
-		q := expect(action(base+"/qualifications", map[string]any{"worker_name": fmt.Sprintf("Security Guard %d", i), "category_key": category, "identity_media_id": a, "credential_media_id": b}), 202)
+		q := expect(action(base+"/qualifications", map[string]any{"worker_name": fmt.Sprintf("%s %d", crew.worker, i), "category_key": category, "identity_media_id": a, "credential_media_id": b}), 202)
 		for n := range shifts {
 			date := start.AddDate(0, 0, n*7)
 			shift := map[string]any{"qualification_id": q["id"], "region": "NG-LA", "starts_at": date.Add(-time.Hour), "ends_at": date.Add(5 * time.Hour)}
@@ -105,7 +125,7 @@ func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspa
 	available(outsider, 404, 0)
 	available(owner, 200, 3)
 	schedule := func(roster [][]ids.ID) domaintest.Response {
-		return manage("/artisan/services/"+service.String()+"/slots", map[string]any{"version": 1, "starts_at": start, "time_zone": "Africa/Lagos", "region": "NG-LA", "repeat": domainkit.RepeatRule{Count: 2, Frequency: "WEEKLY", Checklist: "Inspect site and complete patrol", SLA: "Replacement guard within one hour"}, "shift_roster": roster})
+		return manage("/artisan/services/"+service.String()+"/slots", map[string]any{"version": 1, "starts_at": start, "time_zone": "Africa/Lagos", "region": "NG-LA", "repeat": domainkit.RepeatRule{Count: 2, Frequency: "WEEKLY", Checklist: "Inspect site and complete assigned shift", SLA: "Replacement worker within one hour"}, "shift_roster": roster})
 	}
 	expect(schedule(nil), 409)
 	expect(schedule([][]ids.ID{shifts[0][:2], shifts[0][:2]}), 409)
@@ -126,7 +146,7 @@ func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspa
 	expect(accept(), 409)
 	var n int
 	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FROM artisan_crew_assignments ca JOIN artisan_service_bookings b ON b.id=ca.booking_id AND ca.slot_id=b.slot_id WHERE b.contract_id=$1 AND ca.released_at IS NULL`, id).Scan(&n); err != nil || n != 4 {
-		t.Fatal("unreserved security shifts", n, err)
+		t.Fatal("unreserved labour shifts", n, err)
 	}
 	available(owner, 200, 1)
 	var assignment ids.ID
@@ -134,7 +154,7 @@ func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspa
 		t.Fatal(err)
 	}
 	replace := func(roster []ids.ID) domaintest.Response {
-		return manage("/artisan/jobs/"+id+"/replace-worker", map[string]any{"version": 2, "shift_ids": roster, "replaces_assignment_id": assignment, "reason": "Replacement guard approved"})
+		return manage("/artisan/jobs/"+id+"/replace-worker", map[string]any{"version": 2, "shift_ids": roster, "replaces_assignment_id": assignment, "reason": "Replacement worker approved"})
 	}
 	expect(replace(shifts[0][:1]), 409)
 	expect(replace(shifts[0][:2]), 409)
@@ -146,7 +166,7 @@ func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspa
 	available(owner, 200, 1)
 	r := k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "GET", "/vendor-artisan/bookings", "", nil)
 	expect(r, 200)
-	if !strings.Contains(string(r.Raw), "Security Guard 1, Security Guard 2") || strings.Contains(string(r.Raw), shifts[0][1].String()) {
+	if !strings.Contains(string(r.Raw), crew.worker+" 1, "+crew.worker+" 2") || strings.Contains(string(r.Raw), shifts[0][1].String()) {
 		t.Fatal("missing replacement name or leaked private shift")
 	}
 	var event ids.ID
@@ -155,7 +175,7 @@ func exerciseGuardRosters(t *testing.T, k *domaintest.Kit, owner ids.ID, workspa
 	}
 	auth := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/booking-activity/"+event.String(), "", nil)
 	scope := expect(auth, 200)
-	if scope["buyer_id"] != buyer.String() || scope["kind"] != "REPLACED" || strings.Contains(string(auth.Raw), "Guard") {
+	if scope["buyer_id"] != buyer.String() || scope["kind"] != "REPLACED" || strings.Contains(string(auth.Raw), crew.worker) {
 		t.Fatalf("wrong replacement authority %s", auth.Raw)
 	}
 	exerciseWorkforceExpiry(t, k, id, workspace, owner, outsider, shifts[0][1:])

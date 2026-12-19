@@ -162,6 +162,8 @@ func (s *svc) advanceGoodsPayment(ctx context.Context, c commerceCheckout) (coll
 		category := "VENDOR_GOODS"
 		if c.Quote.Visit != nil {
 			category = "MIXED_GOODS_SERVICES"
+		} else if len(c.Quote.Lines) > 0 && c.Quote.Lines[0].Wholesale {
+			category = "VENDOR_WHOLESALE"
 		}
 		err = s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: "goods-" + q.ID.String(), Body: map[string]any{
 			"locked_quote_id": q.ID, "wallet_id": q.Wallet, "amount_minor": q.Amount, "currency": q.Currency, "country": q.Country, "category": category,

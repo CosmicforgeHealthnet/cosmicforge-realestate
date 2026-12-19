@@ -148,6 +148,152 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/admin/listings/{id}/document": {
+      "post": {
+        "summary": "Resolve an assigned Admin review of the exact product revision. Validate the current assignment and document position, record a receipt and return a short-lived URL.",
+        "operationId": "internalartisanPOST_vendor_artisan_admin_listings_id_document",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "version": {
+                          "type": "integer"
+                        },
+                        "purpose": {
+                          "type": "string",
+                          "enum": [
+                            "INSPECTION",
+                            "CERTIFICATION",
+                            "SAFETY"
+                          ]
+                        },
+                        "index": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 19
+                        },
+                        "reviewer_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "case_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "receipt_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "link": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "expires_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "expires_at"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "purpose",
+                        "index",
+                        "reviewer_id",
+                        "case_id",
+                        "receipt_id",
+                        "link"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "INSPECTION",
+                      "CERTIFICATION",
+                      "SAFETY"
+                    ]
+                  },
+                  "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 19
+                  },
+                  "reviewer_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "purpose",
+                  "reviewer_id"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/admin/roles/{id}/oversight": {
       "get": {
         "summary": "Admin-only status and verification references scoped to a Provider eligibility review.",
@@ -2813,6 +2959,187 @@
           }
         },
         "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/order-preferences/{id}": {
+      "get": {
+        "summary": "Signed Marketplace buyer reads a preference for a specific order and checkout.",
+        "operationId": "internalartisanGET_vendor_artisan_commerce_order_preferences_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "checkout_ref",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "quote_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "quote_digest",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Record a signed Marketplace buyer decision on an order. Only explicitly linked paid orders can share an alias.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_order_preferences_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "checkout_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "quote_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "quote_digest": {
+                    "type": "string"
+                  },
+                  "buyer_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "order_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "decision": {
+                    "enum": [
+                      "GRANT",
+                      "REVOKE"
+                    ]
+                  },
+                  "channel": {
+                    "enum": [
+                      "IN_APP",
+                      "NONE"
+                    ]
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "link_order_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "checkout_ref",
+                  "quote_id",
+                  "quote_digest",
+                  "buyer_ref",
+                  "order_id",
+                  "version",
+                  "decision"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -5709,6 +6036,37 @@
       "get": {
         "summary": "Signed PM, Owner or Business. Vendor directory with public product references.",
         "operationId": "internalartisanGET_vendor_artisan_managed_supply_vendors",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/wholesale": {
+      "get": {
+        "summary": "Signed Business only. Read current public wholesale price books for approved goods, with quantity thresholds and no private tiers.",
+        "operationId": "internalartisanGET_vendor_artisan_managed_supply_wholesale",
         "security": [
           {
             "serviceToken": []
@@ -9049,6 +9407,166 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/resident-visits/{id}": {
+      "get": {
+        "summary": "Read service arrivals with signed guest or tenant authority.",
+        "operationId": "internalartisanGET_vendor_artisan_resident_visits_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "File a complaint about an authorized resident visit.",
+        "operationId": "internalartisanPOST_vendor_artisan_resident_visits_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/restriction-notices/{id}": {
+      "post": {
+        "summary": "Marketplace worker only. Signed bounded recipient read by original suspension event. Omit fields for the first page. Supply after or target with one account ID.",
+        "operationId": "internalartisanPOST_vendor_artisan_restriction_notices_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/reviews": {
       "get": {
         "summary": "Read the delegated buyer feedback history.",
@@ -9807,6 +10325,37 @@
             }
           }
         ]
+      }
+    },
+    "/internal/v1/vendor-artisan/worker-observations": {
+      "get": {
+        "summary": "Signed Admin read of completed worker attempts, failures, consecutive failures and last duration.",
+        "operationId": "internalartisanGET_vendor_artisan_worker_observations",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/internal/v1/work-requests/by-assignment/{id}": {

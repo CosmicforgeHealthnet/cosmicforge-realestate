@@ -37,9 +37,6 @@ type materialPolicy struct {
 	Custody      bool           `json:"requires_custody"`
 }
 
-func (p materialPolicy) price(i *domainkit.SupplyInvoice, subtotal int64, now time.Time) error {
-	return p.priceComponent(i, subtotal, now, "VENDOR_GOODS", "READY_STOCK", "GOODS")
-}
 func (p materialPolicy) priceComponent(i *domainkit.SupplyInvoice, subtotal int64, now time.Time, key, contract, component string) error {
 	if !p.Active || p.From.IsZero() || p.From.After(now) || p.ID.ValidateV7() != nil || p.Key != key || p.Contract != contract || p.Product != component || p.Jurisdiction != "NG" || p.Currency != "NGN" || p.Version == "" || !slices.Contains(p.Schedules, "ONE_TIME") || len(p.Taxes) != 1 || len(p.Fees) > 1 || subtotal <= 0 {
 		return staleManaged()
@@ -121,11 +118,19 @@ func (s *svc) issueSupplyInvoice(w http.ResponseWriter, r *http.Request) {
 		if checks.validUntil.Before(i.Expires) {
 			i.Expires = checks.validUntil.UTC().Truncate(time.Microsecond)
 		}
-		policy, e := postFinancial[materialPolicy](ctx, s.payment, "financial-policies/resolve", "", map[string]any{"policy_key": "VENDOR_GOODS", "currency": "NGN", "jurisdiction": "NG", "contract_type": "READY_STOCK", "product": "GOODS", "effective_at": s.rt.Now().UTC()})
+		key, contract := "VENDOR_GOODS", "READY_STOCK"
+		if line.Wholesale {
+			if line.Book == nil || line.Book.ValidateV7() != nil {
+				return staleManaged()
+			}
+			i.WholesaleBook = line.Book
+			key, contract = "VENDOR_WHOLESALE", "WHOLESALE"
+		}
+		policy, e := postFinancial[materialPolicy](ctx, s.payment, "financial-policies/resolve", "", map[string]any{"policy_key": key, "currency": "NGN", "jurisdiction": "NG", "contract_type": contract, "product": "GOODS", "effective_at": s.rt.Now().UTC()})
 		if e != nil {
 			return e
 		}
-		if e = policy.price(&i, line.Amount, s.rt.Now()); e != nil {
+		if e = policy.priceComponent(&i, line.Amount, s.rt.Now(), key, contract, "GOODS"); e != nil {
 			return e
 		}
 		return s.registerVendorEarnings(ctx, checks.scopes[0], workspace, id, i.Expires, line.Amount-i.Fee, "property-supply:"+id.String(), "GOODS", delivery.String(), &wallet, &proof)

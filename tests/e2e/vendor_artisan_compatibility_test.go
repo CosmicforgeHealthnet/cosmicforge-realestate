@@ -21,15 +21,17 @@ import (
 )
 
 func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
-	p := startCrossPlatform(t)
-	// Only the disposable test rail accepts these goods, visit, manufacturing and register charges.
+	p := startCrossPlatformWithOwner(t, true)
+	// Only the disposable test rail accepts these charges and original-instrument refunds.
 	p.paystack.mu.Lock()
+	p.paystack.refunds = make(map[string]testOriginalRefund)
 	p.paystack.vendorPayout = &vendorTransferDouble{}
 	p.paystack.mu.Unlock()
 	p.stopAPI(platform.PaymentService)
 	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
 		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"capabilities":["COLLECTION"]`, `"capabilities":["COLLECTION","TRANSFER"],"payout_approved":true,"payout_fee_approved":true,"payout_approval_ref":"disposable-register-fixture","payout_fee_minor":0`, 1)
-		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","VENDOR_GOODS","ARTISAN_SERVICE","VENDOR_MANUFACTURING","COMMERCE_POS"`, 1)
+		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"mode":"test"`, `"mode":"test","refund_approved":true,"refund_approval_ref":"test-only-original-charge"`, 1)
+		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","VENDOR_GOODS","VENDOR_WHOLESALE","ARTISAN_SERVICE","VENDOR_MANUFACTURING","COMMERCE_POS"`, 1)
 	}
 	p.startAPI(platform.PaymentService)
 	p.restartWorker(platform.PaymentService)
@@ -243,7 +245,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		"expected_version": 1, "details": map[string]any{"categories": []string{artisanCategory}, "regions": []string{"NG-LA"}},
 	}, ids.New().String(), http.StatusOK)
 	call(http.MethodPut, flowPath+"/role-details/VENDOR", session.AccessToken, map[string]any{
-		"expected_version": 1, "details": map[string]any{"categories": []string{vendorCategory, projectFurnitureCategory}, "merchant_models": []string{"RETAIL", "MANUFACTURER"}},
+		"expected_version": 1, "details": map[string]any{"categories": []string{vendorCategory, projectFurnitureCategory}, "merchant_models": []string{"RETAIL", "MANUFACTURER", "WHOLESALE"}},
 	}, ids.New().String(), http.StatusOK)
 	categoryInput := map[string]any{"requirement_key": "CATEGORY_ELIGIBILITY", "role": "ARTISAN", "category_key": artisanCategory, "media_ids": []ids.ID{legalDocument}}
 	call(http.MethodPost, workspace+"/verification-cases", session.AccessToken, categoryInput, ids.New().String(), http.StatusUnprocessableEntity)
@@ -967,7 +969,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			policy["contract_type"] = "READY_STOCK"
 			policy["product"] = "GOODS"
 			policy["release_conditions"] = []string{"ACCEPTANCE"}
-			policy["evidence_services"] = []string{string(platform.MarketplaceService), string(platform.BusinessOperationsService)}
+			policy["evidence_services"] = []string{string(platform.MarketplaceService), string(platform.BusinessOperationsService), string(platform.IndividualOwnerService)}
 			ruleFor := func(bearer string, bps int) []any {
 				return []any{map[string]any{"component": "GOODS", "bearer": bearer, "base": "COMPONENT_GROSS", "contract_ref": "test-only", "rate": map[string]any{"bps": bps, "rounding": "DOWN"}}}
 			}
@@ -1276,7 +1278,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					if !bytes.Contains(record.body, []byte("REPLACED")) || !bytes.Contains(record.body, []byte("FRESH")) || bytes.Contains(record.body, []byte("1122334455667788")) {
 						t.Fatal(string(record.body))
 					}
+					exerciseOwnerMaterials(t, p, session.AccessToken, email, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa, policyID)
 					exerciseWholesalePrices(t, p, session.AccessToken, employee.AccessToken, product.ID, listing.Variants[0].ID, depot.ID, group.Orders[0].ID)
+					exerciseHotelWholesale(t, p, supply, session.AccessToken, product.ID, listing.Variants[0].ID, depot.ID, financeAdmins, policy)
 					exerciseSofaStock(t, p, session.AccessToken, reviewer, supervisor, mfa, uploadProof, decide, productInput, depot.ID)
 					report := map[string]any{"version": 1, "reason": "Factory seal may fail during transport"}
 					call("POST", productPath+"recall", session.AccessToken, report, ids.New().String(), 200)
@@ -1400,23 +1404,35 @@ func exerciseItemRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout,
 	}
 	variant := review["variant_id"].(string)
 	admin("POST", "transaction-funding", map[string]any{"intent_id": intent, "settlement_ref": p.paystack.settle(reference), "cash_evidence_ref": "test-bank-goods", "approvers": []string{"finance-a", "finance-b"}})
-	admin("POST", "remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "test-review", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "refund_strategies": []string{"WALLET_CREDIT"}, "evidence_services": []string{string(platform.ArtisanService)}})
+	admin("POST", "remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "test-review", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "refund_strategies": []string{"WALLET_CREDIT", "ORIGINAL_INSTRUMENT"}, "evidence_services": []string{string(platform.ArtisanService)}})
 	ev := ids.New()
 	p.checked(p.signedCall(platform.ArtisanService, platform.PaymentService, serviceauth.Delegation{}, "POST", "/internal/v1/remedy-evidence", map[string]any{"evidence_id": ev, "business_ref": "commerce:" + checkout, "reference": rma, "version": "1", "actor_ref": "inspector", "hash_ref": review["digest"], "observed_at": time.Now().Add(-time.Minute), "expires_at": time.Now().Add(time.Hour)}, ids.New().String()), 200)
+	exerciseRefundShares(t, admin, review, allocation, ev, authority, rma, variant, "tax-"+variant, amount, 2, "WALLET_CREDIT")
+}
+
+func exerciseRefundShares(t *testing.T, admin func(string, string, any) map[string]any, review, allocation map[string]any, ev ids.ID, authority, rma, component, tax string, amount, divisor int64, strategy string) {
+	t.Helper()
 	var confirmed int64
 	for _, raw := range allocation["lines"].([]any) {
 		line := raw.(map[string]any)
-		if line["component_ref"] != variant && line["component_ref"] != "tax-"+variant {
+		if line["component_ref"] != component && line["component_ref"] != tax {
 			// A second seller or the installer keeps their own allocation.
 			continue
 		}
-		share := int64(line["amount_minor"].(float64)) / 2
+		share := int64(line["amount_minor"].(float64)) / divisor
 		caseID := ids.New()
 		admin("POST", "financial-cases", map[string]any{"case_id": caseID, "line_id": line["line_id"], "kind": "REFUND_REVIEW", "contested_minor": share, "claimant_ref": "payer", "respondent_ref": review["order_id"], "authority_ref": authority, "reason_ref": "returned-goods", "evidence_ids": []ids.ID{ev}})
 		admin("POST", "financial-case-facts", map[string]any{"case_id": caseID, "fact_id": ids.New(), "kind": "REVIEW", "actor_ref": "reviewer", "authority_ref": authority, "reason_ref": "checked", "evidence_ids": []ids.ID{ev}})
 		admin("POST", "financial-case-decisions", map[string]any{"case_id": caseID, "fact_id": ids.New(), "kind": "DECISION", "actor_ref": "decision-maker", "authority_ref": authority, "reason_ref": "return-payer", "evidence_ids": []ids.ID{ev}, "outcome": "RETURN_TO_PAYER", "reviewer_ref": "reviewer", "executor_ref": "executor", "approvers": []string{"approver-a", "approver-b"}})
-		attempt := admin("POST", "refunds", map[string]any{"case_id": caseID, "line_id": line["line_id"], "amount_minor": share, "destination_strategy": "WALLET_CREDIT", "authority_ref": authority, "approvers": []string{"approver-a", "approver-b"}, "evidence_ids": []ids.ID{ev}})
-		admin("POST", "refunds/"+attempt["refund_id"].(string)+"/submit", nil)
+		attempt := admin("POST", "refunds", map[string]any{"case_id": caseID, "line_id": line["line_id"], "amount_minor": share, "destination_strategy": strategy, "authority_ref": authority, "approvers": []string{"approver-a", "approver-b"}, "evidence_ids": []ids.ID{ev}})
+		refund := "refunds/" + attempt["refund_id"].(string)
+		admin("POST", refund+"/submit", nil)
+		if strategy == "ORIGINAL_INSTRUMENT" {
+			result := admin("POST", refund+"/resolve", nil)
+			if result["state"] != "CONFIRMED_REFUNDED" {
+				t.Fatal("original instrument refund not verified", result["state"])
+			}
+		}
 		confirmed += share
 		status := admin("GET", "goods-return-reviews/"+rma, nil)
 		if int64(status["refunded_minor"].(float64)) != confirmed || (status["state"] == "REFUNDED") != (confirmed == amount) {

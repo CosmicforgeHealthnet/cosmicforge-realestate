@@ -193,6 +193,31 @@ func TestRecallReview(t *testing.T) {
 		if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_recall_evidence SET released_at=NULL WHERE released_at IS NOT NULL"); e == nil || !strings.Contains(e.Error(), "immutable recall receipt") {
 			t.Fatal("released receipt must be immutable", e)
 		}
+		readMetrics := func(caller platform.Service) domaintest.Response {
+			return k.Service(caller, ids.Nil, "GET", "/vendor-artisan/worker-observations", "", nil)
+		}
+		expect(readMetrics(platform.MarketplaceService), 403)
+		metrics := readMetrics(platform.AdminService)
+		expect(metrics, 200)
+		if strings.Contains(string(metrics.Raw), "mismatched recall hold receipt") || strings.Contains(string(metrics.Raw), owner.String()) {
+			t.Fatal("worker observation exposed a downstream error or account")
+		}
+		successful := map[string]bool{}
+		for _, raw := range metrics.Items() {
+			row := raw.(body)
+			name := row["operation"].(string)
+			switch name {
+			case "syncRecalls", "syncRecallEvidence", "expireStock":
+				failures := map[string]float64{"syncRecalls": 2, "syncRecallEvidence": 1, "expireStock": 0}
+				if row["attempts"] != 5.0 || row["failures"] != failures[name] || row["consecutive_failures"] != 0.0 || row["last_success_at"] == nil || (row["last_failure_at"] != nil) != (failures[name] > 0) {
+					t.Fatal("incorrect worker observation", row)
+				}
+				successful[name] = true
+			}
+		}
+		if len(successful) != 3 {
+			t.Fatal("missing worker observations")
+		}
 		var preserved, released int
 		if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FILTER(WHERE c.state='RECALLED' AND e.retained_at IS NOT NULL AND e.released_at IS NULL),
             count(*) FILTER(WHERE c.state='CLEARED' AND e.released_at IS NOT NULL)

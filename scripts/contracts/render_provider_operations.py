@@ -110,7 +110,10 @@ def render():
                 "The outbox and JetStream consumers run separately. Follow the [recovery instructions](../vendor-artisan-staging.md) before any replay.", "",
                 "### Durable subscriptions", ""])
     out.extend("- " + name for name in data["durable_consumers"])
-    out.extend(["", "### Sweep operations", ""])
+    out.extend(["", "### Sweep operations", "",
+                "The Admin worker-observations endpoint reports each operation's attempts, failures, consecutive failures, last success, last failure and most recent duration in milliseconds. "
+                "A successful attempt can leave a case waiting for its own retry. Check the source workflow before issuing any replay. "
+                "A missing observation means the operation has no completed cycle on record.", ""])
     for name in data["sweep_calls"]:
         if name not in methods:
             raise ValueError(f"Missing sweep method {name}")

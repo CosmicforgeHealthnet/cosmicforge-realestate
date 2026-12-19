@@ -69,11 +69,54 @@ func (s *svc) deliverProviderDecisions(ctx context.Context) error {
 	return problems
 }
 
+const providerTriage = `WITH cases AS(
+ SELECT c.*,coalesce(c.attributes#>>'{facts,provenance,severity}',CASE WHEN c.source_reference LIKE 'vendor-recall:%' THEN 'URGENT' ELSE 'STANDARD' END) AS severity,
+ coalesce(c.attributes->>'role',c.attributes#>>'{facts,role}',CASE WHEN c.source_reference LIKE 'vendor-%' THEN 'VENDOR' WHEN c.source_reference LIKE 'artisan-service:%' THEN 'ARTISAN' END) AS role,
+ CASE WHEN c.kind='APPEAL' THEN 'appeals' WHEN c.source_reference LIKE 'vendor-recall:%' THEN 'recalls'
+ WHEN c.source_reference LIKE 'vendor-product:%' OR c.source_reference LIKE 'artisan-service:%' THEN 'listings'
+ WHEN c.kind='PROVIDER_ELIGIBILITY' THEN 'roles' WHEN c.kind='PRIVACY_REQUEST' THEN 'privacy' WHEN c.subject_service='artisan-service' THEN 'accounts' ELSE 'complaints' END AS queue,
+ coalesce(nullif(c.attributes#>>'{facts,signal}',''),c.attributes#>>'{facts,kind}',c.attributes->>'action',c.kind) AS reason
+ FROM review_cases c WHERE c.source_service='artisan-service' OR c.subject_service='artisan-service'
+ ), timed AS (SELECT *,created_at+CASE severity WHEN 'URGENT' THEN interval '4 hours' ELSE interval '3 days' END AS due_at FROM cases)`
+
+// A review can need several specialist teams. The queue names are a closed
+// set of views over the original case. They confer no access to its evidence.
+var providerQueues = map[string]string{
+	"categories":  "c.queue='roles' AND c.category_key IS NOT NULL",
+	"companies":   "c.legal_type='BUSINESS'",
+	"products":    "c.queue='listings' AND c.source_reference LIKE 'vendor-product:%'",
+	"services":    "c.queue='listings' AND c.source_reference LIKE 'artisan-service:%'",
+	"inspections": "c.inspection_supplied",
+	"deliveries":  "c.queue='complaints' AND c.reason='DELIVERY'",
+	"returns":     "c.queue='complaints' AND (c.reason='RETURN' OR c.source_reference LIKE 'goods-return:%' OR c.source_reference LIKE 'pos-refund:%')",
+	"workmanship": "c.queue='complaints' AND c.reason='WORKMANSHIP'",
+	"emergencies": "c.queue='complaints' AND (c.reason='EMERGENCY' OR c.attributes#>>'{facts,provenance,emergency}'='true')",
+	"rentals":     "c.queue='complaints' AND (c.attributes#>>'{facts,source_kind}'='RENTAL' OR c.source_reference LIKE 'rental-deposit:%')",
+	"fraud":       "c.queue='complaints' AND (c.reason IN ('FRAUD','COUNTERFEIT','PAYMENT_DIVERSION','FALSE_CREDENTIALS','FALSE_EVIDENCE','FALSE_PROGRESS','FAKE_VENDOR','FALSE_STOCK','PRICE','INFLATED_QUOTE','SUBSTITUTION','FAKE_REVIEW','DUPLICATE_REFUND','ACCOUNT_TAKEOVER') OR c.attributes#>'{facts,provenance,signals}'<>'{}'::jsonb)",
+	"reviews":     "c.queue='complaints' AND (c.reason IN ('REVIEW','FAKE_REVIEW') OR c.kind='MODERATION')",
+	"privacy":     "c.queue='privacy' OR (c.queue='complaints' AND c.reason='PRIVACY')",
+	"insurance":   "c.queue='complaints' AND c.reason='INSURANCE'",
+	"incidents":   "c.queue='complaints' AND c.attributes#>>'{facts,provenance,family}'='INCIDENT'",
+	"mixed":       "c.queue='complaints' AND (c.reason='MIXED' OR c.attributes#>>'{facts,provenance,mixed}'='true')",
+}
+
 // Queues expose triage metadata only. Evidence and reasoning are available
 // on the access-controlled review case, never through an account directory.
 func (s *svc) providerQueue(group string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
+		predicate := "c.queue=$1"
+		if group == "categories" {
+			predicate = "$1::text='categories' AND c.source_service='artisan-service' AND " + providerQueues["categories"]
+		}
+		if group == "triage" {
+			facet, ok := providerQueues[q.Get("queue")]
+			if !ok {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a supported Provider queue."))
+				return
+			}
+			predicate = "$1::text='triage' AND c.source_service='artisan-service' AND (" + facet + ")"
+		}
 		var before *ids.ID
 		if raw := q.Get("before"); raw != "" {
 			id, e := ids.ParseV7(raw)
@@ -83,22 +126,20 @@ func (s *svc) providerQueue(group string) http.HandlerFunc {
 			}
 			before = &id
 		}
-		rows, e := s.rt.Pool.Query(r.Context(), `WITH cases AS(
- SELECT c.*,coalesce(c.attributes#>>'{facts,provenance,severity}',CASE WHEN c.source_reference LIKE 'vendor-recall:%' THEN 'URGENT' ELSE 'STANDARD' END) AS severity,
- coalesce(c.attributes->>'role',c.attributes#>>'{facts,role}',CASE WHEN c.source_reference LIKE 'vendor-%' THEN 'VENDOR' WHEN c.source_reference LIKE 'artisan-service:%' THEN 'ARTISAN' END) AS role,
- CASE WHEN c.kind='APPEAL' THEN 'appeals' WHEN c.source_reference LIKE 'vendor-recall:%' THEN 'recalls'
- WHEN c.source_reference LIKE 'vendor-product:%' OR c.source_reference LIKE 'artisan-service:%' THEN 'listings'
- WHEN c.kind='PROVIDER_ELIGIBILITY' THEN 'roles' WHEN c.kind='PRIVACY_REQUEST' THEN 'privacy' WHEN c.subject_service='artisan-service' THEN 'accounts' ELSE 'complaints' END AS queue,
- coalesce(nullif(c.attributes#>>'{facts,signal}',''),c.attributes#>>'{facts,kind}',c.attributes->>'action',c.kind) AS reason
- FROM review_cases c WHERE c.source_service='artisan-service' OR c.subject_service='artisan-service'
- ), timed AS (SELECT *,created_at+CASE severity WHEN 'URGENT' THEN interval '4 hours' ELSE interval '3 days' END AS due_at FROM cases)
+		rows, e := s.rt.Pool.Query(r.Context(), providerTriage+`,
+ labelled AS(SELECT t.*,
+ CASE WHEN t.source_service='artisan-service' THEN coalesce(t.attributes->>'category_key',t.attributes#>>'{facts,provenance,category_key}') END AS category_key,
+ CASE WHEN t.source_service='artisan-service' THEN coalesce(t.attributes->>'legal_type',t.attributes#>>'{facts,provenance,legal_type}') END AS legal_type,
+ (t.source_service='artisan-service' AND t.kind='MODERATION' AND t.source_reference LIKE 'vendor-product:%' AND
+  nullif(t.attributes#>>'{product,inspection_certificate_id}','') IS NOT NULL) AS inspection_supplied
+ FROM timed t)
  SELECT jsonb_build_object('id',c.id,'version',c.version,'queue',c.queue,'kind',c.kind,'state',c.state,'role',c.role,'reason',c.reason,'source_kind',c.attributes#>>'{facts,source_kind}',
- 'severity',c.severity,'created_at',c.created_at,'due_at',c.due_at,'overdue',c.state NOT IN ('DECIDED','WITHDRAWN') AND now()>c.due_at,
- 'assignee_id',c.assignee_id,'outcome',c.outcome,'attempts',d.attempts,'confirmed_at',d.confirmed_at,'enforcement',d.receipt->>'state',
+ 'category_key',c.category_key,'legal_type',c.legal_type,'inspection_supplied',c.inspection_supplied,'severity',c.severity,'created_at',c.created_at,'due_at',c.due_at,'overdue',c.state NOT IN ('DECIDED','WITHDRAWN') AND now()>c.due_at,
+ 'escalated_at',x.opened_at,'acknowledged_at',x.acknowledged_at,'assignee_id',c.assignee_id,'outcome',c.outcome,'attempts',d.attempts,'confirmed_at',d.confirmed_at,'enforcement',d.receipt->>'state',
  'category_state',d.receipt->>'category_state','category_version',d.receipt->'category_version')
- FROM timed c LEFT JOIN admin_provider_enforcement d ON d.case_id=c.id WHERE c.queue=$1 AND ($2::uuid IS NULL OR c.id<$2)
- AND ($3='' OR c.state=$3) AND ($4='' OR c.role=$4) AND ($5='' OR c.reason=$5) AND ($6='' OR c.attributes#>>'{facts,source_kind}'=$6)
- ORDER BY c.id DESC LIMIT 50`, group, before, q.Get("state"), q.Get("role"), q.Get("reason"), q.Get("source_kind"))
+ FROM labelled c LEFT JOIN admin_provider_escalations x ON x.case_id=c.id LEFT JOIN admin_provider_enforcement d ON d.case_id=c.id WHERE `+predicate+` AND ($2::uuid IS NULL OR c.id<$2)
+ AND ($3='' OR c.state=$3) AND ($4='' OR c.role=$4) AND ($5='' OR c.reason=$5) AND ($6='' OR c.attributes#>>'{facts,source_kind}'=$6) AND ($7='' OR c.category_key=$7)
+ ORDER BY c.id DESC LIMIT 50`, group, before, q.Get("state"), q.Get("role"), q.Get("reason"), q.Get("source_kind"), q.Get("category_key"))
 		if e != nil {
 			domainkit.Fail(w, r, e)
 			return

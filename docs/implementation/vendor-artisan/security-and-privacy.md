@@ -47,3 +47,13 @@ For an access incident, preserve the actor, command ID, evidence IDs and timesta
 Branch, department and team changes require an owner session with recent step-up. A team placement checks the active membership, permission grants, branch region and current placement version. It leaves access scopes unchanged. Move employees before retiring a team. Revoke a membership to close its assignment immediately. History remains in the workspace. A company changing its representatives must submit both new authority documents and a complete business dossier. A delayed review cannot extend the prior proof.
 
 Customer quotation requests identify eligible sellers by published product and revision. Provider resolves private workspace identifiers. The buyer's budget, account and other invitations stay out of supplier lists and outbox payloads. A supplier must own the invited revision. Buyer reads use a signed Marketplace delegation and verify request and offer scope. The quotation is indicative. Ordinary checkout still requires a current quote, stock hold and payment consent.
+
+## Broker and recovery boundaries
+
+The Provider worker subscribes to Payment through thirteen single-filter durables. Each create permission specifies one exact subject. The worker may inspect, pull and acknowledge its own consumers. It cannot publish a finance event or create an unfiltered Payment feed. [The inventory check](../../../scripts/contracts/render_provider_inventory.py) compares the declared subjects, Payment schemas and staging broker permissions.
+
+A Payment event can schedule a fresh read of a matching source record. The consumer checks the issuer, event type and aggregate before advancing the local readback generation. A delayed or duplicate notification cannot settle a charge. Read Payment under the original reference before retrying an ambiguous action. Marketplace uses a separate durable for appointment, recall and restriction notices. Delivery requires a current recipient check, and the event cannot supply a message destination.
+
+Reviewers can inspect `GET /api/v1/admin/vendor-artisan/worker-observations`. Compare consecutive failures, attempt counts, duration and timestamps with the underlying workflow queue. This endpoint excludes payloads and exception text. A completed sweep can leave individual items awaiting retry. Missing observations mean no completed sweep was recorded for the step.
+
+See [service matching](service-matching.md) for coarse dispatch location handling.

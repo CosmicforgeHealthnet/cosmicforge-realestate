@@ -90,6 +90,9 @@ func TestCompanyStaffAccess(t *testing.T) {
 	for _, name := range roles {
 		role, c, v := ids.New(), ids.New(), ids.New()
 		category := strings.ToLower(name) + "/test"
+		if name == "VENDOR" {
+			category = "vendor/building-materials-construction-supplies/cement-concrete-aggregates"
+		}
 		exec("INSERT INTO provider_role_grants(id,workspace_id,role,state) VALUES($1,$2,$3,'ACTIVE')", role, workspace, name)
 		exec(`INSERT INTO provider_category_verification_cases(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,verification_id,evidence_media_ids)
  VALUES($1,$2,$3,$4,$5,$6,$7,ARRAY[$8]::uuid[])`, c, workspace, draft["id"], name, category, owner, v, ids.New())
@@ -339,9 +342,48 @@ func TestCompanyStaffAccess(t *testing.T) {
 		product, variant, lot := ids.New(), ids.New(), ids.New()
 		exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version)
  VALUES($1,$2,'0b274e69-abc0-55ce-bb9f-bb9fee0863bf','DRAFT',1) RETURNING *)
- INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}','{}',$3 FROM p`, product, workspace, owner)
+ INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',jsonb_build_object('currency','NGN','attributes',jsonb_build_object('unit_of_sale','BAG'),'variants',jsonb_build_array(jsonb_build_object('id',$4::uuid))),$3 FROM p`, product, workspace, owner, variant)
 		exec("INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,'COUNT-BAG',$3)", workspace, product, variant)
 		exec("INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand) VALUES($1,$2,$3,$4,'LOT','BAG','VENDOR',5)", lot, workspace, warehouse, variant)
+		// Retiring a role closes its pending invitations. A new role with the
+		// same label has its own ID and cannot extend an existing membership.
+		replacement := expect(manage(rolesPath, obj{"label": "Dual role analyst", "permissions": []string{"VENDOR_PRICING"}}), 201)["id"].(string)
+		if replacement == template {
+			t.Fatal("reused role identity")
+		}
+		createPricingUser := func(email string, data obj) (ids.ID, string, ids.ID) {
+			user := k.Account(email)
+			exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", user)
+			login := ids.New()
+			exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", login, user)
+			data["email"] = email
+			grant := expect(manage(base+"/invitations", data), 201)["id"].(string)
+			expect(k.Actor(user, "POST", "/invitations/"+grant+"/accept", ids.New().String(), version), 200)
+			return user, grant, login
+		}
+		exec("UPDATE provider_role_grants SET state='ACTIVE' WHERE role='ARTISAN'")
+		field, _, fieldLogin := createPricingUser("lead@example.test", obj{"permissions": []string{"ARTISAN_FIELD", "ARTISAN_REPORTS"}})
+		seller, pricingID, pricingLogin := createPricingUser("rates@example.test", obj{"template_id": replacement})
+		price := func(user, login ids.ID, expected, want int) {
+			data := obj{"sku_id": variant, "product_version": 1, "expected_version": expected, "mode": "ALL_UNITS", "tiers": []obj{{"unit_price_minor": 2000}}}
+			expect(k.ActorSession(user, login, "POST", "/vendor/products/"+product.String()+"/prices", ids.New().String(), data), want)
+		}
+		price(field, fieldLogin, 0, 404)
+		price(maker, makerLogin, 0, 404)
+		price(employee, pricingLogin, 0, 401)
+		oldLogin := ids.New()
+		exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", oldLogin, employee)
+		price(employee, oldLogin, 0, 404)
+		exec("UPDATE auth_sessions SET provider_step_up_at=NULL WHERE id=$1", pricingLogin)
+		price(seller, pricingLogin, 0, 403)
+		exec("UPDATE auth_sessions SET provider_step_up_at=now() WHERE id=$1", pricingLogin)
+		price(seller, pricingLogin, 0, 201)
+		price(seller, pricingLogin, 0, 409)
+		exec("UPDATE provider_category_grants SET state='PAUSED' WHERE role='VENDOR'")
+		price(seller, pricingLogin, 1, 404)
+		exec("UPDATE provider_category_grants SET state='ACTIVE' WHERE role='VENDOR'")
+		expect(manage("/memberships/"+pricingID+"/revoke", obj{"version": 2, "reason": "Price authority ended"}), 200)
+		price(seller, pricingLogin, 1, 404)
 		const stock = "/vendor/inventory/"
 		const checks = stock + "counterchecks"
 		rules := base + "/approval-rules"

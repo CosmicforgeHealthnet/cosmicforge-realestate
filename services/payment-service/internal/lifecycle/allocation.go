@@ -236,6 +236,11 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 			return fail("COMMERCE_QUOTE_EXPIRED")
 		}
 		walletCtx := ctx
+		if p.Key == "COMMERCE_DELIVERY" && (q.Domain == "artisan" || q.PayerType == "VENDOR") {
+			if q.Domain != "artisan" || q.PayerType != "VENDOR" || ctx.Value(carrierApproval{}) != q.ID {
+				return core.Fail(403, "SELLER_FREIGHT_AUTHORITY_REQUIRED")
+			}
+		}
 		if p.Key == "VENDOR_RENTAL" && (q.Domain == "business-operations" || q.Domain == "individual-owner") {
 			if p.ContractType != "EQUIPMENT" || p.Product != "RENTAL" || q.Domain == "business-operations" && q.PayerType != "BUSINESS" || q.Domain == "individual-owner" && q.PayerType != "OWNER" || q.BusinessRef != "property-rental:"+q.AgreementRef {
 				return fail("PAYER_CONTEXT_MISMATCH")
@@ -243,6 +248,12 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 			if q.Domain == "business-operations" {
 				walletCtx = core.CompanyPurchaseContext(ctx, q.PayerWalletID)
 			}
+		}
+		if p.Key == "VENDOR_WHOLESALE" && q.Domain != "marketplace" {
+			if q.Domain != "business-operations" || q.PayerType != "BUSINESS" || p.ContractType != "WHOLESALE" || p.Product != "GOODS" || q.BusinessRef != "property-supply:"+q.AgreementRef || len(q.QuoteVersion) != 64 || len(q.AgreementVersion) != 64 {
+				return fail("PAYER_CONTEXT_MISMATCH")
+			}
+			walletCtx = core.CompanyPurchaseContext(ctx, q.PayerWalletID)
 		}
 		if p.Key == "VENDOR_GOODS" && q.Domain == "business-operations" {
 			if q.PayerType != "BUSINESS" || p.ContractType != "READY_STOCK" || p.Product != "GOODS" {

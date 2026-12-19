@@ -35,6 +35,9 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 		return event("artisan.product_recall.changed.v1", "product_recall", recall, map[string]any{"state": state, "product_id": product, "product_version": 2})
 	}
 	final := recallEvent("RECALLED")
+	category := ids.New()
+	suspension := event("artisan.restriction.changed.v1", "category_case", category, map[string]any{"id": category, "version": 3, "state": "SUSPENDED", "buyer_id": ids.New()})
+	var restrictions, checks atomic.Int32
 	var buyer, other ids.ID
 	var approved atomic.Bool
 	var attempts, reminders, recalls atomic.Int32
@@ -46,6 +49,29 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 		}
 		var out any
 		switch r.URL.Path {
+		case "/internal/v1/vendor-artisan/restriction-notices/" + suspension.EventID.String():
+			var in domainkit.RestrictionLookup
+			if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&in) != nil || r.URL.RawQuery != "" {
+				t.Error("unsafe scope read")
+			}
+			proof := domainkit.RestrictionRecipients{Event: suspension.EventID, Category: category, Version: 3, Until: time.Now().UTC().Add(time.Hour), Buyers: []ids.ID{buyer, other}}
+			if !approved.Load() {
+				proof.Version++
+			}
+			if in.Target != nil {
+				if *in.Target == other {
+					proof.Buyers = []ids.ID{}
+				} else if *in.Target == buyer {
+					if checks.Add(1) == 1 {
+						proof.Buyers = []ids.ID{other}
+					} else {
+						proof.Buyers = []ids.ID{buyer}
+					}
+				} else {
+					t.Error("event-provided recipient used")
+				}
+			}
+			out = proof
 		case "/internal/v1/vendor-artisan/booking-activity/" + crew.EventID.String():
 			id := crew.EventID
 			if !approved.Load() {
@@ -96,6 +122,15 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 					out["recipient"] = map[string]any{"recipient_domain": "marketplace", "recipient_id": other}
 				}
 				out["deliveries"] = []any{map[string]any{"channel": "PUSH", "status": "QUEUED"}}
+			case "marketplace.provider_restriction":
+				restrictions.Add(1)
+				if !strings.HasPrefix(r.Header.Get("Idempotency-Key"), "restriction:") || checks.Load() < 2 {
+					t.Error("missing valid restriction proof")
+				}
+				out["template_key"] = body["template_key"]
+				out["caller_reference"] = body["caller_reference"]
+				out["notification_id"] = ids.New()
+				out["suppressed"] = []any{map[string]any{"channel": "PUSH", "reason": "NO_ACTIVE_PUSH_ENDPOINT"}}
 			case "marketplace.visit_due", "marketplace.product_recall":
 				if body["template_key"] == "marketplace.visit_due" {
 					reminders.Add(1)
@@ -162,6 +197,8 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 	pump := func() {
 		t.Helper()
 		exec("UPDATE customer_recall_sources SET next_attempt=now()")
+		exec("UPDATE customer_restriction_sources SET next_attempt=now()")
+		exec("UPDATE customer_restriction_notices SET next_attempt=now() WHERE next_attempt IS NOT NULL")
 		exec("UPDATE customer_provider_alerts SET next_attempt=now() WHERE next_attempt IS NOT NULL")
 		if e := k.App.Sweep(ctx); e != nil {
 			t.Fatal(e)
@@ -171,8 +208,9 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 	apply(recallEvent("PENDING"))
 	apply(recallEvent("CLEARED"))
 	apply(final)
+	apply(suspension)
 	pump()
-	if recalls.Load() != 0 || attempts.Load() != 0 {
+	if restrictions.Load() != 0 || checks.Load() != 0 || recalls.Load() != 0 || attempts.Load() != 0 {
 		t.Fatal("unbound source delivered")
 	}
 	approved.Store(true)
@@ -181,7 +219,12 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 		apply(crew)
 		apply(due)
 		apply(final)
+		apply(suspension)
 		pump()
+	}
+	var scoped bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=2 AND count(*) FILTER(WHERE buyer_id=$1 AND state='SUPPRESSED')=1 AND count(*) FILTER(WHERE buyer_id=$2 AND state='INACTIVE')=1 FROM customer_restriction_notices WHERE event_id=$3`, buyer, other, suspension.EventID).Scan(&scoped); err != nil || !scoped || restrictions.Load() != 1 || checks.Load() != 2 {
+		t.Fatal("restriction source retry, duplicate or recipient mismatch", err, restrictions.Load(), checks.Load())
 	}
 	if attempts.Load() != 3 || reminders.Load() != 1 || recalls.Load() != 1 {
 		t.Fatalf("physical attempts %d reminders %d product alerts %d", attempts.Load(), reminders.Load(), recalls.Load())

@@ -73,6 +73,15 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 			item["title"] = "Cement"
 			item["variants"] = []any{map[string]any{"id": ids.New(), "in_stock": true, "cost": "private cost"}}
 		case "services":
+			if q.Get("ranked") == "true" {
+				if q.Get("exclude_service_id") != listing.String() || q.Get("lat_e1") != "65" || q.Get("lon_e1") != "34" || q.Get("region") != "NG-LA" || q.Has("workspace_id") {
+					t.Error("wrong ranked query", q)
+				}
+				item["approximate_distance_km"] = 12
+				item["centre"] = "private"
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"items": []any{item}}})
+				return
+			}
 			if q.Get("min_capacity") != "2" || q.Get("skill") != "fitting" || q.Get("min_rating") != "3" || q.Get("available") != "true" || q.Get("service_type_id") == "" {
 				t.Error(q)
 			}
@@ -108,6 +117,13 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 		}
 		return customer.NewWith(rt, customer.Deps{Artisans: c})
 	})
+	ranked := "/catalogue/services?ranked=true&region=NG-LA&lat_e1=65&lon_e1=34&workspace_id=hidden&exclude_service_id=" + listing.String()
+	if r := k.Actor(ids.Nil, "GET", ranked, "", nil); r.Status != 200 || r.Data()["sort_order"] != "PREFERENCE_SKILL_RATING_DISTANCE_CAPACITY" || len(r.Items()) != 1 || strings.Contains(string(r.Raw), "private") || !strings.Contains(string(r.Raw), "approximate_distance_km") {
+		t.Fatal("ranked selection", r.Status)
+	}
+	if r := k.Actor(ids.Nil, "GET", ranked+"&ranked=false", "", nil); r.Status != 400 {
+		t.Fatal("ambiguous rank filter")
+	}
 	rentals := k.Actor(ids.Nil, "GET", "/catalogue/rentals?rate_unit=DAY&units=1&site_delivery=false&starts_at=2030-01-01T12:00:00Z&workspace_id=hidden", "", nil)
 	if rentals.Status != 200 || len(rentals.Items()) != 1 || strings.Contains(string(rentals.Raw), "private") || !strings.Contains(string(rentals.Raw), "4000") {
 		t.Fatal("private rental or missing rate", rentals.Status)

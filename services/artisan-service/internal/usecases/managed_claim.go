@@ -110,5 +110,13 @@ func (s *svc) advanceSupplyClaim(ctx context.Context, tx pgx.Tx, id ids.ID, in c
 	if _, e = tx.Exec(ctx, "UPDATE managed_supply_requests SET version=version+1,state=$2 WHERE id=$1", id, next); e != nil {
 		return domainkit.Change{}, e
 	}
+	if before.Kind == "RETURN" && before.Action == "RECEIVED" && next == "CLAIM_CLOSED" && decision != nil {
+		_, e = tx.Exec(ctx, `UPDATE managed_supply_returns SET reconcile_at=now(),state='PENDING_REVIEW',
+ inspection=jsonb_build_object('receipt_digest',$2::text,'source_digest',c.event->>'digest','kind','PROPERTY_SUPPLY')
+ FROM managed_supply_claim_events c WHERE return_id=$1 AND c.request_id=return_id AND c.version=$3 AND c.source_action_id=$4 AND state='AWAITING_RECEIPT'`, id, before.Digest, change.Version, *decision)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+	}
 	return s.supplyChange(ctx, tx, id, command, change.Version, next)
 }

@@ -4,6 +4,12 @@
 
 The recorded evidence covers development checkpoints. A release must have a single staging SHA with all internal requirements and journeys accepted and all five gates successful. No release, host change or activation is recorded here.
 
+## Staging checkpoint 8a66df0
+
+All five workflows succeeded on [8a66df0](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/8a66df09eb62d5fc571a3f3b4b95f2cd744e9f5e). The [checkpoint record](checkpoint-8a66df0.json) covers all 12 immutable image references and 15 test artifact hashes. The 1,136 passing top-level tests include 44 process tests and the separately tagged carrier isolation test. Every test mapped in that revision had a matching result in its package. The reported outbox observations showed no pending or dead entries.
+
+The reviewed matrix at that revision accepted 241 of 428 groups and 29 of 43 journeys. The remaining 201 rows still needed implementation or acceptance work. These results apply only to that revision.
+
 ## Staging checkpoint ce45664
 
 All five workflows succeeded on [ce45664](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/ce45664af9fc18f1cf8e1c66e93c876947bf1629). The [checkpoint record](checkpoint-ce45664.json) contains the five run URLs, 12 image digests, the manifest checksum, 15 test artifact hashes, 44 process results, reported queue counts and contention measurements. The two process suites ran complementary groups of 7 and 37 tests. Across all packages 1,115 top-level tests passed. No top-level result was skipped or failed.

@@ -4731,6 +4731,11 @@ components:
           type:
             - string
             - "null"
+        wholesale_price_book_id:
+          format: uuid
+          type:
+            - string
+            - "null"
       required:
         - source_version
         - listing_id
@@ -6415,6 +6420,53 @@ components:
         - listing_id
         - action
       type: object
+    ResidentAuthority:
+      properties:
+        actor_id:
+          format: uuid
+          type: string
+        from:
+          format: date-time
+          type: string
+        next_before:
+          format: uuid
+          type:
+            - string
+            - "null"
+        occupancy_id:
+          format: uuid
+          type: string
+        orders:
+          items:
+            $ref: '#/components/schemas/ResidentOrder'
+          type: array
+        relationship:
+          type: string
+        until:
+          format: date-time
+          type: string
+        version:
+          type: integer
+      required:
+        - actor_id
+        - occupancy_id
+        - relationship
+        - version
+        - from
+        - until
+        - orders
+      type: object
+    ResidentOrder:
+      properties:
+        command_id:
+          format: uuid
+          type: string
+        digest:
+          type: string
+      required:
+        - command_id
+        - digest
+      type: object
     ResolveConflictInputInput:
       additionalProperties: false
       properties:
@@ -6819,6 +6871,11 @@ components:
         order_id:
           format: uuid
           type: string
+        protected_allocation_id:
+          format: uuid
+          type:
+            - string
+            - "null"
         source_digest:
           type: string
       required:
@@ -11722,6 +11779,54 @@ paths:
       summary: Tenant accepts, counters or declines a renewal
       tags:
         - _Internal
+  /internal/v1/owner/resident-visits/{id}/authority:
+    get:
+      operationId: residentVisitAuthority
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: relationship
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: before
+          schema:
+            type: string
+        - in: query
+          name: command_id
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ResidentAuthority'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Provider checks the delegated Marketplace guest or tenant and approved unit visits
+      tags:
+        - _Supply authority
   /internal/v1/owner/sale-offers:
     post:
       description: Proof of funds is referenced, never copied.

@@ -112,6 +112,11 @@ func (s *svc) applyFeedback(ctx context.Context, tx pgx.Tx, t feedbackTask, d fe
 	if e != nil || tag.RowsAffected() == 0 {
 		return e
 	}
+	if t.Kind == "APPEAL" && d.Outcome == "OVERTURNED" {
+		if e = s.endSupersededPlan(ctx, tx, t.ID); e != nil {
+			return e
+		}
+	}
 	if t.Kind == "REPORT" || t.Kind == "APPEAL" {
 		if e = s.feedbackRestriction(ctx, tx, t); e != nil {
 			return e
@@ -134,7 +139,8 @@ func (s *svc) feedbackRestriction(ctx context.Context, tx pgx.Tx, t feedbackTask
 		return e
 	}
 	var restricted bool
-	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_feedback_status WHERE category_case_id=$1 AND kind='REPORT' AND effective_decision='RESTRICT')`, t.Category).Scan(&restricted); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_feedback_status f WHERE category_case_id=$1 AND kind='REPORT' AND effective_decision='RESTRICT'
+ AND NOT EXISTS(SELECT FROM provider_remediation_cases r WHERE r.report_id=f.id AND r.state='VERIFIED'))`, t.Category).Scan(&restricted); e != nil {
 		return e
 	}
 	if restricted {

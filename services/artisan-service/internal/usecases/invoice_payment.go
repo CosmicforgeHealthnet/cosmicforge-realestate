@@ -64,6 +64,7 @@ func (s *svc) readInvoiceWallet(ctx context.Context, workspace, authority ids.ID
  UNION ALL SELECT e.workspace_id,NULL::uuid,false FROM vendor_rentals r JOIN vendor_equipment e ON r.equipment_id=e.id
  WHERE r.id=$1 AND r.agreement->>'earnings_ready'='true'
  UNION ALL SELECT a.workspace_id,a.wallet_ref,false FROM vendor_pos_charges a WHERE a.id=$1 AND a.approved_by=$3 AND a.allocation_ref IS NOT NULL
+ UNION ALL SELECT a.carrier_id,a.wallet_ref,true FROM provider_delivery_payments a WHERE a.id=$1 AND a.approved_by=$3 AND a.allocation_ref IS NOT NULL
  UNION ALL SELECT a.workspace_id,a.wallet_ref,true FROM artisan_booking_payments a WHERE a.id=$1 AND a.owner_id=$3 AND a.allocation_ref IS NOT NULL
  UNION ALL SELECT coalesce(partner.installer,p.workspace_id),x.wallet_ref,true FROM provider_mixed_checkouts x
  JOIN provider_mixed_packages p ON p.id=x.package_id

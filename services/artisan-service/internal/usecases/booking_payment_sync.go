@@ -45,7 +45,7 @@ func (s *svc) readBookingBacking(ctx context.Context, p domainkit.BookingPayment
 		return response.Data, httpx.ToAppError(e)
 	}
 	d := response.Data
-	if d.Booking != p.Booking || d.Buyer != buyer || d.Quote != p.Payment || d.Agreement != p.Agreement || d.Terms != p.Terms || d.Amount != amount || d.Currency != "NGN" || d.Labour != p.Labour || d.Materials != p.Materials || d.Callout != p.Callout || d.Tax < 0 || d.Tax != amount-d.Labour-d.Materials-d.Callout || d.Fee < 0 || d.Fee >= amount-d.Tax || d.Refunded < 0 || d.Refunded > amount || d.Intent != nil && d.Intent.ValidateV7() != nil || d.Allocation != nil && (d.Allocation.ValidateV7() != nil || d.Intent == nil) {
+	if d.Model != p.Model || d.Booking != p.Booking || d.Buyer != buyer || d.Quote != p.Payment || d.Agreement != p.Agreement || d.Terms != p.Terms || d.Amount != amount || d.Currency != "NGN" || d.Labour != p.Labour || d.Materials != p.Materials || d.Callout != p.Callout || d.Tax < 0 || d.Tax != amount-d.Labour-d.Materials-d.Callout || d.Fee < 0 || d.Fee >= amount-d.Tax || d.Refunded < 0 || d.Refunded > amount || d.Intent != nil && d.Intent.ValidateV7() != nil || d.Allocation != nil && (d.Allocation.ValidateV7() != nil || d.Intent == nil) {
 		return d, bookingPaymentChanged()
 	}
 	return d, nil
@@ -127,6 +127,7 @@ type bookingCheck struct {
 	Intent, Allocation                 *ids.ID
 	Attempt                            int
 	Recognized                         bool
+	Model                              string
 }
 
 // Continue checking after collection. A later dispute, refund or reversal
@@ -141,7 +142,7 @@ func (s *svc) syncBookingPayments(ctx context.Context) error {
 	rows, e := s.rt.Pool.Query(ctx, `WITH due AS (SELECT id FROM artisan_booking_payments WHERE state<>'READY' AND next_check<=now() ORDER BY next_check LIMIT 20 FOR UPDATE SKIP LOCKED)
  UPDATE artisan_booking_payments a SET attempts=attempts+1,next_check=now()+least(60,1+attempts)*interval '15 seconds'
  FROM due WHERE a.id=due.id RETURNING a.id,a.booking_id,a.buyer_ref,a.labour_minor,a.materials_minor,a.callout_minor,a.amount_minor,a.terms_digest,a.agreement_digest,a.intent_ref,a.allocation_ref,a.attempts,
- EXISTS(SELECT FROM provider_service_payment_refs p WHERE p.booking_id=a.booking_id AND p.quote_ref=a.id)`)
+ EXISTS(SELECT FROM provider_service_payment_refs p WHERE p.booking_id=a.booking_id AND p.quote_ref=a.id),a.model`)
 	if e != nil {
 		return e
 	}
@@ -150,7 +151,7 @@ func (s *svc) syncBookingPayments(ctx context.Context) error {
 		return e
 	}
 	for _, a := range batch {
-		p := domainkit.BookingPayment{BookingCharge: domainkit.BookingCharge{Booking: a.Booking, Payment: a.ID, Agreement: a.Agreement, Labour: a.Labour, Materials: a.Materials, Callout: a.Callout}, Terms: a.Terms}
+		p := domainkit.BookingPayment{BookingCharge: domainkit.BookingCharge{Model: a.Model, Booking: a.Booking, Payment: a.ID, Agreement: a.Agreement, Labour: a.Labour, Materials: a.Materials, Callout: a.Callout}, Terms: a.Terms}
 		d, err := s.readBookingBacking(ctx, p, a.Buyer, a.Amount)
 		if err != nil || a.Intent != nil && (d.Intent == nil || *a.Intent != *d.Intent) || a.Allocation != nil && (d.Allocation == nil || *a.Allocation != *d.Allocation) {
 			continue

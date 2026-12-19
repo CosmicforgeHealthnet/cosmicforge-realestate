@@ -17,6 +17,7 @@ type priceAudience struct {
 	Tiers     []volumeTier `json:"tiers"`
 }
 type sellingTerms struct {
+	Wholesale bool            `json:"wholesale,omitempty"`
 	Minimum   string          `json:"minimum_qty,omitempty"`
 	Starts    *time.Time      `json:"starts_at,omitempty"`
 	Ends      *time.Time      `json:"ends_at,omitempty"`
@@ -93,17 +94,18 @@ func (b priceBook) addAudiences(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
-const readSellingTerms = `coalesce(trim_scale(b.minimum_qty)::text,''),b.starts_at,b.ends_at,
+const readSellingTerms = `coalesce(trim_scale(b.minimum_qty)::text,''),b.starts_at,b.ends_at,b.wholesale,
  (SELECT coalesce(jsonb_agg(jsonb_strip_nulls(to_jsonb(a)-'id'-'price_book_id') ORDER BY a.id),'[]'::jsonb)
  FROM vendor_price_audiences a WHERE a.price_book_id=b.id)`
 
 // Either the authenticated register branch or the verified checkout payer
 // selects the price. A combined package retains its explicitly published rate.
 type pricingContext struct {
-	Checkout  *ids.ID
-	Warehouse *ids.ID
-	Buyer     *ids.ID
-	Through   time.Time
+	BusinessBook *ids.ID
+	Checkout     *ids.ID
+	Warehouse    *ids.ID
+	Buyer        *ids.ID
+	Through      time.Time
 }
 
 func (b *priceBook) selectTiers(ctx context.Context, tx pgx.Tx, scope pricingContext) (string, error) {

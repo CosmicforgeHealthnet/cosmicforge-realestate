@@ -13831,7 +13831,7 @@
     "idempotent": false,
     "step_up": false,
     "public": false,
-    "notes": "Read published products, services, equipment or vendors in an authorized property context."
+    "notes": "Read products, services, equipment, vendors or public wholesale prices for an authorized property. For wholesale purchases, approve the returned wholesale_price_book_id and the exact quantity, unit and total."
   },
   {
     "method": "GET",

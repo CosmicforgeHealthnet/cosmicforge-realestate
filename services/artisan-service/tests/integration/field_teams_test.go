@@ -376,6 +376,16 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	stale.Store(false)
 	tradeBooking := expect(project(contractor, route+"/accept", decisionProject), 200)["booking_id"].(string)
 	expect(project(ids.New(), route, nil), 404)
+	const meet = "communications/contexts"
+	meeting := map[string]any{"resource_id": tradeBooking, "resource_type": "TRADE"}
+	expect(project(inspector, meet, meeting), 404)
+	expect(project(contractor, meet, map[string]any{"resource_id": tradeBooking, "resource_type": "JOB"}), 404)
+	tradeContext := meet + "/" + expect(project(contractor, meet, meeting), 202)["id"].(string)
+	expect(project(inspector, tradeContext, nil), 404)
+	expect(project(contractor, tradeContext, nil), 200)
+	stale.Store(true)
+	expect(project(contractor, tradeContext, nil), 409)
+	stale.Store(false)
 	visit := expect(project(inspector, route, nil), 200)["visit"].(map[string]any)
 	if len(visit["worker_names"].([]any)) != 20 {
 		t.Fatal("inspector missing crew")
@@ -450,15 +460,37 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	expect(inspect(inspector, wrong), 404)
 	expect(project(contractor, visitRoute+"accept", report), 404)
 	expect(project(inspector, visitRoute+"accept", report), 200)
+	expect(project(contractor, tradeContext, nil), 404)
 	expect(sourcePhoto(platform.IndividualOwnerService, plan.Grant.ID), 404)
 	expect(sourcePhoto(platform.BusinessOperationsService, ids.New()), 404)
 	checkPhoto(sourcePhoto(platform.BusinessOperationsService, plan.Grant.ID), after[0])
+	var inspectorReads, sourceReads int
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FILTER(WHERE access_scope='INSPECTOR' AND actor_ref=$2),count(*) FILTER(WHERE access_scope='PROJECT_SOURCE' AND actor_ref IS NULL)
+ FROM artisan_visit_downloads WHERE booking_id=$1 AND grant_ref=$3 AND report_digest=$4 AND expires_at>granted_at`, tradeBooking, inspector, plan.Grant.ID, photo.Digest).Scan(&inspectorReads, &sourceReads); err != nil || inspectorReads != 2 || sourceReads != 1 {
+		t.Fatal("missing project receipts", inspectorReads, sourceReads, err)
+	}
+	if _, err := k.RT.Pool.Exec(ctx, "DELETE FROM artisan_visit_downloads WHERE booking_id=$1", tradeBooking); err == nil {
+		t.Fatal("project evidence history removed")
+	}
 	stale.Store(true)
 	expect(inspect(inspector, photo), 409)
 	expect(sourcePhoto(platform.BusinessOperationsService, plan.Grant.ID), 409)
 	stale.Store(false)
 	final := expect(project(inspector, completionPath, nil), 200)
 	evidence := final["lines"].([]any)[0].(map[string]any)
+	cover, ok := evidence["workmanship"].(map[string]any)
+	if !ok || len(cover) != 5 || cover["terms"] != estimate.Warranty || cover["booking_id"] != tradeBooking || cover["warranty_id"] == nil {
+		t.Fatal("missing approved project warranty", cover)
+	}
+	starts, se := time.Parse(time.RFC3339Nano, cover["starts_at"].(string))
+	ends, ee := time.Parse(time.RFC3339Nano, cover["ends_at"].(string))
+	if se != nil || ee != nil || ends.Sub(starts) != time.Duration(estimate.WarrantyDays)*24*time.Hour {
+		t.Fatal("warranty dates differ from quote")
+	}
+	covered := expect(project(contractor, route, nil), 200)["visit"].(map[string]any)["workmanship"].(map[string]any)
+	if covered["warranty_id"] != cover["warranty_id"] || covered["terms"] != cover["terms"] || covered["claims"] != nil {
+		t.Fatal("incorrect warranty projection")
+	}
 	if evidence["booking_id"] != tradeBooking || evidence["evidence_digest"] != report.Digest {
 		t.Fatal(final)
 	}

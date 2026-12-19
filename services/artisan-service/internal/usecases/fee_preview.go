@@ -28,8 +28,8 @@ func (s *svc) feePreview(w http.ResponseWriter, r *http.Request) {
 	if key == "" {
 		key = "VENDOR_GOODS"
 	}
-	if e != nil || key != "VENDOR_GOODS" && key != "ARTISAN_SERVICE" {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a price preview or job quote."))
+	if e != nil || key != "VENDOR_GOODS" && key != "VENDOR_WHOLESALE" && key != "ARTISAN_SERVICE" && key != "ARTISAN_RECURRING" && key != "ARTISAN_MANPOWER" && key != "ARTISAN_TRADE" {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a price preview, job quote or eligible service payment."))
 		return
 	}
 	basis, e := s.previewBasis(ctx, s.rt.Pool, id, key)
@@ -74,11 +74,13 @@ func (s *svc) recordFee(ctx context.Context, id ids.ID, basis feeBasis, epoch st
 	}
 	digest := security.SHA256Hex(raw)
 	actor := domainkit.ActorID(ctx)
-	var price, job *ids.ID
-	if basis.Key == "VENDOR_GOODS" {
+	var price, job, booking *ids.ID
+	if basis.Key == "VENDOR_GOODS" || basis.Key == "VENDOR_WHOLESALE" {
 		price = &id
-	} else {
+	} else if basis.Job {
 		job = &id
+	} else {
+		booking = &id
 	}
 	var ref ids.ID
 	e = pgx.BeginFunc(ctx, s.rt.Pool, func(tx pgx.Tx) error {
@@ -97,11 +99,11 @@ func (s *svc) recordFee(ctx context.Context, id ids.ID, basis feeBasis, epoch st
 			return errors.New("pricing changed during readback")
 		}
 		if _, e = tx.Exec(ctx, `UPDATE provider_fee_previews SET invalidated_at=clock_timestamp()
- WHERE created_by=$1 AND (price_preview_id=$2 OR job_quote_id=$3) AND digest<>$4 AND invalidated_at IS NULL`, actor, price, job, digest); e != nil {
+ WHERE created_by=$1 AND (price_preview_id=$2 OR job_quote_id=$3 OR booking_payment_id=$5) AND digest<>$4 AND invalidated_at IS NULL`, actor, price, job, digest, booking); e != nil {
 			return e
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO provider_fee_previews(id,created_by,price_preview_id,job_quote_id,policy_id,policy_key,policy_version,payload,digest,expires_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(created_by,digest) WHERE invalidated_at IS NULL DO NOTHING`, ids.New(), actor, price, job, p.ID, p.Key, p.Version, body, digest, expires)
+		_, e = tx.Exec(ctx, `INSERT INTO provider_fee_previews(id,created_by,price_preview_id,job_quote_id,policy_id,policy_key,policy_version,payload,digest,expires_at,booking_payment_id)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(created_by,digest) WHERE invalidated_at IS NULL DO NOTHING`, ids.New(), actor, price, job, p.ID, p.Key, p.Version, body, digest, expires, booking)
 		if e != nil {
 			return e
 		}

@@ -17,10 +17,13 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestBusinessSupplyOrder(t *testing.T)    { businessPurchase(t, false, false) }
-func TestBusinessRFQ(t *testing.T)            { businessPurchase(t, true, false) }
-func TestBusinessRentalApproval(t *testing.T) { businessPurchase(t, false, true) }
-func businessPurchase(t *testing.T, tender, rental bool) {
+func TestBusinessSupplyOrder(t *testing.T)        { businessPurchase(t, "retail") }
+func TestBusinessRFQ(t *testing.T)                { businessPurchase(t, "tender") }
+func TestBusinessRentalApproval(t *testing.T)     { businessPurchase(t, "rental") }
+func TestBusinessExpiredSupplyGrant(t *testing.T) { businessPurchase(t, "expired") }
+func TestBusinessWholesalePurchase(t *testing.T)  { businessPurchase(t, "wholesale") }
+func businessPurchase(t *testing.T, mode string) {
+	tender, rental, expired, wholesale := mode == "tender", mode == "rental", mode == "expired", mode == "wholesale"
 	t.Helper()
 	c, _ := newS15(t)
 	now := time.Now().UTC()
@@ -39,6 +42,10 @@ func businessPurchase(t *testing.T, tender, rental bool) {
 	}
 	variant := ids.New()
 	body := businesshttp.BusinessSupplyRequest{Budget: budget.ID, Line: 1, Property: c.property.ID, Action: domainkit.ManagedPurchase, Terms: domainkit.ManagedTerms{SourceVersion: version, Listing: ids.New(), Revision: 1, Currency: "NGN", Deadline: now.Add(time.Hour), Amount: 75000, Quantity: "2", Unit: "BAG", Variant: &variant}}
+	if wholesale {
+		book := ids.New()
+		body.Terms.WholesaleBook = &book
+	}
 	if rental {
 		start := body.Terms.Deadline.Add(time.Hour)
 		body.Action = domainkit.ManagedRental
@@ -166,6 +173,12 @@ func businessPurchase(t *testing.T, tender, rental bool) {
 		t.Fatal(e)
 	}
 	status, raw := c.rootGet("/internal/v1/business-supply/managed-supply/"+pending.ID.String(), map[string]string{"Authorization": "Bearer " + token})
+	if wholesale {
+		grant := commercialData[domainkit.ManagedGrant](t, raw)
+		if grant.Terms.WholesaleBook == nil || *grant.Terms.WholesaleBook != *body.Terms.WholesaleBook || grant.Terms.Amount != body.Terms.Amount || grant.Terms.Quantity != body.Terms.Quantity {
+			t.Fatal("missing approved wholesale terms")
+		}
+	}
 	if status != 200 || commercialData[domainkit.ManagedGrant](t, raw).Approval != decision.Approval {
 		t.Fatalf("%d %s", status, raw)
 	}
@@ -226,13 +239,17 @@ func businessPurchase(t *testing.T, tender, rental bool) {
 		i.Digest = i.ComputeDigest()
 		out.State, out.Invoice, out.Version = "PAYMENT_PENDING", &i, 2
 	}
-	var delivered atomic.Bool
+	var delivered, available atomic.Bool
 	delivery := domainkit.SupplyDelivery{ID: ids.New(), Digest: strings.Repeat("c", 64), Quantity: "2", Decision: "ACCEPT"}
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || r.URL.Path != domainkit.SupplyPrefix+"/"+pending.ID.String()+"/status" || r.URL.Query().Get("organisation_id") != c.owner.registered.OrganisationID.String() || r.Header.Get("Authorization") == "" {
 			t.Error("wrong supplier observation")
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if expired && !available.Load() {
+			w.WriteHeader(503)
+			return
+		}
 		snapshot := out
 		if delivered.Load() {
 			snapshot.State = "ACCEPTED"
@@ -245,6 +262,32 @@ func businessPurchase(t *testing.T, tender, rental bool) {
 	c.domain.Suppliers, e = httpx.NewClient(httpx.ClientConfig{BaseURL: provider.URL, Tokens: c.supplySigner(platform.BusinessOperationsService), Audience: string(platform.ArtisanService)})
 	if e != nil {
 		t.Fatal(e)
+	}
+	if expired {
+		previous := c.domain.Auth.Service.Now
+		c.domain.Auth.Service.Now = func() time.Time { return now.Add(2 * time.Hour) }
+		defer func() { c.domain.Auth.Service.Now = previous }()
+		code, _ := c.rootGet("/internal/v1/business-supply/managed-supply/"+pending.ID.String(), map[string]string{"Authorization": "Bearer " + token})
+		if code != 403 {
+			t.Fatalf("expired source returned %d", code)
+		}
+		for _, phase := range []string{"GRANT_EXPIRED", "GRANT_EXPIRED", "RESERVED", "RESERVED"} {
+			available.Store(phase == "RESERVED")
+			pool := c.domain.Auth.Service.Pool
+			if _, err := pool.Exec(t.Context(), "UPDATE property_supply_orders SET sync_after=now()-interval '1 minute' WHERE id=$1", pending.ID); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.domain.ReconcileSupplyOrders(t.Context(), 2); err != nil {
+				t.Fatal(err)
+			}
+			var ok bool
+			if err := pool.QueryRow(t.Context(), `SELECT state=$2 AND amount_minor=75000 AND budget_id=$4 AND approval_id=$5 AND
+  version=CASE WHEN $2='RESERVED' THEN 4 ELSE 3 END AND
+  ($2<>'RESERVED' OR projection#>>'{provider,id}'=$3) FROM property_supply_orders WHERE id=$1`, pending.ID, phase, out.ID.String(), budget.ID, decision.Approval).Scan(&ok); err != nil || !ok {
+				t.Fatal("Business recovery", phase, err)
+			}
+		}
+		return
 	}
 	for range 2 {
 		if _, e = c.domain.Auth.Service.Pool.Exec(t.Context(), "UPDATE property_supply_orders SET sync_after=now()-interval '1 minute' WHERE id=$1", pending.ID); e != nil {

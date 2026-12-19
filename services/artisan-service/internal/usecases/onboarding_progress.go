@@ -24,10 +24,14 @@ func registrationPaths() []map[string]any {
 		}
 		required, optional := legalProofTypes(legal)
 		for i, roles := range [][]string{{vendorRole}, {Role}, {vendorRole, Role}} {
-			result = append(result, map[string]any{
+			entry := map[string]any{
 				"label": []string{"Vendor", "Artisan", "Both"}[i], "roles": roles, "legal_type": legal,
 				"legal_fields": fields, "common_proof": common, "legal_evidence_types": required, "additional_evidence_types": optional, "category_proof": categoryEligibility,
-			})
+			}
+			if legal == "BUSINESS" {
+				entry["business_forms"] = businessForms
+			}
+			result = append(result, entry)
 		}
 	}
 	return result

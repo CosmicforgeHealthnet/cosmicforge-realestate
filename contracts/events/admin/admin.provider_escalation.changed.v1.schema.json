@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/admin/admin.provider_escalation.changed.v1.schema.json",
+  "title": "admin.provider_escalation.changed.v1",
+  "description": "Producer: admin-service. Subject: realestate.admin.provider_escalation.changed.v1. Aggregate: review_case.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "admin.provider_escalation.changed.v1"
+    },
+    "producer": {
+      "const": "admin-service"
+    },
+    "aggregate_type": {
+      "const": "review_case"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "OPEN",
+            "ACKNOWLEDGED"
+          ]
+        }
+      },
+      "required": [
+        "case_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

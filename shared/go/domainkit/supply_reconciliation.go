@@ -26,6 +26,13 @@ type SupplyPoller struct {
 	Now               func() time.Time
 }
 
+// An expired, unobserved grant is no longer authority to submit a new
+// purchase. It still represents a possible obligation until Provider
+// confirms the outcome of an earlier request.
+func (o SupplyOrder) UnusedGrantExpired(now time.Time) bool {
+	return o.State == "GRANT_EXPIRED" || o.State == "AUTHORIZED" && o.Provider == nil && o.Pending == nil && o.Payment == nil && !o.Terms.Deadline.After(now)
+}
+
 func (p SupplyPoller) Refresh(ctx context.Context, limit int) error {
 	if p.Provider == nil || limit <= 0 {
 		return nil
@@ -33,11 +40,13 @@ func (p SupplyPoller) Refresh(ctx context.Context, limit int) error {
 	if p.Domain != platform.DomainBusinessOperations && p.Domain != platform.DomainIndividualOwner {
 		return SupplyConflict()
 	}
-	rows, e := p.Pool.Query(ctx, `UPDATE property_supply_orders SET sync_after=clock_timestamp()+interval '2 minutes'
+	rows, e := p.Pool.Query(ctx, `UPDATE property_supply_orders SET sync_after=clock_timestamp()+
+ CASE WHEN state='GRANT_EXPIRED' THEN interval '6 hours'
+ WHEN state IN ('ACCEPTED','CLOSED') AND updated_at<=clock_timestamp()-interval '30 days' THEN interval '1 day'
+ ELSE interval '2 minutes' END
  WHERE id IN (SELECT id FROM property_supply_orders WHERE sync_after<=clock_timestamp()
  AND state NOT IN ('PENDING','CANCELLED','DECLINED','WITHDRAWN','EXPIRED','CLAIM_CLOSED','CLAIM_DISPUTED')
- AND (state<>'AUTHORIZED' OR (grant_data->'terms'->>'deadline')::timestamptz>clock_timestamp()-interval '1 day')
- AND (state NOT IN ('ACCEPTED','CLOSED') OR updated_at>clock_timestamp()-interval '30 days')
+ AND (state NOT IN ('ACCEPTED','CLOSED') OR updated_at>clock_timestamp()-interval '30 days' OR projection ? 'payment')
  ORDER BY sync_after,id LIMIT $1 FOR UPDATE SKIP LOCKED)
  RETURNING principal_id,grant_data,projection`, min(limit, 8))
 	if e != nil {
@@ -62,7 +71,9 @@ func (p SupplyPoller) Refresh(ctx context.Context, limit int) error {
 		cancel()
 		if err != nil {
 			// Unavailable participants never imply cancellation or payment.
-			if _, e = p.Pool.Exec(ctx, `UPDATE property_supply_orders SET sync_after=clock_timestamp()+interval '2 minutes'*least(sync_failures+1,30),sync_failures=sync_failures+1 WHERE id=$1 AND version=$2`, s.Order.ID, version); e != nil {
+			if _, e = p.Pool.Exec(ctx, `UPDATE property_supply_orders SET sync_after=clock_timestamp()+CASE WHEN state='GRANT_EXPIRED' THEN interval '6 hours'
+ WHEN state IN ('ACCEPTED','CLOSED') AND updated_at<=clock_timestamp()-interval '30 days' THEN interval '1 day'
+ ELSE interval '2 minutes'*least(sync_failures+1,30) END,sync_failures=sync_failures+1 WHERE id=$1 AND version=$2`, s.Order.ID, version); e != nil {
 				failures = append(failures, e)
 			}
 			continue
@@ -86,10 +97,18 @@ func (p SupplyPoller) read(ctx context.Context, s *SupplyRecord) (bool, error) {
 		dispatch.Source = "BUSINESS"
 		dispatch.Organisation = &s.Principal
 	}
-	// Only a directly authorized corporate award may be resubmitted.
+	// Only a directly authorized tender award may be resubmitted.
 	// The provider requires a fresh signed grant and the original command key.
-	submit := o.Direct && o.State == "AUTHORIZED" && o.Action == ManagedPurchase && o.Terms.RFQ != nil && o.Provider == nil && o.Pending == nil
+	expired := o.UnusedGrantExpired(p.Now())
+	submit := !expired && o.Direct && o.State == "AUTHORIZED" && o.Action == ManagedPurchase && o.Terms.RFQ != nil && o.Provider == nil && o.Pending == nil
 	status, e := reconcileSupply(ctx, p.Provider, dispatch, o, submit)
+	if e != nil && expired && o.State == "AUTHORIZED" {
+		// The deadline alone ends permission to submit, even during an outage.
+		// Never infer that a missing receipt means cancellation or a free budget.
+		s.Order.State = "GRANT_EXPIRED"
+		s.Order.Version++
+		return true, nil
+	}
 	if e != nil {
 		return false, e
 	}

@@ -22,23 +22,28 @@ var (
 )
 
 type workspaceLegalDetails struct {
-	ID                   ids.ID `json:"id"`
-	LegalType            string `json:"legal_type"`
-	LegalName            string `json:"legal_name"`
-	RegistrationCountry  string `json:"registration_country,omitempty"`
-	RegistrationRegistry string `json:"registration_registry,omitempty"`
-	RegistrationNumber   string `json:"registration_number,omitempty"`
-	Version              int64  `json:"version"`
+	ID                   ids.ID   `json:"id"`
+	LegalType            string   `json:"legal_type"`
+	LegalName            string   `json:"legal_name"`
+	RegistrationCountry  string   `json:"registration_country,omitempty"`
+	RegistrationRegistry string   `json:"registration_registry,omitempty"`
+	RegistrationNumber   string   `json:"registration_number,omitempty"`
+	BusinessForm         string   `json:"business_form,omitempty"`
+	RequiredEvidence     []string `json:"required_evidence,omitempty"`
+	Version              int64    `json:"version"`
 }
 
 const ownedWorkspaceLegalDetails = `SELECT w.id,w.legal_type,coalesce(w.legal_name,''),coalesce(w.registration_country,''),
-	coalesce(w.registration_registry,''),coalesce(w.registration_number,''),w.version FROM provider_workspaces w
+	coalesce(w.registration_registry,''),coalesce(w.registration_number,''),coalesce(w.business_form,''),w.version FROM provider_workspaces w
 	JOIN provider_workspace_memberships m ON m.workspace_id=w.id WHERE w.id=$1 AND m.account_id=$2 AND m.membership='OWNER'`
 
 func readWorkspaceLegalDetails(row pgx.Row) (workspaceLegalDetails, error) {
 	var details workspaceLegalDetails
 	err := row.Scan(&details.ID, &details.LegalType, &details.LegalName, &details.RegistrationCountry,
-		&details.RegistrationRegistry, &details.RegistrationNumber, &details.Version)
+		&details.RegistrationRegistry, &details.RegistrationNumber, &details.BusinessForm, &details.Version)
+	if err == nil && details.BusinessForm != "" {
+		details.RequiredEvidence, _ = businessProofTypes(details.BusinessForm, details.RegistrationCountry, details.RegistrationRegistry)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = apperrors.NotFound("WORKSPACE_NOT_FOUND", "The workspace was not found.")
 	}
@@ -66,11 +71,12 @@ func (s *svc) saveProviderWorkspace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		ExpectedVersion      int64  `json:"expected_version"`
-		LegalName            string `json:"legal_name"`
-		RegistrationCountry  string `json:"registration_country"`
-		RegistrationRegistry string `json:"registration_registry"`
-		RegistrationNumber   string `json:"registration_number"`
+		BusinessForm         *string `json:"business_form,omitempty"`
+		ExpectedVersion      int64   `json:"expected_version"`
+		LegalName            string  `json:"legal_name"`
+		RegistrationCountry  string  `json:"registration_country"`
+		RegistrationRegistry string  `json:"registration_registry"`
+		RegistrationNumber   string  `json:"registration_number"`
 	}
 	s.rt.Command(w, r, "provider.workspace.legal_details", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		actor := domainkit.ActorID(ctx)
@@ -80,6 +86,13 @@ func (s *svc) saveProviderWorkspace(w http.ResponseWriter, r *http.Request) {
 		}
 		if current.Version != in.ExpectedVersion {
 			return domainkit.Change{}, apperrors.Conflict("WORKSPACE_VERSION_CHANGED", "Reload the workspace before updating legal details.")
+		}
+		form := current.BusinessForm
+		if in.BusinessForm != nil {
+			form = *in.BusinessForm
+			if current.LegalType != "BUSINESS" || !supportedBusinessForm(form) {
+				return domainkit.Change{}, apperrors.InvalidRequest("Choose a supported business form on a Business workspace.")
+			}
 		}
 		name := strings.TrimSpace(in.LegalName)
 		country := strings.ToUpper(strings.TrimSpace(in.RegistrationCountry))
@@ -104,7 +117,7 @@ func (s *svc) saveProviderWorkspace(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("LEGAL_DETAILS_IN_REVIEW", "Legal details are bound to an existing verification case.")
 		}
 		_, err = tx.Exec(ctx, `UPDATE provider_workspaces SET legal_name=$2,registration_country=nullif($3,''),registration_registry=nullif($4,''),
-			registration_number=nullif($5,''),version=version+1 WHERE id=$1`, id, name, country, registry, number)
+			registration_number=nullif($5,''),business_form=nullif($6,''),version=version+1 WHERE id=$1`, id, name, country, registry, number, form)
 		if err != nil {
 			return domainkit.Change{}, err
 		}

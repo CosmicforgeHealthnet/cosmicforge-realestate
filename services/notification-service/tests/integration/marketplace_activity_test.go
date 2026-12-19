@@ -15,7 +15,7 @@ func TestMarketplaceVisitAndRecallTemplates(t *testing.T) {
 	if r := h.do(call{method: "PUT", path: prefs, as: platform.MarketplaceService, body: map[string]any{"preferences": []map[string]any{{"category": "ACTIVITY", "channel": "PUSH", "enabled": false}}}}); r.status != 200 {
 		t.Fatal(r.status, string(r.body))
 	}
-	for _, name := range []string{"visit_due", "visit_status", "visit_missed", "visit_team", "product_recall"} {
+	for _, name := range []string{"visit_due", "visit_status", "visit_missed", "visit_team", "product_recall", "provider_restriction"} {
 		ref := ids.New().String()
 		req := map[string]any{"recipient": map[string]any{"recipient_domain": "marketplace", "recipient_id": customer.id}, "template_key": "marketplace." + name, "channels": []string{"PUSH"}, "variables": map[string]string{}, "caller_reference": ref}
 		post := func(svc platform.Service) result {
@@ -46,7 +46,7 @@ func TestMarketplaceVisitAndRecallTemplates(t *testing.T) {
 		}
 	}
 	h.dispatch()
-	if sent := len(h.fcm.messages()); sent != 4 {
+	if sent := len(h.fcm.messages()); sent != 5 {
 		t.Fatalf("sent %d pushes", sent)
 	}
 }

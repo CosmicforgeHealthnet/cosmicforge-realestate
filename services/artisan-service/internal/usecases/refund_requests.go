@@ -95,7 +95,10 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
  pending AS (SELECT id FROM vendor_line_cancellations WHERE reconcile_at<=now() ORDER BY reconcile_at LIMIT 15 FOR UPDATE SKIP LOCKED),
  cancellations_due AS (UPDATE vendor_line_cancellations c SET reconcile_at=now()+interval '60 seconds',observation=observation+1
  FROM pending WHERE c.id=pending.id RETURNING c.request,c.facts,c.observation,c.acknowledged_at IS NOT NULL)
- SELECT *,false FROM returns_due UNION ALL SELECT *,true FROM cancellations_due`)
+ , supply_queue AS (SELECT return_id FROM managed_supply_returns WHERE reconcile_at<=now() ORDER BY reconcile_at LIMIT 15 FOR UPDATE SKIP LOCKED),
+ supply_due AS (UPDATE managed_supply_returns r SET reconcile_at=now()+interval '60 seconds',observation=observation+1 FROM supply_queue q
+ WHERE r.return_id=q.return_id RETURNING r.request,r.inspection,r.observation,r.acknowledged_at IS NOT NULL)
+ SELECT *,false,false FROM returns_due UNION ALL SELECT *,true,false FROM cancellations_due UNION ALL SELECT *,false,true FROM supply_due`)
 	if err != nil {
 		return err
 	}
@@ -105,6 +108,7 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
 		Sequence     int64
 		Known        bool
 		Cancellation bool
+		Supply       bool
 	}
 	tasks, err := pgx.CollectRows(rows, pgx.RowToStructByPos[task])
 	if err != nil {
@@ -153,7 +157,9 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
 			e = s.payment.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/goods-return-reviews/" + req.Return.String()}, &reply)
 			obs = reply.Data
 		}
-		if e == nil && item.Cancellation {
+		if e == nil && item.Supply {
+			e = s.recordSupplyRefund(ctx, req, item.Sequence, obs)
+		} else if e == nil && item.Cancellation {
 			e = s.recordLineRefund(ctx, req, item.Sequence, obs)
 		} else if e == nil {
 			e = s.recordGoodsRefund(ctx, req, item.Sequence, obs)

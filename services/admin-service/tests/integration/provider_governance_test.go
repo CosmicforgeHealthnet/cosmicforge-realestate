@@ -22,10 +22,32 @@ import (
 
 func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	ctx := t.Context()
+	clk := &clock{now: time.Now().UTC()}
 	var spoof atomic.Bool
 	category := ids.New()
-	attrs := map[string]any{"role": "ARTISAN", "workspace_id": ids.New().String(), "category_key": "artisan/manpower-property-support/equipment-operators", "legal_verification_id": ids.New().String(), "category_verification_id": ids.New().String()}
+	attrs := map[string]any{"legal_type": "BUSINESS", "role": "ARTISAN", "workspace_id": ids.New().String(), "category_key": "artisan/manpower-property-support/equipment-operators", "legal_verification_id": ids.New().String(), "category_verification_id": ids.New().String()}
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" && strings.HasSuffix(r.URL.Path, "/document") {
+			var input domainkit.ModerationRead
+			if r.Header.Get("Authorization") == "" || json.NewDecoder(r.Body).Decode(&input) != nil || input.Reviewer.ValidateV7() != nil || input.Purpose != "INSPECTION" {
+				t.Error("missing reviewer authority")
+			}
+			id := ids.MustParse(strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/internal/v1/vendor-artisan/admin/listings/"), "/document"))
+			if spoof.Load() {
+				id = ids.New()
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.ModerationLink{Case: id, Receipt: ids.New(), ModerationRead: input, Link: domainkit.VisitLink{URL: "https://media.example.test/document", Expires: clk.Now().Add(time.Minute)}}})
+			return
+		}
+		if r.Method == "GET" && r.URL.Path == "/internal/v1/vendor-artisan/worker-observations" {
+			if r.Header.Get("Authorization") == "" {
+				t.Error("unsigned observations")
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"items": []domainkit.SweepObservation{{Operation: "syncRecalls", Attempts: 5, Failures: 2}}}})
+			return
+		}
 		if r.Method == "GET" && r.Header.Get("Authorization") != "" {
 			data := map[string]any{"category_case_id": category, "case_id": strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/internal/v1/vendor-artisan/admin/roles/"), "/oversight")}
 			for k, v := range attrs {
@@ -95,7 +117,7 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	}))
 	defer payment.Close()
 	sealer, _ := totp.NewSealer("mfa-test", []byte("0123456789abcdef0123456789abcdef"))
-	clk := &clock{now: time.Now().UTC()}
+
 	k := domaintest.New(t, platform.AdminService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 		rt.Now = clk.Now
 		client, e := httpx.NewClient(httpx.ClientConfig{BaseURL: provider.URL, Audience: string(platform.ArtisanService), Tokens: rt.Cfg.Identity.Signer, MaxAttempts: 1})
@@ -118,13 +140,19 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	}
 	base := "/vendor-artisan/complaints"
 	expect(k.Actor(rev, "GET", base, "", nil), 403)
+	observations := "/vendor-artisan/worker-observations"
+	expect(k.Actor(rev, "GET", observations, "", nil), 403)
 	secret, _ := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(expect(k.Actor(sup, "POST", "/mfa/enrol", "", nil), 201)["secret"].(string))
 	expect(k.Actor(sup, "POST", "/mfa/confirm", "", map[string]any{"code": clk.code(secret)}), 200)
 	step := func(path string, data any) {
 		t.Helper()
 		expect(k.ActorWithHeaders(sup, "POST", path, ids.New().String(), data, map[string]string{usecases.HeaderMFA: clk.code(secret)}), 200)
 	}
+	expect(k.Actor(rev, "GET", "/vendor-artisan/triage?queue=companies", "", nil), 403)
 	step("/accounts/"+rev.String()+"/roles", map[string]any{"roles": []string{"REVIEWER"}, "reason": "Assign reviewer"})
+	if r := k.Actor(rev, "GET", observations, "", nil); r.Status != 200 || !strings.Contains(string(r.Raw), "syncRecalls") || !strings.Contains(string(r.Raw), `"failures":2`) {
+		t.Fatalf("missing worker observations (%d)", r.Status)
+	}
 	decide := func(id, outcome string) {
 		t.Helper()
 		path := "/cases/" + id
@@ -143,7 +171,8 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	expect(k.Actor(rev, "GET", scope, "", nil), 503)
 	spoof.Store(false)
 	digest := strings.Repeat("a", 64)
-	report := map[string]any{"kind": "HIGH_RISK", "source_reference": "feedback:" + ids.New().String(), "title": "Incident testimony", "summary": "Private information", "attributes": map[string]any{"digest": digest, "facts": map[string]any{"role": "ARTISAN", "signal": "INJURY", "source_kind": "BOOKING", "provenance": map[string]any{"severity": "URGENT"}}}}
+	originalReport, subjectListing := ids.New(), ids.New()
+	report := map[string]any{"kind": "HIGH_RISK", "source_reference": "feedback:" + originalReport.String(), "title": "Incident testimony", "summary": "Private information", "attributes": map[string]any{"digest": digest, "facts": map[string]any{"kind": "REPORT", "listing": subjectListing, "role": "ARTISAN", "signal": "INJURY", "source_kind": "BOOKING", "provenance": map[string]any{"severity": "URGENT", "service_version": 1}}}}
 	id := expect(intake(platform.ArtisanService, "/cases", report), 201)["id"].(string)
 	queue := func(path string) map[string]any {
 		t.Helper()
@@ -231,10 +260,52 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	if q := queue(base); q["enforcement"] != "APPLIED" || q["attempts"] != float64(2) {
 		t.Fatal(q)
 	}
+	if q := queue("/vendor-artisan/categories"); q["id"] != review {
+		t.Fatal(q)
+	}
+	plan := domainkit.CorrectivePlan{ID: ids.New(), Report: originalReport, SourceCase: ids.MustParse(id), Role: "ARTISAN", Listing: subjectListing,
+		Original: 1, Revised: 2, Previous: strings.Repeat("a", 64), Current: strings.Repeat("b", 64), Cause: "Missing qualifications", Correction: "Restricted duties to approved workers", Prevention: "Recheck every site arrival"}
+	submit := func(from platform.Service, p domainkit.CorrectivePlan, digest string) domaintest.Response {
+		return intake(from, "/cases", map[string]any{"kind": "PROVIDER_REMEDIATION", "source_reference": "remediation:" + p.ID.String(), "title": "Corrective actions", "attributes": map[string]any{"digest": digest, "facts": p}})
+	}
+	expect(submit(platform.MarketplaceService, plan, plan.Digest()), 403)
+	wrong := plan
+	wrong.Listing = ids.New()
+	expect(submit(platform.ArtisanService, wrong, wrong.Digest()), 400)
+	expect(submit(platform.ArtisanService, plan, wrong.Digest()), 400)
+	remedy := expect(submit(platform.ArtisanService, plan, plan.Digest()), 201)["id"].(string)
+	expect(k.Actor(rev, "GET", "/cases/"+remedy, "", nil), 403)
+	if r := k.Actor(rev, "GET", "/cases?kind=PROVIDER_REMEDIATION", "", nil); r.Status != 200 || strings.Contains(string(r.Raw), plan.Cause) {
+		t.Fatal("private corrective plan exposed")
+	}
+	decide(remedy, "VERIFIED")
+	if r := expect(k.Actor(rev, "GET", "/cases/"+remedy, "", nil), 200)["case"].(map[string]any); r["outcome"] != "VERIFIED" || r["proposed_by"] == r["decided_by"] {
+		t.Fatal(r)
+	}
 	appeal := map[string]any{"appellant_reference": "feedback:" + ids.New().String(), "digest": digest, "grounds": "New evidence provided"}
 	path := "/cases/" + id + "/appeals"
 	expect(intake(platform.MarketplaceService, path, appeal), 403)
+	// Exercise the appeal deadline independently of the resolved parent's
+	// urgent clock. Age the new case without mutating its immutable opening.
+	if _, e := k.RT.Pool.Exec(ctx, "ALTER TABLE review_cases ALTER COLUMN created_at SET DEFAULT now()-interval '4 days'"); e != nil {
+		t.Fatal(e)
+	}
 	aid := expect(intake(platform.ArtisanService, path, appeal), 201)["id"].(string)
+	if _, e := k.RT.Pool.Exec(ctx, "ALTER TABLE review_cases ALTER COLUMN created_at SET DEFAULT now()"); e != nil {
+		t.Fatal(e)
+	}
+	for range 2 {
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if q := queue("/vendor-artisan/appeals"); q["escalated_at"] == nil || q["overdue"] != true || q["state"] != "OPEN" || q["outcome"] != nil {
+		t.Fatal(q)
+	}
+	var escalated bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=1 FROM outbox_events WHERE event_type='admin.provider_escalation.changed.v1' AND aggregate_id=$1`, aid).Scan(&escalated); err != nil || !escalated {
+		t.Fatal("missing or duplicate appeal escalation", err)
+	}
 	private(k.Actor(rev, "GET", "/cases/"+aid, "", nil), 403)
 	private(k.Actor(rev, "GET", "/cases?kind=APPEAL", "", nil), 200)
 	decide(aid, "OVERTURNED")
@@ -356,4 +427,68 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	}
 	expect(intake(platform.ArtisanService, appealPath, challenge), 409)
 	decide(challenged["id"].(string), "OVERTURNED")
+	triage := "/vendor-artisan/triage?queue="
+	expect(k.Actor(rev, "GET", triage+"unsupported", "", nil), 400)
+	for _, item := range []struct{ queue, id string }{{"companies", review}, {"categories&category_key=artisan/manpower-property-support/equipment-operators", review}, {"deliveries", orderID}} {
+		if got := queue(triage + item.queue); got["id"] != item.id {
+			t.Fatal(got)
+		}
+	}
+	cert := ids.New()
+	draft := func(ref, subject string, values map[string]any) string {
+		return expect(intake(platform.ArtisanService, "/cases", map[string]any{"kind": "MODERATION", "source_reference": ref + ":" + ids.New().String(), "title": "Hidden title", "summary": "Private information", "attributes": map[string]any{subject: values}}), 201)["id"].(string)
+	}
+	product := draft("vendor-product", "product", map[string]any{"inspection_certificate_id": cert})
+	service := draft("artisan-service", "service", map[string]any{"private_detail": "Private information"})
+	for _, name := range []string{"products", "inspections"} {
+		item := queue(triage + name)
+		if item["id"] != product || item["inspection_supplied"] != true || item["queue"] != "listings" {
+			t.Fatal(item)
+		}
+	}
+	if item := queue(triage + "services"); item["id"] != service || item["inspection_supplied"] != false {
+		t.Fatal(item)
+	}
+	for _, path := range []string{triage + "inspections", triage + "products", "/vendor-artisan/listings", "/cases"} {
+		r := k.Actor(rev, "GET", path, "", nil)
+		expect(r, 200)
+		if strings.Contains(string(r.Raw), cert.String()) || strings.Contains(string(r.Raw), "Hidden title") {
+			t.Fatalf("unassigned certificate leak %s", r.Raw)
+		}
+	}
+	productCase := "/cases/" + product
+	expect(k.Actor(rev, "GET", productCase, "", nil), 403)
+	expect(k.Actor(rev, "POST", productCase+"/claim", ids.New().String(), map[string]any{}), 200)
+	expect(k.Actor(other, "GET", productCase, "", nil), 403)
+	if r := k.Actor(rev, "GET", productCase, "", nil); r.Status != 200 || !strings.Contains(string(r.Raw), cert.String()) {
+		t.Fatal("assigned review lacks certificate reference")
+	}
+	document := func(actor ids.ID, version int, want int) map[string]any {
+		t.Helper()
+		return expect(k.Actor(actor, "POST", "/vendor-artisan/listings/"+product+"/document", ids.New().String(), map[string]any{"purpose": "INSPECTION", "version": version, "index": 0}), want)
+	}
+	document(other, 2, 404)
+	document(rev, 1, 404)
+	spoof.Store(true)
+	document(rev, 2, 503)
+	spoof.Store(false)
+	if link := document(rev, 2, 200); link["url"] != "https://media.example.test/document" || link["case_id"] != nil || link["reviewer_id"] != nil {
+		t.Fatal("unexpected reviewer link")
+	}
+	risk := draft("feedback", "facts", map[string]any{"kind": "REPORT", "role": "ARTISAN", "signal": "INSURANCE", "source_kind": "BOOKING", "provenance": map[string]any{"mixed": true, "emergency": true, "family": "INCIDENT"}})
+	for _, name := range []string{"emergencies", "mixed", "insurance", "incidents"} {
+		if got := queue(triage + name); got["id"] != risk {
+			t.Fatal(name, got)
+		}
+	}
+	for _, item := range []struct{ name, reason, source string }{
+		{"rentals", "LOSS", "RENTAL"}, {"workmanship", "WORKMANSHIP", "BOOKING"}, {"returns", "RETURN", "ORDER_LINE"},
+		{"fraud", "PAYMENT_DIVERSION", "CUSTOM_ORDER"}, {"reviews", "REVIEW", "BOOKING"}, {"privacy", "PRIVACY", "BOOKING"},
+	} {
+		report := map[string]any{"kind": "REPORT", "source_kind": item.source, "signal": item.reason}
+		ref := draft("feedback", "facts", report)
+		if got := queue(triage + item.name + "&reason=" + item.reason + "&source_kind=" + item.source); got["id"] != ref {
+			t.Fatal(item, got)
+		}
+	}
 }

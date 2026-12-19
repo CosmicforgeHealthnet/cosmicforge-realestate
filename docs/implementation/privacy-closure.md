@@ -35,8 +35,14 @@ The sweeper leases up to 20 due requests per pass. Failed checks retry after one
 
 `TestProviderPrivacyClosureRealProcess` runs through the gateway against separate Admin, Provider and Payment processes. It exercises OTP registration and step-up, consent version conflicts, a proposed and activated hold, independent Admin approval, export during preservation, lifting, closure and rejected requests through both public prefixes after session revocation.
 
-Additional source-specific exports and assignment transfer approval from external counterparties require their own verification. The local retention periods and accessible-format settings describe backend behavior. They do not certify legal sufficiency or client rendering.
+Records owned by other services and assignment transfer approval from external counterparties require their own verification. The local retention periods and accessible-format settings describe backend behavior. They do not certify legal sufficiency or client rendering.
 
 ## Equipment returns
 
 Provider 129 adds owner-only `GET /privacy/requests/{id}/rental-custody`. The `before` cursor pages through up to 50 physical hires for a Vendor or workspace closure. The active view identifies outstanding returns. On successful closure a minimal receipt points to the exact returned hire version. Its equipment state and return time stay fixed and the rental state still follows Payment reconciliation. Other accounts, assistants and proposed successors receive no records. No serial numbers, addresses, financial details, customer references or media appear. A recorded handover intent alone cannot release custody or clear a deposit.
+
+## Personal records and decision receipts
+
+An account holder with a completed, approved `ACCESS` or `EXPORT` request can read `GET /privacy/requests/{id}/records?source=BUSINESS_WORK` during the 15-minute window. Send the most recent `next_before` as `before` for another page. Each response contains up to 50 records. Supported sources are `BUSINESS_WORK`, `OWNER_WORK`, `OWNER_QUOTES`, `MEMBERSHIPS`, `ATTENDANCE`, `TIMESHEETS`, `POLICIES`, `WORKSPACES` and `REQUESTS`. The actor must supply fresh step-up proof on each read. A worker can obtain their own former membership and attendance history. The response omits other parties, work descriptions, site details, media, signed links and free text. Read audits record the request, source and row count.
+
+The original request now returns a durable `outcome_receipt` for new applied corrections, restrictions and erasures. It records versions, privacy controls, affected temporary grants and retained record classes at the time of application. Conflicting name corrections and erasures must finish in sequence. Restriction or erasure retires open access and export windows. A signed Media link already issued has a separate short expiry. Erasure of a display name leaves legal holds, commitments and required evidence intact.

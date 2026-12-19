@@ -93,7 +93,7 @@ func (j *providerJourney) workspaceUpload(name, purpose, role, category, booking
 	return id
 }
 
-func (j *providerJourney) publishRental() string {
+func (j *providerJourney) publishRental() (string, string) {
 	t := j.t
 	t.Helper()
 	workspace := providerPrefix + "/workspaces/" + j.workspace
@@ -134,14 +134,19 @@ func (j *providerJourney) publishRental() string {
 	j.admin(false, path+"/submit", map[string]any{"digest": rule["digest"]}, 200)
 	j.admin(true, path+"/approve", map[string]any{"digest": rule["digest"], "rationale": "Confirm equipment rental policy"}, 200)
 	mustStatus(t, adminRequest(t, j.gateway, j.supervisor, "POST", path+"/publish", nil, "", ids.New().String()), 200)
+	return j.publishMower(ruleID, "MOWER-ONE", true), ruleID
+}
+
+func (j *providerJourney) publishMower(ruleID, sku string, operator bool) string {
+	j.t.Helper()
 	product := j.request(j.owner, "POST", providerPrefix+"/vendor/products", map[string]any{
 		"workspace_id": j.workspace, "category_type_id": mowerType, "schema_version": 1,
 		"title": "Lawn mower", "description": "Battery mower with safety key", "currency": "NGN", "listing_modes": []string{"RENTAL"}, "media_ids": []string{j.rentalMedia("mower.png", "IMAGE")},
-		"attributes": map[string]any{"brand": "Garden", "unit_of_sale": "PIECE", "condition": "NEW", "operator_required": true, "serial_required": true, "inspection_required": true},
-		"variants":   []map[string]any{{"sku": "MOWER-ONE", "label": "Electric mower", "price_minor": 6000}},
+		"attributes": map[string]any{"brand": "Garden", "unit_of_sale": "PIECE", "condition": "NEW", "operator_required": operator, "serial_required": true, "inspection_required": true},
+		"variants":   []map[string]any{{"sku": sku, "label": "Electric mower", "price_minor": 6000}},
 		"region":     "NG-LA", "delivery_terms": "Pickup only", "return_terms": "Return to the depot", "warranty_terms": "Manufacturer terms apply",
 	}, 201)["id"].(string)
-	path = providerPrefix + "/vendor/products/" + product
+	path := providerPrefix + "/vendor/products/" + product
 	j.request(j.owner, "POST", path+"/submit", map[string]any{"version": 1}, 200)
 	j.decideCase(j.openCase("MODERATION", "vendor-product:"+product+":1:"+ruleID), "KEEP")
 	j.request(j.owner, "POST", path+"/publish", map[string]any{"version": 1}, 200)
@@ -154,7 +159,7 @@ func (j *providerJourney) activateRentalPolicy() ids.ID {
 	policy := hotelPolicyDraft("rental-v1", time.Now().UTC().Add(-time.Hour))
 	policy["policy_key"], policy["contract_type"], policy["product"] = "VENDOR_RENTAL", "EQUIPMENT", "RENTAL"
 	policy["release_conditions"] = []string{"RETURN"}
-	policy["evidence_services"] = []string{string(platform.MarketplaceService)}
+	policy["evidence_services"] = []string{string(platform.MarketplaceService), string(platform.IndividualOwnerService)}
 	rule := func(bearer string, bps int) []any {
 		return []any{map[string]any{"component": "RENTAL", "bearer": bearer, "base": "COMPONENT_GROSS", "contract_ref": "test-only", "rate": map[string]any{"bps": bps, "rounding": "DOWN"}}}
 	}
@@ -168,11 +173,11 @@ func (j *providerJourney) activateRentalPolicy() ids.ID {
 // TestVendorRentalAndVerifiedReviewRealProcess covers the buyer and owner
 // paths through the gateway with separate signing identities for Payment.
 func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
-	j := startProviderTest(t, []string{"VENDOR", "ARTISAN"}, "VENDOR_RENTAL")
+	j := startProviderTestForSources(t, true, []string{"VENDOR", "ARTISAN"}, "VENDOR_RENTAL")
 	p := j.crossEnv
 	customer, buyer := p.domainUser(platform.DomainMarketplace, "mower-buyer@example.test")
 	other, _ := p.domainUser(platform.DomainMarketplace, "other-mower@example.test")
-	product := j.publishRental()
+	product, ruleID := j.publishRental()
 	cover := j.verifyRentalCover()
 	policy := j.activateRentalPolicy()
 	t.Log("verified Vendor, approved listing and approved financial policy")
@@ -341,6 +346,7 @@ func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
 		}
 		return bytes.Contains(raw, []byte(feedback["detail"].(string)))
 	})
+	j.exerciseOwnerHire(ruleID, registration, policy)
 }
 
 func (j *providerJourney) paymentCommand(path string, body any) map[string]any {

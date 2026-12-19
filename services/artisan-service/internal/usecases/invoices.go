@@ -44,7 +44,7 @@ func lockInvoiceSource(ctx context.Context, tx pgx.Tx, in invoiceInput) error {
 	table := map[string]string{
 		"GOODS": "vendor_seller_orders", "MANUFACTURING": "vendor_custom_orders", "POS": "vendor_pos_receipts",
 		"RENTAL": "vendor_rentals", "SERVICE": "artisan_service_bookings", "SUPPLY": "vendor_purchase_orders",
-		"PURCHASE": "vendor_purchase_orders", "CREW": "artisan_timesheets",
+		"PURCHASE": "vendor_purchase_orders", "CREW": "artisan_timesheets", "DELIVERY": "vendor_transport_jobs",
 	}[in.Source]
 	if table == "" || in.Ref.ValidateV7() != nil {
 		return apperrors.InvalidRequest("Choose a supported commercial source and record.")
@@ -146,6 +146,15 @@ func (s *svc) invoiceAction(credit bool) http.HandlerFunc {
 			state := "ISSUED"
 			var noteID *ids.ID
 			if credit {
+				if in.Source == "DELIVERY" {
+					var blocked bool
+					if e := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM provider_delivery_payments WHERE id=$1 AND state NOT IN ('FAILED','REFUNDED'))", id).Scan(&blocked); e != nil {
+						return domainkit.Change{}, e
+					}
+					if blocked {
+						return domainkit.Change{}, invoiceChanged()
+					}
+				}
 				ref := strings.TrimSpace(note.Reference)
 				if len(ref) < 2 || len(ref) > 100 || !jobText(note.Reason) || note.Amount <= 0 || note.Tax == nil || *note.Tax < 0 || *note.Tax > note.Amount {
 					return domainkit.Change{}, apperrors.InvalidRequest("Include a reference, credit amount, tax component and reason.")

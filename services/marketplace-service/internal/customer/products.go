@@ -30,7 +30,7 @@ func (s *svc) catalogueProducts(w http.ResponseWriter, r *http.Request) {
 	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "collection", "mode", "in_stock", "min_price_minor", "max_price_minor", "min_rating", "cursor", "limit"})
 }
 func (s *svc) catalogueServices(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "collection", "mode", "service_type_id", "available", "min_price_minor", "max_price_minor", "min_rating", "min_capacity", "skill", "cursor", "limit"})
+	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "collection", "mode", "service_type_id", "available", "min_price_minor", "max_price_minor", "min_rating", "min_capacity", "skill", "cursor", "limit", "property_type", "ranked", "preferred_service_id", "exclude_service_id", "lat_e1", "lon_e1", "starts_after", "starts_before"})
 }
 func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, detail, list any, keys []string) {
 	s.readDirectory(w, r, kind, detail, list, keys, "")
@@ -63,6 +63,10 @@ func (s *svc) readDirectory(w http.ResponseWriter, r *http.Request, kind string,
 		data = detail
 	} else {
 		for _, key := range keys {
+			if len(r.URL.Query()[key]) > 1 && kind == "services" {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Choose each service filter once."))
+				return
+			}
 			if value := r.URL.Query().Get(key); value != "" {
 				query.Set(key, value)
 			}
@@ -87,8 +91,7 @@ func (s *svc) readDirectory(w http.ResponseWriter, r *http.Request, kind string,
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	// The source sorts each keyset page by listing ID, with no paid
-	// positions. Price, stock and capacity still require a fresh selection.
+	// Ranked services have no paid positions or continuation cursor.
 	meta := directorySnapshot{ReadAt: time.Now().UTC(), Order: "ID_ASC", Recheck: true}
 	switch v := data.(type) {
 	case *domainkit.ProductResults:
@@ -97,6 +100,9 @@ func (s *svc) readDirectory(w http.ResponseWriter, r *http.Request, kind string,
 			directorySnapshot
 		}{v, meta}
 	case *domainkit.ServiceResults:
+		if query.Get("ranked") == "true" {
+			meta.Order = "PREFERENCE_SKILL_RATING_DISTANCE_CAPACITY"
+		}
 		data = struct {
 			*domainkit.ServiceResults
 			directorySnapshot

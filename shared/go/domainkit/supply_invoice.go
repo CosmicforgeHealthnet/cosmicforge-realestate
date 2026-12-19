@@ -17,20 +17,21 @@ import (
 )
 
 type SupplyInvoice struct {
-	Rental       *SupplyRentalTerms `json:"rental,omitempty"`
-	Order        ids.ID             `json:"order_id"`
-	Command      ids.ID             `json:"command_id"`
-	SourceDigest string             `json:"source_digest"`
-	Delivery     string             `json:"delivery_digest"`
-	Amount       int64              `json:"amount_minor"`
-	Tax          int64              `json:"tax_minor"`
-	Fee          int64              `json:"fee_minor"`
-	Currency     string             `json:"currency"`
-	Policy       ids.ID             `json:"policy_id"`
-	Revision     string             `json:"policy_version"`
-	Custody      bool               `json:"requires_custody"`
-	Expires      time.Time          `json:"expires_at"`
-	Digest       string             `json:"digest"`
+	WholesaleBook *ids.ID            `json:"wholesale_price_book_id,omitempty"`
+	Rental        *SupplyRentalTerms `json:"rental,omitempty"`
+	Order         ids.ID             `json:"order_id"`
+	Command       ids.ID             `json:"command_id"`
+	SourceDigest  string             `json:"source_digest"`
+	Delivery      string             `json:"delivery_digest"`
+	Amount        int64              `json:"amount_minor"`
+	Tax           int64              `json:"tax_minor"`
+	Fee           int64              `json:"fee_minor"`
+	Currency      string             `json:"currency"`
+	Policy        ids.ID             `json:"policy_id"`
+	Revision      string             `json:"policy_version"`
+	Custody       bool               `json:"requires_custody"`
+	Expires       time.Time          `json:"expires_at"`
+	Digest        string             `json:"digest"`
 }
 
 func (i SupplyInvoice) ComputeDigest() string {
@@ -40,6 +41,9 @@ func (i SupplyInvoice) ComputeDigest() string {
 }
 func (i SupplyInvoice) Valid(o SupplyOrder) bool {
 	p := o.Provider
+	if !reflect.DeepEqual(i.WholesaleBook, o.Terms.WholesaleBook) || i.WholesaleBook != nil && (i.WholesaleBook.ValidateV7() != nil || i.Rental != nil || !o.Direct || o.Terms.RFQ != nil) {
+		return false
+	}
 	if i.Rental != nil {
 		return i.validRental(o)
 	}
@@ -149,6 +153,9 @@ func (s SupplyRecord) supplyQuote(ctx context.Context, c *httpx.Client, source p
 	if o.Provider == nil || o.Provider.Invoice == nil || !o.Provider.Invoice.Valid(o) || o.PaymentApproval == nil || o.PaymentDigest != o.Provider.Invoice.Digest {
 		return ctx, q, SupplyConflict()
 	}
+	if o.Terms.WholesaleBook != nil && source != platform.DomainBusinessOperations {
+		return ctx, q, SupplyConflict()
+	}
 	if c == nil || entity == "" {
 		return ctx, q, apperrors.Unavailable("Payment unavailable.")
 	}
@@ -239,6 +246,9 @@ func (s SupplyRecord) CheckoutSupply(ctx context.Context, c *httpx.Client, sourc
 	}
 	invoice := s.Order.Provider.Invoice
 	category := "VENDOR_GOODS"
+	if invoice.WholesaleBook != nil {
+		category = "VENDOR_WHOLESALE"
+	}
 	if invoice.Rental != nil {
 		category = "VENDOR_RENTAL"
 	}

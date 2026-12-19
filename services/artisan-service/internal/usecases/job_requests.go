@@ -193,6 +193,9 @@ func (s *svc) requestJob(w http.ResponseWriter, r *http.Request) {
 
 func estimateTotal(q domainkit.JobEstimate) (int64, error) {
 	invalid := apperrors.InvalidRequest("Itemize labour and any materials, equipment, transport or discount. Use positive quantities and rates.")
+	if q.Milestone != "" && (!jobText(q.Milestone) || len(q.Milestone) > 160 || directContact.MatchString(q.Milestone) || len(q.Steps) == 0) {
+		return 0, apperrors.InvalidRequest("Describe the milestone and list its acceptance steps.")
+	}
 	if !validStepNames(q.Steps) || q.WarrantyDays < 0 || q.WarrantyDays > 36500 || len(q.Lines) == 0 || len(q.Lines) > 40 || !jobText(q.Scope) || !jobText(q.Warranty) || !jobText(q.Exclusions) || q.Duration <= 0 || q.Duration > 10080 {
 		return 0, invalid
 	}
@@ -204,6 +207,9 @@ func estimateTotal(q domainkit.JobEstimate) (int64, error) {
 	labour := false
 	for _, l := range q.Lines {
 		if !jobText(l.Description) || len(l.Description) > 250 || strings.TrimSpace(l.Unit) == "" || len(l.Unit) > 30 || l.Quantity < 1 || l.Rate < 1 || l.Rate > limit/l.Quantity {
+			return 0, invalid
+		}
+		if q.Milestone != "" && l.Kind != "LABOUR" && l.Kind != "MATERIAL" {
 			return 0, invalid
 		}
 		switch l.Kind {
@@ -281,6 +287,21 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 					total, e := estimateTotal(estimate)
 					if e != nil {
 						return domainkit.Change{}, e
+					}
+					if estimate.Milestone != "" {
+						if j.Demand.Urgent != nil || offer.Model != "QUOTE_ONLY" || offer.Crew > 1 || len(input.Shifts) > 0 || manpowerPath(r) {
+							return domainkit.Change{}, jobChanged()
+						}
+						var allowed bool
+						e = tx.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM managed_supply_requests WHERE job_id=$1)
+ AND NOT EXISTS(SELECT FROM project_supply_requests WHERE job_id=$1)
+ AND EXISTS(SELECT FROM artisan_service_versions WHERE service_id=$2 AND version=$3 AND NOT coalesce(payload->'attributes' ? 'headcount',false))`, id, j.Demand.Service, j.Demand.Revision).Scan(&allowed)
+						if e != nil {
+							return domainkit.Change{}, e
+						}
+						if !allowed {
+							return domainkit.Change{}, jobChanged()
+						}
 					}
 					var item domainkit.ProjectLine
 					var deadline time.Time

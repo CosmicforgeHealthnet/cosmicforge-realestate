@@ -35,7 +35,7 @@ Use the prefix `/api/v1/owner/supply` or `/api/v1/business/supply`. Direct and d
 | Give a successor read access | POST `/orders/{id}/handover` | Same |
 | Submit an approved decision and refresh | POST `/orders/{id}/reconcile` | Same |
 
-Catalogue kinds are `products`, `services`, `equipment` and `vendors`. Pass `property_id`, `action` and `terms` in a request. Terms use the fields in the manager table, with the current primary ownership record version for Owner and current PROPERTY inventory node version for Business. Business also takes `budget_id` and `budget_line_no`. The cost centre must match this property and the active period must cover the deadline. Committed amounts count against the same budget as expenses and project commitments.
+Catalogue kinds are `products`, `services`, `equipment` and `vendors`. Business can also read public `wholesale` terms for a property and pin the selected book to a directly approved purchase. Pass `property_id`, `action` and `terms` in a request. Terms use the fields in the manager table, with the current primary ownership record version for Owner and current PROPERTY inventory node version for Business. Business also takes `budget_id` and `budget_line_no`. The cost centre must match this property and the active period must cover the deadline. Committed amounts count against the same budget as expenses and project commitments.
 
 Each decision takes the local order `version`, `action`, `digest` and optional `reason`. Direct requests start PENDING. Use AUTHORIZE with the exact order digest to grant authority. Owner checks identity, primary ownership, co-owner consent and recent authentication. Business checks finance and property permissions and recent MFA. Business AUTHORIZE, PAY and ACCEPT_QUOTE also take an independent `approval_id` for COMMERCIAL_EXPENSE_APPROVAL at company scope. The operation includes `supply_order_id`, `version`, `decision` and `digest`, with the exact authorized amount or quotation total in NGN.
 
@@ -90,7 +90,7 @@ The signed source is the sole buyer for these decisions. A delegated manager can
 
 ## Remaining boundaries
 
-Equipment requests reserve inspected, operator-free equipment. Goods dispatch and service acceptance record contractual obligations. Further work includes supplier release after collection, invoice reissue on expiry, operator-bound and site-delivered property hires, managed damage dispute intake, managed service invoice collection, post-return shipping, refund and dispute adjudication, release of commitments with unresolved obligations and transfer of fulfillment responsibility beyond the limited status read. Legacy maintenance collection is a separate workflow.
+Equipment requests reserve inspected, operator-free equipment. Goods dispatch and service acceptance record contractual obligations. The source retains authority after a manager transfer. Additional work includes supplier release after collection, invoice reissue on expiry, operator-bound and site-delivered property hires, managed damage dispute intake, managed service invoice collection, post-return shipping and partial invoice refunds. Unresolved financial obligations remain protected. Legacy maintenance collection is a separate workflow.
 
 ## Business maintenance collections
 
@@ -133,3 +133,39 @@ The manager tests are `TestManagerManagedSupply`, `TestOwnerManagedSupply`, `Tes
 The invoice checks cover three boundaries. Provider `TestManagedDelivery` verifies the session, seller wallet, financial attestation and net earnings authority using signed test doubles. Owner `TestOwnerSupplyInvoice` verifies the independent PAY decision, signed locked quote and collection status using a Payment double. Payment `TestBusinessSupplyInvoice` exercises real policy and wallet checks, cross-organisation denials, the test rail, allocation and receipt. These service tests complement the complete isolated process above.
 
 `TestManagedWarrantyClaim` and `TestManagedReturnClaim` passed against PostgreSQL using signed source doubles. They reject mismatched delivery and original grant digests, stale versions, missing step-up, another company, duplicate submissions and unauthorized closure. They preserve the original invoice and immutable event history. `TestSupplyClaimHistory` checks altered history, stale decisions and decline or dispute handling. `TestManagerManagedSupply` verifies that the approved remedy cannot be substituted, that the manager can review a submitted warranty, and that revocation removes access. `TestOwnerSupplyInvoice` and `TestBusinessSupplyOrder` check source authority, including independent company approval for a zero-amount return. A manager must obtain the live source version before asking for a warranty remedy. Business automatically changes an active assignment to `EXPIRING` inside its final seven days. The source continues to recognize the original accepted delivery, while a new approval carrying the previous mandate version is denied. `TestBusinessManagerWarranty` covers this transition. The isolated `TestVendorArtisanPublicRouteCompatibility` passed in 659.46 seconds against Provider migration 127. It exercised an approved manager warranty through verified funding, seller replacement, Business acceptance and an unchanged protected allocation.
+
+## Owner supply figures
+
+Owner portfolio reports and financial exports use the signed receipts already reconciled to each approved property supply invoice. The report checks current property access and the paying principal. It assigns verified funding to its first observed UTC date, shows refundable rental deposits within that funding, and reports only increases in cumulative refunds and reversals. Repeating a receipt or observing a later allocation does not increase the funded amount.
+
+These payment figures are separate from operating income and maintenance spend. An invoice draft, a tenant report and an unconfirmed charge carry no funding value. The dates represent local receipt observations, so a delayed reconciliation can fall into a later period than the bank transfer.
+
+## Protected property returns
+
+A paid return starts from the original fully accepted property purchase, including every delivery. Owner or Business binds the protected allocation while reviewing the return. The approval amount remains zero. The seller receives no new entitlement and cannot select a wallet or enter a refund amount. An unpaid physical claim carries no protected allocation. A pending, contested, partially released, refunded or reversed payment cannot supply fresh return authority.
+
+The Provider queues a financial review only after the seller records receipt of the goods and the original source accepts that specific event. A dispute, warranty repair, exchange or accepted decline does not start a financial review. The return is for the full paid invoice. The queue retains the approved invoice amount, final delivery digest, exact allocation and inspected variant. A source acknowledgement never restocks a returned item or moves money.
+
+Payment checks the signed Provider request against the Owner or Business locked quote, goods beneficiary, tax lines, actual funding, remaining protection and unique return per property invoice. Admin uses its existing independent financial remedy review. Each share still requires the separate Payment evidence and refund decision. The worker retries with stable keys, checks the returned identifiers and amount, and records changes only. A later reversal can replace an earlier funded outcome. The seller sees only the status and amounts on the managed request. The payer sees the signed refund changes on the original invoice and its own reconciliation history.
+
+A closed warranty resolution no longer blocks seller closure. A protected return continues to block closure through partial, failed or reversed refunds until Payment resolves the outstanding amount. Provider migration 176 and Payment migration 13 retain evidence on downgrade. The latter preserves the original Marketplace checkout foreign key for every variant-based review. The first targeted race run passed the disputed, warranty and acknowledged return paths in `TestManagedReturnClaim`, `TestManagedWarrantyClaim` and `TestManagedSupplyRefund`. `TestBusinessSupplyInvoice` exercised independently funded supplier and tax shares, failed attempts, signed decisions and complete recovery through the disposable Payment adapter.
+
+## Unobserved source commands
+
+A grant past its submission deadline gives no authority for a new purchase. When a signed outcome is unavailable, the source records `GRANT_EXPIRED` while keeping the original approval, amount and budget exposure. It checks again every six hours for a delayed receipt. A confirmed earlier purchase still takes effect. Only an authoritative unused terminal hold can free its original commitment. Provider outages never represent cancellation.
+
+For accepted and closed paid orders older than 30 days, source workers refresh financial and provider projections daily. This catches late refunds and reversals without putting historical orders on the normal two-minute poll. Exact projection replays create no additional observation. The source continues to enforce property and assignment access independently.
+
+## Manager changes and occupancy limits
+
+The source checks the exact active mandate again when a manager commits an approved purchase. Revoking the manager between approval and commit prevents the order. The property source can reconcile earlier accepted work by signed supplier readback. A replacement manager needs a new, dated handover for the permitted property. They can see status, observation time and last check, without the prior manager identity, payment, approval, decision authority or proof of entry. A later revocation of that assignment also revokes the handover.
+
+A new visit requires its own access decision. Resident visit history uses the occupant's actual unit, arrival and departure. Historic visit references remain available for service complaints after a tenant termination or guest checkout. Later calls on the property remain private.
+
+## Deferred integrations
+
+| Area | Staging boundary |
+| --- | --- |
+| Delegated rent and PM fees | The existing rent and management fee workflows retain their authorities and limits. Material funding and Artisan maintenance collection do not activate any deferred rent integrations. |
+| Live payment rails | The local J10 and procurement processes use the real Payment service with a loopback provider double. Original-instrument refunds require an approved provider with refund support and separate confirmation. Owner and Business returns cannot credit a Marketplace customer wallet. |
+| External verification, messaging and insurance | Staging evidence exercises test providers only. External production credentials, subscriptions, claims and settlement execution remain disabled. |

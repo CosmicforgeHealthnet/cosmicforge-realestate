@@ -62123,6 +62123,7 @@
                       "deadline": "2026-10-30T12:00:00Z"
                     },
                     "claim_origin": {
+                      "protected_allocation_id": "019a5fb0-0000-7000-8000-000000000001",
                       "order_id": "019a5fb0-0000-7000-8000-000000000001",
                       "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
                       "source_digest": "example"
@@ -230013,7 +230014,7 @@
       "get": {
         "operationId": "GET_api_v1_business_supply_catalogue",
         "summary": "GET /api/v1/business/supply/catalogue",
-        "description": "Authentication: business access JWT plus live account/session. Permission: maintenance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read published products, services, equipment or vendors in an authorized property context.",
+        "description": "Authentication: business access JWT plus live account/session. Permission: maintenance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read products, services, equipment, vendors or public wholesale prices for an authorized property. For wholesale purchases, approve the returned wholesale_price_book_id and the exact quantity, unit and total.",
         "x-permission": "maintenance:read",
         "x-step-up": false,
         "x-idempotency-key": false,
@@ -230080,7 +230081,8 @@
                 "products",
                 "services",
                 "equipment",
-                "vendors"
+                "vendors",
+                "wholesale"
               ]
             }
           },
@@ -231389,6 +231391,7 @@
                             }
                           ],
                           "invoice": {
+                            "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                             "rental": {
                               "agreement_digest": "example",
                               "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -231747,6 +231750,7 @@
                             }
                           ],
                           "invoice": {
+                            "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                             "rental": {
                               "agreement_digest": "example",
                               "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -232105,6 +232109,7 @@
                             }
                           ],
                           "invoice": {
+                            "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                             "rental": {
                               "agreement_digest": "example",
                               "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -232463,6 +232468,7 @@
                             }
                           ],
                           "invoice": {
+                            "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                             "rental": {
                               "agreement_digest": "example",
                               "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -232821,6 +232827,7 @@
                             }
                           ],
                           "invoice": {
+                            "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                             "rental": {
                               "agreement_digest": "example",
                               "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -233145,6 +233152,7 @@
                         }
                       ],
                       "invoice": {
+                        "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                         "rental": {
                           "agreement_digest": "example",
                           "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -233466,6 +233474,7 @@
                         }
                       ],
                       "invoice": {
+                        "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                         "rental": {
                           "agreement_digest": "example",
                           "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -233822,6 +233831,7 @@
                         }
                       ],
                       "invoice": {
+                        "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                         "rental": {
                           "agreement_digest": "example",
                           "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -234175,6 +234185,7 @@
                         }
                       ],
                       "invoice": {
+                        "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                         "rental": {
                           "agreement_digest": "example",
                           "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -234930,6 +234941,7 @@
                         }
                       ],
                       "invoice": {
+                        "wholesale_price_book_id": "019a5fb0-0000-7000-8000-000000000001",
                         "rental": {
                           "agreement_digest": "example",
                           "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -236645,6 +236657,13 @@
                         "schedule_digest": "example",
                         "lines": [
                           {
+                            "workmanship": {
+                              "warranty_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "booking_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "terms": "example",
+                              "starts_at": "2026-10-30T12:00:00Z",
+                              "ends_at": "2026-10-30T12:00:00Z"
+                            },
                             "hire": {
                               "agreement_digest": "example",
                               "invoice_digest": "example",
@@ -236880,6 +236899,13 @@
                         "schedule_digest": "example",
                         "lines": [
                           {
+                            "workmanship": {
+                              "warranty_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "booking_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "terms": "example",
+                              "starts_at": "2026-10-30T12:00:00Z",
+                              "ends_at": "2026-10-30T12:00:00Z"
+                            },
                             "hire": {
                               "agreement_digest": "example",
                               "invoice_digest": "example",
@@ -252768,6 +252794,12 @@
       "ManagedTerms": {
         "type": "object",
         "properties": {
+          "wholesale_price_book_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
           "project_hire": {
             "$ref": "#/components/schemas/ProjectHireRef"
           },
@@ -262462,6 +262494,9 @@
       "ProjectLineOutcome": {
         "type": "object",
         "properties": {
+          "workmanship": {
+            "$ref": "#/components/schemas/ProjectWorkmanship"
+          },
           "hire": {
             "$ref": "#/components/schemas/ProjectHireReceipt"
           },
@@ -262663,6 +262698,44 @@
         "required": [
           "previous_digest",
           "reason"
+        ]
+      },
+      "ProjectWorkmanship": {
+        "type": "object",
+        "properties": {
+          "warranty_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "warranty_id",
+          "booking_id",
+          "terms",
+          "starts_at",
+          "ends_at"
         ]
       },
       "Promotion": {
@@ -271073,6 +271146,12 @@
       "SupplyInvoice": {
         "type": "object",
         "properties": {
+          "wholesale_price_book_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
           "rental": {
             "$ref": "#/components/schemas/SupplyRentalTerms"
           },
@@ -271294,6 +271373,12 @@
       "SupplyOrigin": {
         "type": "object",
         "properties": {
+          "protected_allocation_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
           "order_id": {
             "type": "string",
             "format": "uuid",

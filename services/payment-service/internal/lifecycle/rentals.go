@@ -112,9 +112,7 @@ func (s *Service) RentalBacking(ctx context.Context, id ids.ID) (RentalBacking, 
 	if e != nil {
 		return out, e
 	}
-	if !managed {
-		out.Intent, out.Allocation = nil, nil
-	} else if q.LegalPartyRef != q.Domain+":"+out.Buyer.String() {
+	if managed && q.LegalPartyRef != q.Domain+":"+out.Buyer.String() {
 		return RentalBacking{}, fail("RENTAL_QUOTE_MISMATCH")
 	}
 	return out, tx.Commit(ctx)

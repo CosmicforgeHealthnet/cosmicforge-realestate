@@ -323,7 +323,9 @@ S['ProjectLine']=fields(equipment='ProjectEquipment',id='ids.ID',kind='string',s
 S['ProjectLine']['properties']['invoice_required']={'type':'boolean','description':'Require three-way matching for every material purchase order before handover.'}
 S['ProjectInvoiceMatch']=fields(order_id='ids.ID',invoice_id='ids.ID',amount_minor='int64',quantity='string',digest='string',receipt_digest='string')
 S['ProjectLine']['properties']['type_id']={'type':'string','format':'uuid','example':UID}
-S['ProjectLineOutcome']=fields(hire='ProjectHireReceipt',line_id='ids.ID',request_id='ids.ID',amount_minor='int64',evidence_digest='string',booking_id='ids.ID',received_orders='int',consumed='string',waste='string',loss='string',returned='string')
+S['ProjectWorkmanship']=fields(warranty_id='ids.ID',booking_id='ids.ID',terms='string',starts_at='time.Time',ends_at='time.Time')
+S['ProjectWorkmanship']['required']=list(S['ProjectWorkmanship']['properties'])
+S['ProjectLineOutcome']=fields(workmanship='ProjectWorkmanship',hire='ProjectHireReceipt',line_id='ids.ID',request_id='ids.ID',amount_minor='int64',evidence_digest='string',booking_id='ids.ID',received_orders='int',consumed='string',waste='string',loss='string',returned='string')
 S['ProjectLineOutcome']['properties']['invoice_matches']=arr(ref('ProjectInvoiceMatch'))
 S['ProjectOutcome']=fields(grant_id='ids.ID',contract_id='ids.ID',schedule_digest='string',lines='[]ProjectLineOutcome',supply_total_minor='int64',currency='string',digest='string')
 S['ProjectHandover']=fields(id='ids.ID',version='int64',state='string',contractor_account_id='ids.ID',summary='string',inspector_account_id='ids.ID',finding='string',outcome='ProjectOutcome',digest='string')
@@ -349,8 +351,8 @@ S['CorporateRFQ']=fields(grant='SupplyRFQ',state='string',version='int64',suppli
 S['RFQApproval']=fields(version='int64',digest='string',approval_id='ids.ID')
 for model in ('SupplyReplacement','RFQProposal','RFQApproval','SupplyAwardRef','RFQLineInput'):
  S[model]['required']=[name for name in S[model]['properties'] if name not in ('allowed_brands','allowed_grades','replacement')]
-S['ManagedTerms']=fields(project_hire='ProjectHireRef',rental_tax_minor='int64',rental_deposit_minor='int64',rfq='SupplyAwardRef',claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
-S['SupplyOrigin']=fields(order_id='ids.ID',assignment_id='ids.ID',source_digest='string')
+S['ManagedTerms']=fields(wholesale_price_book_id='*ids.ID',project_hire='ProjectHireRef',rental_tax_minor='int64',rental_deposit_minor='int64',rfq='SupplyAwardRef',claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
+S['SupplyOrigin']=fields(protected_allocation_id='*ids.ID',order_id='ids.ID',assignment_id='ids.ID',source_digest='string')
 S['SupplyRentalAuthority']=fields(principal_id='ids.ID',approval_id='ids.ID',intent_id='ids.ID',allocation_id='ids.ID',invoice_digest='string')
 S['ManagedGrant']=fields(rental_authority='SupplyRentalAuthority',command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')
 S['SupplyDecision']=fields(usage_minutes='int64',id='ids.ID',action='string',version='int64',digest='string',reason='string')
@@ -360,7 +362,7 @@ S['SupplyDelivery']=fields(id='ids.ID',digest='string',reference='string',quanti
 S['SupplyQuoteLine']=fields(kind='string',description='string',brand='string',grade='string',quantity='int64',unit='string',unit_minor='int64')
 S['SupplyQuote']=fields(id='ids.ID',request_id='ids.ID',revision='int64',digest='string',demand='any',assessment='string',scope='string',warranty_terms='string',exclusions='string',warranty_days='int64',crew_size='int64',time_zone='string',starts_at='time.Time',valid_until='time.Time',duration_minutes='int64',total_minor='int64',currency='string',lines='[]SupplyQuoteLine')
 S['SupplyRentalTerms']=fields(agreement_digest='string',equipment_id='ids.ID',listing_version='int64',starts_at='time.Time',duration_units='int',rent_minor='int64',deposit_minor='int64')
-S['SupplyInvoice']=fields(rental='SupplyRentalTerms',order_id='ids.ID',command_id='ids.ID',source_digest='string',delivery_digest='string',amount_minor='int64',tax_minor='int64',fee_minor='int64',currency='string',policy_id='ids.ID',policy_version='string',requires_custody='bool',expires_at='time.Time',digest='string')
+S['SupplyInvoice']=fields(wholesale_price_book_id='*ids.ID',rental='SupplyRentalTerms',order_id='ids.ID',command_id='ids.ID',source_digest='string',delivery_digest='string',amount_minor='int64',tax_minor='int64',fee_minor='int64',currency='string',policy_id='ids.ID',policy_version='string',requires_custody='bool',expires_at='time.Time',digest='string')
 S['SupplyCheckout']=fields(version='int64',digest='string',email='string')
 S['SupplyCheckout']['required']=list(S['SupplyCheckout']['properties'])
 S['SupplyPayment']=fields(intent_id='ids.ID',amount_minor='int64',currency='string',state='string',settlement_state='string',funding_confirmed='bool',refunded_minor='int64',reversed_minor='int64')
@@ -397,7 +399,7 @@ route('POST','/supply/rfqs','finance:write','RFQProposal','CorporateRFQ',201,Tru
 route('GET','/supply/rfqs/{id}','finance:read',res='CorporateRFQ',notes='Read last observed private seller offers. Requires property maintenance:read.')
 route('POST','/supply/rfqs/{id}/approve','finance:approve','RFQApproval','CorporateRFQ',200,True,True,notes='Requires property maintenance:write and commercial approval bound to the exact PUBLISH operation, tender digest, version and ceiling.')
 route('POST','/supply/rfqs/{id}/reconcile','finance:write','BusinessSupplyRefresh','CorporateRFQ',200,True,True,notes='Publish an approved tender and refresh signed bids. Attach the exact rfq object to purchase request terms for each separate award approval.')
-route('GET','/supply/catalogue','maintenance:read',res='SupplyCatalogue',notes='Read published products, services, equipment or vendors in an authorized property context.')
+route('GET','/supply/catalogue','maintenance:read',res='SupplyCatalogue',notes='Read products, services, equipment, vendors or public wholesale prices for an authorized property. For wholesale purchases, approve the returned wholesale_price_book_id and the exact quantity, unit and total.')
 route('GET','/supply/orders/{id}/visit/feedback','finance:write',res='SupplyFeedbackReceipt',mfa=True,notes='Read actor-specific feedback receipts, case references and decisions. Requires maintenance:write at the property.')
 route('POST','/supply/orders/{id}/visit/feedback','finance:write','SupplyFeedbackInput','SupplyFeedbackReceipt',202,True,True,notes='Submit REVIEW, COMPLAINT or APPEAL against the booking version and report digest. Requires maintenance:write. The supplier verifies work and moderates independently.')
 route('GET','/supply/orders/{id}/visit','finance:write',res='SupplyVisit',mfa=True,notes='Read booked work and the exact submitted report. Requires maintenance:write at the property.')
@@ -549,7 +551,7 @@ for r in R:
  if method=='GET' and path.startswith('/api/v1/business/supply/') and path.rsplit('/',1)[1] in ('catalogue','orders','rentals','service-bookings','returns','warranties','rfqs'):
   parameters += [{'name':scope,'in':'query','schema':typ('ids.ID'),'description':'Optional restriction to this verified property ancestor.'} for scope in ('branch_id','department_id')]
   parameters += [{'name':'property_id','in':'query','required':True,'schema':typ('ids.ID')},{'name':'cursor','in':'query','schema':typ('ids.ID')}]
-  if path.endswith('/catalogue'):parameters += [{'name':'kind','in':'query','required':True,'schema':{'type':'string','enum':['products','services','equipment','vendors']}},{'name':'q','in':'query','schema':typ('string')},{'name':'region','in':'query','schema':typ('string')}]
+  if path.endswith('/catalogue'):parameters += [{'name':'kind','in':'query','required':True,'schema':{'type':'string','enum':['products','services','equipment','vendors','wholesale']}},{'name':'q','in':'query','schema':typ('string')},{'name':'region','in':'query','schema':typ('string')}]
  if path in ('/internal/v1/business-supply/provider-assignments/{id}/payment','/internal/v1/business-supply/provider-assignments/{id}/asset-service'):
   parameters.append({'name':'account_id','in':'query','required':True,'schema':typ('ids.ID')})
  if path=='/internal/v1/business-supply/project-authorizations/{id}/schedule':

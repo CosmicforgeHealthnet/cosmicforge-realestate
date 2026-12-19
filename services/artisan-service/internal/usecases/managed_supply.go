@@ -109,6 +109,9 @@ func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award 
 			return staleManaged()
 		}
 		t := g.Terms
+		if t.WholesaleBook != nil && (in.Source != "BUSINESS" || in.Organisation == nil || g.Assignment != g.Command || award) {
+			return staleManaged()
+		}
 		if (t.RFQ != nil) != award || award && (g.Assignment != g.Command || g.Action != domainkit.ManagedPurchase) {
 			return staleManaged()
 		}
@@ -215,6 +218,9 @@ func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award 
 			}
 		}
 		if rec.claimDelivery != nil {
+			if e = bindReturnAllocation(ctx, tx, rec.ID, *rec.claimDelivery, g); e != nil {
+				return domainkit.Change{}, e
+			}
 			event := domainkit.SupplyClaimEvent{Request: rec.ID, Version: 1, Kind: t.Claim, Action: "OPEN", State: rec.State, Reason: t.Scope, Previous: t.Delivery}
 			if e = recordClaimEvent(ctx, tx, event, *rec.claimDelivery, nil, &g.Approval); e != nil {
 				return domainkit.Change{}, e
@@ -229,9 +235,12 @@ func (rec *managedRecord) reserve(ctx context.Context, tx pgx.Tx, t domainkit.Ma
 	if e := checks.lock(ctx, tx, q); e != nil {
 		return e
 	}
-	line, e := quoteProduct(ctx, tx, q.Lines[0].CommerceLine, nil)
+	line, e := priceProduct(ctx, tx, q.Lines[0].CommerceLine, nil, pricingContext{BusinessBook: t.WholesaleBook, Through: t.Deadline})
 	if e != nil {
 		return e
+	}
+	if t.WholesaleBook != nil && !line.Wholesale {
+		return wholesaleUnavailable()
 	}
 	return rec.reserveQuoted(ctx, tx, t, checks, line)
 }

@@ -5109,6 +5109,17 @@ components:
         - version
         - created_at
       type: object
+    DispatchArea:
+      properties:
+        lat_e1:
+          type:
+            - integer
+            - "null"
+        lon_e1:
+          type:
+            - integer
+            - "null"
+      type: object
     DisputeEvidenceView:
       properties:
         created_at:
@@ -6603,6 +6614,8 @@ components:
           items:
             $ref: '#/components/schemas/QuoteItem'
           type: array
+        milestone:
+          type: string
         option_group_id:
           format: uuid
           type:
@@ -8059,6 +8072,11 @@ components:
           type:
             - string
             - "null"
+        wholesale_price_book_id:
+          format: uuid
+          type:
+            - string
+            - "null"
       required:
         - source_version
         - listing_id
@@ -8120,6 +8138,9 @@ components:
           format: uuid
           type: string
         variant_id:
+          format: uuid
+          type: string
+        wholesale_price_book_id:
           format: uuid
           type: string
       type: object
@@ -9996,6 +10017,8 @@ components:
           $ref: '#/components/schemas/ShortletFigures'
         sources:
           type: string
+        supply:
+          $ref: '#/components/schemas/SupplyFigures'
         to:
           type: string
         yield:
@@ -10009,6 +10032,7 @@ components:
             - integer
             - "null"
       required:
+        - supply
         - from
         - to
         - properties
@@ -10923,6 +10947,10 @@ components:
           type: string
         waste:
           type: string
+        workmanship:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectWorkmanship'
+            - type: "null"
       required:
         - line_id
         - request_id
@@ -11067,6 +11095,29 @@ components:
       required:
         - previous_digest
         - reason
+      type: object
+    ProjectWorkmanship:
+      properties:
+        booking_id:
+          format: uuid
+          type: string
+        ends_at:
+          format: date-time
+          type: string
+        starts_at:
+          format: date-time
+          type: string
+        terms:
+          type: string
+        warranty_id:
+          format: uuid
+          type: string
+      required:
+        - warranty_id
+        - booking_id
+        - terms
+        - starts_at
+        - ends_at
       type: object
     PropertySummary:
       properties:
@@ -13311,6 +13362,34 @@ components:
         - source_digest
         - items
       type: object
+    SupplyFigures:
+      properties:
+        funded:
+          additionalProperties:
+            type: integer
+          description: First verified funding per supply order, including refundable deposits, by currency
+          type: object
+        refunded:
+          additionalProperties:
+            type: integer
+          description: Increases in cumulative verified refunds
+          type: object
+        rental_deposits:
+          additionalProperties:
+            type: integer
+          description: Refundable rental deposits included in funded
+          type: object
+        reversed:
+          additionalProperties:
+            type: integer
+          description: Increases in cumulative verified reversals
+          type: object
+      required:
+        - funded
+        - rental_deposits
+        - refunded
+        - reversed
+      type: object
     SupplyHandover:
       properties:
         assignment_id:
@@ -13404,6 +13483,11 @@ components:
           type: string
         tax_minor:
           type: integer
+        wholesale_price_book_id:
+          format: uuid
+          type:
+            - string
+            - "null"
       required:
         - order_id
         - command_id
@@ -14525,6 +14609,10 @@ components:
       type: object
     UrgentRepair:
       properties:
+        area:
+          oneOf:
+            - $ref: '#/components/schemas/DispatchArea'
+            - type: "null"
         callout_minor:
           type: integer
         incident:

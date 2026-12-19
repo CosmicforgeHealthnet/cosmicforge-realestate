@@ -31,7 +31,12 @@ func startProviderJourney(t *testing.T, rental bool) *providerJourney {
 
 func startProviderTest(t *testing.T, roles []string, categories ...string) *providerJourney {
 	t.Helper()
-	p := startCrossPlatform(t)
+	return startProviderTestForSources(t, false, roles, categories...)
+}
+
+func startProviderTestForSources(t *testing.T, withOwner bool, roles []string, categories ...string) *providerJourney {
+	t.Helper()
+	p := startCrossPlatformWithOwner(t, withOwner)
 	if len(categories) > 0 {
 		// Restrict category activation to this disposable, loopback test rail.
 		allowed := `"MANAGER_FEE","` + strings.Join(categories, `","`) + `"`

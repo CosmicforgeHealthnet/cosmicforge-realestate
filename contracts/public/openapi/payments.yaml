@@ -5640,6 +5640,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "model": {
+            "type": "string"
+          },
           "policy_version": {
             "type": "string"
           },
@@ -6305,6 +6308,63 @@
         ],
         "type": "object"
       },
+      "ClaimSettlementCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "award_digest": {
+            "type": "string"
+          },
+          "provider_account_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_account_id",
+          "award_digest"
+        ],
+        "type": "object"
+      },
+      "ClaimSettlementReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "award_digest": {
+            "type": "string"
+          },
+          "claim_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "evidence_digest": {
+            "type": "string"
+          },
+          "provider_account_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "receipt_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "settled_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "claim_id",
+          "provider_account_id",
+          "state",
+          "award_digest",
+          "evidence_digest",
+          "settled_at"
+        ],
+        "type": "object"
+      },
       "Component": {
         "additionalProperties": false,
         "properties": {
@@ -6345,6 +6405,168 @@
           "amount_minor",
           "payer_ref",
           "recurrence"
+        ],
+        "type": "object"
+      },
+      "DeliveryBacking": {
+        "additionalProperties": false,
+        "properties": {
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "checkout_url": {
+            "type": "string"
+          },
+          "fee_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "intent_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payer_ref": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refunded_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "released_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reversed": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "tax_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_id",
+          "job_id",
+          "payer_ref",
+          "terms_digest",
+          "amount_minor",
+          "tax_minor",
+          "fee_minor",
+          "state",
+          "released_minor",
+          "refunded_minor",
+          "reversed"
+        ],
+        "type": "object"
+      },
+      "DeliveryCollection": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "terms": {
+            "additionalProperties": false,
+            "properties": {
+              "agreement_digest": {
+                "type": "string"
+              },
+              "amount_minor": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "carrier_workspace_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "expires_at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "fee_minor": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "invoice_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "job_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "order_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "payment_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "policy_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "policy_version": {
+                "type": "string"
+              },
+              "proof_ref": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "tax_minor": {
+                "format": "int64",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "payment_id",
+              "invoice_id",
+              "order_id",
+              "job_id",
+              "carrier_workspace_id",
+              "proof_ref",
+              "agreement_digest",
+              "policy_id",
+              "policy_version",
+              "amount_minor",
+              "tax_minor",
+              "fee_minor",
+              "expires_at"
+            ],
+            "type": "object"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "terms",
+          "terms_digest",
+          "action"
         ],
         "type": "object"
       },
@@ -6917,6 +7139,9 @@
           },
           "terms_digest": {
             "type": "string"
+          },
+          "wholesale": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -7905,6 +8130,130 @@
         ],
         "type": "object"
       },
+      "PolicyRevenue": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "allocated_gross_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "allocations": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "beneficiary_net_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "collection_reversals_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "commission_allocated_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "commission_posted_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "commission_posted_under_review_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "commission_released_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "confirmed_refunds_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "deposits_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "gmv_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "legal_entity": {
+                  "type": "string"
+                },
+                "other_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "review_allocations": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "settled_allocations": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "tax_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "legal_entity",
+                "allocations",
+                "settled_allocations",
+                "review_allocations",
+                "allocated_gross_minor",
+                "gmv_minor",
+                "tax_minor",
+                "deposits_minor",
+                "other_minor",
+                "beneficiary_net_minor",
+                "commission_allocated_minor",
+                "commission_released_minor",
+                "commission_posted_minor",
+                "commission_posted_under_review_minor",
+                "confirmed_refunds_minor",
+                "collection_reversals_minor"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "policy_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "policy_key": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_id",
+          "policy_key",
+          "policy_version",
+          "currency",
+          "observed_at",
+          "items"
+        ],
+        "type": "object"
+      },
       "PolicySelector": {
         "additionalProperties": false,
         "properties": {
@@ -7956,6 +8305,120 @@
           "account_id",
           "vendor_blocked",
           "artisan_blocked"
+        ],
+        "type": "object"
+      },
+      "ProviderOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "authority_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "collection": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "funded": {
+            "type": "boolean"
+          },
+          "intent_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "allocated_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "disputed": {
+                  "type": "boolean"
+                },
+                "line_id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "paid_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "payout_reversed": {
+                  "type": "boolean"
+                },
+                "refund_reversed": {
+                  "type": "boolean"
+                },
+                "refunded_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "released_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "reserved_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line_id",
+                "state",
+                "allocated_minor",
+                "released_minor",
+                "reserved_minor",
+                "paid_minor",
+                "refunded_minor",
+                "disputed",
+                "payout_reversed",
+                "refund_reversed"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "quote_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reversed": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string"
+          },
+          "wallet_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authority_id",
+          "wallet_id",
+          "quote_id",
+          "intent_id",
+          "allocation_id",
+          "role",
+          "currency",
+          "collection",
+          "funded",
+          "reversed",
+          "lines"
         ],
         "type": "object"
       },
@@ -10595,6 +11058,7 @@
     "ALLOCATION_LINE_NOT_FOUND",
     "ALLOCATION_NOT_RELEASE_ELIGIBLE",
     "ALLOCATION_VERSION_CONFLICT",
+    "AMBIGUOUS_EARNINGS_AUTHORITY",
     "AMOUNT_SPECIFIC_REMEDY_WORKFLOW_REQUIRED",
     "APPROVED_CUSTODY_REQUIRED",
     "APPROVED_INTERNAL_RESERVE_REQUIRED",
@@ -10616,6 +11080,7 @@
     "BENEFICIARY_ENTITLEMENT_LIMIT",
     "BENEFICIARY_ENTITLEMENT_MISMATCH",
     "BENEFICIARY_WALLET_REQUIRED",
+    "BOOKING_BACKING_NOT_FOUND",
     "BOOKING_QUOTE_MISMATCH",
     "BUSINESS_EVIDENCE_REQUIRED",
     "BUSINESS_EVIDENCE_SERVICE_REQUIRED",
@@ -10640,8 +11105,12 @@
     "CATEGORY_CONDITION_MISMATCH",
     "CHALLENGE_DEADLINE_EXPIRED",
     "CHARGE_CONTEXT_MISMATCH",
+    "CLAIM_SETTLEMENT_MISMATCH",
+    "CLAIM_SETTLEMENT_NOT_FOUND",
+    "CLAIM_SETTLEMENT_UNAVAILABLE",
     "CLOSED_IDENTITY_RETAINED",
     "COMMERCE_ENTITLEMENT_MISMATCH",
+    "COMMERCE_POLICY_REQUIRED",
     "COMMERCE_QUOTE_EXPIRED",
     "COMMISSION_AUTHORITY_REQUIRED",
     "COMMISSION_CONTRACT_REQUIRED",
@@ -10664,6 +11133,11 @@
     "CUSTOMER_FUNDED_WALLET_REQUIRED",
     "CUSTOMER_FUNDING_POLICY_REQUIRED",
     "CUSTOMER_WALLET_REQUIRED",
+    "DELIVERY_PARTIES_REQUIRED",
+    "DELIVERY_POLICY_REQUIRED",
+    "DELIVERY_QUOTE_MISMATCH",
+    "DELIVERY_RELEASE_NOT_READY",
+    "DELIVERY_TERMS_REQUIRED",
     "DEPOSIT_CLAIM_DEADLINE_EXPIRED",
     "DEPOSIT_CONTEXT_MISMATCH",
     "DEPOSIT_IMMUTABLE",
@@ -10725,9 +11199,11 @@
     "INTERNAL_FUNDING_REQUIRES_WALLET_REMEDY",
     "INVALID_ALLOCATION",
     "INVALID_CASH_AGGREGATE",
+    "INVALID_CLAIM_SETTLEMENT_SCOPE",
     "INVALID_COMPONENT_FEE",
     "INVALID_COMPONENT_TAX",
     "INVALID_CURSOR",
+    "INVALID_DELIVERY_ACTION",
     "INVALID_DEPOSIT_TYPE",
     "INVALID_EVIDENCE_STATUS",
     "INVALID_ID",
@@ -10819,7 +11295,9 @@
     "PROVIDER_ENTITY_MISMATCH",
     "PROVIDER_LINE_REQUIRED",
     "PROVIDER_MIGRATION_EVIDENCE_REQUIRED",
+    "PROVIDER_OUTCOME_NOT_FOUND",
     "PROVIDER_UNAVAILABLE",
+    "PROVIDER_WORKER_REQUIRED",
     "QUOTE_PAYABLE_MISMATCH",
     "READBACK_NOT_DEAD_LETTERED",
     "RECIPIENT_VERIFICATION_UNAVAILABLE",
@@ -10882,6 +11360,7 @@
     "REVIEW_DEADLINE_OVERRIDE_REQUIRED",
     "REVOCATION_EVIDENCE_REQUIRED",
     "ROLE_LEGAL_PARTY_MISMATCH",
+    "SELLER_FREIGHT_AUTHORITY_REQUIRED",
     "SEPARATION_OF_DUTIES_REQUIRED",
     "SETTLEMENT_CONTEXT_MISMATCH",
     "SETTLEMENT_UNAVAILABLE",
@@ -10927,6 +11406,7 @@
     "WALLET_RESTRICTED",
     "WALLET_SPEND_POLICY_DISABLED",
     "WALLET_TRANSFER_NOT_FOUND",
+    "WHOLESALE_COMMITMENT_MISMATCH",
     "WITHDRAWAL_APPROVAL_ALREADY_USED",
     "WITHDRAWAL_APPROVAL_REQUIRED",
     "WITHDRAWAL_POLICY_DISABLED"

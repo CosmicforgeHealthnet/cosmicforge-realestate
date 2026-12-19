@@ -35,3 +35,11 @@ An optional `replacement` object identifies the current `asset_id` and `version`
 - `TestBusinessRFQ` exercises source creation, independent approval, wrong-service denial, forged seller rejection, refresh replay, modified price rejection, exact authorization and duplicate purchase prevention.
 - `TestBusinessProcurement` exercises a changed source digest, invitation privacy, competing offers, wrong-organization denial, stale price and version rejection, two supplier orders totaling seven units and a single commitment per bid.
 - `TestBusinessSupplyOrder` and `TestBusinessManagerWarranty` cover source authorization, signed delivery observations and return or warranty requests. The RFQ tests use signed counterpart fixtures. They do not establish an end-to-end corporate procurement process result.
+
+## Wholesale orders
+
+A Business buyer with property access can use `GET /supply/catalogue?kind=wholesale&property_id={property_id}`. Branch and department restrictions apply. The signed Provider catalogue lists current public wholesale price books from approved sellers, including the SKU, unit, tier prices, minimum quantity and validity window. Books with any restricted pricing audience are excluded. No customer list or private tier is returned.
+
+Use `SUPPLY_PURCHASE` on the ordinary purchase request with the returned `wholesale_price_book_id`, listing version, SKU, quantity, unit, tax, gross amount and expiry. Each price book revision has a distinct immutable ID. The company approves that exact request using the existing budget, signatory and separation of duties checks. A project bid, Owner or manager command cannot claim the wholesale price by substituting a book ID.
+
+At commitment, Provider compares the latest book with the approved ID, verifies wholesale eligibility and prices the exact quantity. Expired and superseded books require a fresh offer. A wholesale invoice includes the same book ID and uses the `VENDOR_WHOLESALE` financial policy. The protected company allocation, receipt and return controls follow the [managed supply workflow](managed-supply.md).

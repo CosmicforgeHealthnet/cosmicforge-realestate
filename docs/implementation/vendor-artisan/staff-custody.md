@@ -20,3 +20,9 @@ The assigned employee reads `GET /employees/custody` and acknowledges physical r
 Revocation ends the live membership and team placement. The database opens an exit case and withdraws future shifts. The existing crew flow releases the affected crew and withdraws pending change requests. Owners must assign qualified replacements through the normal booking path. An invitation alone cannot transfer job authority.
 
 Owners review outstanding cases at `GET /employees/handovers`. Resolve assets, reassign or retire named reviewer rules, and replace the lead on open bookings. The owner records the resolution via `POST /employees/{id}/handover` with the revoked membership version and a reason. The command rejects stale or incomplete cases. Accepted work, prior acknowledgements and count decisions remain available in the source records. Personal sessions in unrelated workspaces retain only their independently authorized rights.
+
+## Pricing authority
+
+Use a company invitation or a named role with `VENDOR_PRICING` to delegate price book creation. The member needs a recent step-up, an active company membership, an active Vendor grant and unexpired approval for the SKU's category. The price change requires both the current product version and the preceding price book version. Wholesale terms also require an eligible, published wholesale product.
+
+The permission covers the company's approved categories. It gives no access to payouts, product publication, consolidated reports, warehouse authority or crew scheduling. A member can hold other explicitly assigned permissions. Retiring a role template prevents pending acceptance and preserves the exact permissions accepted previously. Recreating a label issues a new template ID. Revoke the individual membership to withdraw the existing authority.

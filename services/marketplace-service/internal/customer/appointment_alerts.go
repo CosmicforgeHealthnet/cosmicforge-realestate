@@ -20,12 +20,15 @@ import (
 
 const AppointmentConsumer = "marketplace-appointment-alerts"
 
-var appointmentTopics = []string{"artisan.crew.changed.v1", "artisan.visit.changed.v1", "artisan.occurrence.alert.v1", "artisan.field.changed.v1", "artisan.product_recall.changed.v1"}
+var appointmentTopics = []string{"artisan.crew.changed.v1", "artisan.visit.changed.v1", "artisan.occurrence.alert.v1", "artisan.field.changed.v1", "artisan.product_recall.changed.v1", "artisan.restriction.changed.v1"}
 
 // A broker message nominates a source event. It can never choose a buyer,
 // destination, template or message body.
 func AppointmentHandler() domainkit.Handler {
 	return domainkit.UpstreamHandler(platform.ArtisanService, appointmentTopics, func(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
+		if e.EventType == "artisan.restriction.changed.v1" {
+			return queueRestriction(ctx, tx, e)
+		}
 		if e.EventType == "artisan.product_recall.changed.v1" {
 			return queueCustomerRecall(ctx, tx, e)
 		}

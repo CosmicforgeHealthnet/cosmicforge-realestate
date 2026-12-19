@@ -40,12 +40,34 @@ func exerciseSupplierCatalogue(t *testing.T, run commerceScenario, extra *extraS
 	exerciseCatalogue(t, run, extra, false, finance...)
 }
 func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier, servicing bool, finance ...http.Handler) {
+	exerciseCataloguePath(t, run, extra, servicing, false, finance...)
+}
+func TestFreightSettlement(t *testing.T) { exerciseCataloguePath(t, nil, nil, false, true) }
+func exerciseCataloguePath(t *testing.T, run commerceScenario, extra *extraSupplier, servicing, freight bool, finance ...http.Handler) {
+	var contract *usecases.CarrierContract
+	if freight {
+		contract = &usecases.CarrierContract{Service: ids.New(), Agreement: ids.New(), Revision: 1, Tax: 12}
+	}
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, pauseRead atomic.Bool
 	const inFlight = 8
-	reading, resume := make(chan struct{}, inFlight), make(chan struct{})
+	const pauseLoad = 100
+	reading, resume := make(chan struct{}, pauseLoad), make(chan struct{})
 	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if freight && r.URL.Path == "/internal/v1/financial-attestations" {
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+				return
+			}
+			body["state"] = "ATTESTED"
+			body["expires_at"] = time.Now().UTC().Add(8 * 24 * time.Hour)
+			body["attestation_id"] = ids.New()
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": body})
+			return
+		}
 		if len(finance) > 0 && r.URL.Path == "/internal/v1/financial-attestations" {
 			finance[0].ServeHTTP(w, r)
 			return
@@ -91,7 +113,7 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 		}
 		if run == nil {
 			key := []byte(ids.New().String())
-			return usecases.NewWithCarrier(rt, client, &testCarrier{t: t, key: key, quote: ids.New(), job: ids.New()}, key)
+			return usecases.NewWithCarrier(rt, client, &testCarrier{t: t, contract: contract, key: key, quote: ids.New(), job: ids.New()}, key)
 		}
 		return usecases.NewWithVerification(rt, client)
 	})
@@ -205,11 +227,13 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 	revoked.Store(false)
 	// Pause while a proof read is in flight, after the initial eligibility snapshot.
 	contenders := []domainkit.CommerceHoldRequest{q}
-	for len(contenders) < inFlight {
+	for len(contenders) < pauseLoad {
 		contenders = append(contenders, quote(a, b))
 	}
 	pauseRead.Store(true)
-	paused := make(chan domaintest.Response, inFlight)
+	// Wait for eight proof reads before pausing. The rest can be
+	// queued behind the caller's connection pool while authority changes.
+	paused := make(chan domaintest.Response, pauseLoad)
 	for _, req := range contenders {
 		go func() { paused <- hold(req) }()
 	}
@@ -225,11 +249,11 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 	exec("UPDATE provider_role_grants SET state='PAUSED' WHERE role='VENDOR'")
 	pauseRead.Store(false)
 	close(resume)
-	for range inFlight {
+	for range pauseLoad {
 		expect(<-paused, 409)
 	}
 	counts(0, 0, 0, 0)
-	t.Logf("role pause blocked %d outstanding holds with no reservation or stock movement", inFlight)
+	t.Logf("role pause blocked %d attempts (%d confirmed in flight) with no reservation or stock movement", pauseLoad, inFlight)
 	exec("UPDATE provider_role_grants SET state='ACTIVE' WHERE role='VENDOR'")
 	exec("UPDATE vendor_products SET state='PAUSED' WHERE id=$1", b.Product)
 	expect(hold(q), 409)
@@ -439,7 +463,7 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 	var previousPhoto *ids.ID
 	// Use verified-payment state fixtures to isolate manifest and inspection checks.
 	for i, outcome := range []string{"DAMAGED", "SHORTAGE", "ACCEPTED", "EXPIRY"} {
-		if servicing && outcome != "ACCEPTED" {
+		if (servicing || freight) && outcome != "ACCEPTED" {
 			continue
 		}
 		seller := owners[b.Variant]
@@ -464,6 +488,10 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 		path := "/vendor/orders/" + o["id"].(string)
 		exec("UPDATE vendor_checkout_holds SET state='PAID' WHERE quote_id=$1", buy.Quote)
 		exec("UPDATE vendor_seller_orders SET state='PAID' WHERE id=$1", o["id"])
+		var settle func()
+		if freight {
+			settle = freightProvider(t, k, proofs, contract, ids.MustParse(o["id"].(string)), seller, sellerID, verify.URL)
+		}
 		pick := map[string]any{"line_id": o["lines"].([]any)[0].(map[string]any)["id"], "window_id": window, "quantity": "1", "version": 1}
 		post := func(path string, data any) domaintest.Response {
 			return k.Actor(seller, "POST", path, ids.New().String(), data)
@@ -621,6 +649,9 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 				advance("DISPATCHED", 5)
 				advance("DISPATCHED", 5)
 				advance("DELIVERED", 6)
+				if !servicing {
+					checkDeliveryPayable(t, k, seller, sellerID, shipment, false)
+				}
 			} else {
 				checkDeliveryAdvice(t, k, seller, depots[b.Variant], input.Destination)
 				expect(k.Actor(seller, "GET", url+"/delivery-instructions", "", nil), 403)
@@ -744,6 +775,13 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 			t.Fatal("invalid inspection evidence", e)
 		}
 		if outcome == "ACCEPTED" {
+			if !servicing {
+				checkDeliveryPayable(t, k, seller, sellerID, shipment, true)
+				if freight {
+					settle()
+					return
+				}
+			}
 			if order.Data()["state"] != "COLLECTED" {
 				t.Fatal(string(order.Raw))
 			}

@@ -114,6 +114,7 @@ func (s *svc) readSupply(w http.ResponseWriter, r *http.Request) {
 		var visit json.RawMessage
 		if j.Booking != nil {
 			e = s.rt.Pool.QueryRow(ctx, `SELECT jsonb_build_object('id',b.id,'version',b.version,'state',b.visit_state,'report_digest',b.report_digest,
+ 'workmanship',(SELECT `+projectWorkmanship+` FROM project_trade_warranties pw WHERE pw.booking_id=b.id AND pw.request_id=b.buyer_ref),
  'worker_names',(SELECT jsonb_agg(q.worker_name ORDER BY ca.lead_worker DESC,ca.id) FROM artisan_crew_assignments ca
  JOIN artisan_worker_shifts sh ON sh.id=ca.shift_id JOIN artisan_worker_checks q ON q.id=sh.qualification_id
  WHERE ca.booking_id=b.id AND ca.slot_id=b.slot_id AND ca.released_at IS NULL)) FROM artisan_service_bookings b WHERE b.id=$1 AND b.buyer_ref=$2`, *j.Booking, id).Scan(&visit)

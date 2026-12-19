@@ -96,7 +96,8 @@ func feedbackSubject(ctx context.Context, tx pgx.Tx, in domainkit.BuyerFeedback,
 		scope.Proof, related, in.Buyer, in.SourceID, in.Detail, in.Signal, scope.Listing, in.Evidence).Scan(&scope.Proof); err != nil {
 		return scope, err
 	}
-	return scope, nil
+	err = recordInvestigationFacts(ctx, tx, &scope)
+	return scope, err
 }
 
 func (s *svc) submitFeedback(report bool) http.HandlerFunc {
@@ -151,7 +152,13 @@ func (s *svc) storeFeedback(ctx context.Context, tx pgx.Tx, scope feedbackScope,
 	}
 	id := ids.New()
 	tag, e := tx.Exec(ctx, `INSERT INTO provider_feedback(id,kind,parent_id,workspace_id,role,category_case_id,listing_id,source_kind,source_id,buyer_ref,author_role,author_ref,dimensions,detail,signal,evidence,provenance)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT DO NOTHING`, id, kind, parent, scope.Workspace, scope.Role, scope.Category, scope.Listing, scope.Source, scope.SourceID, scope.Buyer, author, domainkit.ActorID(ctx), in.Dimensions, strings.TrimSpace(in.Detail), in.Signal, in.Evidence, scope.Proof)
+ SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
+ $17::jsonb||jsonb_build_object('legal_type',w.legal_type,'category_key',c.category_key,
+ 'mixed',CASE $8::text WHEN 'BOOKING' THEN EXISTS(SELECT FROM provider_mixed_checkouts WHERE booking_id=$9)
+ WHEN 'ORDER_LINE' THEN EXISTS(SELECT FROM provider_mixed_checkouts m JOIN vendor_order_lines l ON l.order_id=m.order_id WHERE l.id=$9)
+ ELSE false END,'emergency',$8='BOOKING' AND EXISTS(SELECT FROM artisan_service_bookings b WHERE b.id=$9 AND b.snapshot->'quote'->'demand' ? 'urgent'))
+ FROM provider_workspaces w JOIN provider_category_verification_cases c ON c.workspace_id=w.id AND c.id=$6
+ WHERE w.id=$4 AND c.provider_role=$5 ON CONFLICT DO NOTHING`, id, kind, parent, scope.Workspace, scope.Role, scope.Category, scope.Listing, scope.Source, scope.SourceID, scope.Buyer, author, domainkit.ActorID(ctx), in.Dimensions, strings.TrimSpace(in.Detail), in.Signal, in.Evidence, scope.Proof)
 	if e != nil {
 		return domainkit.Change{}, e
 	}

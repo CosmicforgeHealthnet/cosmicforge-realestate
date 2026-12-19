@@ -101,12 +101,31 @@ def inventory():
                     for p in (ROOT / "contracts/events/artisans").glob("*.schema.json"))
     sources = "\n".join(read(p) for p in sorted(USECASES.glob("*.go")) if not p.name.endswith("_test.go"))
     worker = sources.split("func (s *svc) sweepProvider(", 1)[1].split("\n}", 1)[0]
-    sweep = sorted(set(re.findall(r"s\.(\w+)\(ctx\)", worker)))
+    steps = re.findall(r'\{"(\w+)", s\.(\w+)\}', worker)
+    sweep = sorted({method for _, method in steps})
+    references = [name for name in re.findall(r"\bs\.(\w+)", worker) if name not in ("mail", "runSweepSteps")]
+    if len(steps) != len(sweep) or any(label != method for label, method in steps) or sorted(references) != sweep:
+        raise ValueError("Check sweep registrations against the observed worker names")
     durable = sorted(set(re.findall(r'\b\w*Consumer\s*=\s*"(artisan-service-[\w-]+)"', sources)))
     broker = read(ROOT / "infrastructure/docker/staging/broker.conf")
+    finance = re.findall(r'"(finance\.[\w.]+\.v1)":\s*"(artisan-service-[\w-]+)"', sources)
+    expected = {f"$JS.API.CONSUMER.CREATE.REALESTATE_FINANCE.{name}.realestate.{subject}"
+                for subject, name in finance}
+    granted = set(re.findall(r'"(\$JS\.API\.CONSUMER\.CREATE\.REALESTATE_FINANCE\.artisan-service-[^"]+)"', broker))
+    if not finance or expected != granted or len(set(name for _, name in finance)) != len(finance):
+        raise ValueError("Check exact finance filters for the Provider worker")
+    for subject, _ in finance:
+        if not (ROOT / "contracts/events/payments" / (subject + ".schema.json")).is_file():
+            raise ValueError(f"Missing Payment contract {subject}")
+    durable = sorted(durable + [name for _, name in finance])
     for name in durable:
         if f".{name}\"" not in broker:
             raise ValueError(f"Check staging consumer {name}")
+    customer = ROOT / "services/marketplace-service/internal/customer"
+    for filename, constant in [("appointment_alerts.go", "AppointmentConsumer"), ("commitments.go", "CommerceConsumer")]:
+        consumer = re.search(rf'\b{constant}\s*=\s*"([^"]+)"', read(customer / filename))
+        if not consumer or f"REALESTATE_ARTISAN.{consumer[1]}\"" not in broker:
+            raise ValueError(f"Missing Marketplace durable for {constant}")
     if not sweep or not durable:
         raise ValueError("Missing worker inventory")
     schema = migrations()

@@ -36,6 +36,7 @@ type QuoteRequest struct {
 	Lines    []CommerceLine    `json:"lines"`
 }
 type QuotedLine struct {
+	Wholesale             bool            `json:"wholesale,omitempty"`
 	AllowWarrantyHandover bool            `json:"allow_warranty_handover,omitempty"`
 	AllowWarrantyTransfer bool            `json:"allow_warranty_transfer,omitempty"`
 	PriceScope            string          `json:"price_scope,omitempty"`

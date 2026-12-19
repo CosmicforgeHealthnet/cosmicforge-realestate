@@ -5,8 +5,37 @@ import (
 	"time"
 )
 
+const (
+	ServicePeriod  = "SERVICE_PERIOD"
+	StaffedShift   = "STAFFED_SHIFT"
+	TradeMilestone = "TRADE_MILESTONE"
+)
+
+// BookingPolicy identifies an accepted visit. Even a recurring service
+// needs a separate one-time consent for every occurrence.
+type BookingPolicy struct {
+	Key, Contract, Component, Evidence string
+}
+
+func BookingPolicyFor(model string) (BookingPolicy, bool) {
+	switch model {
+	case "":
+		return BookingPolicy{"ARTISAN_SERVICE", "VISIT", "LABOUR", "COMPLETION"}, true
+	case ServicePeriod:
+		return BookingPolicy{"ARTISAN_RECURRING", "SERVICE_PERIOD", "LABOUR", "SERVICE_PERIOD"}, true
+	case TradeMilestone:
+		return BookingPolicy{"ARTISAN_TRADE", TradeMilestone, "MILESTONE", "MILESTONE"}, true
+	case StaffedShift:
+		return BookingPolicy{"ARTISAN_MANPOWER", "STAFFED_SHIFT", "MANPOWER", "ATTENDANCE"}, true
+	default:
+		return BookingPolicy{}, false
+	}
+}
+
 // BookingCharge is one accepted visit. A series does not authorize future debits.
 type BookingCharge struct {
+	Milestone string    `json:"milestone,omitempty"`
+	Model     string    `json:"model,omitempty"`
 	Booking   ids.ID    `json:"booking_id"`
 	Payment   ids.ID    `json:"payment_id"`
 	Agreement string    `json:"agreement_digest"`
@@ -29,6 +58,7 @@ type BookingConsent struct {
 	Authorize bool   `json:"authorize"`
 }
 type BookingBacking struct {
+	Model      string        `json:"model,omitempty"`
 	Booking    ids.ID        `json:"booking_id"`
 	Quote      ids.ID        `json:"quote_id"`
 	Buyer      ids.ID        `json:"buyer_ref"`

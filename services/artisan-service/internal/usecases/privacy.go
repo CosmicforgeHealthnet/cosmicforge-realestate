@@ -58,7 +58,7 @@ func (s *svc) privacyPreferences(w http.ResponseWriter, r *http.Request) {
 		}
 		var v int64
 		e := tx.QueryRow(ctx, `UPDATE provider_privacy_preferences SET consent=$2,accessible_format=$3,assistant_id=$4,assisted_until=$5,version=version+1
-  WHERE account_id=$1 AND version=$6 AND (NOT restricted OR NOT $2) RETURNING version`, actor, in.Consent, in.Format, in.Assistant, in.Until, in.Version).Scan(&v)
+  WHERE account_id=$1 AND version=$6 AND (NOT restricted OR (NOT $2 AND $4::uuid IS NULL)) RETURNING version`, actor, in.Consent, in.Format, in.Assistant, in.Until, in.Version).Scan(&v)
 		if errors.Is(e, pgx.ErrNoRows) {
 			e = privacyChanged()
 		}
@@ -70,8 +70,11 @@ func (s *svc) readPreferences(w http.ResponseWriter, r *http.Request) {
 	var data json.RawMessage
 	e := s.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('optional_consent',coalesce(p.consent,false),'restricted',coalesce(p.restricted,false),
  'accessible_format',coalesce(p.accessible_format,'STANDARD'),'version',coalesce(p.version,1),
- 'assistant_id',CASE WHEN p.assisted_until>now() THEN p.assistant_id END,'assisted_until',CASE WHEN p.assisted_until>now() THEN p.assisted_until END)
- FROM domain_accounts a LEFT JOIN provider_privacy_preferences p ON p.account_id=a.id WHERE a.id=$1`, domainkit.ActorID(r.Context())).Scan(&data)
+ 'assistant_id',CASE WHEN g.current_grant THEN p.assistant_id END,'assisted_until',CASE WHEN g.current_grant THEN p.assisted_until END)
+ FROM domain_accounts a LEFT JOIN provider_privacy_preferences p ON p.account_id=a.id
+ CROSS JOIN LATERAL (SELECT NOT p.restricted AND p.assisted_until>now() AND EXISTS(
+ SELECT FROM provider_staff g WHERE g.invited_by=a.id AND g.account_id=p.assistant_id AND g.state='ACTIVE') AS current_grant) g
+ WHERE a.id=$1`, domainkit.ActorID(r.Context())).Scan(&data)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return
@@ -152,6 +155,18 @@ func (s *svc) requestPrivacy(action string) http.HandlerFunc {
 			} else if !slices.Contains([]string{"ACCESS", "EXPORT", "CORRECT", "RESTRICT", "ERASE"}, in.Action) {
 				return domainkit.Change{}, apperrors.InvalidRequest("Choose a supported privacy request.")
 			}
+			if in.Action == "CORRECT" || in.Action == "ERASE" {
+				if _, e := tx.Exec(ctx, "SELECT id FROM domain_accounts WHERE id=$1 FOR UPDATE", actor); e != nil {
+					return domainkit.Change{}, e
+				}
+				var pending bool
+				if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_privacy_requests WHERE owner_id=$1 AND action IN ('CORRECT','ERASE') AND resolved_at IS NULL)`, actor).Scan(&pending); e != nil {
+					return domainkit.Change{}, e
+				}
+				if pending {
+					return domainkit.Change{}, privacyChanged()
+				}
+			}
 			in.Name = strings.TrimSpace(in.Name)
 			if !jobText(in.Detail) || (in.Action == "CORRECT") != (in.Name != "") || in.Name != "" && (len(in.Name) < 2 || len(in.Name) > 120 || strings.ContainsAny(in.Name, "\r\n\t")) {
 				return domainkit.Change{}, apperrors.InvalidRequest("Provide the reason and a display name only for a correction.")
@@ -187,13 +202,18 @@ func (s *svc) readPrivacy(w http.ResponseWriter, r *http.Request) {
 	var out json.RawMessage
 	e = s.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('id',p.id,'action',p.action,'state',p.state,'version',p.version,'created_at',p.created_at,'resolved_at',p.resolved_at)
  ||CASE WHEN p.owner_id=$2 THEN jsonb_build_object('role',p.role,'workspace_id',p.workspace_id,'admin_case_id',p.admin_case,'policy',p.policy,
- 'reason',p.reason,'valid_until',p.valid_until,'commitments',coalesce((SELECT jsonb_agg(z.record) FROM (
+ 'reason',p.reason,'valid_until',p.valid_until,
+ 'outcome_receipt',(SELECT jsonb_build_object('action',o.action,'applied_at',o.applied_at,'account_version',o.account_version,
+ 'profile_version',o.profile_version,'optional_contact_blocked',o.optional_contact_blocked,'assistance_revoked',o.assistance_revoked,
+ 'directory_hidden',o.unlisted,'display_name_erased',o.display_name_erased,'retired_exports',o.retired_exports,
+ 'retained',jsonb_build_array('ACCOUNT','AUDIT','CONTRACTS','FINANCIAL_HISTORY')) FROM provider_privacy_outcomes o WHERE o.request_id=p.id),
+ 'commitments',coalesce((SELECT jsonb_agg(z.record) FROM (
  SELECT jsonb_build_object('role',c.role,'kind',c.kind,'resource_id',c.resource_id,'handover_state',h.state) record
  FROM provider_open_commitments c LEFT JOIN provider_handover_refs h ON h.request_id=p.id AND h.resource_kind=c.kind AND h.resource_id=c.resource_id AND h.state<>'DECLINED'
  WHERE c.workspace_id=p.workspace_id AND (p.role='' OR c.role=p.role) ORDER BY c.kind,c.resource_id LIMIT 100)z),'[]'::jsonb)) ELSE '{}'::jsonb END
  FROM provider_privacy_requests p WHERE p.id=$1 AND (p.owner_id=$2 OR EXISTS(
  SELECT FROM provider_privacy_preferences x JOIN provider_staff g ON g.account_id=x.assistant_id AND g.invited_by=x.account_id AND g.state='ACTIVE'
- WHERE x.account_id=p.owner_id AND x.assistant_id=$2 AND x.assisted_until>now() AND g.workspace_id=p.workspace_id))`, id, domainkit.ActorID(r.Context())).Scan(&out)
+ WHERE x.account_id=p.owner_id AND x.assistant_id=$2 AND NOT x.restricted AND x.assisted_until>now() AND g.workspace_id=p.workspace_id))`, id, domainkit.ActorID(r.Context())).Scan(&out)
 	if errors.Is(e, pgx.ErrNoRows) {
 		e = privacyMissing()
 	}

@@ -199,7 +199,11 @@ func TestBuyerAcceptsExactPickupTerms(t *testing.T) { exerciseBuyerTerms(t, nil)
 func TestBuyerAcceptsExactDeliveryTerms(t *testing.T) {
 	exerciseBuyerTerms(t, &domainkit.CheckoutAddresses{Payer: ids.New(), Recipient: ids.New(), Region: "NG-LA"})
 }
+func TestBuyerAcceptsWholesaleTerms(t *testing.T) { exerciseBuyerPolicy(t, nil, true) }
 func exerciseBuyerTerms(t *testing.T, addresses *domainkit.CheckoutAddresses) {
+	exerciseBuyerPolicy(t, addresses, false)
+}
+func exerciseBuyerPolicy(t *testing.T, addresses *domainkit.CheckoutAddresses, wholesale bool) {
 	var changedAddress atomic.Bool
 	region := ""
 	if addresses != nil {
@@ -209,6 +213,11 @@ func exerciseBuyerTerms(t *testing.T, addresses *domainkit.CheckoutAddresses) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	q := domainkit.CommerceQuote{ID: ids.New(), Checkout: checkout, Digest: strings.Repeat("b", 64), Currency: "NGN", Amount: 10000, Expires: now.Add(10 * time.Minute), Lines: []domainkit.QuotedLine{{CommerceLine: domainkit.CommerceLine{Variant: sku, Quantity: "2", Unit: "BAG"}, Amount: 10000}}}
 	var buyer ids.ID
+	if wholesale {
+		book := ids.New()
+		q.Lines[0].Wholesale = true
+		q.Lines[0].Book = &book
+	}
 	var changed, wrongQuantity atomic.Bool
 	var stored atomic.Pointer[domainkit.OrderGroup]
 	var writes atomic.Int32
@@ -258,6 +267,9 @@ func exerciseBuyerTerms(t *testing.T, addresses *domainkit.CheckoutAddresses) {
 		}
 		var p map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&p)
+		if wholesale && (p["policy_key"] != "VENDOR_WHOLESALE" || p["contract_type"] != "WHOLESALE" || p["product"] != "GOODS") {
+			t.Error("wrong wholesale policy", p)
+		}
 		p["active"] = true
 		p["policy_id"] = policy
 		p["version"] = "test-1"

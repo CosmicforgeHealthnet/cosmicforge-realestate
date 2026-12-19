@@ -26,7 +26,15 @@ type CarrierRequest struct {
 	Operation, Digest, Key string
 	Quote, Job             *ids.ID
 }
+type CarrierContract struct {
+	Workspace ids.ID `json:"workspace_id"`
+	Service   ids.ID `json:"service_id"`
+	Revision  int64  `json:"service_version"`
+	Agreement ids.ID `json:"contract_ref"`
+	Tax       int64  `json:"tax_minor"`
+}
 type CarrierStatus struct {
+	Contract          *CarrierContract `json:"carrier_contract,omitempty"`
 	ID                ids.ID
 	Digest            string
 	Version           int64
@@ -54,6 +62,12 @@ func (j *transportJob) applyCarrier(r CarrierStatus, now time.Time) bool {
 	if r.ID != j.Terms.ID || r.Digest != j.Digest || r.Version <= j.Remote || r.Quote == nil || r.Quote.ValidateV7() != nil || r.Fee < 0 || r.Fee > 9000000000000000 {
 		return false
 	}
+	if c := r.Contract; c != nil && (c.Workspace.ValidateV7() != nil || c.Service.ValidateV7() != nil || c.Agreement.ValidateV7() != nil || c.Revision < 1 || c.Tax < 0 || c.Tax >= r.Fee) {
+		return false
+	}
+	if j.State != "QUOTING" && ((r.Contract == nil) != (j.Contract == nil) || r.Contract != nil && *r.Contract != *j.Contract) {
+		return false
+	}
 	if j.State != "QUOTING" && (j.Quote == nil || *j.Quote != *r.Quote || j.Fee == nil || *j.Fee != r.Fee) {
 		return false
 	}
@@ -62,6 +76,7 @@ func (j *transportJob) applyCarrier(r CarrierStatus, now time.Time) bool {
 	}
 	switch {
 	case j.State == "QUOTING" && r.State == "QUOTED" && r.Expires.After(now) && !r.Expires.After(j.Terms.End) && r.Job == nil:
+		j.Contract = r.Contract
 		j.Quote = r.Quote
 		j.Expires = &r.Expires
 		j.Fee = &r.Fee

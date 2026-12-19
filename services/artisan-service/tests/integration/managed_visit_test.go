@@ -116,6 +116,10 @@ func exerciseManagedVisit(t *testing.T, k *domaintest.Kit, org, request, seller 
 	photo(actor, 200)
 	proof.Index = 1
 	photo(actor, 404)
+	var downloads int
+	if err := k.RT.Pool.QueryRow(t.Context(), `SELECT count(*) FROM artisan_visit_downloads WHERE access_scope='MANAGED' AND booking_id=$1 AND actor_ref=$2 AND report_digest=$3 AND evidence_version=7`, booking, actor.ActorID, digest).Scan(&downloads); err != nil || downloads != 2 {
+		t.Fatal("managed visit read history", downloads, err)
+	}
 	issue("accept", domainkit.VisitInput{Version: 7, Digest: strings.Repeat("a", 64), Detail: "Incorrect report"}, 409)
 	issue("rework", domainkit.VisitInput{Version: 7, Digest: digest, Detail: "Finish joint reinforcement"}, 200)
 	work("start", 8, "SERVICE_BEFORE")

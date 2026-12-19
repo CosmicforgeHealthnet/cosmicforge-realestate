@@ -1857,6 +1857,59 @@
         }
       }
     },
+    "/api/v1/admin/financial-policies/{id}/revenue": {
+      "get": {
+        "summary": "Finance author or approver operational totals by legal entity from Payment for an activated commerce version, separating allocated, released and journal-posted platform fees.",
+        "operationId": "adminGET_financial_policies_id_revenue",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/financial-policies/{id}/revocation": {
       "post": {
         "summary": "Author requests revocation of an ACTIVE version (Payment deactivation after approval).",
@@ -2829,6 +2882,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "category_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -2905,6 +2965,100 @@
           },
           {
             "name": "source_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/vendor-artisan/categories": {
+      "get": {
+        "summary": "Read the category eligibility queue. Use the last ID as the next cursor.",
+        "operationId": "adminGET_vendor_artisan_categories",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_key",
             "in": "query",
             "schema": {
               "type": "string"
@@ -3084,8 +3238,16 @@
                   },
                   "required_proofs": {
                     "type": "array",
+                    "uniqueItems": true,
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "LEGAL",
+                        "CATEGORY",
+                        "CERTIFICATION",
+                        "SAFETY",
+                        "INSPECTION"
+                      ]
                     }
                   },
                   "required_cover": {
@@ -3728,8 +3890,155 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "category_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ]
+      }
+    },
+    "/api/v1/admin/vendor-artisan/escalations": {
+      "get": {
+        "summary": "Independent supervisor queue of overdue Provider reviews and personal push delivery status. Evidence is excluded.",
+        "operationId": "adminGET_vendor_artisan_escalations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/vendor-artisan/escalations/{id}/acknowledge": {
+      "post": {
+        "summary": "Acknowledge this exact overdue case version with X-MFA-Code. This action does not claim or decide it.",
+        "operationId": "adminPOST_vendor_artisan_escalations_id_acknowledge",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/admin/vendor-artisan/holds/{id}/decide": {
@@ -3900,8 +4209,124 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "category_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ]
+      }
+    },
+    "/api/v1/admin/vendor-artisan/listings/{id}/document": {
+      "post": {
+        "summary": "Assigned reviewer only. Request a short-lived link for a product document in a current case, using a zero-based index. Inspection uses index zero.",
+        "operationId": "adminPOST_vendor_artisan_listings_id_document",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "expires_at"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the assigned Admin reviewer while this version is in review. The URL expires and must not be stored.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "INSPECTION",
+                      "CERTIFICATION",
+                      "SAFETY"
+                    ]
+                  },
+                  "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 19
+                  }
+                },
+                "required": [
+                  "version",
+                  "purpose"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/admin/vendor-artisan/privacy": {
@@ -3976,6 +4401,13 @@
           },
           {
             "name": "source_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_key",
             "in": "query",
             "schema": {
               "type": "string"
@@ -4124,6 +4556,68 @@
         }
       }
     },
+    "/api/v1/admin/vendor-artisan/queue-report": {
+      "get": {
+        "summary": "Supervisor review outcomes grouped by queue and severity for intake in the chosen half-open RFC3339 interval of up to 93 days.",
+        "operationId": "adminGET_vendor_artisan_queue_report",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/vendor-artisan/recalls": {
       "get": {
         "summary": "Read the Provider recalls queue and enforcement receipts. Use the last ID as the next cursor.",
@@ -4196,6 +4690,13 @@
           },
           {
             "name": "source_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_key",
             "in": "query",
             "schema": {
               "type": "string"
@@ -4422,6 +4923,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "category_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -4486,6 +4994,161 @@
             "description": "Use next_before from the previous page."
           }
         ]
+      }
+    },
+    "/api/v1/admin/vendor-artisan/triage": {
+      "get": {
+        "summary": "Read a specialist queue of existing Provider cases. Reviewers and supervisors see metadata only. Use the last ID as the next cursor.",
+        "operationId": "adminGET_vendor_artisan_triage",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "queue",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "categories",
+                "companies",
+                "products",
+                "services",
+                "inspections",
+                "deliveries",
+                "returns",
+                "workmanship",
+                "emergencies",
+                "rentals",
+                "fraud",
+                "reviews",
+                "privacy",
+                "insurance",
+                "incidents",
+                "mixed"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/vendor-artisan/worker-observations": {
+      "get": {
+        "summary": "Reviewer or supervisor reads per-operation attempts, failures and elapsed time. No payloads or failure messages.",
+        "operationId": "adminGET_vendor_artisan_worker_observations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
       }
     }
   },

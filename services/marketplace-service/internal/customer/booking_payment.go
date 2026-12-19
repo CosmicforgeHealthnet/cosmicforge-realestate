@@ -38,7 +38,7 @@ func (s *svc) visitCharge(ctx context.Context, id ids.ID) (domainkit.BookingPaym
 		return response.Data, httpx.ToAppError(e)
 	}
 	d := response.Data
-	if d.Booking != id || d.Payment.ValidateV7() != nil || d.Payment == id || d.Labour <= 0 || d.Materials < 0 || d.Callout < 0 || len(d.Agreement) != 64 || len(d.Report) != 64 {
+	if (d.Model == domainkit.TradeMilestone && (len(d.Milestone) < 3 || len(d.Milestone) > 160)) || (d.Model != domainkit.TradeMilestone && d.Milestone != "") || d.Booking != id || d.Payment.ValidateV7() != nil || d.Payment == id || d.Labour <= 0 || d.Materials < 0 || d.Callout < 0 || len(d.Agreement) != 64 || len(d.Report) != 64 {
 		return d, checkoutChanged()
 	}
 	return d, nil
@@ -50,9 +50,13 @@ func (s *svc) visitTerms(ctx context.Context, d domainkit.BookingPayment) (booki
 	if d.State != "READY" && d.State != "PENDING" || !d.Expires.After(now) {
 		return t, checkoutChanged()
 	}
-	e := s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/financial-policies/resolve", Body: map[string]any{"policy_key": "ARTISAN_SERVICE", "currency": "NGN", "jurisdiction": "NG", "contract_type": "VISIT", "product": "SERVICE", "effective_at": now}}, &t.Policy)
+	model, ok := domainkit.BookingPolicyFor(d.Model)
+	if !ok || d.Model != "" && d.Callout > 0 || d.Model == domainkit.StaffedShift && d.Materials > 0 {
+		return t, checkoutChanged()
+	}
+	e := s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/financial-policies/resolve", Body: map[string]any{"policy_key": model.Key, "currency": "NGN", "jurisdiction": "NG", "contract_type": model.Contract, "product": "SERVICE", "effective_at": now}}, &t.Policy)
 	p := t.Policy
-	if e != nil || p.ID.ValidateV7() != nil || p.Version == "" || p.Key != "ARTISAN_SERVICE" || p.Product != "SERVICE" || p.Contract != "VISIT" || p.Currency != "NGN" || p.Jurisdiction != "NG" || !p.Active || p.From.IsZero() || p.From.After(now) || !slices.Contains(p.Schedules, "ONE_TIME") {
+	if e != nil || p.ID.ValidateV7() != nil || p.Version == "" || p.Key != model.Key || p.Product != "SERVICE" || p.Contract != model.Contract || p.Currency != "NGN" || p.Jurisdiction != "NG" || !p.Active || p.From.IsZero() || p.From.After(now) || !slices.Contains(p.Schedules, "ONE_TIME") {
 		return t, apperrors.Unavailable("An active visit payment policy is required.")
 	}
 	if p.Until != nil && p.Until.Before(t.Expires) {
@@ -65,7 +69,7 @@ func (s *svc) visitTerms(ctx context.Context, d domainkit.BookingPayment) (booki
 	for _, item := range []struct {
 		kind   string
 		amount int64
-	}{{"LABOUR", d.Labour}, {"MATERIALS", d.Materials}, {"CALL_OUT", d.Callout}} {
+	}{{model.Component, d.Labour}, {"MATERIALS", d.Materials}, {"CALL_OUT", d.Callout}} {
 		if item.amount == 0 {
 			continue
 		}
@@ -114,7 +118,7 @@ func (s *svc) startBookingPayment(ctx context.Context, t bookingTerms) error {
 		return checkoutChanged()
 	}
 	if e = s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: key, Body: map[string]any{
-		"locked_quote_id": t.Payment, "wallet_id": wallet, "amount_minor": t.Amount, "currency": "NGN", "country": "NG", "category": "ARTISAN_SERVICE", "evidence_ref": q.Digest, "policy_version": t.Policy.Version, "email": email, "requires_custody": t.Policy.Custody,
+		"locked_quote_id": t.Payment, "wallet_id": wallet, "amount_minor": t.Amount, "currency": "NGN", "country": "NG", "category": t.Policy.Key, "evidence_ref": q.Digest, "policy_version": t.Policy.Version, "email": email, "requires_custody": t.Policy.Custody,
 	}}, nil); e != nil {
 		return httpx.ToAppError(e)
 	}
@@ -127,12 +131,16 @@ func (s *svc) bookingCollection(ctx context.Context, d domainkit.BookingPayment,
 		if e := s.payment(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/booking-backing/" + d.Payment.String()}, &b); e != nil {
 			return directFunding{}, httpx.ToAppError(e)
 		}
-		if b.Quote != d.Payment || b.Booking != d.Booking || b.Buyer != domainkit.ActorID(ctx) || b.Terms != d.Terms || b.Agreement != d.Agreement || b.Currency != "NGN" || b.Labour != d.Labour || b.Materials != d.Materials || b.Callout != d.Callout || b.Amount <= 0 || b.Tax < 0 || b.Amount != d.Labour+d.Materials+d.Callout+b.Tax || b.Fee < 0 || b.Fee >= b.Amount-b.Tax {
+		if b.Model != d.Model || b.Quote != d.Payment || b.Booking != d.Booking || b.Buyer != domainkit.ActorID(ctx) || b.Terms != d.Terms || b.Agreement != d.Agreement || b.Currency != "NGN" || b.Labour != d.Labour || b.Materials != d.Materials || b.Callout != d.Callout || b.Amount <= 0 || b.Tax < 0 || b.Amount != d.Labour+d.Materials+d.Callout+b.Tax || b.Fee < 0 || b.Fee >= b.Amount-b.Tax {
 			return directFunding{}, checkoutChanged()
 		}
 		return directFunding{b.Intent, b.Allocation, b.State, b.Policy, b.Currency, b.Amount, b.Refunded, b.Fee, b.Tax, b.Funded, b.Protected, b.Reversed, b.Conditions, b.Lines}, nil
 	}
-	return s.directCollection(ctx, d.Payment, d.Booking, d.Terms, d.Agreement, d.Report, "COMPLETION", "visit-release-", releaseAmount, read)
+	model, ok := domainkit.BookingPolicyFor(d.Model)
+	if !ok {
+		return collectionView{}, checkoutChanged()
+	}
+	return s.directCollection(ctx, d.Payment, d.Booking, d.Terms, d.Agreement, d.Report, model.Evidence, "visit-release-", releaseAmount, read)
 }
 
 type directFunding struct {

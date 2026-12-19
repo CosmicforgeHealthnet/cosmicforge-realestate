@@ -106,6 +106,10 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 		}
 		outcome.Lines[0].Invoices = append(outcome.Lines[0].Invoices, domainkit.ProjectInvoiceMatch{Invoice: ids.New(), Order: ids.New(), Amount: amount, Quantity: qty, Digest: strings.Repeat("c", 64), Receipt: strings.Repeat("d", 64)})
 	}
+	if complete {
+		start := grant.Expires.Add(-48 * time.Hour)
+		outcome.Lines[1].Workmanship = &domainkit.ProjectWorkmanship{ID: ids.New(), Booking: booking, Terms: "Workmanship for 30 days", Start: start, End: start.Add(30 * 24 * time.Hour)}
+	}
 	outcome.Digest = outcome.ComputeDigest()
 	report := domainkit.ProjectHandover{ID: ids.New(), Version: 6, State: "APPROVED", Contractor: grant.Contractor, Inspector: &grant.Inspector, Finding: "Nine bags consumed, one damaged", Summary: "Works complete", Outcome: outcome}
 	report.Digest = report.ComputeDigest()
@@ -188,7 +192,7 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 		c.must(c.owner, "POST", path+"/revoke", businesshttp.ProjectAuthorityDecision{Version: grant.Version, Digest: grant.Digest, Reason: "Already accepted"}, 409)
 		c.must(c.owner, "POST", "/expense-requests", overspend, 409)
 		result := commercialData[domainkit.ProjectReceipt](t, c.must(c.owner, "GET", final, nil, 200))
-		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil {
+		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil || len(result.Handover.Outcome.Lines) != 2 || result.Handover.Outcome.Lines[1].Workmanship == nil || *result.Handover.Outcome.Lines[1].Workmanship != *outcome.Lines[1].Workmanship {
 			t.Fatal(result)
 		}
 		assertBusinessAftercare(t, c, final+"/aftercare", result)

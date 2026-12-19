@@ -35,6 +35,13 @@ func (h handler) registerLifecycle(r chi.Router) {
 		v, e := h.l.PutPolicy(r.Context(), in)
 		respond(w, r, v, e)
 	}))
+	r.Get("/financial-policies/{id}/revenue", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := parseID(w, r)
+		if ok {
+			v, e := h.l.PolicyRevenue(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
 	r.Get("/financial-policies/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := parseID(w, r)
 		if ok {
@@ -105,6 +112,12 @@ func (h handler) registerLifecycle(r chi.Router) {
 			respond(w, r, v, e)
 		}
 	})
+	r.Get("/provider-outcomes/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.ProviderOutcome(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
 	r.Get("/provider-wallets/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if id, ok := parseID(w, r); ok {
 			v, e := h.l.ProviderWallet(r.Context(), id)
@@ -120,6 +133,16 @@ func (h handler) registerLifecycle(r chi.Router) {
 	r.Get("/pos-backing/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if id, ok := parseID(w, r); ok {
 			v, e := h.l.POSBacking(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
+	r.Post("/delivery-collections", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.DeliveryCollection) {
+		v, e := h.l.CollectDelivery(r.Context(), in)
+		respond(w, r, v, e)
+	}))
+	r.Get("/delivery-collections/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.DeliveryBacking(r.Context(), id)
 			respond(w, r, v, e)
 		}
 	})

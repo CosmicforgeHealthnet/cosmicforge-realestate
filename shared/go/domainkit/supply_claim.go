@@ -14,9 +14,18 @@ import (
 // SupplyOrigin is filled only by the authorizing source. No inbound buyer
 // command accepts these internal supplier and authority references.
 type SupplyOrigin struct {
-	Order      ids.ID `json:"order_id"`
-	Assignment ids.ID `json:"assignment_id"`
-	Digest     string `json:"source_digest"`
+	ProtectedAllocation *ids.ID `json:"protected_allocation_id,omitempty"`
+	Order               ids.ID  `json:"order_id"`
+	Assignment          ids.ID  `json:"assignment_id"`
+	Digest              string  `json:"source_digest"`
+}
+
+// SupplyReturnDigest binds a full return to the exact approved invoice,
+// delivery, protected allocation and source claim. Payment recomputes it
+// independently using the original locked quote.
+func SupplyReturnDigest(claim, command, allocation, order, variant ids.ID, amount int64, invoice, delivery string) string {
+	raw, _ := json.Marshal([]any{"property-supply-return-v1", claim, command, allocation, order, variant, amount, invoice, delivery})
+	return security.SHA256Hex(raw)
 }
 
 type SupplyClaimEvent struct {
@@ -67,6 +76,17 @@ func (s *SupplyRecord) bindClaim(ctx context.Context, tx pgx.Tx) error {
 		return SupplyConflict()
 	}
 	s.Grant.Origin = &SupplyOrigin{Order: p.ID, Assignment: original.Grant.Assignment, Digest: original.Grant.Digest}
+	// Only the source can identify the protected allocation. Seller action
+	// alone never authorizes or confirms a refund.
+	if t.Claim == "RETURN" && parent.Payment != nil {
+		pay := parent.Payment
+		if p.Invoice == nil || !p.Invoice.Valid(parent) || parent.PaymentApproval == nil || parent.PaymentDigest != p.Invoice.Digest ||
+			pay.State != "VERIFIED_SUCCESS" || !pay.Funded || pay.Review || pay.Refunded != 0 || pay.Reversed != 0 ||
+			pay.Amount != p.Invoice.Amount || pay.Currency != p.Invoice.Currency || pay.Allocation == nil || pay.Allocation.ID.ValidateV7() != nil || pay.Allocation.Released != 0 {
+			return SupplyConflict()
+		}
+		s.Grant.Origin.ProtectedAllocation = &pay.Allocation.ID
+	}
 	return nil
 }
 

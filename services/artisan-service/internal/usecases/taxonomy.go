@@ -151,10 +151,11 @@ func (s *svc) categorySchema(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		PolicyVersion *int64                     `json:"policy_version,omitempty"`
-		Role          string                     `json:"role"`
-		Version       int                        `json:"schema_version"`
-		Attributes    map[string]json.RawMessage `json:"attributes"`
+		InspectionCertificate *ids.ID                    `json:"inspection_certificate_id,omitempty"`
+		PolicyVersion         *int64                     `json:"policy_version,omitempty"`
+		Role                  string                     `json:"role"`
+		Version               int                        `json:"schema_version"`
+		Attributes            map[string]json.RawMessage `json:"attributes"`
 	}
 	if err := httpx.DecodeJSON(w, r, &in, 128<<10); err != nil {
 		domainkit.Fail(w, r, err)
@@ -171,6 +172,20 @@ func (s *svc) categorySchema(w http.ResponseWriter, r *http.Request) {
 	if in.PolicyVersion != nil && (*in.PolicyVersion != current || policy == nil || policy.Retired || policy.Role != in.Role || policy.SchemaVersion != in.Version) {
 		domainkit.Fail(w, r, apperrors.Conflict("POLICY_REVISION_CHANGED", "Load the active approval for this type."))
 		return
+	}
+	if in.Role != vendorRole && in.InspectionCertificate != nil {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A condition inspection applies to a product only."))
+		return
+	}
+	if in.Role == vendorRole {
+		var active *domainkit.ProviderPolicy
+		if in.PolicyVersion != nil {
+			active = policy
+		}
+		if err := inspectionEvidence(in.Attributes, in.InspectionCertificate, active); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
 	}
 	if in.PolicyVersion != nil && in.Role == vendorRole {
 		if err := productFieldRestrictions(in.Attributes, *policy); err != nil {

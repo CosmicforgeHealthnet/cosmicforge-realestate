@@ -28,7 +28,10 @@ const crmProducts = `SELECT o.id,jsonb_build_object('source','PLATFORM','order_i
  'products',(SELECT jsonb_agg(l.sku_id ORDER BY l.id) FROM vendor_order_lines l WHERE l.order_id=o.id),
  'warranties',coalesce((SELECT jsonb_agg(jsonb_build_object('id',g.id,'state',g.state,'ends_at',g.ends_at) ORDER BY g.id)
  FROM vendor_shipments sh JOIN vendor_product_warranties g ON g.shipment_id=sh.id WHERE sh.order_id=o.id),'[]'::jsonb))
- FROM vendor_seller_orders o WHERE o.workspace_id=$1 AND ($2::uuid IS NULL OR o.id<$2)
+ || CASE WHEN p.state='ACTIVE' AND p.expires_at>clock_timestamp() THEN jsonb_build_object('aftercare',jsonb_build_object(
+ 'relationship_ref',p.relationship_ref,'channel',p.channel,'expires_at',p.expires_at)) ELSE '{}'::jsonb END
+ FROM vendor_seller_orders o LEFT JOIN vendor_order_preferences p ON p.order_id=o.id
+ WHERE o.workspace_id=$1 AND ($2::uuid IS NULL OR o.id<$2)
  AND o.state IN ('PAID','PARTIAL','COLLECTED','EXCEPTION') ORDER BY o.id DESC LIMIT 51`
 const crmServices = `SELECT b.id,jsonb_build_object('source','PLATFORM','booking_id',b.id,'service_id',s.id,'state',b.state,
  'visit_state',b.visit_state,'accepted_at',b.accepted_at,'contract_id',b.contract_id,

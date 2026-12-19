@@ -5,6 +5,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/lifecycle"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/providers"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/money"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -17,7 +18,11 @@ import (
 func TestMarketplacePackageAllocation(t *testing.T) { exercisePackageAllocation(t, false) }
 func TestPartnerPackageAllocation(t *testing.T)     { exercisePackageAllocation(t, true) }
 
+func TestWholesaleCollection(t *testing.T) { exerciseCheckoutAllocation(t, false, true, false) }
 func exercisePackageAllocation(t *testing.T, partner bool) {
+	exerciseCheckoutAllocation(t, partner, false, false)
+}
+func exerciseCheckoutAllocation(t *testing.T, partner, wholesale, freight bool) {
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 	// One other verified transaction still awaits settlement in this pool.
 	pending, unsettled := f.intent, f.p.charge
@@ -28,6 +33,11 @@ func exercisePackageAllocation(t *testing.T, partner bool) {
 	p.EvidenceServices = []string{string(platform.MarketplaceService)}
 	p.ComponentTaxes = []lifecycle.ComponentFee{fixtureTax("GOODS", 100), fixtureTax("LABOUR", 200)}
 	p.ComponentFees = []lifecycle.ComponentFee{{Component: "GOODS", Bearer: "BENEFICIARY", Base: "COMPONENT_GROSS", ContractRef: "test", Rate: money.Rate{BPS: 500, Rounding: "DOWN"}}, {Component: "LABOUR", Bearer: "BENEFICIARY", Base: "COMPONENT_GROSS", ContractRef: "test", Rate: money.Rate{BPS: 100, Rounding: "DOWN"}}}
+	if wholesale {
+		p.Key, p.ContractType, p.Product = "VENDOR_WHOLESALE", "WHOLESALE", "GOODS"
+		p.ComponentTaxes = p.ComponentTaxes[:1]
+		p.ComponentFees = p.ComponentFees[:1]
+	}
 	if _, e := f.l.PutPolicy(admin(), p); e != nil {
 		t.Fatal(e)
 	}
@@ -56,6 +66,10 @@ func exercisePackageAllocation(t *testing.T, partner bool) {
 		{Ref: "tax-" + sku.String(), TaxBaseRef: sku.String(), Kind: "TAX", AmountMinor: 60, PayerRef: q.LegalPartyRef, Recurrence: "TAX"},
 		{Ref: work, Kind: "LABOUR", Beneficiary: &booking, AmountMinor: 4000, FeeMinor: 40, PayerRef: q.LegalPartyRef, Recurrence: "ONE_TIME"},
 		{Ref: "tax-" + work, TaxBaseRef: work, Kind: "TAX", AmountMinor: 80, PayerRef: q.LegalPartyRef, Recurrence: "TAX"},
+	}
+	if wholesale {
+		q.Components = q.Components[:2]
+		q.AmountMinor = 6060
 	}
 	in := lifecycle.AllocationInput{Version: 1}
 	for _, line := range q.Components {
@@ -103,7 +117,104 @@ func exercisePackageAllocation(t *testing.T, partner bool) {
 	}
 	c := lifecycle.GoodsCommitment{Quote: q.ID, Hold: ids.New(), Checkout: checkout, Digest: q.QuoteVersion, Amount: q.AmountMinor, Recipients: map[string]int64{order.String(): 5700}}
 	if _, e = f.l.CommitGoods(provider, c); e == nil {
-		t.Fatal("missing installer")
+		t.Fatal("missing installer or wholesale commitment")
+	}
+	if wholesale {
+		c.Wholesale = true
+		if _, e = f.l.CommitGoods(provider, c); e != nil {
+			t.Fatal(e)
+		}
+		wrong := c
+		wrong.Wholesale = false
+		if _, e = f.l.CommitGoods(provider, wrong); e == nil {
+			t.Fatal("policy substitution")
+		}
+		intent := collectLockedQuote(t, f, q, p, "wholesale")
+		in.IntentID = intent.ID
+		a, e := f.l.Allocate(f.user, in)
+		if e != nil || len(a.Lines) != 3 {
+			t.Fatal(a, e)
+		}
+		again, e := f.l.Allocate(f.user, in)
+		if e != nil || again.ID != a.ID {
+			t.Fatal("duplicate wholesale allocation", e)
+		}
+		var sum int64
+		for _, l := range a.Lines {
+			sum += l.AmountMinor
+		}
+		if sum != 6060 {
+			t.Fatal("wholesale fee counted more than once", sum)
+		}
+		if _, e = f.l.PolicyRevenue(f.user, p.ID); e == nil {
+			t.Fatal("buyer read policy-wide revenue")
+		}
+		if _, e = f.l.PolicyRevenue(provider, p.ID); e == nil {
+			t.Fatal("seller read policy-wide revenue")
+		}
+		checkRevenue := func(settled, posted int64) {
+			t.Helper()
+			report, e := f.l.PolicyRevenue(admin(), p.ID)
+			if e != nil || len(report.Items) != 1 || report.Version != p.Version || report.Key != p.Key || report.Currency != "NGN" {
+				t.Fatal("wholesale report", report, e)
+			}
+			item := report.Items[0]
+			if item.Entity != f.w.LegalEntity || item.Allocations != 1 || item.Funded != settled || item.Gross != 6060 || item.Tax != 60 || item.GMV != 6000 || item.Beneficiaries != 5700 || item.Commission != 300 || item.Released != posted || item.Posted != posted || item.Review != 0 || item.Refunded != 0 {
+				t.Fatal("wholesale revenue", item)
+			}
+		}
+		checkRevenue(0, 0)
+		var line ids.ID
+		for _, l := range a.Lines {
+			if l.Kind == "PLATFORM" {
+				line = l.ID
+			}
+		}
+		proof := lifecycle.Evidence{ID: ids.New(), LineID: line, Condition: "ACCEPTANCE", Reference: "customer-accepted", Version: "signed-approved-wholesale", PolicyVersion: p.Version, ExpiresAt: time.Now().Add(time.Hour)}
+		if e = f.l.SubmitEvidence(f.user, proof); e != nil {
+			t.Fatal("commission acceptance", e)
+		}
+		release := lifecycle.Release{LineID: line, AmountMinor: 300, PolicyVersion: p.Version, EvidenceIDs: []ids.ID{proof.ID}}
+		if _, e = f.l.Release(f.user, release, "commission"); e == nil {
+			t.Fatal("commission released before settlement")
+		}
+		f.intent = intent
+		f.p.charge, e = f.fake.VerifyCharge(system(), intent.Reference)
+		if e != nil {
+			t.Fatal(e)
+		}
+		f.fund(t)
+		f.intent, f.p.charge = pending, unsettled
+		f.fund(t)
+		checkRevenue(1, 0)
+		journal, e := f.l.Release(f.user, release, "commission")
+		if e != nil || journal.IsZero() {
+			t.Fatal("commission release", e)
+		}
+		if again, e := f.l.Release(f.user, release, "commission"); e != nil || journal != again {
+			t.Fatal("replayed commission", e)
+		}
+		checkRevenue(1, 300)
+		// A confirmed chargeback reverses the account credits. The original
+		// allocation and release remain visible for investigation.
+		f.p.mu.Lock()
+		f.p.reversal = providers.Reversal{Reference: "wholesale-dispute", EconomicReference: "wholesale-chargeback", ChargeReference: intent.Reference, Currency: "NGN", Mode: "test", MerchantID: 1001, AmountMinor: 6060, Confirmed: true}
+		f.p.mu.Unlock()
+		req := lifecycle.ReversalRequest{IntentID: intent.ID, ProviderReference: "wholesale-dispute", AuthorityRef: "provider-confirmed-chargeback", Approvers: []string{"a", "b"}}
+		for n := 0; n < 2; n++ {
+			if _, e = f.l.ReverseCollection(admin(), req); e != nil {
+				t.Fatal("reverse wholesale", e)
+			}
+			report, e := f.l.PolicyRevenue(admin(), p.ID)
+			if e != nil || len(report.Items) != 1 {
+				t.Fatal("wholesale reversal", report, e)
+			}
+			item := report.Items[0]
+			if item.Allocations != 1 || item.Review != 1 || item.Posted != 0 || item.Commission != 300 || item.Released != 300 || item.Reversed != 6060 || item.Refunded != 0 {
+				t.Fatal("whole reversal double counted or retained revenue", item)
+			}
+		}
+		return
 	}
 	c.Labour = &lifecycle.InstallationCommitment{Booking: booking, Amount: 4000, Fee: 40, Tax: 81}
 	if _, e = f.l.CommitGoods(provider, c); e == nil {
@@ -218,7 +329,19 @@ func exercisePackageAllocation(t *testing.T, partner bool) {
 			t.Fatal("wrong beneficiary release", l)
 		}
 	}
+	if freight {
+		exerciseCarrierInvoice(t, f, provider, order, intent.ID)
+		return
+	}
 	exercisePackageGoodsRefund(t, f, provider, q, a, sku, order, workLine)
+	report, e := f.l.PolicyRevenue(admin(), p.ID)
+	if e != nil || len(report.Items) != 1 {
+		t.Fatal("mixed report", report, e)
+	}
+	item := report.Items[0]
+	if item.Gross != 10140 || item.Beneficiaries != 9660 || item.Commission != 340 || item.Tax != 140 || item.Refunded != 6060 || item.Posted != 0 || item.Review != 1 {
+		t.Fatal("mixed refund revenue", item)
+	}
 }
 
 func exercisePackageGoodsRefund(t *testing.T, f *lifeFixture, provider context.Context, q lifecycle.Quote, a lifecycle.Allocation, sku, order, labour ids.ID) {
@@ -250,6 +373,20 @@ func exercisePackageGoodsRefund(t *testing.T, f *lifeFixture, provider context.C
 	if _, e := f.l.ReviewGoodsReturn(provider, extra); e == nil {
 		t.Fatal("excess cumulative review")
 	}
+	exerciseReturnPayout(t, f, provider, a, review, ev, sku.String(), "tax-"+sku.String())
+	snapshot, e := f.l.Allocation(f.user, a.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, item := range snapshot.Lines {
+		if item.ID == labour && item.ReleasedMinor != 3960 {
+			t.Fatal("goods refund touched installer earnings", item)
+		}
+	}
+}
+
+func exerciseReturnPayout(t *testing.T, f *lifeFixture, provider context.Context, a lifecycle.Allocation, review lifecycle.GoodsReturnReview, ev ids.ID, component, tax string) {
+	t.Helper()
 	decision := lifecycle.GoodsReturnDecision{Return: review.Return, Case: ids.New(), Reviewer: ids.New(), Supervisor: ids.New(), Digest: review.Digest, Decision: "APPROVED", Amount: review.Amount}
 	if _, e := f.l.DecideGoodsReturn(provider, decision); e == nil {
 		t.Fatal("seller approved refund")
@@ -266,7 +403,7 @@ func exercisePackageGoodsRefund(t *testing.T, f *lifeFixture, provider context.C
 	}
 	var total int64
 	for _, l := range a.Lines {
-		if l.ComponentRef != sku.String() && l.ComponentRef != "tax-"+sku.String() {
+		if l.ComponentRef != component && l.ComponentRef != tax {
 			continue
 		}
 		claim := lifecycle.CaseRequest{ID: ids.New(), LineID: l.ID, Kind: "REFUND_REVIEW", AmountMinor: l.AmountMinor, ClaimantRef: "buyer", RespondentRef: "vendor", AuthorityRef: auth, ReasonRef: "return-inspected", EvidenceIDs: []ids.ID{ev}}
@@ -321,14 +458,5 @@ func exercisePackageGoodsRefund(t *testing.T, f *lifeFixture, provider context.C
 			check("PENDING_PAYMENT", total)
 		}
 	}
-	check("REFUNDED", 6060)
-	snapshot, e := f.l.Allocation(f.user, a.ID)
-	if e != nil {
-		t.Fatal(e)
-	}
-	for _, item := range snapshot.Lines {
-		if item.ID == labour && item.ReleasedMinor != 3960 {
-			t.Fatal("goods refund touched installer earnings", item)
-		}
-	}
+	check("REFUNDED", review.Amount)
 }

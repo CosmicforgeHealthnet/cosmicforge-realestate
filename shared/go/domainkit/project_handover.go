@@ -14,21 +14,38 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
 
+// ProjectWorkmanship preserves the exact contractual terms at handover.
+// Derived lifecycle state and subsequent private claims cannot change the
+// approved handover digest.
+type ProjectWorkmanship struct {
+	ID      ids.ID    `json:"warranty_id"`
+	Booking ids.ID    `json:"booking_id"`
+	Terms   string    `json:"terms"`
+	Start   time.Time `json:"starts_at"`
+	End     time.Time `json:"ends_at"`
+}
+
+func (p ProjectWorkmanship) valid(booking ids.ID) bool {
+	duration := p.End.Sub(p.Start)
+	return p.ID.ValidateV7() == nil && p.Booking == booking && !p.Start.IsZero() && duration >= 24*time.Hour && duration <= 36500*24*time.Hour && duration%(24*time.Hour) == 0 && strings.TrimSpace(p.Terms) != ""
+}
+
 // Line evidence references immutable site entries or a completed, accepted
 // trade report. The amount is the agreed supply price, never a payment claim.
 type ProjectLineOutcome struct {
-	Hire     *ProjectHireReceipt   `json:"hire,omitempty"`
-	Line     ids.ID                `json:"line_id"`
-	Request  ids.ID                `json:"request_id"`
-	Amount   int64                 `json:"amount_minor"`
-	Evidence string                `json:"evidence_digest"`
-	Booking  *ids.ID               `json:"booking_id,omitempty"`
-	Orders   int                   `json:"received_orders,omitempty"`
-	Consumed string                `json:"consumed,omitempty"`
-	Waste    string                `json:"waste,omitempty"`
-	Loss     string                `json:"loss,omitempty"`
-	Returned string                `json:"returned,omitempty"`
-	Invoices []ProjectInvoiceMatch `json:"invoice_matches,omitempty"`
+	Workmanship *ProjectWorkmanship   `json:"workmanship,omitempty"`
+	Hire        *ProjectHireReceipt   `json:"hire,omitempty"`
+	Line        ids.ID                `json:"line_id"`
+	Request     ids.ID                `json:"request_id"`
+	Amount      int64                 `json:"amount_minor"`
+	Evidence    string                `json:"evidence_digest"`
+	Booking     *ids.ID               `json:"booking_id,omitempty"`
+	Orders      int                   `json:"received_orders,omitempty"`
+	Consumed    string                `json:"consumed,omitempty"`
+	Waste       string                `json:"waste,omitempty"`
+	Loss        string                `json:"loss,omitempty"`
+	Returned    string                `json:"returned,omitempty"`
+	Invoices    []ProjectInvoiceMatch `json:"invoice_matches,omitempty"`
 }
 type ProjectOutcome struct {
 	Grant        ids.ID               `json:"grant_id"`
@@ -80,6 +97,12 @@ func (p ProjectOutcome) Valid(s ProjectSchedule, now time.Time) bool {
 		line := s.Lines[i]
 		if line.ID != x.Line || x.Request.ValidateV7() != nil || seen[x.Request] || x.Amount <= 0 || x.Amount > line.Ceiling || !projectDigest(x.Evidence) || !x.matched(line, matchedIDs) {
 			return false
+		}
+		if x.Workmanship != nil && (line.Kind != "TRADE" || x.Booking == nil || !x.Workmanship.valid(*x.Booking) || seen[x.Workmanship.ID] || x.Request == x.Workmanship.ID) {
+			return false
+		}
+		if x.Workmanship != nil {
+			seen[x.Workmanship.ID] = true
 		}
 		if line.Kind == "EQUIPMENT" {
 			if !x.hireMatches(line) {

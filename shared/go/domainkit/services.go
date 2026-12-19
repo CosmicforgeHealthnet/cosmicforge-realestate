@@ -19,6 +19,8 @@ type ServiceTerms struct {
 	Mode       string   `json:"mode"`
 }
 type PublicService struct {
+	AreaRequired      bool   `json:"dispatch_area_required,omitempty"`
+	RangeKM           int    `json:"approximate_distance_km,omitempty"`
 	EmergencyGuidance string `json:"public_emergency_guidance,omitempty"`
 	ResponseMinutes   int    `json:"response_target_minutes,omitempty"`
 	Incident          string `json:"incident,omitempty"`

@@ -3,6 +3,7 @@ package http
 import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/lifecycle"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/go-chi/chi/v5"
 	"net/http"
@@ -27,6 +28,19 @@ type readbackReplay struct {
 }
 
 func (h handler) registerRemedies(r chi.Router) {
+	r.Post("/claim-settlements/{id}/reconcile", command(func(w http.ResponseWriter, r *http.Request, in domainkit.ClaimSettlementCheck) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.s.ReconcileClaim(r.Context(), id, in, r.Header.Get("Idempotency-Key"))
+			respond(w, r, v, e)
+		}
+	}))
+	r.Get("/claim-settlements/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.s.ClaimReceipt(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
+
 	r.Post("/readback-jobs/{id}/replay", command(func(w http.ResponseWriter, r *http.Request, in readbackReplay) {
 		if id, ok := parseID(w, r); ok {
 			e := h.l.ReplayReadback(r.Context(), in.Kind, id, in.AuthorityRef)

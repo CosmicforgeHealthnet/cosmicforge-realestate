@@ -54,6 +54,9 @@ func (s *svc) expireContacts(ctx context.Context) error {
 				return e
 			}
 		}
+		if e = s.expireOrderPreferences(ctx, tx); e != nil {
+			return e
+		}
 		if e = s.expireSuppliers(ctx, tx); e != nil {
 			return e
 		}

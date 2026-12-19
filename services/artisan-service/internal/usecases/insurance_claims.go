@@ -29,6 +29,7 @@ type Referral struct {
 	Scope                                 json.RawMessage
 }
 type InsurerDecision struct {
+	Award                                             *domainkit.ClaimAward
 	Claim, Policy                                     ids.ID
 	Digest, State, DecisionRef, SettlementRef, Detail string
 }
@@ -223,7 +224,9 @@ func (s *svc) readClaim(buyer bool) http.HandlerFunc {
 		}
 		var out json.RawMessage
 		err = s.rt.Pool.QueryRow(ctx, `SELECT jsonb_build_object('id',c.id,'version',c.version,'state',c.state,'incident_id',i.id,'policy_id',p.id,
-   'requested_remedy',c.requested_remedy,'decision_ref',c.decision_ref,'settlement_ref',c.settlement_ref,'history',
+   'requested_remedy',c.requested_remedy,'decision_ref',c.decision_ref,'settlement_ref',c.settlement_ref,
+ 'payment_receipt',(SELECT jsonb_build_object('receipt_id',s.receipt_id,'settled_at',s.settled_at,'currency',a.currency,'amount_minor',a.amount_minor)
+ FROM provider_claim_settlements s JOIN provider_claim_awards a USING(claim_id) WHERE s.claim_id=c.id AND s.version=c.version),'history',
    (SELECT jsonb_agg(jsonb_build_object('version',h.version,'action',h.action,'detail',h.detail,'evidence_media_ids',h.evidence,'created_at',h.created_at,
    'decision_ref',r.decision_ref,'settlement_ref',r.settlement_ref) ORDER BY h.version)
    FROM provider_claim_history h LEFT JOIN provider_insurer_receipts r ON r.claim_id=h.claim_id AND r.version=h.version WHERE h.claim_id=c.id))`+claimFrom+" WHERE "+claimant, id, domainkit.ActorID(ctx), author).Scan(&out)
@@ -240,10 +243,13 @@ func (s *svc) readClaim(buyer bool) http.HandlerFunc {
 }
 
 func (s *svc) sweepClaims(ctx context.Context) error {
+	return errors.Join(s.sweepClaimPayments(ctx), s.sweepInsurerDecisions(ctx))
+}
+func (s *svc) sweepInsurerDecisions(ctx context.Context) error {
 	if s.insurer == nil {
 		return nil
 	}
-	rows, err := s.rt.Pool.Query(ctx, `WITH due AS (SELECT id FROM provider_insurance_claims WHERE next_check<=now() ORDER BY next_check,id LIMIT 20 FOR UPDATE SKIP LOCKED)
+	rows, err := s.rt.Pool.Query(ctx, `WITH due AS (SELECT id FROM provider_insurance_claims WHERE next_check<=now() AND state IN ('EXTERNAL_ACTIVATION_PENDING','REFERRED','INSPECTION') ORDER BY next_check,id LIMIT 20 FOR UPDATE SKIP LOCKED)
  UPDATE provider_insurance_claims c SET next_check=now()+interval '5 minutes' FROM due WHERE c.id=due.id RETURNING c.id,c.version,c.referral_digest`)
 	if err != nil {
 		return err
@@ -276,7 +282,7 @@ func (s *svc) reconcileClaim(ctx context.Context, id ids.ID, version int64, dige
 	if err != nil {
 		return err
 	}
-	if d.Claim != id || d.Policy != q.Policy || d.Digest != digest {
+	if d.Claim != id || d.Policy != q.Policy || d.Digest != digest || !matchesAward(q, d) {
 		return insuranceClaimChanged()
 	}
 	if d.State == "PENDING" {
@@ -286,7 +292,7 @@ func (s *svc) reconcileClaim(ctx context.Context, id ids.ID, version int64, dige
 		return insuranceClaimChanged()
 	}
 	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		tag, e := tx.Exec(ctx, `UPDATE provider_insurance_claims SET version=version+1,state=$3,decision_ref=$4,settlement_ref=nullif($5,''),next_check=CASE WHEN $3='INSPECTION' THEN now()+interval '1 hour' END WHERE id=$1 AND version=$2 AND state<>$3 AND referral_digest=$6 AND state IN ('REFERRED','EXTERNAL_ACTIVATION_PENDING','INSPECTION')`, id, version, d.State, d.DecisionRef, d.SettlementRef, digest)
+		tag, e := tx.Exec(ctx, `UPDATE provider_insurance_claims SET version=version+1,state=$3,decision_ref=$4,settlement_ref=nullif($5,''),next_check=CASE WHEN $3='INSPECTION' THEN now()+interval '1 hour' WHEN $7 THEN now() END WHERE id=$1 AND version=$2 AND state<>$3 AND referral_digest=$6 AND state IN ('REFERRED','EXTERNAL_ACTIVATION_PENDING','INSPECTION')`, id, version, d.State, d.DecisionRef, d.SettlementRef, digest, d.Award != nil)
 		if e != nil || tag.RowsAffected() == 0 {
 			return e
 		}
@@ -296,6 +302,15 @@ func (s *svc) reconcileClaim(ctx context.Context, id ids.ID, version int64, dige
 		}
 		_, e = tx.Exec(ctx, `INSERT INTO provider_insurer_receipts(claim_id,version,referral_digest,decision_ref,settlement_ref)
  VALUES($1,$2,$3,$4,nullif($5,''))`, id, version+1, digest, d.DecisionRef, d.SettlementRef)
+		if e == nil && d.Award != nil {
+			a := d.Award
+			tag, e = tx.Exec(ctx, `INSERT INTO provider_claim_awards(claim_id,version,provider_account_id,award_digest,insurer_ref,amount_minor,currency)
+  SELECT $1,$2,$3,$4,$5,$6::bigint,$7 FROM provider_cover_versions p
+  WHERE p.id=$8 AND p.verification_id=$9 AND p.terms->>'issuer'=$5 AND p.terms->>'currency'=$7 AND (p.terms->>'limit_minor')::bigint >= $6`, id, version+1, a.Provider, a.Digest(), a.InsurerRef, a.Amount, a.Currency, a.Policy, a.Verification)
+			if e == nil && tag.RowsAffected() != 1 {
+				return insuranceClaimChanged()
+			}
+		}
 		return e
 	})
 }

@@ -8,7 +8,7 @@
   "paths": {
     "/internal/v1/cases": {
       "post": {
-        "summary": "Open a review case by source reference. Provider alone may submit PROVIDER_ELIGIBILITY with verification references or a nonfinancial ORDER_DISPUTE bound to a paid order, line and digest.",
+        "summary": "Open a review case by source reference. Provider alone may submit PROVIDER_ELIGIBILITY with verification references , a nonfinancial ORDER_DISPUTE bound to a paid order, line and digest, or a PROVIDER_REMEDIATION bound to a confirmed report and corrected draft for independent verification.",
         "operationId": "internaladminPOST_cases",
         "security": [
           {

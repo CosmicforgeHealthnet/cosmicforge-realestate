@@ -31,6 +31,17 @@ func (s *svc) issueWorkmanship(ctx context.Context, tx pgx.Tx, booking ids.ID) e
 	if e != nil || tag.RowsAffected() == 0 {
 		return e
 	}
+	// Only a Provider booking belonging to the accepted Professional package
+	// can place terms in a project handover. Never include a private claim.
+	_, e = tx.Exec(ctx, `INSERT INTO project_trade_warranties(request_id,booking_id,warranty_id,terms,starts_at,ends_at)
+ SELECT p.id,b.id,w.id,w.terms,w.starts_at,w.ends_at FROM artisan_workmanship_warranties w
+ JOIN artisan_service_bookings b ON b.id=w.booking_id
+ JOIN project_supply_requests p ON p.id=b.buyer_ref AND p.kind='TRADE'
+ JOIN artisan_job_requests j ON j.id=p.job_id AND j.buyer_ref=p.id AND j.booking_id=b.id AND j.state='ACCEPTED'
+ WHERE w.id=$1 AND w.booking_id=$2`, id, booking)
+	if e != nil {
+		return e
+	}
 	return s.emit(ctx, tx, "artisan.workmanship.changed.v1", "workmanship", id, map[string]any{"booking_id": booking, "state": "ACTIVE"})
 }
 func (s *svc) expireWorkmanship(ctx context.Context) error {

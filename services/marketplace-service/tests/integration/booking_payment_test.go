@@ -19,9 +19,13 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestBookingPaymentConsent(t *testing.T)  { exerciseDirectConsent(t, false) }
-func TestRegisterPaymentConsent(t *testing.T) { exerciseDirectConsent(t, true) }
-func exerciseDirectConsent(t *testing.T, pos bool) {
+func TestBookingPaymentConsent(t *testing.T)       { exerciseDirectConsent(t, false) }
+func TestRegisterPaymentConsent(t *testing.T)      { exerciseDirectConsent(t, true) }
+func TestRecurringVisitConsent(t *testing.T)       { exerciseBookingConsent(t, false, "SERVICE_PERIOD") }
+func TestTradeMilestoneConsent(t *testing.T)       { exerciseBookingConsent(t, false, "TRADE_MILESTONE") }
+func TestStaffedShiftConsent(t *testing.T)         { exerciseBookingConsent(t, false, "STAFFED_SHIFT") }
+func exerciseDirectConsent(t *testing.T, pos bool) { exerciseBookingConsent(t, pos, "") }
+func exerciseBookingConsent(t *testing.T, pos bool, model string) {
 	id, policy, wallet, intent, allocation := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	now := time.Now().UTC()
 	agreement := strings.Repeat("a", 64)
@@ -34,6 +38,21 @@ func exerciseDirectConsent(t *testing.T, pos bool) {
 	vendor := "/internal/v1/vendor-artisan/bookings/" + booking.String() + "/payment"
 	d := domainkit.BookingPayment{BookingCharge: domainkit.BookingCharge{Booking: booking, Payment: id, Agreement: agreement, Report: strings.Repeat("c", 64), Labour: 50000, Expires: now.Add(time.Hour)}, State: "READY"}
 	category, component, business, backing := "ARTISAN_SERVICE", "LABOUR", "booking:"+booking.String(), "/internal/v1/booking-backing/"+id.String()
+	d.Model = model
+	condition := "ACCEPTANCE"
+	if model == "SERVICE_PERIOD" {
+		category = "ARTISAN_RECURRING"
+		condition = model
+	}
+	if model == "TRADE_MILESTONE" {
+		d.Milestone = "Pressure tested pipework"
+		category, component, condition = "ARTISAN_TRADE", "MILESTONE", "MILESTONE"
+	}
+	if model == "STAFFED_SHIFT" {
+		category = "ARTISAN_MANPOWER"
+		component = "MANPOWER"
+		condition = "ATTENDANCE"
+	}
 	sale := domainkit.POSCharge{POSOffer: domainkit.POSOffer{Payment: id, Seller: ids.New(), Agreement: agreement, Expires: now.Add(time.Hour), Goods: 50000, Lines: []domainkit.QuotedLine{{Amount: 50000}}}, State: "READY"}
 	if pos {
 		vendor = "/internal/v1/vendor-artisan/pos-charges/" + id.String()
@@ -74,6 +93,9 @@ func exerciseDirectConsent(t *testing.T, pos bool) {
 				reply(d)
 			}
 		case "/internal/v1/financial-policies/resolve":
+			if model != "" && (b["policy_key"] != category || b["contract_type"] != model || b["product"] != "SERVICE") {
+				t.Errorf("unexpected model %v", b)
+			}
 			b["policy_id"] = policy
 			b["version"] = "1"
 			b["active"] = true
@@ -101,7 +123,7 @@ func exerciseDirectConsent(t *testing.T, pos bool) {
 			charges++
 			reply(map[string]any{"intent_id": intent})
 		case backing:
-			a := domainkit.BookingBacking{Booking: booking, Tax: 1000, Policy: "1", Conditions: []string{"ACCEPTANCE"}, Quote: id, Buyer: buyer, Agreement: agreement, Terms: locked["quote_version"].(string), Amount: 51000, Labour: 50000, Currency: "NGN", Intent: &intent, State: "VERIFIED_SUCCESS"}
+			a := domainkit.BookingBacking{Model: model, Booking: booking, Tax: 1000, Policy: "1", Conditions: []string{condition}, Quote: id, Buyer: buyer, Agreement: agreement, Terms: locked["quote_version"].(string), Amount: 51000, Labour: 50000, Currency: "NGN", Intent: &intent, State: "VERIFIED_SUCCESS"}
 			if allocated {
 				a.Allocation = &allocation
 				a.Protected, a.Funded = true, true
@@ -127,7 +149,7 @@ func exerciseDirectConsent(t *testing.T, pos bool) {
 			allocated = true
 			reply(map[string]any{"allocation_id": allocation})
 		case "/internal/v1/release-evidence":
-			ref, cond := d.Report, "ACCEPTANCE"
+			ref, cond := d.Report, condition
 			if pos {
 				ref, cond = d.Terms, "HANDOVER"
 			}

@@ -8,6 +8,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -69,7 +70,8 @@ func (s *svc) triageEvidence(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	link, err := s.visitLink(ctx, media, "Assigned lead triage review for booking "+id.String())
+	receipt := ids.New()
+	link, err := s.visitLink(ctx, media, "TRIAGE "+id.String()+" "+receipt.String())
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -83,6 +85,10 @@ func (s *svc) triageEvidence(w http.ResponseWriter, r *http.Request) {
 	}
 	if current.Version != view.Version || current.Buyer != view.Buyer || input.Index >= len(current.Media) || current.Media[input.Index] != media {
 		domainkit.Fail(w, r, missingBooking())
+		return
+	}
+	if err = s.recordVisitRead(ctx, visitRead{scope: "TRIAGE", caller: platform.ArtisanService, booking: id, media: media, actor: domainkit.ActorID(ctx), version: input.Version, index: input.Index}, receipt, link); err != nil {
+		domainkit.Fail(w, r, err)
 		return
 	}
 	domainkit.Data(w, http.StatusOK, link)

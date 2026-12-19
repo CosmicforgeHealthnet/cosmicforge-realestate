@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,9 +15,10 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestOwnerSupplyOrder(t *testing.T)    { ownerSupplyOrder(t, false) }
-func TestOwnerRentalApproval(t *testing.T) { ownerSupplyOrder(t, true) }
-func ownerSupplyOrder(t *testing.T, rental bool) {
+func TestOwnerSupplyOrder(t *testing.T)        { ownerSupplyOrder(t, false, false) }
+func TestOwnerRentalApproval(t *testing.T)     { ownerSupplyOrder(t, true, false) }
+func TestOwnerExpiredSupplyGrant(t *testing.T) { ownerSupplyOrder(t, false, true) }
+func ownerSupplyOrder(t *testing.T, rental, expired bool) {
 	t.Helper()
 	h := newHarness(t)
 	o := h.register(true)
@@ -68,11 +70,21 @@ func ownerSupplyOrder(t *testing.T, rental bool) {
 		i.Digest = i.ComputeDigest()
 		out.State, out.Invoice, out.Version = "PAYMENT_PENDING", &i, 2
 	}
+	var available atomic.Bool
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
 			t.Error("unsigned supplier call")
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if expired {
+			if r.Method != "GET" {
+				t.Error("new purchase after approval expiry")
+			}
+			if !available.Load() {
+				w.WriteHeader(503)
+				return
+			}
+		}
 		switch r.Method + " " + r.URL.Path {
 		case "POST " + domainkit.SupplyPrefix:
 			if r.Header.Get("Idempotency-Key") != pending.ID.String() {
@@ -89,6 +101,26 @@ func ownerSupplyOrder(t *testing.T, rental bool) {
 	h.app.Service.Suppliers, e = httpx.NewClient(httpx.ClientConfig{BaseURL: provider.URL, Tokens: h.app.Cfg.Identity.Signer, Audience: string(platform.ArtisanService)})
 	if e != nil {
 		t.Fatal(e)
+	}
+	if expired {
+		h.clock.advance(2 * time.Hour)
+		h.expect(signed(), 403, "")
+		for _, phase := range []string{"GRANT_EXPIRED", "GRANT_EXPIRED", "RESERVED", "RESERVED"} {
+			available.Store(phase == "RESERVED")
+			if _, err := h.db.Pool.Exec(t.Context(), "UPDATE property_supply_orders SET sync_after=now()-interval '1 minute' WHERE id=$1", pending.ID); err != nil {
+				t.Fatal(err)
+			}
+			if err := h.app.Service.ReconcileSupplyOrders(t.Context(), 2); err != nil {
+				t.Fatal(err)
+			}
+			var ok bool
+			if err := h.db.Pool.QueryRow(t.Context(), `SELECT state=$2 AND amount_minor=9800 AND approval_id IS NOT NULL AND
+  version=CASE WHEN $2='RESERVED' THEN 4 ELSE 3 END AND
+  ($2<>'RESERVED' OR projection#>>'{provider,id}'=$3) FROM property_supply_orders WHERE id=$1`, pending.ID, phase, out.ID.String()).Scan(&ok); err != nil || !ok {
+				t.Fatal("owner recovery", phase, err)
+			}
+		}
+		return
 	}
 	r = h.post(o, path+"/reconcile", map[string]any{"version": 2})
 	h.expect(r, 200, "")

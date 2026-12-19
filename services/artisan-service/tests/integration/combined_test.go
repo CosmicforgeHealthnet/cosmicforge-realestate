@@ -117,6 +117,11 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 			return
 		}
 		switch r.URL.Path {
+		case "/internal/v1/financial-policies/resolve":
+			if !team || b["policy_key"] != "ARTISAN_MANPOWER" || b["contract_type"] != "STAFFED_SHIFT" || b["product"] != "SERVICE" {
+				t.Error("wrong staff model")
+			}
+			approvedPreviewTerms(b, ids.New(), time.Now().UTC().Add(-time.Hour), map[string]int{"MANPOWER": 500})
 		case "/internal/v1/wallets/ensure":
 			b["wallet_id"] = wallet
 			b["identity_id"] = identity
@@ -128,6 +133,12 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 		case "/internal/v1/beneficiary-authorities":
 			if partner && (b["role"] == installerRole && b["wallet_id"] != installerWallet.String() || b["role"] == "VENDOR" && b["wallet_id"] != wallet.String()) {
 				t.Error("wrong role wallet", b)
+			}
+			if team && b["role"] == installerRole && b["max_minor"] == 200.0 {
+				if len(b["components"].([]any)) != 1 || b["components"].([]any)[0] != "MANPOWER" {
+					t.Error("wrong staff authority", b)
+				}
+				break
 			}
 			if (b["role"] == "VENDOR" && b["max_minor"] == 95.0) || (b["role"] == installerRole && b["max_minor"] == 198.0) {
 				roles.Add(1)
@@ -252,7 +263,7 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 		}
 		payload := map[string]any{"workspace_id": workspace, "service_type_id": typ, "capacity": 1, "service_areas": []string{"NG-LA"}, "price_model": "FIXED", "mode": "BOOKING", "rate_minor": 200, "currency": "NGN", "scope": "Install solar kit", "attributes": map[string]any{"duration_minutes": 50, "property_type": []string{"RESIDENTIAL"}}}
 		if team {
-			payload["attributes"].(map[string]any)["crew_size"] = 2
+			payload["attributes"].(map[string]any)["headcount"] = 2
 		}
 		exec(`WITH s AS (INSERT INTO artisan_services(id,workspace_id,service_type_id,version,state) VALUES($1,$2,$3,1,'PUBLISHED') RETURNING id)
  INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',$4,$5 FROM s`, service, workspace, typ, payload, owner)
@@ -479,6 +490,39 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 		}
 		if v := expect(k.Actor(installer, "GET", "/"+path, "", nil), 200); v["order_state"] != "PAID" || v["booking_state"] != "CONFIRMED" {
 			t.Fatal("lost obligations", v)
+		}
+		if team {
+			// An independently accepted staffing job retains its original model.
+			// Completion cannot stand in for the two recorded attendance intervals.
+			attended, visit := ids.New(), ids.New()
+			exec(`INSERT INTO artisan_service_slots(id,service_id,service_version,worker_id,region,zone,starts_at,ends_at)
+ VALUES($1,$2,1,$3,'NG-LA','Africa/Lagos',now()-interval '2 hours',now()-interval '1 hour')`, attended, service, installer)
+			exec(`INSERT INTO artisan_service_bookings(id,slot_id,buyer_ref,snapshot,digest,state,expires_at,accepted_at,visit_state,report_digest)
+ VALUES($1,$2,$3,'{"service":{"rate_minor":200,"crew_size":2}}',repeat('c',64),'CONFIRMED',now(),now()-interval '3 hours','COMPLETED',repeat('d',64))`, visit, attended, buyer)
+			exec(`INSERT INTO artisan_visit_history(booking_id,version,state,action,detail,actor_domain,actor_ref,digest)
+ VALUES($1,1,'COMPLETED','accept','Completed work confirmed','marketplace',$2,repeat('d',64))`, visit, buyer)
+			earn := func() domaintest.Response {
+				return installerPost("/artisan/bookings/"+visit.String()+"/earnings", map[string]int{"version": 1})
+			}
+			for position := 1; position <= 2; position++ {
+				expect(earn(), 409)
+				assignment := ids.New()
+				exec(`INSERT INTO artisan_worker_shifts(id,qualification_id,region,starts_at,ends_at,eligible_until)
+ SELECT $1,s.qualification_id,s.region,now()-interval '3 hours',now()-interval '30 minutes',s.eligible_until
+ FROM artisan_worker_shifts s JOIN artisan_slot_rosters r ON r.shift_id=s.id WHERE r.slot_id=$2 AND r.position=$3`, assignment, slot, position)
+				exec(`INSERT INTO artisan_crew_assignments(id,booking_id,slot_id,shift_id,lead_worker,assigned_by,arrived_at,departed_at)
+ VALUES($1,$2,$3,$4,$5,$6,now()-interval '2 hours',now()-interval '1 hour')`, ids.New(), visit, attended, assignment, position == 1, installer)
+			}
+			terms := expect(earn(), 200)
+			if terms["model"] != "STAFFED_SHIFT" {
+				t.Fatal(terms)
+			}
+			preview := "/finance/fee-preview?kind=ARTISAN_MANPOWER&preview_id=" + terms["payment_id"].(string)
+			expect(k.Actor(owner, "GET", preview, "", nil), 404)
+			if v := expect(k.Actor(installer, "GET", preview, "", nil), 200); v["gross_minor"] != 200.0 || v["fee_minor"] != 10.0 || v["locked"] != false {
+				t.Fatal(v)
+			}
+			expect(earn(), 409)
 		}
 		return
 	}

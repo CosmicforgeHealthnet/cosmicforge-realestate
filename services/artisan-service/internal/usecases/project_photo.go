@@ -28,7 +28,8 @@ func (s *svc) projectPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 	var contract, grant, inspector, media ids.ID
 	var digest string
-	e = s.rt.Pool.QueryRow(ctx, `SELECT p.contract_id,p.grant_id,p.inspector,p.digest,e.media_id
+	var version int64
+	e = s.rt.Pool.QueryRow(ctx, `SELECT p.contract_id,p.grant_id,p.inspector,p.digest,e.media_id,e.version
  FROM project_supply_requests p JOIN artisan_job_requests j ON j.id=p.job_id
  JOIN artisan_service_bookings b ON b.id=j.booking_id AND b.buyer_ref=p.id
  JOIN artisan_visit_history h ON h.booking_id=b.id AND h.action='submit' AND h.digest=b.report_digest
@@ -38,7 +39,7 @@ func (s *svc) projectPhoto(w http.ResponseWriter, r *http.Request) {
  WHERE p.id=$1 AND p.kind='TRADE' AND b.id=$2 AND b.state='CONFIRMED' AND b.report_digest=$3
  AND (($5 AND p.inspector=$6 AND b.visit_state IN ('SUBMITTED','COMPLETED'))
  OR (NOT $5 AND p.source_domain=$7 AND p.grant_id=$8 AND b.visit_state='COMPLETED'))
- ORDER BY e.media_id LIMIT 1 OFFSET $9`, p.Request, p.Booking, p.Digest, p.Phase, inspect, contractorActor(ctx), source, in.Grant, p.Index).Scan(&contract, &grant, &inspector, &digest, &media)
+ ORDER BY e.media_id LIMIT 1 OFFSET $9`, p.Request, p.Booking, p.Digest, p.Phase, inspect, contractorActor(ctx), source, in.Grant, p.Index).Scan(&contract, &grant, &inspector, &digest, &media, &version)
 	if e != nil {
 		domainkit.Fail(w, r, projectError(e))
 		return
@@ -52,13 +53,22 @@ func (s *svc) projectPhoto(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, staleProject())
 		return
 	}
-	link, e := s.visitLink(ctx, media, "Project evidence review for booking "+p.Booking.String())
+	scope := "PROJECT_SOURCE"
+	if inspect {
+		scope = "INSPECTOR"
+	}
+	receipt := ids.New()
+	link, e := s.visitLink(ctx, media, scope+" "+p.Booking.String()+" "+receipt.String())
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return
 	}
 	if link.Expires.After(plan.Grant.Expires) {
 		domainkit.Fail(w, r, staleProject())
+		return
+	}
+	if e = s.recordVisitRead(ctx, visitRead{scope: scope, caller: caller.Service, booking: p.Booking, media: media, actor: contractorActor(ctx), grant: grant, version: version, index: p.Index, report: p.Digest}, receipt, link); e != nil {
+		domainkit.Fail(w, r, e)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")

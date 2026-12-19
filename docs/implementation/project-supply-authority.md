@@ -49,3 +49,7 @@ The inspector and property source approve the same schedule. A source officer th
 Provider checks the signed schedule before reservation, invoice, confirmation and pickup. A reservation prevents a later schedule substitution. Material invitations and trade bookings cannot consume equipment lines. Funding and deposit protection follow the existing managed hire flow. A revoked project cannot start new work. The property source can still report a physical handback after pickup and reconcile the deposit.
 
 Progress shows `EQUIPMENT_ACTIVE` during an ordinary hire and `DISCREPANCY` for an overdue, failed or disputed hire. Completion requires an inspected, closed rental with the authorized funding and handback decisions and the full deposit returned. The receipt contains only the agreement and invoice digests, metered usage and refunded deposit. The handover total includes hire and tax and excludes the refunded deposit. A damage claim needs separate resolution and cannot silently satisfy this check.
+
+## Trade warranty evidence
+
+Migration 172 records the warranty ID, booking, terms and coverage dates when acceptance of a project trade issues a workmanship warranty. The principal and independent inspector can read this summary with the authorized visit. It becomes part of the signed handover for Owner or Business. Later claims and changes to active coverage remain private to the warranty workflow. Historical handovers retain their original digests. No earlier receipt is rewritten and a quote without warranty days does not acquire coverage.

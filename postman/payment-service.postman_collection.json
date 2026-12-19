@@ -501,6 +501,20 @@
       }
     },
     {
+      "name": "GET /internal/v1/financial-policies/{id}/revenue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/financial-policies/{{entity_id}}/revenue",
+        "description": "Admin only. Read operational totals for the latest allocations on this commerce policy by legal entity, including commission released and posted."
+      }
+    },
+    {
       "name": "GET /internal/v1/financial-policies/{id}",
       "request": {
         "method": "GET",
@@ -747,7 +761,7 @@
           }
         ],
         "url": "{{payment_base_url}}/internal/v1/goods-commitments",
-        "description": "Provider attests held stock, the seller split and when applicable the installation booking and labour breakdown on an accepted Marketplace quote. No payment initiation.",
+        "description": "Provider confirms held stock and the seller split on an accepted Marketplace quote. A wholesale quote requires wholesale confirmation. A package requires the installation booking and labour breakdown. Only the buyer can initiate payment.",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"amount_minor\": 10000,\n  \"checkout_ref\": \"{{checkout_ref}}\",\n  \"hold_ref\": \"{{hold_ref}}\",\n  \"net_goods_by_order\": {},\n  \"quote_id\": \"{{quote_id}}\",\n  \"terms_digest\": \"{{terms_digest}}\"\n}",
@@ -785,6 +799,20 @@
         ],
         "url": "{{payment_base_url}}/internal/v1/provider-clearance/{{entity_id}}",
         "description": "Check provider role closure blockers for the signed personal or organisation financial identity."
+      }
+    },
+    {
+      "name": "GET /internal/v1/provider-outcomes/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/provider-outcomes/{{entity_id}}",
+        "description": "Signed Provider reconciliation worker only. Read the current allocation, settlement coverage, refunds and payout effects for an exact issued beneficiary authority. No wallet balances or payment instructions."
       }
     },
     {
@@ -843,6 +871,47 @@
       }
     },
     {
+      "name": "POST /internal/v1/delivery-collections",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/delivery-collections",
+        "description": "Signed Provider seller only. COLLECT, CHECK or RELEASE one accepted freight invoice with a separately verified carrier company mandate.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"{{action}}\",\n  \"terms\": {\n    \"agreement_digest\": \"{{agreement_digest}}\",\n    \"amount_minor\": 10000,\n    \"carrier_workspace_id\": \"{{carrier_workspace_id}}\",\n    \"expires_at\": \"{{expires_at}}\",\n    \"fee_minor\": 10000,\n    \"invoice_id\": \"{{invoice_id}}\",\n    \"job_id\": \"{{job_id}}\",\n    \"order_id\": \"{{order_id}}\",\n    \"payment_id\": \"{{payment_id}}\",\n    \"policy_id\": \"{{policy_id}}\",\n    \"policy_version\": \"v1\",\n    \"proof_ref\": \"{{proof_ref}}\",\n    \"tax_minor\": 10000\n  },\n  \"terms_digest\": \"{{terms_digest}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /internal/v1/delivery-collections/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/delivery-collections/{{entity_id}}",
+        "description": "Signed Provider readback of a vendor-funded freight authorization including allocation, refund and reversal status."
+      }
+    },
+    {
       "name": "GET /internal/v1/booking-backing/{id}",
       "request": {
         "method": "GET",
@@ -853,7 +922,7 @@
           }
         ],
         "url": "{{payment_base_url}}/internal/v1/booking-backing/{{entity_id}}",
-        "description": "Read labour, materials, call-out, allocation, settlement and refund evidence for an accepted visit."
+        "description": "Read the model, components, allocation, settlement and refund evidence for one accepted visit, service period or staffed shift."
       }
     },
     {
@@ -1333,6 +1402,47 @@
             }
           }
         }
+      }
+    },
+    {
+      "name": "POST /internal/v1/claim-settlements/{id}/reconcile",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/claim-settlements/{{entity_id}}/reconcile",
+        "description": "Provider service requests an independent final payment check for the claim. Use Idempotency-Key claim-settlement:{id}. Test-only direct insurer readback requires an approved adapter. This does not move funds.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"award_digest\": \"{{award_digest}}\",\n  \"provider_account_id\": \"{{provider_account_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /internal/v1/claim-settlements/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/claim-settlements/{{entity_id}}",
+        "description": "Provider service reads an immutable direct settlement receipt by claim ID with the authority evidence digest."
       }
     },
     {

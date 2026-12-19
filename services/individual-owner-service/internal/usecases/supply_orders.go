@@ -103,7 +103,7 @@ func (s *Service) checkProjectHire(ctx context.Context, rec domainkit.SupplyReco
 func (s *Service) ProposeSupply(ctx context.Context, subj authz.Subject, in domainkit.SupplyInput) (domainkit.SupplyOrder, error) {
 	var rec domainkit.SupplyRecord
 	e := s.InTx(ctx, func(ctx context.Context) error {
-		if !s.stepUpFresh(subj) || !in.Valid(s.now()) {
+		if !s.stepUpFresh(subj) || !in.Valid(s.now()) || in.Terms.WholesaleBook != nil {
 			return domainkit.SupplyConflict()
 		}
 		if _, e := s.authorize(ctx, subj, authz.Do(authz.CapOwnershipManage), in.Property); e != nil {
@@ -237,6 +237,9 @@ func (s *Service) ListSupply(ctx context.Context, subj authz.Subject, property, 
 func (s *Service) SupplyCatalogue(ctx context.Context, subj authz.Subject, property ids.ID, kind string, q url.Values) (json.RawMessage, error) {
 	if _, e := s.authorize(ctx, subj, authz.Do(authz.CapOwnershipManage), property); e != nil {
 		return nil, e
+	}
+	if kind == "wholesale" {
+		return nil, supplyDenied()
 	}
 	q.Del("property_id")
 	q.Del("kind")

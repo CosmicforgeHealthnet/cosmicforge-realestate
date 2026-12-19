@@ -164,7 +164,15 @@ func (s *svc) getCommunication(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
-	result := map[string]any{"id": g.Context, "grant_id": g.ID, "state": g.State, "expires_at": g.Expires, "resource_type": g.Kind, "resource_id": g.Resource}
+	result := map[string]any{"id": g.Context, "grant_id": g.ID, "state": g.State, "expires_at": g.Expires, "resource_type": g.Kind, "resource_id": g.Resource, "contact_mode": "MASKED"}
+	display, err := s.communicationProfile(ctx, g)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if display != nil {
+		result["provider_display"] = display
+	}
 	if g.State == "ACTIVE" {
 		if !s.meet.ready(g) {
 			domainkit.Fail(w, r, apperrors.Unavailable("Communication authority unavailable."))

@@ -33,6 +33,29 @@ func (s *svc) inspectFailure(ctx context.Context, id ids.ID) (domainkit.OutboxOb
 	return response.Data, nil
 }
 
+func (s *svc) workerObservations(w http.ResponseWriter, r *http.Request) {
+	upstream := s.deps.Subjects[platform.ArtisanService]
+	if upstream == nil {
+		domainkit.Fail(w, r, apperrors.Unavailable("Provider unavailable."))
+		return
+	}
+	var env struct {
+		Data struct {
+			Items []domainkit.SweepObservation `json:"items"`
+		}
+	}
+	if e := upstream.Do(r.Context(), httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/worker-observations"}, &env); e != nil {
+		domainkit.Fail(w, r, httpx.ToAppError(e))
+		return
+	}
+	if env.Data.Items == nil {
+		domainkit.Fail(w, r, apperrors.Unavailable("Worker observations unavailable."))
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, env.Data)
+}
+
 func (s *svc) replayStatus(w http.ResponseWriter, r *http.Request) {
 	id, e := pathID(r, "id")
 	if e != nil {

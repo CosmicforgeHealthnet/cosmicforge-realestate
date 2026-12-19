@@ -88,7 +88,7 @@ func validatePublication(ctx context.Context, db querier, p domainkit.ProviderPo
 	if !policySelection(p.RequiredCover, coverKinds(p.Role)) {
 		return apperrors.InvalidRequest("Choose supported coverage for this role.")
 	}
-	if !policySelection(p.RequiredProofs, []string{"LEGAL", "CATEGORY", "CERTIFICATION", "SAFETY"}) ||
+	if !policySelection(p.RequiredProofs, []string{"LEGAL", "CATEGORY", "CERTIFICATION", "SAFETY", "INSPECTION"}) ||
 		!slices.Contains(p.RequiredProofs, "LEGAL") || !slices.Contains(p.RequiredProofs, "CATEGORY") {
 		return apperrors.InvalidRequest("Legal and category proof are mandatory.")
 	}

@@ -22,10 +22,17 @@ func (s *Service) directBacking(ctx context.Context, tx pgx.Tx, id ids.ID, polic
 	if caller.Service != platform.ArtisanService && caller.Service != platform.MarketplaceService {
 		return q, core.Fail(403, "SOURCE_NOT_AUTHORIZED")
 	}
+	source, domain := string(platform.MarketplaceService), "marketplace"
+	if policy == "COMMERCE_DELIVERY" {
+		if caller.Service != platform.ArtisanService {
+			return q, core.Fail(403, "SOURCE_NOT_AUTHORIZED")
+		}
+		source, domain = string(platform.ArtisanService), "artisan"
+	}
 	// Do not return an expired, unattempted installment until any concurrent
 	// charge initialization has committed. Read the joined state after the lock.
 
-	if _, e = tx.Exec(ctx, "SELECT quote_id FROM locked_quotes WHERE quote_id=$1 AND source_service=$2 FOR UPDATE", id, string(platform.MarketplaceService)); e != nil {
+	if _, e = tx.Exec(ctx, "SELECT quote_id FROM locked_quotes WHERE quote_id=$1 AND source_service=$2 FOR UPDATE", id, source); e != nil {
 		return q, e
 	}
 
@@ -41,8 +48,8 @@ func (s *Service) directBacking(ctx context.Context, tx pgx.Tx, id ids.ID, polic
  JOIN wallets w ON w.wallet_id=q.payer_wallet_id JOIN identity_bindings b ON b.identity_id=w.identity_id AND b.domain=w.domain
  LEFT JOIN payment_intents i ON i.locked_quote_id=q.quote_id
  LEFT JOIN allocation_snapshots a ON a.intent_id=i.intent_id
- WHERE q.quote_id=$1 AND q.source_service=$2 AND q.source_domain='marketplace'
- ORDER BY a.version DESC NULLS LAST LIMIT 1`, id, string(platform.MarketplaceService), policy, product, contract).Scan(&q, &out.Buyer, &out.Policy, &out.Conditions, &out.Funded, &out.Reversed, &out.Intent, &out.Allocation, &out.State, &out.Refunded, &out.Protected)
+ WHERE q.quote_id=$1 AND q.source_service=$2 AND q.source_domain=$6
+ ORDER BY a.version DESC NULLS LAST LIMIT 1`, id, source, policy, product, contract, domain).Scan(&q, &out.Buyer, &out.Policy, &out.Conditions, &out.Funded, &out.Reversed, &out.Intent, &out.Allocation, &out.State, &out.Refunded, &out.Protected)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return q, core.Fail(404, missing)
 	}
@@ -84,7 +91,30 @@ func (s *Service) BookingBacking(ctx context.Context, id ids.ID) (BookingBacking
 		return out, e
 	}
 	defer tx.Rollback(ctx)
-	q, e := s.directBacking(ctx, tx, id, "ARTISAN_SERVICE", "SERVICE", "VISIT", "BOOKING_BACKING_NOT_FOUND", &out)
+	caller, e := core.Caller(ctx)
+	if e != nil {
+		return out, e
+	}
+	if caller.Service != platform.ArtisanService && caller.Service != platform.MarketplaceService {
+		return out, core.Fail(403, "SOURCE_NOT_AUTHORIZED")
+	}
+	var contract string
+	e = tx.QueryRow(ctx, `SELECT p.contract_type FROM locked_quotes q JOIN financial_policies p ON p.policy_id=q.policy_id
+ WHERE q.quote_id=$1 AND q.source_service=$2 AND q.source_domain='marketplace'`, id, string(platform.MarketplaceService)).Scan(&contract)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return out, core.Fail(404, "BOOKING_BACKING_NOT_FOUND")
+	}
+	if e != nil {
+		return out, e
+	}
+	if contract != "VISIT" {
+		out.Model = contract
+	}
+	policy, ok := domainkit.BookingPolicyFor(out.Model)
+	if !ok {
+		return out, core.Fail(404, "BOOKING_BACKING_NOT_FOUND")
+	}
+	q, e := s.directBacking(ctx, tx, id, policy.Key, "SERVICE", policy.Contract, "BOOKING_BACKING_NOT_FOUND", &out)
 	if e != nil {
 		return out, e
 	}
@@ -98,14 +128,14 @@ func (s *Service) BookingBacking(ctx context.Context, id ids.ID) (BookingBacking
 			out.Tax += c.AmountMinor
 			continue
 		}
-		field := map[string]*int64{"LABOUR": &out.Labour, "MATERIALS": &out.Materials, "CALL_OUT": &out.Callout}[c.Kind]
+		field := map[string]*int64{policy.Component: &out.Labour, "MATERIALS": &out.Materials, "CALL_OUT": &out.Callout}[c.Kind]
 		if field == nil || *field != 0 || c.Ref != c.Kind || c.Beneficiary == nil || *c.Beneficiary != id || c.AmountMinor <= 0 {
 			return out, fail("BOOKING_QUOTE_MISMATCH")
 		}
 		*field = c.AmountMinor
 		out.Fee += c.FeeMinor
 	}
-	if out.Labour <= 0 || out.Amount != out.Labour+out.Materials+out.Callout+out.Tax {
+	if out.Model != "" && out.Callout > 0 || out.Model == domainkit.StaffedShift && out.Materials > 0 || out.Labour <= 0 || out.Amount != out.Labour+out.Materials+out.Callout+out.Tax {
 		return out, fail("BOOKING_QUOTE_MISMATCH")
 	}
 	if e = directLines(ctx, tx, id, &out); e != nil {

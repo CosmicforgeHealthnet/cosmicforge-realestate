@@ -54,6 +54,7 @@ func TestStagingBrokerPermissions(t *testing.T) {
 	var provider *Conn
 	for _, spec := range []struct{ name, area, subject, durable string }{
 		{"artisan", "artisan", "artisan", ""},
+		{"payment", "finance", "finance", "artisan-service-payment-collected"},
 		{"admin", "admin", "admin.financial_policy", "artisan-service-financial-policy"},
 		{"verification", "verification", "verification", "artisan-service-verification"},
 		{"media-document", "media", "media", "artisan-service-media"},
@@ -77,6 +78,9 @@ func TestStagingBrokerPermissions(t *testing.T) {
 			}
 		}
 		filters := []string{subject + ".test.v1", subject + ".other.v1"}
+		if spec.name == "payment" {
+			filters = []string{subject + ".payment.collected.v1"}
+		}
 		if spec.name == "admin" {
 			filters = []string{subject + ".updated.v1"}
 		}
@@ -105,9 +109,46 @@ func TestStagingBrokerPermissions(t *testing.T) {
 			t.Fatal(spec.durable, ctx.Err())
 		}
 	}
+	// Exercise the two authorized Marketplace pull consumers using its
+	// own inbox.
+	marketplace, err := Connect(Config{URL: strings.Replace(srv.ClientURL(), "://", "://marketplace-service:"+credentials["marketplace-service"]+"@", 1), Name: "marketplace-service-worker"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer marketplace.Close()
+	for _, durable := range []string{"marketplace-appointment-alerts", "marketplace-commerce-holds"} {
+		received := make(chan bool, 1)
+		subjects := []string{"realestate.artisan.crew.changed.v1", "realestate.artisan.product_recall.changed.v1"}
+		if durable == "marketplace-commerce-holds" {
+			subjects = []string{"realestate.artisan.commerce_hold.updated.v1"}
+		}
+		consumer, err := marketplace.Consume(ctx, ConsumerConfig{Stream: StreamName("realestate", "artisan"), Durable: durable, FilterSubjects: subjects}, func(context.Context, events.Delivery) error {
+			select {
+			case received <- true:
+			default:
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(durable, err)
+		}
+		defer consumer.Stop()
+		if _, err = provider.Publish(ctx, subjects[0], event(t)); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case <-received:
+		case <-ctx.Done():
+			t.Fatal(durable, ctx.Err())
+		}
+	}
 	denied := make(chan error, 4)
 	provider.nc.SetErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, e error) { denied <- e })
-	for _, subj := range []string{"realestate.admin.financial_policy.updated.v1", "$JS.API.CONSUMER.CREATE.REALESTATE_ADMIN.artisan-service-financial-policy", "$JS.API.CONSUMER.CREATE.REALESTATE_ADMIN.artisan-service-financial-policy.realestate.admin.unrelated.v1", "realestate.verification.verified.v1", "realestate.media.ready.v1", "realestate.finance.changed.v1", "$JS.API.STREAM.DELETE.REALESTATE_OWNER", "$JS.API.CONSUMER.MSG.NEXT.REALESTATE_OWNER.someone-else"} {
+	for _, subj := range []string{"realestate.admin.financial_policy.updated.v1", "$JS.API.CONSUMER.CREATE.REALESTATE_ADMIN.artisan-service-financial-policy", "$JS.API.CONSUMER.CREATE.REALESTATE_ADMIN.artisan-service-financial-policy.realestate.admin.unrelated.v1", "realestate.verification.verified.v1", "realestate.media.ready.v1", "realestate.finance.changed.v1",
+		"realestate.finance.payment.collected.v1",
+		"$JS.API.CONSUMER.CREATE.REALESTATE_FINANCE.artisan-service-payment-collected",
+		"$JS.API.CONSUMER.CREATE.REALESTATE_FINANCE.artisan-service-payment-collected.realestate.finance.payout_initiated.v1",
+		"$JS.API.CONSUMER.MSG.NEXT.REALESTATE_FINANCE.individual-owner-service--payment", "$JS.API.STREAM.DELETE.REALESTATE_OWNER", "$JS.API.CONSUMER.MSG.NEXT.REALESTATE_OWNER.someone-else"} {
 		if err := provider.nc.Publish(subj, nil); err != nil {
 			t.Fatal(err)
 		}

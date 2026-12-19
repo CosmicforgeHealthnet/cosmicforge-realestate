@@ -96,8 +96,12 @@ func TestRentalBackingDepositRefund(t *testing.T) {
 		t.Fatal("protected rent missing from closure", flags, err)
 	}
 	b, e := f.l.RentalBacking(provider, q.ID)
-	if e != nil || !b.Protected || b.Deposit != 4000 || b.Rent != 6000 || b.Buyer != buyer {
+	if e != nil || !b.Protected || b.Deposit != 4000 || b.Rent != 6000 || b.Buyer != buyer || b.Intent == nil || *b.Intent != i.ID || b.Allocation == nil || *b.Allocation != a.ID {
 		t.Fatal("funded readback", b, e)
+	}
+	outcome, err := f.l.ProviderOutcome(ctx(platform.ArtisanService, "", ids.Nil), rental)
+	if err != nil || len(outcome.Lines) != 1 || outcome.Lines[0].Allocated != 6000 || outcome.Lines[0].ID != a.Lines[0].ID || outcome.Allocation != a.ID {
+		t.Fatal("deposit leaked into earnings", outcome, err)
 	}
 	pack := remedyPack(policy.ID)
 	pack.EvidenceServices = []string{string(platform.MarketplaceService)}
@@ -182,5 +186,13 @@ func TestRentalBackingDepositRefund(t *testing.T) {
 	}
 	if b, e = f.l.RentalBacking(provider, q.ID); e != nil || b.Protected || b.Refund != 3000 || b.Rent != 6000 {
 		t.Fatal("partial refund", b, e)
+	}
+	report, e := f.l.PolicyRevenue(admin(), policy.ID)
+	if e != nil || len(report.Items) != 1 {
+		t.Fatal("rental report", report, e)
+	}
+	item := report.Items[0]
+	if item.Gross != 10000 || item.GMV != 6000 || item.Deposits != 4000 || item.Commission != 0 || item.Refunded != 3000 || item.Posted != 0 || item.Review != 1 {
+		t.Fatal("deposit counted as revenue", item)
 	}
 }

@@ -31,3 +31,12 @@ The versioned direct profile supports owner correction with `PATCH /vendor/suppl
 `TestContactPrivacy` exercises cross-company and cross-role denial, customer separation, correction, receipt scope, export session isolation, consent withdrawal, duplicate evidence, preservation holds, retention, private event payloads, audit, corrected customer groups, supplier export isolation, supplier retention and preserved records. `TestProcurement` exercises direct supplier rates, price replacement, dispute history and supplier performance.
 
 VA22, VA34 and VA41 remain partial. External customer proof verification, platform-authorized contact sharing, secure Media export delivery, shared Admin hold decisions and policy-governed retention remain open. No messaging, marketing, account creation or collection authority follows from recording a relationship.
+
+## Buyer-controlled aftercare
+
+A paid Marketplace buyer can optionally share an in-app preference for a single order. Provider migration 168 stores the order reference, decision history and a revocable random alias. The customer key stays in the signed checkout. No identity, phone number or external contact is added to the register.
+
+1. GET `/api/v1/marketplace/commerce-checkouts/{id}/aftercare-preference?order_id={order}`. An order without a preference returns `UNSET` and version zero.
+2. POST the same path without the query using an idempotency key and `order_id`, current `version`, `decision` set to `GRANT`, `channel` set to `IN_APP` or `NONE` and `expires_at` within the next year. Each grant creates a fresh alias unless the buyer explicitly includes `link_order_id`. Linking requires the same buyer, same seller, a second paid order and an active unexpired preference on the earlier order.
+3. The verified Vendor owner can see `aftercare.relationship_ref`, `channel` and `expires_at` on that order in the existing `source=PLATFORM` customer register. No preference allows direct marketing, reveals a Marketplace account, or gives permission to access another role's records.
+4. POST `order_id`, latest `version` and `decision` set to `REVOKE` to withdraw permission on that order. Consent does not alter payment, receipt, warranty or dispute records. Expired preferences stop appearing immediately. The bounded worker removes the alias and preference, preserving decisions without the alias. Read the current status again after a version conflict.

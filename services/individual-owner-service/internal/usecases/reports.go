@@ -53,8 +53,18 @@ type ShortletFigures struct {
 	ADR             Money `json:"adr" doc:"Average daily rate"`
 }
 
+// SupplyFigures reports changes observed on verified payment receipts.
+// Funding includes protected rental deposits. Neither is booked as income.
+type SupplyFigures struct {
+	Funded         Money `json:"funded" doc:"First verified funding per supply order, including refundable deposits, by currency"`
+	RentalDeposits Money `json:"rental_deposits" doc:"Refundable rental deposits included in funded"`
+	Refunded       Money `json:"refunded" doc:"Increases in cumulative verified refunds"`
+	Reversed       Money `json:"reversed" doc:"Increases in cumulative verified reversals"`
+}
+
 // PortfolioReport is the owner's portfolio performance for a period.
 type PortfolioReport struct {
+	Supply             SupplyFigures    `json:"supply" doc:"Supply payments by first source observation date. Reported separately from net income."`
 	From               string           `json:"from"`
 	To                 string           `json:"to"`
 	PropertyID         *ids.ID          `json:"property_id"`
@@ -93,11 +103,42 @@ const shortletRevenueSQL = `GREATEST(0,b.paid_minor-b.refunded_minor-
 const propsCTE = `WITH props AS (SELECT DISTINCT property_id FROM property_access WHERE account_id = $1
 	AND (valid_until IS NULL OR valid_until > $2) AND ($3::uuid IS NULL OR property_id = $3))`
 
+// Each confirmed receipt is pinned to one approved invoice and one intent.
+// Read cumulative changes between the two period boundaries. A retry or a
+// later allocation or settlement observation never counts the funding twice.
+const supplyFiguresSQL = `,
+ receipts AS (
+ SELECT o.id, h.created_at, h.projection->'payment' AS pay, h.projection#>'{provider,invoice}' AS invoice
+ FROM property_supply_orders o JOIN property_supply_history h ON h.order_id=o.id
+ WHERE o.principal_id=$1 AND o.property_id IN (SELECT property_id FROM props)
+ AND h.created_at<$5 AND h.projection->>'payment_approval_id' IS NOT NULL
+ AND h.projection->>'payment_digest'=h.projection#>>'{provider,invoice,digest}'
+ AND h.projection->>'digest'=h.projection#>>'{provider,invoice,source_digest}'
+ AND o.id::text=h.projection#>>'{provider,invoice,command_id}'
+ AND h.projection#>>'{payment,intent_id}'=o.projection#>>'{payment,intent_id}'
+ AND h.projection#>>'{payment,currency}'=h.projection#>>'{provider,invoice,currency}'
+ AND h.projection#>>'{payment,amount_minor}'=h.projection#>>'{provider,invoice,amount_minor}'
+ ), amounts AS (
+ SELECT id, pay->>'currency' AS currency,
+ min(created_at) FILTER(WHERE pay->>'state'='VERIFIED_SUCCESS' AND pay->>'funding_confirmed'='true') AS funded_at,
+ max((pay->>'amount_minor')::bigint) AS amount,
+ max((invoice#>>'{rental,deposit_minor}')::bigint) AS deposit,
+ max((pay->>'refunded_minor')::bigint) - coalesce(max((pay->>'refunded_minor')::bigint) FILTER(WHERE created_at<$4),0) AS refunded,
+ max((pay->>'reversed_minor')::bigint) - coalesce(max((pay->>'reversed_minor')::bigint) FILTER(WHERE created_at<$4),0) AS reversed
+ FROM receipts GROUP BY id, pay->>'currency'
+ )
+ SELECT currency,
+ coalesce(sum(amount) FILTER(WHERE funded_at>=$4),0)::bigint,
+ coalesce(sum(deposit) FILTER(WHERE funded_at>=$4),0)::bigint,
+ coalesce(sum(refunded),0)::bigint, coalesce(sum(reversed),0)::bigint
+ FROM amounts WHERE funded_at IS NOT NULL GROUP BY currency`
+
 // portfolioFigures computes the report for an account's properties.
 func (s *Service) portfolioFigures(ctx context.Context, account ids.ID, propertyID *ids.ID, from, to time.Time) (PortfolioReport, error) {
 	q, now := s.dbq(ctx), s.now()
 	r := PortfolioReport{From: from.Format(time.DateOnly), To: to.Format(time.DateOnly), PropertyID: propertyID, ListingsByStatus: map[string]int64{},
 		RentDue: Money{}, RentCollected: Money{}, Arrears: Money{}, DepositsHeld: Money{}, MaintenanceSpend: Money{}, ProfessionalFees: Money{},
+		Supply:    SupplyFigures{Funded: Money{}, RentalDeposits: Money{}, Refunded: Money{}, Reversed: Money{}},
 		NetIncome: Money{}, Shortlet: ShortletFigures{Revenue: Money{}, ADR: Money{}},
 		Sources: "Property business proceeds from payment-service projections or recorded off-platform evidence; refundable liabilities and confirmed refunds are excluded. These are not owned-wallet balances or bank statements; unattributed legacy refunds use a conservative basis."}
 	leaf := `('UNIT','ROOM','SHOP','OFFICE','WAREHOUSE')`
@@ -153,6 +194,14 @@ func (s *Service) portfolioFigures(ctx context.Context, account ids.ID, property
 		return rows.Err()
 	}
 	end := to.AddDate(0, 0, 1)
+	if err := money(supplyFiguresSQL, []any{from, end}, func(c string, v []int64) {
+		r.Supply.Funded.add(c, v[0])
+		r.Supply.RentalDeposits.add(c, v[1])
+		r.Supply.Refunded.add(c, v[2])
+		r.Supply.Reversed.add(c, v[3])
+	}); err != nil {
+		return r, err
+	}
 	if err := money(` SELECT o.currency, coalesce(sum(o.amount_minor),0)::bigint, coalesce(sum(GREATEST(0,o.paid_minor-o.refunded_minor)),0)::bigint,
 			coalesce(sum(CASE WHEN o.status IN ('OVERDUE','PARTIAL') THEN o.amount_minor - o.paid_minor ELSE 0 END),0)::bigint
 		  FROM rent_obligations o JOIN tenancies t ON t.id = o.tenancy_id
@@ -450,6 +499,13 @@ func (s *Service) renderReport(ctx context.Context, r db.ReportSnapshot) (any, [
 	var secs []reportpdf.Section
 	for _, k := range order[r.ReportType] {
 		secs = append(secs, sections[k])
+		if k == "financial" && (len(f.Supply.Funded)+len(f.Supply.Refunded)+len(f.Supply.Reversed) > 0) {
+			secs = append(secs, reportpdf.Section{Heading: "Supply payments", Lines: []string{
+				"Verified funding " + money(f.Supply.Funded), "Rental deposits included " + money(f.Supply.RentalDeposits),
+				"Refunds " + money(f.Supply.Refunded), "Reversals " + money(f.Supply.Reversed),
+				"Amounts use first observed payment dates and are separate from net income.",
+			}})
+		}
 	}
 	secs = append(secs, reportpdf.Section{Heading: "Sources", Lines: []string{f.Sources, "Generated " + s.now().Format(time.RFC3339) + "."}})
 	title := strings.ToUpper(r.ReportType[:1]) + lower(r.ReportType[1:]) + " report"

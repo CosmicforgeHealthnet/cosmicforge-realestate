@@ -48,6 +48,7 @@ import (
 type paystackDouble struct {
 	mu           sync.Mutex
 	vendorPayout *vendorTransferDouble
+	refunds      map[string]testOriginalRefund
 	merchant     int64
 	charges      map[string]map[string]any
 	settlements  []map[string]any
@@ -71,6 +72,9 @@ func (d *paystackDouble) serve(w http.ResponseWriter, r *http.Request) {
 	defer d.mu.Unlock()
 	reply := func(v any) { _ = json.NewEncoder(w).Encode(map[string]any{"status": true, "data": v}) }
 	if d.vendorPayout != nil && d.vendorPayout.serve(r, d.merchant, reply) {
+		return
+	}
+	if d.refunds != nil && d.serveOriginalRefund(w, r, reply) {
 		return
 	}
 	switch {
@@ -99,6 +103,11 @@ func (d *paystackDouble) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		if d.vendorPayout != nil && d.vendorPayout.paid {
 			total -= d.vendorPayout.amount
+		}
+		for _, refund := range d.refunds {
+			if refund.Confirmed {
+				total -= refund.Amount
+			}
 		}
 		reply([]map[string]any{{"currency": "NGN", "balance": total}})
 	case r.Method == "GET" && r.URL.Path == "/settlement":
@@ -210,11 +219,21 @@ func createNamedDatabase(t *testing.T, name string) string {
 
 func startCrossPlatform(t *testing.T) *crossEnv {
 	t.Helper()
+	return startCrossPlatformWithOwner(t, false)
+}
+
+// The Owner supply journey needs the same seller, pricing and financial
+// review authorities as Marketplace, plus a separate paying principal.
+func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
+	t.Helper()
 	testkit.PostgresAdminURL(t)
 	p := &crossEnv{platformEnv: &platformEnv{t: t, internal: map[platform.Service]string{}, signers: map[platform.Service]*serviceauth.Signer{}},
 		keys: map[platform.Service]key{}, userKeys: map[platform.Domain]key{}, dbs: map[platform.Service]string{}, env: map[platform.Service]map[string]string{}, apiEnv: map[platform.Service]map[string]string{}}
 	services := []platform.Service{platform.APIGateway, platform.VerificationService, platform.MediaDocumentService, platform.NotificationService, platform.PaymentService,
 		platform.BusinessOperationsService, platform.MarketplaceService, platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.AdminService}
+	if withOwner {
+		services = append(services, platform.IndividualOwnerService)
+	}
 	var registry []map[string]any
 	for _, s := range services {
 		k := newKey(string(s) + "-cross")
@@ -224,7 +243,11 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 	}
 	trusted, _ := json.Marshal(registry)
 	var issuers []map[string]any
-	for _, s := range []platform.Service{platform.BusinessOperationsService, platform.MarketplaceService, platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.AdminService} {
+	issuerServices := []platform.Service{platform.BusinessOperationsService, platform.MarketplaceService, platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.AdminService}
+	if withOwner {
+		issuerServices = append(issuerServices, platform.IndividualOwnerService)
+	}
+	for _, s := range issuerServices {
 		d, _ := platform.DomainForService(s)
 		k := newKey(string(d) + "-users")
 		p.userKeys[d] = k
@@ -301,6 +324,21 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 			"BOOTSTRAP_ROLE_GRANTS", "supervisor@admin.cross=SUPERVISOR,reviewer@admin.cross=REVIEWER,policy-author@admin.cross=FINANCE_POLICY_AUTHOR,policy-approver@admin.cross=FINANCE_POLICY_APPROVER,policy-approver2@admin.cross=FINANCE_POLICY_APPROVER|FINANCE_POLICY_AUTHOR",
 			"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "FINANCIAL_POLICY_SWEEP_INTERVAL", "1s",
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]),
+	}
+	if withOwner {
+		k := p.userKeys[platform.DomainIndividualOwner]
+		extra[platform.IndividualOwnerService] = []string{
+			"OWNER_ACCESS_TOKEN_KEY_ID", k.kid, "OWNER_ACCESS_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv),
+			"OWNER_CODE_PEPPER", strings.Repeat("e2e-pepper-", 4), "OWNER_MFA_ENCRYPTION_KEY_ID", "mfa-e2e",
+			"OWNER_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)),
+			"NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
+			"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
+			"PAYMENT_WALLET_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng",
+			"VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
+			"PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService],
+			"VENDOR_ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService],
+		}
+		extra[platform.ArtisanService] = append(extra[platform.ArtisanService], "INDIVIDUAL_OWNER_SERVICE_URL", p.internal[platform.IndividualOwnerService])
 	}
 	with := func(m map[string]string, kv ...string) map[string]string {
 		for i := 0; i < len(kv); i += 2 {

@@ -4,6 +4,8 @@ def extend(schemas,routes,obj,ref,array,text):
     schemas["RemedyReference"]=obj(dict(authority_ref=text,approvers=array(text)))
     schemas["ReadbackReplay"]=obj(dict(kind={"enum":["COLLECTION","PAYOUT","REFUND"]},authority_ref=text))
     defs=[
+      ("POST","/claim-settlements/{id}/reconcile","ClaimSettlementCheck",ref("ClaimSettlementReceipt"),"Provider service requests an independent final payment check for the claim. Use Idempotency-Key claim-settlement:{id}. Test-only direct insurer readback requires an approved adapter. This does not move funds."),
+      ("GET","/claim-settlements/{id}",None,ref("ClaimSettlementReceipt"),"Provider service reads an immutable direct settlement receipt by claim ID with the authority evidence digest."),
       ("POST","/readback-jobs/{id}/replay","ReadbackReplay",recorded,"Admin-authorized dead-letter replay retains the original provider/reference and immutable retry history. Never submits money."),
       ("POST","/recoverable-actions","RecoverableAction",recorded,"Admin dual authority/current evidence. Assignment binds original beneficiary; recovery uses only approved internal reserve or liable-party retained proceeds. Original debt and history remain immutable. Idempotency-Key required."),
       ("POST","/financial-case-overrides","CaseOverride",recorded,"Privileged Admin dual approval, reason/evidence and policy-bounded expiry; review authority only, no ledger or closed-case rewrite."),

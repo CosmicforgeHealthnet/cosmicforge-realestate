@@ -41,3 +41,42 @@ func TestEffectiveProductRestrictions(t *testing.T) {
 		t.Fatal("service policy accepted product fields")
 	}
 }
+
+func TestConditionInspectionEvidence(t *testing.T) {
+	cert, other := ids.New(), ids.New()
+	refs, _ := json.Marshal([]ids.ID{cert})
+	attrs := map[string]json.RawMessage{"certification_refs": refs}
+	policy := domainkit.ProviderPolicy{Role: vendorRole, RequiredProofs: []string{"LEGAL", "CATEGORY", "SAFETY"}, RiskTier: "ELEVATED", Conditions: []string{"NEW", "USED", "REFURBISHED", "OPEN_BOX"}}
+	for _, risk := range []string{"STANDARD", "ELEVATED", "RESTRICTED"} {
+		policy.RiskTier = risk
+		for _, condition := range policy.Conditions {
+			attrs["condition"], _ = json.Marshal(condition)
+			item := productView{productDraft: productDraft{Attributes: attrs}}
+			if need := risk != "STANDARD" && condition != "NEW"; (productRestrictions(item, policy) != nil) != need {
+				t.Fatalf("%s condition %s has wrong inspection rule", risk, condition)
+			}
+			item.InspectionCertificate = &other
+			if productRestrictions(item, policy) == nil {
+				t.Fatal("unrelated certificate accepted")
+			}
+			item.InspectionCertificate = &cert
+			if e := productRestrictions(item, policy); e != nil {
+				t.Fatal(e)
+			}
+		}
+	}
+	policy.RiskTier = "STANDARD"
+	policy.RequiredProofs = append(policy.RequiredProofs, "INSPECTION")
+	attrs["condition"] = json.RawMessage(`"NEW"`)
+	if inspectionEvidence(attrs, nil, &policy) == nil || validateListingRestrictions(policy) != nil {
+		t.Fatal("explicit inspection requirement ignored")
+	}
+	policy.Role = Role
+	if validateListingRestrictions(policy) == nil {
+		t.Fatal("service inspection permission")
+	}
+	delete(attrs, "certification_refs")
+	if inspectionEvidence(attrs, &cert, nil) == nil {
+		t.Fatal("inspection of a missing file")
+	}
+}

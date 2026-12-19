@@ -203,11 +203,21 @@ func publicServiceDetails(item domainkit.PublicService, draft offeringDraft) (do
 }
 
 const directoryServices = `SELECT s.id,'ARTISAN'::text,cg.category_key,
- jsonb_build_object('id',s.id,'version',s.version,'name',n.label,'category_key',cg.category_key,'draft',CASE WHEN dispatch.service_id IS NULL THEN v.payload ELSE v.payload || jsonb_build_object('service_areas',dispatch.regions) END)` + publishedServiceJoins + `
+ jsonb_build_object('id',s.id,'version',s.version,'name',n.label,'category_key',cg.category_key,
+ 'dispatch_area_required',dispatch.radius_km IS NOT NULL,
+ 'approximate_distance_km',ceil(artisan_area_metres(dispatch.centre_lat_e1,dispatch.centre_lon_e1,$16::integer,$17::integer)/1000.0),
+ 'draft',CASE WHEN dispatch.service_id IS NULL THEN v.payload ELSE v.payload || jsonb_build_object('service_areas',dispatch.regions) END)` + publishedServiceJoins + `
  LEFT JOIN artisan_dispatch_current dispatch ON dispatch.service_id=s.id AND v.payload->>'mode'='EMERGENCY'` + publishedServiceChecks + `
  AND (dispatch.service_id IS NULL OR (dispatch.state='AVAILABLE' AND dispatch.service_version=s.version
  AND dispatch.starts_at<=now() AND dispatch.ends_at>now() AND ($8='' OR $8=ANY(dispatch.regions))))
  AND ($1::uuid IS NULL OR s.id=$1)
+ AND ($19::uuid IS NULL OR s.id<>$19)
+ AND ($18='' OR v.payload->'attributes'->'property_type' ? $18)
+ AND (dispatch.radius_km IS NULL OR ($16::integer IS NULL AND NOT $10) OR
+ artisan_area_metres(dispatch.centre_lat_e1,dispatch.centre_lon_e1,$16,$17)<=dispatch.radius_km*1000)
+ AND (NOT $22::boolean OR v.payload->>'mode'<>'EMERGENCY' OR
+ (SELECT count(*) FROM artisan_job_requests j WHERE j.service_id=s.id AND j.state IN ('OPEN','ASSESSED','QUOTED')
+ AND (j.demand->>'deadline')::timestamptz>now()) < (v.payload->>'capacity')::int)
  AND EXISTS(SELECT FROM searchable d WHERE d.policy_id=p.id AND d.type_id=s.service_type_id
  AND (d.matches OR strpos(lower(v.payload->>'scope'),lower($4))>0))
  AND ($8='' OR v.payload->'service_areas' ? $8)
@@ -218,8 +228,10 @@ const directoryServices = `SELECT s.id,'ARTISAN'::text,cg.category_key,
  AND ($13::integer=0 OR EXISTS(SELECT FROM provider_listing_ratings rt WHERE rt.role='ARTISAN' AND rt.listing_id=s.id AND rt.rating >= $13))
  AND ($14::integer=0 OR (v.payload->>'capacity')::integer >= $14)
  AND ($15='' OR strpos(lower(n.label),lower($15))>0 OR strpos(lower(cg.category_key),lower($15))>0 OR strpos(lower(v.payload->>'scope'),lower($15))>0)
- AND (NOT $10 OR dispatch.service_id IS NOT NULL OR s.id IN(SELECT t.service_id` + availableSlots + `
+ AND (NOT $10 OR (dispatch.service_id IS NOT NULL AND ($20::timestamptz IS NULL OR
+ (dispatch.ends_at>$20 AND dispatch.starts_at<$21::timestamptz AND now()<$21))) OR s.id IN(SELECT t.service_id` + availableSlots + `
  AND (t.series_id IS NULL OR t.occurrence=1) AND ($8='' OR t.region=$8)
+ AND ($20::timestamptz IS NULL OR (t.starts_at>=$20 AND t.starts_at<$21))
  AND NOT EXISTS(SELECT FROM artisan_service_bookings b WHERE b.slot_id=t.id AND (b.state='CONFIRMED' OR (b.state='HELD' AND b.expires_at>clock_timestamp())))))`
 
 func (s *svc) publicServices(w http.ResponseWriter, r *http.Request) {
@@ -241,7 +253,20 @@ func (s *svc) publicServices(w http.ResponseWriter, r *http.Request) {
 		Draft offeringDraft `json:"draft"`
 	}
 	var out domainkit.ServiceResults
-	if e = s.discover(r, q, directoryServices, &list, &out.Facets, q.Mode, available == "true", q.MinPrice, q.MaxPrice, q.MinRating, q.MinCapacity, q.Skill); e != nil {
+	pref, e := servicePreferences(r, q)
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	open := available == "true" || pref.ranked || pref.start != nil
+	args := []any{q.ID, q.Cursor, q.Limit + 1, q.Text, q.Category, q.Type, q.Collection, q.Region, q.Mode, open, q.MinPrice, q.MaxPrice, q.MinRating, q.MinCapacity, q.Skill, pref.lat, pref.lon, pref.property, pref.exclude, pref.start, pref.end, pref.ranked}
+	suffix := directoryResults
+	if pref.ranked {
+		suffix = rankedDirectoryResults
+		args[2] = q.Limit
+		args = append(args, pref.preferred)
+	}
+	if e = s.rt.Pool.QueryRow(r.Context(), directoryTypes+directoryServices+suffix, args...).Scan(&list, &out.Facets); e != nil {
 		domainkit.Fail(w, r, e)
 		return
 	}

@@ -211,11 +211,62 @@ func (s *svc) emailCodeDigest(challenge ids.ID, code string) string {
 }
 
 func (s *svc) sweepProvider(ctx context.Context) error {
-	stockErr := errors.Join(s.contractAlerts(ctx), s.sweepTransport(ctx), s.expireField(ctx), s.sweepCommunications(ctx), s.activatePolicies(ctx), s.expireContacts(ctx), s.expireProcurement(ctx), s.expireStock(ctx), s.syncStockAlerts(ctx), s.overdueTransfers(ctx), s.overdueInvoices(ctx), s.buildStatements(ctx), s.buildReports(ctx), s.refreshReports(ctx), s.sweepManufacturing(ctx), s.syncManufacturing(ctx), s.syncBookingPayments(ctx), s.syncPOS(ctx), s.expireCommitments(ctx), s.expireUnheldQuotes(ctx), s.reconcileSales(ctx), s.syncGoodsRefunds(ctx), s.overdueReturns(ctx), s.expirePickupProofs(ctx), s.expireProductWarranties(ctx), s.syncRecalls(ctx), s.syncRecallEvidence(ctx), s.sweepPrivacy(ctx), s.sweepCover(ctx), s.sweepClaims(ctx), s.sweepFeedback(ctx), s.sweepProofAppeals(ctx), s.sweepOrderDisputes(ctx), s.sweepRentals(ctx), s.expireBookings(ctx), s.expireRequests(ctx), s.sweepWorkforce(ctx), s.sweepNotices(ctx), s.sendRequestAlerts(ctx), s.checkRequestAlerts(ctx), s.expireWorkmanship(ctx), s.sweepAssetServices(ctx), s.sweepServiceWarranties(ctx), s.expireGrants(ctx), s.expireStaff(ctx), s.sendStaffInvitations(ctx))
-	if s.mail == nil {
-		return errors.Join(stockErr, s.sweep(ctx))
+	steps := []sweepStep{
+		{"contractAlerts", s.contractAlerts},
+		{"sweepTransport", s.sweepTransport},
+		{"expireField", s.expireField},
+		{"sweepCommunications", s.sweepCommunications},
+		{"activatePolicies", s.activatePolicies},
+		{"expireContacts", s.expireContacts},
+		{"expireProcurement", s.expireProcurement},
+		{"expireStock", s.expireStock},
+		{"syncStockAlerts", s.syncStockAlerts},
+		{"overdueTransfers", s.overdueTransfers},
+		{"overdueInvoices", s.overdueInvoices},
+		{"buildStatements", s.buildStatements},
+		{"buildReports", s.buildReports},
+		{"refreshReports", s.refreshReports},
+		{"sweepManufacturing", s.sweepManufacturing},
+		{"syncManufacturing", s.syncManufacturing},
+		{"syncBookingPayments", s.syncBookingPayments},
+		{"syncPOS", s.syncPOS},
+		{"expireCommitments", s.expireCommitments},
+		{"expireUnheldQuotes", s.expireUnheldQuotes},
+		{"reconcileSales", s.reconcileSales},
+		{"syncFreight", s.syncFreight},
+		{"syncPaymentOutcomes", s.syncPaymentOutcomes},
+		{"syncGoodsRefunds", s.syncGoodsRefunds},
+		{"overdueReturns", s.overdueReturns},
+		{"expirePickupProofs", s.expirePickupProofs},
+		{"expireProductWarranties", s.expireProductWarranties},
+		{"syncRecalls", s.syncRecalls},
+		{"syncRecallEvidence", s.syncRecallEvidence},
+		{"sweepPrivacy", s.sweepPrivacy},
+		{"sweepCover", s.sweepCover},
+		{"sweepClaims", s.sweepClaims},
+		{"sweepFeedback", s.sweepFeedback},
+		{"sweepRemediations", s.sweepRemediations},
+		{"sweepProofAppeals", s.sweepProofAppeals},
+		{"sweepOrderDisputes", s.sweepOrderDisputes},
+		{"sweepRentals", s.sweepRentals},
+		{"expireBookings", s.expireBookings},
+		{"expireRequests", s.expireRequests},
+		{"sweepWorkforce", s.sweepWorkforce},
+		{"sweepNotices", s.sweepNotices},
+		{"sendRequestAlerts", s.sendRequestAlerts},
+		{"checkRequestAlerts", s.checkRequestAlerts},
+		{"expireWorkmanship", s.expireWorkmanship},
+		{"sweepAssetServices", s.sweepAssetServices},
+		{"sweepServiceWarranties", s.sweepServiceWarranties},
+		{"expireGrants", s.expireGrants},
+		{"expireStaff", s.expireStaff},
+		{"sendStaffInvitations", s.sendStaffInvitations},
+		{"sweep", s.sweep},
 	}
-	return errors.Join(stockErr, s.sweep(ctx), s.sendProviderEmailCodes(ctx))
+	if s.mail != nil {
+		steps = append(steps, sweepStep{"sendProviderEmailCodes", s.sendProviderEmailCodes})
+	}
+	return s.runSweepSteps(ctx, steps)
 }
 
 func (s *svc) sendProviderEmailCodes(ctx context.Context) error {

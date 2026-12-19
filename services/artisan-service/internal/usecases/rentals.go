@@ -153,6 +153,7 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 		var c rentalEligibility
 		var backing domainkit.RentalBacking
 		var funding managedRentalFunding
+		var wallet earningWallet
 		kind := "BUYER"
 		if vendor {
 			kind = "VENDOR"
@@ -221,7 +222,6 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 				if rec.State != "HELD" || rec.Extension != nil || rec.EarningsReady || !rec.Expires.After(s.rt.Now()) || s.payment == nil || s.verify == nil {
 					return rentalConflict()
 				}
-				var wallet earningWallet
 				var proof financialAttestation
 				if e = s.registerVendorEarnings(ctx, c.vendor.scopes[0], rec.Workspace, id, rec.Expires, rec.Terms.Rent, "rental:"+id.String(), "RENTAL", rec.Digest, &wallet, &proof); e != nil {
 					return e
@@ -293,6 +293,8 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 					}
 					b.State = "PAYMENT_PENDING"
 					cur.Payment = &funding.invoice.Command
+				} else if _, e = tx.Exec(ctx, "INSERT INTO vendor_hire_wallets(rental_id,wallet_ref,approved_by) VALUES($1,$2,$3)", id, wallet.ID, domainkit.ActorID(ctx)); e != nil {
+					return domainkit.Change{}, e
 				}
 			case "authorize":
 				if b.State != "HELD" || !b.EarningsReady || b.Extension != nil {
@@ -328,6 +330,13 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 			case "confirm":
 				if b.State != "PAYMENT_PENDING" || b.Extension != nil {
 					return domainkit.Change{}, rentalConflict()
+				}
+				if backing.Intent == nil || backing.Allocation == nil || backing.Intent.ValidateV7() != nil || backing.Allocation.ValidateV7() != nil {
+					return domainkit.Change{}, rentalConflict()
+				}
+				// A pre-upgrade hire can still be fulfilled. Never guess its wallet.
+				if _, e = tx.Exec(ctx, "INSERT INTO vendor_hire_collections(rental_id,intent_ref,allocation_ref) SELECT rental_id,$2,$3 FROM vendor_hire_wallets WHERE rental_id=$1", id, backing.Intent, backing.Allocation); e != nil {
+					return domainkit.Change{}, e
 				}
 				b.State = "CONFIRMED"
 				if b.Terms.ContinuationOf != nil {

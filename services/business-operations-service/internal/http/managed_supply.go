@@ -21,6 +21,9 @@ func managedDenied() error {
 // is inserted, serializing approvals against all earlier supply commitments.
 func (h *Handler) checkManagedSupply(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, g domainkit.ManagedGrant, commit bool) error {
 	t := g.Terms
+	if t.WholesaleBook != nil {
+		return managedDenied()
+	}
 	now := h.Auth.Service.Now()
 	limit, ok := hotelInt(attr(&a), "supply_limit_minor")
 	if !ok || limit <= 0 || limit > 9000000000000000 || a.Version != t.SourceVersion || !t.Deadline.After(now) && !(g.Action == domainkit.ManagedRental && !commit && g.RentalAuthority != nil && g.RentalAuthority.Allocation != nil) || a.EndsAt == nil || t.Deadline.After(*a.EndsAt) || a.StartsAt != nil && now.Before(*a.StartsAt) || g.Manager.IsZero() || g.Property != a.ScopeID {
@@ -99,7 +102,7 @@ func (h *Handler) internalManagedSupply(w http.ResponseWriter, r *http.Request) 
 		if e != nil {
 			return e
 		}
-		if rec.Order.State == "PENDING" {
+		if rec.Order.State == "PENDING" || rec.Order.UnusedGrantExpired(h.Auth.Service.Now()) {
 			return managedDenied()
 		}
 		if rec.Order.Direct || rec.Order.Pending != nil && (rec.Order.Pending.Action == "ACCEPT" || rec.Order.Pending.Action == "DISPUTE" || rec.Order.Pending.Action == "CANCEL" || rec.Order.Pending.Action == "RETURN_RENTAL") {

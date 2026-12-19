@@ -14,10 +14,17 @@ import (
 // A manager can request goods. The payer is the source organisation, with a
 // separate approval covering the exact amount, tax, invoice and order.
 func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string, purchase managerPurchase, policy ids.ID) {
-	source := purchase.id
 	t.Helper()
-	const amount int64 = 858500
-	const tax int64 = 8500
+	exerciseBusinessInvoice(t, p, b, seller, purchase.id, policy, 850000, &purchase)
+}
+
+// The same signed checkout must reconcile the delegated PO and the hotel's
+// directly approved wholesale order. Only the original mandate may file
+// the delegated warranty.
+func exerciseBusinessInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string, source, policy ids.ID, gross int64, purchase *managerPurchase) {
+	t.Helper()
+	tax, fee := gross/100, gross*2/100
+	amount := gross + tax
 	orderPath := "/supply/orders/" + source.String()
 	read := func() domainkit.SupplyOrder {
 		return dataOf[domainkit.SupplyOrder](t, b.must(b.owner, "GET", orderPath, nil, 200))
@@ -30,7 +37,7 @@ func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string,
 	issue := platform.VendorArtisanAPIPrefix + "/vendor/managed-supply/" + order.Provider.ID.String() + "/invoice"
 	invoice := dataOf[domainkit.SupplyInvoice](t, mustStatus(t, p.as(seller, "POST", issue, map[string]any{"version": order.Provider.Version}), 201))
 	mustStatus(t, p.as(seller, "POST", issue, map[string]any{"version": order.Provider.Version}), 409)
-	if invoice.Command != source || invoice.Amount != amount || invoice.Tax != tax || invoice.Fee != 17000 || invoice.Policy != policy {
+	if invoice.Command != source || invoice.Amount != amount || invoice.Tax != tax || invoice.Fee != fee || invoice.Policy != policy {
 		t.Fatal("invoice differs from tax-inclusive purchase")
 	}
 	// The worker can already have reconciled a new Provider version.
@@ -115,14 +122,21 @@ func exerciseManagerInvoice(t *testing.T, p *crossEnv, b *bizEnv, seller string,
 		t.Fatal("source did not retain the verified corporate payment")
 	}
 	a := paid.Payment.Allocation
-	if a == nil || a.ID.ValidateV7() != nil || a.Seller != 833000 || a.Released != 0 || a.Version != 1 {
-		t.Fatal("expected exactly 833000 protected for the supplier from the approved invoice")
+	if a == nil || a.ID.ValidateV7() != nil || a.Seller != gross-fee || a.Released != 0 || a.Version != 1 {
+		t.Fatal("protected allocation does not match the approved invoice")
 	}
 	if v := verified(); v.Allocation == nil || *v.Allocation != *a {
 		t.Fatal("allocation changed across independent receipt reads")
 	}
+	if purchase == nil {
+		if !paid.Direct || paid.Terms.WholesaleBook == nil || invoice.WholesaleBook == nil || *paid.Terms.WholesaleBook != *invoice.WholesaleBook {
+			t.Fatal("missing approved wholesale price on invoice")
+		}
+		t.Log("Hotel wholesale PO funded and verified against the signed supplier allocation")
+		return
+	}
 	t.Log("PM purchase funded and allocated to supplier with tax and fee retained, no release")
-	exerciseManagerWarranty(t, p, b, seller, purchase, paid)
+	exerciseManagerWarranty(t, p, b, seller, *purchase, paid)
 	if v := verified(); v.Allocation == nil || *v.Allocation != *a {
 		t.Fatal("warranty acknowledgment changed protected funds")
 	}

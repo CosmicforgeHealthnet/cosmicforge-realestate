@@ -57,7 +57,7 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 				d["source_service"] = string(platform.ArtisanService)
 				d["state"] = "DECIDED"
 				d["version"] = 4
-				d["outcome"] = map[string]string{"HIGH_RISK": "RESTRICT", "MODERATION": "KEEP", "APPEAL": "OVERTURNED"}[d["kind"].(string)]
+				d["outcome"] = map[string]string{"HIGH_RISK": "RESTRICT", "MODERATION": "KEEP", "APPEAL": "OVERTURNED", "PROVIDER_REMEDIATION": "VERIFIED"}[d["kind"].(string)]
 				d["proposed_by"] = ids.New()
 				d["decided_by"] = ids.New()
 				cases[ref] = d
@@ -118,6 +118,12 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	expect(call(buyer, "POST", "/reviews", feedback), 400)
 	feedback.Dimensions["quality"] = 5
 	entry := expect(call(buyer, "POST", "/reviews", feedback), 202)["id"].(string)
+	var classified bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT provenance->>'legal_type'='BUSINESS' AND provenance->>'category_key'=c.category_key
+ AND provenance->>'mixed'='false' AND provenance->>'emergency'='false'
+ AND provenance#>>'{signals,progress_without_arrival}'='true' AND NOT provenance->'signals' ? 'owner_token_reuse_last_day' FROM provider_feedback f JOIN provider_category_verification_cases c ON c.id=f.category_case_id WHERE f.id=$1`, entry).Scan(&classified); err != nil || !classified {
+		t.Fatal("missing source-specific triage facts", err)
+	}
 	expect(call(buyer, "POST", "/reviews", feedback), 409)
 	read := func(kind string) domaintest.Response {
 		return call(buyer, "GET", "/"+kind+"/"+service.String()+"/reviews", nil)
@@ -207,6 +213,26 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 		}
 	}
 	sweep()
+	var eventID ids.ID
+	if e = k.RT.Pool.QueryRow(ctx, `SELECT event_id FROM provider_restriction_notices`).Scan(&eventID); e != nil {
+		t.Fatal(e)
+	}
+	recipients := func(from platform.Service, v domainkit.RestrictionLookup) domaintest.Response {
+		return k.Service(from, ids.Nil, "POST", "/vendor-artisan/restriction-notices/"+eventID.String(), ids.New().String(), v)
+	}
+	expect(recipients(platform.AdminService, domainkit.RestrictionLookup{}), 403)
+	if r := expect(recipients(platform.MarketplaceService, domainkit.RestrictionLookup{}), 200); r["event_id"] != eventID.String() || len(r["buyers"].([]any)) != 1 || r["buyers"].([]any)[0] != buyer.String() {
+		t.Fatal("unbound source notice", r)
+	}
+	outsiderID := ids.New()
+	for _, v := range []domainkit.RestrictionLookup{{Target: &outsiderID}, {After: &buyer}} {
+		if r := expect(recipients(platform.MarketplaceService, v), 200); len(r["buyers"].([]any)) != 0 {
+			t.Fatal("crossed recipients", r)
+		}
+	}
+	if r := expect(recipients(platform.MarketplaceService, domainkit.RestrictionLookup{Target: &buyer}), 200); len(r["buyers"].([]any)) != 1 {
+		t.Fatal("customer omitted")
+	}
 	alerts := call(buyer, "GET", "/risk/alerts", nil)
 	expect(alerts, 200)
 	if len(alerts.Items()) != 1 || !strings.Contains(string(alerts.Raw), nextBooking.String()) || strings.Contains(string(alerts.Raw), feedback.Detail) {
@@ -237,6 +263,7 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	if len(call(buyer, "GET", "/risk/alerts", nil).Items()) != 0 {
 		t.Fatal("overturned alert still visible")
 	}
+	expect(recipients(platform.MarketplaceService, domainkit.RestrictionLookup{Target: &buyer}), 404)
 
 	seller, workspace, product, depot, sku := seedRentalProduct(t, k, map[string]map[string]any{})
 	quote, hold, order, line, window, manifest := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
@@ -278,5 +305,90 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	checkVendor("SUSPENDED")
 	expect(post("/reviews/"+secondReport+"/challenge"), 202)
 	sweep()
+	checkVendor("ACTIVE")
+
+	feedback.Signal = "FALSE_STOCK"
+	stockReport := expect(call(buyer, "POST", "/risk/report", feedback), 202)["id"].(string)
+	sweep()
+	checkVendor("SUSPENDED")
+	repairPath := "/reviews/" + stockReport + "/remediations"
+	source := expect(k.Actor(seller, "GET", repairPath, "", nil), 200)
+	if source["listing_id"] != product.String() || source["original_version"] != float64(1) {
+		t.Fatal(source)
+	}
+	outsider := k.Account("other-owner@vendor.test")
+	expect(k.Actor(outsider, "GET", repairPath, "", nil), 404)
+	plan := map[string]any{"listing_version": 2, "source_case_id": source["source_case_id"], "cause": "Inventory synced too late", "correction": "Changed the stock promise in the product terms", "prevention": "Check each unit before stocking"}
+	submit := func(actor ids.ID) domaintest.Response {
+		return k.Actor(actor, "POST", repairPath, ids.New().String(), plan)
+	}
+	expect(submit(outsider), 404)
+	expect(submit(seller), 409)
+	draft := func(revision int) {
+		exec(`INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
+ SELECT product_id,$2,schema_version,schema_snapshot,payload||jsonb_build_object('description','Updated stock promise '||$2::bigint::text),created_by FROM vendor_product_versions WHERE product_id=$1 AND version=1`, product, revision)
+		exec(`UPDATE vendor_products SET version=$2,state='DRAFT' WHERE id=$1`, product, revision)
+	}
+	draft(2)
+	expect(submit(seller), 202)
+	checkPending := func(want bool) {
+		t.Helper()
+		var pending bool
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_open_commitments WHERE workspace_id=$1 AND role='VENDOR' AND kind='REMEDIATION')`, workspace).Scan(&pending); err != nil || pending != want {
+			t.Fatal("incorrect corrective action blocker", err)
+		}
+	}
+	checkPending(true)
+	expect(submit(seller), 409)
+	invalid.Store(true)
+	if e = k.App.Sweep(ctx); e == nil {
+		t.Fatal("self-approved remediation accepted")
+	}
+	invalid.Store(false)
+	checkVendor("SUSPENDED")
+	draft(3)
+	exec("UPDATE provider_remediation_cases SET next_attempt=now()")
+	sweep()
+	checkVendor("SUSPENDED")
+	plan["listing_version"] = 3
+	expect(submit(seller), 202)
+	sweep()
+	checkVendor("ACTIVE")
+	checkPending(false)
+	log := expect(k.Actor(seller, "GET", repairPath, "", nil), 200)
+	entries := log["actions"].([]any)
+	if len(entries) != 2 || entries[0].(map[string]any)["state"] != "VERIFIED" || entries[1].(map[string]any)["state"] != "SUPERSEDED" || log["decision"] != "RESTRICT" {
+		t.Fatal(log)
+	}
+	expect(submit(seller), 409)
+	var retained bool
+	if e = k.RT.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_products WHERE id=$1 AND state='DRAFT' AND version=3)`, product).Scan(&retained); e != nil || !retained {
+		t.Fatal("remediation published the draft", e)
+	}
+
+	// Review only the immutable lot links. A seller label alone cannot identify
+	// a supplier, and an observed refund does not establish fraud.
+	lot, reservation, returnID := ids.New(), ids.New(), ids.New()
+	exec(`INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,revoked_at,revoke_reason)
+ VALUES($1,$2,now()-interval '1 hour',now()-interval '1 hour',now()+interval '1 hour',now(),'TOKEN_REUSE')`, ids.New(), seller)
+	exec(`INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand,serial,serial_origin)
+ VALUES($1,$2,$3,$4,'mower batch','EACH','VENDOR',0,'SECRET-MOWER-SERIAL',true)`, lot, workspace, depot, sku)
+	exec(`INSERT INTO vendor_stock_reservations(id,lot_id,qty,commerce_hold,expires_at,state)
+ VALUES($1,$2,1,$3,now()+interval '1 day','COLLECTED')`, reservation, lot, hold)
+	exec(`INSERT INTO vendor_manifest_lots(shipment_id,reservation_id,qty) VALUES($1,$2,1)`, manifest, reservation)
+	exec(`INSERT INTO vendor_returns(id,shipment_id,reservation_id,line_id,qty,reason,terms,amount_minor,state)
+ VALUES($1,$2,$3,$4,1,'DEFECTIVE','{}',4000,'REFUNDED')`, returnID, manifest, reservation, line)
+	exec(`INSERT INTO vendor_refund_requests(return_id,request,requested_by,amount_minor,refunded_minor,reconcile_at)
+ VALUES($1,'{}',$2,4000,4000,now()+interval '1 day')`, returnID, seller)
+	feedback.Signal = "DUPLICATE_REFUND"
+	feedback.Detail = "Already reported the same refund"
+	alleged := expect(call(buyer, "POST", "/risk/report", feedback), 202)["id"].(string)
+	var facts string
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT provenance::text FROM provider_feedback WHERE id=$1`, alleged).Scan(&facts); err != nil ||
+		!strings.Contains(facts, `"owner_token_reuse_last_day": true`) || !strings.Contains(facts, `"refund_already_recorded": true`) ||
+		!strings.Contains(facts, security.SHA256Hex([]byte("SECRET-MOWER-SERIAL"))) || strings.Contains(facts, "SECRET-MOWER-SERIAL") ||
+		strings.Contains(facts, "supplier_workspace") || strings.Contains(facts, "manifest_sku_mismatch") || strings.Contains(facts, "unverified_collection") {
+		t.Fatal("incorrect intake evidence", facts, err)
+	}
 	checkVendor("ACTIVE")
 }

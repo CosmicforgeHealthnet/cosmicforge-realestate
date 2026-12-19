@@ -13,6 +13,7 @@ import (
 )
 
 type testCarrier struct {
+	contract   *usecases.CarrierContract
 	t          *testing.T
 	calls      int
 	key        []byte
@@ -30,7 +31,7 @@ func (d *testCarrier) Exchange(_ context.Context, in usecases.CarrierRequest) (u
 	if d.digest != in.Digest || in.Key != in.Terms.ID.String()+":"+in.Operation || in.Terms.Mode != "KARRYAM" || in.Terms.Destination.IsZero() {
 		d.t.Fatal("incorrect transport identity")
 	}
-	r := usecases.CarrierStatus{ID: in.Terms.ID, Digest: d.digest, Quote: &d.quote, Fee: 2500, Expires: d.expires}
+	r := usecases.CarrierStatus{Contract: d.contract, ID: in.Terms.ID, Digest: d.digest, Quote: &d.quote, Fee: 2500, Expires: d.expires}
 	switch d.calls {
 	case 1:
 		return r, "", errors.New("outage")

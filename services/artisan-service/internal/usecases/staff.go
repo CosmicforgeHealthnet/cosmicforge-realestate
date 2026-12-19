@@ -63,12 +63,12 @@ func staffRole(ctx context.Context, q querier, workspace ids.ID, role string) er
 	return err
 }
 func checkStaffGrant(ctx context.Context, tx pgx.Tx, g *staffGrant) error {
-	if len(g.Permissions) == 0 || len(g.Permissions) > 6 {
+	if len(g.Permissions) == 0 || len(g.Permissions) > 7 {
 		return staffChanged()
 	}
 	seen := map[string]bool{}
 	for _, p := range g.Permissions {
-		if seen[p] || !slices.Contains([]string{"VENDOR_CASHIER", "VENDOR_WAREHOUSE", "VENDOR_REPORTS", "ARTISAN_FIELD", "ARTISAN_REPORTS", "COMBINED_REPORTS"}, p) {
+		if seen[p] || !slices.Contains([]string{"VENDOR_CASHIER", "VENDOR_WAREHOUSE", "VENDOR_REPORTS", "VENDOR_PRICING", "ARTISAN_FIELD", "ARTISAN_REPORTS", "COMBINED_REPORTS"}, p) {
 			return staffChanged()
 		}
 		seen[p] = true
@@ -88,7 +88,7 @@ func checkStaffGrant(ctx context.Context, tx pgx.Tx, g *staffGrant) error {
 			return e
 		}
 	}
-	if g.Warehouse != nil || seen["VENDOR_REPORTS"] {
+	if g.Warehouse != nil || seen["VENDOR_REPORTS"] || seen["VENDOR_PRICING"] {
 		if e := staffRole(ctx, tx, g.Workspace, "VENDOR"); e != nil {
 			return e
 		}
@@ -148,7 +148,7 @@ func (s *svc) staffOverview(w http.ResponseWriter, r *http.Request) {
 		}
 		has := func(p string) bool { return slices.Contains(permissions, p) }
 		if view == "ALL" && !(has("COMBINED_REPORTS") && has("VENDOR_REPORTS") && has("ARTISAN_REPORTS")) ||
-			view == "VENDOR" && !(has("VENDOR_CASHIER") || has("VENDOR_WAREHOUSE") || has("VENDOR_REPORTS")) ||
+			view == "VENDOR" && !(has("VENDOR_CASHIER") || has("VENDOR_WAREHOUSE") || has("VENDOR_REPORTS") || has("VENDOR_PRICING")) ||
 			view == "ARTISAN" && !(has("ARTISAN_FIELD") || has("ARTISAN_REPORTS")) {
 			return apperrors.PermissionDenied("This membership does not include that view.")
 		}

@@ -27,7 +27,19 @@ func exerciseProviderPayment(t *testing.T, booking, balance, company bool, regis
 func TestManufacturingDeliveredRefund(t *testing.T) {
 	exerciseProviderFinancials(t, false, false, false, false, true)
 }
+func TestRecurringVisitRefund(t *testing.T) {
+	exerciseBookingFinancials(t, true, false, false, false, false, "SERVICE_PERIOD")
+}
+func TestTradeMilestonePayout(t *testing.T) {
+	exerciseBookingFinancials(t, true, false, true, false, false, "TRADE_MILESTONE")
+}
+func TestStaffedShiftPayout(t *testing.T) {
+	exerciseBookingFinancials(t, true, false, true, false, false, "STAFFED_SHIFT")
+}
 func exerciseProviderFinancials(t *testing.T, booking, balance, company, pos, delivered bool) {
+	exerciseBookingFinancials(t, booking, balance, company, pos, delivered, "")
+}
+func exerciseBookingFinancials(t *testing.T, booking, balance, company, pos, delivered bool, model string) {
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 	f.fund(t)
 	policy := makePolicy("VENDOR_MANUFACTURING")
@@ -39,6 +51,21 @@ func exerciseProviderFinancials(t *testing.T, booking, balance, company, pos, de
 		policy.ContractType = "VISIT"
 		policy.Product = "SERVICE"
 		component = "LABOUR"
+		if model == "SERVICE_PERIOD" {
+			policy = makePolicy("ARTISAN_RECURRING")
+			policy.Product = "SERVICE"
+			policy.ContractType = model
+		} else if model == "TRADE_MILESTONE" {
+			policy = makePolicy("ARTISAN_TRADE")
+			policy.Product = "SERVICE"
+			policy.ContractType = model
+			component = "MILESTONE"
+		} else if model == "STAFFED_SHIFT" {
+			policy = makePolicy("ARTISAN_MANPOWER")
+			policy.Product = "SERVICE"
+			policy.ContractType = model
+			component = "MANPOWER"
+		}
 	}
 	if pos {
 		policy = makePolicy("COMMERCE_POS")
@@ -90,7 +117,7 @@ func exerciseProviderFinancials(t *testing.T, booking, balance, company, pos, de
 	auth.Role = role
 	auth.BusinessRef = "manufacturing:" + order.String()
 	if booking {
-		order, ref = ids.New(), "LABOUR"
+		order, ref = ids.New(), component
 		auth.BusinessRef = "booking:" + order.String()
 	}
 	if pos {
@@ -126,6 +153,23 @@ func exerciseProviderFinancials(t *testing.T, booking, balance, company, pos, de
 	if e != nil {
 		t.Fatal(e)
 	}
+	worker := ctx(platform.ArtisanService, "", ids.Nil)
+	for _, outsider := range []context.Context{marketplace, provider, system()} {
+		if _, err := f.l.ProviderOutcome(outsider, auth.ID); err == nil {
+			t.Fatal("outcome read outside worker scope")
+		}
+	}
+	if _, err := f.l.ProviderOutcome(worker, ids.New()); err == nil {
+		t.Fatal("missing authority accepted")
+	}
+	checkOutcome := func(funded bool, paid, refunded int64) {
+		t.Helper()
+		got, err := f.l.ProviderOutcome(worker, auth.ID)
+		if err != nil || got.Authority != auth.ID || got.Wallet != recipient.WalletID || got.Role != role || got.Currency != "NGN" || got.Quote != q.ID || got.Intent != i.ID || got.Allocation != a.ID || got.Funded != funded || got.Reversed || len(got.Lines) != 1 || got.Lines[0].ID != a.Lines[0].ID || got.Lines[0].Paid != paid || got.Lines[0].Refunded != refunded {
+			t.Fatalf("allocation outcome %+v %v", got, err)
+		}
+	}
+	checkOutcome(false, 0, 0)
 	wallet, e := f.l.ProviderWallet(provider, auth.ID)
 	if e != nil || wallet.Account != vendor || wallet.ID != recipient.WalletID || len(wallet.Lines) != 1 || wallet.Lines[0].Amount != 10000 {
 		t.Fatalf("authority wallet %v %v", wallet, e)
@@ -154,7 +198,7 @@ func exerciseProviderFinancials(t *testing.T, booking, balance, company, pos, de
 			return f.l.ManufacturingBacking(c, id)
 		}
 		b, e := f.l.BookingBacking(c, id)
-		if e == nil && (len(b.Lines) != 1 || b.Lines[0].Amount != 10000 || b.Policy != policy.Version) {
+		if e == nil && (b.Model != model || len(b.Lines) != 1 || b.Lines[0].Amount != 10000 || b.Policy != policy.Version) {
 			t.Fatal("incorrect booking allocation", b)
 		}
 		return lifecycle.ManufacturingBacking{Order: b.Booking, Buyer: b.Buyer, Amount: b.Amount, Deposit: b.Labour, Protected: b.Protected, Refunded: b.Refunded}, e
@@ -222,6 +266,7 @@ func exerciseProviderFinancials(t *testing.T, booking, balance, company, pos, de
 		if _, e = f.l.ResolvePayout(system(), payout.ID); e != nil {
 			t.Fatal(e)
 		}
+		checkOutcome(true, 10000, 0)
 		w, e := f.l.ProviderWallet(provider, auth.ID)
 		if e != nil || len(w.Payouts) != 1 || w.Payouts[0].State != "CONFIRMED_PAID" || w.Lines[0].Paid != 10000 {
 			t.Fatalf("payout readback %v %v", w, e)
@@ -271,4 +316,5 @@ func exerciseProviderFinancials(t *testing.T, booking, balance, company, pos, de
 	if b, e = readBacking(provider, q.ID); e != nil || b.Protected || b.Refunded != 10000 {
 		t.Fatal("confirmed refund", b, e)
 	}
+	checkOutcome(true, 0, 10000)
 }

@@ -87,7 +87,9 @@ func (s *svc) privacyCase(ctx context.Context, p privacyTask) (privacyDecision, 
 
 func (s *svc) sweepPrivacy(ctx context.Context) error {
 	_, err := s.rt.Pool.Exec(ctx, `UPDATE provider_privacy_preferences SET assistant_id=NULL,assisted_until=NULL,version=version+1 WHERE account_id IN
- (SELECT account_id FROM provider_privacy_preferences WHERE assisted_until<=now() ORDER BY assisted_until LIMIT 100 FOR UPDATE SKIP LOCKED)`)
+ (SELECT account_id FROM provider_privacy_preferences x WHERE x.assistant_id IS NOT NULL AND
+ (x.assisted_until<=now() OR x.restricted OR NOT EXISTS(SELECT FROM provider_staff g WHERE g.account_id=x.assistant_id AND g.invited_by=x.account_id AND g.state='ACTIVE'))
+ ORDER BY assisted_until LIMIT 100 FOR UPDATE SKIP LOCKED)`)
 	if err != nil || s.admin == nil {
 		return err
 	}
@@ -176,6 +178,11 @@ func (s *svc) refreshPrivacy(ctx context.Context, p privacyTask) error {
 		}
 		if err != nil {
 			return err
+		}
+		if next == "COMPLETED" && (p.Action == "CORRECT" || p.Action == "RESTRICT" || p.Action == "ERASE") {
+			if err = recordPrivacyOutcome(ctx, tx, p); err != nil {
+				return err
+			}
 		}
 		if p.State == next && current == reason {
 			return nil

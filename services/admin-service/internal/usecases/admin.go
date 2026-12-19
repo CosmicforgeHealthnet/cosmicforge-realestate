@@ -55,12 +55,13 @@ const HeaderMFA = "X-MFA-Code"
 
 // outcomes allowed per case kind.
 var outcomes = map[string][]string{
-	"ORDER_DISPUTE":    {"UPHELD", "PARTIALLY_UPHELD", "REJECTED"},
-	"DISPUTE":          {"UPHELD", "PARTIALLY_UPHELD", "REJECTED"},
-	"MODERATION":       {"REMOVE", "KEEP"},
-	"FINANCIAL_REMEDY": {"APPROVED", "DECLINED"},
-	"HIGH_RISK":        {"CLEARED", "RESTRICT"},
-	"APPEAL":           {"UPHELD", "OVERTURNED"},
+	"PROVIDER_REMEDIATION": {"VERIFIED", "REJECTED"},
+	"ORDER_DISPUTE":        {"UPHELD", "PARTIALLY_UPHELD", "REJECTED"},
+	"DISPUTE":              {"UPHELD", "PARTIALLY_UPHELD", "REJECTED"},
+	"MODERATION":           {"REMOVE", "KEEP"},
+	"FINANCIAL_REMEDY":     {"APPROVED", "DECLINED"},
+	"HIGH_RISK":            {"CLEARED", "RESTRICT"},
+	"APPEAL":               {"UPHELD", "OVERTURNED"},
 	// Property Manager governance (enforced in property-manager-service and
 	// payment-service, see enforcePM).
 	"MANAGER_COMPLAINT":    {"UPHELD", "UPHELD_RESTRICT", "DISMISSED"},
@@ -83,7 +84,8 @@ type Deps struct {
 	// Payment is the signed Payment Service client used for financial
 	// policy activation, revocation and readback; nil disables financial
 	// policy authoring (fail closed).
-	Payment *httpx.Client
+	Payment       *httpx.Client
+	Notifications *httpx.Client
 	// SweepEvery is the worker reconciliation interval (default 1 minute).
 	SweepEvery time.Duration
 }
@@ -102,6 +104,11 @@ func New(rt *domainkit.Runtime) domainkit.App {
 				if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(svc), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3}); err == nil {
 					d.Subjects[svc] = c
 				}
+			}
+		}
+		if url := l.String("NOTIFICATION_SERVICE_URL", ""); url != "" {
+			if c, e := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.NotificationService), Tokens: rt.Cfg.Identity.Signer, Timeout: 3 * time.Second, MaxAttempts: 1}); e == nil {
+				d.Notifications = c
 			}
 		}
 		if url := l.String("PAYMENT_SERVICE_URL", ""); url != "" {
@@ -139,13 +146,16 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer, RoleSupervisor))
 				r.Get("/cases", s.listCases)
+				r.Get("/vendor-artisan/worker-observations", s.workerObservations)
 				r.Get("/vendor-artisan/reconciliation/{id}", s.replayStatus)
 				r.Get("/vendor-artisan/accounts", s.providerQueue("accounts"))
 				r.Get("/vendor-artisan/roles/{id}/oversight", s.providerOversight)
 				r.Get("/vendor-artisan/privacy", s.providerQueue("privacy"))
 				r.Get("/vendor-artisan/privacy/{id}/holds", s.listProviderHolds)
 				r.Get("/vendor-artisan/roles", s.providerQueue("roles"))
+				r.Get("/vendor-artisan/categories", s.providerQueue("categories"))
 				r.Get("/vendor-artisan/listings", s.providerQueue("listings"))
+				r.Get("/vendor-artisan/triage", s.providerQueue("triage"))
 				r.Get("/vendor-artisan/complaints", s.providerQueue("complaints"))
 				r.Get("/vendor-artisan/recalls", s.providerQueue("recalls"))
 				r.Get("/vendor-artisan/appeals", s.providerQueue("appeals"))
@@ -158,6 +168,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer))
 				r.Post("/cases/{id}/claim", s.claim)
+				r.Post("/vendor-artisan/listings/{id}/document", s.reviewProductDocument)
 				r.Post("/vendor-artisan/reconciliation/{id}/propose", s.proposeReplay)
 				r.Post("/vendor-artisan/privacy/{id}/holds", s.proposeProviderHold)
 				r.Post("/vendor-artisan/categories/drafts", s.draftProviderPolicy)
@@ -167,6 +178,9 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			})
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleSupervisor))
+				r.Get("/vendor-artisan/escalations", s.listEscalations)
+				r.Get("/vendor-artisan/queue-report", s.providerQueueReport)
+				r.Post("/vendor-artisan/escalations/{id}/acknowledge", s.acknowledgeEscalation)
 				r.Post("/cases/{id}/return", s.returnCase)
 				r.Post("/cases/{id}/decide", s.decide)
 				r.Post("/vendor-artisan/commands/{id}/decide", s.decideReplay)
@@ -186,6 +200,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Get("/financial-policies", s.listFinancialPolicies)
 				r.Get("/financial-policies/effective", s.effectiveFinancialPolicy)
 				r.Get("/financial-policies/{id}", s.getFinancialPolicy)
+				r.Get("/financial-policies/{id}/revenue", s.policyRevenue)
 				r.Get("/financial-policies/{id}/preview", s.previewFinancialPolicy)
 				r.Get("/financial-policies/{id}/history", s.financialPolicyHistory)
 				r.Post("/financial-policies/{id}/activate", s.activateFinancialPolicy)
@@ -219,7 +234,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		// The sweep reconciles financial-policy activations and revocations
 		// whose Payment outcome is unknown, by Payment readback only.
 		Sweep: func(ctx context.Context) error {
-			return errors.Join(s.SweepFinancialPolicies(ctx), s.deliverReturnDecisions(ctx), s.deliverProviderDecisions(ctx), s.sendReplays(ctx))
+			return errors.Join(s.SweepFinancialPolicies(ctx), s.deliverReturnDecisions(ctx), s.deliverProviderDecisions(ctx), s.sendReplays(ctx), s.escalateProviderCases(ctx))
 		},
 		SweepEvery: d.SweepEvery,
 	}
@@ -607,6 +622,11 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 	caller, _ := serviceCaller(r)
 	var in intakeInput
 	s.rt.Command(w, r, "case.intake", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if in.Kind == "PROVIDER_REMEDIATION" {
+			if err := validateRemediation(ctx, tx, in, caller); err != nil {
+				return domainkit.Change{}, err
+			}
+		}
 		if in.Kind == "ORDER_DISPUTE" {
 			if caller != string(platform.ArtisanService) {
 				return domainkit.Change{}, apperrors.PermissionDenied("Only the Provider service may submit order disputes.")
@@ -624,7 +644,7 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 		if in.Kind == "PROVIDER_ELIGIBILITY" && caller != string(platform.ArtisanService) {
 			return domainkit.Change{}, apperrors.PermissionDenied("Only the Provider service may submit eligibility cases.")
 		}
-		if !slices.Contains([]string{"ORDER_DISPUTE", "MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST", "PROVIDER_ELIGIBILITY"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
+		if !slices.Contains([]string{"PROVIDER_REMEDIATION", "ORDER_DISPUTE", "MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST", "PROVIDER_ELIGIBILITY"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A moderation, financial remedy or high-risk case with a source reference and title is required.")
 		}
 		if slices.Contains(pmKinds, in.Kind) && caller != string(platform.PropertyManagerService) && !providerPrivacy(in, caller) {
@@ -694,7 +714,7 @@ func (s *svc) appeal(w http.ResponseWriter, r *http.Request) {
 		if (parent.SourceService == string(platform.ArtisanService) || caller == string(platform.ArtisanService) || parent.SubjectService != nil && *parent.SubjectService == string(platform.ArtisanService)) && parent.SourceService != caller {
 			return domainkit.Change{}, apperrors.PermissionDenied("Only the originating service can file this appeal.")
 		}
-		if parent.State != "DECIDED" || parent.Kind == "APPEAL" {
+		if parent.State != "DECIDED" || parent.Kind == "APPEAL" || parent.Kind == "PROVIDER_REMEDIATION" {
 			return domainkit.Change{}, apperrors.Conflict("NOT_APPEALABLE", "Only a decided, non-appeal case can be appealed.")
 		}
 		attrs := map[string]any{}

@@ -198,6 +198,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Get("/product-recalls", s.customerRecalls)
 			r.Get("/service-booking-alerts", s.appointmentHistory)
 			r.Get("/risk/alerts", s.providerPage("risk/alerts"))
+			r.Get("/resident-visits/{id}", s.residentVisits)
+			r.Post("/resident-visits/{id}", s.residentVisits)
 			r.Get("/complaints", s.providerPage("complaints"))
 			r.Post("/complaints", s.insurance("complaints"))
 			r.Post("/incidents", s.insurance("incidents"))
@@ -284,6 +286,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/commerce-checkouts/{id}/delegate", s.pickupDelegate(false))
 			r.Post("/commerce-checkouts/{id}/revoke-delegate", s.pickupDelegate(true))
 			r.Post("/pickup-permits/{id}/inspection", s.inspectDelegate)
+			r.Get("/commerce-checkouts/{id}/aftercare-preference", s.customerPreference)
+			r.Post("/commerce-checkouts/{id}/aftercare-preference", s.customerPreference)
 			r.Get("/commerce-checkouts/{id}/orders", s.checkoutOrders)
 			r.Post("/commerce-checkouts/{id}/orders", s.checkoutOrders)
 			r.Get("/commerce-checkouts/{id}/terms", s.reviewTerms)
@@ -1124,7 +1128,7 @@ func (s *svc) sweep(ctx context.Context) error {
 		errs = append(errs, err)
 	}
 	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx))
-	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx))
+	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx), s.sweepRestrictions(ctx))
 	return errors.Join(errs...)
 }
 

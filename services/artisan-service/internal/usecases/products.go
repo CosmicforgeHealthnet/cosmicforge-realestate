@@ -28,6 +28,7 @@ type productVariant struct {
 }
 
 type productDraft struct {
+	InspectionCertificate *ids.ID                    `json:"inspection_certificate_id,omitempty"`
 	Supply                *domainkit.SupplyTerms     `json:"supply,omitempty"`
 	ReturnDays            int                        `json:"return_window_days,omitempty"`
 	AllowWarrantyHandover bool                       `json:"allow_warranty_handover,omitempty"`
@@ -71,6 +72,9 @@ func (d *productDraft) validate() (catalogue.Node, error) {
 	}
 	if err := node.ValidateAttributes(vendorRole, d.SchemaVersion, d.Attributes); err != nil {
 		return node, apperrors.Unprocessable("INVALID_PRODUCT_ATTRIBUTES", err.Error())
+	}
+	if err := inspectionEvidence(d.Attributes, d.InspectionCertificate, nil); err != nil {
+		return node, err
 	}
 	d.Issuer = strings.TrimSpace(d.Issuer)
 	if (d.AllowWarrantyHandover || d.AllowWarrantyTransfer) && d.WarrantyDays == 0 || d.ReturnDays < 0 || d.ReturnDays > 36500 || d.WarrantyDays < 0 || d.WarrantyDays > 36500 ||

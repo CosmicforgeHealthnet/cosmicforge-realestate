@@ -16,6 +16,7 @@ type feeBasis struct {
 	Key, Product, Contract, Currency string
 	Expires                          time.Time
 	Amounts                          [3]int64
+	Job                              bool
 }
 
 func (s *svc) previewBasis(ctx context.Context, db interface {
@@ -24,17 +25,39 @@ func (s *svc) previewBasis(ctx context.Context, db interface {
 	b := feeBasis{Key: key}
 	actor, now := domainkit.ActorID(ctx), s.rt.Now()
 	switch key {
-	case "VENDOR_GOODS":
+	case "VENDOR_GOODS", "VENDOR_WHOLESALE":
 		b.Product, b.Contract = "GOODS", "READY_STOCK"
+		if key == "VENDOR_WHOLESALE" {
+			b.Contract = "WHOLESALE"
+		}
 		e := db.QueryRow(ctx, `SELECT (v.snapshot->>'subtotal_minor')::bigint,b.currency,v.expires_at
  FROM vendor_price_previews v JOIN vendor_price_books b ON b.id=v.price_book_id
  JOIN vendor_products p ON p.id=b.product_id AND p.version=b.product_version
  JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id AND m.account_id=v.created_by AND m.membership='OWNER'
- WHERE v.id=$1 AND v.created_by=$2 AND p.state<>'ARCHIVED' AND v.expires_at>$3
- AND NOT EXISTS (SELECT 1 FROM vendor_price_books n WHERE n.sku_id=b.sku_id AND n.version>b.version)`, id, actor, now).Scan(&b.Amounts[0], &b.Currency, &b.Expires)
+ WHERE v.id=$1 AND v.created_by=$2 AND b.wholesale=$4 AND p.state<>'ARCHIVED' AND v.expires_at>$3
+ AND NOT EXISTS (SELECT 1 FROM vendor_price_books n WHERE n.sku_id=b.sku_id AND n.version>b.version)`, id, actor, now, key == "VENDOR_WHOLESALE").Scan(&b.Amounts[0], &b.Currency, &b.Expires)
 		return b, e
+	case "ARTISAN_RECURRING", "ARTISAN_MANPOWER", "ARTISAN_TRADE":
+		b.Product, b.Currency, b.Contract = "SERVICE", "NGN", domainkit.ServicePeriod
+		if key == "ARTISAN_MANPOWER" {
+			b.Contract = domainkit.StaffedShift
+		} else if key == "ARTISAN_TRADE" {
+			b.Contract = domainkit.TradeMilestone
+		}
+		e := db.QueryRow(ctx, `SELECT p.labour_minor,p.materials_minor,p.expires_at FROM artisan_booking_payments p
+ JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id AND m.account_id=p.owner_id AND m.membership='OWNER'
+ JOIN artisan_service_bookings v ON v.id=p.booking_id AND v.version=p.version AND v.report_digest=p.report_digest
+ WHERE p.id=$1 AND p.owner_id=$2 AND p.expires_at>$3 AND p.model=$4 AND p.state='READY'
+ AND v.state='CONFIRMED' AND v.visit_state='COMPLETED' AND p.callout_minor=0`, id, actor, now, b.Contract).Scan(&b.Amounts[0], &b.Amounts[1], &b.Expires)
+		if key != "ARTISAN_TRADE" || !errors.Is(e, pgx.ErrNoRows) {
+			return b, e
+		}
+		fallthrough
 	case "ARTISAN_SERVICE":
-		b.Product, b.Contract = "SERVICE", "VISIT"
+		b.Job = true
+		if key == "ARTISAN_SERVICE" {
+			b.Product, b.Contract = "SERVICE", "VISIT"
+		}
 		var q domainkit.JobQuote
 		e := db.QueryRow(ctx, `SELECT terms FROM artisan_job_quotes q
  JOIN artisan_job_requests j ON j.id=q.request_id
@@ -46,6 +69,9 @@ func (s *svc) previewBasis(ctx context.Context, db interface {
  AND NOT EXISTS(SELECT FROM project_supply_requests WHERE job_id=j.id)`, id, actor, now).Scan(&q)
 		if e != nil {
 			return b, e
+		}
+		if (key == "ARTISAN_TRADE") != (q.Milestone != "") {
+			return b, pgx.ErrNoRows
 		}
 		b.Currency, b.Expires = q.Currency, q.Until
 		remaining := q.Total
@@ -83,8 +109,16 @@ func (b feeBasis) display(id ids.ID, p displayPolicy, now time.Time) (map[string
 		return nil, until, bad
 	}
 	components := []string{"GOODS"}
-	if b.Key == "ARTISAN_SERVICE" {
+	if b.Key == "COMMERCE_DELIVERY" {
+		components = []string{"DELIVERY"}
+	} else if b.Key == "ARTISAN_SERVICE" {
 		components = []string{"LABOUR", "MATERIALS", "CALL_OUT"}
+	} else if b.Key == "ARTISAN_TRADE" {
+		components = []string{"MILESTONE", "MATERIALS"}
+	} else if b.Key == "ARTISAN_RECURRING" {
+		components = []string{"LABOUR", "MATERIALS"}
+	} else if b.Key == "ARTISAN_MANPOWER" {
+		components = []string{"MANPOWER"}
 	}
 	rates := func(list []materialRate, bearer string) (map[string]*money.Rate, error) {
 		out := map[string]*money.Rate{}
@@ -134,7 +168,7 @@ func (b feeBasis) display(id ids.ID, p displayPolicy, now time.Time) (map[string
 		return nil, until, bad
 	}
 	out := map[string]any{"preview_id": id, "policy_key": p.Key, "policy_id": p.ID, "policy_version": p.Version, "effective_from": p.From.UTC(), "expires_at": until.UTC(), "currency": p.Currency, "contract_type": p.Contract, "product": p.Product, "refund_policy_ref": p.Refund, "cancellation_policy_ref": p.Cancellation, "lines": lines, "gross_minor": gross, "fee_minor": fee, "tax_minor": tax, "after_fee_minor": gross - fee, "payer_total_minor": gross + tax, "locked": false}
-	if b.Key == "VENDOR_GOODS" {
+	if b.Key == "VENDOR_GOODS" || b.Key == "VENDOR_WHOLESALE" {
 		for k, v := range lines[0] {
 			out[k] = v
 		}

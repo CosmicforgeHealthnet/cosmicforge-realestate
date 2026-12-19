@@ -5,10 +5,20 @@ import (
 	"time"
 )
 
+type DispatchArea struct {
+	Latitude  *int `json:"lat_e1"`
+	Longitude *int `json:"lon_e1"`
+}
+
+func (a *DispatchArea) Valid() bool {
+	return a != nil && a.Latitude != nil && a.Longitude != nil && *a.Latitude >= -900 && *a.Latitude <= 900 && *a.Longitude >= -1800 && *a.Longitude <= 1800
+}
+
 type UrgentRepair struct {
-	Incident string `json:"incident"`
-	Safe     bool   `json:"safe_for_visit"`
-	Callout  int64  `json:"callout_minor"`
+	Area     *DispatchArea `json:"area,omitempty"`
+	Incident string        `json:"incident"`
+	Safe     bool          `json:"safe_for_visit"`
+	Callout  int64         `json:"callout_minor"`
 }
 type EmergencyDispatch struct {
 	RespondBy  time.Time  `json:"respond_by"`
@@ -48,6 +58,7 @@ type QuoteItem struct {
 	Rate        int64  `json:"unit_minor"`
 }
 type JobEstimate struct {
+	Milestone    string      `json:"milestone,omitempty"`
 	Steps        []string    `json:"steps,omitempty"`
 	WarrantyDays int         `json:"warranty_days,omitempty"`
 	Scope        string      `json:"scope"`

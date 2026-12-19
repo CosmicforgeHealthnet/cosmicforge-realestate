@@ -52,27 +52,47 @@ func (s *Service) ReviewGoodsReturn(ctx context.Context, in GoodsReturnReview) (
 	if digest, e := hex.DecodeString(in.Digest); e != nil || len(digest) != 32 || in.Amount <= 0 || in.Return.ValidateV7() != nil || in.Variant.ValidateV7() != nil {
 		return out, fail("INVALID_RETURN_AUTHORIZATION")
 	}
+	// A worker can lose its acknowledgement after the independent review
+	// or refund has completed. Return the existing projection without
+	// asking the now-depleted allocation for fresh authority.
+	fp := core.Fingerprint(in)
+	var existing bool
+	err := s.DB.QueryRow(ctx, "SELECT fingerprint=$2 FROM goods_refund_reviews WHERE return_id=$1 AND component_ref='goods'", in.Return, fp).Scan(&existing)
+	if err == nil {
+		if !existing {
+			return out, core.Fail(409, "RETURN_IMMUTABLE")
+		}
+		return s.GoodsReturnStatus(ctx, in.Return)
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return out, err
+	}
 	tx, e := s.DB.Begin(ctx)
 	if e != nil {
 		return out, e
 	}
 	defer tx.Rollback(ctx)
-	q, e := s.goods(ctx, tx, in.Quote)
+	q, managed, e := s.returnQuote(ctx, tx, in)
 	if e != nil {
 		return out, e
 	}
 	var valid bool
-	e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM allocation_snapshots a JOIN payment_intents i USING(intent_id)
+	if !managed {
+		e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM allocation_snapshots a JOIN payment_intents i USING(intent_id)
  JOIN goods_commitments g ON g.quote_id=i.locked_quote_id
  WHERE a.allocation_id=$1 AND g.quote_id=$2 AND i.state='VERIFIED_SUCCESS'
  AND NOT EXISTS(SELECT FROM allocation_snapshots newer WHERE newer.intent_id=a.intent_id AND newer.version>a.version))`, in.Allocation, in.Quote).Scan(&valid)
-	if e != nil {
-		return out, e
-	}
-	if !valid {
-		return out, fail("RETURN_REQUIRES_ACTIVE_ALLOCATION")
+		if e != nil {
+			return out, e
+		}
+		if !valid {
+			return out, fail("RETURN_REQUIRES_ACTIVE_ALLOCATION")
+		}
 	}
 	ref := in.Variant.String()
+	if managed {
+		ref = "goods"
+	}
 	var goods, tax int64
 	for _, c := range q.Components {
 		if c.Ref == ref && c.Kind == "GOODS" && c.Beneficiary != nil && *c.Beneficiary == in.Order {
@@ -85,7 +105,6 @@ func (s *Service) ReviewGoodsReturn(ctx context.Context, in GoodsReturnReview) (
 	if goods <= 0 || in.Amount > goods+tax {
 		return out, fail("RETURN_COMPONENT_MISMATCH")
 	}
-	fp := core.Fingerprint(in)
 	tag, e := tx.Exec(ctx, `INSERT INTO goods_refund_reviews(return_id,quote_id,allocation_id,component_ref,amount_minor,fingerprint,snapshot)
  VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`, in.Return, in.Quote, in.Allocation, ref, in.Amount, fp, raw(in))
 	if e != nil {
@@ -94,6 +113,9 @@ func (s *Service) ReviewGoodsReturn(ctx context.Context, in GoodsReturnReview) (
 	if tag.RowsAffected() == 0 {
 		var same bool
 		if e = tx.QueryRow(ctx, "SELECT fingerprint=$2 FROM goods_refund_reviews WHERE return_id=$1", in.Return, fp).Scan(&same); e != nil {
+			if errors.Is(e, pgx.ErrNoRows) {
+				return out, core.Fail(409, "RETURN_IMMUTABLE")
+			}
 			return out, e
 		}
 		if !same {
@@ -123,7 +145,7 @@ func validateReturnRefund(ctx context.Context, tx pgx.Tx, a Allocation, c Financ
 	if !strings.HasPrefix(in.AuthorityRef, "goods-return:") && !strings.HasPrefix(c.AuthorityRef, "goods-return:") {
 		if c.Kind == "REFUND_REVIEW" {
 			var goods bool
-			if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM goods_commitments WHERE quote_id=$1)", a.QuoteID).Scan(&goods); err != nil {
+			if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM goods_commitments WHERE quote_id=$1 UNION ALL SELECT FROM locked_quotes WHERE quote_id=$1 AND snapshot->>'business_ref' LIKE 'property-supply:%')", a.QuoteID).Scan(&goods); err != nil {
 				return err
 			}
 			if goods {
@@ -154,9 +176,19 @@ func validateReturnRefund(ctx context.Context, tx pgx.Tx, a Allocation, c Financ
 	if review.Allocation != a.ID || review.authority() != in.AuthorityRef {
 		return fail("RETURN_AUTHORITY_REQUIRED")
 	}
+	var component string
+	if err = tx.QueryRow(ctx, "SELECT component_ref FROM goods_refund_reviews WHERE return_id=$1", id).Scan(&component); err != nil {
+		return err
+	}
+	tax := "tax-" + review.Variant.String()
+	if component == "goods" {
+		tax = "tax"
+	} else if component != review.Variant.String() {
+		return fail("RETURN_COMPONENT_MISMATCH")
+	}
 	matched := false
 	for _, l := range a.Lines {
-		if l.ID == in.LineID && (l.ComponentRef == review.Variant.String() || l.Kind == "TAX" && l.ComponentRef == "tax-"+review.Variant.String()) {
+		if l.ID == in.LineID && (l.ComponentRef == component || l.Kind == "TAX" && l.ComponentRef == tax) {
 			matched = true
 		}
 	}

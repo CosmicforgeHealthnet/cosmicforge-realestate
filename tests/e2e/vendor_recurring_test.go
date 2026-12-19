@@ -123,7 +123,31 @@ func (j *plumbingJourney) recurringMaintenance() {
 	j.fieldVisit(done, 2, false)
 	j.collectVisit(done, 10, 150000, 0, 151500)
 	invoice := issueProviderInvoice(t, j.crossEnv, j.owner, j.workspace, "SERVICE", done, 151500)
-	checkProviderInvoice(t, j.crossEnv, j.owner, invoice, "COLLECTED", 151500, 0, 0)
+	bill := checkProviderInvoice(t, j.crossEnv, j.owner, invoice, "COLLECTED", 151500, 0, 0)
+	period, ok := bill["schedule"].(map[string]any)
+	if !ok || period["kind"] != "RECURRING" || period["contract_id"] != id || period["time_zone"] != "Africa/Lagos" || period["report_digest"] == nil {
+		t.Fatal("missing recurring invoice acceptance evidence", period)
+	}
+	ledger := j.request(j.owner, "GET", providerPrefix+"/finance/contracts/"+id+"/invoices", nil, 200)
+	periods := ledger["occurrences"].([]any)
+	if ledger["contract_id"] != id || len(periods) != 3 {
+		t.Fatal("missing recurring periods")
+	}
+	paid := 0
+	for _, item := range periods {
+		row := item.(map[string]any)
+		if row["booking_id"] == done {
+			if row["invoice_id"] != bill["id"] || row["amount_minor"] != 151500.0 || row["outstanding_minor"] != 0.0 {
+				t.Fatal("unmatched invoice for accepted visit", row)
+			}
+			paid++
+		} else if row["invoice_id"] != nil || row["billable"] == true {
+			t.Fatal("unaccepted visit billed", row)
+		}
+	}
+	if paid != 1 {
+		t.Fatal("expected a single invoice for the accepted occurrence")
+	}
 	visit := func(which string) domainkit.RecurringVisit {
 		t.Helper()
 		for _, v := range j.contractStatus(id, false).Visits {

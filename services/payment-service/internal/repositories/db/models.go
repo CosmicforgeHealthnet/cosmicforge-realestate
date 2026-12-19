@@ -249,14 +249,15 @@ type GoodsRefundDecision struct {
 }
 
 type GoodsRefundReview struct {
-	ReturnID     ids.ID
-	QuoteID      ids.ID
-	AllocationID ids.ID
-	ComponentRef string
-	AmountMinor  int64
-	Fingerprint  string
-	Snapshot     []byte
-	CreatedAt    time.Time
+	ReturnID        ids.ID
+	QuoteID         ids.ID
+	AllocationID    ids.ID
+	ComponentRef    string
+	AmountMinor     int64
+	Fingerprint     string
+	Snapshot        []byte
+	CreatedAt       time.Time
+	CheckoutQuoteID *ids.ID
 }
 
 type IdentityBinding struct {
@@ -265,6 +266,21 @@ type IdentityBinding struct {
 	IdentityID      ids.ID
 	RegistrationRef string
 	LinkEvidenceRef pgtype.Text
+}
+
+type InsurerSettlementReceipt struct {
+	ReceiptID         ids.ID
+	ClaimID           ids.ID
+	ProviderAccountID ids.ID
+	AwardDigest       string
+	SettlementDigest  string
+	ExternalDigest    string
+	EvidenceDigest    string
+	AmountMinor       int64
+	Currency          string
+	PolicyVersion     string
+	SettledAt         time.Time
+	RecordedAt        time.Time
 }
 
 type Journal struct {

@@ -9,13 +9,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestOwnerSupplyInvoice(t *testing.T) {
+func TestOwnerSupplyInvoice(t *testing.T)       { exerciseOwnerSupplyInvoice(t, "WARRANTY") }
+func TestOwnerReturnAuthorization(t *testing.T) { exerciseOwnerSupplyInvoice(t, "RETURN") }
+func exerciseOwnerSupplyInvoice(t *testing.T, kind string) {
 	h := newHarness(t)
 	o := h.register(true)
 	h.secure(o)
@@ -177,6 +180,30 @@ func TestOwnerSupplyInvoice(t *testing.T) {
 	if n := h.count("SELECT count(*) FROM property_supply_history WHERE order_id=$1 AND actor_service='individual-owner-service' AND actor_id IS NULL AND projection->'payment'->>'state'='VERIFIED_SUCCESS'", pending.ID); n != 1 {
 		t.Fatalf("expected one service observation, got %d", n)
 	}
+	// The observation history uses database timestamps. Set the period from
+	// that clock, independently of the mocked approval clock.
+	var today time.Time
+	if e := h.db.Pool.QueryRow(t.Context(), "SELECT date_trunc('day', now() AT TIME ZONE 'UTC')").Scan(&today); e != nil {
+		t.Fatal(e)
+	}
+	reportPath := func(id ids.ID, day time.Time) string {
+		d := day.Format(time.DateOnly)
+		return "/reports/portfolio?property_id=" + id.String() + "&from=" + d + "&to=" + d
+	}
+	report := func(id ids.ID, day time.Time) usecases.SupplyFigures {
+		t.Helper()
+		r := h.get(o, reportPath(id, day))
+		h.expect(r, 200, "")
+		var q usecases.PortfolioReport
+		r.data(t, &q)
+		if len(q.NetIncome) != 0 || len(q.MaintenanceSpend) != 0 {
+			t.Fatal("supply payments counted as income or duplicate expense")
+		}
+		return q.Supply
+	}
+	if f := report(p.ID, today); len(f.Funded) != 0 {
+		t.Fatal("unconfirmed payment counted")
+	}
 	setMode := func(value string) {
 		mu.Lock()
 		mode = value
@@ -195,6 +222,9 @@ func TestOwnerSupplyInvoice(t *testing.T) {
 		if updated := refresh(); updated.Payment == nil || updated.Payment.Allocation != nil {
 			t.Fatalf("issued allocation on %s", value)
 		}
+	}
+	if f := report(p.ID, today); f.Funded["NGN"] != 10100 || f.Refunded["NGN"] != 1 || f.Reversed["NGN"] != 1 || len(f.RentalDeposits) != 0 {
+		t.Fatal("missing receipt changes", f)
 	}
 	var pinned domainkit.SupplyOrder
 	h.get(o, path).data(t, &pinned)
@@ -229,7 +259,20 @@ func TestOwnerSupplyInvoice(t *testing.T) {
 		h.expect(h.get(o, path+"/payment"), 409, "")
 	}
 	setMode("funded")
-	claim := domainkit.SupplyInput{Action: domainkit.ManagedReturn, Property: p.ID, Terms: domainkit.ManagedTerms{Listing: body.Terms.Listing, Revision: status.Version, SourceVersion: int64(revision), Currency: "NGN", Deadline: h.clock.now().Add(time.Hour), Claim: "WARRANTY", Original: &pending.ID, Scope: "Manufacturer defect confirmed", Delivery: strings.Repeat("b", 64)}}
+	if f := report(p.ID, today); f.Funded["NGN"] != 10100 || f.Refunded["NGN"] != 1 || f.Reversed["NGN"] != 1 {
+		t.Fatal("repeated refresh changed figures", f)
+	}
+	other := h.createProperty(o, "8 Supply Court")
+	for _, f := range []usecases.SupplyFigures{report(other.ID, today), report(p.ID, today.AddDate(0, 0, -1)), report(p.ID, today.AddDate(0, 0, 1))} {
+		if len(f.Funded)+len(f.RentalDeposits)+len(f.Refunded)+len(f.Reversed) != 0 {
+			t.Fatal("payment outside property or date scope", f)
+		}
+	}
+	stranger := h.register(true)
+	h.secure(stranger)
+	h.verifyIdentity(stranger)
+	h.expect(h.get(stranger, reportPath(p.ID, today)), 404, "")
+	claim := domainkit.SupplyInput{Action: domainkit.ManagedReturn, Property: p.ID, Terms: domainkit.ManagedTerms{Listing: body.Terms.Listing, Revision: status.Version, SourceVersion: int64(revision), Currency: "NGN", Deadline: h.clock.now().Add(time.Hour), Claim: kind, Original: &pending.ID, Scope: "Manufacturer defect confirmed", Delivery: strings.Repeat("b", 64)}}
 	h.expect(h.post(o, "/supply/orders", claim), 409, "")
 	claim.Terms.Delivery = invoice.Delivery
 	claim.Terms.Amount = 1
@@ -248,6 +291,9 @@ func TestOwnerSupplyInvoice(t *testing.T) {
 	signedClaim.data(t, &grant)
 	if grant.Origin == nil || grant.Origin.Order != sellerOrder || grant.Origin.Digest != pending.Digest || grant.Origin.Assignment != pending.ID {
 		t.Fatal("unbound source claim")
+	}
+	if kind == "RETURN" && (grant.Origin.ProtectedAllocation == nil || *grant.Origin.ProtectedAllocation != allocation) || kind == "WARRANTY" && grant.Origin.ProtectedAllocation != nil {
+		t.Fatal("wrong protected allocation in signed claim")
 	}
 	mu.Lock()
 	defer mu.Unlock()

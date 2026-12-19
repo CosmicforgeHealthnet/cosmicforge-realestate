@@ -121,20 +121,22 @@ func (s *svc) riskAlerts(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, feedbackMissing())
 		return
 	}
-	s.privatePage(w, r, `WITH active AS (
- SELECT b.id,'BOOKING' kind,v.category_case_id FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id
+	s.privatePage(w, r, `WITH active AS (`+activeMarketplaceObligations+`)
+ SELECT a.id,jsonb_build_object('source_id',a.id,'source_kind',a.kind,'restricted_at',r.applied_at,'status','CATEGORY_RESTRICTED')
+ FROM active a JOIN provider_feedback_restrictions r USING(category_case_id)
+ WHERE a.buyer_ref=$1 AND ($2::uuid IS NULL OR a.id<$2) ORDER BY a.id DESC LIMIT 51`)
+}
+
+const activeMarketplaceObligations = `
+ SELECT b.buyer_ref,b.id,'BOOKING' kind,v.category_case_id FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id
  JOIN artisan_service_reviews v ON v.service_id=t.service_id AND v.version=t.service_version
- WHERE b.buyer_ref=$1 AND b.state='CONFIRMED' AND b.visit_state<>'COMPLETED'`+marketplaceBooking+`
- UNION ALL SELECT b.id,'RENTAL',v.category_case_id FROM vendor_rentals b JOIN vendor_equipment e ON e.id=b.equipment_id
- JOIN vendor_publication_reviews v ON v.product_id=e.product_id AND v.version=e.product_version WHERE b.buyer_ref=$1 AND b.state IN ('CONFIRMED','PAYMENT_PENDING','OUT','OVERDUE','BREAKDOWN','RETURNED','REVIEW','DISPUTED','REFUND_DUE')
- UNION ALL SELECT o.id,'CUSTOM_ORDER',v.category_case_id FROM vendor_custom_orders o JOIN vendor_publication_reviews v ON v.product_id=o.product_id AND v.version=o.product_version
- WHERE o.buyer_ref=$1 AND o.state NOT IN ('CANCELLED','EXPIRED','DELIVERED')
- UNION ALL SELECT l.id,'ORDER_LINE',v.category_case_id FROM vendor_order_lines l JOIN vendor_seller_orders o ON o.id=l.order_id
+ WHERE b.buyer_ref<>b.id AND b.state='CONFIRMED' AND NOT EXISTS(SELECT FROM managed_supply_requests ms WHERE ms.id=b.buyer_ref) AND b.visit_state<>'COMPLETED'` + marketplaceBooking + `
+ UNION ALL SELECT b.buyer_ref,b.id,'RENTAL',v.category_case_id FROM vendor_rentals b JOIN vendor_equipment e ON e.id=b.equipment_id
+ JOIN vendor_publication_reviews v ON v.product_id=e.product_id AND v.version=e.product_version WHERE b.buyer_ref<>b.id AND b.state IN ('CONFIRMED','PAYMENT_PENDING','OUT','OVERDUE','BREAKDOWN','RETURNED','REVIEW','DISPUTED','REFUND_DUE')
+ UNION ALL SELECT o.buyer_ref,o.id,'CUSTOM_ORDER',v.category_case_id FROM vendor_custom_orders o JOIN vendor_publication_reviews v ON v.product_id=o.product_id AND v.version=o.product_version
+ WHERE o.buyer_ref IS NOT NULL AND o.state NOT IN ('CANCELLED','EXPIRED','DELIVERED')
+ UNION ALL SELECT q.buyer_ref,l.id,'ORDER_LINE',v.category_case_id FROM vendor_order_lines l JOIN vendor_seller_orders o ON o.id=l.order_id
  JOIN vendor_checkout_holds h ON h.id=o.hold_id JOIN vendor_commerce_quotes q ON q.id=h.quote_id
  JOIN vendor_product_skus sku ON sku.variant_id=l.sku_id AND sku.workspace_id=o.workspace_id
  JOIN vendor_publication_reviews v ON v.product_id=sku.product_id AND v.version=(l.snapshot->>'product_version')::bigint
- WHERE q.buyer_ref=$1 AND o.state NOT IN ('CANCELLED','EXPIRED','COLLECTED'))
- SELECT a.id,jsonb_build_object('source_id',a.id,'source_kind',a.kind,'restricted_at',r.applied_at,'status','CATEGORY_RESTRICTED')
- FROM active a JOIN provider_feedback_restrictions r USING(category_case_id)
- WHERE ($2::uuid IS NULL OR a.id<$2) ORDER BY a.id DESC LIMIT 51`)
-}
+ WHERE q.buyer_ref IS NOT NULL AND o.state NOT IN ('CANCELLED','EXPIRED','COLLECTED')`

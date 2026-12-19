@@ -15,18 +15,25 @@ import (
 )
 
 type dispatchWindow struct {
-	Service  ids.ID     `json:"service_id"`
-	Revision int64      `json:"service_version"`
-	Expected *int64     `json:"expected_version"`
-	State    string     `json:"state"`
-	Regions  []string   `json:"regions,omitempty"`
-	Start    *time.Time `json:"starts_at,omitempty"`
-	End      *time.Time `json:"ends_at,omitempty"`
+	Centre   *domainkit.DispatchArea `json:"centre,omitempty"`
+	Radius   int                     `json:"radius_km,omitempty"`
+	Service  ids.ID                  `json:"service_id"`
+	Revision int64                   `json:"service_version"`
+	Expected *int64                  `json:"expected_version"`
+	State    string                  `json:"state"`
+	Regions  []string                `json:"regions,omitempty"`
+	Start    *time.Time              `json:"starts_at,omitempty"`
+	End      *time.Time              `json:"ends_at,omitempty"`
 }
 
 func (d dispatchWindow) valid(o offering, now time.Time) bool {
 	if d.Expected == nil || *d.Expected < 0 || d.Revision != o.Version {
 		return false
+	}
+	if d.Centre != nil || d.Radius != 0 {
+		if d.State != "AVAILABLE" || !d.Centre.Valid() || d.Radius < 1 || d.Radius > 500 {
+			return false
+		}
 	}
 	if d.State == "PAUSED" {
 		return len(d.Regions) == 0 && d.Start == nil && d.End == nil
@@ -49,7 +56,8 @@ func dispatchStatus(ctx context.Context, db querier, id ids.ID) (json.RawMessage
  'version',coalesce(d.version,0),'state',CASE WHEN d.version IS NULL THEN 'LISTING'
  WHEN d.service_version<>s.version THEN 'STALE' WHEN d.state='PAUSED' THEN 'PAUSED'
  WHEN d.starts_at>now() THEN 'SCHEDULED' WHEN d.ends_at<=now() THEN 'EXPIRED' ELSE 'AVAILABLE' END,
- 'regions',d.regions,'starts_at',d.starts_at,'ends_at',d.ends_at,'publication_state',s.state)
+ 'centre',CASE WHEN d.radius_km IS NOT NULL THEN jsonb_build_object('lat_e1',d.centre_lat_e1,'lon_e1',d.centre_lon_e1) END,
+ 'radius_km',d.radius_km,'regions',d.regions,'starts_at',d.starts_at,'ends_at',d.ends_at,'publication_state',s.state)
  FROM artisan_services s LEFT JOIN artisan_dispatch_current d ON d.service_id=s.id WHERE s.id=$1`, id).Scan(&result)
 	return result, e
 }
@@ -100,9 +108,13 @@ func (s *svc) setDispatch(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.InvalidRequest("Choose PAUSED or a window of up to seven days within the approved service areas.")
 		}
 		next := *d.Expected + 1
-		tag, e := tx.Exec(ctx, `INSERT INTO artisan_dispatch_windows(service_id,service_version,version,created_by,state,regions,starts_at,ends_at)
- SELECT $1,$2,$3,$4,$5,coalesce($6::text[],'{}'),$7,$8 WHERE $9::bigint=coalesce((SELECT version FROM artisan_dispatch_current WHERE service_id=$1),0)`,
-			d.Service, d.Revision, next, domainkit.ActorID(ctx), d.State, d.Regions, d.Start, d.End, *d.Expected)
+		var lat, lon *int
+		if d.Centre != nil {
+			lat, lon = d.Centre.Latitude, d.Centre.Longitude
+		}
+		tag, e := tx.Exec(ctx, `INSERT INTO artisan_dispatch_windows(service_id,service_version,version,created_by,state,regions,starts_at,ends_at,centre_lat_e1,centre_lon_e1,radius_km)
+ SELECT $1,$2,$3,$4,$5,coalesce($6::text[],'{}'),$7,$8,$10,$11,nullif($12::integer,0) WHERE $9::bigint=coalesce((SELECT version FROM artisan_dispatch_current WHERE service_id=$1),0)`,
+			d.Service, d.Revision, next, domainkit.ActorID(ctx), d.State, d.Regions, d.Start, d.End, *d.Expected, lat, lon, d.Radius)
 		if e != nil {
 			return domainkit.Change{}, e
 		}
@@ -124,10 +136,18 @@ func requireDispatch(ctx context.Context, tx pgx.Tx, d domainkit.JobDemand, thro
 	if d.Urgent == nil {
 		return nil
 	}
+	var lat, lon *int
+	if area := d.Urgent.Area; area != nil {
+		if !area.Valid() {
+			return changedService()
+		}
+		lat, lon = area.Latitude, area.Longitude
+	}
 	var open bool
 	e := tx.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM artisan_dispatch_current WHERE service_id=$1 AND
- (service_version<>$2 OR state<>'AVAILABLE' OR NOT ($3=ANY(regions)) OR starts_at>clock_timestamp() OR ends_at<=clock_timestamp() OR ends_at<$4::timestamptz))`,
-		d.Service, d.Revision, d.Region, through).Scan(&open)
+ (service_version<>$2 OR state<>'AVAILABLE' OR NOT ($3=ANY(regions)) OR starts_at>clock_timestamp() OR ends_at<=clock_timestamp() OR ends_at<$4::timestamptz
+ OR (radius_km IS NOT NULL AND ($5::integer IS NULL OR artisan_area_metres(centre_lat_e1,centre_lon_e1,$5,$6)>radius_km*1000))))`,
+		d.Service, d.Revision, d.Region, through, lat, lon).Scan(&open)
 	if e == nil && !open {
 		return changedService()
 	}

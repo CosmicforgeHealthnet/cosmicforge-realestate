@@ -76,7 +76,7 @@ func (s *svc) managedVisitPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	v, _, e := s.managedVisit(ctx, id)
+	v, source, e := s.managedVisit(ctx, id)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return
@@ -100,7 +100,12 @@ func (s *svc) managedVisitPhoto(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
-	link, e := s.visitLink(ctx, media, "Source inspection for booking "+id.String())
+	receipt := ids.New()
+	caller, _ := platform.ServiceForDomain(platform.Domain(source))
+	link, e := s.visitLink(ctx, media, "MANAGED "+id.String()+" "+receipt.String())
+	if e == nil {
+		e = s.recordVisitRead(ctx, visitRead{scope: "MANAGED", caller: caller, booking: id, media: media, actor: domainkit.ActorID(ctx), grant: v.Command, version: v.Version, index: p.Index, report: p.Digest}, receipt, link)
+	}
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return

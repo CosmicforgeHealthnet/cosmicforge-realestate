@@ -21,7 +21,7 @@ type plumbingJourney struct {
 }
 
 func TestVendorEmergencyAndRecurringRealProcess(t *testing.T) {
-	j := plumbingJourney{providerJourney: startProviderTest(t, []string{"ARTISAN"}, "ARTISAN_SERVICE")}
+	j := plumbingJourney{providerJourney: startProviderTest(t, []string{"ARTISAN"}, "ARTISAN_SERVICE", "ARTISAN_RECURRING")}
 	j.buyer, j.buyerID = j.domainUser(platform.DomainMarketplace, "service-customer@example.test")
 	j.other, _ = j.domainUser(platform.DomainMarketplace, "other-service-customer@example.test")
 	j.registerTrade()
@@ -98,8 +98,16 @@ func (j *plumbingJourney) priceComponents() {
 		}
 		return out
 	}
-	policy["component_fees"], policy["component_taxes"] = rule("BENEFICIARY", 200), rule("PAYER", 100)
+	fees, taxes := rule("BENEFICIARY", 200), rule("PAYER", 100)
+	policy["component_fees"], policy["component_taxes"] = fees, taxes
 	id, version := a.draftAndSubmit(j.crossEnv, policy)
+	a.approve(j.crossEnv, a.approver, a.approverMFA, id, version)
+	mustStatus(j.t, a.call(j.crossEnv, a.author, "POST", "/financial-policies/"+id.String()+"/activate", map[string]any{}, ""), 200)
+	// Every accepted occurrence needs separate buyer consent. The policy
+	// cannot include the emergency call-out component for a service period.
+	policy["policy_key"], policy["contract_type"], policy["version"] = "ARTISAN_RECURRING", "SERVICE_PERIOD", "plumbing-period-v1"
+	policy["component_fees"], policy["component_taxes"] = fees[:1], taxes[:1]
+	id, version = a.draftAndSubmit(j.crossEnv, policy)
 	a.approve(j.crossEnv, a.approver, a.approverMFA, id, version)
 	mustStatus(j.t, a.call(j.crossEnv, a.author, "POST", "/financial-policies/"+id.String()+"/activate", map[string]any{}, ""), 200)
 }

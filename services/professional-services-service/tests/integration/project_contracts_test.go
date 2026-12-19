@@ -282,6 +282,8 @@ func exerciseIndependentProject(t *testing.T, variation, company bool) {
 		{Line: lines[1].ID, Request: ids.New(), Amount: 90000, Evidence: strings.Repeat("b", 64), Booking: &booking},
 	}}
 	if company {
+		start := time.Now().UTC().Truncate(time.Microsecond)
+		report.Lines[1].Workmanship = &domainkit.ProjectWorkmanship{ID: ids.New(), Booking: booking, Terms: "Wall repair for 30 days", Start: start, End: start.Add(30 * 24 * time.Hour)}
 		report.Total += 8000
 		report.Lines = append(report.Lines, domainkit.ProjectLineOutcome{Line: lines[2].ID, Request: ids.New(), Amount: 8000, Evidence: strings.Repeat("c", 64), Hire: &domainkit.ProjectHireReceipt{Agreement: strings.Repeat("d", 64), Invoice: strings.Repeat("e", 64), Refund: 2000, Usage: 110}})
 	}

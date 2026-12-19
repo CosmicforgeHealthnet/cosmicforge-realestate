@@ -13,10 +13,20 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestManagedDelivery(t *testing.T)      { exerciseManagedDelivery(t, "") }
-func TestManagedWarrantyClaim(t *testing.T) { exerciseManagedDelivery(t, "WARRANTY") }
-func TestManagedReturnClaim(t *testing.T)   { exerciseManagedDelivery(t, "RETURN") }
+func TestManagedWholesalePurchase(t *testing.T) { exerciseManagedDelivery(t, "WHOLESALE") }
+func TestManagedDelivery(t *testing.T)          { exerciseManagedDelivery(t, "") }
+func TestManagedWarrantyClaim(t *testing.T)     { exerciseManagedDelivery(t, "WARRANTY") }
+func TestManagedReturnClaim(t *testing.T)       { exerciseManagedDelivery(t, "RETURN") }
+func TestManagedSupplyRefund(t *testing.T)      { exerciseManagedDelivery(t, "REFUND") }
 func exerciseManagedDelivery(t *testing.T, kind string) {
+	wholesale := kind == "WHOLESALE"
+	if wholesale {
+		kind = ""
+	}
+	refund := kind == "REFUND"
+	if refund {
+		kind = "RETURN"
+	}
 	exerciseCommerce(t, func(t *testing.T, k *domaintest.Kit, seller, other, warehouse ids.ID, line domainkit.CommerceLine) {
 		buyer := ids.New()
 		g := domainkit.ManagedGrant{Command: ids.New(), Property: ids.New(), Actor: buyer, Manager: buyer, Approval: ids.New(), Action: domainkit.ManagedPurchase, Digest: strings.Repeat("c", 64), Terms: domainkit.ManagedTerms{SourceVersion: 1, Listing: line.Product, Revision: 1, Amount: 202, Tax: 2, Currency: "NGN", Deadline: time.Now().UTC().Add(10 * time.Minute), Variant: &line.Variant, Unit: "BAG", Quantity: "2"}}
@@ -33,12 +43,62 @@ func exerciseManagedDelivery(t *testing.T, kind string) {
 			}
 			return r.Data()
 		}
+		caller, org := platform.IndividualOwnerService, ids.New()
+		if wholesale {
+			caller = platform.BusinessOperationsService
+		}
 		source := func(method, path string, body any, want int) map[string]any {
 			t.Helper()
-			return expect(k.Service(platform.IndividualOwnerService, ids.ID{}, method, base+path, ids.New().String(), body), want)
+			if wholesale && method == "GET" {
+				path += "?organisation_id=" + org.String()
+			}
+			return expect(k.Service(caller, ids.ID{}, method, base+path, ids.New().String(), body), want)
 		}
 		dispatch := domainkit.ManagedDispatch{Source: "OWNER", Command: g.Command}
 		expect(k.Service(platform.BusinessOperationsService, ids.ID{}, "POST", base, ids.New().String(), dispatch), 409)
+		if wholesale {
+			k.Business.Reply = func(c domaintest.Call) (int, any) {
+				if c.Org != org || c.Path != domainkit.BusinessPrefix+"/managed-supply/"+g.Command.String() {
+					t.Error("wrong corporate grant scope")
+				}
+				return 200, g
+			}
+			private := func(service platform.Service) domaintest.Response {
+				return k.Service(service, ids.Nil, "GET", base+"/wholesale", ids.New().String(), nil)
+			}
+			expect(private(platform.IndividualOwnerService), 403)
+			expect(private(platform.PropertyManagerService), 403)
+			if len(expect(private(caller), 200)["items"].([]any)) != 0 {
+				t.Fatal("retail listing in wholesale catalogue")
+			}
+			tag, e := k.RT.Pool.Exec(t.Context(), `UPDATE provider_role_applications a SET state='EVIDENCE_REQUIRED',details=jsonb_build_object('merchant_models',jsonb_build_array('WHOLESALE'))
+ FROM provider_onboarding_flows f JOIN vendor_warehouses w ON w.workspace_id=f.workspace_id WHERE a.flow_id=f.id AND w.id=$1 AND a.role='VENDOR'`, warehouse)
+			if e != nil || tag.RowsAffected() != 1 {
+				t.Fatal("missing approved merchant", e)
+			}
+			terms := map[string]any{"product_version": 1, "expected_version": 0, "sku_id": line.Variant, "mode": "ALL_UNITS", "wholesale": true, "tiers": []any{map[string]int{"unit_price_minor": 100}}, "minimum_qty": "2"}
+			book := expect(k.Actor(seller, "POST", "/vendor/products/"+line.Product.String()+"/prices", ids.New().String(), terms), 201)
+			page := expect(private(caller), 200)["items"].([]any)
+			if len(page) != 1 || page[0].(map[string]any)["wholesale_price_book_id"] != book["id"] || page[0].(map[string]any)["minimum_quantity"] != "2" {
+				t.Fatal("wholesale price not discoverable")
+			}
+			pinned := ids.MustParse(book["id"].(string))
+			g.Terms.WholesaleBook = &pinned
+			expect(k.Service(platform.IndividualOwnerService, ids.Nil, "POST", base, ids.New().String(), dispatch), 409)
+			dispatch.Source, dispatch.Organisation = "BUSINESS", &org
+			wrong := ids.New()
+			g.Terms.WholesaleBook = &wrong
+			source("POST", "", dispatch, 409)
+			g.Terms.WholesaleBook = nil
+			source("POST", "", dispatch, 409)
+			g.Terms.WholesaleBook = &pinned
+			g.Terms.Quantity = "1"
+			source("POST", "", dispatch, 422)
+			g.Terms.Quantity = "2"
+			g.Terms.Amount--
+			source("POST", "", dispatch, 409)
+			g.Terms.Amount++
+		}
 		initial := source("POST", "", dispatch, 201)["id"].(string)
 		cancel := domainkit.SupplyDecision{Action: "CANCEL", ID: ids.New(), JobDecision: domainkit.JobDecision{Digest: g.Digest, Version: 1}}
 		g.Decision = &cancel
@@ -93,6 +153,9 @@ func exerciseManagedDelivery(t *testing.T, kind string) {
 		in := map[string]any{"version": 5}
 		expect(k.Actor(seller, "POST", path, ids.New().String(), in), 403)
 		invoice := expect(k.ActorSession(seller, session, "POST", path, ids.New().String(), in), 201)
+		if wholesale && invoice["wholesale_price_book_id"] != g.Terms.WholesaleBook.String() {
+			t.Fatal("invoice lost wholesale price authority")
+		}
 		if invoice["amount_minor"] != float64(202) || invoice["fee_minor"] != float64(4) || invoice["tax_minor"] != float64(2) {
 			t.Fatal(invoice)
 		}
@@ -111,6 +174,10 @@ func exerciseManagedDelivery(t *testing.T, kind string) {
 			proof := domainkit.SupplyOrigin{Order: originalID, Assignment: original.Assignment, Digest: original.Digest}
 			g.Action = domainkit.ManagedReturn
 			g.Origin = &proof
+			allocation := ids.New()
+			if kind == "RETURN" {
+				proof.ProtectedAllocation = &allocation
+			}
 			g.Terms = domainkit.ManagedTerms{SourceVersion: 1, Listing: line.Product, Revision: 6, Currency: "NGN", Deadline: time.Now().UTC().Add(10 * time.Minute), Original: &original.Command, Claim: kind, Scope: "Incorrect article supplied", Delivery: shipment}
 			g.Command, g.Approval = ids.New(), ids.New()
 			g.Assignment, dispatch.Command = g.Command, g.Command
@@ -174,6 +241,12 @@ func exerciseManagedDelivery(t *testing.T, kind string) {
 			final := "CLAIM_CLOSED"
 			d := domainkit.SupplyDecision{Action: "ACCEPT", ID: ids.New(), JobDecision: domainkit.JobDecision{Digest: offer.Digest, Version: 3}}
 			if kind == "RETURN" {
+				var waiting bool
+				if err := k.RT.Pool.QueryRow(t.Context(), "SELECT reconcile_at IS NULL AND inspection IS NULL FROM managed_supply_returns WHERE return_id=$1", claim).Scan(&waiting); err != nil || !waiting {
+					t.Fatal("financial remedy before receipt acknowledgement", err)
+				}
+			}
+			if kind == "RETURN" && !refund {
 				d.Action = "DISPUTE"
 				d.Reason = "Return still outstanding"
 				final = "CLAIM_DISPUTED"
@@ -191,6 +264,22 @@ func exerciseManagedDelivery(t *testing.T, kind string) {
 			}
 			if v := source("GET", status, nil, 200); v["state"] != "ACCEPTED" || v["invoice"].(map[string]any)["digest"] != invoice["digest"] {
 				t.Fatal("claim changed original invoice")
+			}
+			if refund {
+				exerciseManagedSupplyRefund(t, k, claim, originalID, original.Command, allocation, line.Variant, invoice["digest"].(string), shipment)
+				exerciseManagedPaymentOutcome(t, k, originalID, original.Command, allocation, seller, session)
+			} else if kind == "RETURN" {
+				var idle bool
+				if err := k.RT.Pool.QueryRow(t.Context(), "SELECT reconcile_at IS NULL FROM managed_supply_returns WHERE return_id=$1", claim).Scan(&idle); err != nil || !idle {
+					t.Fatal("disputed return requested money", err)
+				}
+			}
+			if kind == "WARRANTY" {
+				var discharged bool
+				if err := k.RT.Pool.QueryRow(t.Context(), `SELECT EXISTS(SELECT FROM provider_before_supply_returns WHERE resource_id=$1 AND kind='MANAGED_SUPPLY')
+ AND NOT EXISTS(SELECT FROM provider_open_commitments WHERE resource_id=$1 AND kind='MANAGED_SUPPLY')`, claim).Scan(&discharged); err != nil || !discharged {
+					t.Fatal("closed warranty still prevents closure", err)
+				}
 			}
 			if _, err := k.RT.Pool.Exec(t.Context(), "DELETE FROM managed_supply_claim_events WHERE request_id=$1", claim); err == nil {
 				t.Fatal("claim evidence was mutable")
@@ -227,10 +316,10 @@ func exerciseManagedDelivery(t *testing.T, kind string) {
 		if source("GET", status, nil, 200)["state"] != "EXPIRED" {
 			t.Fatal("uncollected remainder remained available")
 		}
-	}, materialPaymentDouble(t))
+	}, materialInvoiceDouble(t, wholesale))
 }
 
-func materialPaymentDouble(t *testing.T) http.Handler {
+func materialInvoiceDouble(t *testing.T, wholesale bool) http.Handler {
 	identity, wallet, policy := ids.New(), ids.New(), ids.New()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" || r.Header.Get("Authorization") == "" {
@@ -246,7 +335,14 @@ func materialPaymentDouble(t *testing.T) http.Handler {
 			rule := func(bearer string, rate int) []any {
 				return []any{map[string]any{"component": "GOODS", "base": "COMPONENT_GROSS", "bearer": bearer, "rate": map[string]any{"bps": rate, "rounding": "DOWN"}}}
 			}
-			out = map[string]any{"policy_id": policy, "policy_key": "VENDOR_GOODS", "version": "goods-test-v1", "active": true, "effective_from": time.Now().UTC().Add(-time.Hour), "currency": "NGN", "jurisdiction": "NG", "contract_type": "READY_STOCK", "product": "GOODS", "schedules": []string{"ONE_TIME"}, "component_taxes": rule("PAYER", 100), "component_fees": rule("BENEFICIARY", 200)}
+			key, contract := "VENDOR_GOODS", "READY_STOCK"
+			if wholesale {
+				key, contract = "VENDOR_WHOLESALE", "WHOLESALE"
+			}
+			if in["policy_key"] != key || in["contract_type"] != contract {
+				t.Error("wrong invoice policy")
+			}
+			out = map[string]any{"policy_id": policy, "policy_key": key, "version": "goods-test-v1", "active": true, "effective_from": time.Now().UTC().Add(-time.Hour), "currency": "NGN", "jurisdiction": "NG", "contract_type": contract, "product": "GOODS", "schedules": []string{"ONE_TIME"}, "component_taxes": rule("PAYER", 100), "component_fees": rule("BENEFICIARY", 200)}
 		case "/internal/v1/wallets/ensure":
 			if in["role"] != "VENDOR" {
 				t.Error("wrong role")

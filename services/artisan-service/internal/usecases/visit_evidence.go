@@ -10,6 +10,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/jackc/pgx/v5"
 )
@@ -46,7 +47,11 @@ func (s *svc) visitEvidence(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	link, err := s.visitLink(ctx, media, "Buyer evidence review for booking "+id.String())
+	receipt := ids.New()
+	link, err := s.visitLink(ctx, media, "BUYER "+id.String()+" "+receipt.String())
+	if err == nil {
+		err = s.recordVisitRead(ctx, visitRead{scope: "BUYER", caller: platform.MarketplaceService, booking: id, media: media, actor: actor, version: input.Version, index: input.Index}, receipt, link)
+	}
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return

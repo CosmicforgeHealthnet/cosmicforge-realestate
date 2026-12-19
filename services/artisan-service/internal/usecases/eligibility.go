@@ -75,15 +75,21 @@ func (s *svc) eligibilityProofs(ctx context.Context, id ids.ID) (workspaceVerifi
 
 // Admin owns the decision. Repeating intake after an interrupted request returns
 // the same case by source reference. Always read its current state independently.
-func (s *svc) adminEligibility(ctx context.Context, id ids.ID, scope eligibilityScope) (eligibilityDecision, error) {
+func (s *svc) adminEligibility(ctx context.Context, id ids.ID, scope eligibilityScope, legalType string) (eligibilityDecision, error) {
 	var response struct{ Data eligibilityDecision }
 	if s.admin == nil {
 		return response.Data, apperrors.Unavailable("The Admin service is unavailable.")
 	}
 	ref := "provider-category:" + id.String()
+	// Legal type is an admission-time queue hint. The existing proof identifiers
+	// remain authoritative and older cases without this metadata remain valid.
+	attributes := struct {
+		eligibilityScope
+		LegalType string `json:"legal_type"`
+	}{scope, legalType}
 	body := map[string]any{"kind": eligibilityKind, "source_reference": ref, "title": "Review " + scope.Role + " category eligibility",
-		"summary": scope.Category, "attributes": scope}
-	if err := s.admin.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/cases", IdempotencyKey: ref, Body: body}, nil); err != nil {
+		"summary": scope.Category, "attributes": attributes}
+	if err := s.admin.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/cases", IdempotencyKey: "v2:" + ref, Body: body}, nil); err != nil {
 		return response.Data, httpx.ToAppError(err)
 	}
 	query := url.Values{"kind": {eligibilityKind}, "reference": {ref}}
@@ -127,7 +133,7 @@ func (s *svc) reviewEligibility(w http.ResponseWriter, r *http.Request) {
 			expiry = *category.ExpiresAt
 		}
 		scope := eligibilityScope{Workspace: category.WorkspaceID, Role: category.Role, Category: category.Category, LegalProof: *legal.VerificationID, CategoryProof: *category.VerificationID}
-		decision, err = s.adminEligibility(ctx, id, scope)
+		decision, err = s.adminEligibility(ctx, id, scope, legal.legalType)
 		return err
 	}
 	s.rt.CommandWithPre(w, r, "provider.eligibility.review", nil, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {

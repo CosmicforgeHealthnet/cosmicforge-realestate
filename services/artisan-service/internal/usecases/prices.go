@@ -6,10 +6,12 @@ import (
 	"errors"
 	"math/big"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -40,7 +42,7 @@ func (b priceBook) validate() error {
 	if (b.Mode != "ALL_UNITS" && b.Mode != "MARGINAL") || len(b.Tiers) == 0 || len(b.Tiers) > 100 {
 		return apperrors.InvalidRequest("Choose ALL_UNITS or MARGINAL with one to 100 tiers.")
 	}
-	if b.Minimum != "" && !validStockQuantity(b.Minimum, b.Unit) {
+	if b.Wholesale && b.Minimum == "" || b.Minimum != "" && !validStockQuantity(b.Minimum, b.Unit) {
 		return apperrors.InvalidRequest("Specify a minimum quantity in the SKU unit.")
 	}
 	if b.Starts != nil && b.Ends != nil && !b.Ends.After(*b.Starts) {
@@ -116,6 +118,39 @@ func (b priceBook) subtotal(quantity string) (int64, error) {
 	return 0, apperrors.Unprocessable("VOLUME_LIMIT", "The requested quantity exceeds the maximum tier.")
 }
 
+// Only an explicit company pricing grant can delegate a price change.
+// Lock the membership and the exact category for the duration of the write.
+func checkPricingStaff(ctx context.Context, tx pgx.Tx, workspace, category ids.ID) error {
+	seed, err := catalogue.Open()
+	if err != nil {
+		return err
+	}
+	node, err := taxonomyNode(seed, category.String(), vendorRole)
+	if err != nil {
+		return err
+	}
+	parts := strings.Split(node.Key, "/")
+	if len(parts) != 5 {
+		return staffChanged()
+	}
+	var ok bool
+	err = tx.QueryRow(ctx, `SELECT true`+staffFrom+`
+ JOIN domain_accounts a ON a.id=g.account_id AND a.status='ACTIVE' AND a.email_verified_at IS NOT NULL
+ JOIN domain_accounts owner ON owner.id=w.created_by AND owner.status='ACTIVE' AND owner.email_verified_at IS NOT NULL
+ JOIN provider_role_grants r ON r.workspace_id=w.id AND r.role='VENDOR' AND r.state='ACTIVE'
+ JOIN provider_category_grants c ON c.role_id=r.id AND c.category_key=$3 AND c.state='ACTIVE'
+ JOIN provider_eligibility_reviews v ON v.category_case_id=c.category_case_id AND v.state='APPROVED' AND v.expires_at>clock_timestamp()
+ WHERE g.workspace_id=$1 AND g.account_id=$2 AND g.state='ACTIVE' AND w.closed_at IS NULL
+ AND 'VENDOR_PRICING'=ANY(g.permissions) FOR SHARE OF g,a,w,owner,r,c,v`, workspace, domainkit.ActorID(ctx), strings.Join(parts[:3], "/")).Scan(&ok)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return missingStaff()
+	}
+	if err != nil {
+		return err
+	}
+	return requireStaffStepUp(ctx, tx)
+}
+
 func (s *svc) setPrices(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
@@ -135,20 +170,35 @@ func (s *svc) setPrices(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.InvalidRequest("The price book has already expired.")
 		}
 		book := priceBook{sellingTerms: in.sellingTerms, ID: ids.New(), Product: id, ProductVersion: in.ProductVersion, SKU: in.SKU, Mode: in.Mode, Tiers: in.Tiers}
-		err := tx.QueryRow(ctx, `SELECT v.payload->>'currency',v.payload->'attributes'->>'unit_of_sale'
-			FROM vendor_products p JOIN vendor_product_versions v ON p.id=v.product_id AND v.version=p.version
-			JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id
-			WHERE p.id=$1 AND p.version=$2 AND p.state<>'ARCHIVED' AND m.account_id=$3 AND m.membership='OWNER'
+		var workspace, category ids.ID
+		var owner bool
+		err := tx.QueryRow(ctx, `SELECT v.payload->>'currency',v.payload->'attributes'->>'unit_of_sale',p.workspace_id,p.category_type_id,
+ m.account_id IS NOT NULL
+ FROM vendor_products p JOIN vendor_product_versions v ON p.id=v.product_id AND v.version=p.version
+ LEFT JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id AND m.account_id=$3 AND m.membership='OWNER'
+ WHERE p.id=$1 AND p.version=$2 AND p.state<>'ARCHIVED'
+ AND (m.account_id IS NOT NULL
+ OR EXISTS(SELECT FROM provider_staff g WHERE g.workspace_id=p.workspace_id AND g.account_id=$3 AND g.state='ACTIVE' AND 'VENDOR_PRICING'=ANY(g.permissions)))
 			AND v.payload->'variants' @> jsonb_build_array(jsonb_build_object('id',$4::uuid)) FOR UPDATE OF p`,
-			id, in.ProductVersion, domainkit.ActorID(ctx), in.SKU).Scan(&book.Currency, &book.Unit)
+			id, in.ProductVersion, domainkit.ActorID(ctx), in.SKU).Scan(&book.Currency, &book.Unit, &workspace, &category, &owner)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("SKU_NOT_FOUND", "Choose a variant on the current product version.")
 		}
 		if err != nil {
 			return domainkit.Change{}, err
 		}
+		if !owner {
+			if err := checkPricingStaff(ctx, tx, workspace, category); err != nil {
+				return domainkit.Change{}, err
+			}
+		}
 		if err := book.validate(); err != nil {
 			return domainkit.Change{}, err
+		}
+		if book.Wholesale {
+			if err := requireWholesale(ctx, tx, id, book.ProductVersion); err != nil {
+				return domainkit.Change{}, err
+			}
 		}
 		if err := tx.QueryRow(ctx, `SELECT coalesce(max(version),0)+1 FROM vendor_price_books WHERE sku_id=$1`, in.SKU).Scan(&book.Version); err != nil {
 			return domainkit.Change{}, err
@@ -156,8 +206,8 @@ func (s *svc) setPrices(w http.ResponseWriter, r *http.Request) {
 		if in.ExpectedVersion != book.Version-1 {
 			return domainkit.Change{}, apperrors.Conflict("PRICE_BOOK_CHANGED", "Reload the current prices before saving.")
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO vendor_price_books(id,product_id,product_version,sku_id,version,currency,mode,tiers,minimum_qty,starts_at,ends_at)
-   VALUES($1,$2,$3,$4,$5,$6,$7,$8,nullif($9::text,'')::numeric,$10,$11)`, book.ID, id, book.ProductVersion, book.SKU, book.Version, book.Currency, book.Mode, book.Tiers, book.Minimum, book.Starts, book.Ends)
+		_, err = tx.Exec(ctx, `INSERT INTO vendor_price_books(id,product_id,product_version,sku_id,version,currency,mode,tiers,minimum_qty,starts_at,ends_at,wholesale)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,nullif($9::text,'')::numeric,$10,$11,$12)`, book.ID, id, book.ProductVersion, book.SKU, book.Version, book.Currency, book.Mode, book.Tiers, book.Minimum, book.Starts, book.Ends, book.Wholesale)
 		if err == nil {
 			err = book.addAudiences(ctx, tx)
 		}
@@ -183,7 +233,7 @@ func (s *svc) listPriceBooks(w http.ResponseWriter, r *http.Request) {
 	}
 	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (priceBook, error) {
 		var book priceBook
-		err := row.Scan(&book.ID, &book.Product, &book.ProductVersion, &book.SKU, &book.Version, &book.Currency, &book.Mode, &book.Tiers, &book.Unit, &book.Minimum, &book.Starts, &book.Ends, &book.Audiences)
+		err := row.Scan(&book.ID, &book.Product, &book.ProductVersion, &book.SKU, &book.Version, &book.Currency, &book.Mode, &book.Tiers, &book.Unit, &book.Minimum, &book.Starts, &book.Ends, &book.Wholesale, &book.Audiences)
 		return book, err
 	})
 	if err != nil {
@@ -208,12 +258,17 @@ func (s *svc) previewPrice(w http.ResponseWriter, r *http.Request) {
 			JOIN provider_workspace_memberships m ON p.workspace_id=m.workspace_id
 			WHERE b.id=$1 AND m.account_id=$2 AND m.membership='OWNER' AND p.state<>'ARCHIVED'
 			AND NOT EXISTS(SELECT 1 FROM vendor_price_books newer WHERE newer.sku_id=b.sku_id AND newer.version>b.version)`, in.PriceBook, actor).
-			Scan(&book.ID, &book.Product, &book.ProductVersion, &book.SKU, &book.Version, &book.Currency, &book.Mode, &book.Tiers, &book.Unit, &book.Minimum, &book.Starts, &book.Ends, &book.Audiences)
+			Scan(&book.ID, &book.Product, &book.ProductVersion, &book.SKU, &book.Version, &book.Currency, &book.Mode, &book.Tiers, &book.Unit, &book.Minimum, &book.Starts, &book.Ends, &book.Wholesale, &book.Audiences)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("PRICE_BOOK_NOT_CURRENT", "Choose a current price book.")
 		}
 		if err != nil {
 			return domainkit.Change{}, err
+		}
+		if book.Wholesale {
+			if e := requireWholesale(ctx, tx, book.Product, book.ProductVersion); e != nil {
+				return domainkit.Change{}, e
+			}
 		}
 		if err := book.active(s.rt.Now()); err != nil {
 			return domainkit.Change{}, err
@@ -265,7 +320,7 @@ func (s *svc) priceBookRevision(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b priceBook
-	err = s.rt.Pool.QueryRow(r.Context(), `SELECT `+priceBookSelect+` WHERE b.id=$1 AND m.account_id=$2 AND m.membership='OWNER'`, id, domainkit.ActorID(r.Context())).Scan(&b.ID, &b.Product, &b.ProductVersion, &b.SKU, &b.Version, &b.Currency, &b.Mode, &b.Tiers, &b.Unit, &b.Minimum, &b.Starts, &b.Ends, &b.Audiences)
+	err = s.rt.Pool.QueryRow(r.Context(), `SELECT `+priceBookSelect+` WHERE b.id=$1 AND m.account_id=$2 AND m.membership='OWNER'`, id, domainkit.ActorID(r.Context())).Scan(&b.ID, &b.Product, &b.ProductVersion, &b.SKU, &b.Version, &b.Currency, &b.Mode, &b.Tiers, &b.Unit, &b.Minimum, &b.Starts, &b.Ends, &b.Wholesale, &b.Audiences)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = apperrors.NotFound("PRICE_BOOK_NOT_FOUND", "Price book not found.")
 	}

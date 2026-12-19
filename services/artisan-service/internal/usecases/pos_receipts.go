@@ -82,10 +82,10 @@ func (s *svc) posSKU(w http.ResponseWriter, r *http.Request) {
  JOIN vendor_products p ON p.id=k.product_id AND p.state='PUBLISHED' AND p.recall_state=''
  JOIN vendor_product_versions v ON v.product_id=p.id AND v.version=p.version
  CROSS JOIN LATERAL jsonb_array_elements(v.payload->'variants') AS variant
- LEFT JOIN LATERAL (SELECT id,mode,minimum_qty,starts_at,ends_at,tiers FROM vendor_price_books
+ LEFT JOIN LATERAL (SELECT id,mode,minimum_qty,starts_at,ends_at,tiers,wholesale FROM vendor_price_books
  WHERE sku_id=l.sku_id AND product_id=p.id AND product_version=p.version ORDER BY version DESC LIMIT 1) b ON true
  LEFT JOIN vendor_price_audiences a ON a.price_book_id=b.id AND a.warehouse_id=wh.id
- WHERE pr.id=$3 AND variant->>'id'=k.variant_id::text AND (($4<>'' AND k.sku=$4) OR ($5<>'' AND variant->'options'->>'gtin'=$5))
+ WHERE pr.id=$3 AND b.wholesale IS DISTINCT FROM true AND variant->>'id'=k.variant_id::text AND (($4<>'' AND k.sku=$4) OR ($5<>'' AND variant->'options'->>'gtin'=$5))
  AND k.workspace_id=wh.workspace_id AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>clock_timestamp())
  AND ($2::uuid IS NULL OR l.id<$2) AND (w.created_by=$1 OR EXISTS(SELECT FROM provider_staff st WHERE st.account_id=$1
  AND st.state='ACTIVE' AND st.warehouse_id=wh.id AND 'VENDOR_CASHIER'=ANY(st.permissions))) ORDER BY l.id DESC LIMIT 51`, id, sku, gtin)

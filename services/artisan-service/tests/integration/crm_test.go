@@ -198,4 +198,7 @@ func TestContactPrivacy(t *testing.T) {
 	if len(platformList.Items()) != 1 || !strings.Contains(string(platformList.Raw), order.String()) || strings.Contains(string(platformList.Raw), other.String()) || strings.Contains(string(platformList.Raw), contact) {
 		t.Fatal("platform identity isolation")
 	}
+	exerciseOrderPreferences(t, k, ws, elsewhere, func() domaintest.Response {
+		return request(owner, "GET", vendor+"?workspace_id="+ws+"&source=PLATFORM", nil)
+	})
 }

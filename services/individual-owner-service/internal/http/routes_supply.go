@@ -23,6 +23,17 @@ func supplyRoutes() []Route {
 		}
 	}
 	return []Route{
+		Get("/resident-visits/{id}/authority", "residentVisitAuthority", "_Supply authority", "Provider checks the delegated Marketplace guest or tenant and approved unit visits", func(c *Call) (domainkit.ResidentAuthority, error) {
+			before, e := c.QueryID("before")
+			if e != nil {
+				return domainkit.ResidentAuthority{}, e
+			}
+			command, e := c.QueryID("command_id")
+			if e != nil {
+				return domainkit.ResidentAuthority{}, e
+			}
+			return c.S.ResidentVisitAuthority(c.Ctx, c.Subj, c.ID("id"), c.Query("relationship"), before, command)
+		}).Q(Param{Name: "relationship", Required: true}, Param{Name: "before"}, Param{Name: "command_id"}).Internal(),
 		Get("/procurement/requests/{id}", "readOwnerRFQGrant", "_Supply authority", "Read the approved owner tender through the signed supplier service", func(c *Call) (domainkit.SupplyRFQ, error) { return c.S.RFQGrant(c.Ctx, c.Subj, c.ID("id")) }).Internal(),
 		Command("POST", "/supply/rfqs", "proposeOwnerRFQ", tag, "Propose a property tender and request consent from active co-owners", 201, func(c *Call, in *usecases.OwnerRFQInput) (usecases.OwnerRFQ, error) {
 			return c.S.ProposeRFQ(c.Ctx, c.Subj, *in)

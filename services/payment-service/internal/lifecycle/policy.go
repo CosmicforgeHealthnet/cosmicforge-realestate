@@ -179,7 +179,7 @@ func Families() []Family {
 		{Key: "ARTISAN_MANPOWER", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MANPOWER", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"ATTENDANCE", "ACCEPTANCE"}},
 		{Key: "ARTISAN_TRADE", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MILESTONE", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"MILESTONE", "ACCEPTANCE"}},
 		{Key: "MIXED_GOODS_SERVICES", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"GOODS", "LABOUR", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"ACCEPTANCE", "DELIVERY", "COMPLETION"}},
-		{Key: "COMMERCE_DELIVERY", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"DELIVERY", "TAX", "PROCESSING"}, Roles: []string{"SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"DELIVERY", "ACCEPTANCE"}},
+		{Key: "COMMERCE_DELIVERY", Payers: []string{"VENDOR", "OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"DELIVERY", "TAX", "PROCESSING"}, Roles: []string{"SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"DELIVERY", "ACCEPTANCE"}},
 		{Key: "COMMERCE_POS", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"GOODS", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "PLATFORM"}, Conditions: []string{"HANDOVER", "ACCEPTANCE"}},
 	}
 	for i := range families {

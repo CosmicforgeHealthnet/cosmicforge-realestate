@@ -36,7 +36,7 @@ func (s *svc) privacyExport(w http.ResponseWriter, r *http.Request) {
    'policies',(SELECT coalesce(jsonb_agg(z.record),'[]'::jsonb) FROM (SELECT jsonb_build_object('id',p.id,'kind',p.kind,'starts_at',p.starts_at,'ends_at',p.ends_at)
      record FROM provider_cover_versions p WHERE p.subject_type='USER' AND p.subject_id=a.id ORDER BY p.id DESC LIMIT 50)z))
    FROM provider_privacy_requests r JOIN domain_accounts a ON a.id=r.owner_id LEFT JOIN provider_privacy_preferences x ON x.account_id=a.id
-   WHERE r.id=$1 AND r.owner_id=$2 AND r.action IN ('ACCESS','EXPORT') AND r.state='COMPLETED' AND r.valid_until>clock_timestamp() FOR SHARE OF r`, id, actor).Scan(&out)
+   WHERE r.id=$1 AND r.owner_id=$2 AND r.action IN ('ACCESS','EXPORT') AND r.state='COMPLETED' AND r.outcome='APPROVED' AND r.valid_until>clock_timestamp() FOR SHARE OF r`, id, actor).Scan(&out)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return privacyMissing()
 		}
@@ -74,7 +74,7 @@ func (s *svc) privacyDocument(w http.ResponseWriter, r *http.Request) {
 			return e
 		}
 		e := tx.QueryRow(ctx, `SELECT p.evidence,r.valid_until FROM provider_privacy_requests r JOIN provider_cover_versions p ON p.subject_id=r.owner_id AND p.subject_type='USER'
-  WHERE r.id=$1 AND r.owner_id=$2 AND r.action='EXPORT' AND r.state='COMPLETED' AND r.valid_until>clock_timestamp() AND p.id=$3`, id, actor, policy).Scan(&media, &until)
+  WHERE r.id=$1 AND r.owner_id=$2 AND r.action='EXPORT' AND r.state='COMPLETED' AND r.outcome='APPROVED' AND r.valid_until>clock_timestamp() AND p.id=$3`, id, actor, policy).Scan(&media, &until)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return privacyMissing()
 		}
@@ -115,5 +115,15 @@ func (s *svc) privacyDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	var active bool
+	if err = s.rt.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_privacy_requests WHERE id=$1 AND owner_id=$2 AND action='EXPORT'
+ AND state='COMPLETED' AND outcome='APPROVED' AND valid_until>= $3 AND valid_until>clock_timestamp())`, id, actor, env.Data.End).Scan(&active); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if !active {
+		domainkit.Fail(w, r, privacyMissing())
+		return
+	}
 	domainkit.Data(w, 200, env.Data)
 }

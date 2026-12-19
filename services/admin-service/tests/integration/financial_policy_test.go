@@ -99,6 +99,26 @@ func (d *paymentDouble) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(200, map[string]any{"data": body})
+	case r.Method == "GET" && strings.HasPrefix(path, "/financial-policies/") && strings.HasSuffix(path, "/revenue"):
+		id := strings.TrimSuffix(strings.TrimPrefix(path, "/financial-policies/"), "/revenue")
+		p, ok := d.policies[id]
+		if !ok {
+			fail(404, "FINANCIAL_RECORD_NOT_FOUND")
+			return
+		}
+		version := p["version"]
+		if d.mode == "wrong-version" {
+			version = "other"
+		}
+		item := map[string]any{"legal_entity": "test-only", "allocations": 1, "allocated_gross_minor": 1050, "beneficiary_net_minor": 980, "commission_allocated_minor": 20, "gmv_minor": 1000, "tax_minor": 50}
+		items := []any{item}
+		if d.mode == "duplicate-entity" {
+			items = append(items, item)
+		}
+		if d.mode == "wrong-gross" {
+			item["allocated_gross_minor"] = 1000
+		}
+		reply(200, map[string]any{"data": map[string]any{"policy_id": id, "policy_key": p["policy_key"], "policy_version": version, "currency": p["currency"], "observed_at": time.Now().UTC(), "items": items}})
 	case r.Method == "GET" && strings.HasPrefix(path, "/financial-policies/"):
 		p, ok := d.policies[strings.TrimPrefix(path, "/financial-policies/")]
 		if !ok {
@@ -459,6 +479,13 @@ func TestFinancialPolicyAuthoringMakerCheckerActivationAndRevocation(t *testing.
 			t.Fatalf("draft %s", created.Raw)
 		}
 		path := "/financial-policies/" + created.Data()["id"].(string)
+		revenue := path + "/revenue"
+		if r := k.Actor(author, "GET", revenue, "", nil); r.Status != 409 {
+			t.Fatalf("draft revenue %d %s", r.Status, r.Raw)
+		}
+		if r := k.Actor(outsider, "GET", revenue, "", nil); r.Status != 403 {
+			t.Fatalf("unauthorized revenue %d", r.Status)
+		}
 		preview := k.Actor(approver, "GET", path+"/preview", "", nil)
 		if preview.Status != 200 || !strings.Contains(string(preview.Raw), "fixture-materials") {
 			t.Fatalf("preview %s", preview.Raw)
@@ -475,6 +502,16 @@ func TestFinancialPolicyAuthoringMakerCheckerActivationAndRevocation(t *testing.
 		}
 		if r := k.Actor(author, "POST", path+"/activate", "mix-activate", map[string]any{}); r.Status != 200 || r.Data()["state"] != "ACTIVE" {
 			t.Fatalf("activation %d %s", r.Status, r.Raw)
+		}
+		for _, mode := range []string{"down", "wrong-version", "wrong-gross", "duplicate-entity"} {
+			pay.setMode(mode)
+			if r := k.Actor(author, "GET", revenue, "", nil); r.Status != 503 {
+				t.Fatalf("%s revenue %d %s", mode, r.Status, r.Raw)
+			}
+		}
+		pay.setMode("")
+		if r := k.Actor(approver, "GET", revenue, "", nil); r.Status != 200 || r.Data()["policy_version"] != "mix-v1" || !strings.Contains(string(r.Raw), `"commission_allocated_minor":20`) {
+			t.Fatalf("policy revenue %d %s", r.Status, r.Raw)
 		}
 		pay.mu.Lock()
 		defer pay.mu.Unlock()

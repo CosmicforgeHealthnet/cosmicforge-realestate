@@ -165,6 +165,30 @@ func exercisePaidLineCancellation(t *testing.T, k *domaintest.Kit, owner, other,
 		submit(ids.New().String(), 409)
 		check("SELECT EXISTS(SELECT FROM provider_open_commitments WHERE workspace_id=$1 AND kind='ORDER_DISPUTE' AND resource_id=$2)", workspace, dispute)
 		check("SELECT EXISTS(SELECT FROM provider_communication_resources WHERE workspace_id=$1 AND kind='DISPUTE' AND resource_id=$2 AND buyer_ref=$3)", workspace, dispute, buy.Buyer)
+		meet := func(actor ids.ID, tail string, data any) domaintest.Response {
+			method := "GET"
+			if data != nil {
+				method = "POST"
+			}
+			return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: actor}, method, "/vendor-artisan/communications/contexts"+tail, ids.New().String(), data)
+		}
+		contextPath := func(kind string, resource ids.ID) string {
+			c := body{"resource_id": resource, "resource_type": kind}
+			expect(meet(ids.New(), "", c), 404)
+			d := expect(meet(buy.Buyer, "", c), 202)
+			path := "/" + d["id"].(string)
+			expect(meet(ids.New(), path, nil), 404)
+			page := expect(meet(buy.Buyer, path, nil), 200)
+			if page["contact_mode"] != "MASKED" || page["resource_type"] != kind || page["resource_id"] != resource.String() {
+				t.Fatal(page)
+			}
+			return path
+		}
+		orderRoom := contextPath("ORDER", order)
+		disputeRoom := contextPath("DISPUTE", dispute)
+		if orderRoom == disputeRoom {
+			t.Fatal("order and dispute shared access")
+		}
 		read := k.Actor(owner, "GET", root, "", nil)
 		expect(read, 200)
 		if !strings.Contains(string(read.Raw), dispute.String()) || strings.Contains(string(read.Raw), in.Detail) || strings.Contains(string(read.Raw), note["note"].(string)) {
@@ -260,6 +284,8 @@ func exercisePaidLineCancellation(t *testing.T, k *domaintest.Kit, owner, other,
 		}
 		check("SELECT NOT EXISTS(SELECT FROM provider_open_commitments WHERE kind='ORDER_DISPUTE' AND resource_id=$1)", dispute)
 		check("SELECT NOT EXISTS(SELECT FROM provider_communication_resources WHERE kind='DISPUTE' AND resource_id=$1)", dispute)
+		expect(meet(buy.Buyer, disputeRoom, nil), 404)
+		expect(meet(buy.Buyer, orderRoom, nil), 200)
 		check("SELECT state='PARTIAL' AND version=10 FROM vendor_seller_orders WHERE id=$1", order)
 		check("SELECT count(*)=2 FROM vendor_stock_reservations WHERE commerce_hold=$1 AND state='HELD'", hold)
 		check("SELECT amount_minor=330 AND payment_state='VERIFIED_SUCCESS' FROM vendor_payment_operations WHERE hold_id=$1", hold)

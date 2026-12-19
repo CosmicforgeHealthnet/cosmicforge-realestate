@@ -26,8 +26,12 @@ func TestServiceAppointments(t *testing.T)           { exerciseAppointments(t, f
 func TestUrgentRepairs(t *testing.T)                 { exerciseAppointments(t, true) }
 func TestCompanyFieldTeams(t *testing.T)             { exerciseServiceTeam(t, false, true, false) }
 func exerciseAppointments(t *testing.T, urgent bool) { exerciseServiceTeam(t, urgent, false, false) }
-func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, guards ...bool) {
-	securityCrew := len(guards) > 0 && guards[0]
+func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, workforce ...workforceScenario) {
+	exerciseVisitModel(t, urgent, team, recurringCrew, false, workforce...)
+}
+func TestTradeMilestone(t *testing.T) { exerciseVisitModel(t, false, false, false, true) }
+func exerciseVisitModel(t *testing.T, urgent, team, recurringCrew, trade bool, workforce ...workforceScenario) {
+	rostered := len(workforce) > 0
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, licenseLost atomic.Bool
@@ -133,11 +137,23 @@ func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, guards 
 		defer mailer.Close()
 		t.Setenv("NOTIFICATION_SERVICE_URL", mailer.URL)
 	}
-	var status atomic.Value
+	var status, paymentObserved, walletOwner atomic.Value
 
 	wallet, identity := ids.New(), ids.New()
 	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		if r.Method == "GET" && strings.Contains(r.URL.Path, "provider-wallets/") {
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"authority_id": strings.TrimPrefix(r.URL.Path, "/internal/v1/provider-wallets/"), "wallet_id": wallet, "account_id": walletOwner.Load(), "role": "ARTISAN", "currency": "NGN", "state": "ACTIVE"}})
+			return
+		}
+		if r.Method == "GET" && strings.Contains(r.URL.Path, "provider-outcomes/") {
+			v, ok := paymentObserved.Load().(domainkit.ProviderOutcome)
+			if !ok || !strings.HasSuffix(r.URL.Path, v.Authority.String()) || r.Header.Get("Authorization") == "" {
+				t.Error("wrong outcome worker scope")
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": v})
+			return
+		}
 		if r.Method == "GET" && strings.Contains(r.URL.Path, "booking-backing/") {
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": status.Load()})
 			return
@@ -149,6 +165,14 @@ func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, guards 
 		}
 		switch r.URL.Path {
 		case "/internal/v1/financial-policies/resolve":
+			if trade && b["policy_key"] == "ARTISAN_TRADE" && b["contract_type"] == "TRADE_MILESTONE" && b["product"] == "SERVICE" {
+				approvedPreviewTerms(b, ids.New(), time.Now().UTC().Add(-time.Hour), map[string]int{"MILESTONE": 100, "MATERIALS": 250})
+				break
+			}
+			if b["policy_key"] == "ARTISAN_RECURRING" && b["contract_type"] == "SERVICE_PERIOD" && b["product"] == "SERVICE" {
+				approvedPreviewTerms(b, ids.New(), time.Now().UTC().Add(-time.Hour), map[string]int{"LABOUR": 100})
+				break
+			}
 			if b["policy_key"] != "ARTISAN_SERVICE" || b["product"] != "SERVICE" || b["contract_type"] != "VISIT" || r.Header.Get("Authorization") == "" {
 				t.Error("wrong service policy query")
 			}
@@ -158,6 +182,15 @@ func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, guards 
 			b["identity_id"] = identity
 			b["state"] = "ACTIVE"
 		case "/internal/v1/beneficiary-authorities":
+			if b["max_minor"] == 150000.0 {
+				if b["role"] != "ARTISAN" || len(b["components"].([]any)) != 1 || b["components"].([]any)[0] != "LABOUR" {
+					t.Error("wrong service period authority", b)
+				}
+				break
+			}
+			if trade && (b["components"].([]any)[0] != "MILESTONE" || b["components"].([]any)[1] != "MATERIALS") {
+				t.Error("trade authority lost component segregation", b)
+			}
 			maxMinor := 24000.0
 			if urgent {
 				maxMinor = 180000
@@ -203,14 +236,15 @@ func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, guards 
 		category = "artisan/plumbing-water-sanitation/plumbing"
 		typ = ids.MustParse("f0482de1-fcd3-5848-ba56-491d87900b04")
 	}
-	if securityCrew {
-		category = "artisan/security-property-operations/security-manpower"
-		typ = ids.MustParse("710b209c-5438-5680-b419-9cc49a12a88b")
+	if rostered {
+		category = workforce[0].category
+		typ = ids.MustParse(workforce[0].typ)
 	}
 	policy := ids.New()
 	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
  VALUES($1,$2,1,1,now(),'{"retired":false,"aliases":["Wall fitting"],"collections":["Finishing"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
 	owner := k.Account("artisan-calendar@example.test")
+	walletOwner.Store(owner)
 	exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
 	legalType := "INDIVIDUAL"
 	if team {
@@ -252,8 +286,8 @@ func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, guards 
 
 	service := ids.New()
 	payload := map[string]any{"workspace_id": workspace, "service_type_id": typ, "capacity": 1, "service_areas": []string{"NG-LA"}, "price_model": "FIXED", "mode": "BOOKING", "rate_minor": 150000, "currency": "NGN", "scope": "Repairs", "attributes": map[string]any{"duration_minutes": 50, "recurring_available": true, "property_type": []string{"RESIDENTIAL"}}}
-	if securityCrew {
-		payload["mode"], payload["price_model"], payload["scope"] = "RECURRING", "RECURRING", "Two qualified guards per shift"
+	if rostered {
+		payload["mode"], payload["price_model"], payload["scope"] = "RECURRING", "RECURRING", workforce[0].scope
 		payload["attributes"] = map[string]any{"property_type": []string{"RESIDENTIAL"}, "duration_minutes": 240, "pricing_model": "RECURRING", "headcount": 2, "supervisor_required": true, "materials_included": false, "recurring_available": true, "emergency_available": false}
 	}
 	if urgent {
@@ -278,6 +312,10 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		request.Urgent.Incident = "PIPE_LEAK"
 		window := exerciseDispatchWindows(t, k, owner, service)
 		expect(job("", request), 409)
+		lat, lon := 66, 34
+		request.Urgent.Area = &domainkit.DispatchArea{Latitude: &lat, Longitude: &lon}
+		expect(job("", request), 409)
+		lat = 65
 		window(time.Hour)
 		opened := job("", request)
 		expect(opened, 200)
@@ -469,8 +507,8 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 		return
 	}
-	if securityCrew {
-		exerciseGuardRosters(t, k, owner, workspace.(string), category, service, buyer, &licenseLost)
+	if rostered {
+		exerciseShiftRosters(t, k, owner, workspace.(string), workforce[0], service, buyer, &licenseLost)
 		return
 	}
 	slotPath := "/artisan/services/" + service.String() + "/slots"
@@ -729,6 +767,10 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	var revised domaintest.Response
 	var alternative string
 	if !urgent && !team {
+		if trade {
+			estimate.Milestone = "Repoint rear wall"
+			expect(quote(3), 400)
+		}
 		estimate.Steps = []string{"Prepare surface", "Repoint joints"}
 		premium := estimate
 		premium.Scope = "Repair wall with repellent sealant"
@@ -752,7 +794,12 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 			t.Fatal("inconsistent alternative estimates", string(revised.Raw))
 		}
 		alternative = alt["digest"].(string)
-		altFee := k.Actor(owner, "GET", "/finance/fee-preview?kind=ARTISAN_SERVICE&preview_id="+alt["id"].(string), "", nil)
+		family := "ARTISAN_SERVICE"
+		if trade {
+			expect(k.Actor(owner, "GET", "/finance/fee-preview?kind=ARTISAN_SERVICE&preview_id="+alt["id"].(string), "", nil), 404)
+			family = "ARTISAN_TRADE"
+		}
+		altFee := k.Actor(owner, "GET", "/finance/fee-preview?kind="+family+"&preview_id="+alt["id"].(string), "", nil)
 		expect(altFee, 200)
 		if altFee.Data()["fee_minor"] != float64(225) {
 			t.Fatal("alternative fee basis", string(altFee.Raw))
@@ -997,6 +1044,13 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	if readCertificate(buyer) != nil {
 		t.Fatal("issued before acceptance")
 	}
+	var milestoneInvoice func() domaintest.Response
+	if trade {
+		milestoneInvoice = func() domaintest.Response {
+			return k.Actor(owner, "POST", "/finance/invoices", ids.New().String(), map[string]any{"workspace_id": workspace, "source": "SERVICE", "source_id": visitID, "due_at": time.Now().UTC().Add(24 * time.Hour)})
+		}
+		expect(milestoneInvoice(), 409)
+	}
 	expect(review("accept", submission+1, report()), 200)
 	expect(review("accept", submission+1, report()), 409)
 	cert := readCertificate(buyer)
@@ -1016,6 +1070,24 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		expect(prepared, 200)
 		expect(prepare(committedVersion), 409)
 		terms := prepared.Data()
+		if trade {
+			if terms["model"] != "TRADE_MILESTONE" || terms["milestone"] != estimate.Milestone {
+				t.Fatal("trade model mismatch", terms)
+			}
+			preview := k.Actor(owner, "GET", "/finance/fee-preview?kind=ARTISAN_TRADE&preview_id="+terms["payment_id"].(string), "", nil)
+			expect(preview, 200)
+			if preview.Data()["fee_minor"] != 255.0 {
+				t.Fatal(preview.Data())
+			}
+			draft := milestoneInvoice()
+			expect(draft, 201)
+			read := k.Actor(owner, "GET", "/finance/invoices/"+draft.Data()["id"].(string), "", nil)
+			expect(read, 200)
+			m := read.Data()["schedule"].(map[string]any)
+			if m["kind"] != "TRADE_MILESTONE" || m["quote_digest"] != alternative || m["milestone"] != estimate.Milestone || m["report_digest"] != report() || read.Data()["amount_minor"] != 24000.0 {
+				t.Fatal(read.Data())
+			}
+		}
 		if terms["labour_minor"] != 23000.0 || terms["materials_minor"] != 1000.0 {
 			t.Fatal(terms)
 		}
@@ -1029,6 +1101,11 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		consent := domainkit.BookingConsent{Payment: q.Quote, Amount: 24100, Terms: strings.Repeat("b", 64), Authorize: true}
 		expect(pay(buyer, "POST", consent), 409)
 		consent.Terms = q.Terms
+		if trade {
+			expect(pay(buyer, "POST", consent), 409)
+			q.Model = "TRADE_MILESTONE"
+			status.Store(q)
+		}
 		expect(pay(winner.buyer, "POST", consent), 404)
 		expect(pay(buyer, "POST", consent), 200)
 		expect(pay(buyer, "POST", consent), 409)
@@ -1098,7 +1175,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		t.Fatal(string(calendar.Raw))
 	}
 	if !urgent {
-		exerciseInvoicePeriod(t, k, owner, nextID, buyer, workspace.(string))
+		exerciseInvoicePeriod(t, k, owner, nextID, buyer, workspace.(string), &status, &paymentObserved, wallet)
 	}
 	exec("UPDATE provider_role_grants SET state='PAUSED' WHERE id=$1", role)
 	accept.Version = 2

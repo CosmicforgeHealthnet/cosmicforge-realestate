@@ -32,4 +32,45 @@ The manager route is `GET` or `POST /mandates/{id}/supply-commands/{command_id}/
 
 The Provider receipt for a sponsored visit binds the original authority, source order, booking, completed report and authenticated claimant. Owner, Business and Property Manager recheck their own active grant for each read and submission. A manager acts through the original appointment mandate. The joint readback rejects changed source identifiers or a stale report. No public comment or direct payout follows from creating a complaint.
 
-Focused race tests passed for `TestOwnerSupplyVisit`, `TestBusinessSupplyVisit`, `TestManagerServiceFeedback`, `TestManagerManagedSupply` and `TestServiceAppointments`. The source tests use signed service doubles to exercise authorization, crossed receipts and revoked mandates. The Provider test uses an isolated decision fixture. Guest and tenant filing paths require separate proof.
+Focused race tests passed for `TestOwnerSupplyVisit`, `TestBusinessSupplyVisit`, `TestManagerServiceFeedback`, `TestManagerManagedSupply` and `TestServiceAppointments`. The source tests use signed service doubles to exercise authorization, crossed receipts and revoked mandates. The Provider test uses an isolated decision fixture. Guest and tenant filing paths use the separate proof described below.
+
+## Tenant and guest complaints
+
+The signed-in Marketplace customer calls `GET /resident-visits/{id}?relationship=TENANT` with an Owner tenancy ID, or `relationship=GUEST` with an Owner short-let booking ID. Use `before` with the returned `next_before` until the cursor disappears, including after an empty page. The Owner service checks that the original customer moved in or checked in. It returns up to 50 approved service commands bound to the exact unit, with matching grant and projection digests. Provider additionally requires an actual service check-in inside this customer's occupancy window. A property-wide service, a pending booking or a contact detail confers no access.
+
+The page shows only the service command, visit version, scheduled start, state and the caller's own case history for this occupancy. Use `POST` on the same path with an idempotency key, `command_id`, current `version`, `reason` and `detail`. Up to eight distinct private evidence files owned by the caller may accompany a complaint. To appeal a cleared report, supply `appeal_of` and grounds in `detail` and omit `reason`. An urgent report enters the existing independent review queue. Other customers, including another occupant at the same address, cannot read or appeal it.
+
+On 19 December 2026 the Owner, Marketplace and Provider race tests `TestResidentVisitAuthority`, `TestMarketplaceResidentComplaints` and `TestResidentVisitComplaints` passed separately. They exercised a real lease and short-let in Owner, signed service doubles between domains, crossed digests, expired access, source outages, stale visit versions, privacy and appeal ownership. Business hotel stays and property-wide work are outside this authority.
+
+## Supervisor triage
+
+Use Admin `GET /vendor-artisan/escalations` for the supervisor's list. The response distinguishes open, acknowledged and resolved escalations and shows only triage metadata. An independent supervisor with a fresh MFA code can `POST /vendor-artisan/escalations/{id}/acknowledge` with the current case `version`. Claiming or changing the case invalidates stale requests. Acknowledgement keeps the current case state, assignee, evidence access and decision authority unchanged.
+
+Use `GET /vendor-artisan/queue-report` with RFC 3339 `from` and `until` for a half-open intake period up to 93 days. This is a current report on cases received in that period. It groups by queue and severity and shows assignments, late decisions, escalations, acknowledged cases, delivered alerts and Provider enforcement receipts where available. Reviewers without supervisor access cannot load this report.
+
+## Specialist queues
+
+Admin reviewers and supervisors use `GET /vendor-artisan/triage?queue=inspections`. A response carries the original case ID, primary queue, severity, due date, assignment and decision metadata. One case can appear under multiple specialties. Use `before` for another 50 rows, and narrow results with `category_key`, `state`, `role`, `reason` or `source_kind`.
+
+- `categories` and `companies` use signed Provider case facts. The legal type on new eligibility and feedback records comes from the original workspace. Older cases without this field stay in their primary queues.
+- `products`, `services` and `inspections` identify moderation requests. A true `inspection_supplied` flags a product draft containing an inspection reference. Only authorized case reviewers can see the reference. Opening the document requires separate protected Media access.
+- `deliveries`, `returns`, `workmanship`, `emergencies`, `rentals`, `fraud`, `reviews`, `privacy`, `insurance`, `incidents` and `mixed` select specialist work by the original transaction, case family, complaint reason and observed risk signals. A complaint or a risk signal alone cannot assign fault. New feedback includes mixed checkout and urgent booking flags derived at submission. The original signed decisions and separate payment and verification authorities still govern remedies.
+
+## Corrective actions after a confirmed report
+
+A workspace owner can request remediation through `GET` and `POST /reviews/{id}/remediations` with the report ID. The GET response supplies the source case ID, reported listing ID, original version, decision and dated action history. It omits the customer's original testimony. The separate challenge route remains available to dispute the original finding.
+
+1. Pause the affected listing and save a changed draft for that same product or service. The new version must exceed the reported version.
+2. Submit the `source_case_id`, `listing_version`, `cause`, `correction` and `prevention` with an idempotency key. Each explanation needs 10 to 1500 characters. One pending or verified plan is allowed per report. A rejected or superseded plan requires another changed revision.
+3. Admin receives a `PROVIDER_REMEDIATION` case. Provider calculates both revision digests from its immutable listing records. Admin checks the original finding, report, role, listing and version. Claiming the case and the usual independent proposal and decision controls apply. No payment or account restriction can be issued against a remediation.
+4. Provider checks the signed decision against the exact plan and rechecks the draft before accepting `VERIFIED`. A stale correction is `SUPERSEDED`. A pending appeal delays verification. The worker retries unavailable sources and emits `artisan.remediation.changed.v1` on state changes.
+
+Verified corrections leave the original finding and historical quality counts intact. Only the matching complaint ceases to block reinstatement. Other restrictions, superseding grant changes and expired credentials continue to apply. The corrected draft still goes through normal publication review.
+
+The Admin category queue is also available at `GET /vendor-artisan/categories` with the same filters as the `categories` triage view.
+
+## Investigation signals
+
+Investigators can inspect independent source observations alongside the allegation. Signals cover owner token reuse in the preceding 24 hours, a reported device loss on the assignment, work progress without recorded arrival, withdrawn visit evidence, an already recorded refund, incomplete production stages, unverified collection, a stock item mismatch and a related supplier approval. An incomplete legacy arrival record or a legitimate refund can trigger review. These observations cannot decide a case or alter funds.
+
+The order evidence chain follows actual shipment reservations and stock lots. Only a matched procurement receipt can supply an upstream profile or supplier workspace. Production links come from the finished lot receipt. The serial comparison uses a digest. Marketplace customer pages, public reviews and notification text exclude these private source facts.

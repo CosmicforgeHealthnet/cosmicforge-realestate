@@ -142,6 +142,8 @@ func (s *svc) authorizeGoods(w http.ResponseWriter, r *http.Request) {
 		}
 		if work != nil {
 			payload["labour"] = work
+		} else if len(q.Lines) > 0 && q.Lines[0].Wholesale {
+			payload["wholesale"] = true
 		}
 		status, err = postFinancial[domainkit.GoodsStatus](ctx, s.payment, "goods-commitments", "commit-"+in.Acceptance.String(), payload)
 		if err != nil {

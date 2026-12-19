@@ -92,6 +92,10 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 		}
 		outcome.Lines[0].Invoices = append(outcome.Lines[0].Invoices, domainkit.ProjectInvoiceMatch{Invoice: ids.New(), Order: ids.New(), Amount: amount, Quantity: qty, Digest: strings.Repeat("c", 64), Receipt: strings.Repeat("d", 64)})
 	}
+	if complete {
+		start := grant.Expires.Add(-48 * time.Hour)
+		outcome.Lines[1].Workmanship = &domainkit.ProjectWorkmanship{ID: ids.New(), Booking: booking, Terms: "Workmanship for 30 days", Start: start, End: start.Add(30 * 24 * time.Hour)}
+	}
 	outcome.Digest = outcome.ComputeDigest()
 	report := domainkit.ProjectHandover{ID: ids.New(), Version: 6, State: "APPROVED", Contractor: grant.Contractor, Inspector: &grant.Inspector, Finding: "Nine bags consumed, one damaged", Summary: "Works complete", Outcome: outcome}
 	report.Digest = report.ComputeDigest()
@@ -176,7 +180,7 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 		h.expect(r, 200, "")
 		var result domainkit.ProjectReceipt
 		r.data(t, &result)
-		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil {
+		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil || len(result.Handover.Outcome.Lines) != 2 || result.Handover.Outcome.Lines[1].Workmanship == nil || *result.Handover.Outcome.Lines[1].Workmanship != *outcome.Lines[1].Workmanship {
 			t.Fatal(result)
 		}
 		assertOwnerAftercare(t, h, o, other, p.ID, final+"/aftercare", result)

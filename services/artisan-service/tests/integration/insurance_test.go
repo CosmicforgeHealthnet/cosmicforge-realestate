@@ -22,7 +22,11 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-type testInsurer struct{ reply atomic.Value }
+type testInsurer struct {
+	reply       atomic.Value
+	institution ids.ID
+	award       atomic.Value
+}
 
 func (d *testInsurer) Reconcile(_ context.Context, q usecases.Referral) (usecases.InsurerDecision, error) {
 	r := usecases.InsurerDecision{Claim: q.Claim, Policy: q.Policy, Digest: q.Digest, State: "AWAITING_PAYMENT_CONFIRMATION", DecisionRef: "claim-decision", SettlementRef: "unconfirmed-settlement", Detail: "Inspection complete, repair authorized."}
@@ -39,6 +43,27 @@ func (d *testInsurer) Reconcile(_ context.Context, q usecases.Referral) (usecase
 		r.State = "PAID"
 	case "EMPTY":
 		r.SettlementRef = "   "
+	case "SETTLEMENT", "FOREIGN_CLAIMANT", "FOREIGN_ISSUER", "EXCESS":
+		var who struct {
+			Claimant ids.ID `json:"claimant"`
+			Role     string `json:"claimant_domain"`
+		}
+		if e := json.Unmarshal(q.Scope, &who); e != nil {
+			return r, e
+		}
+		if d.reply.Load() == "FOREIGN_CLAIMANT" {
+			who.Claimant = ids.New()
+		}
+		a := domainkit.ClaimAward{Claim: q.Claim, Policy: q.Policy, Verification: q.Verification, Claimant: who.Claimant, ClaimantRole: who.Role, ReferralDigest: q.Digest,
+			DecisionRef: r.DecisionRef, SettlementRef: r.SettlementRef, InsurerRef: "Insurance Test", Provider: d.institution, Amount: 12000, Currency: "NGN"}
+		if d.reply.Load() == "EXCESS" {
+			a.Amount = 30001
+		}
+		if d.reply.Load() == "FOREIGN_ISSUER" {
+			a.InsurerRef = "Other company"
+		}
+		r.Award = &a
+		d.award.Store(a)
 	case "PENDING":
 		r.State = "PENDING"
 	case "INSPECTION":
@@ -95,7 +120,55 @@ func TestProviderCoverage(t *testing.T) {
 			}))
 			defer verify.Close()
 			t.Setenv("VERIFICATION_SERVICE_URL", verify.URL)
-			insurer := &testInsurer{}
+			insurer := &testInsurer{institution: ids.New()}
+			var outcome atomic.Value
+			var sends atomic.Int32
+			receipt := ids.New()
+			var paid atomic.Value
+			confirmation := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				a, ok := insurer.award.Load().(domainkit.ClaimAward)
+				if !ok || r.Header.Get("Authorization") == "" {
+					t.Error("premature or unsigned settlement request")
+					http.Error(w, "unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				path := "/internal/v1/claim-settlements/" + a.Claim.String()
+				check := domainkit.ClaimSettlementCheck{Provider: a.Provider, Digest: a.Digest()}
+				paidAt := paid.Load().(time.Time)
+				result := domainkit.ClaimSettlementReceipt{ID: receipt, Claim: a.Claim, Provider: a.Provider, State: "SETTLED", Digest: check.Digest, Evidence: strings.Repeat("b", 64), SettledAt: paidAt}
+				switch r.Method {
+				case "POST":
+					sends.Add(1)
+					var body domainkit.ClaimSettlementCheck
+					if e := json.NewDecoder(r.Body).Decode(&body); e != nil || body != check || r.URL.Path != path+"/reconcile" || r.Header.Get("Idempotency-Key") != "claim-settlement:"+a.Claim.String() {
+						t.Error("incorrect claim scope", e)
+					}
+				case "GET":
+					if r.URL.Path != path {
+						t.Error("unexpected status path")
+					}
+					if outcome.Load() == "STALE" {
+						result.ID = ids.New()
+					}
+				default:
+					t.Error("unexpected method")
+				}
+				switch outcome.Load() {
+				case "OUTAGE":
+					http.Error(w, "offline", http.StatusServiceUnavailable)
+					return
+				case "MISMATCH":
+					result.Digest = strings.Repeat("a", 64)
+				case "PENDING":
+					result.State = "PENDING"
+				case "OLD":
+					result.SettledAt = paidAt.Add(-24 * time.Hour)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": result})
+			}))
+			defer confirmation.Close()
+			t.Setenv("PAYMENT_SERVICE_URL", confirmation.URL)
 			k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 				rt.Cfg.Loader = config.New()
 				if name == "authority" {
@@ -226,7 +299,7 @@ func TestProviderCoverage(t *testing.T) {
 			expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": 3, "state": "PAID"}), 400)
 			version := 3
 			if name == "authority" {
-				for _, variant := range []string{"OUTAGE", "DIGEST", "POLICY", "CLAIM", "PAID", "EMPTY", "PENDING", "INSPECTION"} {
+				for _, variant := range []string{"OUTAGE", "DIGEST", "POLICY", "CLAIM", "PAID", "EMPTY", "FOREIGN_CLAIMANT", "EXCESS", "FOREIGN_ISSUER", "PENDING", "INSPECTION"} {
 					insurer.reply.Store(variant)
 					expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": 3}), 202)
 					e = k.App.Sweep(ctx)
@@ -276,6 +349,35 @@ func TestProviderCoverage(t *testing.T) {
 					t.Fatal("incomplete insurer history", history)
 				}
 				expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": 5}), 409)
+				for _, variant := range []string{"OUTAGE", "MISMATCH", "STALE", "PENDING", "OLD", "CONFIRMED"} {
+					paid.Store(time.Now().UTC().Truncate(time.Microsecond))
+					outcome.Store(variant)
+					if _, e = k.RT.Pool.Exec(ctx, "UPDATE provider_insurance_claims SET next_check=now() WHERE id=$1", id); e != nil {
+						t.Fatal(e)
+					}
+					e = k.App.Sweep(ctx)
+					if (e == nil) != (variant == "CONFIRMED") {
+						t.Fatalf("payment mismatch %s, error %v", variant, e)
+					}
+					info := expect(call(buyer, "GET", base, nil), 200)
+					if variant != "CONFIRMED" {
+						if info["state"] != "AWAITING_PAYMENT_CONFIRMATION" || info["payment_receipt"] != nil {
+							t.Fatal("unconfirmed payment affected claim", info)
+						}
+						continue
+					}
+					proof := info["payment_receipt"].(map[string]any)
+					if info["state"] != "SETTLED" || info["version"] != 6.0 || proof["receipt_id"] != receipt.String() || proof["currency"] != "NGN" || proof["amount_minor"] != 12000.0 || proof["evidence_digest"] != nil {
+						t.Fatal(info)
+					}
+				}
+				expect(call(ids.New(), "GET", base, nil), 404)
+				assertClosureGuard(t, k, workspace, "ARTISAN", "INSURANCE_CLAIM", id, false)
+				sent := sends.Load()
+				if err := k.App.Sweep(ctx); err != nil || sends.Load() != sent {
+					t.Fatal("confirmed settlement re-requested", err)
+				}
+
 			}
 			if strings.Contains(string(call(buyer, "GET", "/complaints", nil).Raw), pub.(string)) {
 				t.Fatal("revoked policy still disclosed")

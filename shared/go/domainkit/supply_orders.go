@@ -122,7 +122,7 @@ func (o SupplyOrder) Decide(action, digest, reason string, now time.Time) (Suppl
 
 func SupplyCatalogue(ctx context.Context, c *httpx.Client, kind string, q url.Values) (json.RawMessage, error) {
 	switch kind {
-	case "products", "services", "equipment", "vendors":
+	case "products", "services", "equipment", "vendors", "wholesale":
 	default:
 		return nil, apperrors.InvalidRequest("Choose a supply catalogue.")
 	}
@@ -154,7 +154,7 @@ func reconcileSupply(ctx context.Context, c *httpx.Client, in ManagedDispatch, o
 		query.Set("organisation_id", in.Organisation.String())
 	}
 	var req httpx.Request
-	if o.Direct && o.Provider == nil {
+	if o.Direct && o.Provider == nil && o.State == "AUTHORIZED" {
 		req = httpx.Request{Method: "POST", Path: SupplyPrefix, Body: in, IdempotencyKey: o.ID.String()}
 		if o.Terms.RFQ != nil {
 			req.Path = ProcurementPrefix + "/awards"

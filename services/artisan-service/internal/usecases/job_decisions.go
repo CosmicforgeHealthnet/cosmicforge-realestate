@@ -64,6 +64,9 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
 			if e != nil {
 				return e
 			}
+			if quoted.Milestone != "" && (project != nil || managed != nil || quoted.Demand.Urgent != nil || quoted.CrewSize > 0) {
+				return jobChanged()
+			}
 			if project != nil && (!tradeMatches(project.Item, quoted.JobEstimate, quoted.Total, project.Deadline) || quoted.Demand.Description != project.Item.Specification) {
 				return staleProject()
 			}
