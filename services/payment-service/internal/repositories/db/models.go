@@ -327,6 +327,18 @@ type LockedQuote struct {
 	CreatedAt     time.Time
 }
 
+type ManufacturingReturnDecision struct {
+	QuoteID      ids.ID
+	AllocationID ids.ID
+	AdminCase    ids.ID
+	Decision     string
+	AuthorityRef string
+	AmountMinor  int64
+	Fingerprint  string
+	Snapshot     []byte
+	DecidedAt    time.Time
+}
+
 type OriginalReadbackHistory struct {
 	HistoryID   ids.ID
 	AggregateID ids.ID
