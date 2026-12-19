@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -22,7 +23,7 @@ func TestCompanyStaffAccess(t *testing.T) {
 	ctx := t.Context()
 	var attempts atomic.Int32
 	var firstKey atomic.Value
-	scopedNotice := captureScopedNotice(t, "company@example.test", "artisan.provider_staff", "ACCOUNT")
+	scopedNotice := captureScopedNotice(t, "company@example.test", "ACCOUNT", "artisan.provider_staff", "artisan.provider_renewal")
 	notify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if scopedNotice(w, r) {
 			return
@@ -131,6 +132,16 @@ func TestCompanyStaffAccess(t *testing.T) {
 	}
 	if attempts.Load() != 2 {
 		t.Fatalf("expected one retry and no duplicate, got %d calls", attempts.Load())
+	}
+	// Both category reviews expire in one hour. Repeated invitation sweeps
+	// must deliver exactly one reminder for each review to the owner.
+	var renewals bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=2 AND count(DISTINCT g.role)=2 AND
+ bool_and(n.recipient_id=$1 AND n.workspace_id=$2 AND n.renewal_kind='ELIGIBILITY' AND
+ n.category='ACCOUNT' AND n.state='SENT' AND n.attempts=1 AND n.notification_id IS NOT NULL)
+ FROM provider_activity_notices n LEFT JOIN provider_category_grants g ON g.category_case_id=n.renewal_id
+ WHERE n.template_key='artisan.provider_renewal'`, owner, workspace).Scan(&renewals); err != nil || !renewals {
+		t.Fatal("missing, misdirected or duplicated eligibility reminders", err)
 	}
 	path := "/memberships/" + id
 	accept := "/invitations/" + id + "/accept"
@@ -506,7 +517,7 @@ func TestCompanyStaffAccess(t *testing.T) {
 
 // Invitations and urgent requests have their own retry contracts. Also
 // verify independent account or listing messages delivered on the same rail.
-func captureScopedNotice(t *testing.T, email, template, category string) func(http.ResponseWriter, *http.Request) bool {
+func captureScopedNotice(t *testing.T, email, category string, templates ...string) func(http.ResponseWriter, *http.Request) bool {
 	var entries sync.Map
 	return func(w http.ResponseWriter, r *http.Request) bool {
 		var data map[string]any
@@ -528,8 +539,9 @@ func captureScopedNotice(t *testing.T, email, template, category string) func(ht
 			}
 			destination, _ := data["destinations"].(map[string]any)
 			vars, _ := data["variables"].(map[string]any)
-			if data["template_key"] != template || destination["email"] != email || data["caller_reference"] != key || len(vars) != 0 {
-				t.Errorf("wrong owner notice for %s: %v", template, data["template_key"])
+			template, _ := data["template_key"].(string)
+			if !slices.Contains(templates, template) || destination["email"] != email || data["caller_reference"] != key || len(vars) != 0 {
+				t.Errorf("wrong owner notice for %v: %v", templates, template)
 			}
 			id := ids.New()
 			data["notification_id"] = id

@@ -95,7 +95,7 @@ func exerciseVisitModel(t *testing.T, urgent, team, recurringCrew, trade, compen
 	var calls atomic.Int32
 	var firstKey, receipt atomic.Value
 	if urgent {
-		scopedNotice := captureScopedNotice(t, "artisan-calendar@example.test", "artisan.provider_publication", "TRANSACTIONAL")
+		scopedNotice := captureScopedNotice(t, "artisan-calendar@example.test", "TRANSACTIONAL", "artisan.provider_publication")
 		mailer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if scopedNotice(w, r) {
 				return
