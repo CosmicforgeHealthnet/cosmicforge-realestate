@@ -21,6 +21,9 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 				}
 			}
 			policy := makePolicy(key)
+			if key == "VENDOR_RENTAL" {
+				policy.ContractType, policy.Product = "EQUIPMENT", "RENTAL"
+			}
 			if len(family.FeeComponents) > 0 {
 				policy.ComponentTaxes = []lifecycle.ComponentFee{fixtureTax(family.Components[0], 0)}
 			}
@@ -51,6 +54,9 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 			}
 			authority := f.authority
 			authority.ID = ids.New()
+			if key == "VENDOR_RENTAL" {
+				authority.BusinessRef = "property-rental:" + f.quote.AgreementRef
+			}
 			authority.Components = []string{family.Components[0]}
 			authority.Role = role
 			authority.MandateRef = "accepted-work-or-management-mandate"
@@ -87,6 +93,9 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 			q.ID = ids.New()
 			q.PolicyID = policy.ID
 			q.PayerType = family.Payers[0]
+			if key == "VENDOR_RENTAL" {
+				q.BusinessRef = authority.BusinessRef
+			}
 			if len(family.FeeComponents) > 0 {
 				expires := time.Now().Add(time.Minute)
 				q.ExpiresAt = &expires

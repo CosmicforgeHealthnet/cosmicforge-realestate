@@ -724742,6 +724742,107 @@
               }
             },
             {
+              "name": "GET /mandates/{id}/supply-commands/{command_id}/feedback",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/supply-commands/{{command_id}}/feedback",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "mandates",
+                    "{{id}}",
+                    "supply-commands",
+                    "{{command_id}}",
+                    "feedback"
+                  ]
+                },
+                "description": "Read current booked report and your feedback receipts with a fresh mandate and step-up."
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/supply-commands/{command_id}/feedback",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 202\", function () { pm.response.to.have.status(202); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates/{{id}}/supply-commands/{{command_id}}/feedback",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "mandates",
+                    "{{id}}",
+                    "supply-commands",
+                    "{{command_id}}",
+                    "feedback"
+                  ]
+                },
+                "description": "Submit service feedback, a complaint or an appeal under the original active mandate.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"detail\": \"\",\n  \"dimensions\": {},\n  \"independent\": true,\n  \"kind\": \"\",\n  \"parent_id\": \"{{parent_id}}\",\n  \"reason\": \"\",\n  \"report_digest\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /owner-mandates/{id}/authorization",
               "event": [
                 {
