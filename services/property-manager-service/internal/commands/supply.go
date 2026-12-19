@@ -98,6 +98,10 @@ func (m *Module) deliverSupply(ctx context.Context, c Command) error {
 			code = ae.Code
 			if ae.Status == 403 || ae.Status == 404 {
 				state = "BLOCKED"
+			} else if ae.Status == http.StatusConflict && ae.Code == apperrors.CodeIdempotencyInProgress {
+				// Another attempt holds the same Provider key. Only its eventual
+				// outcome can confirm or reject this approved command.
+				state = "PENDING"
 			} else if ae.Status == 400 || ae.Status == 409 || ae.Status == 422 {
 				state = "REJECTED"
 			}
@@ -110,7 +114,15 @@ func (m *Module) deliverSupply(ctx context.Context, c Command) error {
 	return e
 }
 func (m *Module) sweepSupply(ctx context.Context) error {
-	rows, e := m.rt.Pool.Query(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE id IN (SELECT command_id FROM manager_supply_dispatch WHERE state='PENDING' AND retry_at<=now() ORDER BY retry_at LIMIT 50)`)
+	// Lease due rows in one statement. Never hold a transaction open while
+	// asking the Provider to resolve a prior attempt.
+	rows, e := m.rt.Pool.Query(ctx, `WITH due AS (
+ SELECT command_id FROM manager_supply_dispatch WHERE state='PENDING' AND retry_at<=now()
+ ORDER BY retry_at,command_id LIMIT 50 FOR UPDATE SKIP LOCKED
+ ), leased AS (
+ UPDATE manager_supply_dispatch d SET retry_at=clock_timestamp()+interval '1 minute'
+ FROM due WHERE d.command_id=due.command_id RETURNING d.command_id
+ ) SELECT `+cmdCols+` FROM delegated_commands WHERE id IN (SELECT command_id FROM leased)`)
 	if e != nil {
 		return e
 	}

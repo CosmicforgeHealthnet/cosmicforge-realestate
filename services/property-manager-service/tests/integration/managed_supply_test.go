@@ -3,7 +3,10 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands"
+	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -47,11 +50,46 @@ func (d managedDirectory) Do(ctx context.Context, req httpx.Request, out any) er
 	raw, _ := json.Marshal(map[string]any{"data": body})
 	return json.Unmarshal(raw, out)
 }
+
+// Model a racing dispatch that already created the reservation but has
+// not yet finalized its idempotent reply.
+type pendingSupply struct {
+	managedDirectory
+	mu       sync.Mutex
+	attempts int
+	key      string
+	booked   domainkit.ManagedResult
+}
+
+func (d *pendingSupply) Do(ctx context.Context, req httpx.Request, out any) error {
+	if req.Method != "POST" || d.claim.Load() {
+		return d.managedDirectory.Do(ctx, req, out)
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.attempts++
+	if d.attempts == 1 {
+		var result struct{ Data domainkit.ManagedResult }
+		if err := d.managedDirectory.Do(ctx, req, &result); err != nil {
+			return err
+		}
+		d.booked = result.Data
+		d.key = req.IdempotencyKey
+		return apperrors.Conflict(apperrors.CodeIdempotencyInProgress, "Still processing")
+	}
+	if d.key != req.IdempotencyKey || req.Body.(domainkit.ManagedDispatch).Command != d.booked.Command {
+		d.t.Error("retried with another reservation key")
+	}
+	raw, _ := json.Marshal(map[string]any{"data": d.booked})
+	return json.Unmarshal(raw, out)
+}
+
 func TestManagerManagedSupply(t *testing.T) {
 	mail := &identitytest.Capture{}
 	offer := ids.New()
 	var claim atomic.Bool
-	k := build(t, app.Deps{Artisans: managedDirectory{t, offer, &claim}, Identity: identity.Deps{Mailer: mail}}, mail, nil)
+	directory := &pendingSupply{managedDirectory: managedDirectory{t, offer, &claim}}
+	k := build(t, app.Deps{Artisans: directory, Identity: identity.Deps{Mailer: mail}}, mail, nil)
 	mgr := k.Account("manager@pm.test")
 	k.stepUp(mgr, "manager@pm.test")
 	src := newSourceDouble()
@@ -87,8 +125,37 @@ func TestManagerManagedSupply(t *testing.T) {
 	}
 	orderID := r.Data()["id"].(string)
 	detail := path + "/supply-commands/" + orderID
+	if r = k.Actor(mgr, "GET", detail, "", nil); r.Status != 200 || r.Data()["dispatch_state"] != "PENDING" || r.Data()["last_code"] != apperrors.CodeIdempotencyInProgress {
+		t.Fatalf("in-progress receipt lost %d %s", r.Status, r.Raw)
+	}
+	worker := commands.New(k.RT, nil).WithSupply(directory)
+	if err := worker.Sweep(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if directory.attempts != 1 {
+		t.Fatal("worker ignored retry delay")
+	}
+	if _, err := k.RT.Pool.Exec(t.Context(), "UPDATE manager_supply_dispatch SET retry_at=now() WHERE command_id=$1", orderID); err != nil {
+		t.Fatal(err)
+	}
+	results := make(chan error, 2)
+	for range 2 {
+		go func() { results <- worker.Sweep(t.Context()) }()
+	}
+	for range 2 {
+		if err := <-results; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if directory.attempts != 2 {
+		t.Fatalf("expected a single retry across workers, saw %d submissions", directory.attempts)
+	}
+
 	if r = k.Actor(mgr, "GET", detail, "", nil); r.Status != 200 || r.Data()["dispatch_state"] != "ACCEPTED" {
 		t.Fatalf("dispatch %d %s", r.Status, r.Raw)
+	}
+	if p := r.Data()["provider"].(map[string]any); p["id"] != directory.booked.ID.String() || p["state"] != "RESERVED" {
+		t.Fatal("failed to restore the single original reservation", p)
 	}
 	if r = k.Actor(mgr, "GET", "/orders"+q, "", nil); r.Status != 200 || len(r.Items()) != 1 {
 		t.Fatalf("orders %d %s", r.Status, r.Raw)

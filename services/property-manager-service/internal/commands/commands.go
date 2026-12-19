@@ -485,6 +485,8 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 		result = rc.Result
 	case callErr == nil:
 		state, code, msg = "UNKNOWN_PENDING_READBACK", "SOURCE_RECEIPT_"+rc.State, "The source has not settled the command yet."
+	case errors.As(callErr, &ae) && ae.Status == http.StatusConflict && ae.Code == apperrors.CodeIdempotencyInProgress:
+		state, code, msg = "UNKNOWN_PENDING_READBACK", ae.Code, "The source is still processing this command."
 	case errors.As(callErr, &ae) && ae.Status >= 400 && ae.Status < 500 && ae.Status != http.StatusTooManyRequests && ae.Status != http.StatusRequestTimeout:
 		state, code, msg = "DENIED", ae.Code, ae.Message
 		if ae.Status == http.StatusConflict {
@@ -516,7 +518,7 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 			return err
 		}
 		if state == "COMMITTED" && domainkit.ManagedAction(c.Action) {
-			if _, e := tx.Exec(ctx, "INSERT INTO manager_supply_dispatch(command_id) VALUES($1) ON CONFLICT DO NOTHING", c.ID); e != nil {
+			if _, e := tx.Exec(ctx, "INSERT INTO manager_supply_dispatch(command_id,retry_at) VALUES($1,clock_timestamp()+interval '1 minute') ON CONFLICT DO NOTHING", c.ID); e != nil {
 				return e
 			}
 		}

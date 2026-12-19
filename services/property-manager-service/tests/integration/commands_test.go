@@ -143,6 +143,22 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("conflict %s", d.Raw)
 	}
 
+	// A duplicate that meets the original request in flight has no final decision yet.
+	src.answer["MAINTENANCE_COMPLETE"] = func(domaintest.Call) (int, any) {
+		return 409, map[string]any{"code": "IDEMPOTENCY_IN_PROGRESS", "message": "Still processing."}
+	}
+	pending := cmd(admin, "c-in-progress", "MAINTENANCE_COMPLETE", map[string]any{"request_id": ids.New()}, "")
+	if pending.Status != 201 || pending.Data()["state"] != "UNKNOWN_PENDING_READBACK" || pending.Data()["reason_code"] != "IDEMPOTENCY_IN_PROGRESS" {
+		t.Fatalf("in-flight command lost %s", pending.Raw)
+	}
+	pendingID := pending.Data()["id"].(string)
+	src.mu.Lock()
+	src.receipts[pendingID] = map[string]any{"command_id": pendingID, "state": "COMMITTED", "result": map[string]any{"work": "complete"}}
+	src.mu.Unlock()
+	if g := k.Actor(admin, "GET", "/delegated-commands/"+pendingID, "", nil); g.Data()["state"] != "COMMITTED" {
+		t.Fatalf("source completion missing %s", g.Raw)
+	}
+
 	// Unknown outcome: read back by command id, never assumed.
 	src.answer["MAINTENANCE_REWORK"] = func(domaintest.Call) (int, any) { return 503, map[string]any{"code": "UNAVAILABLE", "message": "down"} }
 	u := cmd(admin, "c-unknown-1", "MAINTENANCE_REWORK", map[string]any{"request_id": ids.New(), "reason": "Still leaking"}, "")
