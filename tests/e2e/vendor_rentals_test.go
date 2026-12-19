@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/png"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -316,8 +317,12 @@ func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
 	j.request(j.owner, "POST", ownerPath+"close", state(13), 409)
 	inspection := j.rentalMedia("reinspection.png", "IMAGE")
 	inspect["version"], inspect["detail"], inspect["media_id"], inspect["damage_minor"] = 13, "Revised assessment for broken guard only", inspection, 1000
-	j.request(j.owner, "POST", ownerPath+"inspect", inspect, 200)
-	accept := state(14)
+	reassessed := j.request(j.owner, "POST", ownerPath+"inspect", inspect, 200)
+	inspectionVersion := int(reassessed["version"].(float64))
+	if inspectionVersion != inspect["version"].(int)+1 {
+		t.Fatal("revised inspection did not advance the hire version")
+	}
+	accept := state(inspectionVersion)
 	accept["detail"], accept["damage_minor"] = "Accepted revised cost for guard", 1000
 	j.request(customer, "POST", buyerPath+"accept-damage", accept, 200)
 	remedy := state(15)
@@ -326,9 +331,9 @@ func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
 	if pending["remedy_state"] != "QUEUED" {
 		t.Fatal("deposit review was not queued")
 	}
-	authority, v := j.reviewRentalDeposit(customer, rental, pending["remedy_id"].(string), digest, inspection)
+	authority, v := j.reviewRentalDeposit(customer, rental, pending["remedy_id"].(string), digest, inspection, inspectionVersion)
 	j.request(j.owner, "POST", ownerPath+"close", state(v), 409)
-	j.refundRentalDeposit(buyer, policy, rental, inspection, digest, authority)
+	j.refundRentalDeposit(buyer, policy, rental, inspection, digest, authority, inspectionVersion)
 	// A concurrent reconciliation may already have completed the close.
 	response := send(t, "POST", p.gateway+ownerPath+"close", j.owner, "", state(v), ids.New().String())
 	if response.status != 200 && response.status != 409 {
@@ -378,7 +383,7 @@ func (j *providerJourney) paymentCommand(path string, body any) map[string]any {
 // These are signed test-service commands, not automatic Admin decisions.
 // The ledger and remedy checks run in the actual Payment process. Only the
 // segregated deposit line can fund this wallet credit.
-func (j *providerJourney) refundRentalDeposit(buyer, policy ids.ID, rental, inspection, digest, authority string) {
+func (j *providerJourney) refundRentalDeposit(buyer, policy ids.ID, rental, inspection, digest, authority string, inspectionVersion int) {
 	t := j.t
 	t.Helper()
 	actor := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}
@@ -403,7 +408,7 @@ func (j *providerJourney) refundRentalDeposit(buyer, policy ids.ID, rental, insp
 	j.paymentCommand("remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "test-rental", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "refund_strategies": []string{"WALLET_CREDIT"}, "evidence_services": []string{string(platform.ArtisanService)}})
 	ev := ids.New()
 	j.checked(j.signedCall(platform.ArtisanService, platform.PaymentService, serviceauth.Delegation{}, "POST", "/internal/v1/remedy-evidence", map[string]any{
-		"evidence_id": ev, "business_ref": "rental:" + rental, "reference": inspection, "version": "12", "actor_ref": "inspector", "hash_ref": digest, "observed_at": time.Now().UTC().Add(-time.Second), "expires_at": time.Now().UTC().Add(time.Hour),
+		"evidence_id": ev, "business_ref": "rental:" + rental, "reference": inspection, "version": strconv.Itoa(inspectionVersion), "actor_ref": "inspector", "hash_ref": digest, "observed_at": time.Now().UTC().Add(-time.Second), "expires_at": time.Now().UTC().Add(time.Hour),
 	}, ids.New().String()), 200)
 	caseID := ids.New()
 	j.paymentCommand("financial-cases", map[string]any{"case_id": caseID, "line_id": line, "kind": "REFUND_REVIEW", "contested_minor": 3000, "claimant_ref": "payer", "respondent_ref": rental, "authority_ref": authority, "reason_ref": "returned-equipment", "evidence_ids": []ids.ID{ev}})

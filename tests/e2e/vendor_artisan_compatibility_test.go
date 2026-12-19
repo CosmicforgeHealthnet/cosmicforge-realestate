@@ -776,9 +776,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	if !bytes.Contains(remaining.body, []byte(acceptedJob.Booking)) || bytes.Contains(remaining.body, []byte("Morgan Edwards")) {
 		t.Fatal("withdrawal damaged an existing appointment or restored the former employee")
 	}
-	// Pause new intake while preserving the original private role and existing appointments.
-	if refreshed := checkRoles("ACTIVE"); refreshed.ID != active.ID {
-		t.Fatal("withdrawal review replaced the grant")
+	// The role keeps its original ID while both permission views reflect the open review.
+	if refreshed := checkRoles("WITHDRAWING"); refreshed.ID != active.ID || refreshed.CategoryState != "WITHDRAWING" {
+		t.Fatalf("withdrawal review lost the original grant or left its category open: %+v", refreshed)
 	}
 	call("GET", serviceDirectory+"/"+work.ID, "", nil, "", 404)
 	call(http.MethodGet, casePath, legacySession.AccessToken, nil, "", http.StatusNotFound)

@@ -51,7 +51,7 @@ func (j *providerJourney) raceRentalReservation(first, second string, input map[
 	return held
 }
 
-func (j *providerJourney) reviewRentalDeposit(customer, rental, remedy, digest, inspection string) (string, int) {
+func (j *providerJourney) reviewRentalDeposit(customer, rental, remedy, digest, inspection string, inspectionVersion int) (string, int) {
 	t := j.t
 	t.Helper()
 	ref := "rental-deposit:" + remedy
@@ -59,7 +59,7 @@ func (j *providerJourney) reviewRentalDeposit(customer, rental, remedy, digest, 
 	review := j.checked(adminRequest(t, j.gateway, j.reviewer, "GET", "/cases/"+caseID, nil, "", ""), 200)["case"].(map[string]any)
 	attrs := review["attributes"].(map[string]any)
 	proof := attrs["inspection"].(map[string]any)
-	if review["amount_minor"] != 3000.0 || review["currency"] != "NGN" || attrs["return_id"] != remedy || attrs["terms_digest"] != digest || attrs["rental_id"] != rental || attrs["quote_id"] != rental || proof["assessment_minor"] != 1000.0 || proof["evidence_id"] != inspection || proof["inspection_version"] != 12.0 || proof["disputed"] != false {
+	if review["amount_minor"] != 3000.0 || review["currency"] != "NGN" || attrs["return_id"] != remedy || attrs["terms_digest"] != digest || attrs["rental_id"] != rental || attrs["quote_id"] != rental || proof["assessment_minor"] != 1000.0 || proof["evidence_id"] != inspection || proof["inspection_version"] != float64(inspectionVersion) || proof["disputed"] != false {
 		t.Fatal("Admin review did not bind the revised inspection and requested balance")
 	}
 	j.decideCase(caseID, "APPROVED")
