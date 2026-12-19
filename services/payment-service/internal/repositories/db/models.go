@@ -470,6 +470,22 @@ type PayoutDestinationBinding struct {
 	ExpiresAt         time.Time
 }
 
+type PeriodWalletApproval struct {
+	QuoteID      ids.ID
+	BuyerID      ids.ID
+	BookingID    ids.ID
+	WalletID     ids.ID
+	PoolID       ids.ID
+	Snapshot     []byte
+	Fingerprint  string
+	CreatedAt    time.Time
+	DueAt        time.Time
+	ExpiresAt    time.Time
+	State        string
+	AllocationID *ids.ID
+	CompletedAt  *time.Time
+}
+
 type PolicyDeactivation struct {
 	DecisionID  ids.ID
 	PolicyID    ids.ID

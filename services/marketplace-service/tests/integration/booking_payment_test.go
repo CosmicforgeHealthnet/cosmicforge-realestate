@@ -34,7 +34,7 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string, scheduled ...b
 	var schedules int
 
 	id, policy, wallet, intent, allocation := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Microsecond).Add(123 * time.Nanosecond)
 	agreement := strings.Repeat("a", 64)
 	var buyer ids.ID
 	var mu sync.Mutex
@@ -128,7 +128,8 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string, scheduled ...b
 				t.Error("wrong schedule", b)
 			}
 			schedules++
-			receipt = domainkit.PeriodReceipt{Booking: booking, Payment: id, Pool: pool, Amount: 51000, Terms: locked["quote_version"].(string), Currency: "NGN", State: "SCHEDULED", Due: now.Add(2 * time.Minute), Expires: now.Add(5 * time.Minute)}
+			// Match Payment approval and PostgreSQL precision even on clocks with finer resolution.
+			receipt = domainkit.PeriodReceipt{Booking: booking, Payment: id, Pool: pool, Amount: 51000, Terms: locked["quote_version"].(string), Currency: "NGN", State: "SCHEDULED", Due: now.Add(2 * time.Minute).Truncate(time.Microsecond), Expires: now.Add(5 * time.Minute).Truncate(time.Microsecond)}
 			reply(receipt)
 		case "/internal/v1/period-wallet-approvals/" + id.String():
 			reply(receipt)
