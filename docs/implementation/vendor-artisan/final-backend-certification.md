@@ -1,8 +1,14 @@
 # Vendor and Artisan backend certification
 
-**Verdict  PARTIAL**
+## Current candidate
 
-All 43 journeys passed on staging. The matrix accepts 426 of 428 groups. Missing original source text prevents a complete historical scope review and final certification. There has been no deployment, production promotion or live activation.
+The [requirements matrix](../vendor-artisan-requirements-matrix.md) records 428 reviewed groups across 56 sections, 1,531 source clauses and 43 journeys. The [original V5.0 crosswalk](legacy-v5.md) adds 133 paragraph checks. The release verdict is CI_PENDING until the strict report below passes for this exact revision. That SHA-named report supplies the final verdict, run URLs, artifact hashes and immutable digests without changing the commit under review. No deployment, production promotion or live activation is included.
+
+The candidate uses Provider migrations 1 through 208, Marketplace through 20 and Notification through 17. The [inventory](../vendor-artisan-inventory.json) lists all eleven database owners. Provider exposes 526 public operations on each of its two prefixes and 206 internal operations. There are 98 Provider event schemas, 18 durable consumers and 55 scheduled calls. See the [interface register](api-event-worker-inventory.md) for the exact handlers.
+
+## Original Artisan review
+
+The approved Word source was read locally. Document and paragraph checksums identify the reviewed revision. No copy of the private file is required on a runner. The [fieldwork record](fieldwork-and-renewals.md) covers expiry notices, offline synchronization and inspector findings. The [visit and insurance record](../artisan-daily-planning-and-insurance.md) covers route planning, urgent safety and evidenced work on claims. [Communication and financial scope](../artisan-consent-and-earnings.md) defines mutual consent, response ratings and frozen and disputed amounts. The [notification record](../provider-notifications.md) describes opt-in and retry tests. Live approval and activation remain in the [external register](staging-readiness.md).
 
 ## Replacement build cff365a
 
@@ -52,8 +58,6 @@ python scripts/ci/provider-evidence.py "$sha" "$EVIDENCE_DIRECTORY" --require-co
 
 The [collector](../../../scripts/ci/provider-evidence.py) checks push runs for Backend, Contracts, Security, Images and Architecture structure. It verifies the manifest header, compares the digest names with the committed Compose configuration and checks the catalogue checksum. It records run URLs, attempts and conclusions, the manifest checksum, twelve immutable digests and package-specific named test results from Backend artifacts when available. Preserve the resulting SHA-named Markdown summary, JSON and digest manifest with the release record. Generating evidence outside the checkout keeps the revision unchanged.
 
-## Conditions still open
+## Release decision
 
-The v1.1 source index links all 1,531 clauses across 428 groups. Annex E1 identifies the original 21 Artisan sections but omits their individual bullets. The separate V5.0 Word document was unavailable during review. VA55-02 remains open until those bullets can be checked against the implementation and named tests. VA56-T therefore remains open. The strict collector must report those gaps until the review is complete. A passing build alone cannot certify the release.
-
-Keep the final commit's report and manifest outside the checkout. Verify all five status results again after any source or documentation change. Do not mix image manifests from the old and new repositories.
+The strict collector requires every group, journey and V5.0 paragraph to be reviewed and verified. It also checks all five workflows, exactly twelve matching image digests, fifteen passing log sets, four contention scenarios, empty observed backlogs and no skipped, duplicate or failed tests. The evidence report is valid only for the reviewed SHA. A later source or documentation commit needs a fresh report. Keep artifacts outside the checkout.

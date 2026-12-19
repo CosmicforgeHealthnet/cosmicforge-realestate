@@ -2,7 +2,9 @@
 
 ## Session handoff, 19 December 2026
 
-The [staging build](vendor-artisan/checkpoint-cff365a.json) passed all 43 journeys and five workflows. The [acceptance matrix](vendor-artisan-requirements-matrix.md) records 426 of 428 groups as verified. Checking the original V5.0 bullets and issuing the final verdict remain open. See the [certification record](vendor-artisan/final-backend-certification.md) for the evidence and exact limits.
+Implementation review covers 428 groups and 43 journeys. The [V5.0 review](vendor-artisan/legacy-v5.md) covers all 123 original feature bullets, five user journeys and five framing paragraphs. The [certification record](vendor-artisan/final-backend-certification.md) explains how the exact-commit verification report determines release status. No host rollout, live integration or promotion is included.
+
+Provider 208 adds evidence labels, renewal reminders, scope-bound communication choices and insurer work. Marketplace 20 verifies the claimant before sending an alert. Notification 17 enforces opt-in by category and checks the grant again before retries. Additional changes cover visit planning, emergency guidance, offline records, service response ratings and signed Payment readbacks. Focused race tests exercised consent, repair, route and safety behavior, document expiry, offline synchronization and the inspection-to-work-order path.
 
 Use the [specification](../specifications/vendor-artisan-master-backend-v1.1.md), [machine-readable matrix](vendor-artisan-requirements-matrix.json) and [compatibility register](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) for further review.
 
@@ -10,7 +12,7 @@ The canonical public prefix is `/api/v1/vendor-artisan`. Preserve the legacy pre
 
 ### Staging evidence and next checks
 
-The [replacement build](vendor-artisan/checkpoint-cff365a.json) passed all five workflows with 1,266 top-level tests and all twelve matching images. The 46 process tests include the component directory check. All 43 journeys have passing test evidence. VA55-02 and VA56-T still require the original V5.0 bullet review. The strict handoff report keeps these items open. No host rollout, live integration or promotion took place.
+The [replacement build](vendor-artisan/checkpoint-cff365a.json) passed all five workflows with 1,266 top-level tests and all twelve matching images. The 46 process tests include the component directory check. All 43 journeys have passing test evidence. At that checkpoint VA55-02 and VA56-T were waiting for the original V5.0 review. No host rollout, live integration or promotion took place.
 
 [Replacement build 1336c5c](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50456419615) passed Architecture, Security, Contracts and Images. The module tests and all 39 platform process tests passed. Notification timed out waiting for broker confirmation during cleaning-agency startup. The Backend workflow failed. Stream setup now retries only lost or late acknowledgements and still requires a successful broker response.
 

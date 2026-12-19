@@ -25,6 +25,12 @@ class ProviderOperationsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "quarantine test"):
             ops.verify_subscriptions(self.rows, bad, self.broker)
 
+    def test_unbounded_renewal(self):
+        altered = self.src.copy()
+        altered["renewal_notices.go"] = altered["renewal_notices.go"].replace("LIMIT cardinality($1::uuid[])", "")
+        with self.assertRaisesRegex(ValueError, "queueRenewals"):
+            list(ops.sweeps(altered))
+
     def test_unbounded_expiry(self):
         altered = self.src.copy()
         altered["field_sync.go"] = altered["field_sync.go"].replace("LIMIT 100 FOR UPDATE SKIP LOCKED", "")

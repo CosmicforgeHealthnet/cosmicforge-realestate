@@ -92,6 +92,8 @@ func (s *svc) app() domainkit.App {
 			r.Post("/certifications/{id}/certify", s.certificationAction("CERTIFY"))
 			r.Post("/certifications/{id}/reject", s.certificationAction("REJECT"))
 			r.Post("/communications/contexts", s.rt.CommunicationHandler(s.provider, "request"))
+			r.Get("/communications/contexts", s.rt.CommunicationHandler(s.provider, "history"))
+			r.Post("/communications/contexts/{id}/consent", s.rt.CommunicationHandler(s.provider, "consent"))
 			r.Get("/communications/contexts/{id}", s.rt.CommunicationHandler(s.provider, "read"))
 			r.Post("/communications/contexts/{id}/participants/revoke", s.rt.CommunicationHandler(s.provider, "leave"))
 			r.Post("/project-supply/requests", s.supplyCommand("requests"))

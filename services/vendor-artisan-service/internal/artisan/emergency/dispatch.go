@@ -8,7 +8,7 @@ import (
 )
 
 // Guidance is shown before a customer relies on an urgent repair appointment.
-const Guidance = "If anyone is in immediate danger, contact local public emergency services now. Do not wait for a trade appointment."
+const Guidance = domainkit.EmergencyGuidance
 
 // DescribeDispatch applies escalation precedence to a fresh request read.
 // Quotes are newest first. An ETA is an estimate, never a travel confirmation.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"html"
 	"net/mail"
 	"regexp"
 	"slices"
@@ -123,7 +124,7 @@ func (s *Service) ValidateSend(p Principal, in *SendInput) error {
 	if in.TemplateKey == "admin.provider_escalation" && (p.Service != platform.AdminService || in.Recipient.Domain != platform.DomainAdmin) {
 		return apperrors.PermissionDenied("Only Admin may issue review deadline notices to supervisors.")
 	}
-	if (in.TemplateKey == "marketplace.provider_restriction" || in.TemplateKey == "marketplace.product_recall" || strings.HasPrefix(in.TemplateKey, "marketplace.visit_")) && (p.Service != platform.MarketplaceService || in.Recipient.Domain != platform.DomainMarketplace) {
+	if (in.TemplateKey == "marketplace.claim_changed" || in.TemplateKey == "marketplace.provider_restriction" || in.TemplateKey == "marketplace.product_recall" || strings.HasPrefix(in.TemplateKey, "marketplace.visit_")) && (p.Service != platform.MarketplaceService || in.Recipient.Domain != platform.DomainMarketplace) {
 		return apperrors.PermissionDenied("Only Marketplace may issue these customer notices.")
 	}
 	if strings.HasPrefix(in.TemplateKey, "artisan.provider_") && (p.Service != platform.ArtisanService || in.Recipient.Domain != platform.DomainArtisan) {
@@ -141,7 +142,7 @@ func (s *Service) ValidateSend(p Principal, in *SendInput) error {
 	seen := map[domain.Channel]bool{}
 	for _, c := range in.Channels {
 		if !domain.ValidChannel(c) || seen[c] {
-			return apperrors.InvalidRequest("channels must be distinct values of PUSH, EMAIL, SMS.")
+			return apperrors.InvalidRequest("channels must be distinct values of PUSH, EMAIL, SMS, WHATSAPP.")
 		}
 		seen[c] = true
 	}
@@ -185,17 +186,18 @@ func (s *Service) template(ctx context.Context, q db.DBTX, key, locale string, v
 	return t, err
 }
 
-// preferences returns enabled[category|channel] (missing = enabled).
+// WhatsApp always requires explicit per-category consent.
 func (s *Service) disabled(ctx context.Context, q db.DBTX, r Recipient) (map[string]bool, error) {
 	rows, err := s.q.ListPreferences(ctx, q, db.ListPreferencesParams{RecipientDomain: string(r.Domain), RecipientID: r.ID})
 	if err != nil {
 		return nil, err
 	}
 	out := map[string]bool{}
+	for _, cat := range configurable {
+		out[string(cat)+"|WHATSAPP"] = true
+	}
 	for _, p := range rows {
-		if !p.Enabled {
-			out[p.Category+"|"+p.Channel] = true
-		}
+		out[p.Category+"|"+p.Channel] = !p.Enabled || p.Channel == "WHATSAPP" && p.GrantID == nil
 	}
 	return out, nil
 }
@@ -222,6 +224,8 @@ type rendered struct {
 
 func render(t db.NotificationTemplate, ch domain.Channel, vars map[string]string) rendered {
 	switch ch {
+	case domain.ChannelWhatsApp:
+		return rendered{body: deref(t.PushBody)}
 	case domain.ChannelPush:
 		return rendered{subject: templates.Render(deref(t.PushTitle), vars, false), body: templates.Render(deref(t.PushBody), vars, false)}
 	case domain.ChannelEmail:
@@ -294,6 +298,19 @@ func (s *Service) SendTx(ctx context.Context, tx pgx.Tx, p Principal, in SendInp
 				continue
 			}
 			plans = append(plans, plan{ch: ch, dest: in.Email})
+		case domain.ChannelWhatsApp:
+			if p.Service != platform.ArtisanService || critical || !strings.HasPrefix(t.TemplateKey, "artisan.provider_") || len(in.Data) > 0 || in.Phone != "" {
+				return NotificationView{}, apperrors.InvalidRequest("Only fixed provider alerts may use an opted-in WhatsApp destination.")
+			}
+			dest, err := s.whatsAppGrant(ctx, tx, in.Recipient, cat)
+			if err != nil {
+				return NotificationView{}, err
+			}
+			if dest == "" {
+				suppressed = append(suppressed, Suppression{ch, SuppressPreference})
+				continue
+			}
+			plans = append(plans, plan{ch: ch, dest: dest})
 		case domain.ChannelSMS:
 			if in.Phone == "" {
 				suppressed = append(suppressed, Suppression{ch, SuppressNoDestination})
@@ -332,8 +349,21 @@ func (s *Service) SendTx(ctx context.Context, tx pgx.Tx, p Principal, in SendInp
 	deliveries := make([]db.NotificationDelivery, 0, len(plans))
 	for _, pl := range plans {
 		r := render(t, pl.ch, in.Variables)
+		// No caller-supplied link or embedded session. The portal must authenticate
+		// the current viewer and resolve their own alerts after sign-in.
+		if link := s.opts.ProviderPortalURL; link != "" && p.Service == platform.ArtisanService && strings.HasPrefix(t.TemplateKey, "artisan.provider_") {
+			switch pl.ch {
+			case domain.ChannelEmail, domain.ChannelWhatsApp:
+				r.body += "\n" + link
+				if r.html != "" {
+					r.html += `<p><a href="` + html.EscapeString(link) + `">Sign in to CosmicForge</a></p>`
+				}
+			case domain.ChannelPush:
+				data, _ = json.Marshal(map[string]string{"portal_url": link})
+			}
+		}
 		due := now
-		if !critical && (pl.ch == domain.ChannelPush || pl.ch == domain.ChannelSMS) {
+		if !critical && (pl.ch == domain.ChannelPush || pl.ch == domain.ChannelSMS || pl.ch == domain.ChannelWhatsApp) {
 			due = quiet.DeferUntil(now)
 		}
 		params := db.InsertDeliveryParams{DeliveryID: ids.New(), NotificationID: nid, Channel: string(pl.ch), Provider: s.senders[pl.ch].Name(),
@@ -411,4 +441,22 @@ func (s *Service) Get(ctx context.Context, p Principal, id ids.ID) (Notification
 		return NotificationView{}, err
 	}
 	return notificationView(r, ds), nil
+}
+
+// The development adapter addresses an opaque consent reference. A future
+// live adapter must resolve that exact grant to a verified endpoint.
+func (s *Service) whatsAppGrant(ctx context.Context, tx pgx.Tx, r Recipient, cat domain.Category) (string, error) {
+	if r.Domain != platform.DomainArtisan || !cat.Configurable() {
+		return "", nil
+	}
+	rows, err := s.q.ListPreferences(ctx, tx, db.ListPreferencesParams{RecipientDomain: string(r.Domain), RecipientID: r.ID})
+	if err != nil {
+		return "", err
+	}
+	for _, p := range rows {
+		if p.Category == string(cat) && p.Channel == string(domain.ChannelWhatsApp) && p.Enabled && p.GrantID != nil {
+			return "whatsapp_grant:" + p.GrantID.String(), nil
+		}
+	}
+	return "", nil
 }

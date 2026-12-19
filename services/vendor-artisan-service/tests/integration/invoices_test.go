@@ -22,13 +22,14 @@ func TestCommercialInvoices(t *testing.T) {
 	ctx := t.Context()
 	var account atomic.Value
 	var transfers atomic.Int32
+	var held atomic.Int64
 	order, wallet, line, payout, approval, destination := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		var data map[string]any
 		switch r.URL.Path {
 		case "/internal/v1/provider-wallets/" + order.String():
-			data = map[string]any{"wallet_id": wallet, "authority_id": order, "account_id": account.Load(), "role": "VENDOR_COMPANY", "currency": "NGN", "state": "ACTIVE", "lines": []any{map[string]any{"line_id": line, "amount_minor": 960, "state": "AVAILABLE"}}}
+			data = map[string]any{"wallet_id": wallet, "authority_id": order, "account_id": account.Load(), "role": "VENDOR_COMPANY", "currency": "NGN", "state": "ACTIVE", "lines": []any{map[string]any{"line_id": line, "amount_minor": 960, "state": "AVAILABLE", "withheld_minor": held.Load(), "disputed_minor": 275, "refunded_minor": 50}}}
 		case "/internal/v1/provider-withdrawals/" + order.String():
 			var body map[string]any
 			if e := json.NewDecoder(r.Body).Decode(&body); e != nil || body["wallet_id"] != wallet.String() || body["payout_account_id"] != destination.String() || body["approval_id"] != approval.String() || body["amount_minor"] != 500.0 || r.Header.Get("Idempotency-Key") != "provider-"+approval.String() {
@@ -166,7 +167,14 @@ func TestCommercialInvoices(t *testing.T) {
 	expect(k.Actor(owner, "GET", read+order.String(), "", nil), 403)
 	expect(k.ActorSession(owner, session, "GET", read+ids.New().String(), "", nil), 404)
 	account.Store(workspace)
-	expect(k.ActorSession(owner, session, "GET", read+order.String(), "", nil), 200)
+	held.Store(274)
+	expect(k.ActorSession(owner, session, "GET", read+order.String(), "", nil), 503)
+	held.Store(275)
+	statement := expect(k.ActorSession(owner, session, "GET", read+order.String(), "", nil), 200)
+	current := statement["lines"].([]any)[0].(map[string]any)
+	if current["withheld_minor"] != 275.0 || current["disputed_minor"] != 275.0 || current["refunded_minor"] != 50.0 {
+		t.Fatal("payment amounts", current)
+	}
 	request := map[string]any{"workspace_id": workspace, "authority_id": order, "line_id": line, "approval_id": approval, "payout_account_id": destination, "amount_minor": 500}
 	const payouts = "/finance/payout-requests"
 	expect(k.Actor(owner, "POST", payouts, ids.New().String(), request), 403)

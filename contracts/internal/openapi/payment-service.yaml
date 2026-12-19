@@ -22034,6 +22034,10 @@
                 "disputed": {
                   "type": "boolean"
                 },
+                "disputed_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
                 "line_id": {
                   "format": "uuid",
                   "type": "string"
@@ -22062,6 +22066,10 @@
                 },
                 "state": {
                   "type": "string"
+                },
+                "withheld_minor": {
+                  "format": "int64",
+                  "type": "integer"
                 }
               },
               "required": [
@@ -22072,6 +22080,8 @@
                 "reserved_minor",
                 "paid_minor",
                 "refunded_minor",
+                "withheld_minor",
+                "disputed_minor",
                 "disputed",
                 "payout_reversed",
                 "refund_reversed"
@@ -22173,11 +22183,19 @@
                   "format": "int64",
                   "type": "integer"
                 },
+                "disputed_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
                 "line_id": {
                   "format": "uuid",
                   "type": "string"
                 },
                 "paid_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "refunded_minor": {
                   "format": "int64",
                   "type": "integer"
                 },
@@ -22191,6 +22209,10 @@
                 },
                 "state": {
                   "type": "string"
+                },
+                "withheld_minor": {
+                  "format": "int64",
+                  "type": "integer"
                 }
               },
               "required": [
@@ -22200,7 +22222,10 @@
                 "amount_minor",
                 "released_minor",
                 "reserved_minor",
-                "paid_minor"
+                "paid_minor",
+                "refunded_minor",
+                "withheld_minor",
+                "disputed_minor"
               ],
               "type": "object"
             },

@@ -12325,6 +12325,15 @@ components:
           pattern: ^(?:(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))$
           type: string
       type: object
+    SafetyAnswers:
+      properties:
+        hazard_present:
+          type: string
+        immediate_danger:
+          type: string
+        safe_access:
+          type: string
+      type: object
     SaleInputInput:
       additionalProperties: false
       properties:
@@ -14814,6 +14823,10 @@ components:
           type: string
         safe_for_visit:
           type: boolean
+        safety_check:
+          oneOf:
+            - $ref: '#/components/schemas/SafetyAnswers'
+            - type: "null"
       required:
         - incident
         - safe_for_visit

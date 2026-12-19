@@ -383,7 +383,33 @@ func TestProfessionalAppointmentDueDiligence(t *testing.T) {
 	h.expect(mr, 201, "")
 	var fix usecases.MaintenanceView
 	mr.data(t, &fix)
-	h.expect(h.post(o, ap+"/findings/"+a.Findings[0].ID.String()+"/use", map[string]any{"target_type": "maintenance_request", "target_id": fix.ID}), 200, "")
+	findingPath := ap + "/findings/" + a.Findings[0].ID.String() + "/use"
+	otherProperty := h.createProperty(o, "39 Other Boundary Avenue")
+	unrelated := h.post(o, "/maintenance", map[string]any{"property_id": otherProperty.ID, "title": "Replace fence", "description": "Separate lot.", "category": "FENCING", "priority": "NORMAL"})
+	h.expect(unrelated, 201, "")
+	var otherFix usecases.MaintenanceView
+	unrelated.data(t, &otherFix)
+	h.expect(h.post(o, findingPath, map[string]any{"target_type": "maintenance_request", "target_id": otherFix.ID}), 400, "INVALID_REQUEST")
+	h.expect(h.post(o, findingPath, map[string]any{"target_type": "maintenance_request", "target_id": fix.ID}), 200, "")
+	// Linking the signed finding must not award a job or authorize spending.
+	path := "/maintenance/" + fix.ID.String()
+	if current := h.maintenance(o, fix.ID); current.Job != nil || current.Status != "OPEN" || len(current.Approvals) != 0 {
+		t.Fatal("finding bypassed maintenance approval")
+	}
+	h.expect(h.write(o, "PATCH", path, fix.Version, map[string]any{"priority": "NORMAL", "responsibility": "OWNER", "budget_minor": 100000}), 200, "")
+	h.expect(h.post(o, path+"/request-quotes", map[string]any{"sourcing": "PLATFORM"}), 200, "")
+	crew := artisan()
+	q := map[string]any{"external_quote_ref": "fence-repair", "provider_display_name": "Fence crew", "scope": "Relocate fence within surveyed boundary", "amount_minor": 90000, "currency": "NGN"}
+	h.expect(h.asProvider(crew, path+"/provider-quotes", q), 200, "")
+	fix = h.maintenance(o, fix.ID)
+	if len(fix.Quotes) != 1 || fix.Job != nil {
+		t.Fatal("unexpected repair quotation status")
+	}
+	h.expect(h.post(o, path+"/approve", map[string]any{"decision": "APPROVE", "quote_id": fix.Quotes[0].ID, "payment_collection": "PLATFORM"}), 200, "")
+	fix = h.maintenance(o, fix.ID)
+	if fix.Status != "ASSIGNED" || fix.Job == nil || fix.Job.ProviderRef == nil || *fix.Job.ProviderRef != crew.ActorID || len(fix.Approvals) != 1 || fix.Approvals[0].ApprovedVia != "OWNER" {
+		t.Fatal("owner-approved repair not assigned to the quoted provider")
+	}
 	h.expect(h.write(o, "PATCH", ap, a.Version, map[string]any{"action": "RATE", "rating": 5}), 422, "RATING_NOT_ALLOWED")
 	h.expect(h.write(o, "PATCH", ap, a.Version, map[string]any{"action": "ACCEPT_REPORT"}), 200, "")
 	a = h.appointment(o, a.ID)

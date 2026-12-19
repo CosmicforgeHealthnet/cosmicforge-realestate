@@ -24,9 +24,10 @@ UPDATE push_endpoints SET status = 'INVALID', invalid_reason = $2, updated_at = 
 SELECT * FROM notification_preferences WHERE recipient_domain = $1 AND recipient_id = $2 ORDER BY category, channel;
 
 -- name: UpsertPreference :exec
-INSERT INTO notification_preferences (recipient_domain, recipient_id, category, channel, enabled, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (recipient_domain, recipient_id, category, channel) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at;
+INSERT INTO notification_preferences (recipient_domain, recipient_id, category, channel, enabled, updated_at, grant_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (recipient_domain, recipient_id, category, channel) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at,
+grant_id = CASE WHEN EXCLUDED.enabled THEN coalesce(notification_preferences.grant_id,EXCLUDED.grant_id) END;
 
 -- name: GetSettings :one
 SELECT * FROM recipient_settings WHERE recipient_domain = $1 AND recipient_id = $2;

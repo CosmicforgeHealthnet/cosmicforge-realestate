@@ -53,7 +53,7 @@ func TestProviderActivityNotices(t *testing.T) {
 			}
 			var matrix []any
 			for _, cat := range []string{"ACCOUNT", "ACTIVITY", "TRANSACTIONAL"} {
-				for _, ch := range []string{"EMAIL", "SMS", "PUSH"} {
+				for _, ch := range []string{"EMAIL", "SMS", "PUSH", "WHATSAPP"} {
 					matrix = append(matrix, map[string]any{"category": cat, "channel": ch, "enabled": !(cat == "ACTIVITY" && ch == "EMAIL" && disabled)})
 				}
 			}

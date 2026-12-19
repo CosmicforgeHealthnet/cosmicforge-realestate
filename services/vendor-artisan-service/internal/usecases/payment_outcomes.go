@@ -37,7 +37,9 @@ func (l outcomeLease) matches(v domainkit.ProviderOutcome) bool {
 	seen := map[ids.ID]bool{}
 	for _, line := range v.Lines {
 		if line.ID.ValidateV7() != nil || seen[line.ID] || line.State == "" || line.Allocated <= 0 || line.Released > line.Allocated ||
-			line.Reserved > line.Released || line.Paid > line.Reserved || line.Paid < 0 || line.Refunded < 0 || line.Refunded > line.Allocated {
+			line.Reserved > line.Released || line.Paid > line.Reserved || line.Paid < 0 || line.Refunded < 0 || line.Refunded > line.Allocated ||
+			line.Withheld < 0 || line.Withheld > line.Allocated || line.DisputedMinor < 0 || line.DisputedMinor > line.Withheld ||
+			line.DisputedMinor > 0 && !line.Disputed {
 			return false
 		}
 		seen[line.ID] = true

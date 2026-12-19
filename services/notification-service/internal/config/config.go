@@ -3,6 +3,7 @@ package config
 
 import (
 	"errors"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"time"
@@ -85,8 +86,10 @@ type Config struct {
 	EmailProvider string
 	// DevCaptureFile appends dev-provider messages to a JSON-lines file
 	// (local/E2E tooling; requires a dev provider, never production).
-	DevCaptureFile string
-	SMSProvider    string
+	DevCaptureFile    string
+	ProviderPortalURL string
+	WhatsAppProvider  string
+	SMSProvider       string
 
 	// Adapter settings; nil unless that adapter is selected.
 	FCM    *FCMConfig
@@ -136,6 +139,8 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	c.PushProvider = l.OneOf("NOTIFY_PUSH_PROVIDER", pushDef, ProviderFCM, ProviderDev, ProviderDisabled)
 	c.EmailProvider = l.OneOf("NOTIFY_EMAIL_PROVIDER", otherDef, ProviderDev, ProviderDisabled, ProviderSMTP)
 	c.DevCaptureFile = l.String("NOTIFY_DEV_CAPTURE_FILE", "")
+	c.ProviderPortalURL = l.String("NOTIFY_PROVIDER_PORTAL_URL", "")
+	c.WhatsAppProvider = l.OneOf("NOTIFY_WHATSAPP_PROVIDER", ProviderDisabled, ProviderDisabled, ProviderDev)
 	c.SMSProvider = l.OneOf("NOTIFY_SMS_PROVIDER", otherDef, ProviderDev, ProviderDisabled, ProviderTwilio)
 	if c.PushProvider == ProviderFCM {
 		c.FCM = &FCMConfig{ProjectID: l.Required("FCM_PROJECT_ID"), CredentialsJSON: l.Secret("FCM_CREDENTIALS_JSON", true),
@@ -175,6 +180,15 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 		return nil, err
 	}
 	var problems []string
+	if raw := c.ProviderPortalURL; raw != "" {
+		target, err := url.Parse(raw)
+		if err != nil || target.Scheme != "https" || target.Hostname() == "" || target.User != nil || target.Port() != "" || target.RawQuery != "" || target.ForceQuery || target.Fragment != "" || strings.ContainsAny(raw, "#<>\"' \\") || target.RawPath != "" || strings.HasPrefix(target.Path, "//") {
+			problems = append(problems, "NOTIFY_PROVIDER_PORTAL_URL must be a fixed HTTPS sign-in page without credentials, redirects, parameters or fragments")
+		}
+	}
+	if c.WhatsAppProvider == ProviderDev && !devDefault {
+		problems = append(problems, "NOTIFY_WHATSAPP_PROVIDER=dev requires development or test")
+	}
 	if c.Environment == sharedcfg.EnvProduction {
 		for name, p := range map[string]string{"NOTIFY_PUSH_PROVIDER": c.PushProvider, "NOTIFY_EMAIL_PROVIDER": c.EmailProvider, "NOTIFY_SMS_PROVIDER": c.SMSProvider} {
 			if p == ProviderDev {
@@ -193,7 +207,7 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 			problems = append(problems, "NOTIFY_DEV_CAPTURE_FILE is only allowed with APP_ENV=development or test (never in "+c.Environment+")")
 		case !filepath.IsAbs(c.DevCaptureFile):
 			problems = append(problems, "NOTIFY_DEV_CAPTURE_FILE must be an absolute path")
-		case c.PushProvider != ProviderDev && c.EmailProvider != ProviderDev && c.SMSProvider != ProviderDev:
+		case c.PushProvider != ProviderDev && c.EmailProvider != ProviderDev && c.SMSProvider != ProviderDev && c.WhatsAppProvider != ProviderDev:
 			problems = append(problems, "NOTIFY_DEV_CAPTURE_FILE requires a dev provider")
 		}
 	}

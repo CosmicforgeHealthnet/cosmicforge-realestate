@@ -15,10 +15,11 @@ func (a *DispatchArea) Valid() bool {
 }
 
 type UrgentRepair struct {
-	Area     *DispatchArea `json:"area,omitempty"`
-	Incident string        `json:"incident"`
-	Safe     bool          `json:"safe_for_visit"`
-	Callout  int64         `json:"callout_minor"`
+	Safety   *SafetyAnswers `json:"safety_check,omitempty"`
+	Area     *DispatchArea  `json:"area,omitempty"`
+	Incident string         `json:"incident"`
+	Safe     bool           `json:"safe_for_visit"`
+	Callout  int64          `json:"callout_minor"`
 }
 type EmergencyDispatch struct {
 	RespondBy  time.Time  `json:"respond_by"`

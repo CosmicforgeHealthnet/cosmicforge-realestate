@@ -62,6 +62,9 @@ func (s *svc) serviceDemand(action string) http.HandlerFunc {
 			demand := intake.JobDemand
 			var payload any
 			if action == "request" {
+				if e := demand.Urgent.ValidateSafety(); e != nil {
+					return e
+				}
 				if demand.Triage != nil {
 					return apperrors.InvalidRequest("Supply request triage details only.")
 				}

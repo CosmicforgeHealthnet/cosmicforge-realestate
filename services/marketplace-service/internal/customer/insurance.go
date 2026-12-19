@@ -25,6 +25,7 @@ func (s *svc) insurance(action string) http.HandlerFunc {
 		var report domainkit.IncidentReport
 		var claim domainkit.InsuranceClaim
 		var update domainkit.ClaimEvidence
+		var work domainkit.ClaimWorkResponse
 		var body any = &report
 		var id ids.ID
 		var files = &report.Files
@@ -59,6 +60,9 @@ func (s *svc) insurance(action string) http.HandlerFunc {
 			}
 			path += "/" + action
 			body, files = &update, &update.Files
+			if action == "work-response" {
+				body = &work
+			}
 		}
 		var env struct{ Data domainkit.ClaimReceipt }
 		pre := func(ctx context.Context) error {
@@ -81,6 +85,9 @@ func (s *svc) insurance(action string) http.HandlerFunc {
 			key := security.SHA256Hex([]byte(actor.String() + ":" + path + ":" + r.Header.Get("Idempotency-Key")))
 			if err := s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: path, Body: body, IdempotencyKey: key}, &env); err != nil {
 				return httpx.ToAppError(err)
+			}
+			if action == "work-response" && (env.Data.Version != work.Version+1 || !((work.Action == "CONFIRM" && env.Data.State == "FULFILLED") || (work.Action == "DISPUTE" && env.Data.State == "DISPUTED"))) {
+				return apperrors.Unavailable("Unexpected work confirmation.")
 			}
 			if env.Data.ID.ValidateV7() != nil || id != ids.Nil && env.Data.ID != id || env.Data.Version < 1 || env.Data.State == "" {
 				return apperrors.Unavailable("Unexpected claim reference.")

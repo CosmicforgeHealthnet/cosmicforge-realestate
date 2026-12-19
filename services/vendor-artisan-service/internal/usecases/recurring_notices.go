@@ -47,7 +47,7 @@ func syncOccurrenceCrew(ctx context.Context, tx pgx.Tx, booking ids.ID, kind str
 // Recheck before attempting delivery. A crew assignment never authorizes
 // general workspace notices, and a stale task cannot follow a new slot.
 const noticeAuthority = ` AND (
- (n.crew_assignment_id IS NULL AND (n.workspace_id IS NULL OR EXISTS(
+ (n.crew_assignment_id IS NULL AND (n.workspace_id IS NULL OR n.renewal_kind='INSURANCE' OR EXISTS(
    SELECT FROM provider_workspace_memberships m WHERE m.workspace_id=n.workspace_id AND m.account_id=a.id AND m.membership='OWNER')))
  OR (n.crew_assignment_id IS NOT NULL AND EXISTS(
    SELECT 1 ` + crewFrom + ` WHERE ca.id=n.crew_assignment_id AND ca.departed_at IS NULL AND sh.ends_at>clock_timestamp()

@@ -3710,6 +3710,35 @@
             }
           }
         ]
+      },
+      "get": {
+        "summary": "List currently authorized communication contexts. Use next_before for the next page.",
+        "operationId": "internalartisanGET_vendor_artisan_communications_contexts",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/internal/v1/vendor-artisan/communications/contexts/{id}": {
@@ -3749,6 +3778,66 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/communications/contexts/{id}/consent": {
+      "post": {
+        "summary": "Set or revoke your own voice, video and direct exchange preferences for one grant pair.",
+        "operationId": "internalartisanPOST_vendor_artisan_communications_contexts_id_consent",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ]
@@ -5688,6 +5777,48 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/insurance/claims/{id}/notice": {
+      "get": {
+        "summary": "Read the current insurance claim event and optional buyer recipient for Marketplace.",
+        "operationId": "internalartisanGET_vendor_artisan_insurance_claims_id_notice",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/insurance/claims/{id}/record-outcome": {
       "post": {
         "summary": "Request decision readback. Only the insurer can determine the outcome.",
@@ -5752,6 +5883,66 @@
       "post": {
         "summary": "Freeze the claim for licensed insurer referral. External activation may be pending.",
         "operationId": "internalartisanPOST_vendor_artisan_insurance_claims_id_refer",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/insurance/claims/{id}/work-response": {
+      "post": {
+        "summary": "Confirm or dispute insurer work on behalf of the original claimant.",
+        "operationId": "internalartisanPOST_vendor_artisan_insurance_claims_id_work_response",
         "security": [
           {
             "serviceToken": []

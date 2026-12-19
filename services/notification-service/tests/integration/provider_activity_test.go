@@ -1,9 +1,12 @@
 package integration
 
 import (
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/notification-service/internal/channels"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestProviderActivityTemplates(t *testing.T) {
@@ -16,6 +19,7 @@ func TestProviderActivityTemplates(t *testing.T) {
 	templates := map[string]string{
 		"publication": "TRANSACTIONAL", "staff": "ACCOUNT", "rfq": "ACTIVITY", "attendance": "TRANSACTIONAL",
 		"role":        "ACCOUNT",
+		"renewal":     "ACCOUNT",
 		"stock":       "ACTIVITY",
 		"order":       "TRANSACTIONAL",
 		"payment":     "TRANSACTIONAL",
@@ -97,5 +101,67 @@ func TestProviderActivityTemplates(t *testing.T) {
 
 	if got := len(h.email.Sent()); got != sent {
 		t.Fatal(got, sent)
+	}
+}
+
+func TestProviderWhatsAppConsentAndRetry(t *testing.T) {
+	h := newHarness(t)
+	recipient := ids.New()
+	path := "/internal/v1/notifications"
+	prefs := path + "/recipients/artisan/" + recipient.String() + "/preferences"
+	consent := func(enable bool) {
+		t.Helper()
+		r := h.do(call{method: "PUT", path: prefs, as: platform.ArtisanService, body: map[string]any{"preferences": []map[string]any{{"channel": "WHATSAPP", "category": "TRANSACTIONAL", "enabled": enable}}}})
+		if r.status != 200 || strings.Contains(string(r.body), "grant_id") {
+			t.Fatal(r.status, string(r.body))
+		}
+	}
+	queue := func(template, phone string, expected int) notification {
+		t.Helper()
+		key := ids.New().String()
+		req := map[string]any{"recipient": map[string]any{"recipient_domain": "artisan", "recipient_id": recipient}, "template_key": "artisan.provider_" + template, "channels": []string{"WHATSAPP"}, "caller_reference": key}
+		if phone != "" {
+			req["destinations"] = map[string]string{"phone": phone}
+		}
+		var n notification
+		for range 2 {
+			r := h.do(call{method: "POST", path: path, as: platform.ArtisanService, body: req, key: key})
+			if r.status != expected || strings.Contains(string(r.body), "whatsapp_grant:") {
+				t.Fatal(r.status, string(r.body))
+			}
+			if expected == 202 {
+				r.data(t, &n)
+			}
+		}
+		return n
+	}
+	if n := queue("job", "", 202); len(n.Deliveries) != 0 || n.suppressed("WHATSAPP") != "PREFERENCE_DISABLED" {
+		t.Fatal(n)
+	}
+	consent(true)
+	queue("job", "+12025550123", 400)
+	if n := queue("renewal", "", 202); len(n.Deliveries) != 0 {
+		t.Fatal("cross-category grant")
+	}
+	h.whatsapp.FailNext(&channels.Error{Kind: channels.Transient, Code: "BUSY"})
+	first := queue("job", "", 202)
+	if len(first.Deliveries) != 1 || h.dispatch() != 1 {
+		t.Fatal(first)
+	}
+	consent(false)
+	consent(true)
+	h.clock.advance(2 * time.Minute)
+	h.dispatch()
+	if h.eventTypes(first.NotificationID)["notification.failed.v1"] != 1 || len(h.whatsapp.Sent()) != 0 {
+		t.Fatal("old grant was reused")
+	}
+	h.whatsapp.FailNext(&channels.Error{Kind: channels.Transient, Code: "BUSY"})
+	second := queue("job", "", 202)
+	h.dispatch()
+	h.clock.advance(2 * time.Minute)
+	h.dispatch()
+	sent := h.whatsapp.Sent()
+	if len(sent) != 1 || !strings.HasPrefix(sent[0].Destination, "whatsapp_grant:") || !strings.Contains(sent[0].Body, "https://login.example.test/provider") || h.eventTypes(second.NotificationID)["notification.sent.v1"] != 1 {
+		t.Fatal("capture or retry failed")
 	}
 }

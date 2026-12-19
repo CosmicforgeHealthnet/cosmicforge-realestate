@@ -27,6 +27,12 @@ type ClaimEvidence struct {
 	Detail  string   `json:"detail"`
 	Files   []ids.ID `json:"evidence_media_ids"`
 }
+type ClaimWorkResponse struct {
+	Version int64  `json:"version"`
+	Digest  string `json:"confirmation_digest"`
+	Action  string `json:"action"`
+}
+
 type ClaimReceipt struct {
 	ID      ids.ID `json:"id"`
 	Version int64  `json:"version"`

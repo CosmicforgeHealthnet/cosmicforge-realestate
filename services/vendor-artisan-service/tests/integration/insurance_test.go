@@ -71,6 +71,33 @@ func (d *testInsurer) Reconcile(_ context.Context, q usecases.Referral) (usecase
 		r.DecisionRef = "inspection-reference"
 		r.Detail = "Inspect window on site."
 		r.SettlementRef = ""
+	case "REPAIR", "REPLACEMENT":
+		r.State = d.reply.Load().(string)
+		if r.State == "REPLACEMENT" && (q.FollowUp == nil || q.FollowUp.State != "DISPUTED" || q.FollowUp.DisputedWork != "work-REPAIR") {
+			return r, errors.New("missing claimant dispute")
+		}
+		r.DecisionRef = "order-" + r.State
+		r.SettlementRef = ""
+	case "DONE", "STALE_WORK", "REUSED", "BAD_REF":
+		if q.FollowUp == nil {
+			return r, errors.New("missing insurer work authorization")
+		}
+		w := q.FollowUp
+		r.State = "AWAITING_CONFIRMATION"
+		r.Detail = "Insurer supplied the completed work evidence."
+		r.DecisionRef = "report-" + w.State
+		r.SettlementRef = ""
+		digest := strings.Repeat("a", 64)
+		if w.State == "REPLACEMENT" && d.reply.Load() != "REUSED" {
+			digest = strings.Repeat("b", 64)
+		}
+		r.Work = &usecases.InsurerWork{Authorization: w.DecisionRef, Reference: "work-" + w.State, Remedy: w.State, CompletedAt: time.Now().UTC(), EvidenceDigest: digest}
+		if d.reply.Load() == "STALE_WORK" {
+			r.Work.CompletedAt = time.Now().Add(-24 * time.Hour)
+		}
+		if d.reply.Load() == "BAD_REF" {
+			r.Work.Authorization = "substituted"
+		}
 	case "DECLINED":
 		r.State = "DECLINED"
 		r.DecisionRef = "decline-reference"
@@ -81,7 +108,7 @@ func (d *testInsurer) Reconcile(_ context.Context, q usecases.Referral) (usecase
 }
 
 func TestProviderCoverage(t *testing.T) {
-	for _, name := range []string{"pending", "authority"} {
+	for _, name := range []string{"pending", "authority", "work"} {
 		t.Run(name, func(t *testing.T) {
 			ctx := t.Context()
 			proofs := map[string]map[string]any{}
@@ -171,7 +198,7 @@ func TestProviderCoverage(t *testing.T) {
 			t.Setenv("PAYMENT_SERVICE_URL", confirmation.URL)
 			k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 				rt.Cfg.Loader = config.New()
-				if name == "authority" {
+				if name != "pending" {
 					return usecases.NewWithInsurer(rt, insurer)
 				}
 				return usecases.New(rt)
@@ -297,6 +324,61 @@ func TestProviderCoverage(t *testing.T) {
 				t.Fatal(state)
 			}
 			expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": 3, "state": "PAID"}), 400)
+			if name == "work" {
+				step := func(v int, variant, want string, ok bool) map[string]any {
+					t.Helper()
+					insurer.reply.Store(variant)
+					expect(call(buyer, "POST", base+"/record-outcome", map[string]any{"version": v}), 202)
+					if err := k.App.Sweep(ctx); (err == nil) != ok {
+						t.Fatalf("%s: %v", variant, err)
+					}
+					info := expect(call(buyer, "GET", base, nil), 200)
+					if info["state"] != want || info["payment_receipt"] != nil || info["warranty_preserved"] != true {
+						t.Fatal("unexpected claim change", info)
+					}
+					assertClosureGuard(t, k, workspace, "ARTISAN", "INSURANCE_CLAIM", id, true)
+					return info
+				}
+				step(3, "INSPECTION", "INSPECTION", true)
+				step(4, "REPAIR", "REPAIR", true)
+				step(5, "STALE_WORK", "REPAIR", false)
+				step(5, "BAD_REF", "REPAIR", false)
+				first := step(5, "DONE", "AWAITING_CONFIRMATION", true)["work"].(map[string]any)
+				if first["remedy"] != "REPAIR" || first["evidence_digest"] != nil {
+					t.Fatal("incorrect work disclosure")
+				}
+				reply := domainkit.ClaimWorkResponse{Version: 6, Digest: first["confirmation_digest"].(string), Action: "DISPUTE"}
+				path := base + "/work-response"
+				expect(call(ids.New(), "POST", path, reply), 404)
+				expect(actor(owner, path, reply), 404)
+				if got := expect(call(buyer, "POST", path, reply), 202); got["state"] != "DISPUTED" {
+					t.Fatal(got)
+				}
+				expect(call(buyer, "POST", path, reply), 409)
+				step(7, "REPLACEMENT", "REPLACEMENT", true)
+				step(8, "REUSED", "REPLACEMENT", false)
+				second := step(8, "DONE", "AWAITING_CONFIRMATION", true)["work"].(map[string]any)
+				reply.Version = 9
+				reply.Action = "CONFIRM"
+				expect(call(buyer, "POST", path, reply), 409)
+				reply.Digest = second["confirmation_digest"].(string)
+				if got := expect(call(buyer, "POST", path, reply), 202); got["state"] != "FULFILLED" {
+					t.Fatal(got)
+				}
+				assertClosureGuard(t, k, workspace, "ARTISAN", "INSURANCE_CLAIM", id, false)
+				expect(call(buyer, "POST", path, reply), 409)
+				notice := "/vendor-artisan" + base + "/notice"
+				expect(k.Service(platform.AdminService, ids.Nil, "GET", notice, "", nil), 403)
+				n := expect(k.Service(platform.MarketplaceService, ids.Nil, "GET", notice, "", nil), 200)
+				var event ids.ID
+				if e := k.RT.Pool.QueryRow(ctx, `SELECT event_id FROM outbox_events WHERE aggregate_id=$1 AND event_type='artisan.claim.changed.v1' AND payload->>'state'='FULFILLED'`, id).Scan(&event); e != nil {
+					t.Fatal(e)
+				}
+				if n["event_id"] != event.String() || n["buyer_ref"] != buyer.String() || n["state"] != "FULFILLED" || n["version"] != 10.0 || len(n) != 5 {
+					t.Fatal("unexpected private claim notice", n)
+				}
+				return
+			}
 			version := 3
 			if name == "authority" {
 				for _, variant := range []string{"OUTAGE", "DIGEST", "POLICY", "CLAIM", "PAID", "EMPTY", "FOREIGN_CLAIMANT", "EXCESS", "FOREIGN_ISSUER", "PENDING", "INSPECTION"} {

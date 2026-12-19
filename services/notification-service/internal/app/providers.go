@@ -73,7 +73,7 @@ func ProviderNames() map[domain.Channel][]string {
 	for k := range smsProviders {
 		s = append(s, k)
 	}
-	return map[domain.Channel][]string{domain.ChannelPush: names(p), domain.ChannelEmail: names(e), domain.ChannelSMS: names(s)}
+	return map[domain.Channel][]string{domain.ChannelPush: names(p), domain.ChannelEmail: names(e), domain.ChannelSMS: names(s), domain.ChannelWhatsApp: {config.ProviderDev}}
 }
 
 // Senders builds the configured channel senders. A channel set to
@@ -81,6 +81,17 @@ func ProviderNames() map[domain.Channel][]string {
 // CHANNEL_NOT_CONFIGURED. Credentials come only from configuration.
 func Senders(ctx context.Context, cfg *config.Config) (channels.Registry, error) {
 	reg := channels.Registry{}
+	switch cfg.WhatsAppProvider {
+	case "", config.ProviderDisabled:
+	case config.ProviderDev:
+		capture, err := devCapture(domain.ChannelWhatsApp, cfg.DevCaptureFile)
+		if err != nil {
+			return nil, err
+		}
+		reg[domain.ChannelWhatsApp] = capture
+	default:
+		return nil, fmt.Errorf("unknown whatsapp provider %q", cfg.WhatsAppProvider)
+	}
 	if cfg.PushProvider != config.ProviderDisabled {
 		f, ok := pushProviders[cfg.PushProvider]
 		if !ok {

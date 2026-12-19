@@ -132,3 +132,33 @@ func TestCaptureFileOnlyForLocalDevAndTest(t *testing.T) {
 		t.Fatalf("capture file without a dev provider accepted: %v", err)
 	}
 }
+
+func TestWhatsAppCaptureIsLocalOnly(t *testing.T) {
+	for _, env := range []string{"staging", "production", "test", "development"} {
+		m := base(t, env)
+		m["NOTIFY_PUSH_PROVIDER"] = "disabled"
+		c, err := load(m, ModeWorker)
+		if err != nil || c.WhatsAppProvider != ProviderDisabled {
+			t.Fatal(env, err)
+		}
+		m["NOTIFY_WHATSAPP_PROVIDER"] = "dev"
+		_, err = load(m, ModeWorker)
+		if (err == nil) != (env == "test" || env == "development") {
+			t.Fatal(env, err)
+		}
+	}
+}
+
+func TestProviderPortalRequiresFixedHTTPS(t *testing.T) {
+	m := base(t, "test")
+	for _, bad := range []string{"http://login.example.test", "https://name@login.example.test", "https://login.example.test?next=/", "https://login.example.test/#abc", "https://login.example.test//another.test"} {
+		m["NOTIFY_PROVIDER_PORTAL_URL"] = bad
+		if _, err := load(m, ModeAPI); err == nil {
+			t.Fatal(bad)
+		}
+	}
+	m["NOTIFY_PROVIDER_PORTAL_URL"] = "https://login.example.test/provider"
+	if _, err := load(m, ModeAPI); err != nil {
+		t.Fatal(err)
+	}
+}

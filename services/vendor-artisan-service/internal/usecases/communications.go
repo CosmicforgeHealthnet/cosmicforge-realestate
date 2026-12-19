@@ -48,13 +48,14 @@ type communicationGrant struct {
 	Principal, Conversation, Assignment *ids.ID
 	Expires                             time.Time
 	Version                             int64
+	Consent                             communicationChoice
 }
 
-const memberColumns = `c.kind,c.resource_id,g.id,g.context_id,g.member_id,g.member_domain,g.state,g.principal_id,c.conversation_ref,g.assignment_id,g.expires_at,g.version`
+const memberColumns = `c.kind,c.resource_id,g.id,g.context_id,g.member_id,g.member_domain,g.state,g.principal_id,c.conversation_ref,g.assignment_id,g.expires_at,g.version,g.consent_version,g.peer_grant_id,g.consent_voice,g.consent_video,g.consent_direct`
 
 func readMember(row pgx.Row) (communicationGrant, error) {
 	var g communicationGrant
-	e := row.Scan(&g.Kind, &g.Resource, &g.ID, &g.Context, &g.Actor, &g.Domain, &g.State, &g.Principal, &g.Conversation, &g.Assignment, &g.Expires, &g.Version)
+	e := row.Scan(&g.Kind, &g.Resource, &g.ID, &g.Context, &g.Actor, &g.Domain, &g.State, &g.Principal, &g.Conversation, &g.Assignment, &g.Expires, &g.Version, &g.Consent.Version, &g.Consent.Peer, &g.Consent.Voice, &g.Consent.Video, &g.Consent.Direct)
 	if errors.Is(e, pgx.ErrNoRows) {
 		e = contextMissing()
 	}
@@ -143,6 +144,12 @@ func (s *svc) openCommunication(w http.ResponseWriter, r *http.Request) {
 			result.Audit = nil
 			return result, nil
 		}
+		// New membership invalidates every prior exchange agreement, even if the new
+		// member later leaves. A retry of an existing grant never resets it.
+		if _, e = tx.Exec(ctx, `UPDATE provider_communication_grants SET peer_grant_id=NULL, consent_version=consent_version+1, consent_voice=false,consent_video=false,consent_direct=false
+ WHERE context_id=$1 AND peer_grant_id IS NOT NULL`, g.Context); e != nil {
+			return domainkit.Change{}, e
+		}
 		return memberChange(g), s.contextEvent(ctx, tx, g.ID, g.State)
 	})
 }
@@ -174,11 +181,10 @@ func (s *svc) getCommunication(w http.ResponseWriter, r *http.Request) {
 		result["provider_display"] = display
 	}
 	if g.State == "ACTIVE" {
-		if !s.meet.ready(g) {
-			domainkit.Fail(w, r, apperrors.Unavailable("Communication authority unavailable."))
+		if err := s.communicationOptions(ctx, g, result); err != nil {
+			domainkit.Fail(w, r, err)
 			return
 		}
-		result["conversation_ref"] = g.Conversation
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	domainkit.Data(w, http.StatusOK, result)

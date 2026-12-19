@@ -50,6 +50,10 @@ func (t noticeTask) match(d noticeReceipt) bool {
 // Notification owns channel routing, consent switches, quiet hours, provider
 // retry and receipts. This lease retries only the idempotent request or read.
 func (s *svc) sweepNotices(ctx context.Context) error {
+	return errors.Join(s.queueRenewals(ctx), s.deliverNotices(ctx))
+}
+
+func (s *svc) deliverNotices(ctx context.Context) error {
 	_, e := s.rt.Pool.Exec(ctx, `WITH due AS(SELECT event_id,recipient_id FROM provider_activity_notices WHERE next_attempt<=now() AND (
   state='PENDING' AND (attempts>=5 OR expires_at<=now()) OR state='ACCEPTED' AND expires_at+interval '1 day'<=now())
   ORDER BY next_attempt,event_id LIMIT 100 FOR UPDATE SKIP LOCKED)
@@ -90,7 +94,7 @@ func (s *svc) advanceNotice(ctx context.Context, t noticeTask) error {
 		e := s.rt.Pool.QueryRow(ctx, `SELECT a.email,coalesce(p.restricted,false),coalesce(p.consent,false)
  FROM provider_activity_notices n JOIN domain_accounts a ON a.id=n.recipient_id LEFT JOIN provider_privacy_preferences p ON p.account_id=a.id
  WHERE n.event_id=$1 AND n.recipient_id=$2 AND n.expires_at>clock_timestamp() AND n.state='PENDING'
- AND a.status='ACTIVE' AND a.email_verified_at IS NOT NULL`+noticeAuthority+workforceNoticeAuthority, t.Event, t.Recipient).Scan(&email, &restricted, &consent)
+ AND a.status='ACTIVE' AND a.email_verified_at IS NOT NULL`+noticeAuthority+workforceNoticeAuthority+renewalNoticeAuthority, t.Event, t.Recipient).Scan(&email, &restricted, &consent)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return s.noticeDecision(ctx, t, nil, "INACTIVE", "RECIPIENT_UNAVAILABLE")
 		}
@@ -103,7 +107,11 @@ func (s *svc) advanceNotice(ctx context.Context, t noticeTask) error {
 		if !consent && t.Category == "ACTIVITY" {
 			return s.noticeDecision(ctx, t, nil, "SUPPRESSED", "NO_OPTIONAL_CONSENT")
 		}
-		body := map[string]any{"recipient": map[string]any{"recipient_domain": platform.DomainArtisan, "recipient_id": t.Recipient}, "template_key": t.Template, "channels": []string{"EMAIL", "PUSH"}, "variables": map[string]string{}, "destinations": map[string]string{"email": email}, "caller_reference": t.key()}
+		channels := []string{"EMAIL", "PUSH"}
+		if t.Category != "SECURITY" && !restricted {
+			channels = append(channels, "WHATSAPP")
+		}
+		body := map[string]any{"recipient": map[string]any{"recipient_domain": platform.DomainArtisan, "recipient_id": t.Recipient}, "template_key": t.Template, "channels": channels, "variables": map[string]string{}, "destinations": map[string]string{"email": email}, "caller_reference": t.key()}
 		req = httpx.Request{Method: "POST", Path: "/internal/v1/notifications", IdempotencyKey: t.key(), Body: body}
 	} else {
 		req = httpx.Request{Method: "GET", Path: "/internal/v1/notifications/" + t.Notification.String()}
@@ -126,7 +134,7 @@ func (s *svc) advanceNotice(ctx context.Context, t noticeTask) error {
 	}
 	sent, failed := 0, 0
 	for _, r := range d.Deliveries {
-		if r.Channel != "EMAIL" && r.Channel != "PUSH" {
+		if r.Channel != "EMAIL" && r.Channel != "PUSH" && (r.Channel != "WHATSAPP" || t.Category == "SECURITY") {
 			return s.noticeDecision(ctx, t, t.Notification, t.State, "RECEIPT_MISMATCH")
 		}
 		switch r.Status {

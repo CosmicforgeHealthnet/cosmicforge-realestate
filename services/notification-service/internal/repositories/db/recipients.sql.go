@@ -145,7 +145,7 @@ func (q *Queries) ListActivePushEndpoints(ctx context.Context, db DBTX, arg List
 }
 
 const listPreferences = `-- name: ListPreferences :many
-SELECT recipient_domain, recipient_id, category, channel, enabled, updated_at FROM notification_preferences WHERE recipient_domain = $1 AND recipient_id = $2 ORDER BY category, channel
+SELECT recipient_domain, recipient_id, category, channel, enabled, updated_at, grant_id FROM notification_preferences WHERE recipient_domain = $1 AND recipient_id = $2 ORDER BY category, channel
 `
 
 type ListPreferencesParams struct {
@@ -169,6 +169,7 @@ func (q *Queries) ListPreferences(ctx context.Context, db DBTX, arg ListPreferen
 			&i.Channel,
 			&i.Enabled,
 			&i.UpdatedAt,
+			&i.GrantID,
 		); err != nil {
 			return nil, err
 		}
@@ -206,9 +207,10 @@ func (q *Queries) RevokePushEndpoint(ctx context.Context, db DBTX, arg RevokePus
 }
 
 const upsertPreference = `-- name: UpsertPreference :exec
-INSERT INTO notification_preferences (recipient_domain, recipient_id, category, channel, enabled, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (recipient_domain, recipient_id, category, channel) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at
+INSERT INTO notification_preferences (recipient_domain, recipient_id, category, channel, enabled, updated_at, grant_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (recipient_domain, recipient_id, category, channel) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at,
+grant_id = CASE WHEN EXCLUDED.enabled THEN coalesce(notification_preferences.grant_id,EXCLUDED.grant_id) END
 `
 
 type UpsertPreferenceParams struct {
@@ -218,6 +220,7 @@ type UpsertPreferenceParams struct {
 	Channel         string
 	Enabled         bool
 	UpdatedAt       time.Time
+	GrantID         *ids.ID
 }
 
 func (q *Queries) UpsertPreference(ctx context.Context, db DBTX, arg UpsertPreferenceParams) error {
@@ -228,6 +231,7 @@ func (q *Queries) UpsertPreference(ctx context.Context, db DBTX, arg UpsertPrefe
 		arg.Channel,
 		arg.Enabled,
 		arg.UpdatedAt,
+		arg.GrantID,
 	)
 	return err
 }

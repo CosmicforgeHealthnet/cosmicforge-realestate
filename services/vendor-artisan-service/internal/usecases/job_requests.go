@@ -155,6 +155,9 @@ func (s *svc) requestJob(w http.ResponseWriter, r *http.Request) {
 		if !signedBuyer(ctx, in.Buyer) {
 			return missingJob()
 		}
+		if e := in.Urgent.ValidateSafety(); e != nil {
+			return e
+		}
 		if in.Triage != nil {
 			return apperrors.InvalidRequest("Supply request triage details only.")
 		}

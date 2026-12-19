@@ -110,7 +110,7 @@ func (s *svc) applyVisitFeedback(w http.ResponseWriter, r *http.Request, v domai
 				return domainkit.Change{}, apperrors.InvalidRequest("Confirm an independent review of completed work.")
 			}
 			for key, score := range in.Scores {
-				if !slices.Contains([]string{"quality", "cost_accuracy", "punctuality", "communication", "safety", "warranty", "cleanliness", "workmanship"}, key) || score < 1 || score > 5 {
+				if !reviewDimension("ARTISAN", key, score) {
 					return domainkit.Change{}, apperrors.InvalidRequest("Use applicable dimensions scored from one through five.")
 				}
 			}

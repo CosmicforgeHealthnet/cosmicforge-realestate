@@ -4349,6 +4349,49 @@
           }
         },
         {
+          "name": "POST /service-requests/safety-check",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-requests/safety-check",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-requests",
+                "safety-check"
+              ]
+            },
+            "description": "Ask the next safety question or receive emergency guidance. No visit is booked.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"incident\": \"\",\n  \"immediate_danger\": \"\",\n  \"hazard_present\": \"\",\n  \"safe_access\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /service-requests/triage-uploads",
           "request": {
             "method": "POST",
@@ -7795,6 +7838,51 @@
           }
         },
         {
+          "name": "POST /insurance/claims/{id}/work-response",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/insurance/claims/{{id}}/work-response",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "insurance",
+                "claims",
+                "{{id}}",
+                "work-response"
+              ]
+            },
+            "description": "Confirm or dispute evidence of completed insurer work without waiving existing rights.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"confirmation_digest\": \"\",\n  \"action\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /insurance/claims/{id}/record-outcome",
           "request": {
             "method": "POST",
@@ -7874,6 +7962,81 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"resource_type\": \"\",\n  \"resource_id\": \"{{resource_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /communications/contexts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/communications/contexts",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "communications",
+                "contexts"
+              ]
+            },
+            "description": "List currently authorized communication contexts. Use next_before for the next page."
+          }
+        },
+        {
+          "name": "POST /communications/contexts/{id}/consent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/communications/contexts/{{id}}/consent",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "communications",
+                "contexts",
+                "{{id}}",
+                "consent"
+              ]
+            },
+            "description": "Set or revoke your own voice, video and direct exchange preferences for one grant pair.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_id\": \"{{grant_id}}\",\n  \"peer_grant_id\": \"{{peer_grant_id}}\",\n  \"consent_version\": 1,\n  \"voice\": true,\n  \"video\": true,\n  \"direct_exchange\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8018,7 +8181,7 @@
                 "reviews"
               ]
             },
-            "description": "Submit one independent, unpaid review per completed relationship.",
+            "description": "Submit one independent, unpaid review per completed relationship. Artisan service ratings may include response.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"source_kind\": \"\",\n  \"source_id\": \"{{source_id}}\",\n  \"dimensions\": \"\",\n  \"independent\": \"\",\n  \"detail\": \"\"\n}",
@@ -739608,6 +739771,81 @@
           }
         },
         {
+          "name": "GET /communications/contexts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/communications/contexts",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "communications",
+                "contexts"
+              ]
+            },
+            "description": "List currently authorized communication contexts. Use next_before for the next page."
+          }
+        },
+        {
+          "name": "POST /communications/contexts/{id}/consent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/communications/contexts/{{id}}/consent",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "communications",
+                "contexts",
+                "{{id}}",
+                "consent"
+              ]
+            },
+            "description": "Set or revoke your own voice, video and direct exchange preferences for one grant pair.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_id\": \"{{grant_id}}\",\n  \"peer_grant_id\": \"{{peer_grant_id}}\",\n  \"consent_version\": 1,\n  \"voice\": true,\n  \"video\": true,\n  \"direct_exchange\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /communications/contexts/{id}",
           "request": {
             "method": "GET",
@@ -743917,6 +744155,51 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /insurance/claims/{id}/work-response",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/insurance/claims/{{id}}/work-response",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "insurance",
+                "claims",
+                "{{id}}",
+                "work-response"
+              ]
+            },
+            "description": "Confirm or dispute evidence of completed insurer work without waiving existing rights.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"confirmation_digest\": \"\",\n  \"action\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -750365,6 +750648,50 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /artisan/calendar/route-suggestions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/calendar/route-suggestions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "calendar",
+                "route-suggestions"
+              ]
+            },
+            "description": "Preview a same-day sequence with minimum region changes. Omit both planning-window fields to lock a stop. Accepted appointments are unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"time_zone\": \"\",\n  \"day\": \"\",\n  \"transfer_minutes\": 1,\n  \"visits\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -760088,6 +760415,81 @@
               }
             },
             {
+              "name": "GET /communications/contexts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/communications/contexts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "communications",
+                    "contexts"
+                  ]
+                },
+                "description": "List currently authorized communication contexts. Use next_before for the next page."
+              }
+            },
+            {
+              "name": "POST /communications/contexts/{id}/consent",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/communications/contexts/{{id}}/consent",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "communications",
+                    "contexts",
+                    "{{id}}",
+                    "consent"
+                  ]
+                },
+                "description": "Set or revoke your own voice, video and direct exchange preferences for one grant pair.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"grant_id\": \"{{grant_id}}\",\n  \"peer_grant_id\": \"{{peer_grant_id}}\",\n  \"consent_version\": 1,\n  \"voice\": true,\n  \"video\": true,\n  \"direct_exchange\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /communications/contexts/{id}",
               "request": {
                 "method": "GET",
@@ -764397,6 +764799,51 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /insurance/claims/{id}/work-response",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/insurance/claims/{{id}}/work-response",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "insurance",
+                    "claims",
+                    "{{id}}",
+                    "work-response"
+                  ]
+                },
+                "description": "Confirm or dispute evidence of completed insurer work without waiving existing rights.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"confirmation_digest\": \"\",\n  \"action\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -770845,6 +771292,50 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /artisan/calendar/route-suggestions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/calendar/route-suggestions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "calendar",
+                    "route-suggestions"
+                  ]
+                },
+                "description": "Preview a same-day sequence with minimum region changes. Omit both planning-window fields to lock a stop. Accepted appointments are unchanged.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"time_zone\": \"\",\n  \"day\": \"\",\n  \"transfer_minutes\": 1,\n  \"visits\": []\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -781348,6 +781839,81 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"resource_type\": \"\",\n  \"resource_id\": \"{{resource_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /communications/contexts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/communications/contexts",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "communications",
+                "contexts"
+              ]
+            },
+            "description": "List currently authorized communication contexts. Use next_before for the next page."
+          }
+        },
+        {
+          "name": "POST /communications/contexts/{id}/consent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/communications/contexts/{{id}}/consent",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "communications",
+                "contexts",
+                "{{id}}",
+                "consent"
+              ]
+            },
+            "description": "Set or revoke your own voice, video and direct exchange preferences for one grant pair.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_id\": \"{{grant_id}}\",\n  \"peer_grant_id\": \"{{peer_grant_id}}\",\n  \"consent_version\": 1,\n  \"voice\": true,\n  \"video\": true,\n  \"direct_exchange\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"

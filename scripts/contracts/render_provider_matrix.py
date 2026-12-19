@@ -155,6 +155,53 @@ def trace_index(model, anchors, original):
     }
 
 
+def legacy_report(model, tests):
+    """Check the private source crosswalk without requiring the document in CI."""
+    original = model["legacy_v5"]
+    if original["sha256"] != "c77223aa0d0a40d66142d17a012ef8cf1861ff977ade28458f1b4dc340a67ebc":
+        raise ValueError("Unexpected V5 source")
+    groups = {r["id"]: r for r in model["requirements"]}
+    rows = original["rows"]
+    sections = ["Overview"] + [f"A{i:02}" for i in range(1, 22)]
+    counts = Counter(r["kind"] for r in rows)
+    if counts != {"feature": 123, "journey": 5, "overview": 4, "conclusion": 1}:
+        raise ValueError("Incomplete V5 source review")
+    if list(dict.fromkeys(r["section"] for r in rows)) != sections:
+        raise ValueError("V5 section sequence changed")
+    leads = original["section_introductions"]
+    if [r["section"] for r in leads] != sections[1:20]:
+        raise ValueError("Missing V5 section introductions")
+    if any(not re.fullmatch("[0-9a-f]{64}", r["source_sha256"]) for r in rows + leads):
+        raise ValueError("Invalid source paragraph hash")
+    content = ["# Artisan V5.0 source review", "",
+               "The 22 July 2026 Word document is held privately. Its SHA-256 is "
+               f"`{original['sha256']}`. The [matrix](../vendor-artisan-requirements-matrix.json) "
+               "records each source paragraph hash over the UTF-8 text. Paragraphs count from one "
+               "in document order, including empty paragraphs and excluding table cells.", "",
+               "The 133 rows cover 123 feature bullets, five journeys, four overview paragraphs "
+               "and the conclusion. The nineteen section introductions qualify their following rows. "
+               "The section titles, journey headings, index and cover are organizational. "
+               "Topics below summarize the scope. The original source stays outside this repository.", "",
+               "The [backend matrix](../vendor-artisan-requirements-matrix.md) defines authority and limits. "
+               "A mapped feature can depend on an external activation. The [staging report](final-backend-certification.md) "
+               "explains how to verify every named check for a particular revision.", "",
+               "| Paragraph | Section | Topic | Requirement groups | Tests |", "| --- | --- | --- | --- | --- |"]
+    previous = 0
+    for row in rows:
+        number = row["paragraph"]
+        if number <= previous or row["id"] != f"V5-P{number:03}":
+            raise ValueError("Invalid V5 paragraph sequence")
+        previous = number
+        refs = row["requirements"]
+        targets = {name: path for key in refs for name, path in groups[key].get("test_sources", {}).items()}
+        named = verified_tests(row, tests)
+        if not named or not named.items() <= targets.items():
+            raise ValueError(f"Unmapped V5 test at {number}")
+        links = ", ".join(f"[{name}](../../../{path})" for name, path in named.items())
+        content.append(f"| {number} | {row['section']} | {cell(row['topic'])} | {', '.join(refs)} | {links} |")
+    return "\n".join(content) + "\n"
+
+
 def render():
     model = json.loads(MATRIX.read_text(encoding="utf-8"))
     rows = model["requirements"]
@@ -167,7 +214,7 @@ def render():
     out = ["# Vendor and Artisan backend evidence", "",
            f"The [working matrix]({MATRIX.name}) tracks {len(rows)} groups across 56 sections. "
            f"The source contains {total} review clauses under the splitting rules below. "
-           "Annex E identifies 21 earlier Artisan sections. Its crosswalk is limited to the source supplied in v1.1.", "",
+           "The [V5.0 source crosswalk](vendor-artisan/legacy-v5.md) maps all 21 earlier Artisan sections and the overview.", "",
            "The [clause index](vendor-artisan/acceptance-clauses.json) maps individual IDs to code, direct table and event references, handlers, access and scheduled work. "
            "Clauses inherit the group assessment until reviewed separately. Periods and semicolons separate clauses. "
            "Lists stay with their qualifiers. A linked test identifies a check to review. Its presence does not establish a pass. "
@@ -225,7 +272,8 @@ def render():
         out.extend(f"- {key} {link(path, name)}" for (name, path), key in checks.items())
     print(f"{total} source clauses in {len(rows)} groups, {dict(Counter(r['status'] for r in rows))}")
     index = DOC / "vendor-artisan/acceptance-clauses.json"
-    return {OUT: "\n".join(out) + "\n", index: json.dumps(trace, indent=2, ensure_ascii=False) + "\n"}
+    return {DOC / "vendor-artisan/legacy-v5.md": legacy_report(model, tests),
+            OUT: "\n".join(out) + "\n", index: json.dumps(trace, indent=2, ensure_ascii=False) + "\n"}
 
 
 if __name__ == "__main__":

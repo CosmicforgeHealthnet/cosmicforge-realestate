@@ -27,6 +27,8 @@ type ProviderOutcomeLine struct {
 	Reserved       int64  `json:"reserved_minor"`
 	Paid           int64  `json:"paid_minor"`
 	Refunded       int64  `json:"refunded_minor"`
+	Withheld       int64  `json:"withheld_minor"`
+	DisputedMinor  int64  `json:"disputed_minor"`
 	Disputed       bool   `json:"disputed"`
 	PayoutReversed bool   `json:"payout_reversed"`
 	RefundReversed bool   `json:"refund_reversed"`

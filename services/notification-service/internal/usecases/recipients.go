@@ -190,9 +190,13 @@ func (s *Service) preferences(ctx context.Context, q db.DBTX, r Recipient) (Pref
 	if err != nil {
 		return PreferencesView{}, err
 	}
+	channels := allChannels
+	if r.Domain == platform.DomainArtisan {
+		channels = append(channels[:len(channels):len(channels)], domain.ChannelWhatsApp)
+	}
 	v := PreferencesView{Recipient: r, AlwaysOn: []domain.Category{domain.CategorySecurity}}
 	for _, c := range configurable {
-		for _, ch := range allChannels {
+		for _, ch := range channels {
 			v.Preferences = append(v.Preferences, Preference{Category: c, Channel: ch, Enabled: !disabled[string(c)+"|"+string(ch)]})
 		}
 	}
@@ -232,14 +236,14 @@ func (s *Service) UpdatePreferences(ctx context.Context, p Principal, r Recipien
 	if err := AuthorizeRecipient(p, r); err != nil {
 		return PreferencesView{}, err
 	}
-	if len(u.Preferences) > 9 {
-		return PreferencesView{}, apperrors.InvalidRequest("At most 9 preferences may be set at once.")
+	if len(u.Preferences) > 12 {
+		return PreferencesView{}, apperrors.InvalidRequest("At most 12 preferences may be set at once.")
 	}
 	seen := map[string]bool{}
 	for _, pr := range u.Preferences {
 		k := string(pr.Category) + "|" + string(pr.Channel)
-		if !pr.Category.Configurable() || !domain.ValidChannel(pr.Channel) || seen[k] {
-			return PreferencesView{}, apperrors.InvalidRequest("Each preference needs a distinct configurable category (ACCOUNT, TRANSACTIONAL, ACTIVITY) and channel (PUSH, EMAIL, SMS); SECURITY is always on.")
+		if !pr.Category.Configurable() || !domain.ValidChannel(pr.Channel) || seen[k] || pr.Channel == domain.ChannelWhatsApp && r.Domain != platform.DomainArtisan {
+			return PreferencesView{}, apperrors.InvalidRequest("Each preference needs a distinct configurable category (ACCOUNT, TRANSACTIONAL, ACTIVITY) and channel (PUSH, EMAIL, SMS or provider WHATSAPP). SECURITY is always on.")
 		}
 		seen[k] = true
 	}
@@ -257,8 +261,13 @@ func (s *Service) UpdatePreferences(ctx context.Context, p Principal, r Recipien
 	err := s.withTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		now := s.now()
 		for _, pr := range u.Preferences {
+			var grant *ids.ID
+			if pr.Channel == domain.ChannelWhatsApp && pr.Enabled {
+				id := ids.New()
+				grant = &id
+			}
 			if err := s.q.UpsertPreference(ctx, tx, db.UpsertPreferenceParams{RecipientDomain: string(r.Domain), RecipientID: r.ID,
-				Category: string(pr.Category), Channel: string(pr.Channel), Enabled: pr.Enabled, UpdatedAt: now}); err != nil {
+				Category: string(pr.Category), Channel: string(pr.Channel), Enabled: pr.Enabled, UpdatedAt: now, GrantID: grant}); err != nil {
 				return err
 			}
 		}

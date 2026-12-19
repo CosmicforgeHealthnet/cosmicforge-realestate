@@ -132,14 +132,31 @@ func (s *svc) submitFeedback(report bool) http.HandlerFunc {
 					return domainkit.Change{}, apperrors.InvalidRequest("Provide a quality score and attest to an independent, unpaid review.")
 				}
 				for k, v := range in.Dimensions {
-					good := slices.Contains([]string{"quality", "cost_accuracy", "punctuality", "communication", "safety", "warranty"}, k) || scope.Role == "VENDOR" && k == "authenticity" || scope.Role == "ARTISAN" && (k == "cleanliness" || k == "workmanship")
-					if !good || v < 1 || v > 5 {
+					if !reviewDimension(scope.Role, k, v) {
 						return domainkit.Change{}, apperrors.InvalidRequest("Use applicable dimensions scored from one through five.")
 					}
 				}
 			}
 			return s.storeFeedback(ctx, tx, scope, kind, "BUYER", nil, in.FeedbackInput)
 		})
+	}
+}
+
+// Response is a scored aspect of the service, independent from a
+// provider's later public reply. Older reviews need only the quality score.
+func reviewDimension(role, key string, score int) bool {
+	if score < 1 || score > 5 {
+		return false
+	}
+	switch key {
+	case "quality", "cost_accuracy", "punctuality", "communication", "safety", "warranty":
+		return true
+	case "authenticity":
+		return role == "VENDOR"
+	case "response", "cleanliness", "workmanship":
+		return role == "ARTISAN"
+	default:
+		return false
 	}
 }
 

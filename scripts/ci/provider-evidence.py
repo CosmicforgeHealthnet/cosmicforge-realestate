@@ -119,6 +119,8 @@ def journey_results(sha, folder, staging_check=None):
         return entries
 
     return {"journeys": report(matrix["journeys"], "acceptance"),
+            "legacy_v5": report(matrix.get("legacy_v5", {}).get("rows", []), "topic"),
+            "legacy_document_sha256": matrix.get("legacy_v5", {}).get("sha256"),
             "requirements": report(matrix["requirements"], "requirement"),
             "contention": timings, "outboxes": queues, "test_logs_sha256": artifacts,
             "passing_logs": sorted(passing_logs),
@@ -134,13 +136,15 @@ def review_gaps(evidence):
     gaps = []
     if not evidence.get("five_gates_passed"):
         gaps.append("five successful staging workflows and twelve matching images")
-    for group, expected in (("requirements", 428), ("journeys", 43)):
+    for group, expected in (("requirements", 428), ("journeys", 43), ("legacy_v5", 133)):
         rows = evidence.get(group, [])
         if len(rows) != expected or len({r["id"] for r in rows}) != expected:
             gaps.append(f"{expected} distinct {group}")
         for row in rows:
             if row["status_in_reviewed_matrix"] != "DONE" or not row["reviewed_evidence_passed"]:
                 gaps.append(row["id"])
+    if evidence.get("legacy_document_sha256") != "c77223aa0d0a40d66142d17a012ef8cf1861ff977ade28458f1b4dc340a67ebc":
+        gaps.append("original Artisan V5.0 source")
     missing = {"crew", "rental", "role_pause", "stock"} - set(evidence.get("verified_load_scenarios", []))
     gaps.extend("load " + case for case in sorted(missing))
     required = {"verification-service", "artisan-service", "admin-service",
@@ -175,6 +179,9 @@ def staging_report(evidence):
         gate = evidence["gates"][key]
         label = f"[{key}]({gate['html_url']})" if gate.get("html_url") else key
         out.append(f"| {label} | {gate.get('conclusion') or gate['status']} | {gate.get('run_attempt', '-')} |")
+    if not gaps:
+        out.extend(["", "VENDOR_ARTISAN_BACKEND_COMPLETE \u2014 EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING",
+                    "", "428 requirement groups, 43 journeys and 133 Artisan V5.0 source paragraphs passed review."])
     if gaps:
         out.extend(["", "## Outstanding checks", "", ", ".join(gaps)])
     images = evidence.get("images", {})
@@ -196,10 +203,11 @@ def staging_report(evidence):
                 f"{len(evidence['unresolved_outboxes'])} observations have pending or dead entries.", "",
                 "The accompanying JSON contains timings, package paths, outbox observations and individual test log hashes. "
                 "The matrix status records the review at commit time. A passing test alone does not close a requirement."])
-    for key, heading in (("journeys", "Process journeys"), ("requirements", "Requirement groups")):
+    for key, heading in (("journeys", "Process journeys"), ("requirements", "Requirement groups"),
+                         ("legacy_v5", "Original Artisan V5.0 paragraphs")):
         out.extend(["", f"## {heading}", "",
                     "| ID | Matrix status | Evidence | Named checks |", "| --- | --- | --- | --- |"])
-        for row in evidence[key]:
+        for row in evidence.get(key, []):
             tests = [f"[{name}]({repo}/blob/{sha}/{item['source']}) ({item['result']})"
                      for name, item in row["tests"].items()]
             if row["source_check"]:
@@ -254,7 +262,7 @@ def collect(sha, folder, require_complete=False):
             github("run", "download", str(gates["backend"]["id"]), "--repo", REPO,
                    "--pattern", "backend-tests-*", "--dir", tmp)
             evidence.update(journey_results(sha, Path(tmp), evidence.get("staging_check")))
-        rows = evidence["requirements"] + evidence["journeys"]
+        rows = evidence["requirements"] + evidence["journeys"] + evidence["legacy_v5"]
         evidence["unverified_checks"] = [r["id"] for r in rows if not r["reviewed_evidence_passed"]]
         evidence["incomplete_scope"] = [r["id"] for r in rows if r["status_in_reviewed_matrix"] != "DONE"]
         evidence["unresolved_outboxes"] = [o for o in evidence["outboxes"] if o["pending"] or o["dead"]]

@@ -14,7 +14,7 @@ func categoryProofTypes(role string) (required, optional []string) {
 	case vendorRole:
 		return []string{"PRODUCT_PROVENANCE"}, []string{"COMMERCIAL_PERMIT", "FACILITY_DOCUMENT", "EQUIPMENT_DOCUMENT", "PRODUCT_CERTIFICATION", "PRODUCT_SAFETY"}
 	case Role:
-		return []string{"TRADE_QUALIFICATION", "WORK_EXPERIENCE"}, []string{"TRADE_REFERENCE", "PORTFOLIO", "TRADE_LICENCE", "CREW_CREDENTIAL", "TRADE_INSURANCE"}
+		return []string{"TRADE_QUALIFICATION", "WORK_EXPERIENCE"}, []string{"TRADE_REFERENCE", "PORTFOLIO", "TRADE_LICENCE", "CREW_CREDENTIAL", "TRADE_INSURANCE", "TRADE_CERTIFICATION", "TRADE_EQUIPMENT"}
 	default:
 		return nil, nil
 	}

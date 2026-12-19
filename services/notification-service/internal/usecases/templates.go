@@ -80,7 +80,7 @@ func ValidateTemplate(in *TemplateInput) error {
 	}
 	seen := map[string]bool{}
 	for _, c := range in.Channels {
-		if !domain.ValidChannel(domain.Channel(c)) || seen[c] {
+		if domain.Channel(c) == domain.ChannelWhatsApp || !domain.ValidChannel(domain.Channel(c)) || seen[c] {
 			return apperrors.InvalidRequest("channels must be distinct values of PUSH, EMAIL, SMS.")
 		}
 		seen[c] = true

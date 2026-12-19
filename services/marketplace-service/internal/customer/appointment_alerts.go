@@ -20,12 +20,15 @@ import (
 
 const AppointmentConsumer = "marketplace-appointment-alerts"
 
-var appointmentTopics = []string{"artisan.crew.changed.v1", "artisan.visit.changed.v1", "artisan.occurrence.alert.v1", "artisan.field.changed.v1", "artisan.product_recall.changed.v1", "artisan.restriction.changed.v1"}
+var appointmentTopics = []string{"artisan.crew.changed.v1", "artisan.visit.changed.v1", "artisan.occurrence.alert.v1", "artisan.field.changed.v1", "artisan.product_recall.changed.v1", "artisan.restriction.changed.v1", "artisan.claim.changed.v1"}
 
 // A broker message nominates a source event. It can never choose a buyer,
 // destination, template or message body.
 func AppointmentHandler() domainkit.Handler {
 	return domainkit.UpstreamHandler(platform.ArtisanService, appointmentTopics, func(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
+		if e.EventType == "artisan.claim.changed.v1" {
+			return queueClaim(ctx, tx, e)
+		}
 		if e.EventType == "artisan.restriction.changed.v1" {
 			return queueRestriction(ctx, tx, e)
 		}
@@ -73,6 +76,8 @@ type appointmentTask struct {
 	Topic, Kind, State  string
 	Attempts, Polls     int
 	Buyer, Notification *ids.ID
+	ClaimVersion        *int64
+	ClaimState          *string
 }
 
 func (s *svc) sweepAppointmentAlerts(ctx context.Context) error {
@@ -90,7 +95,7 @@ func (s *svc) sweepAppointmentAlerts(ctx context.Context) error {
  UPDATE customer_provider_alerts a SET attempts=attempts+(state='PENDING')::int,polls=polls+(state='ACCEPTED')::int,
  next_attempt=now()+CASE WHEN state='ACCEPTED' THEN interval '60 seconds'
  ELSE interval '1 minute'*power(2,attempts) END FROM due WHERE a.event_id=due.event_id
- RETURNING a.event_id,resource_id,event_type,kind,state,attempts,polls,buyer_id,notification_id`)
+ RETURNING a.event_id,resource_id,event_type,kind,state,attempts,polls,buyer_id,notification_id,claim_version,claim_state`)
 	if e != nil {
 		return e
 	}
@@ -114,7 +119,9 @@ func (s *svc) appointmentDecision(ctx context.Context, t appointmentTask, state 
 }
 
 func (s *svc) deliverAppointment(ctx context.Context, t appointmentTask) error {
-	if t.State == "PENDING" && t.Kind == "RECALLED" {
+	if t.State == "PENDING" && t.Kind == "CLAIM" {
+		return s.deliverClaim(ctx, t)
+	} else if t.State == "PENDING" && t.Kind == "RECALLED" {
 		var active bool
 		if e := s.rt.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM customer_provider_alerts a JOIN domain_accounts d ON d.id=a.buyer_id
    JOIN customer_recall_sources r ON r.event_id=a.recall_event_id AND r.recall_id=a.resource_id
@@ -161,7 +168,7 @@ func (s *svc) deliverAppointment(ctx context.Context, t appointmentTask) error {
 func (s *svc) appointmentHistory(w http.ResponseWriter, r *http.Request) {
 	rows, e := s.rt.Pool.Query(r.Context(), `SELECT jsonb_build_object('booking_id',booking_id,'kind',kind,'state',state,
  'created_at',created_at,'expires_at',expires_at) FROM customer_provider_alerts
- WHERE buyer_id=$1 AND kind<>'RECALLED' AND state NOT IN ('INACTIVE','EXPIRED') AND created_at>=now()-interval '30 days'
+ WHERE buyer_id=$1 AND kind NOT IN ('RECALLED','CLAIM') AND state NOT IN ('INACTIVE','EXPIRED') AND created_at>=now()-interval '30 days'
  ORDER BY event_id DESC LIMIT 100`, domainkit.ActorID(r.Context()))
 	if e != nil {
 		domainkit.Fail(w, r, e)

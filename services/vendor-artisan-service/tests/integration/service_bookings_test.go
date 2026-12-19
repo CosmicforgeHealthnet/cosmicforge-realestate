@@ -318,6 +318,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		expect(job("", request), 409)
 		lat = 65
 		window(time.Hour)
+		request.Urgent.Safety = &domainkit.SafetyAnswers{Danger: "NO", Hazard: "UNKNOWN", Access: "YES"}
+		expect(job("", request), 400)
+		request.Urgent.Safety.Hazard = "NO"
 		opened := job("", request)
 		expect(opened, 200)
 		dispatch := opened.Data()["dispatch"].(map[string]any)
@@ -942,6 +945,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		id := ids.New()
 		exec("INSERT INTO vendor_product_uploads(media_id,workspace_id,created_by,purpose,booking_id) VALUES($1,$2,$3,$4,$5)", id, workspace, owner, purpose, visitID)
 		return id
+	}
+	if !urgent && !trade && !team && !compensation {
+		exerciseOfflineFieldRecords(t, k, owner, visitID, photo)
 	}
 	var work *domainkit.VisitWork
 	if alternative != "" {

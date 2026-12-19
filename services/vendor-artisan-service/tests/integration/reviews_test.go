@@ -117,6 +117,10 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	feedback.Dimensions["quality"] = 6
 	expect(call(buyer, "POST", "/reviews", feedback), 400)
 	feedback.Dimensions["quality"] = 5
+	feedback.Dimensions["response"] = 0
+	expect(call(buyer, "POST", "/reviews", feedback), 400)
+	feedback.Dimensions["response"] = 5
+	feedback.Dimensions["communication"] = 4
 	entry := expect(call(buyer, "POST", "/reviews", feedback), 202)["id"].(string)
 	var classified bool
 	if err := k.RT.Pool.QueryRow(ctx, `SELECT provenance->>'legal_type'='BUSINESS' AND provenance->>'category_key'=c.category_key
@@ -166,7 +170,7 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	expect(post("/artisan/reviews/"+entry+"/respond"), 409)
 	sweep()
 	raw := string(read("services").Raw)
-	if !strings.Contains(raw, "Reviewed the original") || strings.Contains(raw, booking.String()) || strings.Contains(raw, buyer.String()) {
+	if !strings.Contains(raw, `"response":5`) || !strings.Contains(raw, "Reviewed the original") || strings.Contains(raw, booking.String()) || strings.Contains(raw, buyer.String()) {
 		t.Fatal(raw)
 	}
 	feedback.Dimensions = nil

@@ -28,13 +28,11 @@ func (s *Service) ProviderOutcome(ctx context.Context, id ids.ID) (ProviderOutco
  EXISTS(SELECT FROM financial_reversals r WHERE r.intent_id=i.intent_id),
  `+assignedRecovery+`,
  l.line_id,l.state,l.amount_minor,l.released_minor,l.reserved_minor,l.paid_minor,
- coalesce((SELECT sum(f.amount_minor) FROM refund_attempts f WHERE f.intent_id=i.intent_id AND f.line_id=l.line_id
- AND f.state='CONFIRMED_REFUNDED' AND NOT EXISTS(SELECT FROM financial_reversals r WHERE r.refund_id=f.refund_id)),0),
- EXISTS(SELECT FROM financial_cases k WHERE k.line_id=l.line_id AND k.state<>'CLOSED'),
+ `+providerAmounts+`,
  EXISTS(SELECT FROM payout_attempts t JOIN financial_reversals r USING(payout_id) WHERE t.line_id=l.line_id),
  EXISTS(SELECT FROM refund_attempts t JOIN financial_reversals r USING(refund_id) WHERE t.line_id=l.line_id)
  FROM beneficiary_authorities b JOIN allocation_lines l ON l.authority_id=b.authority_id AND l.wallet_id=b.wallet_id
- JOIN allocation_snapshots a ON a.allocation_id=l.allocation_id
+ `+providerAmountsJoin+` JOIN allocation_snapshots a ON a.allocation_id=l.allocation_id
  JOIN payment_intents i ON i.intent_id=a.intent_id
  JOIN locked_quotes q ON q.quote_id=i.locked_quote_id AND q.business_ref=b.business_ref
  WHERE b.authority_id=$1 AND b.source_service=$2 AND b.snapshot->>'domain'='artisan'
@@ -49,9 +47,10 @@ func (s *Service) ProviderOutcome(ctx context.Context, id ids.ID) (ProviderOutco
 		var line domainkit.ProviderOutcomeLine
 		prev := out.Allocation
 		if e = rows.Scan(&out.Authority, &out.Wallet, &out.Quote, &out.Intent, &out.Allocation, &out.Role, &out.Currency, &out.Collection, &out.Funded, &out.Reversed, &out.Recovery,
-			&line.ID, &line.State, &line.Allocated, &line.Released, &line.Reserved, &line.Paid, &line.Refunded, &line.Disputed, &line.PayoutReversed, &line.RefundReversed); e != nil {
+			&line.ID, &line.State, &line.Allocated, &line.Released, &line.Reserved, &line.Paid, &line.Refunded, &line.Withheld, &line.DisputedMinor, &line.PayoutReversed, &line.RefundReversed); e != nil {
 			return ProviderOutcome{}, e
 		}
+		line.Disputed = line.DisputedMinor > 0 || line.State == "DISPUTED"
 		if !prev.IsZero() && prev != out.Allocation {
 			return ProviderOutcome{}, core.Fail(409, "AMBIGUOUS_EARNINGS_AUTHORITY")
 		}

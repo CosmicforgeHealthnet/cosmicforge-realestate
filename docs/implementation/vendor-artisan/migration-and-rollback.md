@@ -4,6 +4,12 @@
 
 Use the [compatibility decision](../../architecture/VENDOR_ARTISAN_COMPATIBILITY.md), [schema catalogue](database-catalogue.md) and [migration manifest](../vendor-artisan-inventory.json). The manifest lists the ordered files and their SHA-256 values after LF normalization for every database owner. The release identity is the full staging commit plus its twelve immutable image references. Treat the API, worker, migration binary and catalogue task for the Provider as a single version. The user token issuer, broker producer and internal service identity remain artisan-service. The database remains artisan_db.
 
+## V5.0 reconciliation
+
+Provider 205 retains insurer work and event references. Version 206 binds consent versions to communication grants. Version 207 records renewal delivery decisions and 208 classifies trade certifications and equipment evidence. Marketplace 20 adds verified claim notices to its existing leased alert queue. Notification 16 adds two templates and 17 adds scoped consent. Apply Notification first, then Provider and Marketplace with workers paused. The original issuer and broker subjects stay unchanged.
+
+Do not remove evidence, consent grants or queued decisions to make a downgrade succeed. A populated rollback needs the protected recovery point and reconciliation of any later commitments. Restore the matching queue offsets and all affected services together.
+
 ## Before a separately authorized rollout
 
 1. Confirm that the five workflows passed at the release SHA. Record the last working digests, database versions, domain public key identifiers, ACL configuration and broker stream offsets. Preserve protected backups outside the checkout.

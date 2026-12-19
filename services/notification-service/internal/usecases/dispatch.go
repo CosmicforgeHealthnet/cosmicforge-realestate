@@ -14,6 +14,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 )
 
@@ -139,6 +140,15 @@ func (s *Service) begin(ctx context.Context, tx pgx.Tx, owner string, id ids.ID)
 	sender, ok := s.senders[domain.Channel(d.Channel)]
 	if !ok {
 		return prepared{}, s.failWithoutAttempt(ctx, tx, req, d, ErrNoSender)
+	}
+	if d.Channel == string(domain.ChannelWhatsApp) {
+		grant, err := s.whatsAppGrant(ctx, tx, Recipient{Domain: platform.Domain(req.RecipientDomain), ID: req.RecipientID}, domain.Category(req.Category))
+		if err != nil {
+			return prepared{}, err
+		}
+		if grant == "" || grant != d.Destination || sender.Name() != d.Provider {
+			return prepared{}, s.failWithoutAttempt(ctx, tx, req, d, "WHATSAPP_CONSENT_INACTIVE")
+		}
 	}
 	msg := channels.Message{DeliveryID: d.DeliveryID, Destination: d.Destination, Subject: deref(d.Subject), Body: d.Body, HTML: deref(d.HtmlBody)}
 	if len(d.Data) > 0 {

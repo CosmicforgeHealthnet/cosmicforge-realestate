@@ -37,7 +37,7 @@ type noticePreferences struct {
 func preferenceMatrix(prefs []noticePreference) map[string]bool {
 	m := map[string]bool{}
 	for _, p := range prefs {
-		if p.Enabled == nil || !slices.Contains([]string{"ACCOUNT", "ACTIVITY", "TRANSACTIONAL"}, p.Category) || !slices.Contains([]string{"PUSH", "EMAIL", "SMS"}, p.Channel) {
+		if p.Enabled == nil || !slices.Contains([]string{"ACCOUNT", "ACTIVITY", "TRANSACTIONAL"}, p.Category) || !slices.Contains([]string{"PUSH", "EMAIL", "SMS", "WHATSAPP"}, p.Channel) {
 			return nil
 		}
 		k := p.Category + ":" + p.Channel
@@ -79,7 +79,7 @@ func (s *svc) noticePreferences(w http.ResponseWriter, r *http.Request) {
 		view := reply.Data
 		values := preferenceMatrix(view.Preferences)
 		mismatch := apperrors.Unavailable("Notification preferences did not match the account or requested settings.")
-		if view.Recipient.ID != actor || view.Recipient.Domain != string(platform.DomainArtisan) || len(values) != 9 || !slices.Contains(view.Mandatory, "SECURITY") ||
+		if view.Recipient.ID != actor || view.Recipient.Domain != string(platform.DomainArtisan) || len(values) != 12 || !slices.Contains(view.Mandatory, "SECURITY") ||
 			in.Clear && view.Quiet != nil || in.Quiet != nil && (view.Quiet == nil || *view.Quiet != *in.Quiet) {
 			return mismatch
 		}

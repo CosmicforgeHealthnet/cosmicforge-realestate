@@ -37,13 +37,16 @@ var Machine = fsm.New(map[Status][]Status{
 type Channel string
 
 const (
-	ChannelPush  Channel = "PUSH"
-	ChannelEmail Channel = "EMAIL"
-	ChannelSMS   Channel = "SMS"
+	ChannelPush     Channel = "PUSH"
+	ChannelEmail    Channel = "EMAIL"
+	ChannelSMS      Channel = "SMS"
+	ChannelWhatsApp Channel = "WHATSAPP"
 )
 
 // ValidChannel reports a supported channel.
-func ValidChannel(c Channel) bool { return c == ChannelPush || c == ChannelEmail || c == ChannelSMS }
+func ValidChannel(c Channel) bool {
+	return c == ChannelPush || c == ChannelEmail || c == ChannelSMS || c == ChannelWhatsApp
+}
 
 // Category classifies notifications for preferences.
 type Category string
@@ -65,16 +68,16 @@ func (c Category) Configurable() bool {
 }
 
 // MaxAttempts per channel (bounded retry).
-var MaxAttempts = map[Channel]int{ChannelPush: 5, ChannelEmail: 6, ChannelSMS: 4}
+var MaxAttempts = map[Channel]int{ChannelPush: 5, ChannelEmail: 6, ChannelSMS: 4, ChannelWhatsApp: 4}
 
-// QuietHours defers non-critical PUSH and SMS deliveries.
+// QuietHours defers non-critical PUSH, SMS and WhatsApp deliveries.
 type QuietHours struct {
 	Start    time.Duration // offset from local midnight
 	End      time.Duration
 	Location *time.Location
 }
 
-// DeferUntil returns when a non-critical PUSH/SMS created at t may be sent.
+// DeferUntil returns when a non-critical PUSH/SMS/WhatsApp created at t may be sent.
 // Windows may cross midnight (e.g. 22:00-07:00).
 func (q QuietHours) DeferUntil(t time.Time) time.Time {
 	if q.Location == nil || q.Start == q.End {

@@ -135,12 +135,19 @@ def sweeps(src):
     for name, method in steps:
         require(name == method and method in methods, f"Unverified sweep {name}")
         file, body = methods[method]
-        # Two dispatchers delegate work to a second level.
+        # Dispatchers delegate work to a second level.
         helpers = {"sweep": ["expireCredentials", "reconcileWorkReports"],
-                   "sweepClaims": ["sweepClaimPayments", "sweepInsurerDecisions"]}
+                   "sweepClaims": ["sweepClaimPayments", "sweepInsurerDecisions"],
+                   "sweepNotices": ["queueRenewals", "deliverNotices"]}
         for called in helpers.get(method, []):
             require("s." + called + "(" in body, f"Check delegated sweep {called}")
-            body += methods[called][1]
+            delegate = methods[called][1]
+            if called == "queueRenewals":
+                batch = re.search(r"batch := make\(\[\]ids.ID, ([1-9]\d*)\)", delegate)
+                bound = "LIMIT cardinality($1::uuid[])"
+                require(batch and bound in delegate and "`, batch)" in delegate, "Unbounded queueRenewals")
+                delegate = delegate.replace(bound, "LIMIT " + batch[1])
+            body += delegate
         limits = sorted(set(re.findall(r"(?i)\blimit\s+([0-9$]+)", body)))
         require(limits, f"Missing batch limit for {name}")
         for statement in re.findall(r'[`"]((?:UPDATE |DELETE FROM )\w+ [^`"]+)[`"]', body):

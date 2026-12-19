@@ -15,7 +15,7 @@ func exerciseManagedFeedback(t *testing.T, k *domaintest.Kit, actor serviceauth.
 	t.Helper()
 	url := path + "/feedback"
 	v := domainkit.SupplyFeedbackCommand{Command: ids.MustParse(visit["command_id"].(string)), Request: ids.MustParse(visit["request_id"].(string)), Digest: visit["source_digest"].(string), EmailHash: strings.Repeat("a", 64)}
-	v.Input = domainkit.SupplyFeedbackInput{Kind: "REVIEW", Report: visit["report_digest"].(string), Version: 11, Independent: true, Detail: "Work inspected after correction", Scores: map[string]int{"quality": 4, "workmanship": 3}}
+	v.Input = domainkit.SupplyFeedbackInput{Kind: "REVIEW", Report: visit["report_digest"].(string), Version: 11, Independent: true, Detail: "Work inspected after correction", Scores: map[string]int{"quality": 4, "workmanship": 3, "response": 5}}
 	post := func(who serviceauth.Delegation, key string, want int) map[string]any {
 		t.Helper()
 		r := k.ServiceAs(platform.BusinessOperationsService, who, "POST", url, key, v)

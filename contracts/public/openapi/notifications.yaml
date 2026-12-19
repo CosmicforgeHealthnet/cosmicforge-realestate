@@ -11,7 +11,7 @@ info:
     Push is delivered through Firebase Cloud Messaging; register the device's FCM registration
     token after sign-in and revoke it on sign-out. SECURITY notifications are always delivered
     and cannot be disabled; other categories can be switched per channel, and non-critical
-    PUSH/SMS are held during quiet hours.
+    PUSH/SMS and opted-in provider WhatsApp alerts are held during quiet hours.
 servers:
   - url: https://api.cosmicforge.realestate
 security:

@@ -29,13 +29,16 @@ type invoiceWallet struct {
 	Currency  string `json:"currency"`
 	State     string `json:"state"`
 	Lines     []struct {
-		ID         ids.ID `json:"line_id"`
-		Allocation ids.ID `json:"allocation_id"`
-		State      string `json:"state"`
-		Amount     int64  `json:"amount_minor"`
-		Released   int64  `json:"released_minor"`
-		Reserved   int64  `json:"reserved_minor"`
-		Paid       int64  `json:"paid_minor"`
+		ID            ids.ID `json:"line_id"`
+		Allocation    ids.ID `json:"allocation_id"`
+		State         string `json:"state"`
+		Amount        int64  `json:"amount_minor"`
+		Released      int64  `json:"released_minor"`
+		Reserved      int64  `json:"reserved_minor"`
+		Paid          int64  `json:"paid_minor"`
+		Refunded      int64  `json:"refunded_minor"`
+		Withheld      int64  `json:"withheld_minor"`
+		DisputedMinor int64  `json:"disputed_minor"`
 	} `json:"lines"`
 	Payouts []invoicePayout `json:"payouts"`
 }
@@ -135,6 +138,11 @@ func (s *svc) checkedInvoiceWallet(ctx context.Context, authority, account, org 
 	v := result.Data
 	if v.Authority != authority || v.ID.ValidateV7() != nil || wallet != nil && *wallet != v.ID || v.Account != account || v.Role != role || v.Currency != "NGN" || v.State == "" {
 		return ctx, empty, unavailable
+	}
+	for _, line := range v.Lines {
+		if line.Withheld < 0 || line.Withheld > line.Amount || line.DisputedMinor < 0 || line.DisputedMinor > line.Withheld || line.Refunded < 0 || line.Refunded > line.Amount {
+			return ctx, empty, unavailable
+		}
 	}
 	return ctx, v, nil
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -28,6 +29,15 @@ func TestCustomerIncidentEvidenceAndClaim(t *testing.T) {
 			t.Error("missing replay key")
 		}
 		forwarded.Add(1)
+		if strings.HasSuffix(r.URL.Path, "/work-response") {
+			var in domainkit.ClaimWorkResponse
+			if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Digest != strings.Repeat("a", 64) || in.Version != 4 {
+				t.Error("wrong claim evidence")
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.ClaimReceipt{ID: id, Version: 5, State: "FULFILLED"}})
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.ClaimReceipt{ID: id, Version: 1, State: "OPEN"}})
 	}))
@@ -78,7 +88,13 @@ func TestCustomerIncidentEvidenceAndClaim(t *testing.T) {
 	if r := k.Actor(buyer, "GET", base, "", nil); r.Status != 200 {
 		t.Fatal(string(r.Raw))
 	}
-	if forwarded.Load() != 5 {
+	work := map[string]any{"version": 4, "confirmation_digest": strings.Repeat("a", 64), "action": "CONFIRM", "waive_warranty": true}
+	post(base+"/work-response", work, 400)
+	delete(work, "waive_warranty")
+	post(base+"/work-response", work, 202)
+	work["action"] = "DISPUTE"
+	post(base+"/work-response", work, 503)
+	if forwarded.Load() != 7 {
 		t.Fatal("unsafe request reached Provider")
 	}
 }

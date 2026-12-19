@@ -16,6 +16,8 @@ class ReviewEvidenceTest(unittest.TestCase):
         services = ["verification-service", "artisan-service", "admin-service",
                     "media-document-service", "notification-service"]
         evidence = {"requirements": rows, "journeys": rows[:43], "five_gates_passed": True,
+                    "legacy_v5": rows[:133],
+                    "legacy_document_sha256": "c77223aa0d0a40d66142d17a012ef8cf1861ff977ade28458f1b4dc340a67ebc",
                     "test_totals": {"pass": 1},
                     "passing_logs": [f"backend-tests-{x}" for x in range(13)] +
                     ["backend-tests-e2e-provider", "backend-tests-e2e-platform"],
@@ -24,7 +26,8 @@ class ReviewEvidenceTest(unittest.TestCase):
         check = MODULE["review_gaps"]
         self.assertEqual(check(evidence), [])
         self.assertTrue(check({}))
-        for key, value in [("requirements", rows[:-1]), ("journeys", []),
+        for key, value in [("requirements", rows[:-1]), ("journeys", []), ("legacy_v5", []),
+                           ("legacy_document_sha256", "unverified"),
                            ("five_gates_passed", False), ("test_totals", {"pass": 12, "skip": 1}),
                            ("passing_logs", evidence["passing_logs"][:-1]), ("nonpassing_cases", 1),
                            ("verified_load_scenarios", ["crew", "stock"]), ("outboxes", [])]:
@@ -71,6 +74,9 @@ class ReviewEvidenceTest(unittest.TestCase):
         self.assertIn(f"/blob/{sha}/tests/e2e/path_test.go", result)
         self.assertIn("| J39 | IN_PROGRESS | unverified |", result)
         self.assertNotIn("raw input excluded", result)
+        self.assertNotIn("VENDOR_ARTISAN_BACKEND_COMPLETE", result)
+        data["review_gaps"] = []
+        self.assertIn("VENDOR_ARTISAN_BACKEND_COMPLETE", report(data))
 
     def test_measured_stress_runs(self):
         package = "services/artisan-service/tests/integration"

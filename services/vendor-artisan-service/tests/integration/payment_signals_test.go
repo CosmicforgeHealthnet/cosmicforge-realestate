@@ -93,7 +93,7 @@ func exercisePaymentSignals(t *testing.T, k *domaintest.Kit, owner, session, wal
 			t.Fatal(v)
 		}
 		l := v["outcome"].(map[string]any)["lines"].([]any)[0].(map[string]any)
-		if l["paid_minor"] != paid || l["allocated_minor"] != 149000.0 {
+		if l["paid_minor"] != paid || l["allocated_minor"] != 149000.0 || l["withheld_minor"] != float64(value.Lines[0].Withheld) || l["disputed_minor"] != float64(value.Lines[0].DisputedMinor) {
 			t.Fatal(l)
 		}
 	}
@@ -109,6 +109,11 @@ func exercisePaymentSignals(t *testing.T, k *domaintest.Kit, owner, session, wal
 	check(0)
 	deliver("refund_state_changed", "refund", refund, map[string]any{"line_id": line, "refund_id": refund, "intent_id": q.Intent}, true)
 	deliver("case_opened", "financial_case", review, map[string]any{"case_id": review, "line_id": line, "intent_id": q.Intent}, true)
+	value.Lines[0].Withheld = 31000
+	value.Lines[0].DisputedMinor = 31000
+	value.Lines[0].Disputed = true
+	observed.Store(value)
+	check(0)
 	deliver("case_decided", "financial_case", review, map[string]any{"case_id": review}, true)
 	for key, id := range map[string]ids.ID{"refund_id": refund, "payout_id": payout, "intent_id": *q.Intent} {
 		reversal := ids.New()

@@ -127,7 +127,7 @@ func (s *svc) residentVisits(w http.ResponseWriter, r *http.Request) {
 				return apperrors.InvalidRequest("Submit an independent rating without attachments or contact details.")
 			}
 			for k, n := range review.Dimensions {
-				if !slices.Contains([]string{"quality", "cost_accuracy", "punctuality", "communication", "safety", "warranty", "cleanliness", "workmanship"}, k) || n < 1 || n > 5 {
+				if !reviewDimension("ARTISAN", k, n) {
 					return apperrors.InvalidRequest("Use applicable dimensions scored from one through five.")
 				}
 			}

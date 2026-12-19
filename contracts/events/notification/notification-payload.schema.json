@@ -18,7 +18,7 @@
     },
     "template_key": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"},
     "category": {"enum": ["SECURITY", "ACCOUNT", "TRANSACTIONAL", "ACTIVITY"]},
-    "channel": {"enum": ["PUSH", "EMAIL", "SMS"]},
+    "channel": {"enum": ["PUSH", "EMAIL", "SMS", "WHATSAPP"]},
     "status": {"enum": ["QUEUED", "SENT", "FAILED_FINAL"]},
     "attempts": {"type": "integer", "minimum": 0},
     "requested_by_service": {"type": "string"},

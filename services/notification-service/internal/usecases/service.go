@@ -34,14 +34,15 @@ const (
 
 // Options configures behaviour.
 type Options struct {
-	DispatchLease    time.Duration // visibility timeout of an in-flight provider call
-	SendTimeout      time.Duration // per provider call; must be < DispatchLease
-	RetryBase        time.Duration
-	RetryMax         time.Duration
-	ContentRetention time.Duration // rendered content is purged after this
-	DefaultLocale    string
-	Now              func() time.Time
-	Jitter           func(time.Duration) time.Duration
+	DispatchLease     time.Duration // visibility timeout of an in-flight provider call
+	SendTimeout       time.Duration // per provider call; must be < DispatchLease
+	RetryBase         time.Duration
+	RetryMax          time.Duration
+	ContentRetention  time.Duration // rendered content is purged after this
+	DefaultLocale     string
+	ProviderPortalURL string
+	Now               func() time.Time
+	Jitter            func(time.Duration) time.Duration
 }
 
 func (o *Options) defaults() {

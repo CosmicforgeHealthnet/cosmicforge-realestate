@@ -1,8 +1,8 @@
 # Staging readiness
 
-**PARTIAL**. These checks cover source configuration and disposable tests. No host rollout, live activation or production promotion is authorized.
+The [commit-specific report](final-backend-certification.md) determines whether CI has passed. These checks cover source configuration and disposable tests. No host rollout, live activation or production promotion is authorized.
 
-The [replacement build](checkpoint-cff365a.json) verified the updated image and all 46 process tests. [The certification record](final-backend-certification.md) lists the outstanding original-source review. Production promotion stays disabled by the completeness check until those requirements close.
+The [replacement build](checkpoint-cff365a.json) verified the updated image and all 46 process tests. The [original V5.0 review](legacy-v5.md) now links every feature to named checks. Recheck all results and digests for the exact release commit. The manual promotion gate requires the strict report and operator approvals.
 
 ## Candidate checks
 

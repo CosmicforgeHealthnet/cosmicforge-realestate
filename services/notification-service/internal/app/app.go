@@ -61,7 +61,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 	a.Outbox = outbox.NewStore(pool, cfg.SubjectPrefix)
 	a.Idem = idempotency.NewStore(pool, 30*time.Second, 24*time.Hour)
 	a.Service = usecases.New(pool, a.Outbox, a.Senders, usecases.Options{DispatchLease: cfg.DispatchLease, SendTimeout: cfg.SendTimeout,
-		RetryBase: cfg.RetryBase, RetryMax: cfg.RetryMax, ContentRetention: cfg.ContentRetention, DefaultLocale: cfg.DefaultLocale,
+		RetryBase: cfg.RetryBase, RetryMax: cfg.RetryMax, ContentRetention: cfg.ContentRetention, DefaultLocale: cfg.DefaultLocale, ProviderPortalURL: cfg.ProviderPortalURL,
 		Now: ov.Now, Jitter: ov.Jitter}, log)
 	a.Health = health.New(string(platform.NotificationService), cfg.Environment, 3*time.Second,
 		health.Check{Name: "postgres", Fn: database.Ping(pool)})

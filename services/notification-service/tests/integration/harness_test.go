@@ -79,15 +79,16 @@ func (c *clock) now() time.Time          { c.mu.Lock(); defer c.mu.Unlock(); ret
 func (c *clock) advance(d time.Duration) { c.mu.Lock(); defer c.mu.Unlock(); c.t = c.t.Add(d) }
 
 type harness struct {
-	t       *testing.T
-	db      *testkit.Database
-	app     *app.App
-	srv     *httptest.Server
-	fcm     *fakeFCM
-	email   *channels.Capture
-	sms     *channels.Capture
-	signers map[platform.Service]*serviceauth.Signer
-	clock   *clock
+	t        *testing.T
+	db       *testkit.Database
+	app      *app.App
+	srv      *httptest.Server
+	fcm      *fakeFCM
+	email    *channels.Capture
+	sms      *channels.Capture
+	whatsapp *channels.Capture
+	signers  map[platform.Service]*serviceauth.Signer
+	clock    *clock
 }
 
 var callers = []platform.Service{
@@ -117,13 +118,14 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	h.whatsapp = channels.NewCapture(domain.ChannelWhatsApp)
 	h.email, h.sms = channels.NewCapture(domain.ChannelEmail), channels.NewCapture(domain.ChannelSMS)
 	cfg := &config.Config{Environment: "test", DatabaseURL: security.NewSecret(h.db.URL), DBMaxConns: 10,
 		Identity: &serviceauth.Identity{Signer: selfSigner, Verifier: verifier}, SubjectPrefix: "realestate",
 		DispatchLease: time.Minute, SendTimeout: 5 * time.Second, RetryBase: 10 * time.Second, RetryMax: 80 * time.Second,
-		ContentRetention: 24 * time.Hour, DefaultLocale: "en"}
+		ContentRetention: 24 * time.Hour, DefaultLocale: "en", ProviderPortalURL: "https://login.example.test/provider"}
 	h.app, err = app.Build(context.Background(), cfg, logging.Discard(), app.Overrides{
-		Senders: channels.Registry{domain.ChannelPush: channels.Push(push), domain.ChannelEmail: channels.Email(h.email), domain.ChannelSMS: channels.SMS(h.sms)},
+		Senders: channels.Registry{domain.ChannelPush: channels.Push(push), domain.ChannelEmail: channels.Email(h.email), domain.ChannelSMS: channels.SMS(h.sms), domain.ChannelWhatsApp: h.whatsapp},
 		Now:     h.clock.now, Jitter: func(time.Duration) time.Duration { return 0 }})
 	if err != nil {
 		t.Fatal(err)

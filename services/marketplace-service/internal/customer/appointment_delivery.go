@@ -22,7 +22,9 @@ func (s *svc) sendAppointment(ctx context.Context, t appointmentTask) error {
 		template = "marketplace.visit_team"
 	}
 	ref := "visit:" + t.Event.String()
-	if t.Kind == "RECALLED" {
+	if t.Kind == "CLAIM" {
+		template, ref = "marketplace.claim_changed", "claim:"+t.Event.String()
+	} else if t.Kind == "RECALLED" {
 		ref = "recall:" + t.Event.String()
 	}
 	state, id := domainkit.PushReceipt(ctx, s.deps.Notifications, platform.MarketplaceService, *t.Buyer, ref, template, category, t.Notification)

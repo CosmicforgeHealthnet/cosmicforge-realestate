@@ -95,6 +95,7 @@ type NotificationPreference struct {
 	Channel         string
 	Enabled         bool
 	UpdatedAt       time.Time
+	GrantID         *ids.ID
 }
 
 type NotificationRequest struct {

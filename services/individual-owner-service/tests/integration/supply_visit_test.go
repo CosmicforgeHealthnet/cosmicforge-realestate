@@ -49,14 +49,23 @@ func TestOwnerSupplyVisit(t *testing.T) {
 		case "POST " + domainkit.SupplyPrefix, "GET " + domainkit.SupplyPrefix + "/" + pending.ID.String() + "/status":
 			data = out
 		case "GET " + domainkit.SupplyPrefix + "/" + booking.String() + "/visit/feedback", "POST " + domainkit.SupplyPrefix + "/" + booking.String() + "/visit/feedback":
+			kind, reason := "COMPLAINT", "WARRANTY"
 			if r.Method == "POST" {
 				var in domainkit.SupplyFeedbackCommand
-				if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Command != pending.ID || in.Request != out.ID || in.Digest != pending.Digest || len(in.EmailHash) != 64 || in.Input.Kind != "COMPLAINT" || in.Input.Version != 6 || in.Input.Report != report || r.Header.Get("Idempotency-Key") == "" {
+				if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Command != pending.ID || in.Request != out.ID || in.Digest != pending.Digest || len(in.EmailHash) != 64 || in.Input.Version != 6 || in.Input.Report != report || r.Header.Get("Idempotency-Key") == "" {
 					t.Error("wrong feedback authority")
+				}
+				if in.Input.Kind == "REVIEW" {
+					kind, reason = "REVIEW", ""
+					if in.Input.Scores["response"] != 4 || in.Input.Scores["quality"] != 5 || !in.Input.Independent || in.Input.Reason != "" {
+						t.Error("lost signed review scores")
+					}
+				} else if in.Input.Kind != "COMPLAINT" || in.Input.Reason != "WARRANTY" {
+					t.Error("wrong feedback kind")
 				}
 				w.WriteHeader(202)
 			}
-			response := domainkit.SupplyFeedbackReceipt{Version: 6, Report: report, Command: pending.ID, Request: out.ID, Booking: booking, Digest: pending.Digest, Items: []domainkit.SupplyFeedbackItem{{ID: feedbackID, Kind: "COMPLAINT", State: "PENDING", Reason: "WARRANTY", Created: nowStamp}}}
+			response := domainkit.SupplyFeedbackReceipt{Version: 6, Report: report, Command: pending.ID, Request: out.ID, Booking: booking, Digest: pending.Digest, Items: []domainkit.SupplyFeedbackItem{{ID: feedbackID, Kind: kind, State: "PENDING", Reason: reason, Created: nowStamp}}}
 			if malformed.Load() {
 				response.Request = ids.New()
 			}
@@ -104,6 +113,9 @@ func TestOwnerSupplyVisit(t *testing.T) {
 		t.Fatal(result)
 	}
 	feedback := visit + "/feedback"
+	review := domainkit.SupplyFeedbackInput{Kind: "REVIEW", Version: 6, Report: report, Independent: true, Detail: "Answered on the first visit", Scores: map[string]int{"response": 4, "quality": 5}}
+	h.expect(h.post(other, feedback, review), 404, "")
+	h.expect(h.post(o, feedback, review), 202, "")
 	in := domainkit.SupplyFeedbackInput{Kind: "COMPLAINT", Version: 6, Report: report, Reason: "WARRANTY", Detail: "Inspect the warranty period"}
 	h.expect(h.post(o, feedback, in), 202, "")
 	h.expect(h.get(other, feedback), 404, "")

@@ -47,7 +47,7 @@ All 98 contracts retain the artisan-service publisher. The six baseline schemas 
 | [artisan.bid.changed.v1](../../../contracts/events/artisans/artisan.bid.changed.v1.schema.json) | supplier_bid | - | id, state, version |
 | [artisan.booking.changed.v1](../../../contracts/events/artisans/artisan.booking.changed.v1.schema.json) | service_booking | - | id, service_id, state, version |
 | [artisan.category.eligibility_changed.v1](../../../contracts/events/artisans/artisan.category.eligibility_changed.v1.schema.json) | category_case | - | category_key, reason, role, state, version, workspace_id |
-| [artisan.claim.changed.v1](../../../contracts/events/artisans/artisan.claim.changed.v1.schema.json) | insurance_claim | - | id, state, version |
+| [artisan.claim.changed.v1](../../../contracts/events/artisans/artisan.claim.changed.v1.schema.json) | insurance_claim | Marketplace alerts | id, state, version |
 | [artisan.combined_checkout.changed.v1](../../../contracts/events/artisans/artisan.combined_checkout.changed.v1.schema.json) | commerce_hold | - | checkout_ref, state |
 | [artisan.command.committed.v1](../../../contracts/events/artisans/artisan.command.committed.v1.schema.json) | command | - | command_id, method, status_code |
 | [artisan.commerce_hold.updated.v1](../../../contracts/events/artisans/artisan.commerce_hold.updated.v1.schema.json) | commerce_hold | Marketplace commerce | checkout_ref, expires_at, quote_id, state |
@@ -189,7 +189,7 @@ The sweep holds one session advisory lock. The 55 named operations are eligible 
 | [expireServiceSlots](../../../services/vendor-artisan-service/internal/usecases/slot_expiry.go) | 100 | Yes |
 | [expireRequests](../../../services/vendor-artisan-service/internal/usecases/job_requests.go) | 1, 100 | Yes |
 | [sweepWorkforce](../../../services/vendor-artisan-service/internal/usecases/workforce_alerts.go) | 50 | No |
-| [sweepNotices](../../../services/vendor-artisan-service/internal/usecases/activity_notices.go) | 100, 15 | Yes |
+| [sweepNotices](../../../services/vendor-artisan-service/internal/usecases/activity_notices.go) | 100, 15, 50 | Yes |
 | [sendRequestAlerts](../../../services/vendor-artisan-service/internal/usecases/request_alerts.go) | 10, 100 | Yes |
 | [checkRequestAlerts](../../../services/vendor-artisan-service/internal/usecases/request_alerts.go) | 10 | Yes |
 | [expireWorkmanship](../../../services/vendor-artisan-service/internal/usecases/workmanship.go) | 100 | Yes |

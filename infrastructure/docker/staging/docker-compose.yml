@@ -238,6 +238,8 @@ services:
       NOTIFY_PUSH_PROVIDER: disabled
       NOTIFY_EMAIL_PROVIDER: disabled
       NOTIFY_SMS_PROVIDER: disabled
+      NOTIFY_WHATSAPP_PROVIDER: disabled
+      NOTIFY_PROVIDER_PORTAL_URL: ""
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/notification-service.env
         required: true
@@ -253,6 +255,8 @@ services:
       NOTIFY_PUSH_PROVIDER: disabled
       NOTIFY_EMAIL_PROVIDER: disabled
       NOTIFY_SMS_PROVIDER: disabled
+      NOTIFY_WHATSAPP_PROVIDER: disabled
+      NOTIFY_PROVIDER_PORTAL_URL: ""
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/notification-service.env
         required: true

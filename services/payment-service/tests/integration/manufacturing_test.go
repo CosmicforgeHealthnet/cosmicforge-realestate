@@ -300,8 +300,49 @@ func exerciseBookingFinancials(t *testing.T, booking, balance, company, pos, del
 		return
 	}
 	line := a.Lines[0].ID
+	checkAmounts := func(held, disputed, refunded int64) {
+		t.Helper()
+		current, err := f.l.ProviderWallet(provider, auth.ID)
+		if err != nil || len(current.Lines) != 1 || current.Lines[0].ID != line || current.Lines[0].Withheld != held || current.Lines[0].DisputedMinor != disputed || current.Lines[0].Refunded != refunded {
+			t.Fatalf("wallet amounts %+v %v", current, err)
+		}
+		snapshot, err := f.l.ProviderOutcome(worker, auth.ID)
+		if err != nil || len(snapshot.Lines) != 1 || snapshot.Lines[0].ID != line || snapshot.Lines[0].Withheld != held || snapshot.Lines[0].DisputedMinor != disputed || snapshot.Lines[0].Disputed != (disputed > 0) || snapshot.Lines[0].Refunded != refunded {
+			t.Fatalf("worker amounts %+v %v", snapshot, err)
+		}
+	}
+	checkAmounts(0, 0, 0)
+	if booking && model == "" {
+		for _, state := range []string{"HELD", "DISPUTED", "PROTECTED"} {
+			hold := lifecycle.Hold{State: state, EvidenceRef: "review-service", Approvers: []string{"first", "second"}}
+			if err := f.l.Hold(marketplace, line, hold, "line-"+state); err != nil {
+				t.Fatal(err)
+			}
+			switch state {
+			case "HELD":
+				checkAmounts(10000, 0, 0)
+			case "DISPUTED":
+				checkAmounts(10000, 10000, 0)
+			default:
+				checkAmounts(0, 0, 0)
+			}
+		}
+		partial := f.openCase(t, line, 3675, ev, "partial-booking")
+		checkAmounts(3675, 3675, 0)
+		review := lifecycle.CaseFact{ID: ids.New(), CaseID: partial.ID, Kind: "REVIEW", ActorRef: "reviewer", AuthorityRef: "review-authority", ReasonRef: "review", EvidenceIDs: []ids.ID{ev}}
+		if err := f.l.AppendCaseFact(admin(), review, "partial-review"); err != nil {
+			t.Fatal(err)
+		}
+		resolution := lifecycle.CaseDecision{CaseFact: lifecycle.CaseFact{ID: ids.New(), CaseID: partial.ID, Kind: "DECISION", ActorRef: "decision-maker", AuthorityRef: "decision-authority", ReasonRef: "restore", EvidenceIDs: []ids.ID{ev}}, Outcome: "RELEASE_TO_BENEFICIARY", ReviewerRef: "reviewer", ExecutorRef: "executor", Approvers: []string{"approver-a", "approver-b"}}
+		if err := f.l.DecideCase(admin(), resolution, "partial-restore"); err != nil {
+			t.Fatal(err)
+		}
+		checkAmounts(0, 0, 0)
+	}
 	c := f.openCase(t, line, 10000, ev, "manufacturing-deposit")
+	checkAmounts(10000, 10000, 0)
 	f.decide(t, c, ev)
+	checkAmounts(0, 0, 0)
 	refund, e := f.l.RequestRefund(admin(), lifecycle.RefundRequest{LineID: line, CaseID: c.ID, AmountMinor: 10000, Strategy: "ORIGINAL_INSTRUMENT", AuthorityRef: "reviewed-manufacturing", EvidenceIDs: []ids.ID{ev}, Approvers: []string{"a", "b"}}, "manufacturing-refund")
 	if e != nil {
 		t.Fatal(e)
@@ -324,4 +365,5 @@ func exerciseBookingFinancials(t *testing.T, booking, balance, company, pos, del
 		t.Fatal("confirmed refund", b, e)
 	}
 	checkOutcome(true, 0, 10000)
+	checkAmounts(0, 0, 10000)
 }

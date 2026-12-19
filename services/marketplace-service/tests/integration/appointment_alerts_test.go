@@ -37,7 +37,13 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 	final := recallEvent("RECALLED")
 	category := ids.New()
 	suspension := event("artisan.restriction.changed.v1", "category_case", category, map[string]any{"id": category, "version": 3, "state": "SUSPENDED", "buyer_id": ids.New()})
-	var restrictions, checks atomic.Int32
+	var restrictions, checks, claims atomic.Int32
+	claim := func() events.Envelope {
+		id := ids.New()
+		return event("artisan.claim.changed.v1", "insurance_claim", id, map[string]any{"id": id, "version": 3, "state": "AWAITING_CONFIRMATION", "buyer_ref": ids.New()})
+	}
+	current, old, internal, changed := claim(), claim(), claim(), claim()
+	var switched atomic.Bool
 	var buyer, other ids.ID
 	var approved atomic.Bool
 	var attempts, reminders, recalls atomic.Int32
@@ -49,6 +55,31 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 		}
 		var out any
 		switch r.URL.Path {
+		case "/internal/v1/vendor-artisan/insurance/claims/" + current.AggregateID.String() + "/notice",
+			"/internal/v1/vendor-artisan/insurance/claims/" + old.AggregateID.String() + "/notice",
+			"/internal/v1/vendor-artisan/insurance/claims/" + internal.AggregateID.String() + "/notice",
+			"/internal/v1/vendor-artisan/insurance/claims/" + changed.AggregateID.String() + "/notice":
+			for _, ev := range []events.Envelope{current, old, internal, changed} {
+				if !strings.Contains(r.URL.Path, ev.AggregateID.String()) {
+					continue
+				}
+				proof := map[string]any{"id": ev.AggregateID, "event_id": ev.EventID, "version": 3, "state": "AWAITING_CONFIRMATION", "buyer_ref": buyer}
+				switch ev.EventID {
+				case old.EventID:
+					proof["version"] = 4
+				case internal.EventID:
+					delete(proof, "buyer_ref")
+				case current.EventID:
+					if !approved.Load() {
+						proof["event_id"] = ids.New()
+					}
+				case changed.EventID:
+					if switched.Load() {
+						proof["buyer_ref"] = other
+					}
+				}
+				out = proof
+			}
 		case "/internal/v1/vendor-artisan/restriction-notices/" + suspension.EventID.String():
 			var in domainkit.RestrictionLookup
 			if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&in) != nil || r.URL.RawQuery != "" {
@@ -122,6 +153,19 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 					out["recipient"] = map[string]any{"recipient_domain": "marketplace", "recipient_id": other}
 				}
 				out["deliveries"] = []any{map[string]any{"channel": "PUSH", "status": "QUEUED"}}
+			case "marketplace.claim_changed":
+				if r.Header.Get("Idempotency-Key") == "claim:"+changed.EventID.String() && !switched.Swap(true) {
+					http.Error(w, "offline", http.StatusServiceUnavailable)
+					return
+				}
+				if !approved.Load() || r.Header.Get("Idempotency-Key") != "claim:"+current.EventID.String() {
+					t.Error("wrong claim authority")
+				}
+				claims.Add(1)
+				out["template_key"] = body["template_key"]
+				out["caller_reference"] = body["caller_reference"]
+				out["notification_id"] = ids.New()
+				out["suppressed"] = []any{map[string]any{"channel": "PUSH", "reason": "NO_ACTIVE_PUSH_ENDPOINT"}}
 			case "marketplace.provider_restriction":
 				restrictions.Add(1)
 				if !strings.HasPrefix(r.Header.Get("Idempotency-Key"), "restriction:") || checks.Load() < 2 {
@@ -204,6 +248,9 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
+	for _, ev := range []events.Envelope{current, old, internal, changed} {
+		apply(ev)
+	}
 	apply(crew)
 	apply(recallEvent("PENDING"))
 	apply(recallEvent("CLEARED"))
@@ -216,11 +263,16 @@ func TestMarketplaceAppointmentAlertsAndPaidRecalls(t *testing.T) {
 	approved.Store(true)
 	apply(due)
 	for range 5 {
+		apply(current)
 		apply(crew)
 		apply(due)
 		apply(final)
 		apply(suspension)
 		pump()
+	}
+	var inactive int
+	if err := k.RT.Pool.QueryRow(ctx, "SELECT COUNT(*) FROM customer_provider_alerts WHERE kind='CLAIM' AND state='INACTIVE'").Scan(&inactive); err != nil || inactive != 3 || claims.Load() != 1 || !switched.Load() {
+		t.Fatal("unverified claim sent or lost", err, inactive, claims.Load())
 	}
 	var scoped bool
 	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=2 AND count(*) FILTER(WHERE buyer_id=$1 AND state='SUPPRESSED')=1 AND count(*) FILTER(WHERE buyer_id=$2 AND state='INACTIVE')=1 FROM customer_restriction_notices WHERE event_id=$3`, buyer, other, suspension.EventID).Scan(&scoped); err != nil || !scoped || restrictions.Load() != 1 || checks.Load() != 2 {

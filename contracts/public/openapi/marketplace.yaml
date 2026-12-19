@@ -5895,6 +5895,57 @@
             }
           }
         }
+      },
+      "get": {
+        "summary": "List currently authorized communication contexts. Use next_before for the next page.",
+        "operationId": "marketplaceGET_communications_contexts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page."
+          }
+        ]
       }
     },
     "/api/v1/marketplace/communications/contexts/{id}": {
@@ -5948,6 +5999,101 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/marketplace/communications/contexts/{id}/consent": {
+      "post": {
+        "summary": "Set or revoke your own voice, video and direct exchange preferences for one grant pair.",
+        "operationId": "marketplacePOST_communications_contexts_id_consent",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "peer_grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "consent_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "voice": {
+                    "type": "boolean"
+                  },
+                  "video": {
+                    "type": "boolean"
+                  },
+                  "direct_exchange": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/marketplace/communications/contexts/{id}/participants/revoke": {
@@ -9007,6 +9153,97 @@
                 },
                 "required": [
                   "version"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/insurance/claims/{id}/work-response": {
+      "post": {
+        "summary": "Confirm or dispute evidence of completed insurer work without waiving existing rights.",
+        "operationId": "marketplacePOST_insurance_claims_id_work_response",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "confirmation_digest": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "enum": [
+                      "CONFIRM",
+                      "DISPUTE"
+                    ]
+                  }
+                },
+                "required": [
+                  "version",
+                  "confirmation_digest",
+                  "action"
                 ]
               }
             }
@@ -12448,6 +12685,11 @@
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 5
+                          },
+                          "response": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
                           }
                         }
                       }
@@ -12539,7 +12781,7 @@
         ]
       },
       "post": {
-        "summary": "Submit one independent, unpaid review per completed relationship.",
+        "summary": "Submit one independent, unpaid review per completed relationship. Artisan service ratings may include response.",
         "operationId": "marketplacePOST_reviews",
         "responses": {
           "202": {
@@ -16161,6 +16403,41 @@
                           }
                         }
                       },
+                      "safety_check": {
+                        "type": "object",
+                        "properties": {
+                          "immediate_danger": {
+                            "type": "string",
+                            "enum": [
+                              "YES",
+                              "NO",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "hazard_present": {
+                            "type": "string",
+                            "enum": [
+                              "YES",
+                              "NO",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "safe_access": {
+                            "type": "string",
+                            "enum": [
+                              "YES",
+                              "NO",
+                              "UNKNOWN"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "immediate_danger",
+                          "hazard_present",
+                          "safe_access"
+                        ],
+                        "additionalProperties": false
+                      },
                       "incident": {
                         "type": "string"
                       },
@@ -16188,6 +16465,101 @@
                   "description",
                   "access_requirements",
                   "deadline"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/service-requests/safety-check": {
+      "post": {
+        "summary": "Ask the next safety question or receive emergency guidance. No visit is booked.",
+        "operationId": "marketplacePOST_service_requests_safety_check",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "incident": {
+                    "type": "string"
+                  },
+                  "immediate_danger": {
+                    "type": "string",
+                    "enum": [
+                      "YES",
+                      "NO",
+                      "UNKNOWN"
+                    ]
+                  },
+                  "hazard_present": {
+                    "type": "string",
+                    "enum": [
+                      "YES",
+                      "NO",
+                      "UNKNOWN"
+                    ]
+                  },
+                  "safe_access": {
+                    "type": "string",
+                    "enum": [
+                      "YES",
+                      "NO",
+                      "UNKNOWN"
+                    ]
+                  }
+                },
+                "required": [
+                  "incident"
                 ]
               }
             }

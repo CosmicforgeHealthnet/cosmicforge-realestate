@@ -2,14 +2,13 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "DONE": 426,
-      "IN_PROGRESS": 2
+      "DONE": 428
     },
     "journeys": {
       "DONE": 43
     },
-    "public_per_prefix": 522,
-    "internal": 202,
+    "public_per_prefix": 526,
+    "internal": 206,
     "event_schemas": 98,
     "durables": 18,
     "sweep_calls": 55,
@@ -17,13 +16,13 @@
       "admin-service": 14,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 19,
+      "marketplace-service": 20,
       "media-document-service": 2,
-      "notification-service": 15,
+      "notification-service": 17,
       "payment-service": 14,
       "professional-services-service": 9,
       "property-manager-service": 25,
-      "vendor-artisan-service": 204,
+      "vendor-artisan-service": 208,
       "verification-service": 5
     }
   },
@@ -72,6 +71,7 @@
     "GET /api/v1/vendor-artisan/combined/installation-earnings",
     "GET /api/v1/vendor-artisan/combined/packages",
     "GET /api/v1/vendor-artisan/combined/transactions/{id}",
+    "GET /api/v1/vendor-artisan/communications/contexts",
     "GET /api/v1/vendor-artisan/communications/contexts/{id}",
     "GET /api/v1/vendor-artisan/complaints",
     "GET /api/v1/vendor-artisan/conflicts/declarations",
@@ -237,6 +237,7 @@
     "POST /api/v1/vendor-artisan/artisan/bookings/{id}/visit/start",
     "POST /api/v1/vendor-artisan/artisan/bookings/{id}/visit/submit",
     "POST /api/v1/vendor-artisan/artisan/bookings/{id}/visit/withdraw-change",
+    "POST /api/v1/vendor-artisan/artisan/calendar/route-suggestions",
     "POST /api/v1/vendor-artisan/artisan/claims/{id}/diagnose",
     "POST /api/v1/vendor-artisan/artisan/claims/{id}/reject",
     "POST /api/v1/vendor-artisan/artisan/claims/{id}/resolve",
@@ -310,6 +311,7 @@
     "POST /api/v1/vendor-artisan/combined/packages/{id}/publish",
     "POST /api/v1/vendor-artisan/combined/transactions/{id}/installation-earnings",
     "POST /api/v1/vendor-artisan/communications/contexts",
+    "POST /api/v1/vendor-artisan/communications/contexts/{id}/consent",
     "POST /api/v1/vendor-artisan/communications/contexts/{id}/participants/revoke",
     "POST /api/v1/vendor-artisan/complaints",
     "POST /api/v1/vendor-artisan/conflicts/declarations",
@@ -330,6 +332,7 @@
     "POST /api/v1/vendor-artisan/insurance/claims/{id}/evidence",
     "POST /api/v1/vendor-artisan/insurance/claims/{id}/record-outcome",
     "POST /api/v1/vendor-artisan/insurance/claims/{id}/refer",
+    "POST /api/v1/vendor-artisan/insurance/claims/{id}/work-response",
     "POST /api/v1/vendor-artisan/insurance/policies",
     "POST /api/v1/vendor-artisan/invitations/{id}/accept",
     "POST /api/v1/vendor-artisan/invitations/{id}/decline",
@@ -569,6 +572,7 @@
     "GET /internal/v1/vendor-artisan/commerce/goods-schedules/{id}",
     "GET /internal/v1/vendor-artisan/commerce/order-preferences/{id}",
     "GET /internal/v1/vendor-artisan/commerce/product-warranties/{id}",
+    "GET /internal/v1/vendor-artisan/communications/contexts",
     "GET /internal/v1/vendor-artisan/communications/contexts/{id}",
     "GET /internal/v1/vendor-artisan/complaints",
     "GET /internal/v1/vendor-artisan/contracts",
@@ -580,6 +584,7 @@
     "GET /internal/v1/vendor-artisan/customer-rfqs/{id}",
     "GET /internal/v1/vendor-artisan/equipment",
     "GET /internal/v1/vendor-artisan/insurance/claims/{id}",
+    "GET /internal/v1/vendor-artisan/insurance/claims/{id}/notice",
     "GET /internal/v1/vendor-artisan/job-requests",
     "GET /internal/v1/vendor-artisan/job-requests/{id}/clarifications",
     "GET /internal/v1/vendor-artisan/managed-supply/equipment",
@@ -669,6 +674,7 @@
     "POST /internal/v1/vendor-artisan/commerce/warranty-transfers",
     "POST /internal/v1/vendor-artisan/commerce/warranty-visits",
     "POST /internal/v1/vendor-artisan/communications/contexts",
+    "POST /internal/v1/vendor-artisan/communications/contexts/{id}/consent",
     "POST /internal/v1/vendor-artisan/communications/contexts/{id}/participants/revoke",
     "POST /internal/v1/vendor-artisan/complaints",
     "POST /internal/v1/vendor-artisan/contracts/{id}/accept",
@@ -698,6 +704,7 @@
     "POST /internal/v1/vendor-artisan/insurance/claims/{id}/evidence",
     "POST /internal/v1/vendor-artisan/insurance/claims/{id}/record-outcome",
     "POST /internal/v1/vendor-artisan/insurance/claims/{id}/refer",
+    "POST /internal/v1/vendor-artisan/insurance/claims/{id}/work-response",
     "POST /internal/v1/vendor-artisan/job-requests",
     "POST /internal/v1/vendor-artisan/job-requests/{id}/accept",
     "POST /internal/v1/vendor-artisan/job-requests/{id}/cancel",
@@ -1469,6 +1476,10 @@
       {
         "file": "00019_provider_watermarks.sql",
         "sha256_lf": "292a040082959f85071e12f86cca74bffcb6239f410e3ccfe43e8c4893c38585"
+      },
+      {
+        "file": "00020_claim_notices.sql",
+        "sha256_lf": "303919c9dd478ac0774a2b35e8554dea7f1aa218ffe3a832fbcd52dab3b13975"
       }
     ],
     "media-document-service": [
@@ -1541,6 +1552,14 @@
       {
         "file": "00015_restriction_notices.sql",
         "sha256_lf": "b635c8998a7d05e2da4ac15f1feca8b4122e58e7fe3a17b55144728c093f6a5d"
+      },
+      {
+        "file": "00016_claim_and_renewal.sql",
+        "sha256_lf": "e25486970f3810f5dc06715bcb0ba40159bf96167255b6a391b6020fab39a4be"
+      },
+      {
+        "file": "00017_whatsapp_consent.sql",
+        "sha256_lf": "864f5ece3e6b7cec3243583243593a7e0afb758892a69738d873d54b8cda9402"
       }
     ],
     "payment-service": [
@@ -3236,6 +3255,28 @@
       {
         "file": "00204_independent_incident_reports.sql",
         "sha256_lf": "3dfae5a261a4fbed6750877a309d2196146c6e809bbd2f2f3b2da56bd939d4cc",
+        "tables_introduced": []
+      },
+      {
+        "file": "00205_claim_work.sql",
+        "sha256_lf": "6c548f621ebeb91de02318b6197a52254b3f62d12597fc0366eb10051318a9bf",
+        "tables_introduced": [
+          "provider_claim_work"
+        ]
+      },
+      {
+        "file": "00206_communication_consent.sql",
+        "sha256_lf": "06bd17cbd7adde36b14ccb63cf73883b908b28508dbb6b09ff6f37001ede1d33",
+        "tables_introduced": []
+      },
+      {
+        "file": "00207_provider_renewal_notices.sql",
+        "sha256_lf": "da29d9f67c4d7a822663203fdcb83d2f19c25fd169c31fa9af1f7fd72dbf248b",
+        "tables_introduced": []
+      },
+      {
+        "file": "00208_trade_evidence.sql",
+        "sha256_lf": "27a421363586ad8be5268fe1a46155dff08fa32142112bc06bbdb868c29c686c",
         "tables_introduced": []
       }
     ],

@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     Service-to-service API of notification-service (owner of notification_db).
-    System-to-user notifications only (PUSH via Firebase Cloud Messaging, EMAIL, SMS);
+    System-to-user notifications only (PUSH via Firebase Cloud Messaging, EMAIL, SMS, opt-in WhatsApp);
     human-to-human messaging, voice and video belong to CF Meet. Firebase is used only
     as a push transport, never as a data store. Email and SMS are provider-neutral: adapters are
     selected by configuration and no production email or SMS provider is implied by this API.
@@ -23,14 +23,17 @@ info:
 
     Delivery: one delivery per channel destination (per active push endpoint for PUSH).
     QUEUED → DISPATCHING → SENT | RETRY_SCHEDULED | FAILED_FINAL; RETRY_SCHEDULED → DISPATCHING.
-    Retries are bounded (PUSH 5, EMAIL 6, SMS 4 attempts) with exponential backoff honouring
+    Retries are bounded (PUSH 5, EMAIL 6, SMS 4, WHATSAPP 4 attempts) with exponential backoff honouring
     provider Retry-After, and never beyond the template TTL. Delivery is at-least-once: a
     worker crash after the provider accepted a message is recorded as an UNKNOWN attempt and
     retried, so rare duplicates are possible. SENT means provider acceptance; receipts are
     tracked separately (`receipt_status`).
 
     Policy: SECURITY notifications ignore opt-outs and quiet hours. Other categories respect
-    per-channel preferences; non-critical PUSH and SMS are deferred during quiet hours.
+    per-channel preferences; non-critical PUSH, SMS and WHATSAPP are deferred during quiet hours.
+    WHATSAPP is disabled by default. Only fixed non-security Provider alerts
+    support it. Consent defaults off per Artisan category and is rechecked
+    on each attempt. Local capture uses an opaque grant without a phone number.
 servers:
   - url: http://notification-service:8080
 security:
@@ -202,7 +205,7 @@ components:
   schemas:
     UUIDv7: {type: string, format: uuid}
     Domain: {enum: [marketplace, individual-owner, business-operations, property-manager, artisan, professional-services, admin]}
-    Channel: {enum: [PUSH, EMAIL, SMS]}
+    Channel: {enum: [PUSH, EMAIL, SMS, WHATSAPP]}
     Category: {enum: [SECURITY, ACCOUNT, TRANSACTIONAL, ACTIVITY]}
     Recipient:
       type: object
@@ -315,7 +318,7 @@ components:
     PreferencesUpdate:
       type: object
       properties:
-        preferences: {type: array, maxItems: 9, items: {$ref: "#/components/schemas/Preference"}}
+        preferences: {type: array, maxItems: 12, items: {$ref: "#/components/schemas/Preference"}}
         quiet_hours: {oneOf: [{$ref: "#/components/schemas/QuietHours"}, {type: "null"}]}
     TemplateInput:
       type: object

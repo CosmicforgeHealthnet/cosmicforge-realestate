@@ -1805,6 +1805,131 @@
         ]
       }
     },
+    "/api/v1/artisan/artisan/calendar/route-suggestions": {
+      "post": {
+        "summary": "Preview a same-day sequence with minimum region changes. Omit both planning-window fields to lock a stop. Accepted appointments are unchanged.",
+        "operationId": "artisanPOST_artisan_calendar_route_suggestions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "time_zone": {
+                    "type": "string"
+                  },
+                  "day": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "transfer_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 180
+                  },
+                  "visits": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "booking_id",
+                        "version"
+                      ],
+                      "dependentRequired": {
+                        "earliest_start": [
+                          "latest_end"
+                        ],
+                        "latest_end": [
+                          "earliest_start"
+                        ]
+                      },
+                      "properties": {
+                        "booking_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "earliest_start": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "latest_end": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "workspace_id",
+                  "time_zone",
+                  "day",
+                  "transfer_minutes",
+                  "visits"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/artisan/claims/{id}/diagnose": {
       "post": {
         "summary": "Record workmanship findings.",
@@ -11248,6 +11373,56 @@
             }
           }
         }
+      },
+      "get": {
+        "summary": "List currently authorized communication contexts. Use next_before for the next page.",
+        "operationId": "artisanGET_communications_contexts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page."
+          }
+        ]
       }
     },
     "/api/v1/artisan/communications/contexts/{id}": {
@@ -11300,6 +11475,100 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/artisan/communications/contexts/{id}/consent": {
+      "post": {
+        "summary": "Set or revoke your own voice, video and direct exchange preferences for one grant pair.",
+        "operationId": "artisanPOST_communications_contexts_id_consent",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "peer_grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "consent_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "voice": {
+                    "type": "boolean"
+                  },
+                  "video": {
+                    "type": "boolean"
+                  },
+                  "direct_exchange": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/artisan/communications/contexts/{id}/participants/revoke": {
@@ -14393,6 +14662,96 @@
         }
       }
     },
+    "/api/v1/artisan/insurance/claims/{id}/work-response": {
+      "post": {
+        "summary": "Confirm or dispute evidence of completed insurer work without waiving existing rights.",
+        "operationId": "artisanPOST_insurance_claims_id_work_response",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "confirmation_digest": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "enum": [
+                      "CONFIRM",
+                      "DISPUTE"
+                    ]
+                  }
+                },
+                "required": [
+                  "version",
+                  "confirmation_digest",
+                  "action"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/insurance/policies": {
       "get": {
         "summary": "List own policy versions and Verification readback.",
@@ -15487,7 +15846,7 @@
                 "properties": {
                   "preferences": {
                     "type": "array",
-                    "maxItems": 9,
+                    "maxItems": 12,
                     "items": {
                       "type": "object",
                       "properties": {
@@ -15502,7 +15861,8 @@
                           "enum": [
                             "EMAIL",
                             "PUSH",
-                            "SMS"
+                            "SMS",
+                            "WHATSAPP"
                           ]
                         },
                         "enabled": {
@@ -38477,7 +38837,9 @@
                         "PORTFOLIO",
                         "TRADE_LICENCE",
                         "CREW_CREDENTIAL",
-                        "TRADE_INSURANCE"
+                        "TRADE_INSURANCE",
+                        "TRADE_CERTIFICATION",
+                        "TRADE_EQUIPMENT"
                       ]
                     }
                   }
@@ -38779,7 +39141,9 @@
                         "PORTFOLIO",
                         "TRADE_LICENCE",
                         "CREW_CREDENTIAL",
-                        "TRADE_INSURANCE"
+                        "TRADE_INSURANCE",
+                        "TRADE_CERTIFICATION",
+                        "TRADE_EQUIPMENT"
                       ]
                     }
                   }
@@ -41857,7 +42221,9 @@
                         "PORTFOLIO",
                         "TRADE_LICENCE",
                         "CREW_CREDENTIAL",
-                        "TRADE_INSURANCE"
+                        "TRADE_INSURANCE",
+                        "TRADE_CERTIFICATION",
+                        "TRADE_EQUIPMENT"
                       ]
                     }
                   },
@@ -43896,6 +44262,131 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/calendar/route-suggestions": {
+      "post": {
+        "summary": "Preview a same-day sequence with minimum region changes. Omit both planning-window fields to lock a stop. Accepted appointments are unchanged.",
+        "operationId": "vendor_artisanPOST_artisan_calendar_route_suggestions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "time_zone": {
+                    "type": "string"
+                  },
+                  "day": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "transfer_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 180
+                  },
+                  "visits": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 8,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "booking_id",
+                        "version"
+                      ],
+                      "dependentRequired": {
+                        "earliest_start": [
+                          "latest_end"
+                        ],
+                        "latest_end": [
+                          "earliest_start"
+                        ]
+                      },
+                      "properties": {
+                        "booking_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "earliest_start": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "latest_end": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "workspace_id",
+                  "time_zone",
+                  "day",
+                  "transfer_minutes",
+                  "visits"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/vendor-artisan/artisan/claims/{id}/diagnose": {
@@ -53341,6 +53832,56 @@
             }
           }
         }
+      },
+      "get": {
+        "summary": "List currently authorized communication contexts. Use next_before for the next page.",
+        "operationId": "vendor_artisanGET_communications_contexts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page."
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/communications/contexts/{id}": {
@@ -53393,6 +53934,100 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/vendor-artisan/communications/contexts/{id}/consent": {
+      "post": {
+        "summary": "Set or revoke your own voice, video and direct exchange preferences for one grant pair.",
+        "operationId": "vendor_artisanPOST_communications_contexts_id_consent",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "peer_grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "consent_version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "voice": {
+                    "type": "boolean"
+                  },
+                  "video": {
+                    "type": "boolean"
+                  },
+                  "direct_exchange": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/vendor-artisan/communications/contexts/{id}/participants/revoke": {
@@ -56486,6 +57121,96 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/insurance/claims/{id}/work-response": {
+      "post": {
+        "summary": "Confirm or dispute evidence of completed insurer work without waiving existing rights.",
+        "operationId": "vendor_artisanPOST_insurance_claims_id_work_response",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "confirmation_digest": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "enum": [
+                      "CONFIRM",
+                      "DISPUTE"
+                    ]
+                  }
+                },
+                "required": [
+                  "version",
+                  "confirmation_digest",
+                  "action"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/insurance/policies": {
       "get": {
         "summary": "List own policy versions and Verification readback.",
@@ -57580,7 +58305,7 @@
                 "properties": {
                   "preferences": {
                     "type": "array",
-                    "maxItems": 9,
+                    "maxItems": 12,
                     "items": {
                       "type": "object",
                       "properties": {
@@ -57595,7 +58320,8 @@
                           "enum": [
                             "EMAIL",
                             "PUSH",
-                            "SMS"
+                            "SMS",
+                            "WHATSAPP"
                           ]
                         },
                         "enabled": {
@@ -80570,7 +81296,9 @@
                         "PORTFOLIO",
                         "TRADE_LICENCE",
                         "CREW_CREDENTIAL",
-                        "TRADE_INSURANCE"
+                        "TRADE_INSURANCE",
+                        "TRADE_CERTIFICATION",
+                        "TRADE_EQUIPMENT"
                       ]
                     }
                   }
@@ -80872,7 +81600,9 @@
                         "PORTFOLIO",
                         "TRADE_LICENCE",
                         "CREW_CREDENTIAL",
-                        "TRADE_INSURANCE"
+                        "TRADE_INSURANCE",
+                        "TRADE_CERTIFICATION",
+                        "TRADE_EQUIPMENT"
                       ]
                     }
                   }
@@ -83950,7 +84680,9 @@
                         "PORTFOLIO",
                         "TRADE_LICENCE",
                         "CREW_CREDENTIAL",
-                        "TRADE_INSURANCE"
+                        "TRADE_INSURANCE",
+                        "TRADE_CERTIFICATION",
+                        "TRADE_EQUIPMENT"
                       ]
                     }
                   },
