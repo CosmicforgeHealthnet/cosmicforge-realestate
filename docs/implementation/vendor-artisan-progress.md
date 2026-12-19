@@ -2,11 +2,21 @@
 
 ## Session handoff, 19 December 2026
 
-This is a partial implementation on `staging`. Read [the specification](../specifications/vendor-artisan-master-backend-v1.1.md), [the working matrix](vendor-artisan-requirements-matrix.json) and [the compatibility plan](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) before continuing. The [human-readable matrix](vendor-artisan-requirements-matrix.md) links all 428 groups to their source clauses. 420 groups have local evidence for the stated scope and 8 are in progress. J01, J02, J03, J04, J05, J06, J07, J08, J09, J10, J11, J12, J13, J14, J15, J16, J17, J18, J19, J20, J21, J22, J23, J24, J25, J26, J27, J28, J29, J30, J31, J32, J33, J34, J35, J36, J37, J38, J39, J40, J41 and J42 have local acceptance evidence. The remaining 1 journeys are in progress. These counts describe the working tree and have no final CI attestation. A passing feature test does not certify a whole journey.
+This is a partial implementation on `staging`. Read [the specification](../specifications/vendor-artisan-master-backend-v1.1.md), [the working matrix](vendor-artisan-requirements-matrix.json) and [the compatibility plan](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) before continuing. The [human-readable matrix](vendor-artisan-requirements-matrix.md) links all 428 groups to their source clauses. 423 groups have local evidence for the stated scope and 5 are in progress. J01, J02, J03, J04, J05, J06, J07, J08, J09, J10, J11, J12, J13, J14, J15, J16, J17, J18, J19, J20, J21, J22, J23, J24, J25, J26, J27, J28, J29, J30, J31, J32, J33, J34, J35, J36, J37, J38, J39, J40, J41 and J42 have local acceptance evidence. J43 is still in progress. These counts describe the working tree and have no final CI attestation. A passing feature test does not certify a whole journey.
 
-The canonical public prefix is `/api/v1/vendor-artisan`. Preserve the legacy prefix and service identity while J39 is open. The Provider source is in `services/artisan-service`. The two web clients are in `apps/artisan/web` and `apps/marketplace/web`. The source catalogue lives in `services/artisan-service/catalogue/provider-taxonomy-1.1.0.json`. Use the Provider migration command's `catalogue --dry-run` and `catalogue --apply` after database migrations. Production publication still requires approved Admin policy and seller eligibility.
+The canonical public prefix is `/api/v1/vendor-artisan`. Preserve the legacy prefix and service identity during the compatibility window. The Provider source is in `services/vendor-artisan-service`. The two web clients are in `apps/artisan/web` and `apps/marketplace/web`. The source catalogue lives in `services/vendor-artisan-service/catalogue/provider-taxonomy-1.1.0.json`. Use the Provider migration command's `catalogue --dry-run` and `catalogue --apply` after database migrations. Production publication still requires approved Admin policy and seller eligibility.
 
 ### Staging evidence and next checks
+
+[Pre-cutover revision 113a917](vendor-artisan/checkpoint-113a917.json) passed all five workflows. The verified tests covered the corrected role and category status during withdrawal, matching the current rental inspection in Admin and Payment, one dispute acknowledged by the buyer, and all four 100-request contention checks. The module and image were then renamed in the source tree. Runtime identity, session issuer and database stay unchanged.
+
+Use [the staging handoff](vendor-artisan-staging.md) to verify the candidate. A deployment and all external activation decisions are outside this build.
+
+## Earlier development records
+
+The observations below refer to intermediate revisions and do not supersede the latest inventory, acceptance matrix or [checkpoint records](vendor-artisan/final-backend-certification.md).
+
+### Earlier staging runs
 
 [Staging cc39e7a](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50443130082) passed the module jobs including 138 Provider tests. The hosted platform runner exposed a JetStream shutdown race after the original-instrument maintenance refund completed. The fix waits for the subscription to finish before the worker releases dependencies. The full refund process passed twice with fresh race-enabled binaries in 34.55 and 26.42 seconds.
 
@@ -235,7 +245,7 @@ For each package, record source contracts and owners, then implement the owning 
 
 The first cross-service demonstration is Owner-to-Artisan maintenance with Payment confirmation and refund verification. Vendor purchase follows. The existing `artisan-service` trust identity and `artisan_db` stay in place during the additive migration. Perform the repository and deployment rename after the compatibility cutover gate J39.
 
-## Current checkpoint
+## Earlier checkpoint
 
 - The local and GitHub `staging` commits matched the audited baseline. The checkout already had edits in `go.work.sum`, `tests/e2e/cross_platform_test.go`, and `tests/e2e/platform_test.go`.
 - `TestOwnerFunctionalJourneyWithRealServices` passed three times from a clean archive of the audited GitHub commit on Windows with isolated PostgreSQL and Redis and local service race instrumentation disabled. The GitHub CI 404 has no confirmed root cause.
@@ -268,10 +278,4 @@ The project tests passed with local HTTP counterparts. A stale digest, incorrect
 
 - The Provider race suite passed at the commercial and project checkpoint in 111.774 seconds for integration tests. Subsequent targeted race runs covered updated catalogue policy including retained order snapshots, project supply, appointments, urgent repairs, company workers, communication grants, offline records and safety. See [field access](field-access.md), [insurance and governance](insurance-governance.md), [combined packages](combined.md) and [managed supply](managed-supply.md).
 - All three PMJ10 real-process maintenance tests passed on a disposable stack with race instrumentation and a controlled external payment adapter. Business maintenance took 44.33 seconds, Owner approval and completion 31.78 seconds and Owner collection 25.24 seconds. These are local results with the workspace port allocation helper. An independent regression run uses the repository port allocation.
-- The latest staging Backend failure on dc8ef59 was a test trying to reuse an explicitly revoked session after Admin reinstatement. The regression now checks fresh sign-in and denial of the previous token. This failure is distinct from the earlier Owner 404. The CI toolchain was updated to 1.26.12, x/net to 0.64.0 and compress to 1.20.2. Both local Gitleaks 8.28.0 scans passed after reviewing the 38 catalogue field-name matches. No new staging CI verdict is implied.
-
-## Next implementation gates
-
-- Complete the remaining catalogue governance, buyer workflows, third-party access and recovery controls tracked in the matrix.
-- Join the approved project, supplier and inspector flows through real services. Exercise Business, PM and Owner maintenance and reconciliation with Payment.
-- Check every service, migration, contract, journey and operational handoff. J39 requires compatibility certification and immutable images. Run all five staging gates on the final SHA and record their evidence. Deployment and external activation are outside this build.
+- The staging Backend failure on dc8ef59 was a test trying to reuse an explicitly revoked session after Admin reinstatement. The regression now checks fresh sign-in and denial of the previous token. This failure is distinct from the earlier Owner 404. The CI toolchain was updated to 1.26.12, x/net to 0.64.0 and compress to 1.20.2. Both local Gitleaks 8.28.0 scans passed after reviewing the 38 catalogue field-name matches. No new staging CI verdict is implied.

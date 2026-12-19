@@ -8,7 +8,7 @@ Every microservice owns exactly one PostgreSQL database boundary.
 | individual-owner-service | individual_owner_db | Individual-owner accounts |
 | business-operations-service | business_operations_db | Business/staff accounts |
 | property-manager-service | property_manager_db | Property-manager accounts |
-| artisan-service | artisan_db | Artisan/provider accounts |
+| vendor-artisan-service | artisan_db | Vendor and Artisan workspaces, accounts, operational records and payment references |
 | professional-services-service | professional_services_db | Professional-provider accounts |
 | admin-service | admin_db | Platform-admin accounts |
 | verification-service | verification_db | None |

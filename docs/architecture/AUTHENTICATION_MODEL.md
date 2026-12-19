@@ -10,7 +10,7 @@ Each of the seven user-domain services owns its own account system and stores ac
 - individual-owner-service -> individual_owner_db
 - business-operations-service -> business_operations_db
 - property-manager-service -> property_manager_db
-- artisan-service -> artisan_db
+- vendor-artisan-service (issuer and service audience `artisan-service`, account domain `artisan`) -> artisan_db
 - professional-services-service -> professional_services_db
 - admin-service -> admin_db
 

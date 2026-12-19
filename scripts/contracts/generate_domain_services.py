@@ -363,7 +363,7 @@ SERVICES = {
         },
     },
     "artisan": {
-        "service": "artisan-service", "folder": "05 Vendor & Artisan", "legacy_folder": "05 Artisan", "public_alias": "vendor-artisan", "role": "ARTISAN", "glob": "services/artisan-service/internal/usecases/*.go",
+        "service": "artisan-service", "folder": "05 Vendor & Artisan", "legacy_folder": "05 Artisan", "public_alias": "vendor-artisan", "role": "ARTISAN", "glob": "services/vendor-artisan-service/internal/usecases/*.go",
         "title": "Vendor & Artisan API",
         "description": "Work and quote requests projected from Business. Acceptance, arrival, completion, staged Media evidence, quotes and warranties are reported to Business before the local commit. Platform-sourced Individual Owner maintenance requests are projected from maintenance.request.* events; quotes and job records go back to the owner as events.",
         "routes": [

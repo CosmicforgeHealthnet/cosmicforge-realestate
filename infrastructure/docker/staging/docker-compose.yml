@@ -572,10 +572,10 @@ services:
       marketplace-migrate: {condition: service_completed_successfully}
       nats: {condition: service_healthy}
 
-  # artisan-service
+  # vendor-artisan-service
   artisan-migrate:
     <<: *migrate
-    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/artisan-service@${ARTISAN_SERVICE_DIGEST:?set ARTISAN_SERVICE_DIGEST}
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/vendor-artisan-service@${VENDOR_ARTISAN_SERVICE_DIGEST:?set VENDOR_ARTISAN_SERVICE_DIGEST}
     environment:
       APP_ENV: staging
       DATABASE_URL_FILE: /run/secrets/database-url
@@ -583,7 +583,7 @@ services:
       - "${SECRETS_DIR:-/etc/cosmicforge}/vendor-artisan/database-url:/run/secrets/database-url:ro"
   artisan-catalogue:
     <<: *migrate
-    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/artisan-service@${ARTISAN_SERVICE_DIGEST:?set ARTISAN_SERVICE_DIGEST}
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/vendor-artisan-service@${VENDOR_ARTISAN_SERVICE_DIGEST:?set VENDOR_ARTISAN_SERVICE_DIGEST}
     command: ["/app/migrate", "catalogue", "--apply"]
     environment:
       APP_ENV: staging
@@ -594,7 +594,7 @@ services:
       artisan-migrate: {condition: service_completed_successfully}
   artisan-api:
     <<: *hardening
-    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/artisan-service@${ARTISAN_SERVICE_DIGEST:?set ARTISAN_SERVICE_DIGEST}
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/vendor-artisan-service@${VENDOR_ARTISAN_SERVICE_DIGEST:?set VENDOR_ARTISAN_SERVICE_DIGEST}
     command: ["/app/api"]
     environment:
       <<: *env
@@ -616,7 +616,7 @@ services:
       artisan-catalogue: {condition: service_completed_successfully}
   artisan-worker:
     <<: *hardening
-    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/artisan-service@${ARTISAN_SERVICE_DIGEST:?set ARTISAN_SERVICE_DIGEST}
+    image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/vendor-artisan-service@${VENDOR_ARTISAN_SERVICE_DIGEST:?set VENDOR_ARTISAN_SERVICE_DIGEST}
     command: ["/app/worker"]
     environment:
       <<: *env

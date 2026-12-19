@@ -145,58 +145,58 @@ The sweep holds one session advisory lock. The 55 named operations are eligible 
 
 | Observation | SQL limits | Uses SKIP LOCKED |
 |---|---|---|
-| [contractAlerts](../../../services/artisan-service/internal/usecases/contracts.go) | 50 | Yes |
-| [sweepTransport](../../../services/artisan-service/internal/usecases/carrier.go) | 1, 100 | Yes |
-| [expireField](../../../services/artisan-service/internal/usecases/field_sync.go) | 100 | Yes |
-| [sweepCommunications](../../../services/artisan-service/internal/usecases/communications_worker.go) | 1 | Yes |
-| [activatePolicies](../../../services/artisan-service/internal/usecases/category_requests.go) | 100 | Yes |
-| [expireContacts](../../../services/artisan-service/internal/usecases/crm_retention.go) | 100, 500 | Yes |
-| [expireProcurement](../../../services/artisan-service/internal/usecases/procurement_orders.go) | 100 | Yes |
-| [expireStock](../../../services/artisan-service/internal/usecases/inventory.go) | 200 | Yes |
-| [syncStockAlerts](../../../services/artisan-service/internal/usecases/stock_alerts.go) | 100 | Yes |
-| [overdueTransfers](../../../services/artisan-service/internal/usecases/transfer_alerts.go) | 100 | Yes |
-| [overdueInvoices](../../../services/artisan-service/internal/usecases/invoice_reports.go) | 50 | Yes |
-| [buildStatements](../../../services/artisan-service/internal/usecases/invoice_exports.go) | 100, 5 | Yes |
-| [buildReports](../../../services/artisan-service/internal/usecases/reporting_worker.go) | 200, 5 | Yes |
-| [refreshReports](../../../services/artisan-service/internal/usecases/reporting_worker.go) | 100, 3, 500 | Yes |
-| [sweepManufacturing](../../../services/artisan-service/internal/usecases/manufacturing_stock.go) | 30 | Yes |
-| [syncManufacturing](../../../services/artisan-service/internal/usecases/manufacturing_payment.go) | 20 | Yes |
-| [syncBookingPayments](../../../services/artisan-service/internal/usecases/booking_payment_sync.go) | 100, 20 | Yes |
-| [syncPOS](../../../services/artisan-service/internal/usecases/pos_settlement.go) | 100, 20 | Yes |
-| [expireCommitments](../../../services/artisan-service/internal/usecases/commitments.go) | 50 | Yes |
-| [expireUnheldQuotes](../../../services/artisan-service/internal/usecases/quote_expiry.go) | 50 | Yes |
-| [reconcileSales](../../../services/artisan-service/internal/usecases/goods_payment.go) | 30 | Yes |
-| [syncFreight](../../../services/artisan-service/internal/usecases/delivery_reconciliation.go) | 100, 20 | Yes |
-| [syncCrewPayments](../../../services/artisan-service/internal/usecases/crew_reconciliation.go) | 100, 20 | Yes |
-| [syncPaymentOutcomes](../../../services/artisan-service/internal/usecases/payment_outcomes.go) | 100, 20 | Yes |
-| [syncGoodsRefunds](../../../services/artisan-service/internal/usecases/refund_requests.go) | 15, 30 | Yes |
-| [overdueReturns](../../../services/artisan-service/internal/usecases/return_followups.go) | 100 | Yes |
-| [expirePickupProofs](../../../services/artisan-service/internal/usecases/manifest.go) | 50 | Yes |
-| [expireProductWarranties](../../../services/artisan-service/internal/usecases/product_warranties.go) | 100 | Yes |
-| [syncRecalls](../../../services/artisan-service/internal/usecases/product_recalls.go) | 25 | Yes |
-| [syncRecallEvidence](../../../services/artisan-service/internal/usecases/recall_evidence.go) | 20 | Yes |
-| [sweepPrivacy](../../../services/artisan-service/internal/usecases/privacy_sweep.go) | 100, 20 | Yes |
-| [sweepCover](../../../services/artisan-service/internal/usecases/insurance_checks.go) | 20 | Yes |
-| [sweepClaims](../../../services/artisan-service/internal/usecases/insurance_claims.go) | 20 | Yes |
-| [sweepFeedback](../../../services/artisan-service/internal/usecases/reviews_moderation.go) | 20 | Yes |
-| [sweepRemediations](../../../services/artisan-service/internal/usecases/review_remediation_worker.go) | 20 | Yes |
-| [sweepProofAppeals](../../../services/artisan-service/internal/usecases/proof_appeals.go) | 20 | Yes |
-| [sweepMailboxReviews](../../../services/artisan-service/internal/usecases/mailbox_reviews.go) | 10 | Yes |
-| [sweepOrderDisputes](../../../services/artisan-service/internal/usecases/order_dispute_review.go) | 20 | Yes |
-| [sweepRentals](../../../services/artisan-service/internal/usecases/rental_sweep.go) | 100 | Yes |
-| [expireBookings](../../../services/artisan-service/internal/usecases/service_bookings.go) | 100 | Yes |
-| [expireEntryDirections](../../../services/artisan-service/internal/usecases/job_access.go) | 100 | Yes |
-| [expireServiceSlots](../../../services/artisan-service/internal/usecases/slot_expiry.go) | 100 | Yes |
-| [expireRequests](../../../services/artisan-service/internal/usecases/job_requests.go) | 1, 100 | Yes |
-| [sweepWorkforce](../../../services/artisan-service/internal/usecases/workforce_alerts.go) | 50 | No |
-| [sweepNotices](../../../services/artisan-service/internal/usecases/activity_notices.go) | 100, 15 | Yes |
-| [sendRequestAlerts](../../../services/artisan-service/internal/usecases/request_alerts.go) | 10, 100 | Yes |
-| [checkRequestAlerts](../../../services/artisan-service/internal/usecases/request_alerts.go) | 10 | Yes |
-| [expireWorkmanship](../../../services/artisan-service/internal/usecases/workmanship.go) | 100 | Yes |
-| [sweepAssetServices](../../../services/artisan-service/internal/usecases/asset_service.go) | 100 | Yes |
-| [sweepServiceWarranties](../../../services/artisan-service/internal/usecases/service_warranty_claims.go) | 100 | Yes |
-| [expireGrants](../../../services/artisan-service/internal/usecases/expiry.go) | 100 | Yes |
-| [expireStaff](../../../services/artisan-service/internal/usecases/staff.go) | 100 | Yes |
-| [sendStaffInvitations](../../../services/artisan-service/internal/usecases/staff_alerts.go) | 10 | Yes |
-| [sweep](../../../services/artisan-service/internal/usecases/artisan.go) | 10, 100 | Yes |
-| [sendProviderEmailCodes](../../../services/artisan-service/internal/usecases/email_access.go) | 100, 20 | Yes |
+| [contractAlerts](../../../services/vendor-artisan-service/internal/usecases/contracts.go) | 50 | Yes |
+| [sweepTransport](../../../services/vendor-artisan-service/internal/usecases/carrier.go) | 1, 100 | Yes |
+| [expireField](../../../services/vendor-artisan-service/internal/usecases/field_sync.go) | 100 | Yes |
+| [sweepCommunications](../../../services/vendor-artisan-service/internal/usecases/communications_worker.go) | 1 | Yes |
+| [activatePolicies](../../../services/vendor-artisan-service/internal/usecases/category_requests.go) | 100 | Yes |
+| [expireContacts](../../../services/vendor-artisan-service/internal/usecases/crm_retention.go) | 100, 500 | Yes |
+| [expireProcurement](../../../services/vendor-artisan-service/internal/usecases/procurement_orders.go) | 100 | Yes |
+| [expireStock](../../../services/vendor-artisan-service/internal/usecases/inventory.go) | 200 | Yes |
+| [syncStockAlerts](../../../services/vendor-artisan-service/internal/usecases/stock_alerts.go) | 100 | Yes |
+| [overdueTransfers](../../../services/vendor-artisan-service/internal/usecases/transfer_alerts.go) | 100 | Yes |
+| [overdueInvoices](../../../services/vendor-artisan-service/internal/usecases/invoice_reports.go) | 50 | Yes |
+| [buildStatements](../../../services/vendor-artisan-service/internal/usecases/invoice_exports.go) | 100, 5 | Yes |
+| [buildReports](../../../services/vendor-artisan-service/internal/usecases/reporting_worker.go) | 200, 5 | Yes |
+| [refreshReports](../../../services/vendor-artisan-service/internal/usecases/reporting_worker.go) | 100, 3, 500 | Yes |
+| [sweepManufacturing](../../../services/vendor-artisan-service/internal/usecases/manufacturing_stock.go) | 30 | Yes |
+| [syncManufacturing](../../../services/vendor-artisan-service/internal/usecases/manufacturing_payment.go) | 20 | Yes |
+| [syncBookingPayments](../../../services/vendor-artisan-service/internal/usecases/booking_payment_sync.go) | 100, 20 | Yes |
+| [syncPOS](../../../services/vendor-artisan-service/internal/usecases/pos_settlement.go) | 100, 20 | Yes |
+| [expireCommitments](../../../services/vendor-artisan-service/internal/usecases/commitments.go) | 50 | Yes |
+| [expireUnheldQuotes](../../../services/vendor-artisan-service/internal/usecases/quote_expiry.go) | 50 | Yes |
+| [reconcileSales](../../../services/vendor-artisan-service/internal/usecases/goods_payment.go) | 30 | Yes |
+| [syncFreight](../../../services/vendor-artisan-service/internal/usecases/delivery_reconciliation.go) | 100, 20 | Yes |
+| [syncCrewPayments](../../../services/vendor-artisan-service/internal/usecases/crew_reconciliation.go) | 100, 20 | Yes |
+| [syncPaymentOutcomes](../../../services/vendor-artisan-service/internal/usecases/payment_outcomes.go) | 100, 20 | Yes |
+| [syncGoodsRefunds](../../../services/vendor-artisan-service/internal/usecases/refund_requests.go) | 15, 30 | Yes |
+| [overdueReturns](../../../services/vendor-artisan-service/internal/usecases/return_followups.go) | 100 | Yes |
+| [expirePickupProofs](../../../services/vendor-artisan-service/internal/usecases/manifest.go) | 50 | Yes |
+| [expireProductWarranties](../../../services/vendor-artisan-service/internal/usecases/product_warranties.go) | 100 | Yes |
+| [syncRecalls](../../../services/vendor-artisan-service/internal/usecases/product_recalls.go) | 25 | Yes |
+| [syncRecallEvidence](../../../services/vendor-artisan-service/internal/usecases/recall_evidence.go) | 20 | Yes |
+| [sweepPrivacy](../../../services/vendor-artisan-service/internal/usecases/privacy_sweep.go) | 100, 20 | Yes |
+| [sweepCover](../../../services/vendor-artisan-service/internal/usecases/insurance_checks.go) | 20 | Yes |
+| [sweepClaims](../../../services/vendor-artisan-service/internal/usecases/insurance_claims.go) | 20 | Yes |
+| [sweepFeedback](../../../services/vendor-artisan-service/internal/usecases/reviews_moderation.go) | 20 | Yes |
+| [sweepRemediations](../../../services/vendor-artisan-service/internal/usecases/review_remediation_worker.go) | 20 | Yes |
+| [sweepProofAppeals](../../../services/vendor-artisan-service/internal/usecases/proof_appeals.go) | 20 | Yes |
+| [sweepMailboxReviews](../../../services/vendor-artisan-service/internal/usecases/mailbox_reviews.go) | 10 | Yes |
+| [sweepOrderDisputes](../../../services/vendor-artisan-service/internal/usecases/order_dispute_review.go) | 20 | Yes |
+| [sweepRentals](../../../services/vendor-artisan-service/internal/usecases/rental_sweep.go) | 100 | Yes |
+| [expireBookings](../../../services/vendor-artisan-service/internal/usecases/service_bookings.go) | 100 | Yes |
+| [expireEntryDirections](../../../services/vendor-artisan-service/internal/usecases/job_access.go) | 100 | Yes |
+| [expireServiceSlots](../../../services/vendor-artisan-service/internal/usecases/slot_expiry.go) | 100 | Yes |
+| [expireRequests](../../../services/vendor-artisan-service/internal/usecases/job_requests.go) | 1, 100 | Yes |
+| [sweepWorkforce](../../../services/vendor-artisan-service/internal/usecases/workforce_alerts.go) | 50 | No |
+| [sweepNotices](../../../services/vendor-artisan-service/internal/usecases/activity_notices.go) | 100, 15 | Yes |
+| [sendRequestAlerts](../../../services/vendor-artisan-service/internal/usecases/request_alerts.go) | 10, 100 | Yes |
+| [checkRequestAlerts](../../../services/vendor-artisan-service/internal/usecases/request_alerts.go) | 10 | Yes |
+| [expireWorkmanship](../../../services/vendor-artisan-service/internal/usecases/workmanship.go) | 100 | Yes |
+| [sweepAssetServices](../../../services/vendor-artisan-service/internal/usecases/asset_service.go) | 100 | Yes |
+| [sweepServiceWarranties](../../../services/vendor-artisan-service/internal/usecases/service_warranty_claims.go) | 100 | Yes |
+| [expireGrants](../../../services/vendor-artisan-service/internal/usecases/expiry.go) | 100 | Yes |
+| [expireStaff](../../../services/vendor-artisan-service/internal/usecases/staff.go) | 100 | Yes |
+| [sendStaffInvitations](../../../services/vendor-artisan-service/internal/usecases/staff_alerts.go) | 10 | Yes |
+| [sweep](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 10, 100 | Yes |
+| [sendProviderEmailCodes](../../../services/vendor-artisan-service/internal/usecases/email_access.go) | 100, 20 | Yes |

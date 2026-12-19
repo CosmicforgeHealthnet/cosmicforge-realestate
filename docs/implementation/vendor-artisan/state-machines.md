@@ -12,7 +12,7 @@ See the [operation index](api-event-worker-inventory.md) for action routes and t
 | Publication | Draft, submitted version, moderation and approved publication | A changed version needs its own review. A pause, policy withdrawal, expiry or recall blocks new commitments. Keep accepted terms, warranty and return records. |
 | Account closure | PENDING_ADMIN → READY → COMPLETED | A legal hold or unsettled obligation causes BLOCKED. Review can end in REJECTED. Confirmation rechecks current authority and clearance. A handover acknowledgement records coordination only. |
 
-Use [the role exercise](../../../tests/e2e/vendor_role_grants_test.go), [reapplication](../../../services/artisan-service/internal/usecases/reapplication.go) and [closure](../privacy-closure.md) to trace these decisions.
+Use [the role exercise](../../../tests/e2e/vendor_role_grants_test.go), [reapplication](../../../services/vendor-artisan-service/internal/usecases/reapplication.go) and [closure](../privacy-closure.md) to trace these decisions.
 
 ## Goods and money
 

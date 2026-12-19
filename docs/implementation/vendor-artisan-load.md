@@ -29,7 +29,7 @@ TestEvidenceSignalsPreserveOtherGrant, TestProviderUpgradePreservesLegacyArtisan
 
 ## Reproduction
 
-Use a disposable integration database with the repository's test settings and the PostgreSQL client tools on PATH. From services/artisan-service run the following command.
+Use a disposable integration database with the repository's test settings and the PostgreSQL client tools on PATH. From services/vendor-artisan-service run the following command.
 
 ```sh
 GOWORK=off GOMAXPROCS=2 go test -p 1 -race -v -count=1 -timeout=20m -run 'TestRejectedEvidenceReapplication|TestProviderUpgradePreservesLegacyArtisanIdentity|TestMultiSellerCommitments|TestCompanyFieldTeams|TestEquipmentRental|TestRentalReservationContention|TestEvidenceSignalsPreserveOtherGrant' ./tests/integration

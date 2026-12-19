@@ -78,7 +78,19 @@ func Domains() []Domain {
 	}
 }
 
-// KnownService reports whether s is an approved component name.
+// ComponentName returns the repository directory and image for a known
+// runtime identity. An image name never grants caller or issuer authority.
+func (s Service) ComponentName() (string, bool) {
+	if s == ArtisanService {
+		return "vendor-artisan-service", true
+	}
+	if !KnownService(string(s)) {
+		return "", false
+	}
+	return string(s), true
+}
+
+// KnownService reports whether s is an approved runtime identity.
 func KnownService(s string) bool {
 	for _, k := range allServices {
 		if string(k) == s {

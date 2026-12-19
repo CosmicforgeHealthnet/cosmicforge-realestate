@@ -14,7 +14,7 @@ The initial backend contains:
 - individual-owner-service
 - business-operations-service
 - property-manager-service
-- artisan-service
+- vendor-artisan-service (runtime identity artisan-service)
 - professional-services-service
 - admin-service
 

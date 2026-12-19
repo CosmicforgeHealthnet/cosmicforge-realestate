@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "services/artisan-service/internal/usecases"
+SRC = ROOT / "services/vendor-artisan-service/internal/usecases"
 DOC = ROOT / "docs/implementation"
 OUT = DOC / "vendor-artisan/api-event-worker-inventory.md"
 

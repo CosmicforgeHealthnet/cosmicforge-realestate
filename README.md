@@ -9,7 +9,7 @@ CosmicForge Real Estate is a microservice-based real-estate platform built aroun
 2. `individual-owner-service`
 3. `business-operations-service`
 4. `property-manager-service`
-5. `artisan-service`
+5. `vendor-artisan-service` (runtime identity `artisan-service`)
 6. `professional-services-service`
 7. `admin-service`
 

@@ -2,8 +2,8 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "DONE": 420,
-      "IN_PROGRESS": 8
+      "DONE": 423,
+      "IN_PROGRESS": 5
     },
     "journeys": {
       "DONE": 42,
@@ -16,7 +16,6 @@
     "sweep_calls": 55,
     "migration_heads": {
       "admin-service": 14,
-      "artisan-service": 204,
       "business-operations-service": 58,
       "individual-owner-service": 41,
       "marketplace-service": 19,
@@ -25,6 +24,7 @@
       "payment-service": 14,
       "professional-services-service": 9,
       "property-manager-service": 25,
+      "vendor-artisan-service": 204,
       "verification-service": 5
     }
   },
@@ -994,7 +994,755 @@
         "sha256_lf": "e4a5c465cd8ad7b57ef951a2e9eea58eccf11b9908899b5428e6d3305d7e2302"
       }
     ],
-    "artisan-service": [
+    "business-operations-service": [
+      {
+        "file": "00001_outbox.sql",
+        "sha256_lf": "f3de52e294c6cb36afe3152e0ead6304e5e596b9d6be0ee43d9dc3a43f77d4ac"
+      },
+      {
+        "file": "00002_section3.sql",
+        "sha256_lf": "e5028a4d33a64cc5f30a7bfe97e65e4260d9aafde48f6d947b5918ca5aeddc65"
+      },
+      {
+        "file": "00003_idempotent_commands.sql",
+        "sha256_lf": "62dabaa1d7269fccd6c29ed600aed2e0b0a639ffcb0bf7e08d9de8a026d9daaf"
+      },
+      {
+        "file": "00004_workforce_delivery.sql",
+        "sha256_lf": "ad4ec8c57be72422f35988fdfbdb323a970a4a3c50e4d02ae424a4d6c42a9cfb"
+      },
+      {
+        "file": "00005_enterprise_inventory_graph.sql",
+        "sha256_lf": "61a5aee81a3d86bdffc83b54b8bdca96358f1600889b7cbb2e842080cf19bb9d"
+      },
+      {
+        "file": "00006_commercial_inventory_distribution.sql",
+        "sha256_lf": "3c6b146f343014905e25bdc81bf5d94139032746fbf60f570fcad136bbeb49b7"
+      },
+      {
+        "file": "00007_channel_connection_authority.sql",
+        "sha256_lf": "2f05bf40034a3de2ad7000a9dc7987fceb9a415bb3df55a9bf2753fa314f2440"
+      },
+      {
+        "file": "00008_canonical_reservations.sql",
+        "sha256_lf": "81c523dfc3fc8ddf27292b5565b74b145b3a62a94403203b975ce387098b8932"
+      },
+      {
+        "file": "00009_reservation_overbooking.sql",
+        "sha256_lf": "29cd5828c6f3c911d628e672d2462f407f34f3030836e6df7ef12d9fa107034e"
+      },
+      {
+        "file": "00010_rms_observations_forecasts.sql",
+        "sha256_lf": "f02f21dbdd5bd8d1c2746fe0b65e98bd3c848df75a508251096cf34146f2def3"
+      },
+      {
+        "file": "00011_rms_pricing_governance.sql",
+        "sha256_lf": "138d1bf613b7be2334be1126e27d1f7ce4eb8bb0e1f82b472df2eb4454723d88"
+      },
+      {
+        "file": "00012_guest_corporate_identity.sql",
+        "sha256_lf": "3537d172af328b347be6d76e537289adf3656eb4ebd5132246b0e6861aa719d9"
+      },
+      {
+        "file": "00013_hospitality_operations.sql",
+        "sha256_lf": "02892a289d962e343f4de296e222b4a2177f60671db65dae63a9984b4ef3ffe9"
+      },
+      {
+        "file": "00014_hospitality_business_days.sql",
+        "sha256_lf": "6bf2e3a2bec1f112340ae9ee53845e130a227388f7b8669736f452e424718bfd"
+      },
+      {
+        "file": "00015_hospitality_offline.sql",
+        "sha256_lf": "17a48e3d2fe0aa2c3705f7ce43e7116d1ac90197e7170680e35b869c6406f7e9"
+      },
+      {
+        "file": "00016_hospitality_groups.sql",
+        "sha256_lf": "e7006db1c295e6b75d0194f4f2d0f32d344c24c14920c5ea5e417090d5fc3d02"
+      },
+      {
+        "file": "00017_hospitality_completion.sql",
+        "sha256_lf": "9cb3461faa78f8cc71e1c7378c541ed32adaa1fc36f3d3b8c10ebe45d07392ce"
+      },
+      {
+        "file": "00018_guest_stay_history.sql",
+        "sha256_lf": "da0c040ef0e2c0bd499d4693dae534bd8532abaf3acba11b4cdd9349117361a9"
+      },
+      {
+        "file": "00019_folio_fiscal_evidence.sql",
+        "sha256_lf": "7abb65c44589a9d61b428f445a1c54ff66d86abd8ab62ad5a21866562d9f85f0"
+      },
+      {
+        "file": "00020_hospitality_day_automation.sql",
+        "sha256_lf": "74f24f07ff8db3f059bfc7e12f424b104011f099204def472c320337a7922721"
+      },
+      {
+        "file": "00021_hospitality_arrival_automation.sql",
+        "sha256_lf": "045ea754d289ed5a9432168bd5650d9f49bff4f4e364453480b601361eb5b700"
+      },
+      {
+        "file": "00022_room_reconciliation.sql",
+        "sha256_lf": "6035101e40d7cef9c2012666ea9229008cc18ab36acc470a0a97ae1cc95b2175"
+      },
+      {
+        "file": "00023_hospitality_access.sql",
+        "sha256_lf": "2266f6f0474acab1e1d94f47206e5e893eec006bf97db3273b051e94745ddabe"
+      },
+      {
+        "file": "00024_folio_collection_agreements.sql",
+        "sha256_lf": "17c2da32d2dc66a58a9c931b750cc00448c4ca302f82ffd5470e49f60cb4ee3a"
+      },
+      {
+        "file": "00025_guest_recovery_loyalty.sql",
+        "sha256_lf": "7b478ff7d47fa315ead4b3edf5f8d4e6ce1015895c467387d6613017d662418b"
+      },
+      {
+        "file": "00026_guest_privacy_segments.sql",
+        "sha256_lf": "e305658d14d31f52c8add2ba1e7b17e4d9b5b28e47737d43191d6087f61b2237"
+      },
+      {
+        "file": "00027_hospitality_stay_amendments.sql",
+        "sha256_lf": "85b4c3b4d3f05339249b0fff8b3b6c4bacb5fc050f7cd69f9b4d4337bdda828c"
+      },
+      {
+        "file": "00028_reservation_quantity_waitlist_automation.sql",
+        "sha256_lf": "e92e7d95151b73bacb5c6477c5ef8f3c7c99f0be5f74e5a06195b11890c6d6f8"
+      },
+      {
+        "file": "00029_guest_merge_notifications.sql",
+        "sha256_lf": "e933cc9c2ce9ab2796d0a745904231c1cd16aa7e953f4c942f339b7fc456edaf"
+      },
+      {
+        "file": "00030_rms_automation.sql",
+        "sha256_lf": "6ec1f43b14aafb47d9766f97dba2fc3efe46257332003f0f979cb62ca4bacbff"
+      },
+      {
+        "file": "00031_communications_inbox.sql",
+        "sha256_lf": "2a1a93d9193bd4f53e9fb8b6c47cfa77b5a2194275ebab7e177b13522fbb92bb"
+      },
+      {
+        "file": "00032_sections_12_24_capabilities.sql",
+        "sha256_lf": "7c08a8a29a19caedd95d2706a0e76e6ce18e22728b2c77a819848398fd3af597"
+      },
+      {
+        "file": "00033_reputation_quality.sql",
+        "sha256_lf": "b2ffc8fd732eea80e18db60aa6f6a957da667d89827e3492b3923d8ac6d43877"
+      },
+      {
+        "file": "00034_marketing_commerce.sql",
+        "sha256_lf": "9d092a043cd658a6c5114097d9de92276af178be6a6fa6c2e4687190f174f3ec"
+      },
+      {
+        "file": "00035_finance_controls.sql",
+        "sha256_lf": "aa3d19169abdd15f650f4aefe97a66fd1350ff80408683e2639cecb84189fda6"
+      },
+      {
+        "file": "00036_property_operations.sql",
+        "sha256_lf": "04530a6cb1b58d013e5d1ee8d8dd6b34ab8e4facbb64de3f5558b0b6b57e7ba3"
+      },
+      {
+        "file": "00037_analytics_reports.sql",
+        "sha256_lf": "a9c81ae59885739c02a8cfead8d8eb6f55f0557b416e733e5be547bfafa3cf56"
+      },
+      {
+        "file": "00038_annex_d_lifecycles.sql",
+        "sha256_lf": "5ce0ebdf941718a6b6b180d573080a77dac2bcb1ae0ab5e51a6b3cd1d883671a"
+      },
+      {
+        "file": "00039_partner_api.sql",
+        "sha256_lf": "6dd7f0c2b4caab2a1496cf764b58afb19750cd26702c316cfffeb4c1901014d0"
+      },
+      {
+        "file": "00040_partner_webhook_delivery.sql",
+        "sha256_lf": "493f4a00d59670ec41d0d59a141ff1b358e8b16f6b896d706e1422ea31d81745"
+      },
+      {
+        "file": "00041_migration_currency_closure.sql",
+        "sha256_lf": "32312a8cf80e1f14a26361790888bb80a461397c42a95d4eaf87ffebcf184d37"
+      },
+      {
+        "file": "00042_manager_agreements.sql",
+        "sha256_lf": "a89d0249d5dbb7d5ccc531d79ef072f1f5b507bb0ae51c58edc8aabda159ceaf"
+      },
+      {
+        "file": "00043_manager_agreement_tasks.sql",
+        "sha256_lf": "22e8554aa5350de6f2ddc93ab3845c5e348063b9c3fe33895fba642c1a60306c"
+      },
+      {
+        "file": "00044_delegated_commands.sql",
+        "sha256_lf": "f1379095ca0fffeb382f01df5687166317dbb31a6b48bae080e063d3edf8ad9a"
+      },
+      {
+        "file": "00045_manager_fee_payments.sql",
+        "sha256_lf": "5b79c6dc94e8d8b3432a7bf8a1c9e3d240f87ae727ea6b248082749b07ba520a"
+      },
+      {
+        "file": "00046_viewings.sql",
+        "sha256_lf": "a529db51f4b38f90337a3db62852356086339522ed63e033a145126903b64358"
+      },
+      {
+        "file": "00047_manager_approval_withdrawal.sql",
+        "sha256_lf": "660b781cd2aeadfb13eb7b33e6c662f7fd155017fb458d05d8332004e9951bfe"
+      },
+      {
+        "file": "00048_project_authority.sql",
+        "sha256_lf": "59879bb09b5a8a0cb24023306f151125130c34d17781c8b66c027e1cd69a56a5"
+      },
+      {
+        "file": "00049_maintenance_collections.sql",
+        "sha256_lf": "5008306503fefecc57c17589bbc5550997752653d42ecccc6cdb9f6839697237"
+      },
+      {
+        "file": "00050_property_supply.sql",
+        "sha256_lf": "afaa8d6883ddee41d51d6aa0238d2f1c9493a577e3f6aac05565362879460bc5"
+      },
+      {
+        "file": "00051_supply_reconciliation.sql",
+        "sha256_lf": "b90fa6f21c0929abe1d95ea958549a8bdc494c20230414152bc36fbf9e608e41"
+      },
+      {
+        "file": "00052_supply_handover.sql",
+        "sha256_lf": "9334ee15ad3162d66fb337da5b27a9002957ee71f18ce2a2233f6c85785452e0"
+      },
+      {
+        "file": "00053_provider_asset_reports.sql",
+        "sha256_lf": "a483909848a79880c4c92fc66bc3a4e2557e860b401ed9dd018eef4b8f1ce9f7"
+      },
+      {
+        "file": "00054_project_handover.sql",
+        "sha256_lf": "417df18b9b85110a768957e1285b5411ec338f589b5932b28e022be681a74306"
+      },
+      {
+        "file": "00055_project_aftercare.sql",
+        "sha256_lf": "f90058a8fc48458fba0cab943802bd7090eac366b831414970b763f02223b073"
+      },
+      {
+        "file": "00056_supply_rfqs.sql",
+        "sha256_lf": "cc693968edba9500ef126652c1487a88324c62e3723f257e5b0d3c2462eda397"
+      },
+      {
+        "file": "00057_project_variations.sql",
+        "sha256_lf": "7f5cf06ebf0f82505de497bfd7215bfd910c12e851bdc340c0435923c1757c9b"
+      },
+      {
+        "file": "00058_maintenance_rework.sql",
+        "sha256_lf": "68955ddd1c799d105d89affb7f927275a5a06c334bfa1500e6ca6873e4df109c"
+      }
+    ],
+    "individual-owner-service": [
+      {
+        "file": "00001_platform.sql",
+        "sha256_lf": "3c122640b834dc51e3f3a82572b1935ac578284781913ad381083d43751fa0f0"
+      },
+      {
+        "file": "00002_account_security.sql",
+        "sha256_lf": "eed7b5010b1d165053acc57aad1e75f2d25938d931a7ccdb784555b06bc1f496"
+      },
+      {
+        "file": "00003_ownership_property.sql",
+        "sha256_lf": "c8446176e0640b80d0a8f9b5370f3ac3b9bec4fdd2601bb46c759166516b5ad7"
+      },
+      {
+        "file": "00004_manager_delegation.sql",
+        "sha256_lf": "e0a696d4b6441ff6870750e5aca269e57995e3047d92ab1c824a2d6106f89c2f"
+      },
+      {
+        "file": "00005_listing_pricing_availability.sql",
+        "sha256_lf": "5ee0c58e39d3dfa07ddc7eeba01b4fbc996a39deff91b24c6b1c40e056bb7b6b"
+      },
+      {
+        "file": "00006_leads_viewings_applications.sql",
+        "sha256_lf": "216d64634083158e5c03a73fb7c2c7612fcde7af7ddf593eadb185da4b04bf78"
+      },
+      {
+        "file": "00007_agreements_tenancy_utilities.sql",
+        "sha256_lf": "b6cdca011a520fb890d9e20e53e979e7ff79f0f782e32352269cb24e46b6c9d2"
+      },
+      {
+        "file": "00008_commercial_land_sale.sql",
+        "sha256_lf": "9c9a9615e50d2232f4e0bf1ca9b085be2129a457e3b9409e2c5c489c66316604"
+      },
+      {
+        "file": "00009_shortlet.sql",
+        "sha256_lf": "fb6f661d21e938ede7985b471a81a6a505d822e4add5896deafe72e05ef68e5b"
+      },
+      {
+        "file": "00010_maintenance_professionals.sql",
+        "sha256_lf": "348523734b689fa6185b4c82be367d61b72922fc23dd9972486bc175328ab9d6"
+      },
+      {
+        "file": "00011_disputes_privacy_reports.sql",
+        "sha256_lf": "a810572da48a0ae118baa03c5ae446679a5e9aacabbb8628656a278925100c8d"
+      },
+      {
+        "file": "00012_financing_insurance_access.sql",
+        "sha256_lf": "f32c1e9869e937cdadc5972a9b6f98d3aa39cf9092637efc1f7388455178c5d1"
+      },
+      {
+        "file": "00013_customer_notifications.sql",
+        "sha256_lf": "8f5f24701cf101d8c64636c3aa69cfba2515234157837f37ea586fe767c520e8"
+      },
+      {
+        "file": "00014_sale_ownership_transfer.sql",
+        "sha256_lf": "27fecb9235a1c726455d117348272991a899e957502873ebae6c921b9dc135e4"
+      },
+      {
+        "file": "00015_jurisdiction_legal_policy.sql",
+        "sha256_lf": "c749f733923662dd6badff12d820a70f602550bce81e3772054f1cda89b89d05"
+      },
+      {
+        "file": "00016_payment_intent_watermarks.sql",
+        "sha256_lf": "ce1858a1759edb561311fcca1b13e6fb5acb60893c3f11291b9af8ee46a77c5c"
+      },
+      {
+        "file": "00017_listing_media_access.sql",
+        "sha256_lf": "208756b59293ed08d674c31cc0265d385f4e4532023110edf24956dc9cb88cd6"
+      },
+      {
+        "file": "00018_section13_closure.sql",
+        "sha256_lf": "f3347d6e148da53e985427ed771da71bf7ddc78bfafa20f4b11c99f9b0278488"
+      },
+      {
+        "file": "00019_wallet_registration.sql",
+        "sha256_lf": "da81e1c649b62fe131b2dbc5baf73f247dddce5be55c465444390db69723b635"
+      },
+      {
+        "file": "00020_financial_core_observations.sql",
+        "sha256_lf": "e8fa217ed8321a99a8f95141c76982294e0bfefbc19ca5f70b7d02b164160170"
+      },
+      {
+        "file": "00021_financial_core_workflows.sql",
+        "sha256_lf": "092d2339cf9dba65757202e61119055b55285bd233dd04c70146a1e2215a8729"
+      },
+      {
+        "file": "00022_external_operation_recovery.sql",
+        "sha256_lf": "6f14877929f318d53ab87c5d724ae06b72cb52777aecb10030a4112d35e8e6aa"
+      },
+      {
+        "file": "00023_event_review.sql",
+        "sha256_lf": "0ee353ffb99e26676e07f2c591b415df5b5a4914536864ee3ff3c418758b2832"
+      },
+      {
+        "file": "00024_manager_agreements.sql",
+        "sha256_lf": "e1e2497115a4d119f63b0549bdaede57a3489b76634fdf8a42117b872965a2f8"
+      },
+      {
+        "file": "00025_manager_agreement_tasks.sql",
+        "sha256_lf": "d28c5d728015e1507976e504fe09cefa714ea078fbf2175cce4e699c7f851e8c"
+      },
+      {
+        "file": "00026_delegated_commands.sql",
+        "sha256_lf": "a5c9c03674a644de563fb40e7f1fb9158f62c461d1364b43cc409046e5f000b7"
+      },
+      {
+        "file": "00027_manager_period_limits.sql",
+        "sha256_lf": "c55990aa69e9a66f729fdb23310b5d049175acd19de4e09bf1c19b9eb20c9b74"
+      },
+      {
+        "file": "00028_manager_fee_payments.sql",
+        "sha256_lf": "6ffdf7df4cf7234eb7a00b8f4a3c857458bc445aa59dd7c472ae14b7c7de661a"
+      },
+      {
+        "file": "00029_manager_field_records.sql",
+        "sha256_lf": "8038c74177b5b54bda12947e0e7f10d98a962982e4028fa2e856aa11b3272d64"
+      },
+      {
+        "file": "00030_manager_approval_withdrawal.sql",
+        "sha256_lf": "d953b0ea1cb12fbee76f2c5414d81133b166f1964b1378dce5e088c660b39878"
+      },
+      {
+        "file": "00031_project_authority.sql",
+        "sha256_lf": "166b011eed98fec22e5486207ff39351c1267df4eb9b36b7d79ad45c217d3154"
+      },
+      {
+        "file": "00032_property_supply.sql",
+        "sha256_lf": "cc02a1ea991332bdd8dd32daf1d0e1326252cb32e7166468d9e04c88ddf2b6d5"
+      },
+      {
+        "file": "00033_supply_reconciliation.sql",
+        "sha256_lf": "db56eac10f7053843c691edc4d4998f3add6517f6c7c86f3d4fea3de3d58c4b4"
+      },
+      {
+        "file": "00034_supply_handover.sql",
+        "sha256_lf": "9334ee15ad3162d66fb337da5b27a9002957ee71f18ce2a2233f6c85785452e0"
+      },
+      {
+        "file": "00035_provider_asset_reports.sql",
+        "sha256_lf": "8440593d0d0ce78aa02257963d1bf14e6bc9b9aa0ea49035f749639fe003e98c"
+      },
+      {
+        "file": "00036_project_handover.sql",
+        "sha256_lf": "bc30082f9386c16df096f9c16526954174b9043df3c6c3e8a95be6985099b738"
+      },
+      {
+        "file": "00037_project_aftercare.sql",
+        "sha256_lf": "783c0e75734f8b5b1c2649cb404ff0f9778d24bca832f0c1649efbd1e7346d3d"
+      },
+      {
+        "file": "00038_owner_rfqs.sql",
+        "sha256_lf": "fe66b2a1919a3075eae320e322ae4d3b59d6556c73ba647ec95a60ba8110913b"
+      },
+      {
+        "file": "00039_project_variations.sql",
+        "sha256_lf": "d92af81fe76d591418104445edd61381206c29ce25c056a400828692530cf8dd"
+      },
+      {
+        "file": "00040_resident_issues.sql",
+        "sha256_lf": "7f1bf3c6447f936bda77e68bdd983e75f8f2447368093fc89b7e5884000a48b2"
+      },
+      {
+        "file": "00041_maintenance_payers.sql",
+        "sha256_lf": "d9a46fcc18ecd7a445dca32e0739641c901903353140f0163e62bf3bd7576b58"
+      }
+    ],
+    "marketplace-service": [
+      {
+        "file": "00001_business_supply.sql",
+        "sha256_lf": "a1a4624cb94e386df6ab9b95b0bc98886d72279ff6d8f4efb9b3d49e26fd213d"
+      },
+      {
+        "file": "00002_platform.sql",
+        "sha256_lf": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d"
+      },
+      {
+        "file": "00003_customer_checkout.sql",
+        "sha256_lf": "6c274e27a55c3a53d0c1bd28ecf132c80ff48d7469493b82febc7ca320ea7665"
+      },
+      {
+        "file": "00004_guest_assertions.sql",
+        "sha256_lf": "753fdb3fd798036457d0347b25f28a97694b83f0daed66d719482bf6c3b7d23a"
+      },
+      {
+        "file": "00005_owner_listings.sql",
+        "sha256_lf": "08067def2226f50730c6a4583e978fa136775f28a4e4de54b8e5317462752667"
+      },
+      {
+        "file": "00006_manager_directory.sql",
+        "sha256_lf": "325398c824153cab0486e91c0f77b56764524e1c0bc4c3cbf7de9a0da5efdfa3"
+      },
+      {
+        "file": "00007_commerce_selections.sql",
+        "sha256_lf": "a83303214aff50fd7bcf8266c29bb4f8dc9f5d4644678cab1852c20d640c5ae4"
+      },
+      {
+        "file": "00008_commerce_checkouts.sql",
+        "sha256_lf": "904f6b07e47044572d16f83beb163c772b8093e061ba10411082640f5df6c2c5"
+      },
+      {
+        "file": "00009_commerce_holds.sql",
+        "sha256_lf": "18f3ea054fca205b77ba372bb3b7c16ec4cf1f5eca8eaca3920d4a303bca2905"
+      },
+      {
+        "file": "00010_checkout_recovery.sql",
+        "sha256_lf": "4a358b738e71d3e8e34ec28f016bcf22129418734b46d62c084d13e5c3a076d0"
+      },
+      {
+        "file": "00011_commerce_acceptance.sql",
+        "sha256_lf": "a52297ac49730687e153be944cde3a6a21911467dafc8385a523a1bf861a7ca6"
+      },
+      {
+        "file": "00012_commerce_collections.sql",
+        "sha256_lf": "d05c8bb63f84e2c7c0a2b14b75d9bc1d0890a3fcbba57189bea3682d7bb20c07"
+      },
+      {
+        "file": "00013_goods_releases.sql",
+        "sha256_lf": "e3e20d138f4c67cbdd1009dbed6217fc1bd7667d8417bd87c91d82be7465eb58"
+      },
+      {
+        "file": "00014_cart_units.sql",
+        "sha256_lf": "0b2acce56da0e7587b7a7e491473f43ee733cc19663b7ed21466cfae1b6cab00"
+      },
+      {
+        "file": "00015_installation_releases.sql",
+        "sha256_lf": "a061520c1daabc6821718d43d5f7c4f623f12c83fe7dc142b9e633fad12d0d08"
+      },
+      {
+        "file": "00016_future_goods.sql",
+        "sha256_lf": "b049489bd89f2816c453337e78840788b5c9798517528e4f98ec494e091761ca"
+      },
+      {
+        "file": "00017_appointment_alerts.sql",
+        "sha256_lf": "fc2be57be4750296a2b2e1190dbfeb0d0d0ee7521ac455549a9eda3eeca539e5"
+      },
+      {
+        "file": "00018_restriction_notices.sql",
+        "sha256_lf": "b8c05a5127d91689655351dfc1b2e40eac5af740dfa05df383bef27bd3fc8b80"
+      },
+      {
+        "file": "00019_provider_watermarks.sql",
+        "sha256_lf": "292a040082959f85071e12f86cca74bffcb6239f410e3ccfe43e8c4893c38585"
+      }
+    ],
+    "media-document-service": [
+      {
+        "file": "00001_init.sql",
+        "sha256_lf": "c95c3c8af507bf33e74a61cefaf5f388e8db87785cc678a50774cf922720872b"
+      },
+      {
+        "file": "00002_case_evidence.sql",
+        "sha256_lf": "95080cb685e0ccad5020df457c9f9c8e983e2c0abf4676e345ed93d5cc5e92af"
+      }
+    ],
+    "notification-service": [
+      {
+        "file": "00001_init.sql",
+        "sha256_lf": "8dcc4abd503e069f593581eaee48fbff916adf068838ecb4e344530f7d417d9a"
+      },
+      {
+        "file": "00002_seed_templates.sql",
+        "sha256_lf": "0cf7a9f163206c5e4edfd4fb89bf8eee31eeb77fab15eac49b4d2c5089294988"
+      },
+      {
+        "file": "00003_seed_owner_templates.sql",
+        "sha256_lf": "f2ea2366c5a92ee97e6ddb12dc5441e9f7d3e3faa3b2dd7efe7416279465590a"
+      },
+      {
+        "file": "00004_seed_owner_templates_closure.sql",
+        "sha256_lf": "f01286b13fec8979e094cba45c05042571ac425983a6d7371483cd25989c2372"
+      },
+      {
+        "file": "00005_seed_manager_templates.sql",
+        "sha256_lf": "3b07ed2e650e2f54f8c176ff1e7450165b90df491bd0866e8c096299dfea2cb4"
+      },
+      {
+        "file": "00006_seed_manager_activity_templates.sql",
+        "sha256_lf": "9df01ac3035f15dce9d730707b5bc8d4dd880d3d7409c82eda67982469bb6742"
+      },
+      {
+        "file": "00007_seed_owner_templates_manager_access.sql",
+        "sha256_lf": "730913c9ce61d6c9042e51eb9fd9cf44c43cb55fd61266e6538a99906bf1083b"
+      },
+      {
+        "file": "00008_seed_manager_templates_reminders.sql",
+        "sha256_lf": "4455b6aa68ed18c37f0c5324aec1bb6319141aeafdf977db6090989f3448639d"
+      },
+      {
+        "file": "00009_artisan_requests.sql",
+        "sha256_lf": "0bdbafe062dccb2cfb04a8b3ea921de609c9c9865866afd457d1f40eecb9d7bc"
+      },
+      {
+        "file": "00010_staff_invitation.sql",
+        "sha256_lf": "537b4011a45d52183f944ba19486706883ec212426956ea785d13babe9ca2ee6"
+      },
+      {
+        "file": "00011_provider_activity.sql",
+        "sha256_lf": "d68d931b6fa660002f282148a2f1f40826a7b2c224503d833fc0c9e36384af18"
+      },
+      {
+        "file": "00012_provider_scoped_activity.sql",
+        "sha256_lf": "fb0fbc0eb3aa2d1d56502de726bc6100bf6adf97ef3270e785774ad5547c0c14"
+      },
+      {
+        "file": "00013_marketplace_appointment.sql",
+        "sha256_lf": "63f29900daa871562a3f3d86c4c2950fc711c6858bcf22a0683bd524e7635e0d"
+      },
+      {
+        "file": "00014_admin_deadlines.sql",
+        "sha256_lf": "940e20a5ce58379d4c624051968af0ba3fd3558410268d352dffe252b00e1214"
+      },
+      {
+        "file": "00015_restriction_notices.sql",
+        "sha256_lf": "b635c8998a7d05e2da4ac15f1feca8b4122e58e7fe3a17b55144728c093f6a5d"
+      }
+    ],
+    "payment-service": [
+      {
+        "file": "00001_financial_core.sql",
+        "sha256_lf": "c5e20ee367dc0ab63117698e3abcac8a50782ccd281e1a349fa1358cc5574e4f"
+      },
+      {
+        "file": "00002_outbox.sql",
+        "sha256_lf": "0304bc8ed06c6b42bdd7ba4b0cf066f6ab508d611562e7c6f431376824dae403"
+      },
+      {
+        "file": "00003_dva_receipts.sql",
+        "sha256_lf": "b74fdb5dffd30b5d16a5f207ba9c4b316b96ef09410fef79ca8d5046979ed44c"
+      },
+      {
+        "file": "00004_payout_references.sql",
+        "sha256_lf": "4e952c79be30cf97450d48a86452544dbe2b99a402d22c1bdc6c7273003ac4a4"
+      },
+      {
+        "file": "00005_lifecycle_policy_rent.sql",
+        "sha256_lf": "1f89aef608b6e89d2501485b27d9c0053f7cf39b26eccc24d92cb8ee0899a460"
+      },
+      {
+        "file": "00006_remedies_customer_reliability.sql",
+        "sha256_lf": "b2f04299dbea4106b62334f67c69d11293f7c404cd5ff1fd73bd89de893c79fb"
+      },
+      {
+        "file": "00007_universal_wallet_transfers.sql",
+        "sha256_lf": "c3987a5baff5cce8a5167982b9c1cc7816ad9c8aa027178395589a2bc95b12e7"
+      },
+      {
+        "file": "00008_goods_commitments.sql",
+        "sha256_lf": "8f8bbb8b69d42cc0071ddbed2ae3a0df5d5a51548608714c4ffcd2eb67ea28ed"
+      },
+      {
+        "file": "00009_goods_refund_reviews.sql",
+        "sha256_lf": "a872d0949e20e3b2cf7e16df2743b0fdd496a007b14addaca653f5fc11822e97"
+      },
+      {
+        "file": "00010_rental_returns.sql",
+        "sha256_lf": "0622ab09e9b097f4df867aeef3415db3f2e8f5819e2398f40553904e6963f4a7"
+      },
+      {
+        "file": "00011_manufacturing_returns.sql",
+        "sha256_lf": "c10f0ac04c1d70933d0fe1c440b1d150541fb0df463077f4e290667c871e300a"
+      },
+      {
+        "file": "00012_claim_settlements.sql",
+        "sha256_lf": "869a04ea85f434a77f943816e2b750bf4510992a5b366a3b323ad31922a5ecee"
+      },
+      {
+        "file": "00013_supply_return_review.sql",
+        "sha256_lf": "504d4fc504b3537dc4f482fdba3d0a7de608b7d8c6b51f3691d991dcd89b2ace"
+      },
+      {
+        "file": "00014_period_wallet.sql",
+        "sha256_lf": "9687c017412a17b5126b7c498654eb6ef4aa4c3e100a6a28036a7cdd003d24c2"
+      }
+    ],
+    "professional-services-service": [
+      {
+        "file": "00001_platform.sql",
+        "sha256_lf": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d"
+      },
+      {
+        "file": "00002_professional_practice.sql",
+        "sha256_lf": "e77b53a36977f52bbb80750fff85f19c7859ac8fe53c371039177dda2ec2c06e"
+      },
+      {
+        "file": "00003_owner_engagements.sql",
+        "sha256_lf": "ccc6792f927e6ad2e4387960e3b798f42e7e82dd227e49fbd70f6bb0f303102d"
+      },
+      {
+        "file": "00004_professional_directory.sql",
+        "sha256_lf": "c15e25eae83c0e4e9fef889d37bb37007e2d94911e23bd9f5acc275eea14749f"
+      },
+      {
+        "file": "00005_project_supply.sql",
+        "sha256_lf": "db5fb35f02ede7be368cf14cce2106b9e5c9c76d3eb1f1d649dd22315873778b"
+      },
+      {
+        "file": "00006_project_handover.sql",
+        "sha256_lf": "fc5f5c41e94a145f78e5e60b2e95eaa01149defd5395d988d5b844c99f616ca0"
+      },
+      {
+        "file": "00007_project_progress.sql",
+        "sha256_lf": "bf8b1501f81442f0e340dd80cedc50d4c81b79a43749e514b9f761001240fdce"
+      },
+      {
+        "file": "00008_contractor_engagements.sql",
+        "sha256_lf": "9c4b26a5522d9e6a9d0cd8c9020224a7c9a0ff683562bfa76ecc2c35b11987b6"
+      },
+      {
+        "file": "00009_project_defects.sql",
+        "sha256_lf": "f996aaf1ba54e1693e009621d81ed50253f5da5a13755666efb90aeedd80cd01"
+      }
+    ],
+    "property-manager-service": [
+      {
+        "file": "00001_platform.sql",
+        "sha256_lf": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d"
+      },
+      {
+        "file": "00002_mandates.sql",
+        "sha256_lf": "b48b8e775d1e8221cc189e08450283708c50faf6bb2ab6433235f71f076a975d"
+      },
+      {
+        "file": "00003_owner_mandates.sql",
+        "sha256_lf": "a7e0f63e7bb8b3ee26bc28549462512d6428b78f3f5639dda0a26815f272076b"
+      },
+      {
+        "file": "00004_account_security.sql",
+        "sha256_lf": "8d6a05056fc9634b5d91a0c498a01656049d470381d8f3f7cb9040f6254188af"
+      },
+      {
+        "file": "00005_verification_refs.sql",
+        "sha256_lf": "02d9e7d083aa8f89e2cd0de532546646edbd43f8f225cd3d3a978504a546afe4"
+      },
+      {
+        "file": "00006_firms_staff_capacity.sql",
+        "sha256_lf": "b2c5767af672bb453acc710895283165d15544270d1eb4a28ed836bd07ef9c7a"
+      },
+      {
+        "file": "00007_catalogue.sql",
+        "sha256_lf": "d3ffc44fdd267d7ff5436df357b42eda98020db34fefbf48c9512a8795b35c87"
+      },
+      {
+        "file": "00008_appointments_agreements.sql",
+        "sha256_lf": "8017862f4e3b334f6c384d330d590ec88939f3f2cebd17fe115d1d76851567bf"
+      },
+      {
+        "file": "00009_amendments_termination.sql",
+        "sha256_lf": "122e8782ad72c39e9a85ac7e720e7c0a1ef36afc239420ceb82b901afff948a1"
+      },
+      {
+        "file": "00010_delegated_commands.sql",
+        "sha256_lf": "257b49cad0c74d3ba3a48c5fbc2bbd54198922fb1e4808e72c3480e54049afe2"
+      },
+      {
+        "file": "00011_assignment_types.sql",
+        "sha256_lf": "2bb1b18009d90b74a7fcebf633fae95558ef8c9332ea8ea49f990c0012bcf03d"
+      },
+      {
+        "file": "00012_fieldwork.sql",
+        "sha256_lf": "a21d82d7dba837160769474ad4cb7d76b9911b1175f5d79ddad1935a5b5ed1fa"
+      },
+      {
+        "file": "00013_reports.sql",
+        "sha256_lf": "415f1d04cfc48d5d49d75cd9e011a29b5fe5cf0c48817cabd00e376e785c12d9"
+      },
+      {
+        "file": "00014_fees.sql",
+        "sha256_lf": "9b7b10c48dc8c27c61e7e4a1e6fd8e6271ca731598b6ea9bcdea807abb5c0525"
+      },
+      {
+        "file": "00015_workspace.sql",
+        "sha256_lf": "81a62c71ca2699863e0fb71eac4d76cab6f5306ae1eb72ccac0fd702b59a1c4b"
+      },
+      {
+        "file": "00016_communication.sql",
+        "sha256_lf": "5da7f3b06e04a060977716a0eac2fa3500f0fd671f0a7494a90feba2e4b21508"
+      },
+      {
+        "file": "00017_notifications.sql",
+        "sha256_lf": "f228c21d5b85a300000e5b03bd9b8eee07af74a06ca709c25d4e7dd133d157f1"
+      },
+      {
+        "file": "00018_trust.sql",
+        "sha256_lf": "6865d24b1ff5e6b1662f03f35ca2ae6f8c018a4fd67aeed1111d69829f0518d8"
+      },
+      {
+        "file": "00019_fee_collection.sql",
+        "sha256_lf": "f035148a25e28ec7cc5cca2355c436603d88e5c487ee2cb1b76ed4683e4401ca"
+      },
+      {
+        "file": "00020_admin_cases.sql",
+        "sha256_lf": "ad57eee072903e4f192312c8f5a3b60e4b2a9eefa8a08c32ba9e3442cac8c7e3"
+      },
+      {
+        "file": "00021_hospitality_reports.sql",
+        "sha256_lf": "941e51fb3605c690beec047900983f6b2b8213de3b8befce31e0cc60283712e1"
+      },
+      {
+        "file": "00022_report_jobs.sql",
+        "sha256_lf": "2efdbeaf12f7d754f5bc4c648cdbe2fefd651d87141c54e18d65097d51c81980"
+      },
+      {
+        "file": "00023_privacy_fulfilment.sql",
+        "sha256_lf": "e1092bb7aad3e438f1959b4323b0c17028a700317cc5c8b8b972c03517622121"
+      },
+      {
+        "file": "00024_approval_withdrawal.sql",
+        "sha256_lf": "823f81040a50b3187c870b5a8f94c27bedc90dc69737b8d2cb516a40dcf02d2a"
+      },
+      {
+        "file": "00025_supply_commands.sql",
+        "sha256_lf": "3413eea126c07a1c130105d394e497c8aeb8faf21f612205598d8d7b7825af76"
+      }
+    ],
+    "vendor-artisan-service": [
       {
         "file": "00001_platform.sql",
         "sha256_lf": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d",
@@ -2490,754 +3238,6 @@
         "file": "00204_independent_incident_reports.sql",
         "sha256_lf": "3dfae5a261a4fbed6750877a309d2196146c6e809bbd2f2f3b2da56bd939d4cc",
         "tables_introduced": []
-      }
-    ],
-    "business-operations-service": [
-      {
-        "file": "00001_outbox.sql",
-        "sha256_lf": "f3de52e294c6cb36afe3152e0ead6304e5e596b9d6be0ee43d9dc3a43f77d4ac"
-      },
-      {
-        "file": "00002_section3.sql",
-        "sha256_lf": "e5028a4d33a64cc5f30a7bfe97e65e4260d9aafde48f6d947b5918ca5aeddc65"
-      },
-      {
-        "file": "00003_idempotent_commands.sql",
-        "sha256_lf": "62dabaa1d7269fccd6c29ed600aed2e0b0a639ffcb0bf7e08d9de8a026d9daaf"
-      },
-      {
-        "file": "00004_workforce_delivery.sql",
-        "sha256_lf": "ad4ec8c57be72422f35988fdfbdb323a970a4a3c50e4d02ae424a4d6c42a9cfb"
-      },
-      {
-        "file": "00005_enterprise_inventory_graph.sql",
-        "sha256_lf": "61a5aee81a3d86bdffc83b54b8bdca96358f1600889b7cbb2e842080cf19bb9d"
-      },
-      {
-        "file": "00006_commercial_inventory_distribution.sql",
-        "sha256_lf": "3c6b146f343014905e25bdc81bf5d94139032746fbf60f570fcad136bbeb49b7"
-      },
-      {
-        "file": "00007_channel_connection_authority.sql",
-        "sha256_lf": "2f05bf40034a3de2ad7000a9dc7987fceb9a415bb3df55a9bf2753fa314f2440"
-      },
-      {
-        "file": "00008_canonical_reservations.sql",
-        "sha256_lf": "81c523dfc3fc8ddf27292b5565b74b145b3a62a94403203b975ce387098b8932"
-      },
-      {
-        "file": "00009_reservation_overbooking.sql",
-        "sha256_lf": "29cd5828c6f3c911d628e672d2462f407f34f3030836e6df7ef12d9fa107034e"
-      },
-      {
-        "file": "00010_rms_observations_forecasts.sql",
-        "sha256_lf": "f02f21dbdd5bd8d1c2746fe0b65e98bd3c848df75a508251096cf34146f2def3"
-      },
-      {
-        "file": "00011_rms_pricing_governance.sql",
-        "sha256_lf": "138d1bf613b7be2334be1126e27d1f7ce4eb8bb0e1f82b472df2eb4454723d88"
-      },
-      {
-        "file": "00012_guest_corporate_identity.sql",
-        "sha256_lf": "3537d172af328b347be6d76e537289adf3656eb4ebd5132246b0e6861aa719d9"
-      },
-      {
-        "file": "00013_hospitality_operations.sql",
-        "sha256_lf": "02892a289d962e343f4de296e222b4a2177f60671db65dae63a9984b4ef3ffe9"
-      },
-      {
-        "file": "00014_hospitality_business_days.sql",
-        "sha256_lf": "6bf2e3a2bec1f112340ae9ee53845e130a227388f7b8669736f452e424718bfd"
-      },
-      {
-        "file": "00015_hospitality_offline.sql",
-        "sha256_lf": "17a48e3d2fe0aa2c3705f7ce43e7116d1ac90197e7170680e35b869c6406f7e9"
-      },
-      {
-        "file": "00016_hospitality_groups.sql",
-        "sha256_lf": "e7006db1c295e6b75d0194f4f2d0f32d344c24c14920c5ea5e417090d5fc3d02"
-      },
-      {
-        "file": "00017_hospitality_completion.sql",
-        "sha256_lf": "9cb3461faa78f8cc71e1c7378c541ed32adaa1fc36f3d3b8c10ebe45d07392ce"
-      },
-      {
-        "file": "00018_guest_stay_history.sql",
-        "sha256_lf": "da0c040ef0e2c0bd499d4693dae534bd8532abaf3acba11b4cdd9349117361a9"
-      },
-      {
-        "file": "00019_folio_fiscal_evidence.sql",
-        "sha256_lf": "7abb65c44589a9d61b428f445a1c54ff66d86abd8ab62ad5a21866562d9f85f0"
-      },
-      {
-        "file": "00020_hospitality_day_automation.sql",
-        "sha256_lf": "74f24f07ff8db3f059bfc7e12f424b104011f099204def472c320337a7922721"
-      },
-      {
-        "file": "00021_hospitality_arrival_automation.sql",
-        "sha256_lf": "045ea754d289ed5a9432168bd5650d9f49bff4f4e364453480b601361eb5b700"
-      },
-      {
-        "file": "00022_room_reconciliation.sql",
-        "sha256_lf": "6035101e40d7cef9c2012666ea9229008cc18ab36acc470a0a97ae1cc95b2175"
-      },
-      {
-        "file": "00023_hospitality_access.sql",
-        "sha256_lf": "2266f6f0474acab1e1d94f47206e5e893eec006bf97db3273b051e94745ddabe"
-      },
-      {
-        "file": "00024_folio_collection_agreements.sql",
-        "sha256_lf": "17c2da32d2dc66a58a9c931b750cc00448c4ca302f82ffd5470e49f60cb4ee3a"
-      },
-      {
-        "file": "00025_guest_recovery_loyalty.sql",
-        "sha256_lf": "7b478ff7d47fa315ead4b3edf5f8d4e6ce1015895c467387d6613017d662418b"
-      },
-      {
-        "file": "00026_guest_privacy_segments.sql",
-        "sha256_lf": "e305658d14d31f52c8add2ba1e7b17e4d9b5b28e47737d43191d6087f61b2237"
-      },
-      {
-        "file": "00027_hospitality_stay_amendments.sql",
-        "sha256_lf": "85b4c3b4d3f05339249b0fff8b3b6c4bacb5fc050f7cd69f9b4d4337bdda828c"
-      },
-      {
-        "file": "00028_reservation_quantity_waitlist_automation.sql",
-        "sha256_lf": "e92e7d95151b73bacb5c6477c5ef8f3c7c99f0be5f74e5a06195b11890c6d6f8"
-      },
-      {
-        "file": "00029_guest_merge_notifications.sql",
-        "sha256_lf": "e933cc9c2ce9ab2796d0a745904231c1cd16aa7e953f4c942f339b7fc456edaf"
-      },
-      {
-        "file": "00030_rms_automation.sql",
-        "sha256_lf": "6ec1f43b14aafb47d9766f97dba2fc3efe46257332003f0f979cb62ca4bacbff"
-      },
-      {
-        "file": "00031_communications_inbox.sql",
-        "sha256_lf": "2a1a93d9193bd4f53e9fb8b6c47cfa77b5a2194275ebab7e177b13522fbb92bb"
-      },
-      {
-        "file": "00032_sections_12_24_capabilities.sql",
-        "sha256_lf": "7c08a8a29a19caedd95d2706a0e76e6ce18e22728b2c77a819848398fd3af597"
-      },
-      {
-        "file": "00033_reputation_quality.sql",
-        "sha256_lf": "b2ffc8fd732eea80e18db60aa6f6a957da667d89827e3492b3923d8ac6d43877"
-      },
-      {
-        "file": "00034_marketing_commerce.sql",
-        "sha256_lf": "9d092a043cd658a6c5114097d9de92276af178be6a6fa6c2e4687190f174f3ec"
-      },
-      {
-        "file": "00035_finance_controls.sql",
-        "sha256_lf": "aa3d19169abdd15f650f4aefe97a66fd1350ff80408683e2639cecb84189fda6"
-      },
-      {
-        "file": "00036_property_operations.sql",
-        "sha256_lf": "04530a6cb1b58d013e5d1ee8d8dd6b34ab8e4facbb64de3f5558b0b6b57e7ba3"
-      },
-      {
-        "file": "00037_analytics_reports.sql",
-        "sha256_lf": "a9c81ae59885739c02a8cfead8d8eb6f55f0557b416e733e5be547bfafa3cf56"
-      },
-      {
-        "file": "00038_annex_d_lifecycles.sql",
-        "sha256_lf": "5ce0ebdf941718a6b6b180d573080a77dac2bcb1ae0ab5e51a6b3cd1d883671a"
-      },
-      {
-        "file": "00039_partner_api.sql",
-        "sha256_lf": "6dd7f0c2b4caab2a1496cf764b58afb19750cd26702c316cfffeb4c1901014d0"
-      },
-      {
-        "file": "00040_partner_webhook_delivery.sql",
-        "sha256_lf": "493f4a00d59670ec41d0d59a141ff1b358e8b16f6b896d706e1422ea31d81745"
-      },
-      {
-        "file": "00041_migration_currency_closure.sql",
-        "sha256_lf": "32312a8cf80e1f14a26361790888bb80a461397c42a95d4eaf87ffebcf184d37"
-      },
-      {
-        "file": "00042_manager_agreements.sql",
-        "sha256_lf": "a89d0249d5dbb7d5ccc531d79ef072f1f5b507bb0ae51c58edc8aabda159ceaf"
-      },
-      {
-        "file": "00043_manager_agreement_tasks.sql",
-        "sha256_lf": "22e8554aa5350de6f2ddc93ab3845c5e348063b9c3fe33895fba642c1a60306c"
-      },
-      {
-        "file": "00044_delegated_commands.sql",
-        "sha256_lf": "f1379095ca0fffeb382f01df5687166317dbb31a6b48bae080e063d3edf8ad9a"
-      },
-      {
-        "file": "00045_manager_fee_payments.sql",
-        "sha256_lf": "5b79c6dc94e8d8b3432a7bf8a1c9e3d240f87ae727ea6b248082749b07ba520a"
-      },
-      {
-        "file": "00046_viewings.sql",
-        "sha256_lf": "a529db51f4b38f90337a3db62852356086339522ed63e033a145126903b64358"
-      },
-      {
-        "file": "00047_manager_approval_withdrawal.sql",
-        "sha256_lf": "660b781cd2aeadfb13eb7b33e6c662f7fd155017fb458d05d8332004e9951bfe"
-      },
-      {
-        "file": "00048_project_authority.sql",
-        "sha256_lf": "59879bb09b5a8a0cb24023306f151125130c34d17781c8b66c027e1cd69a56a5"
-      },
-      {
-        "file": "00049_maintenance_collections.sql",
-        "sha256_lf": "5008306503fefecc57c17589bbc5550997752653d42ecccc6cdb9f6839697237"
-      },
-      {
-        "file": "00050_property_supply.sql",
-        "sha256_lf": "afaa8d6883ddee41d51d6aa0238d2f1c9493a577e3f6aac05565362879460bc5"
-      },
-      {
-        "file": "00051_supply_reconciliation.sql",
-        "sha256_lf": "b90fa6f21c0929abe1d95ea958549a8bdc494c20230414152bc36fbf9e608e41"
-      },
-      {
-        "file": "00052_supply_handover.sql",
-        "sha256_lf": "9334ee15ad3162d66fb337da5b27a9002957ee71f18ce2a2233f6c85785452e0"
-      },
-      {
-        "file": "00053_provider_asset_reports.sql",
-        "sha256_lf": "a483909848a79880c4c92fc66bc3a4e2557e860b401ed9dd018eef4b8f1ce9f7"
-      },
-      {
-        "file": "00054_project_handover.sql",
-        "sha256_lf": "417df18b9b85110a768957e1285b5411ec338f589b5932b28e022be681a74306"
-      },
-      {
-        "file": "00055_project_aftercare.sql",
-        "sha256_lf": "f90058a8fc48458fba0cab943802bd7090eac366b831414970b763f02223b073"
-      },
-      {
-        "file": "00056_supply_rfqs.sql",
-        "sha256_lf": "cc693968edba9500ef126652c1487a88324c62e3723f257e5b0d3c2462eda397"
-      },
-      {
-        "file": "00057_project_variations.sql",
-        "sha256_lf": "7f5cf06ebf0f82505de497bfd7215bfd910c12e851bdc340c0435923c1757c9b"
-      },
-      {
-        "file": "00058_maintenance_rework.sql",
-        "sha256_lf": "68955ddd1c799d105d89affb7f927275a5a06c334bfa1500e6ca6873e4df109c"
-      }
-    ],
-    "individual-owner-service": [
-      {
-        "file": "00001_platform.sql",
-        "sha256_lf": "3c122640b834dc51e3f3a82572b1935ac578284781913ad381083d43751fa0f0"
-      },
-      {
-        "file": "00002_account_security.sql",
-        "sha256_lf": "eed7b5010b1d165053acc57aad1e75f2d25938d931a7ccdb784555b06bc1f496"
-      },
-      {
-        "file": "00003_ownership_property.sql",
-        "sha256_lf": "c8446176e0640b80d0a8f9b5370f3ac3b9bec4fdd2601bb46c759166516b5ad7"
-      },
-      {
-        "file": "00004_manager_delegation.sql",
-        "sha256_lf": "e0a696d4b6441ff6870750e5aca269e57995e3047d92ab1c824a2d6106f89c2f"
-      },
-      {
-        "file": "00005_listing_pricing_availability.sql",
-        "sha256_lf": "5ee0c58e39d3dfa07ddc7eeba01b4fbc996a39deff91b24c6b1c40e056bb7b6b"
-      },
-      {
-        "file": "00006_leads_viewings_applications.sql",
-        "sha256_lf": "216d64634083158e5c03a73fb7c2c7612fcde7af7ddf593eadb185da4b04bf78"
-      },
-      {
-        "file": "00007_agreements_tenancy_utilities.sql",
-        "sha256_lf": "b6cdca011a520fb890d9e20e53e979e7ff79f0f782e32352269cb24e46b6c9d2"
-      },
-      {
-        "file": "00008_commercial_land_sale.sql",
-        "sha256_lf": "9c9a9615e50d2232f4e0bf1ca9b085be2129a457e3b9409e2c5c489c66316604"
-      },
-      {
-        "file": "00009_shortlet.sql",
-        "sha256_lf": "fb6f661d21e938ede7985b471a81a6a505d822e4add5896deafe72e05ef68e5b"
-      },
-      {
-        "file": "00010_maintenance_professionals.sql",
-        "sha256_lf": "348523734b689fa6185b4c82be367d61b72922fc23dd9972486bc175328ab9d6"
-      },
-      {
-        "file": "00011_disputes_privacy_reports.sql",
-        "sha256_lf": "a810572da48a0ae118baa03c5ae446679a5e9aacabbb8628656a278925100c8d"
-      },
-      {
-        "file": "00012_financing_insurance_access.sql",
-        "sha256_lf": "f32c1e9869e937cdadc5972a9b6f98d3aa39cf9092637efc1f7388455178c5d1"
-      },
-      {
-        "file": "00013_customer_notifications.sql",
-        "sha256_lf": "8f5f24701cf101d8c64636c3aa69cfba2515234157837f37ea586fe767c520e8"
-      },
-      {
-        "file": "00014_sale_ownership_transfer.sql",
-        "sha256_lf": "27fecb9235a1c726455d117348272991a899e957502873ebae6c921b9dc135e4"
-      },
-      {
-        "file": "00015_jurisdiction_legal_policy.sql",
-        "sha256_lf": "c749f733923662dd6badff12d820a70f602550bce81e3772054f1cda89b89d05"
-      },
-      {
-        "file": "00016_payment_intent_watermarks.sql",
-        "sha256_lf": "ce1858a1759edb561311fcca1b13e6fb5acb60893c3f11291b9af8ee46a77c5c"
-      },
-      {
-        "file": "00017_listing_media_access.sql",
-        "sha256_lf": "208756b59293ed08d674c31cc0265d385f4e4532023110edf24956dc9cb88cd6"
-      },
-      {
-        "file": "00018_section13_closure.sql",
-        "sha256_lf": "f3347d6e148da53e985427ed771da71bf7ddc78bfafa20f4b11c99f9b0278488"
-      },
-      {
-        "file": "00019_wallet_registration.sql",
-        "sha256_lf": "da81e1c649b62fe131b2dbc5baf73f247dddce5be55c465444390db69723b635"
-      },
-      {
-        "file": "00020_financial_core_observations.sql",
-        "sha256_lf": "e8fa217ed8321a99a8f95141c76982294e0bfefbc19ca5f70b7d02b164160170"
-      },
-      {
-        "file": "00021_financial_core_workflows.sql",
-        "sha256_lf": "092d2339cf9dba65757202e61119055b55285bd233dd04c70146a1e2215a8729"
-      },
-      {
-        "file": "00022_external_operation_recovery.sql",
-        "sha256_lf": "6f14877929f318d53ab87c5d724ae06b72cb52777aecb10030a4112d35e8e6aa"
-      },
-      {
-        "file": "00023_event_review.sql",
-        "sha256_lf": "0ee353ffb99e26676e07f2c591b415df5b5a4914536864ee3ff3c418758b2832"
-      },
-      {
-        "file": "00024_manager_agreements.sql",
-        "sha256_lf": "e1e2497115a4d119f63b0549bdaede57a3489b76634fdf8a42117b872965a2f8"
-      },
-      {
-        "file": "00025_manager_agreement_tasks.sql",
-        "sha256_lf": "d28c5d728015e1507976e504fe09cefa714ea078fbf2175cce4e699c7f851e8c"
-      },
-      {
-        "file": "00026_delegated_commands.sql",
-        "sha256_lf": "a5c9c03674a644de563fb40e7f1fb9158f62c461d1364b43cc409046e5f000b7"
-      },
-      {
-        "file": "00027_manager_period_limits.sql",
-        "sha256_lf": "c55990aa69e9a66f729fdb23310b5d049175acd19de4e09bf1c19b9eb20c9b74"
-      },
-      {
-        "file": "00028_manager_fee_payments.sql",
-        "sha256_lf": "6ffdf7df4cf7234eb7a00b8f4a3c857458bc445aa59dd7c472ae14b7c7de661a"
-      },
-      {
-        "file": "00029_manager_field_records.sql",
-        "sha256_lf": "8038c74177b5b54bda12947e0e7f10d98a962982e4028fa2e856aa11b3272d64"
-      },
-      {
-        "file": "00030_manager_approval_withdrawal.sql",
-        "sha256_lf": "d953b0ea1cb12fbee76f2c5414d81133b166f1964b1378dce5e088c660b39878"
-      },
-      {
-        "file": "00031_project_authority.sql",
-        "sha256_lf": "166b011eed98fec22e5486207ff39351c1267df4eb9b36b7d79ad45c217d3154"
-      },
-      {
-        "file": "00032_property_supply.sql",
-        "sha256_lf": "cc02a1ea991332bdd8dd32daf1d0e1326252cb32e7166468d9e04c88ddf2b6d5"
-      },
-      {
-        "file": "00033_supply_reconciliation.sql",
-        "sha256_lf": "db56eac10f7053843c691edc4d4998f3add6517f6c7c86f3d4fea3de3d58c4b4"
-      },
-      {
-        "file": "00034_supply_handover.sql",
-        "sha256_lf": "9334ee15ad3162d66fb337da5b27a9002957ee71f18ce2a2233f6c85785452e0"
-      },
-      {
-        "file": "00035_provider_asset_reports.sql",
-        "sha256_lf": "8440593d0d0ce78aa02257963d1bf14e6bc9b9aa0ea49035f749639fe003e98c"
-      },
-      {
-        "file": "00036_project_handover.sql",
-        "sha256_lf": "bc30082f9386c16df096f9c16526954174b9043df3c6c3e8a95be6985099b738"
-      },
-      {
-        "file": "00037_project_aftercare.sql",
-        "sha256_lf": "783c0e75734f8b5b1c2649cb404ff0f9778d24bca832f0c1649efbd1e7346d3d"
-      },
-      {
-        "file": "00038_owner_rfqs.sql",
-        "sha256_lf": "fe66b2a1919a3075eae320e322ae4d3b59d6556c73ba647ec95a60ba8110913b"
-      },
-      {
-        "file": "00039_project_variations.sql",
-        "sha256_lf": "d92af81fe76d591418104445edd61381206c29ce25c056a400828692530cf8dd"
-      },
-      {
-        "file": "00040_resident_issues.sql",
-        "sha256_lf": "7f1bf3c6447f936bda77e68bdd983e75f8f2447368093fc89b7e5884000a48b2"
-      },
-      {
-        "file": "00041_maintenance_payers.sql",
-        "sha256_lf": "d9a46fcc18ecd7a445dca32e0739641c901903353140f0163e62bf3bd7576b58"
-      }
-    ],
-    "marketplace-service": [
-      {
-        "file": "00001_business_supply.sql",
-        "sha256_lf": "a1a4624cb94e386df6ab9b95b0bc98886d72279ff6d8f4efb9b3d49e26fd213d"
-      },
-      {
-        "file": "00002_platform.sql",
-        "sha256_lf": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d"
-      },
-      {
-        "file": "00003_customer_checkout.sql",
-        "sha256_lf": "6c274e27a55c3a53d0c1bd28ecf132c80ff48d7469493b82febc7ca320ea7665"
-      },
-      {
-        "file": "00004_guest_assertions.sql",
-        "sha256_lf": "753fdb3fd798036457d0347b25f28a97694b83f0daed66d719482bf6c3b7d23a"
-      },
-      {
-        "file": "00005_owner_listings.sql",
-        "sha256_lf": "08067def2226f50730c6a4583e978fa136775f28a4e4de54b8e5317462752667"
-      },
-      {
-        "file": "00006_manager_directory.sql",
-        "sha256_lf": "325398c824153cab0486e91c0f77b56764524e1c0bc4c3cbf7de9a0da5efdfa3"
-      },
-      {
-        "file": "00007_commerce_selections.sql",
-        "sha256_lf": "a83303214aff50fd7bcf8266c29bb4f8dc9f5d4644678cab1852c20d640c5ae4"
-      },
-      {
-        "file": "00008_commerce_checkouts.sql",
-        "sha256_lf": "904f6b07e47044572d16f83beb163c772b8093e061ba10411082640f5df6c2c5"
-      },
-      {
-        "file": "00009_commerce_holds.sql",
-        "sha256_lf": "18f3ea054fca205b77ba372bb3b7c16ec4cf1f5eca8eaca3920d4a303bca2905"
-      },
-      {
-        "file": "00010_checkout_recovery.sql",
-        "sha256_lf": "4a358b738e71d3e8e34ec28f016bcf22129418734b46d62c084d13e5c3a076d0"
-      },
-      {
-        "file": "00011_commerce_acceptance.sql",
-        "sha256_lf": "a52297ac49730687e153be944cde3a6a21911467dafc8385a523a1bf861a7ca6"
-      },
-      {
-        "file": "00012_commerce_collections.sql",
-        "sha256_lf": "d05c8bb63f84e2c7c0a2b14b75d9bc1d0890a3fcbba57189bea3682d7bb20c07"
-      },
-      {
-        "file": "00013_goods_releases.sql",
-        "sha256_lf": "e3e20d138f4c67cbdd1009dbed6217fc1bd7667d8417bd87c91d82be7465eb58"
-      },
-      {
-        "file": "00014_cart_units.sql",
-        "sha256_lf": "0b2acce56da0e7587b7a7e491473f43ee733cc19663b7ed21466cfae1b6cab00"
-      },
-      {
-        "file": "00015_installation_releases.sql",
-        "sha256_lf": "a061520c1daabc6821718d43d5f7c4f623f12c83fe7dc142b9e633fad12d0d08"
-      },
-      {
-        "file": "00016_future_goods.sql",
-        "sha256_lf": "b049489bd89f2816c453337e78840788b5c9798517528e4f98ec494e091761ca"
-      },
-      {
-        "file": "00017_appointment_alerts.sql",
-        "sha256_lf": "fc2be57be4750296a2b2e1190dbfeb0d0d0ee7521ac455549a9eda3eeca539e5"
-      },
-      {
-        "file": "00018_restriction_notices.sql",
-        "sha256_lf": "b8c05a5127d91689655351dfc1b2e40eac5af740dfa05df383bef27bd3fc8b80"
-      },
-      {
-        "file": "00019_provider_watermarks.sql",
-        "sha256_lf": "292a040082959f85071e12f86cca74bffcb6239f410e3ccfe43e8c4893c38585"
-      }
-    ],
-    "media-document-service": [
-      {
-        "file": "00001_init.sql",
-        "sha256_lf": "c95c3c8af507bf33e74a61cefaf5f388e8db87785cc678a50774cf922720872b"
-      },
-      {
-        "file": "00002_case_evidence.sql",
-        "sha256_lf": "95080cb685e0ccad5020df457c9f9c8e983e2c0abf4676e345ed93d5cc5e92af"
-      }
-    ],
-    "notification-service": [
-      {
-        "file": "00001_init.sql",
-        "sha256_lf": "8dcc4abd503e069f593581eaee48fbff916adf068838ecb4e344530f7d417d9a"
-      },
-      {
-        "file": "00002_seed_templates.sql",
-        "sha256_lf": "0cf7a9f163206c5e4edfd4fb89bf8eee31eeb77fab15eac49b4d2c5089294988"
-      },
-      {
-        "file": "00003_seed_owner_templates.sql",
-        "sha256_lf": "f2ea2366c5a92ee97e6ddb12dc5441e9f7d3e3faa3b2dd7efe7416279465590a"
-      },
-      {
-        "file": "00004_seed_owner_templates_closure.sql",
-        "sha256_lf": "f01286b13fec8979e094cba45c05042571ac425983a6d7371483cd25989c2372"
-      },
-      {
-        "file": "00005_seed_manager_templates.sql",
-        "sha256_lf": "3b07ed2e650e2f54f8c176ff1e7450165b90df491bd0866e8c096299dfea2cb4"
-      },
-      {
-        "file": "00006_seed_manager_activity_templates.sql",
-        "sha256_lf": "9df01ac3035f15dce9d730707b5bc8d4dd880d3d7409c82eda67982469bb6742"
-      },
-      {
-        "file": "00007_seed_owner_templates_manager_access.sql",
-        "sha256_lf": "730913c9ce61d6c9042e51eb9fd9cf44c43cb55fd61266e6538a99906bf1083b"
-      },
-      {
-        "file": "00008_seed_manager_templates_reminders.sql",
-        "sha256_lf": "4455b6aa68ed18c37f0c5324aec1bb6319141aeafdf977db6090989f3448639d"
-      },
-      {
-        "file": "00009_artisan_requests.sql",
-        "sha256_lf": "0bdbafe062dccb2cfb04a8b3ea921de609c9c9865866afd457d1f40eecb9d7bc"
-      },
-      {
-        "file": "00010_staff_invitation.sql",
-        "sha256_lf": "537b4011a45d52183f944ba19486706883ec212426956ea785d13babe9ca2ee6"
-      },
-      {
-        "file": "00011_provider_activity.sql",
-        "sha256_lf": "d68d931b6fa660002f282148a2f1f40826a7b2c224503d833fc0c9e36384af18"
-      },
-      {
-        "file": "00012_provider_scoped_activity.sql",
-        "sha256_lf": "fb0fbc0eb3aa2d1d56502de726bc6100bf6adf97ef3270e785774ad5547c0c14"
-      },
-      {
-        "file": "00013_marketplace_appointment.sql",
-        "sha256_lf": "63f29900daa871562a3f3d86c4c2950fc711c6858bcf22a0683bd524e7635e0d"
-      },
-      {
-        "file": "00014_admin_deadlines.sql",
-        "sha256_lf": "940e20a5ce58379d4c624051968af0ba3fd3558410268d352dffe252b00e1214"
-      },
-      {
-        "file": "00015_restriction_notices.sql",
-        "sha256_lf": "b635c8998a7d05e2da4ac15f1feca8b4122e58e7fe3a17b55144728c093f6a5d"
-      }
-    ],
-    "payment-service": [
-      {
-        "file": "00001_financial_core.sql",
-        "sha256_lf": "c5e20ee367dc0ab63117698e3abcac8a50782ccd281e1a349fa1358cc5574e4f"
-      },
-      {
-        "file": "00002_outbox.sql",
-        "sha256_lf": "0304bc8ed06c6b42bdd7ba4b0cf066f6ab508d611562e7c6f431376824dae403"
-      },
-      {
-        "file": "00003_dva_receipts.sql",
-        "sha256_lf": "b74fdb5dffd30b5d16a5f207ba9c4b316b96ef09410fef79ca8d5046979ed44c"
-      },
-      {
-        "file": "00004_payout_references.sql",
-        "sha256_lf": "4e952c79be30cf97450d48a86452544dbe2b99a402d22c1bdc6c7273003ac4a4"
-      },
-      {
-        "file": "00005_lifecycle_policy_rent.sql",
-        "sha256_lf": "1f89aef608b6e89d2501485b27d9c0053f7cf39b26eccc24d92cb8ee0899a460"
-      },
-      {
-        "file": "00006_remedies_customer_reliability.sql",
-        "sha256_lf": "b2f04299dbea4106b62334f67c69d11293f7c404cd5ff1fd73bd89de893c79fb"
-      },
-      {
-        "file": "00007_universal_wallet_transfers.sql",
-        "sha256_lf": "c3987a5baff5cce8a5167982b9c1cc7816ad9c8aa027178395589a2bc95b12e7"
-      },
-      {
-        "file": "00008_goods_commitments.sql",
-        "sha256_lf": "8f8bbb8b69d42cc0071ddbed2ae3a0df5d5a51548608714c4ffcd2eb67ea28ed"
-      },
-      {
-        "file": "00009_goods_refund_reviews.sql",
-        "sha256_lf": "a872d0949e20e3b2cf7e16df2743b0fdd496a007b14addaca653f5fc11822e97"
-      },
-      {
-        "file": "00010_rental_returns.sql",
-        "sha256_lf": "0622ab09e9b097f4df867aeef3415db3f2e8f5819e2398f40553904e6963f4a7"
-      },
-      {
-        "file": "00011_manufacturing_returns.sql",
-        "sha256_lf": "c10f0ac04c1d70933d0fe1c440b1d150541fb0df463077f4e290667c871e300a"
-      },
-      {
-        "file": "00012_claim_settlements.sql",
-        "sha256_lf": "869a04ea85f434a77f943816e2b750bf4510992a5b366a3b323ad31922a5ecee"
-      },
-      {
-        "file": "00013_supply_return_review.sql",
-        "sha256_lf": "504d4fc504b3537dc4f482fdba3d0a7de608b7d8c6b51f3691d991dcd89b2ace"
-      },
-      {
-        "file": "00014_period_wallet.sql",
-        "sha256_lf": "9687c017412a17b5126b7c498654eb6ef4aa4c3e100a6a28036a7cdd003d24c2"
-      }
-    ],
-    "professional-services-service": [
-      {
-        "file": "00001_platform.sql",
-        "sha256_lf": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d"
-      },
-      {
-        "file": "00002_professional_practice.sql",
-        "sha256_lf": "e77b53a36977f52bbb80750fff85f19c7859ac8fe53c371039177dda2ec2c06e"
-      },
-      {
-        "file": "00003_owner_engagements.sql",
-        "sha256_lf": "ccc6792f927e6ad2e4387960e3b798f42e7e82dd227e49fbd70f6bb0f303102d"
-      },
-      {
-        "file": "00004_professional_directory.sql",
-        "sha256_lf": "c15e25eae83c0e4e9fef889d37bb37007e2d94911e23bd9f5acc275eea14749f"
-      },
-      {
-        "file": "00005_project_supply.sql",
-        "sha256_lf": "db5fb35f02ede7be368cf14cce2106b9e5c9c76d3eb1f1d649dd22315873778b"
-      },
-      {
-        "file": "00006_project_handover.sql",
-        "sha256_lf": "fc5f5c41e94a145f78e5e60b2e95eaa01149defd5395d988d5b844c99f616ca0"
-      },
-      {
-        "file": "00007_project_progress.sql",
-        "sha256_lf": "bf8b1501f81442f0e340dd80cedc50d4c81b79a43749e514b9f761001240fdce"
-      },
-      {
-        "file": "00008_contractor_engagements.sql",
-        "sha256_lf": "9c4b26a5522d9e6a9d0cd8c9020224a7c9a0ff683562bfa76ecc2c35b11987b6"
-      },
-      {
-        "file": "00009_project_defects.sql",
-        "sha256_lf": "f996aaf1ba54e1693e009621d81ed50253f5da5a13755666efb90aeedd80cd01"
-      }
-    ],
-    "property-manager-service": [
-      {
-        "file": "00001_platform.sql",
-        "sha256_lf": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d"
-      },
-      {
-        "file": "00002_mandates.sql",
-        "sha256_lf": "b48b8e775d1e8221cc189e08450283708c50faf6bb2ab6433235f71f076a975d"
-      },
-      {
-        "file": "00003_owner_mandates.sql",
-        "sha256_lf": "a7e0f63e7bb8b3ee26bc28549462512d6428b78f3f5639dda0a26815f272076b"
-      },
-      {
-        "file": "00004_account_security.sql",
-        "sha256_lf": "8d6a05056fc9634b5d91a0c498a01656049d470381d8f3f7cb9040f6254188af"
-      },
-      {
-        "file": "00005_verification_refs.sql",
-        "sha256_lf": "02d9e7d083aa8f89e2cd0de532546646edbd43f8f225cd3d3a978504a546afe4"
-      },
-      {
-        "file": "00006_firms_staff_capacity.sql",
-        "sha256_lf": "b2c5767af672bb453acc710895283165d15544270d1eb4a28ed836bd07ef9c7a"
-      },
-      {
-        "file": "00007_catalogue.sql",
-        "sha256_lf": "d3ffc44fdd267d7ff5436df357b42eda98020db34fefbf48c9512a8795b35c87"
-      },
-      {
-        "file": "00008_appointments_agreements.sql",
-        "sha256_lf": "8017862f4e3b334f6c384d330d590ec88939f3f2cebd17fe115d1d76851567bf"
-      },
-      {
-        "file": "00009_amendments_termination.sql",
-        "sha256_lf": "122e8782ad72c39e9a85ac7e720e7c0a1ef36afc239420ceb82b901afff948a1"
-      },
-      {
-        "file": "00010_delegated_commands.sql",
-        "sha256_lf": "257b49cad0c74d3ba3a48c5fbc2bbd54198922fb1e4808e72c3480e54049afe2"
-      },
-      {
-        "file": "00011_assignment_types.sql",
-        "sha256_lf": "2bb1b18009d90b74a7fcebf633fae95558ef8c9332ea8ea49f990c0012bcf03d"
-      },
-      {
-        "file": "00012_fieldwork.sql",
-        "sha256_lf": "a21d82d7dba837160769474ad4cb7d76b9911b1175f5d79ddad1935a5b5ed1fa"
-      },
-      {
-        "file": "00013_reports.sql",
-        "sha256_lf": "415f1d04cfc48d5d49d75cd9e011a29b5fe5cf0c48817cabd00e376e785c12d9"
-      },
-      {
-        "file": "00014_fees.sql",
-        "sha256_lf": "9b7b10c48dc8c27c61e7e4a1e6fd8e6271ca731598b6ea9bcdea807abb5c0525"
-      },
-      {
-        "file": "00015_workspace.sql",
-        "sha256_lf": "81a62c71ca2699863e0fb71eac4d76cab6f5306ae1eb72ccac0fd702b59a1c4b"
-      },
-      {
-        "file": "00016_communication.sql",
-        "sha256_lf": "5da7f3b06e04a060977716a0eac2fa3500f0fd671f0a7494a90feba2e4b21508"
-      },
-      {
-        "file": "00017_notifications.sql",
-        "sha256_lf": "f228c21d5b85a300000e5b03bd9b8eee07af74a06ca709c25d4e7dd133d157f1"
-      },
-      {
-        "file": "00018_trust.sql",
-        "sha256_lf": "6865d24b1ff5e6b1662f03f35ca2ae6f8c018a4fd67aeed1111d69829f0518d8"
-      },
-      {
-        "file": "00019_fee_collection.sql",
-        "sha256_lf": "f035148a25e28ec7cc5cca2355c436603d88e5c487ee2cb1b76ed4683e4401ca"
-      },
-      {
-        "file": "00020_admin_cases.sql",
-        "sha256_lf": "ad57eee072903e4f192312c8f5a3b60e4b2a9eefa8a08c32ba9e3442cac8c7e3"
-      },
-      {
-        "file": "00021_hospitality_reports.sql",
-        "sha256_lf": "941e51fb3605c690beec047900983f6b2b8213de3b8befce31e0cc60283712e1"
-      },
-      {
-        "file": "00022_report_jobs.sql",
-        "sha256_lf": "2efdbeaf12f7d754f5bc4c648cdbe2fefd651d87141c54e18d65097d51c81980"
-      },
-      {
-        "file": "00023_privacy_fulfilment.sql",
-        "sha256_lf": "e1092bb7aad3e438f1959b4323b0c17028a700317cc5c8b8b972c03517622121"
-      },
-      {
-        "file": "00024_approval_withdrawal.sql",
-        "sha256_lf": "823f81040a50b3187c870b5a8f94c27bedc90dc69737b8d2cb516a40dcf02d2a"
-      },
-      {
-        "file": "00025_supply_commands.sql",
-        "sha256_lf": "3413eea126c07a1c130105d394e497c8aeb8faf21f612205598d8d7b7825af76"
       }
     ],
     "verification-service": [

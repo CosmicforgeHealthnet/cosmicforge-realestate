@@ -19,4 +19,13 @@ Use the existing service and database identities for rollback of the binaries. T
 
 ## Cutover evidence
 
-The legacy and canonical routes, signed session revocation, populated identity upgrade, retry parity, and retained work history have local coverage. J39 requires restore and replay evidence for the entire target, applicable service and broker ACL checks, independent image builds, and downstream acceptance. The repository and image rename follows that gate. Update `go.work`, Go imports, CI module paths, Docker build context, and deployment metadata together at that point. Keep domain names, service audiences and producer contracts during the documented compatibility window.
+The [pre-cutover record](../implementation/vendor-artisan/checkpoint-113a917.json) covers five successful workflows, including twelve images, populated upgrade and restore through migration 204, bounded replay, owner event delivery, both gateway aliases and source integration. The [registry](../../shared/go/platform/platform.go) maps the issuer to the new module. The image name is rejected as a second issuer. A separate set of five workflows must verify the renamed build before handoff.
+
+| Surface | Through 113a917 | Current source |
+| --- | --- | --- |
+| Repository and image | `artisan-service` | `vendor-artisan-service` |
+| Manifest variable | `ARTISAN_SERVICE_DIGEST` | `VENDOR_ARTISAN_SERVICE_DIGEST` |
+| Signer, audience and producer | `artisan-service` | `artisan-service` |
+| Account domain and database | `artisan`, `artisan_db` | `artisan`, `artisan_db` |
+
+For rollback, pair the prior image repository with its own immutable manifest and Compose revision. Use the [recovery procedure](../implementation/vendor-artisan/migration-and-rollback.md) for any incompatible write. Never start a second worker group or replay the same command under a new service identity.

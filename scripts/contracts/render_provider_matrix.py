@@ -83,7 +83,7 @@ def trace_index(model, anchors, original):
         raise ValueError("Missing or unexpected implementation sections")
     registered = [(op, access, handler, internal) for internal in (False, True)
                   for op, (access, handler) in routes(sources, internal).items()]
-    tables = {name: m["file"] for m in inventory["migrations"]["artisan-service"]
+    tables = {name: m["file"] for m in inventory["migrations"]["vendor-artisan-service"]
               for name in m["tables_introduced"]}
     sections, requirements = {}, {}
     for number, paths in files.items():

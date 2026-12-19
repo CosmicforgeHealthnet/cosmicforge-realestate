@@ -100,7 +100,7 @@ After foundation is green:
 1. individual-owner-service
 2. business-operations-service
 3. property-manager-service
-4. artisan-service
+4. vendor-artisan-service (runtime identity artisan-service)
 5. professional-services-service
 6. marketplace-service
 7. payment-service full implementation

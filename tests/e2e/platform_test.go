@@ -57,7 +57,7 @@ var components = []component{
 	{"business-operations-service", "../../services/business-operations-service", []string{"api", "worker", "migrate"}},
 	{"payment-service", "../../services/payment-service", []string{"api", "worker", "migrate"}},
 	{"property-manager-service", "../../services/property-manager-service", []string{"api", "worker", "migrate"}},
-	{"artisan-service", "../../services/artisan-service", []string{"api", "worker", "migrate"}},
+	{"artisan-service", "../../services/vendor-artisan-service", []string{"api", "worker", "migrate"}},
 	{"professional-services-service", "../../services/professional-services-service", []string{"api", "worker", "migrate"}},
 	{"admin-service", "../../services/admin-service", []string{"api", "worker", "migrate"}},
 }
@@ -69,6 +69,24 @@ func binaryPath(dir, name string) string {
 		name += ".exe"
 	}
 	return filepath.Join(dir, name)
+}
+
+func TestComponentDirectories(t *testing.T) {
+	if len(components) != len(platform.Services()) {
+		t.Fatal("process stack and platform component counts differ")
+	}
+	seen := map[string]bool{}
+	for _, c := range components {
+		name, ok := platform.Service(c.name).ComponentName()
+		root := "services"
+		if c.name == string(platform.APIGateway) {
+			root = "gateway"
+		}
+		if !ok || seen[name] || filepath.Clean(c.dir) != filepath.Join("..", "..", root, name) {
+			t.Fatalf("unexpected runtime or build directory for %s", c.name)
+		}
+		seen[name] = true
+	}
 }
 
 func TestMain(m *testing.M) {

@@ -14,7 +14,7 @@
 2. individual-owner-service
 3. business-operations-service
 4. property-manager-service
-5. Vendor & Artisan Service (`artisan-service` during compatibility migration)
+5. Vendor & Artisan Service (`vendor-artisan-service` image and module, `artisan-service` runtime identity)
 6. professional-services-service
 7. admin-service
 
