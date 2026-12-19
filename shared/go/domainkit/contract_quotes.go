@@ -2,6 +2,7 @@ package domainkit
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -55,4 +56,63 @@ type ContractStatement struct {
 	Visits   []ids.ID `json:"booking_ids"`
 	Invoices []ids.ID `json:"invoice_ids"`
 	Invoiced int64    `json:"invoiced_minor"`
+	Refunded int64    `json:"refunded_minor"`
+	InReview int      `json:"visits_in_review"`
+}
+
+// ExpectedStatements derives period balances solely from the accepted schedule,
+// visit invoices and the latest reconciled payment for each visit.
+func (c ServiceContract) ExpectedStatements() ([]ContractStatement, bool) {
+	var rows []ContractStatement
+	q := c.Approval
+	if q == nil {
+		return rows, true
+	}
+	if !q.Matches(c.ID) || q.Terms.Digest != c.Digest || q.Terms.Visit.Slot.Zone != c.Zone {
+		return nil, false
+	}
+	zone, e := time.LoadLocation(c.Zone)
+	if e != nil {
+		return nil, false
+	}
+	periods := map[string]int{}
+	invoices := map[ids.ID]bool{}
+	for _, v := range c.Visits {
+		if v.Start.IsZero() {
+			return nil, false
+		}
+		t := v.Start.In(zone)
+		period := v.ID.String()
+		switch q.Terms.Cycle {
+		case "MONTHLY":
+			period = t.Format("2006-01")
+		case "WEEKLY":
+			year, week := t.ISOWeek()
+			period = fmt.Sprintf("%04d-W%02d", year, week)
+		}
+		i, ok := periods[period]
+		if !ok {
+			i = len(rows)
+			periods[period] = i
+			rows = append(rows, ContractStatement{Period: period, Currency: q.Terms.Visit.Service.Currency, Invoices: []ids.ID{}})
+		}
+		line := &rows[i]
+		line.Visits = append(line.Visits, v.ID)
+		if v.Refunded < 0 || v.Refunded > v.PaymentAmount || v.Refunded > 9007199254740991-line.Refunded {
+			return nil, false
+		}
+		line.Refunded += v.Refunded
+		if v.Funds == "REVIEW" {
+			line.InReview++
+		}
+		if invoice := v.Invoice; invoice != nil {
+			if invoice.ID.ValidateV7() != nil || invoices[invoice.ID] || invoice.Currency != line.Currency || invoice.Amount < 0 || invoice.Amount > 9007199254740991-line.Invoiced {
+				return nil, false
+			}
+			invoices[invoice.ID] = true
+			line.Invoices = append(line.Invoices, invoice.ID)
+			line.Invoiced += invoice.Amount
+		}
+	}
+	return rows, true
 }

@@ -2,14 +2,17 @@ package customer
 
 import (
 	"context"
-	"github.com/go-chi/chi/v5"
 	"net/http"
+	"reflect"
+	_ "time/tzdata"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -53,13 +56,32 @@ func (s *svc) contractList(w http.ResponseWriter, r *http.Request) {
 		path += "/" + id.String() + "/occurrences"
 	}
 	var response struct{ Data domainkit.ServiceContracts }
-	if e := s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: path}, &response); e != nil {
+	if e := s.sourceRead(r.Context(), httpx.Request{Method: "GET", Path: path}, &response, "bookings", "jobs"); e != nil {
 		domainkit.Fail(w, r, httpx.ToAppError(e))
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	requested := chi.URLParam(r, "id")
+	if requested != "" && len(response.Data.Items) != 1 {
+		domainkit.Fail(w, r, apperrors.Conflict("CONTRACT_CHANGED", "Refresh the approved schedule."))
+		return
+	}
+	contracts, visits := map[ids.ID]bool{}, map[ids.ID]bool{}
 	for _, item := range response.Data.Items {
-		if item.Approval != nil && (!item.Approval.Matches(item.ID) || item.Approval.Terms.Digest != item.Digest) {
+		if item.ID.ValidateV7() != nil || contracts[item.ID] || requested != "" && requested != item.ID.String() {
+			domainkit.Fail(w, r, apperrors.Conflict("CONTRACT_CHANGED", "Refresh the approved schedule."))
+			return
+		}
+		contracts[item.ID] = true
+		for _, visit := range item.Visits {
+			if visits[visit.ID] || visit.ID.ValidateV7() != nil || visit.Refunded < 0 || visit.Refunded > visit.PaymentAmount ||
+				visit.Refunded > 0 && visit.Funds != "REVIEW" && visit.Funds != "REFUNDED" || visit.Funds == "REFUNDED" && (visit.PaymentAmount == 0 || visit.PaymentAmount != visit.Refunded) {
+				domainkit.Fail(w, r, apperrors.Conflict("CONTRACT_CHANGED", "Refresh the current visit and payment status."))
+				return
+			}
+			visits[visit.ID] = true
+		}
+		if expected, ok := item.ExpectedStatements(); !ok || !reflect.DeepEqual(expected, item.Statements) {
 			domainkit.Fail(w, r, apperrors.Conflict("CONTRACT_CHANGED", "Refresh the approved schedule."))
 			return
 		}

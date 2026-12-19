@@ -1204,6 +1204,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 		exerciseQuotedTermination(t, k, buyer, nextID, nextDigest)
 		if !trade {
+			exerciseRecurringDispute(t, k, buyer, nextID, &status)
+		}
+		if !trade {
 			exerciseServiceAddons(t, k, owner, buyer, quoteService)
 		}
 	}

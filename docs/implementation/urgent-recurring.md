@@ -131,6 +131,10 @@ The original Marketplace customer reads `GET /service-contracts/{id}/quote` and 
 
 The contract and occurrence views show the accepted quote and a statement for each service period. Weekly statements use ISO weeks and monthly statements use calendar months in the agreed time zone. Each statement groups booking IDs, issued invoice IDs and invoiced totals in minor units. A period creates no receivable. The individual visit invoice and the separate Payment authorization remain authoritative.
 
+After authorization, each occurrence reports `authorized_minor` and the last confirmed `refunded_minor` amount from Payment. A review or partial refund leaves the visit in `REVIEW`. A confirmed full refund appears as `REFUNDED` unless Payment has flagged a reversal. The period separately reports `visits_in_review` and `refunded_minor`, preserving the original gross invoice. Marketplace recomputes period totals and invoice references from the accepted billing cycle, time zone and occurrences before showing them. Neither the allocation nor the payment intent reference is exposed.
+
+The Provider integration fixture follows a 153,500 minor-unit visit through contract termination, review, a 10,000 partial refund and full refund. Reconciliation leaves two cancelled future visits untouched and creates no new charge. The Payment integration test independently executes a 10,000 minor-unit refund from a reviewed case through an isolated payment channel.
+
 Linking a renewal still requires independent acceptance of its successor. `POST /service-contracts/{id}/terminate` takes the current contract `version`, booking `digest` and a `reason`. Termination cancels future scheduled appointments, revokes unused codes and releases the associated crew. Completed, in-progress and recovery work retains its history. Property management and preventive plans keep their original source approval process.
 
 ## Appointment dates and calendar events

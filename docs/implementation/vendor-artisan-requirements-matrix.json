@@ -4412,16 +4412,20 @@
       "legacy_v1_sections": [
         16
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/owner.go; services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/request_alerts.go; services/artisan-service/tests/integration/owner_work_test.go; services/artisan-service/tests/integration/artisan_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/internal/usecases/job_source.go; services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/internal/usecases/field_sync.go; services/artisan-service/tests/integration/job_source_test.go; services/artisan-service/tests/integration/managed_supply_test.go; services/artisan-service/tests/integration/managed_visit_test.go; services/artisan-service/tests/integration/field_teams_test.go; docs/implementation/urgent-recurring.md",
-      "test_name": "TestOwnerWorkOpenQuotingAssignmentAndJobEvents, TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit, TestUrgentRepairs, TestServiceAppointments, TestCompanyFieldTeams",
-      "evidence": "Legacy event handlers and deadline sweeps passed. Outstanding evidence includes invitation update replay and immediate stale-mandate invalidation across every source. Provider TestServiceAppointments and TestCompanyFieldTeams passed against signed Owner, Business and Professional counterparts. Checks cover booking and request source references, current delegated authority and refusal of changed schedule, assignment, approver, work details or deadline.",
+      "status": "DONE",
+      "code_path": "services/artisan-service/internal/usecases/owner.go; services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/request_alerts.go; services/artisan-service/tests/integration/owner_work_test.go; services/artisan-service/tests/integration/artisan_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/internal/usecases/job_source.go; services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/internal/usecases/field_sync.go; services/artisan-service/tests/integration/job_source_test.go; services/artisan-service/tests/integration/managed_supply_test.go; services/artisan-service/tests/integration/managed_visit_test.go; services/artisan-service/tests/integration/field_teams_test.go; docs/implementation/urgent-recurring.md; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/job_clarifications.go; services/artisan-service/tests/integration/job_clarifications_test.go; services/marketplace-service/internal/customer/source_refresh.go; services/marketplace-service/tests/integration/source_refresh_test.go; services/marketplace-service/tests/integration/source_refresh_broker_test.go; shared/go/events/jetstream/staging_acl_test.go; infrastructure/docker/staging/broker.conf; scripts/contracts/generate_domain_services.py; docs/implementation/provider-notifications.md",
+      "test_name": "TestOwnerWorkOpenQuotingAssignmentAndJobEvents, TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit, TestUrgentRepairs, TestServiceAppointments, TestCompanyFieldTeams, TestStagingBrokerPermissions, TestMarketplaceProviderRefreshBroker, TestMarketplaceProviderInvalidation, TestOwnerWorkOverRealJetStream",
+      "evidence": "Legacy event handlers and deadline sweeps passed. Invitation updates now invalidate customer job reads, which re-check scoped source authority directly. Provider TestServiceAppointments and TestCompanyFieldTeams passed against signed Owner, Business and Professional counterparts. Checks cover booking and request source references, current delegated authority and refusal of changed schedule, assignment, approver, work details or deadline. Provider race checks (25.879s) covered one opening, interest and accepted invitation, a single price lock and two distinct change events with no quote, payer or site details. Owner work projection, including the legacy JetStream consumer, passed. Marketplace TestMarketplaceProviderRefreshBroker (1.90s) replayed all 18 durable filters, advancing the jobs family twice and bookings three times. TestStagingBrokerPermissions (0.68s) verified the staging ACL using a local broker.",
       "test_sources": {
         "TestOwnerWorkOpenQuotingAssignmentAndJobEvents": "services/artisan-service/tests/integration/owner_work_test.go",
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/artisan-service/tests/integration/artisan_test.go",
         "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go"
+        "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
+        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
+        "TestMarketplaceProviderRefreshBroker": "services/marketplace-service/tests/integration/source_refresh_broker_test.go",
+        "TestMarketplaceProviderInvalidation": "services/marketplace-service/tests/integration/source_refresh_test.go",
+        "TestOwnerWorkOverRealJetStream": "services/artisan-service/tests/integration/owner_work_test.go"
       }
     },
     {
@@ -4613,13 +4617,18 @@
         15,
         17
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/quote_expiry.go; services/artisan-service/tests/integration/service_bookings_test.go",
-      "test_name": "TestServiceAppointments, TestUrgentRepairs",
-      "evidence": "Deadline expiry and booking state changes passed focused tests. Explicit quote-lock and variation event replay through a real broker and legacy update compatibility need separate evidence.",
+      "status": "DONE",
+      "code_path": "services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/quote_expiry.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/internal/usecases/job_clarifications.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/tests/integration/job_clarifications_test.go; services/artisan-service/tests/integration/owner_work_test.go; services/marketplace-service/internal/customer/source_refresh.go; services/marketplace-service/tests/integration/source_refresh_test.go; services/marketplace-service/tests/integration/source_refresh_broker_test.go; shared/go/events/jetstream/staging_acl_test.go; infrastructure/docker/staging/broker.conf; scripts/contracts/generate_domain_services.py; docs/implementation/provider-notifications.md",
+      "test_name": "TestServiceAppointments, TestUrgentRepairs, TestStagingBrokerPermissions, TestMarketplaceProviderRefreshBroker, TestMarketplaceProviderInvalidation, TestOwnerWorkOverRealJetStream, TestOwnerWorkOpenQuotingAssignmentAndJobEvents",
+      "evidence": "Deadline expiry and booking state changes passed focused tests. Confirmed bookings lock the exact terms once and signed changes emit separate variation hints. Existing quote consumers retain their original subjects. Provider race checks (25.879s) covered one opening, interest and accepted invitation, a single price lock and two distinct change events with no quote, payer or site details. Owner work projection, including the legacy JetStream consumer, passed. Marketplace TestMarketplaceProviderRefreshBroker (1.90s) replayed all 18 durable filters, advancing the jobs family twice and bookings three times. TestStagingBrokerPermissions (0.68s) verified the staging ACL using a local broker.",
       "test_sources": {
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go"
+        "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
+        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
+        "TestMarketplaceProviderRefreshBroker": "services/marketplace-service/tests/integration/source_refresh_broker_test.go",
+        "TestMarketplaceProviderInvalidation": "services/marketplace-service/tests/integration/source_refresh_test.go",
+        "TestOwnerWorkOverRealJetStream": "services/artisan-service/tests/integration/owner_work_test.go",
+        "TestOwnerWorkOpenQuotingAssignmentAndJobEvents": "services/artisan-service/tests/integration/owner_work_test.go"
       }
     },
     {
@@ -5251,14 +5260,14 @@
       "legacy_v1_sections": [
         21
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "service_contracts, schedule_versions, occurrence_keys, SLA_rules, recurring_jobs, contract_invoices, renewal_decisions.",
       "api": "POST P/artisan/contracts/quote; GET /contracts; POST /contracts/{id}/accept,/renew,/pause,/terminate; GET /contracts/{id}/occurrences; POST /occurrences/{id}/reschedule,/report-missed; source approval counterpart.",
       "events_workers": "service_contract.changed, occurrence.created, visit.missed; exactly-once scheduler timezone/DST, renewals and escalation.",
       "acceptance": "Recurring cleaning/security/maintenance, missed visit and replacement, restart no duplicate occurrence, cancellation stops future jobs only, source preventive plan remains authoritative. J31.",
-      "code_path": "services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/asset_service.go; services/artisan-service/internal/usecases/booking_payment.go; tests/e2e/vendor_emergency_test.go; services/artisan-service/tests/integration/asset_service_test.go; services/payment-service/tests/integration/manufacturing_test.go; services/payment-service/internal/lifecycle/booking_payment.go; services/marketplace-service/tests/integration/booking_payment_test.go; services/marketplace-service/internal/customer/booking_payment.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/contract_quotes_test.go; docs/implementation/urgent-recurring.md",
+      "code_path": "services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/asset_service.go; services/artisan-service/internal/usecases/booking_payment.go; tests/e2e/vendor_emergency_test.go; services/artisan-service/tests/integration/asset_service_test.go; services/payment-service/tests/integration/manufacturing_test.go; services/payment-service/internal/lifecycle/booking_payment.go; services/marketplace-service/tests/integration/booking_payment_test.go; services/marketplace-service/internal/customer/booking_payment.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/contract_quotes_test.go; docs/implementation/urgent-recurring.md; services/artisan-service/tests/integration/recurring_disputes_test.go; services/artisan-service/tests/integration/invoice_periods_test.go; services/artisan-service/internal/usecases/booking_payment_sync.go; shared/go/domainkit/contracts.go",
       "test_name": "TestVendorEmergencyAndRecurringRealProcess, TestAssignedAssetHistoryAndMaintenance, TestRecurringVisitRefund, TestServiceAppointments, TestMarketplaceContractApproval",
-      "evidence": "The gateway scenario read recurring invoices and retained appointments across restart and renewal. Business preventive references remain source-owned. The recurring appointment test and Payment refund check passed under race instrumentation with explicit authorization for the visit. Full cross-source dispute reconciliation remains unproven. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments.",
+      "evidence": "The gateway scenario read recurring invoices and retained appointments across restart and renewal. Business preventive references remain source-owned. The recurring appointment test and Payment refund check passed under race instrumentation with explicit authorization for the visit. Reconciliation used separate signed Provider fixtures and an actual Payment ledger test with an isolated payment channel. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments. After termination, the recurring payment moved from funded to review, then through partial and full refunds without a second charge. The provider preserved invoice history and future cancellations. Marketplace reproduced period statements and rejected crossed contracts, duplicate visits, excessive refunds and altered period, invoice or review data. Payment processed the authorized 10,000-minor-unit case and confirmed the refund.",
       "test_sources": {
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestAssignedAssetHistoryAndMaintenance": "services/artisan-service/tests/integration/asset_service_test.go",
@@ -11588,7 +11597,9 @@
       "services/artisan-service/internal/usecases/service_publication.go",
       "services/artisan-service/internal/usecases/worker_checks.go",
       "services/artisan-service/internal/usecases/slot_rosters.go",
-      "services/artisan-service/internal/usecases/insurance_checks.go"
+      "services/artisan-service/internal/usecases/insurance_checks.go",
+      "services/marketplace-service/internal/customer/service_contracts.go",
+      "shared/go/domainkit/contracts.go"
     ],
     "30": [
       "services/artisan-service/internal/usecases/asset_service.go",

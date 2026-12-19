@@ -54,8 +54,11 @@ const contractQuery = `SELECT jsonb_build_object('id',c.id,'version',c.version,'
  'invoice',(SELECT jsonb_build_object('id',i.id,'amount_minor',i.amount_minor,'currency',i.currency,'issued_at',i.issued_at,'due_at',i.due_at)
   FROM provider_commercial_invoices i WHERE i.workspace_id=svc.workspace_id AND i.source='SERVICE' AND i.source_id=b.id AND i.issued_at IS NOT NULL),
  'alert',(SELECT a.kind FROM artisan_occurrence_alerts a WHERE a.booking_id=b.id AND a.slot_id=t.id ORDER BY a.created_at DESC LIMIT 1),
- 'payment_state',coalesce((SELECT p.state FROM artisan_booking_payments p WHERE p.booking_id=b.id ORDER BY p.created_at DESC LIMIT 1),'NONE'))
- ORDER BY t.starts_at,b.id) FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id WHERE b.contract_id=c.id))
+ 'payment_state',coalesce(payment.state,'NONE'),'authorized_minor',coalesce(payment.amount_minor,0),'refunded_minor',coalesce(payment.refunded_minor,0))
+ ORDER BY t.starts_at,b.id) FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id
+ LEFT JOIN LATERAL (SELECT p.state,p.amount_minor,p.refunded_minor FROM artisan_booking_payments p
+ WHERE p.booking_id=b.id AND p.buyer_ref=b.buyer_ref ORDER BY p.created_at DESC,p.id DESC LIMIT 1) payment ON true
+ WHERE b.contract_id=c.id))
  FROM artisan_service_contracts c JOIN artisan_service_bookings root ON root.id=c.id
  JOIN artisan_service_slots firstslot ON firstslot.id=root.slot_id JOIN artisan_services svc ON svc.id=firstslot.service_id
  WHERE ($1::uuid IS NULL OR c.id=$1) AND `

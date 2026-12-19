@@ -3,14 +3,12 @@ package usecases
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -105,43 +103,10 @@ func approveContractQuote(ctx context.Context, tx pgx.Tx, b domainkit.Booking, i
 }
 
 func contractStatements(c *domainkit.ServiceContract) error {
-	q := c.Approval
-	if q == nil {
-		return nil
-	}
-	if !q.Matches(c.ID) || q.Terms.Digest != c.Digest || q.Terms.Visit.Slot.Zone != c.Zone {
+	rows, ok := c.ExpectedStatements()
+	if !ok {
 		return slotChanged()
 	}
-	zone, e := time.LoadLocation(c.Zone)
-	if e != nil {
-		return e
-	}
-	periods := map[string]int{}
-	for _, v := range c.Visits {
-		t := v.Start.In(zone)
-		period := v.ID.String()
-		switch q.Terms.Cycle {
-		case "MONTHLY":
-			period = t.Format("2006-01")
-		case "WEEKLY":
-			year, week := t.ISOWeek()
-			period = fmt.Sprintf("%04d-W%02d", year, week)
-		}
-		i, ok := periods[period]
-		if !ok {
-			i = len(c.Statements)
-			periods[period] = i
-			c.Statements = append(c.Statements, domainkit.ContractStatement{Period: period, Currency: q.Terms.Visit.Service.Currency, Invoices: []ids.ID{}})
-		}
-		line := &c.Statements[i]
-		line.Visits = append(line.Visits, v.ID)
-		if invoice := v.Invoice; invoice != nil {
-			if invoice.Currency != line.Currency || invoice.Amount < 0 || invoice.Amount > 9007199254740991-line.Invoiced {
-				return slotChanged()
-			}
-			line.Invoices = append(line.Invoices, invoice.ID)
-			line.Invoiced += invoice.Amount
-		}
-	}
+	c.Statements = rows
 	return nil
 }

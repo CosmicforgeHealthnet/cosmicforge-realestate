@@ -35,6 +35,7 @@ func TestMarketplaceContractApproval(t *testing.T) {
 	prefix := "/internal/v1/vendor-artisan/contracts/" + id.String() + "/"
 	occurrence := "/internal/v1/vendor-artisan/occurrences/" + id.String() + "/"
 	var tamper atomic.Bool
+	var proof atomic.Int32
 	var actor atomic.Value
 	var posts atomic.Int32
 	supplier := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -54,6 +55,29 @@ func TestMarketplaceContractApproval(t *testing.T) {
 			posts.Add(1)
 		}
 		switch r.URL.Path {
+		case prefix + "occurrences":
+			v := domainkit.RecurringVisit{Start: start, End: start.Add(time.Hour), Invoice: &domainkit.OccurrenceInvoice{ID: ids.New(), Amount: 2000, Currency: "NGN"}, ID: id, Version: 3, State: "CONFIRMED", Visit: "COMPLETED", Funds: "REVIEW", PaymentAmount: 2000, Refunded: 500}
+			c := domainkit.ServiceContract{ContractStatus: domainkit.ContractStatus{ID: id, Version: 2, State: "TERMINATED"}, Digest: proposal.Digest, Zone: "Africa/Lagos", Approval: &q, Visits: []domainkit.RecurringVisit{v}}
+			c.Statements, _ = c.ExpectedStatements()
+			switch proof.Load() {
+			case 1:
+				c.ID = ids.New()
+			case 2:
+				c.Visits[0].Refunded = 2001
+			case 3:
+				c.Visits = append(c.Visits, v)
+			case 4:
+				c.Visits[0].Funds = "REFUNDED"
+			case 5:
+				c.Statements[0].InReview = 0
+			case 6:
+				c.Statements[0].Refunded = 501
+			case 7:
+				c.Statements[0].Invoices[0] = ids.New()
+			case 8:
+				c.Statements[0].Period = "2021-W09"
+			}
+			send(domainkit.ServiceContracts{Items: []domainkit.ServiceContract{c}})
 		case prefix + "quote":
 			out := q
 			if tamper.Load() {
@@ -107,6 +131,13 @@ func TestMarketplaceContractApproval(t *testing.T) {
 	})
 	buyer := k.Account("contract-resident@example.test")
 	actor.Store(buyer)
+	for x := int32(0); x < 9; x++ {
+		proof.Store(x)
+		r := k.Actor(buyer, "GET", path+"occurrences", "", nil)
+		if x == 0 && (r.Status != 200 || !strings.Contains(string(r.Raw), `"refunded_minor":500`)) || x > 0 && r.Status != 409 {
+			t.Fatalf("invalid contract read %d %d %s", x, r.Status, r.Raw)
+		}
+	}
 	tamper.Store(true)
 	if r := k.Actor(buyer, "GET", path+"quote", "", nil); r.Status != 409 {
 		t.Fatal("crossed terms", r.Status)

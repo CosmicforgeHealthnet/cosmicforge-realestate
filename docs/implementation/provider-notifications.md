@@ -51,3 +51,9 @@ Authorized participants use `GET /communications/contexts/{id}` to check current
 ## Appointment broker recovery
 
 TestMarketplaceAppointmentBrokerRecovery uses an isolated JetStream server and the real Marketplace consumer. Crew assignment, replacement and due messages were persisted before restarting the broker. Replaying all messages, a second reminder for the same slot and a missed visit for another buyer produced three preference-suppressed notification captures. Signed Provider lookups rejected the stale assignment. The duplicate slot reminder produced no additional request. The two customers saw only their own activity. The test passed in 2.09 seconds with race instrumentation and isolated HTTP doubles for Provider and Notification.
+
+## Quote and invitation changes
+
+The Provider transaction emits `artisan.invitation.changed.v1` for opening, interest, invitation acceptance and terminal withdrawal, rejection, cancellation or expiry. Each confirmed appointment emits `artisan.service_quote.locked.v1`. Changes after acceptance remain separate under `artisan.variation.changed.v1`. These messages carry a resource identifier, version and state or action. Quote contents, costs, on-site details and customer identity stay private.
+
+Marketplace consumes each subject through its own exact broker filter. Invitation activity advances the jobs refresh counter. Locks and variations advance bookings. Clients must still read the current authorized source. The counters alone cannot authorize an assignment or release money. Broker tests exercise duplicate events and isolated access controls for all 18 refresh consumers.

@@ -2,8 +2,8 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "DONE": 402,
-      "IN_PROGRESS": 26
+      "DONE": 405,
+      "IN_PROGRESS": 23
     },
     "journeys": {
       "DONE": 41,

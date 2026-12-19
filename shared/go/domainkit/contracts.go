@@ -29,20 +29,22 @@ type OccurrenceInvoice struct {
 	Due      time.Time `json:"due_at"`
 }
 type RecurringVisit struct {
-	Digest       string             `json:"digest"`
-	Report       string             `json:"report_digest,omitempty"`
-	Invoice      *OccurrenceInvoice `json:"invoice,omitempty"`
-	ReturnDigest string             `json:"replacement_digest,omitempty"`
-	ReturnStart  *time.Time         `json:"replacement_starts_at,omitempty"`
-	Missed       int                `json:"missed_count"`
-	ID           ids.ID             `json:"id"`
-	Version      int64              `json:"version"`
-	Start        time.Time          `json:"starts_at"`
-	End          time.Time          `json:"ends_at"`
-	State        string             `json:"state"`
-	Visit        string             `json:"visit_state"`
-	Funds        string             `json:"payment_state"`
-	Alert        string             `json:"alert,omitempty"`
+	Digest        string             `json:"digest"`
+	Report        string             `json:"report_digest,omitempty"`
+	Invoice       *OccurrenceInvoice `json:"invoice,omitempty"`
+	ReturnDigest  string             `json:"replacement_digest,omitempty"`
+	ReturnStart   *time.Time         `json:"replacement_starts_at,omitempty"`
+	Missed        int                `json:"missed_count"`
+	ID            ids.ID             `json:"id"`
+	Version       int64              `json:"version"`
+	Start         time.Time          `json:"starts_at"`
+	End           time.Time          `json:"ends_at"`
+	State         string             `json:"state"`
+	Visit         string             `json:"visit_state"`
+	Funds         string             `json:"payment_state"`
+	PaymentAmount int64              `json:"authorized_minor,omitempty"`
+	Refunded      int64              `json:"refunded_minor"`
+	Alert         string             `json:"alert,omitempty"`
 }
 type ServiceContract struct {
 	Approval   *ContractQuote      `json:"accepted_quote,omitempty"`
