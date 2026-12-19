@@ -30,6 +30,9 @@ func getBookingScope(ctx context.Context, db querier, id ids.ID, revision int64,
 	if errors.Is(err, pgx.ErrNoRows) {
 		return v, slotChanged()
 	}
+	if lock && err == nil {
+		err = requireIntake(ctx, db, Role, v.Workspace)
+	}
 	return v, err
 }
 
@@ -67,6 +70,10 @@ func (s *svc) expireBookings(ctx context.Context) error {
 }
 
 func (s *svc) buyerBooking(action string) http.HandlerFunc {
+	contractApproval := action == "contract-accept"
+	if contractApproval {
+		action = "accept"
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := ids.New()
 		if action != "hold" {
@@ -85,6 +92,9 @@ func (s *svc) buyerBooking(action string) http.HandlerFunc {
 		pre := func(ctx context.Context) error {
 			if !signedBuyer(ctx, in.Buyer) {
 				return missingBooking()
+			}
+			if in.Maintenance != nil && (!contractApproval || in.Maintenance.ValidateV7() != nil) || (contractApproval && len(in.ContractQuote) != 64) || (in.ContractQuote != "" && action != "accept") {
+				return slotChanged()
 			}
 			service, revision = in.Service, in.Revision
 			if action != "hold" {
@@ -160,6 +170,17 @@ func (s *svc) buyerBooking(action string) http.HandlerFunc {
 				}
 			}
 			if action == "accept" {
+				if b.Terms.Contract != nil {
+					if err = approveContractQuote(ctx, tx, b, in); err != nil {
+						return domainkit.Change{}, err
+					}
+				} else if in.ContractQuote != "" {
+					return domainkit.Change{}, slotChanged()
+				}
+				if err = recordMaintenanceSeries(ctx, tx, b, in); err != nil {
+					return domainkit.Change{}, err
+				}
+				b.Maintenance = in.Maintenance
 				if err = assignSlotRosters(ctx, tx, b, rosters); err != nil {
 					return domainkit.Change{}, err
 				}

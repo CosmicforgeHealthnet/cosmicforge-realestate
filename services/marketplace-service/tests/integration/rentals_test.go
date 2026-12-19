@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -17,10 +18,17 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestRentalCheckoutPayment(t *testing.T) {
+func TestRentalCheckoutPayment(t *testing.T)         { exerciseRentalCheckout(t, false) }
+func TestOperatorRentalCheckoutPayment(t *testing.T) { exerciseRentalCheckout(t, true) }
+func exerciseRentalCheckout(t *testing.T, operator bool) {
 	id, policy, wallet, intent := ids.New(), ids.New(), ids.New(), ids.New()
 	now := time.Now().UTC()
 	terms := domainkit.RentalTerms{ID: id, Equipment: ids.New(), Product: ids.New(), Revision: 1, Start: now.Add(time.Hour), End: now.Add(25 * time.Hour), Units: 1, Rent: 6000, EquipmentRates: domainkit.EquipmentRates{Unit: "DAY", Rate: 6000, Currency: "NGN", Deposit: 4000}}
+	if operator {
+		b := ids.New()
+		terms.Operator = &b
+		terms.Package = &domainkit.OperatorHire{Package: ids.New(), Version: 2, Name: "Rental with operator", Service: ids.New(), Scope: "Operate mower", Rate: 17000, Consent: strings.Repeat("a", 64), Cancellation: "Cancel rental and booking separately", Separate: true}
+	}
 	rental := domainkit.Rental{ID: id, State: "HELD", EarningsReady: true, Version: 3, Terms: terms, Digest: terms.Digest(), Expires: now.Add(15 * time.Minute)}
 	var buyer ids.ID
 	var mu sync.Mutex
@@ -45,6 +53,12 @@ func TestRentalCheckoutPayment(t *testing.T) {
 			}
 		}
 		switch r.URL.Path {
+		case "/internal/v1/vendor-artisan/rentals/quote":
+			result := rental
+			result.State = "QUOTED"
+			result.Version = 1
+			result.EarningsReady = false
+			reply(result)
 		case path:
 			reply(rental)
 		case "/internal/v1/financial-policies/resolve":
@@ -148,6 +162,23 @@ func TestRentalCheckoutPayment(t *testing.T) {
 		return customer.NewWith(rt, customer.Deps{Artisans: client(platform.ArtisanService), Payment: client(platform.PaymentService), LegalEntity: "cosmicforge-ng"})
 	})
 	buyer = k.Account("rental@example.test")
+	if operator {
+		input := domainkit.RentalInput{Equipment: terms.Equipment, Operator: terms.Operator, Package: &terms.Package.Package, Revision: 2, Start: terms.Start, Units: terms.Units}
+		post := func(want int) {
+			t.Helper()
+			r := k.Actor(buyer, "POST", "/rentals/quote", ids.New().String(), input)
+			if r.Status != want {
+				t.Fatal(want, string(r.Raw))
+			}
+		}
+		input.Revision = 1
+		post(409)
+		input.Revision = 2
+		input.Operator = &spare
+		post(409)
+		input.Operator = terms.Operator
+		post(200)
+	}
 	url := "/rentals/" + id.String()
 	termsResp := k.Actor(buyer, "GET", url+"/payment-terms", "", nil)
 	if termsResp.Status != 200 || termsResp.Data()["amount_minor"] != 10120.0 {

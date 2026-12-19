@@ -29,9 +29,10 @@ func TestEquipmentRental(t *testing.T)              { exerciseEquipmentRental(t,
 func TestSiteDeliveredEquipmentRental(t *testing.T) { exerciseEquipmentRental(t, "site") }
 func TestFailedRentalDelivery(t *testing.T)         { exerciseEquipmentRental(t, "failed") }
 func TestReferredPartialRentalRefund(t *testing.T)  { exerciseEquipmentRental(t, "partial") }
+func TestOperatorPackage(t *testing.T)              { exerciseEquipmentRental(t, "package") }
 func TestMandatoryRentalOperator(t *testing.T)      { exerciseEquipmentRental(t, "operator") }
 func exerciseEquipmentRental(t *testing.T, mode string) {
-	required := mode == "operator"
+	required := mode == "operator" || mode == "package"
 	site := mode == "site" || mode == "failed"
 	partial := mode == "partial"
 	wantAmount, wantAssessment := 5000.0, 1500.0
@@ -206,7 +207,7 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	if _, err = seed.Apply(ctx, k.RT.Pool); err != nil {
 		t.Fatal(err)
 	}
-	owner, workspace, product, depot, _ := seedRentalProduct(t, k, proofs, required)
+	owner, workspace, product, depot, packageSKU := seedRentalProduct(t, k, proofs, required)
 	k.Media.Reply = func(c domaintest.Call) (int, any) {
 		if c.Path == "/internal/v1/media/"+policyDocument.String() {
 			return 200, map[string]any{"media_id": policyDocument, "owner_domain": "artisan", "owner_type": "USER", "owner_id": owner, "media_class": "VERIFICATION_DOCUMENT", "access_classification": "DOMAIN_RESTRICTED", "status": "READY", "scan_status": "CLEAN"}
@@ -303,6 +304,10 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	operator := seedRentalOperator(t, k, buyer, start, proofs)
 	quote["operator_booking_id"] = operator
 	expect(call(other, "quote", quote), 409)
+	if mode == "package" {
+		exerciseOperatorPackage(t, k, owner, ids.MustParse(workspace), product, packageSKU, buyer, operator, quote, call, &licenseLost)
+		return
+	}
 	withOperator := expect(call(buyer, "quote", quote), 200)
 	licenseLost.Store(true)
 	operatorBooking := withOperator["id"].(string)
@@ -842,12 +847,21 @@ func seedRentalOperator(t *testing.T, k *domaintest.Kit, buyer ids.ID, start tim
 	}
 	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
  VALUES($1,$2,1,1,now(),$5,repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New(), map[string]any{"retired": false, "required_cover": append([]string{}, requiredCover...)})
+	var label string
+	if e := k.RT.Pool.QueryRow(t.Context(), "SELECT label FROM provider_taxonomy_nodes WHERE id=$1", typ).Scan(&label); e != nil {
+		t.Fatal(e)
+	}
+	terms := domainkit.ServiceTerms{Type: typ, Schema: 1, Scope: "Licensed machinery operator", Model: "FIXED", Mode: "BOOKING", Rate: 17000, Currency: "NGN", Capacity: 1, Areas: []string{"NG-LA"}}
+	payload := struct {
+		domainkit.ServiceTerms
+		Attributes map[string]int `json:"attributes"`
+	}{terms, map[string]int{"duration_minutes": 1440, "crew_size": 1}}
 	exec(`WITH s AS (INSERT INTO artisan_services(id,workspace_id,service_type_id,version,state) VALUES($1,$2,$3,1,'PUBLISHED') RETURNING id)
- INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}','{}',$4 FROM s`, service, workspace, typ, owner)
+ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',$5,$4 FROM s`, service, workspace, typ, owner, payload)
 	exec(`INSERT INTO artisan_service_reviews(service_id,version,policy_id,category_case_id,digest,admin_case,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, service, policy, c, ids.New())
 	end := start.AddDate(0, 0, 1)
 	exec(`INSERT INTO artisan_service_slots(id,service_id,service_version,worker_id,region,zone,starts_at,ends_at) VALUES($1,$2,1,$3,'NG-LA','Africa/Lagos',$4,$5)`, slot, service, owner, start, end)
-	exec(`INSERT INTO artisan_service_bookings(id,slot_id,buyer_ref,snapshot,digest,state,expires_at,accepted_at) VALUES($1,$2,$3,$5,repeat('c',64),'CONFIRMED',$4,now())`, booking, slot, buyer, end, domainkit.BookingTerms{Service: domainkit.PublicService{ID: service}})
+	exec(`INSERT INTO artisan_service_bookings(id,slot_id,buyer_ref,snapshot,digest,state,expires_at,accepted_at) VALUES($1,$2,$3,$5,repeat('c',64),'CONFIRMED',$4,now())`, booking, slot, buyer, end, domainkit.BookingTerms{Service: domainkit.PublicService{ID: service, Version: 1, Name: label, Category: category, ServiceTerms: terms, Crew: 1, Duration: 1440}})
 	member, qual, shift, doc, cert, identity, license := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	exec(`INSERT INTO provider_staff(id,workspace_id,invited_by,invitee_email,account_id,permissions,state,notification_recipient,accepted_at) VALUES($1,$2,$3,'qualified-operator@example.test',$4,ARRAY['ARTISAN_FIELD'],'ACTIVE',$5,now())`, member, workspace, owner, worker, ids.New())
 	exec(`INSERT INTO artisan_worker_checks(id,membership_id,category_key,worker_name,identity_media,trade_media,identity_case,trade_case) VALUES($1,$2,$3,'Equipment Operator',$4,$5,$6,$7)`, qual, member, category, doc, cert, identity, license)
@@ -898,7 +912,7 @@ func seedRentalProduct(t *testing.T, k *domaintest.Kit, proofs map[string]map[st
 	product, sku, depot := ids.New(), ids.New(), ids.New()
 	exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
  INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
- SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Mower", "region": "NG-LA", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "EACH", "operator_required": len(required) > 0 && required[0]}, "listing_modes": []string{"RENTAL"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": "Mower", "region": "NG-LA", "warranty_terms": "Factory defects", "warranty_days": 30, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": "PIECE", "operator_required": len(required) > 0 && required[0]}, "listing_modes": []string{"RENTAL"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
 	exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
 
 	exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)

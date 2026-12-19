@@ -15,10 +15,11 @@ import (
 )
 
 type materialRate struct {
-	Component string     `json:"component"`
-	Bearer    string     `json:"bearer"`
-	Base      string     `json:"base"`
-	Rate      money.Rate `json:"rate"`
+	Categories []domainkit.CategoryRate `json:"category_rates,omitempty"`
+	Component  string                   `json:"component"`
+	Bearer     string                   `json:"bearer"`
+	Base       string                   `json:"base"`
+	Rate       money.Rate               `json:"rate"`
 }
 type materialPolicy struct {
 	ID           ids.ID         `json:"policy_id"`

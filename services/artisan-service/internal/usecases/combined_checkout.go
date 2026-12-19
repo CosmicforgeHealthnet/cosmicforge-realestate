@@ -49,7 +49,7 @@ func lockInstallation(ctx context.Context, tx pgx.Tx, q domainkit.CommerceQuote,
 	if e != nil {
 		return e
 	}
-	if len(goods) != 1 {
+	if len(goods) != 1 || len(q.Categories) > 0 && scope.Key != svc.Category {
 		return mixedChanged()
 	}
 	if v.Partnership != nil {
@@ -184,6 +184,7 @@ func (s *svc) mixedTransaction(buyer bool) http.HandlerFunc {
 			return
 		}
 		e = s.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('id',q.checkout_ref,'package_id',p.id,'version',p.version,
+ 'maintenance_contract_id',CASE WHEN $3 THEN (SELECT contract_id FROM provider_package_maintenance WHERE quote_id=q.id AND accepted_by=$2) END,
  'hold_state',h.state,'order_id',o.id,'order_state',o.state,'booking_id',b.id,'booking_state',b.state,'visit_state',b.visit_state,
  'accepted_report_digest',CASE WHEN b.state='CONFIRMED' AND b.visit_state='COMPLETED' AND EXISTS(
  SELECT FROM artisan_visit_history h WHERE h.booking_id=b.id AND h.version=b.version AND h.state='COMPLETED' AND h.action='accept'

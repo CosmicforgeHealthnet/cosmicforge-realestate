@@ -196,6 +196,11 @@ func TestPublicationRequiresDistinctApprovalAndForwardRevision(t *testing.T) {
 		}
 	}
 	var count int
+	for _, topic := range []string{"artisan.taxonomy.applied.v1", "artisan.taxonomy.effective.v1"} {
+		if e := k.RT.Pool.QueryRow(t.Context(), "SELECT count(*) FROM outbox_events WHERE event_type=$1", topic).Scan(&count); e != nil || count != 2 {
+			t.Fatalf("%s count %d %v", topic, count, e)
+		}
+	}
 	if e := k.RT.Pool.QueryRow(t.Context(), "SELECT count(*) FROM provider_policy_activations WHERE delivered_at IS NOT NULL").Scan(&count); e != nil || count != 2 {
 		t.Fatalf("activation count %d %v", count, e)
 	}

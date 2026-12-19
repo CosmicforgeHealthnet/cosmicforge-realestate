@@ -22,10 +22,15 @@ import (
 func (s *svc) mailboxRequest(purpose string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			Email string `json:"email"`
+			Email         string `json:"email"`
+			RequestReview bool   `json:"request_review"`
 		}
 		if e := httpx.DecodeJSON(w, r, &in, 4096); e != nil {
 			domainkit.Fail(w, r, e)
+			return
+		}
+		if in.RequestReview && purpose != "RECOVERY" {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Only mailbox recovery supports review requests."))
 			return
 		}
 		target := strings.ToLower(strings.TrimSpace(in.Email))
@@ -66,6 +71,9 @@ func (s *svc) mailboxRequest(purpose string) http.HandlerFunc {
 				if errors.Is(e, pgx.ErrNoRows) {
 					return nil
 				}
+				if e == nil && in.RequestReview {
+					return requestMailboxReview(ctx, tx, challenge)
+				}
 				return e
 			}
 			var existing ids.ID
@@ -90,6 +98,9 @@ func (s *svc) mailboxRequest(purpose string) http.HandlerFunc {
 				return err
 			}
 			_, err = tx.Exec(ctx, `INSERT INTO provider_email_challenges(id,email,recipient_id,code_digest,created_at,expires_at,next_delivery_at,purpose,bound_session_id,attempts) VALUES($1,$2,$3,$4,$5,$6,$5,$7,$8,$9)`, challenge, target, actor, s.emailCodeDigest(challenge, s.emailCode(challenge)), now, now.Add(emailCodeTTL), purpose, session, attempts)
+			if err == nil && in.RequestReview {
+				return requestMailboxReview(ctx, tx, challenge)
+			}
 			return err
 		})
 		if e != nil {

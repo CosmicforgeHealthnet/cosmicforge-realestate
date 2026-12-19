@@ -27,11 +27,13 @@ type SupplyVisit struct {
 	After        int         `json:"after_count"`
 }
 type SupplyVisitCommand struct {
-	Action  string `json:"action"`
-	Version int64  `json:"version"`
-	Code    string `json:"code,omitempty"`
-	Detail  string `json:"detail,omitempty"`
-	Digest  string `json:"report_digest,omitempty"`
+	Directions  string `json:"entry_directions,omitempty"`
+	ContactRole string `json:"contact_role,omitempty"`
+	Action      string `json:"action"`
+	Version     int64  `json:"version"`
+	Code        string `json:"code,omitempty"`
+	Detail      string `json:"detail,omitempty"`
+	Digest      string `json:"report_digest,omitempty"`
 }
 type SupplyVisitPhoto struct {
 	Digest string `json:"report_digest"`
@@ -86,11 +88,11 @@ func (o SupplyOrder) DecideVisit(ctx context.Context, c *httpx.Client, in Supply
 	}
 	want := map[string]string{"AUTHORIZE": "SCHEDULED", "REVOKE": "SCHEDULED", "ACCEPT": "COMPLETED", "REWORK": "REWORK", "NO_SHOW": "NO_SHOW"}[in.Action]
 	report := in.Action == "ACCEPT" || in.Action == "REWORK"
-	if want == "" || report && len(in.Digest) != 64 || !report && in.Digest != "" || (in.Action == "AUTHORIZE") != (in.Code != "") || (want == "SCHEDULED" && in.Detail != "") {
+	if !ValidSiteEntry(in.Action == "AUTHORIZE", in.Code, in.Directions, in.ContactRole) || want == "" || report && len(in.Digest) != 64 || !report && in.Digest != "" || (in.Action == "AUTHORIZE") != (in.Code != "") || (want == "SCHEDULED" && in.Detail != "") {
 		return env.Data, SupplyConflict()
 	}
 	endpoint := strings.ReplaceAll(strings.ToLower(in.Action), "_", "-")
-	payload := BuyerVisit{Buyer: o.Provider.ID, VisitInput: VisitInput{Version: in.Version, Code: in.Code, Detail: in.Detail, Digest: in.Digest}}
+	payload := BuyerVisit{Buyer: o.Provider.ID, Directions: in.Directions, ContactRole: in.ContactRole, VisitInput: VisitInput{Version: in.Version, Code: in.Code, Detail: in.Detail, Digest: in.Digest}}
 	if e = c.Do(ctx, httpx.Request{Method: "POST", Path: path + "/" + endpoint, IdempotencyKey: key, Body: payload}, &env); e != nil {
 		return env.Data, httpx.ToAppError(e)
 	}

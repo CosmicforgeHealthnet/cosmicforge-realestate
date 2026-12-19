@@ -63,6 +63,11 @@ func startOwnerPlatformWithPayment(t *testing.T) *platformEnv {
 
 func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment bool) *platformEnv {
 	t.Helper()
+	return startOwnerPlatformWithRefunds(t, overrides, withProducers, withDomains, withPayment, false)
+}
+
+func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment, maintenanceRefund bool) *platformEnv {
+	t.Helper()
 	withProducers = withProducers || withDomains || withPayment
 	testkit.PostgresAdminURL(t)
 	p := &platformEnv{t: t, internal: map[platform.Service]string{}, signers: map[platform.Service]*serviceauth.Signer{}}
@@ -172,8 +177,12 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 		var verificationPayment []string
 		if withPayment {
 			p.paystack, p.providerAccount = newPaystackDouble(t), ids.New()
+			providerConfig := fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["MANAGER_FEE","RENT","MAINTENANCE"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant)
+			if maintenanceRefund {
+				providerConfig = maintenanceRefundConfig(p.paystack, providerConfig)
+			}
 			launch(platform.PaymentService, "PAYSTACK_BASE_URL", p.paystack.server.URL, "PAYSTACK_E2E_SECRET", "sk_test_cross_e2e",
-				"PAYMENT_PROVIDER_CONFIG", fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["MANAGER_FEE","RENT","MAINTENANCE"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant))
+				"PAYMENT_PROVIDER_CONFIG", providerConfig)
 			verificationPayment = []string{"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService]}
 			producerEnv = append(producerEnv, "PAYMENT_WALLET_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
 			gatewayUpstreams["GATEWAY_UPSTREAM_PAYMENT_SERVICE_URL"] = p.internal[platform.PaymentService]

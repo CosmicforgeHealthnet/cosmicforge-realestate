@@ -3959,6 +3959,15 @@ components:
           $ref: '#/components/schemas/CorePayerContext'
         quote:
           $ref: '#/components/schemas/AcceptedQuote'
+        refund_observed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        refund_pending_minor:
+          type: integer
+        refunded_minor:
+          type: integer
         reversed_minor:
           type: integer
         settlement_state:
@@ -6630,6 +6639,10 @@ components:
           type: integer
         scope:
           type: string
+        selected_add_ons:
+          items:
+            type: string
+          type: array
         starts_at:
           format: date-time
           type: string
@@ -13987,7 +14000,11 @@ components:
           type: string
         code:
           type: string
+        contact_role:
+          type: string
         detail:
+          type: string
+        entry_directions:
           type: string
         report_digest:
           type: string

@@ -11,12 +11,24 @@ import (
 	"slices"
 )
 
+func checkCrewReceipt(t domainkit.CrewTerms, company ids.ID, b domainkit.CrewBacking) error {
+	if b.Terms != t.Digest() {
+		return invoiceChanged()
+	}
+	return checkPayableReceipt(t.Payment, t.Sheet, company, t.Amount, t.Fee, t.Tax, domainkit.DeliveryBacking{Payment: b.Payment, Job: b.Sheet, Payer: b.Payer, Amount: b.Amount, Tax: b.Tax, Fee: b.Fee, State: b.State, Intent: b.Intent, Allocation: b.Allocation, Released: b.Released, Refunded: b.Refunded, Reversed: b.Reversed, Checkout: b.Checkout})
+}
 func checkFreightReceipt(t domainkit.DeliveryTerms, payer ids.ID, b domainkit.DeliveryBacking) error {
-	net := t.Amount - t.Fee - t.Tax
-	if b.Terms != t.Digest() || b.Payment != t.Payment || b.Payer != payer || b.Job != t.Job || b.Amount != t.Amount || b.Tax != t.Tax || b.Fee != t.Fee ||
+	if b.Terms != t.Digest() {
+		return invoiceChanged()
+	}
+	return checkPayableReceipt(t.Payment, t.Job, payer, t.Amount, t.Fee, t.Tax, b)
+}
+func checkPayableReceipt(payment, record, payer ids.ID, amount, fee, tax int64, b domainkit.DeliveryBacking) error {
+	net := amount - fee - tax
+	if b.Payment != payment || b.Payer != payer || b.Job != record || b.Amount != amount || b.Tax != tax || b.Fee != fee ||
 		!slices.Contains([]string{"AUTHORIZED", "PENDING", "FUNDED", "RELEASED", "FAILED", "REVIEW", "REFUNDED"}, b.State) || b.Intent != nil && b.Intent.ValidateV7() != nil ||
-		b.Allocation != nil && (b.Intent == nil || b.Allocation.ValidateV7() != nil) || b.Refunded < 0 || b.Refunded > t.Amount || b.Released < 0 || b.Released > net ||
-		b.State == "REFUNDED" && b.Refunded != t.Amount || b.Reversed && b.State != "REVIEW" || b.Refunded > 0 && b.State != "REFUNDED" && b.State != "REVIEW" ||
+		b.Allocation != nil && (b.Intent == nil || b.Allocation.ValidateV7() != nil) || b.Refunded < 0 || b.Refunded > amount || b.Released < 0 || b.Released > net ||
+		b.Released > 0 && (b.Allocation == nil || b.State == "PENDING" || b.State == "FAILED") || b.State == "REFUNDED" && b.Refunded != amount || b.Reversed && b.State != "REVIEW" || b.Refunded > 0 && b.State != "REFUNDED" && b.State != "REVIEW" ||
 		b.State == "RELEASED" && b.Released != net || (b.State == "FUNDED" || b.State == "RELEASED") && b.Allocation == nil ||
 		b.State == "AUTHORIZED" && b.Intent != nil || b.State != "AUTHORIZED" && b.State != "FAILED" && b.Intent == nil || b.State != "PENDING" && b.Checkout != nil {
 		return invoiceChanged()

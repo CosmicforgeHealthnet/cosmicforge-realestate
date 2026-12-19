@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"time"
 
@@ -60,6 +61,21 @@ func saleScopes(ctx context.Context, db interface {
 		err = staleSale()
 	}
 	return scopes, err
+}
+
+func quoteCategories(q domainkit.CommerceQuote, scopes []saleScope) map[string]string {
+	keys := make(map[ids.ID]string, len(scopes))
+	for _, scope := range scopes {
+		keys[scope.Product] = scope.Key
+	}
+	out := make(map[string]string, len(q.Lines)+1)
+	for _, line := range q.Lines {
+		out[line.Variant.String()] = keys[line.Product]
+	}
+	if q.Visit != nil {
+		out["labour-"+q.Visit.Booking.String()] = q.Visit.Terms.Service.Category
+	}
+	return out
 }
 
 func staleSale() error {
@@ -126,7 +142,7 @@ func (checks saleChecks) lock(ctx context.Context, tx pgx.Tx, q domainkit.Commer
 			return e
 		}
 	}
-	if !slices.Equal(scopes, checks.scopes) {
+	if !slices.Equal(scopes, checks.scopes) || len(q.Categories) > 0 && !maps.Equal(q.Categories, quoteCategories(q, scopes)) {
 		return staleSale()
 	}
 	return nil

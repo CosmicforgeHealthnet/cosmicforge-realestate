@@ -47,6 +47,17 @@ func (s *Service) ProviderMaintenancePayment(ctx context.Context, subj authz.Sub
 	}
 	out.CollectionState, out.SettlementState = receipt.CollectionState, receipt.SettlementState
 	out.FundingConfirmed, out.ReversedMinor = receipt.FundingConfirmed, receipt.ReversedMinor
+	// The signed receipt covers the original intent in a single Payment
+	// snapshot. An observed reversal can supersede an older confirmed link.
+	if receipt.RefundObservedAt != nil || receipt.RefundedMinor != 0 || receipt.RefundPendingMinor != 0 {
+		if receipt.RefundedMinor < 0 || receipt.RefundPendingMinor < 0 || receipt.RefundedMinor > j.AmountMinor || receipt.RefundPendingMinor > j.AmountMinor-receipt.RefundedMinor || receipt.RefundObservedAt != nil && receipt.RefundObservedAt.IsZero() {
+			return out, precondition("PAYMENT_READBACK_CONTEXT_MISMATCH", "The refund receipt does not match the approved job.")
+		}
+		out.ConfirmedRefundMinor, out.RefundPending, out.RefundObservedAt = receipt.RefundedMinor, receipt.RefundPendingMinor > 0, receipt.RefundObservedAt
+		return out, nil
+	}
+	// Older signed receipts can omit refund fields. A failed or mismatched
+	// receipt has already returned an error above.
 	// These resource links are written or updated only after the Owner
 	// validated signed Payment responses against the original quote and line.
 	err = s.Pool.QueryRow(ctx, `SELECT coalesce(sum((snapshot->>'amount_minor')::bigint) FILTER (WHERE state='CONFIRMED_REFUNDED'),0)::bigint,

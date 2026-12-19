@@ -161,7 +161,7 @@ func (s *svc) changeCommitment(cancel bool) http.HandlerFunc {
 }
 
 func allocateCheckout(ctx context.Context, tx pgx.Tx, h domainkit.CommerceHold, q domainkit.CommerceQuote, checks saleChecks) error {
-	if err := checks.lock(ctx, tx, q); err != nil {
+	if err := checks.lockNewSale(ctx, tx, q); err != nil {
 		return err
 	}
 	var skus []ids.ID

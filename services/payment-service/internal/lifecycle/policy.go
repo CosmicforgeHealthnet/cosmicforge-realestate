@@ -7,6 +7,7 @@ import (
 	"errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/money"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -176,7 +177,7 @@ func Families() []Family {
 		{Key: "VENDOR_MANUFACTURING", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MANUFACTURING", "MILESTONE", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "PLATFORM"}, Conditions: []string{"MILESTONE", "ACCEPTANCE"}},
 		{Key: "ARTISAN_SERVICE", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"LABOUR", "CALL_OUT", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"COMPLETION", "ACCEPTANCE"}},
 		{Key: "ARTISAN_RECURRING", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"LABOUR", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"SERVICE_PERIOD", "ACCEPTANCE"}},
-		{Key: "ARTISAN_MANPOWER", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MANPOWER", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"ATTENDANCE", "ACCEPTANCE"}},
+		{Key: "ARTISAN_MANPOWER", Payers: []string{"SERVICE_COMPANY", "OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MANPOWER", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"ATTENDANCE", "ACCEPTANCE"}},
 		{Key: "ARTISAN_TRADE", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"MILESTONE", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"MILESTONE", "ACCEPTANCE"}},
 		{Key: "MIXED_GOODS_SERVICES", Payers: []string{"OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"GOODS", "LABOUR", "MATERIALS", "TAX", "PROCESSING"}, Roles: []string{"VENDOR", "VENDOR_COMPANY", "ARTISAN", "SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"ACCEPTANCE", "DELIVERY", "COMPLETION"}},
 		{Key: "COMMERCE_DELIVERY", Payers: []string{"VENDOR", "OWNER", "CUSTOMER", "BUSINESS", "TENANT"}, Components: []string{"DELIVERY", "TAX", "PROCESSING"}, Roles: []string{"SERVICE_COMPANY", "PLATFORM"}, Conditions: []string{"DELIVERY", "ACCEPTANCE"}},
@@ -212,11 +213,12 @@ func family(key string) (Family, error) {
 }
 
 type ComponentFee struct {
-	Component   string     `json:"component"`
-	Bearer      string     `json:"bearer"`
-	Base        string     `json:"base"`
-	Rate        money.Rate `json:"rate"`
-	ContractRef string     `json:"contract_ref"`
+	Categories  []domainkit.CategoryRate `json:"category_rates,omitempty"`
+	Component   string                   `json:"component"`
+	Bearer      string                   `json:"bearer"`
+	Base        string                   `json:"base"`
+	Rate        money.Rate               `json:"rate"`
+	ContractRef string                   `json:"contract_ref"`
 }
 
 type Policy struct {
@@ -279,7 +281,7 @@ func (s *Service) PutPolicy(ctx context.Context, p Policy) (Policy, error) {
 	seenFees := map[string]bool{}
 	for _, fee := range p.ComponentFees {
 		_, rateErr := fee.Rate.Apply(0)
-		if rateErr != nil || fee.Rate.BPS == 0 || fee.ContractRef == "" || fee.Bearer != "BENEFICIARY" || fee.Base != "COMPONENT_GROSS" || !has(f.FeeComponents, fee.Component) || seenFees[fee.Component] {
+		if rateErr != nil || fee.Rate.BPS == 0 || fee.ContractRef == "" || fee.Bearer != "BENEFICIARY" || fee.Base != "COMPONENT_GROSS" || !has(f.FeeComponents, fee.Component) || seenFees[fee.Component] || !domainkit.ValidCategoryRates(p.Key, p.ContractType, p.Product, fee.Component, fee.Categories) {
 			return p, fail("INVALID_COMPONENT_FEE")
 		}
 		seenFees[fee.Component] = true
@@ -287,7 +289,7 @@ func (s *Service) PutPolicy(ctx context.Context, p Policy) (Policy, error) {
 	seenTaxes := map[string]bool{}
 	for _, fee := range p.ComponentTaxes {
 		_, rateErr := fee.Rate.Apply(0)
-		if rateErr != nil || fee.ContractRef == "" || fee.Bearer != "PAYER" || fee.Base != "COMPONENT_GROSS" || !has(f.FeeComponents, fee.Component) || seenTaxes[fee.Component] {
+		if rateErr != nil || fee.ContractRef == "" || fee.Bearer != "PAYER" || fee.Base != "COMPONENT_GROSS" || !has(f.FeeComponents, fee.Component) || seenTaxes[fee.Component] || !domainkit.ValidCategoryRates(p.Key, p.ContractType, p.Product, fee.Component, fee.Categories) {
 			return p, fail("INVALID_COMPONENT_TAX")
 		}
 		seenTaxes[fee.Component] = true

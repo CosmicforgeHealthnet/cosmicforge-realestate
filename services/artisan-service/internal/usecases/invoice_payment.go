@@ -42,6 +42,28 @@ type invoiceWallet struct {
 
 func (s *svc) readInvoiceWallet(ctx context.Context, workspace, authority ids.ID) (context.Context, invoiceWallet, error) {
 	var empty invoiceWallet
+	// Only the named worker may inspect or withdraw this compensation.
+	// Match the exact paid authority before entering any personal wallet scope.
+	var personal, allocation ids.ID
+	var released int64
+	e := s.rt.Pool.QueryRow(ctx, `SELECT wallet_ref,allocation_ref,released_minor FROM artisan_crew_payments WHERE id=$1 AND workspace_id=$2
+ AND worker_id=$3 AND allocation_ref IS NOT NULL AND state='RELEASED'`, authority, workspace, domainkit.ActorID(ctx)).Scan(&personal, &allocation, &released)
+	if e == nil {
+		if err := requireStaffStepUp(ctx, s.rt.Pool); err != nil {
+			return ctx, empty, err
+		}
+		scoped, wallet, err := s.checkedInvoiceWallet(ctx, authority, domainkit.ActorID(ctx), ids.Nil, &personal, "ARTISAN")
+		if err != nil {
+			return ctx, empty, err
+		}
+		if released <= 0 || len(wallet.Lines) != 1 || wallet.Lines[0].Allocation != allocation || wallet.Lines[0].Amount != released || wallet.Lines[0].Released != released || wallet.Lines[0].ID.ValidateV7() != nil {
+			return ctx, empty, invoiceChanged()
+		}
+		return scoped, wallet, nil
+	}
+	if !errors.Is(e, pgx.ErrNoRows) {
+		return ctx, empty, e
+	}
 	if e := financeOwner(ctx, s.rt.Pool, workspace); e != nil {
 		return ctx, empty, e
 	}
@@ -53,7 +75,7 @@ func (s *svc) readInvoiceWallet(ctx context.Context, workspace, authority ids.ID
 	// Require a previously recorded earnings authorization in this workspace.
 	var wallet *ids.ID
 	var business, labour bool
-	e := s.rt.Pool.QueryRow(ctx, `SELECT w.legal_type='BUSINESS',a.wallet_ref,a.labour
+	e = s.rt.Pool.QueryRow(ctx, `SELECT w.legal_type='BUSINESS',a.wallet_ref,a.labour
  FROM provider_workspaces w JOIN (
  SELECT o.workspace_id,a.wallet_ref,false labour FROM vendor_order_authorities a JOIN vendor_seller_orders o ON o.id=a.order_id
  WHERE a.order_id=$1 AND a.approved_by=$3
@@ -79,10 +101,7 @@ func (s *svc) readInvoiceWallet(ctx context.Context, workspace, authority ids.ID
 	if e != nil {
 		return ctx, empty, e
 	}
-	unavailable := apperrors.Unavailable("Payment could not confirm the workspace earnings account.")
-	if s.payment == nil {
-		return ctx, empty, unavailable
-	}
+
 	account, org, role := domainkit.ActorID(ctx), ids.Nil, "VENDOR"
 	if business {
 		account, org, role = workspace, workspace, "VENDOR_COMPANY"
@@ -98,11 +117,19 @@ func (s *svc) readInvoiceWallet(ctx context.Context, workspace, authority ids.ID
 	if e = staffRole(ctx, s.rt.Pool, workspace, requiredRole); e != nil {
 		return ctx, empty, e
 	}
+	return s.checkedInvoiceWallet(ctx, authority, account, org, wallet, role)
+}
+func (s *svc) checkedInvoiceWallet(ctx context.Context, authority, account, org ids.ID, wallet *ids.ID, role string) (context.Context, invoiceWallet, error) {
+	var empty invoiceWallet
+	unavailable := apperrors.Unavailable("Payment could not confirm the workspace earnings account.")
+	if s.payment == nil {
+		return ctx, empty, unavailable
+	}
 	ctx = requestcontext.WithOrganization(ctx, org)
 	var result struct {
 		Data invoiceWallet `json:"data"`
 	}
-	if e = s.payment.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/provider-wallets/" + authority.String()}, &result); e != nil {
+	if e := s.payment.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/provider-wallets/" + authority.String()}, &result); e != nil {
 		return ctx, empty, httpx.ToAppError(e)
 	}
 	v := result.Data

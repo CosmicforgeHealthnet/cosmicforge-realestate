@@ -21,6 +21,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
+func TestMaintenancePackage(t *testing.T)  { exerciseInstallation(t, false, false, true) }
 func TestSolarPackage(t *testing.T)        { exerciseInstallation(t, false, false) }
 func TestPartnerInstallation(t *testing.T) { exerciseInstallation(t, true, false) }
 
@@ -55,7 +56,8 @@ func seedPackageCrew(t *testing.T, k *domaintest.Kit, proofs map[string]map[stri
 	return worker, shift
 }
 
-func exerciseInstallation(t *testing.T, partner, team bool) {
+func exerciseInstallation(t *testing.T, partner, team bool, purposes ...bool) {
+	maintenance := len(purposes) == 1 && purposes[0]
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, workerRevoked atomic.Bool
@@ -84,6 +86,9 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 			return
 		}
 		data := map[string]any{"expires_at": time.Now().UTC().Add(8 * time.Hour), "status": "VERIFIED"}
+		if maintenance {
+			data["expires_at"] = time.Now().UTC().Add(30 * 24 * time.Hour)
+		}
 		for key, val := range p {
 			data[key] = val
 		}
@@ -146,7 +151,10 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 				t.Errorf("wrong authority %v", b)
 			}
 		case "/internal/v1/goods-commitments":
-			if b["amount_minor"] != 305.0 || b["labour"].(map[string]any)["service_fee_minor"] != 2.0 {
+			if categories, ok := b["component_categories"].(map[string]any); !ok || len(categories) != 2 {
+				t.Error("missing component authority", b)
+			}
+			if (b["maintenance"] == true) != maintenance || b["amount_minor"] != 305.0 || b["labour"].(map[string]any)["service_fee_minor"] != 2.0 {
 				t.Errorf("wrong labour amount %v", b)
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": status.Load()})
@@ -262,6 +270,9 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 			proofs[proof.String()]["subject"] = map[string]any{"subject_type": "BUSINESS", "subject_domain": "artisan", "subject_id": workspace}
 		}
 		payload := map[string]any{"workspace_id": workspace, "service_type_id": typ, "capacity": 1, "service_areas": []string{"NG-LA"}, "price_model": "FIXED", "mode": "BOOKING", "rate_minor": 200, "currency": "NGN", "scope": "Install solar kit", "attributes": map[string]any{"duration_minutes": 50, "property_type": []string{"RESIDENTIAL"}}}
+		if maintenance {
+			payload["scope"] = "Inspect, service and test the installed solar kit"
+		}
 		if team {
 			payload["attributes"].(map[string]any)["headcount"] = 2
 		}
@@ -291,6 +302,10 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: id}, method, "/vendor-artisan/"+path, key, data)
 	}
 	create := map[string]any{"workspace_id": workspace, "goods": domainkit.CommerceLine{Product: product, Revision: 1, Variant: sku, Unit: "PIECE", Quantity: "1"}, "service_id": service, "service_version": 1, "name": "Solar kit with installation", "cancellation_terms": "Cancel both before payment. Returns require independent review."}
+	if maintenance {
+		create["maintenance"] = true
+		create["name"] = "Solar kit with a maintenance visit"
+	}
 	buyer := ids.New()
 	sellerPost := func(path string, data any) domaintest.Response {
 		return k.ActorSession(owner, session, "POST", path, ids.New().String(), data)
@@ -342,6 +357,9 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 		in := domainkit.MixedQuoteRequest{MixedSelection: domainkit.MixedSelection{Package: pkg, Version: 1, Slot: slot, Property: "RESIDENTIAL"}, Buyer: actor, Checkout: ids.New()}
 		response := market(actor, "combined/checkout", in)
 		data := expect(response, 200)
+		if maintenance && (data["kind"] != "SUPPLY_AND_MAINTAIN" || !strings.Contains(string(response.Raw), "COLLECT_BEFORE_MAINTENANCE")) {
+			t.Fatal(string(response.Raw))
+		}
 		if team && (strings.Contains(string(response.Raw), shift.String()) || strings.Contains(string(response.Raw), worker.String()) || strings.Contains(string(response.Raw), "Installation Worker") || !strings.Contains(string(response.Raw), `"crew_size":2`)) {
 			t.Fatal("private roster or missing headcount", string(response.Raw))
 		}
@@ -549,6 +567,10 @@ func exerciseInstallation(t *testing.T, partner, team bool) {
 	// Isolate cost attribution. Visit acceptance itself is exercised by the
 	// real-process installer journey.
 	exec("UPDATE artisan_service_bookings SET visit_state='COMPLETED' WHERE id=$1", booking)
+	if maintenance {
+		exerciseMaintenanceAgreement(t, k, owner, buyer, service, booking, second.Checkout, ids.MustParse(order))
+		return
+	}
 	manage := func(path string, data any) domaintest.Response {
 		return k.ActorSession(owner, session, "POST", path, ids.New().String(), data)
 	}

@@ -45,7 +45,7 @@ func feedbackSubject(ctx context.Context, tx pgx.Tx, in domainkit.BuyerFeedback,
 		}
 		sql += " FOR SHARE OF b"
 	case "RENTAL":
-		sql = `SELECT e.workspace_id,v.category_case_id,e.product_id,jsonb_build_object('product_version',e.product_version,'serial',e.serial,'equipment_id',e.id,'payment_quote',b.payment_quote,'agreement_digest',b.agreement->>'digest')
+		sql = `SELECT e.workspace_id,v.category_case_id,e.product_id,jsonb_build_object('product_version',e.product_version,'serial_digest',encode(sha256(convert_to(e.serial,'UTF8')),'hex'),'equipment_id',e.id,'payment_quote',b.payment_quote,'agreement_digest',b.agreement->>'digest')
  FROM vendor_rentals b JOIN vendor_equipment e ON e.id=b.equipment_id
  JOIN vendor_publication_reviews v ON v.product_id=e.product_id AND v.version=e.product_version
  WHERE b.id=$1 AND b.buyer_ref=$2 AND b.continuation_of IS NULL AND (b.state='CLOSED' OR $3 AND b.state NOT IN ('QUOTED','EXPIRED')) FOR SHARE OF b`
@@ -61,7 +61,7 @@ func feedbackSubject(ctx context.Context, tx pgx.Tx, in domainkit.BuyerFeedback,
  JOIN vendor_checkout_holds h ON h.id=o.hold_id JOIN vendor_commerce_quotes q ON q.id=h.quote_id
  JOIN vendor_product_skus sku ON sku.variant_id=l.sku_id AND sku.workspace_id=o.workspace_id
  JOIN vendor_publication_reviews v ON v.product_id=sku.product_id AND v.version=(l.snapshot->>'product_version')::bigint
- WHERE l.id=$1 AND q.buyer_ref=$2 AND ($3 OR (o.state='COLLECTED' AND EXISTS(SELECT FROM vendor_payment_operations pay WHERE pay.hold_id=h.id AND pay.payment_state='VERIFIED_SUCCESS' AND pay.allocation_ref IS NOT NULL)
+ WHERE l.id=$1 AND q.buyer_ref=$2 AND ($3 OR (o.state='COLLECTED' AND ` + verifiedReviewPayment + `
  AND EXISTS(SELECT FROM vendor_shipments sh WHERE sh.line_id=l.id AND sh.state='ACCEPTED'))) FOR SHARE OF o`
 	default:
 		return scope, feedbackMissing()

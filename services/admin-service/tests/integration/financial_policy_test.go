@@ -66,7 +66,7 @@ func (d *paymentDouble) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == "GET" && path == "/financial-policy-families":
 		reply(200, map[string]any{"data": []map[string]any{
-			{"policy_key": "MIXED_GOODS_SERVICES", "release_conditions": []string{"ACCEPTANCE"}, "fee_components": []string{"MATERIALS", "LABOUR"}},
+			{"policy_key": "MIXED_GOODS_SERVICES", "release_conditions": []string{"ACCEPTANCE"}, "fee_components": []string{"MATERIALS", "LABOUR", "GOODS"}},
 			{"policy_key": "HOTEL", "release_conditions": []string{"RATE_PLAN", "FOLIO", "CHECK_IN", "CHECK_OUT", "EXTRAS", "NO_SHOW"}, "regulated_partner_required": false, "enabled": false},
 			{"policy_key": "REGULATED_FINANCE", "release_conditions": []string{"PARTNER_CONTRACT", "PARTNER_APPROVAL"}, "regulated_partner_required": true, "enabled": false},
 		}})
@@ -464,8 +464,8 @@ func TestFinancialPolicyAuthoringMakerCheckerActivationAndRevocation(t *testing.
 	t.Run("component fees", func(t *testing.T) {
 		mixed := hotelDraft("mix-v1", clk.Now().Add(-time.Hour))
 		mixed["policy_key"] = "MIXED_GOODS_SERVICES"
-		mixed["contract_type"] = "INSTALLATION"
-		mixed["product"] = "SOLAR"
+		mixed["contract_type"] = "SUPPLY_AND_INSTALL"
+		mixed["product"] = "PACKAGE"
 		mixed["release_conditions"] = []string{"ACCEPTANCE"}
 		fee := map[string]any{"component": "DEPOSIT", "base": "COMPONENT_GROSS", "bearer": "BENEFICIARY", "contract_ref": "fixture-materials", "rate": map[string]any{"bps": 1000, "rounding": "DOWN"}}
 		mixed["component_fees"] = []any{fee}
@@ -473,7 +473,18 @@ func TestFinancialPolicyAuthoringMakerCheckerActivationAndRevocation(t *testing.
 		if r := k.Actor(author, "POST", "/financial-policies", "reject-deposit", mixed); r.Status != 422 || !strings.Contains(string(r.Raw), "INVALID_COMPONENT_FEE") {
 			t.Fatalf("invalid fee %d %s", r.Status, r.Raw)
 		}
-		fee["component"] = "MATERIALS"
+		fee["component"] = "GOODS"
+		override := map[string]any{"category_key": "artisan/electrical-energy-mechanical-services/solar-backup-power", "rate": map[string]any{"bps": 275, "cap_minor": 12300, "rounding": "UP"}}
+		fee["category_rates"] = []any{override}
+		if r := k.Actor(author, "POST", "/financial-policies", "reject-category-role", mixed); r.Status != 422 {
+			t.Fatalf("cross-role category %s", r.Raw)
+		}
+		override["category_key"] = "vendor/electrical-energy-lighting-security/solar-renewable-energy"
+		fee["category_rates"] = []any{override, override}
+		if r := k.Actor(author, "POST", "/financial-policies", "reject-duplicate-category", mixed); r.Status != 422 {
+			t.Fatalf("duplicate category %s", r.Raw)
+		}
+		fee["category_rates"] = []any{override}
 		created := k.Actor(author, "POST", "/financial-policies", "mix-create", mixed)
 		if created.Status != 201 {
 			t.Fatalf("draft %s", created.Raw)
@@ -487,7 +498,7 @@ func TestFinancialPolicyAuthoringMakerCheckerActivationAndRevocation(t *testing.
 			t.Fatalf("unauthorized revenue %d", r.Status)
 		}
 		preview := k.Actor(approver, "GET", path+"/preview", "", nil)
-		if preview.Status != 200 || !strings.Contains(string(preview.Raw), "fixture-materials") {
+		if preview.Status != 200 || !strings.Contains(string(preview.Raw), "fixture-materials") || !strings.Contains(string(preview.Raw), "solar-renewable-energy") {
 			t.Fatalf("preview %s", preview.Raw)
 		}
 		if r := k.Actor(author, "POST", path+"/submit", "mix-submit", map[string]any{"version": 1}); r.Status != 200 {
@@ -516,7 +527,7 @@ func TestFinancialPolicyAuthoringMakerCheckerActivationAndRevocation(t *testing.
 		pay.mu.Lock()
 		defer pay.mu.Unlock()
 		for _, p := range pay.policies {
-			if p["policy_key"] == "MIXED_GOODS_SERVICES" && p["component_fees"] != nil && p["component_taxes"] != nil {
+			if p["policy_key"] == "MIXED_GOODS_SERVICES" && p["component_fees"] != nil && p["component_taxes"] != nil && p["component_fees"].([]any)[0].(map[string]any)["category_rates"] != nil {
 				return
 			}
 		}

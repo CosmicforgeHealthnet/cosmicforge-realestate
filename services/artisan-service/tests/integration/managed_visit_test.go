@@ -16,7 +16,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func exerciseManagedVisit(t *testing.T, k *domaintest.Kit, org, request, seller ids.ID) {
+func exerciseManagedVisit(t *testing.T, k *domaintest.Kit, org, request, seller ids.ID, grant *domainkit.ManagedGrant) {
 	t.Helper()
 	var booking, workspace ids.ID
 	if e := k.RT.Pool.QueryRow(t.Context(), "SELECT j.booking_id,p.workspace_id FROM managed_supply_requests p JOIN artisan_job_requests j ON j.id=p.job_id WHERE p.id=$1", request).Scan(&booking, &workspace); e != nil {
@@ -67,14 +67,72 @@ func exerciseManagedVisit(t *testing.T, k *domaintest.Kit, org, request, seller 
 	code := domainkit.VisitInput{Version: 1, Code: "aca543cd8178bb34"}
 	expect(k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: request}, "POST", "/vendor-artisan/bookings/"+booking.String()+"/visit/authorize", ids.New().String(), domainkit.BuyerVisit{Buyer: request, VisitInput: code}), 404)
 	expect(k.ServiceAs(platform.BusinessOperationsService, actor, "POST", path+"/authorize", ids.New().String(), domainkit.BuyerVisit{Buyer: ids.New(), VisitInput: code}), 404)
-	issue("authorize", code, 200)
+	access := "/artisan/jobs/" + booking.String() + "/access-instructions"
+	const route = "North arcade by green gate"
+	directions := func(note, role string, want int) {
+		t.Helper()
+		payload := domainkit.BuyerVisit{Buyer: request, VisitInput: code, Directions: note, ContactRole: role}
+		r := k.ServiceAs(platform.BusinessOperationsService, actor, "POST", path+"/authorize", ids.New().String(), payload)
+		expect(r, want)
+		if strings.Contains(string(r.Raw), route) || strings.Contains(string(r.Raw), code.Code) || strings.Contains(string(r.Raw), "SECURITY_POST") {
+			t.Fatal("receipt leaked admission instructions")
+		}
+	}
+	purged := func() {
+		t.Helper()
+		var visible bool
+		if e := k.RT.Pool.QueryRow(t.Context(), `SELECT EXISTS(SELECT FROM artisan_visit_codes WHERE booking_id=$1 AND (entry_directions IS NOT NULL OR contact_role IS NOT NULL)) OR EXISTS(SELECT FROM artisan_visit_history WHERE booking_id=$1 AND detail<>'')`, booking).Scan(&visible); e != nil || visible {
+			t.Fatal("admission outlived grant", e)
+		}
+	}
+	directions("Call 08012345678", "SECURITY_POST", 400)
+	directions("Tell them "+code.Code, "SECURITY_POST", 400)
+	directions("Send to someone@example.test", "FRONT_DESK", 400)
+	directions(route, "PRIVATE_PERSON", 400)
+	directions(route, "SECURITY_POST", 200)
+	if _, e := k.RT.Pool.Exec(t.Context(), "UPDATE artisan_visit_codes SET expires_at=now()-interval '1 second' WHERE booking_id=$1", booking); e != nil {
+		t.Fatal(e)
+	}
+	expect(k.Actor(seller, "GET", access, "", nil), 404)
+	original := grant.Approval
+	grant.Approval = ids.New()
 	issue("revoke", domainkit.VisitInput{Version: 2}, 200)
+	purged()
+	grant.Approval = original
 	code.Version = 3
 	visit("check-in", code, 409)
 	code.Code = "b22ed7905cd233da"
-	issue("authorize", code, 200)
+	directions(route, "SECURITY_POST", 200)
 	code.Version = 4
+	// A live code is not an independent mandate. Losing access neither
+	// consumes that code nor blocks explicit revocation by the source.
+	assignment := grant.Assignment
+	grant.Assignment = ids.New()
+	visit("check-in", code, 409)
+	expect(k.Actor(seller, "GET", access, "", nil), 409)
+	grant.Assignment = assignment
+	digestDecision := grant.Decision.Digest
+	grant.Decision.Digest = strings.Repeat("b", 64)
+	visit("check-in", code, 409)
+	grant.Decision.Digest = digestDecision
+	deadline := grant.Terms.Deadline
+	grant.Terms.Deadline = time.Now().Add(-time.Hour)
+	visit("check-in", code, 409)
+	grant.Terms.Deadline = deadline
+	visited := grant.Decision
+	grant.Decision = nil
+	if got := expect(k.Actor(seller, "GET", access, "", nil), 200); got["access_requirements"] != route || got["contact_role"] != "SECURITY_POST" {
+		t.Fatal("missing masked entry instructions")
+	}
 	visit("check-in", code, 200)
+	purged()
+	if got := expect(k.Actor(seller, "GET", access, "", nil), 200); got["access_requirements"] == route || got["contact_role"] != nil {
+		t.Fatal("directions survived check-in")
+	}
+	grant.Decision = visited
+	grant.Assignment = ids.New()
+	expect(k.Actor(seller, "GET", access, "", nil), 409)
+	grant.Assignment = assignment
 	prior := k.RT.Media
 	defer func() { k.RT.Media = prior }()
 	media := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

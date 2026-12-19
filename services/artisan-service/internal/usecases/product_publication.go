@@ -91,6 +91,9 @@ func publicationAccess(ctx context.Context, db querier, p productView, lock bool
 	if err != nil {
 		return scope, err
 	}
+	if err = requireIntake(ctx, db, vendorRole, p.Workspace); err != nil {
+		return scope, err
+	}
 	if err = publicationRequirements(p, rule); err != nil {
 		return scope, err
 	}

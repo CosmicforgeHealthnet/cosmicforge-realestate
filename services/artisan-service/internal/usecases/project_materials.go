@@ -32,7 +32,7 @@ func (b projectBid) check(ctx context.Context, tx pgx.Tx, v projectScope, checks
 	if checks.validUntil.Before(v.Deadline) || !b.Expires.After(time.Now()) || b.Expires.After(v.Deadline) || !validStockQuantity(b.Quantity, v.Item.Unit) || !jobText(b.Terms) {
 		return staleProject()
 	}
-	if e := checks.lock(ctx, tx, q); e != nil {
+	if e := checks.lockNewSale(ctx, tx, q); e != nil {
 		return e
 	}
 	var ok bool
@@ -122,6 +122,9 @@ func (s *svc) awardSiteOrder(w http.ResponseWriter, r *http.Request) {
 		}
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, staleProject()
+		}
+		if e = requireIndependentAward(ctx, tx, "PROJECT_OFFER", input.Offer, &id); e != nil {
+			return domainkit.Change{}, e
 		}
 		if e = b.check(ctx, tx, v, checks, id, seller); e != nil {
 			return domainkit.Change{}, e

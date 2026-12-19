@@ -29,7 +29,7 @@ func TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess(t *testing.T)
 }
 
 func TestPMJ10MaintenanceArtisanCollectionRealProcess(t *testing.T) {
-	runPMArtisanMaintenance(t, startOwnerPlatformWithPayment(t), "PLATFORM")
+	runPMArtisanMaintenance(t, startOwnerPlatformWithRefunds(t, nil, true, true, true, true), "PLATFORM")
 }
 
 func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
@@ -188,11 +188,12 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 		}
 	}
 	if collection == "PLATFORM" {
-		p.collectOwnerMaintenanceJob(t, m.tok, jobID)
+		refund := p.collectOwnerMaintenanceJob(t, m.tok, jobID)
 		testkit.Eventually(t, 45*time.Second, func() bool {
 			data := dataMap(t, p.asUser(artTok, "GET", paymentPath, nil, ""), 200)
 			return data["request_id"] == rid && data["collection_state"] == "VERIFIED_SUCCESS" && data["funding_confirmed"] == true && data["settlement_state"] == "SETTLED"
 		}, "the assigned Artisan did not see the settled Payment receipt")
+		refund(artID, func() map[string]any { return dataMap(t, p.asUser(artTok, "GET", paymentPath, nil, ""), 200) })
 	}
 	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke", map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
 	late := p.pmCommand(t, m, "MAINTENANCE_CREATE", map[string]any{"title": "Another repair", "description": "No remaining delegation", "category": "PLUMBING", "priority": "LOW"}, "")
@@ -201,7 +202,7 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 	}
 }
 
-func (p *platformEnv) collectOwnerMaintenanceJob(t *testing.T, ownerToken, jobID string) {
+func (p *platformEnv) collectOwnerMaintenanceJob(t *testing.T, ownerToken, jobID string) func(ids.ID, func() map[string]any) {
 	t.Helper()
 	ownerPath := "/api/v1/owner/financial-business/" + jobID
 	accepted := dataMap(t, p.asUser(ownerToken, "GET", ownerPath+"/context?business_type=maintenance_job", nil, ""), 200)
@@ -248,4 +249,7 @@ func (p *platformEnv) collectOwnerMaintenanceJob(t *testing.T, ownerToken, jobID
 	p.checked(p.asServiceActor(platform.AdminService, platform.PaymentService, finance, "POST", "/internal/v1/transaction-funding", map[string]any{
 		"intent_id": intent["intent_id"], "settlement_ref": settlement, "cash_evidence_ref": "test-maintenance-bank-reconciled", "approvers": []string{"test-finance-a", "test-finance-b"},
 	}), 200)
+	return func(artisan ids.ID, read func() map[string]any) {
+		exerciseMaintenanceRefund(t, p, platform.IndividualOwnerService, owner, policy, artisan, intent["intent_id"].(string), "maintenance_job:"+jobID, int64(accepted["amount_minor"].(float64)), ownerPath, ownerToken, read)
+	}
 }

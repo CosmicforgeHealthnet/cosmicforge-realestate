@@ -2197,6 +2197,88 @@
         ]
       }
     },
+    "/api/v1/artisan/artisan/contracts/quote": {
+      "post": {
+        "summary": "Offer invoice terms for an immutable held schedule. Requires approval by the original customer.",
+        "operationId": "artisanPOST_artisan_contracts_quote",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "booking_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "booking_digest": {
+                    "type": "string"
+                  },
+                  "invoice_cycle": {
+                    "type": "string",
+                    "enum": [
+                      "PER_VISIT",
+                      "WEEKLY",
+                      "MONTHLY"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/artisan/contracts/{id}/occurrences": {
       "get": {
         "summary": "Read scoped service agreements and occurrence, payment and alert states.",
@@ -3854,7 +3936,7 @@
     },
     "/api/v1/artisan/artisan/job-requests/{id}/quotes": {
       "post": {
-        "summary": "Submit a priced revision. A standard Marketplace request may include two mutually exclusive alternatives with the same expiry. Include shift_ids in lead-first order for crew work after owner step-up. Availability is rechecked on acceptance.",
+        "summary": "Submit a priced revision. A standard Marketplace request may include two mutually exclusive alternatives with the same expiry. Include shift_ids in lead-first order for crew work after owner step-up. Direct unstaffed estimates may instead offer up to two optional labour or consumable add-ons with an exact price and duration for each combination. Availability is rechecked on acceptance.",
         "operationId": "artisanPOST_artisan_job_requests_id_quotes",
         "responses": {
           "200": {
@@ -4144,6 +4226,75 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "add_ons": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "additional_minutes",
+                        "lines"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 160
+                        },
+                        "additional_minutes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10080
+                        },
+                        "lines": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "LABOUR",
+                                  "MATERIAL"
+                                ]
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "brand": {
+                                "type": "string"
+                              },
+                              "grade": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              },
+                              "unit_minor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "description",
+                              "quantity",
+                              "unit",
+                              "unit_minor"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -4241,7 +4392,7 @@
     },
     "/api/v1/artisan/artisan/jobs/{id}/access-instructions": {
       "get": {
-        "summary": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant.",
+        "summary": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant. Property directions and contact role expire with the unused code.",
         "operationId": "artisanGET_artisan_jobs_id_access_instructions",
         "responses": {
           "200": {
@@ -5896,6 +6047,58 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/artisan/artisan/jobs/{id}/source": {
+      "get": {
+        "summary": "Read the source and approval path for a service request or booking in the current workspace. Managed services and professional packages require current source proof.",
+        "operationId": "artisanGET_artisan_jobs_id_source",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/artisan/artisan/jobs/{id}/stop-work": {
@@ -7957,6 +8160,144 @@
         ]
       }
     },
+    "/api/v1/artisan/artisan/timesheets/{id}/payment": {
+      "get": {
+        "summary": "Preview the issuer and worker approved charge, tax and beneficiary fee on one timesheet.",
+        "operationId": "artisanGET_artisan_timesheets_id_payment",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Worker PREPARE and company AUTHORIZE, COLLECT, CHECK or RELEASE one accepted assignment after step-up. Separate from customer collection.",
+        "operationId": "artisanPOST_artisan_timesheets_id_payment",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "PREPARE",
+                      "AUTHORIZE",
+                      "COLLECT",
+                      "CHECK",
+                      "RELEASE"
+                    ]
+                  },
+                  "terms_digest": {
+                    "type": "string"
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/artisan/timesheets/{id}/review": {
       "post": {
         "summary": "After owner step-up, return the sheet or approve the exact proposed labour charge. Never transfers money.",
@@ -8695,7 +9036,7 @@
     },
     "/api/v1/artisan/auth/recovery": {
       "post": {
-        "summary": "Recover only the same active identity through its existing email.",
+        "summary": "Recover only the same active identity through its existing email. Optionally request independent assistance. A review does not grant access or change the address.",
         "operationId": "artisanPOST_auth_recovery",
         "responses": {
           "202": {
@@ -8749,6 +9090,9 @@
                   "email": {
                     "type": "string",
                     "format": "email"
+                  },
+                  "request_review": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -10010,7 +10354,7 @@
         ]
       },
       "post": {
-        "summary": "Create a versioned package for published goods and a fixed-price service. A separate verified installer must approve its own contract before publication.",
+        "summary": "Create a versioned package for published goods and a fixed-price service. Set maintenance for a fixed maintenance visit, or supply equipment_id for one inspected rental with a separately paid operator. A separate verified installer must approve its own contract before publication.",
         "operationId": "artisanPOST_combined_packages",
         "responses": {
           "201": {
@@ -10065,6 +10409,13 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "maintenance": {
+                    "type": "boolean"
+                  },
+                  "equipment_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "installer_workspace_id": {
                     "type": "string",
                     "format": "uuid"
@@ -10147,6 +10498,17 @@
                     "required": [
                       "installation_terms"
                     ]
+                  }
+                },
+                "not": {
+                  "required": [
+                    "maintenance",
+                    "equipment_id"
+                  ],
+                  "properties": {
+                    "maintenance": {
+                      "const": true
+                    }
                   }
                 }
               }
@@ -10926,6 +11288,146 @@
         }
       }
     },
+    "/api/v1/artisan/conflicts/declarations": {
+      "get": {
+        "summary": "Read your own immutable conflict disclosures.",
+        "operationId": "artisanGET_conflicts_declarations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Declare a relationship affecting a pending bid, project material offer or service request. A conflict excludes the affected award.",
+        "operationId": "artisanPOST_conflicts_declarations",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "resource_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "relationship": {
+                    "type": "string",
+                    "enum": [
+                      "NONE",
+                      "FAMILY",
+                      "FINANCIAL",
+                      "EMPLOYMENT",
+                      "OWNERSHIP",
+                      "OTHER"
+                    ]
+                  },
+                  "resource_kind": {
+                    "type": "string",
+                    "enum": [
+                      "PURCHASE_BID",
+                      "PROJECT_OFFER",
+                      "SERVICE_REQUEST"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/custody/{id}/receive": {
       "post": {
         "summary": "Acknowledge receipt as the active assigned warehouse employee after step-up.",
@@ -11654,6 +12156,17 @@
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page of up to 50 records."
           }
         ]
       }
@@ -15533,7 +16046,7 @@
     },
     "/api/v1/artisan/owner-work-requests/{id}/payment": {
       "get": {
-        "summary": "Read payment facts linked to the signed-in artisan's assigned Owner job. Platform settlement and offline acknowledgment are distinct fields.",
+        "summary": "Read payment facts linked to the signed-in artisan's assigned Owner job. Returns distinct settlement, offline acknowledgment and pending or confirmed refund fields.",
         "operationId": "artisanGET_owner_work_requests_id_payment",
         "responses": {
           "200": {
@@ -28868,6 +29381,46 @@
                                     }
                                   }
                                 }
+                              },
+                              "characteristics": {
+                                "type": "object",
+                                "description": "Use the same set of variant_fields from the product schema for every SKU. Values are fixed when a SKU is issued.",
+                                "properties": {
+                                  "colour": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "style": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "upholstery": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "configuration": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "mattress_size": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "width_mm": {
+                                    "type": "number"
+                                  },
+                                  "height_mm": {
+                                    "type": "number"
+                                  },
+                                  "depth_mm": {
+                                    "type": "number"
+                                  },
+                                  "seating_capacity": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  }
+                                },
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -29835,6 +30388,46 @@
                               }
                             }
                           }
+                        },
+                        "characteristics": {
+                          "type": "object",
+                          "description": "Use the same set of variant_fields from the product schema for every SKU. Values are fixed when a SKU is issued.",
+                          "properties": {
+                            "colour": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "style": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "upholstery": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "configuration": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "mattress_size": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "width_mm": {
+                              "type": "number"
+                            },
+                            "height_mm": {
+                              "type": "number"
+                            },
+                            "depth_mm": {
+                              "type": "number"
+                            },
+                            "seating_capacity": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -30135,6 +30728,46 @@
                               }
                             }
                           }
+                        },
+                        "characteristics": {
+                          "type": "object",
+                          "description": "Use the same set of variant_fields from the product schema for every SKU. Values are fixed when a SKU is issued.",
+                          "properties": {
+                            "colour": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "style": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "upholstery": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "configuration": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "mattress_size": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "width_mm": {
+                              "type": "number"
+                            },
+                            "height_mm": {
+                              "type": "number"
+                            },
+                            "depth_mm": {
+                              "type": "number"
+                            },
+                            "seating_capacity": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -31082,6 +31715,46 @@
                               }
                             }
                           }
+                        },
+                        "characteristics": {
+                          "type": "object",
+                          "description": "Use the same set of variant_fields from the product schema for every SKU. Values are fixed when a SKU is issued.",
+                          "properties": {
+                            "colour": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "style": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "upholstery": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "configuration": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "mattress_size": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "width_mm": {
+                              "type": "number"
+                            },
+                            "height_mm": {
+                              "type": "number"
+                            },
+                            "depth_mm": {
+                              "type": "number"
+                            },
+                            "seating_capacity": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -37485,7 +38158,20 @@
                         "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
-                        "BANK_CONFIRMATION"
+                        "BANK_CONFIRMATION",
+                        "PRODUCT_PROVENANCE",
+                        "COMMERCIAL_PERMIT",
+                        "FACILITY_DOCUMENT",
+                        "EQUIPMENT_DOCUMENT",
+                        "PRODUCT_CERTIFICATION",
+                        "PRODUCT_SAFETY",
+                        "TRADE_QUALIFICATION",
+                        "WORK_EXPERIENCE",
+                        "TRADE_REFERENCE",
+                        "PORTFOLIO",
+                        "TRADE_LICENCE",
+                        "CREW_CREDENTIAL",
+                        "TRADE_INSURANCE"
                       ]
                     }
                   }
@@ -37774,7 +38460,20 @@
                         "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
-                        "BANK_CONFIRMATION"
+                        "BANK_CONFIRMATION",
+                        "PRODUCT_PROVENANCE",
+                        "COMMERCIAL_PERMIT",
+                        "FACILITY_DOCUMENT",
+                        "EQUIPMENT_DOCUMENT",
+                        "PRODUCT_CERTIFICATION",
+                        "PRODUCT_SAFETY",
+                        "TRADE_QUALIFICATION",
+                        "WORK_EXPERIENCE",
+                        "TRADE_REFERENCE",
+                        "PORTFOLIO",
+                        "TRADE_LICENCE",
+                        "CREW_CREDENTIAL",
+                        "TRADE_INSURANCE"
                       ]
                     }
                   }
@@ -38504,7 +39203,7 @@
     },
     "/api/v1/artisan/work-requests/{id}/payment": {
       "get": {
-        "summary": "Read the assigned provider's Business maintenance collection and settlement state.",
+        "summary": "Read the assigned provider's Business maintenance collection, settlement and verified refund amounts, including pending status and observation time.",
         "operationId": "artisanGET_work_requests_id_payment",
         "responses": {
           "200": {
@@ -40736,7 +41435,7 @@
         ]
       },
       "post": {
-        "summary": "Open a legal or category verification draft. For an itemized legal case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
+        "summary": "Open a legal or category verification draft. For an itemized legal or category case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
         "operationId": "artisanPOST_workspaces_id_verification_cases",
         "responses": {
           "201": {
@@ -40839,7 +41538,20 @@
                         "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
-                        "BANK_CONFIRMATION"
+                        "BANK_CONFIRMATION",
+                        "PRODUCT_PROVENANCE",
+                        "COMMERCIAL_PERMIT",
+                        "FACILITY_DOCUMENT",
+                        "EQUIPMENT_DOCUMENT",
+                        "PRODUCT_CERTIFICATION",
+                        "PRODUCT_SAFETY",
+                        "TRADE_QUALIFICATION",
+                        "WORK_EXPERIENCE",
+                        "TRADE_REFERENCE",
+                        "PORTFOLIO",
+                        "TRADE_LICENCE",
+                        "CREW_CREDENTIAL",
+                        "TRADE_INSURANCE"
                       ]
                     }
                   },
@@ -43272,6 +43984,88 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/artisan/contracts/quote": {
+      "post": {
+        "summary": "Offer invoice terms for an immutable held schedule. Requires approval by the original customer.",
+        "operationId": "vendor_artisanPOST_artisan_contracts_quote",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "booking_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "booking_digest": {
+                    "type": "string"
+                  },
+                  "invoice_cycle": {
+                    "type": "string",
+                    "enum": [
+                      "PER_VISIT",
+                      "WEEKLY",
+                      "MONTHLY"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/artisan/contracts/{id}/occurrences": {
       "get": {
         "summary": "Read scoped service agreements and occurrence, payment and alert states.",
@@ -44929,7 +45723,7 @@
     },
     "/api/v1/vendor-artisan/artisan/job-requests/{id}/quotes": {
       "post": {
-        "summary": "Submit a priced revision. A standard Marketplace request may include two mutually exclusive alternatives with the same expiry. Include shift_ids in lead-first order for crew work after owner step-up. Availability is rechecked on acceptance.",
+        "summary": "Submit a priced revision. A standard Marketplace request may include two mutually exclusive alternatives with the same expiry. Include shift_ids in lead-first order for crew work after owner step-up. Direct unstaffed estimates may instead offer up to two optional labour or consumable add-ons with an exact price and duration for each combination. Availability is rechecked on acceptance.",
         "operationId": "vendor_artisanPOST_artisan_job_requests_id_quotes",
         "responses": {
           "200": {
@@ -45219,6 +46013,75 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "add_ons": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "additional_minutes",
+                        "lines"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 160
+                        },
+                        "additional_minutes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10080
+                        },
+                        "lines": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "LABOUR",
+                                  "MATERIAL"
+                                ]
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "brand": {
+                                "type": "string"
+                              },
+                              "grade": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              },
+                              "unit_minor": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "description",
+                              "quantity",
+                              "unit",
+                              "unit_minor"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -45316,7 +46179,7 @@
     },
     "/api/v1/vendor-artisan/artisan/jobs/{id}/access-instructions": {
       "get": {
-        "summary": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant.",
+        "summary": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant. Property directions and contact role expire with the unused code.",
         "operationId": "vendor_artisanGET_artisan_jobs_id_access_instructions",
         "responses": {
           "200": {
@@ -46971,6 +47834,58 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/vendor-artisan/artisan/jobs/{id}/source": {
+      "get": {
+        "summary": "Read the source and approval path for a service request or booking in the current workspace. Managed services and professional packages require current source proof.",
+        "operationId": "vendor_artisanGET_artisan_jobs_id_source",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/artisan/jobs/{id}/stop-work": {
@@ -49032,6 +49947,144 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/artisan/timesheets/{id}/payment": {
+      "get": {
+        "summary": "Preview the issuer and worker approved charge, tax and beneficiary fee on one timesheet.",
+        "operationId": "vendor_artisanGET_artisan_timesheets_id_payment",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Worker PREPARE and company AUTHORIZE, COLLECT, CHECK or RELEASE one accepted assignment after step-up. Separate from customer collection.",
+        "operationId": "vendor_artisanPOST_artisan_timesheets_id_payment",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "PREPARE",
+                      "AUTHORIZE",
+                      "COLLECT",
+                      "CHECK",
+                      "RELEASE"
+                    ]
+                  },
+                  "terms_digest": {
+                    "type": "string"
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/artisan/timesheets/{id}/review": {
       "post": {
         "summary": "After owner step-up, return the sheet or approve the exact proposed labour charge. Never transfers money.",
@@ -49770,7 +50823,7 @@
     },
     "/api/v1/vendor-artisan/auth/recovery": {
       "post": {
-        "summary": "Recover only the same active identity through its existing email.",
+        "summary": "Recover only the same active identity through its existing email. Optionally request independent assistance. A review does not grant access or change the address.",
         "operationId": "vendor_artisanPOST_auth_recovery",
         "responses": {
           "202": {
@@ -49824,6 +50877,9 @@
                   "email": {
                     "type": "string",
                     "format": "email"
+                  },
+                  "request_review": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -51085,7 +52141,7 @@
         ]
       },
       "post": {
-        "summary": "Create a versioned package for published goods and a fixed-price service. A separate verified installer must approve its own contract before publication.",
+        "summary": "Create a versioned package for published goods and a fixed-price service. Set maintenance for a fixed maintenance visit, or supply equipment_id for one inspected rental with a separately paid operator. A separate verified installer must approve its own contract before publication.",
         "operationId": "vendor_artisanPOST_combined_packages",
         "responses": {
           "201": {
@@ -51140,6 +52196,13 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "maintenance": {
+                    "type": "boolean"
+                  },
+                  "equipment_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "installer_workspace_id": {
                     "type": "string",
                     "format": "uuid"
@@ -51222,6 +52285,17 @@
                     "required": [
                       "installation_terms"
                     ]
+                  }
+                },
+                "not": {
+                  "required": [
+                    "maintenance",
+                    "equipment_id"
+                  ],
+                  "properties": {
+                    "maintenance": {
+                      "const": true
+                    }
                   }
                 }
               }
@@ -52001,6 +53075,146 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/conflicts/declarations": {
+      "get": {
+        "summary": "Read your own immutable conflict disclosures.",
+        "operationId": "vendor_artisanGET_conflicts_declarations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      },
+      "post": {
+        "summary": "Declare a relationship affecting a pending bid, project material offer or service request. A conflict excludes the affected award.",
+        "operationId": "vendor_artisanPOST_conflicts_declarations",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "resource_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "relationship": {
+                    "type": "string",
+                    "enum": [
+                      "NONE",
+                      "FAMILY",
+                      "FINANCIAL",
+                      "EMPLOYMENT",
+                      "OWNERSHIP",
+                      "OTHER"
+                    ]
+                  },
+                  "resource_kind": {
+                    "type": "string",
+                    "enum": [
+                      "PURCHASE_BID",
+                      "PROJECT_OFFER",
+                      "SERVICE_REQUEST"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/custody/{id}/receive": {
       "post": {
         "summary": "Acknowledge receipt as the active assigned warehouse employee after step-up.",
@@ -52729,6 +53943,17 @@
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page of up to 50 records."
           }
         ]
       }
@@ -56608,7 +57833,7 @@
     },
     "/api/v1/vendor-artisan/owner-work-requests/{id}/payment": {
       "get": {
-        "summary": "Read payment facts linked to the signed-in artisan's assigned Owner job. Platform settlement and offline acknowledgment are distinct fields.",
+        "summary": "Read payment facts linked to the signed-in artisan's assigned Owner job. Returns distinct settlement, offline acknowledgment and pending or confirmed refund fields.",
         "operationId": "vendor_artisanGET_owner_work_requests_id_payment",
         "responses": {
           "200": {
@@ -69943,6 +71168,46 @@
                                     }
                                   }
                                 }
+                              },
+                              "characteristics": {
+                                "type": "object",
+                                "description": "Use the same set of variant_fields from the product schema for every SKU. Values are fixed when a SKU is issued.",
+                                "properties": {
+                                  "colour": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "style": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "upholstery": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "configuration": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "mattress_size": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "width_mm": {
+                                    "type": "number"
+                                  },
+                                  "height_mm": {
+                                    "type": "number"
+                                  },
+                                  "depth_mm": {
+                                    "type": "number"
+                                  },
+                                  "seating_capacity": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  }
+                                },
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -70910,6 +72175,46 @@
                               }
                             }
                           }
+                        },
+                        "characteristics": {
+                          "type": "object",
+                          "description": "Use the same set of variant_fields from the product schema for every SKU. Values are fixed when a SKU is issued.",
+                          "properties": {
+                            "colour": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "style": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "upholstery": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "configuration": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "mattress_size": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "width_mm": {
+                              "type": "number"
+                            },
+                            "height_mm": {
+                              "type": "number"
+                            },
+                            "depth_mm": {
+                              "type": "number"
+                            },
+                            "seating_capacity": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -71210,6 +72515,46 @@
                               }
                             }
                           }
+                        },
+                        "characteristics": {
+                          "type": "object",
+                          "description": "Use the same set of variant_fields from the product schema for every SKU. Values are fixed when a SKU is issued.",
+                          "properties": {
+                            "colour": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "style": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "upholstery": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "configuration": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "mattress_size": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "width_mm": {
+                              "type": "number"
+                            },
+                            "height_mm": {
+                              "type": "number"
+                            },
+                            "depth_mm": {
+                              "type": "number"
+                            },
+                            "seating_capacity": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -72157,6 +73502,46 @@
                               }
                             }
                           }
+                        },
+                        "characteristics": {
+                          "type": "object",
+                          "description": "Use the same set of variant_fields from the product schema for every SKU. Values are fixed when a SKU is issued.",
+                          "properties": {
+                            "colour": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "style": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "upholstery": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "configuration": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "mattress_size": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "width_mm": {
+                              "type": "number"
+                            },
+                            "height_mm": {
+                              "type": "number"
+                            },
+                            "depth_mm": {
+                              "type": "number"
+                            },
+                            "seating_capacity": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -78560,7 +79945,20 @@
                         "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
-                        "BANK_CONFIRMATION"
+                        "BANK_CONFIRMATION",
+                        "PRODUCT_PROVENANCE",
+                        "COMMERCIAL_PERMIT",
+                        "FACILITY_DOCUMENT",
+                        "EQUIPMENT_DOCUMENT",
+                        "PRODUCT_CERTIFICATION",
+                        "PRODUCT_SAFETY",
+                        "TRADE_QUALIFICATION",
+                        "WORK_EXPERIENCE",
+                        "TRADE_REFERENCE",
+                        "PORTFOLIO",
+                        "TRADE_LICENCE",
+                        "CREW_CREDENTIAL",
+                        "TRADE_INSURANCE"
                       ]
                     }
                   }
@@ -78849,7 +80247,20 @@
                         "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
-                        "BANK_CONFIRMATION"
+                        "BANK_CONFIRMATION",
+                        "PRODUCT_PROVENANCE",
+                        "COMMERCIAL_PERMIT",
+                        "FACILITY_DOCUMENT",
+                        "EQUIPMENT_DOCUMENT",
+                        "PRODUCT_CERTIFICATION",
+                        "PRODUCT_SAFETY",
+                        "TRADE_QUALIFICATION",
+                        "WORK_EXPERIENCE",
+                        "TRADE_REFERENCE",
+                        "PORTFOLIO",
+                        "TRADE_LICENCE",
+                        "CREW_CREDENTIAL",
+                        "TRADE_INSURANCE"
                       ]
                     }
                   }
@@ -79579,7 +80990,7 @@
     },
     "/api/v1/vendor-artisan/work-requests/{id}/payment": {
       "get": {
-        "summary": "Read the assigned provider's Business maintenance collection and settlement state.",
+        "summary": "Read the assigned provider's Business maintenance collection, settlement and verified refund amounts, including pending status and observation time.",
         "operationId": "vendor_artisanGET_work_requests_id_payment",
         "responses": {
           "200": {
@@ -81811,7 +83222,7 @@
         ]
       },
       "post": {
-        "summary": "Open a legal or category verification draft. For an itemized legal case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
+        "summary": "Open a legal or category verification draft. For an itemized legal or category case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
         "operationId": "vendor_artisanPOST_workspaces_id_verification_cases",
         "responses": {
           "201": {
@@ -81914,7 +83325,20 @@
                         "JURISDICTION_AUTHORITY",
                         "TAX_REGISTRATION",
                         "BUSINESS_LICENCE",
-                        "BANK_CONFIRMATION"
+                        "BANK_CONFIRMATION",
+                        "PRODUCT_PROVENANCE",
+                        "COMMERCIAL_PERMIT",
+                        "FACILITY_DOCUMENT",
+                        "EQUIPMENT_DOCUMENT",
+                        "PRODUCT_CERTIFICATION",
+                        "PRODUCT_SAFETY",
+                        "TRADE_QUALIFICATION",
+                        "WORK_EXPERIENCE",
+                        "TRADE_REFERENCE",
+                        "PORTFOLIO",
+                        "TRADE_LICENCE",
+                        "CREW_CREDENTIAL",
+                        "TRADE_INSURANCE"
                       ]
                     }
                   },

@@ -175,6 +175,9 @@ func (s *svc) posSale(offline bool) http.HandlerFunc {
 			if !errors.Is(e, pgx.ErrNoRows) {
 				return domainkit.Change{}, e
 			}
+			if e = requireIntake(ctx, tx, vendorRole, a.Workspace); e != nil {
+				return domainkit.Change{}, e
+			}
 			if !canSell {
 				return domainkit.Change{}, posChanged()
 			}

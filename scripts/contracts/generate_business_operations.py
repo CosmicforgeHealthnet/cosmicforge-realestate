@@ -386,7 +386,9 @@ S['SupplyFeedbackItem']=fields(id='ids.ID',kind='string',state='string',reason='
 S['SupplyFeedbackReceipt']=fields(version='int64',report_digest='string',command_id='ids.ID',request_id='ids.ID',booking_id='ids.ID',source_digest='string')
 S['SupplyFeedbackReceipt']['properties']['items']=arr(ref('SupplyFeedbackItem'))
 S['SupplyVisitPhoto']=fields(report_digest='string',phase='string',index='int')
-S['SupplyVisitCommand']=fields(action='string',version='int64',code='string',detail='string',report_digest='string')
+S['SupplyVisitCommand']=fields(action='string',version='int64',code='string',detail='string',report_digest='string',entry_directions='string',contact_role='string')
+S['SupplyVisitCommand']['properties']['entry_directions']['maxLength']=220
+S['SupplyVisitCommand']['properties']['contact_role']['enum']=['FRONT_DESK','SITE_OFFICE','SECURITY_POST','DUTY_MANAGER']
 S['SupplyVisitCommand']['properties']['action']['enum']=['AUTHORIZE','REVOKE','ACCEPT','REWORK','NO_SHOW']
 S['SupplyVisitCommand']['required']=['version','action']
 S['SupplyVisitReceipt']=fields(id='ids.ID',version='int64',state='string')
@@ -404,7 +406,7 @@ route('GET','/supply/orders/{id}/visit/feedback','finance:write',res='SupplyFeed
 route('POST','/supply/orders/{id}/visit/feedback','finance:write','SupplyFeedbackInput','SupplyFeedbackReceipt',202,True,True,notes='Submit REVIEW, COMPLAINT or APPEAL against the booking version and report digest. Requires maintenance:write. The supplier verifies work and moderates independently.')
 route('GET','/supply/orders/{id}/visit','finance:write',res='SupplyVisit',mfa=True,notes='Read booked work and the exact submitted report. Requires maintenance:write at the property.')
 route('POST','/supply/orders/{id}/visit/evidence','finance:write','SupplyVisitPhoto','ProjectPhotoLink',200,False,True,notes='Review a BEFORE or AFTER photo for the current report digest by zero-based index. Requires maintenance:write.')
-route('POST','/supply/orders/{id}/visit','finance:write','SupplyVisitCommand','SupplyVisitReceipt',200,True,True,notes='Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.')
+route('POST','/supply/orders/{id}/visit','finance:write','SupplyVisitCommand','SupplyVisitReceipt',200,True,True,notes='Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.')
 route('GET','/supply/rfqs','finance:read',res='CorporateRFQs',notes='Read approved and proposed tender history in the authorized property scope.')
 for suffix in ('rentals','service-bookings','returns','warranties'):
  route('GET','/supply/'+suffix,'finance:read',res='SupplyOrders',notes='Requires property maintenance:read. Read scoped '+suffix+' through the latest signed order observations.')
@@ -423,7 +425,7 @@ S['AssetHistory']=fields(asset_id='ids.ID',job_id='ids.ID',request_id='ids.ID',v
 route('GET',assignment+'/asset-service','maintenance:read',res='AssetHistory',notes='Read technical service history for an assigned asset within the authorized property.')
 route('POST',assignment+'/payment-approval','finance:approve','MaintenanceCollectionApproval','MaintenanceBinding',201,True,True,notes='Verified work order and completed Artisan assignment with maintenance:approve. Creates one immutable approval per work order.')
 route('POST',assignment+'/checkout','finance:write','MaintenanceCheckout','PaymentIntent',200,True,True,notes='Locks the exact maintenance approval and creates one collection via Payment.')
-route('GET',assignment+'/payment','finance:read',res='MaintenancePayment',notes='Read back the assigned maintenance collection and settlement.')
+route('GET',assignment+'/payment','finance:read',res='MaintenancePayment',notes='Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.')
 authority='/project-authorizations'
 route('GET',authority+'/{id}/handover/aftercare','finance:read',res='ProjectAftercare',notes='Read current cleaning and preventive work including the last worker-generated occurrence. Requires projects, housekeeping and maintenance read access for this property.')
 route('POST',authority+'/{id}/handover/aftercare','finance:read','ProjectAftercareInput','ProjectAftercare',201,True,True,notes='Link the accepted handover to new DEEP_CLEAN and active preventive records for this property. Requires projects, housekeeping and maintenance write access. No spending authority is created.')

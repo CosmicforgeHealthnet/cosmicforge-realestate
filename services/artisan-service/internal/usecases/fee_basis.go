@@ -13,6 +13,7 @@ import (
 )
 
 type feeBasis struct {
+	Category                         string
 	Key, Product, Contract, Currency string
 	Expires                          time.Time
 	Amounts                          [3]int64
@@ -30,12 +31,14 @@ func (s *svc) previewBasis(ctx context.Context, db interface {
 		if key == "VENDOR_WHOLESALE" {
 			b.Contract = "WHOLESALE"
 		}
-		e := db.QueryRow(ctx, `SELECT (v.snapshot->>'subtotal_minor')::bigint,b.currency,v.expires_at
+		e := db.QueryRow(ctx, `SELECT (v.snapshot->>'subtotal_minor')::bigint,b.currency,v.expires_at,coalesce(cat.category_key,'')
  FROM vendor_price_previews v JOIN vendor_price_books b ON b.id=v.price_book_id
  JOIN vendor_products p ON p.id=b.product_id AND p.version=b.product_version
+ LEFT JOIN vendor_publication_reviews pr ON pr.product_id=p.id AND pr.version=p.version AND pr.decision='KEEP'
+ LEFT JOIN provider_category_verification_cases cat ON cat.id=pr.category_case_id AND cat.workspace_id=p.workspace_id AND cat.provider_role='VENDOR'
  JOIN provider_workspace_memberships m ON m.workspace_id=p.workspace_id AND m.account_id=v.created_by AND m.membership='OWNER'
  WHERE v.id=$1 AND v.created_by=$2 AND b.wholesale=$4 AND p.state<>'ARCHIVED' AND v.expires_at>$3
- AND NOT EXISTS (SELECT 1 FROM vendor_price_books n WHERE n.sku_id=b.sku_id AND n.version>b.version)`, id, actor, now, key == "VENDOR_WHOLESALE").Scan(&b.Amounts[0], &b.Currency, &b.Expires)
+ AND NOT EXISTS (SELECT 1 FROM vendor_price_books n WHERE n.sku_id=b.sku_id AND n.version>b.version)`, id, actor, now, key == "VENDOR_WHOLESALE").Scan(&b.Amounts[0], &b.Currency, &b.Expires, &b.Category)
 		return b, e
 	case "ARTISAN_RECURRING", "ARTISAN_MANPOWER", "ARTISAN_TRADE":
 		b.Product, b.Currency, b.Contract = "SERVICE", "NGN", domainkit.ServicePeriod
@@ -126,7 +129,14 @@ func (b feeBasis) display(id ids.ID, p displayPolicy, now time.Time) (map[string
 			if _, e := f.Rate.Apply(0); e != nil || f.Bearer != bearer || f.Base != "COMPONENT_GROSS" || !slices.Contains(components, f.Component) || out[f.Component] != nil || bearer == "BENEFICIARY" && f.Rate.BPS == 0 {
 				return nil, bad
 			}
-			out[f.Component] = &f.Rate
+			if !domainkit.ValidCategoryRates(b.Key, b.Contract, b.Product, f.Component, f.Categories) {
+				return nil, bad
+			}
+			rate, err := domainkit.CategoryRateFor(f.Component, b.Category, f.Rate, f.Categories)
+			if err != nil {
+				return nil, bad
+			}
+			out[f.Component] = &rate
 		}
 		return out, nil
 	}
@@ -169,6 +179,9 @@ func (b feeBasis) display(id ids.ID, p displayPolicy, now time.Time) (map[string
 	}
 	out := map[string]any{"preview_id": id, "policy_key": p.Key, "policy_id": p.ID, "policy_version": p.Version, "effective_from": p.From.UTC(), "expires_at": until.UTC(), "currency": p.Currency, "contract_type": p.Contract, "product": p.Product, "refund_policy_ref": p.Refund, "cancellation_policy_ref": p.Cancellation, "lines": lines, "gross_minor": gross, "fee_minor": fee, "tax_minor": tax, "after_fee_minor": gross - fee, "payer_total_minor": gross + tax, "locked": false}
 	if b.Key == "VENDOR_GOODS" || b.Key == "VENDOR_WHOLESALE" {
+		if b.Category != "" {
+			out["category_key"] = b.Category
+		}
 		for k, v := range lines[0] {
 			out[k] = v
 		}

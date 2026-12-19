@@ -136,6 +136,10 @@ func (s *svc) newRFQ(w http.ResponseWriter, r *http.Request) {
 		if err := procurementOwner(ctx, tx, in.Workspace); err != nil {
 			return domainkit.Change{}, err
 		}
+		if err := requireIntake(ctx, tx, vendorRole, in.Workspace); err != nil {
+			return domainkit.Change{}, err
+		}
+
 		id := ids.New()
 		tag, err := tx.Exec(ctx, `INSERT INTO vendor_rfqs(id,workspace_id,warehouse_id,created_by,access,deadline,currency,budget)
  SELECT $1,$2,$3,$4,$5,$6,$7,$8 FROM vendor_warehouses WHERE workspace_id=$2 AND id=$3 AND closed_at IS NULL AND $6::timestamptz>clock_timestamp() FOR SHARE`, id, in.Workspace, in.Warehouse, domainkit.ActorID(ctx), in.Access, in.Deadline, in.Currency, in.Budget)

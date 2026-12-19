@@ -10412,6 +10412,13 @@
                     "type": "string",
                     "format": "uuid"
                   },
+                  "package_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "package_version": {
+                    "type": "integer"
+                  },
                   "destination_ref": {
                     "type": "string",
                     "format": "uuid"
@@ -10421,7 +10428,16 @@
                   "equipment_id",
                   "starts_at",
                   "units"
-                ]
+                ],
+                "dependentRequired": {
+                  "package_id": [
+                    "operator_booking_id",
+                    "package_version"
+                  ],
+                  "package_version": [
+                    "package_id"
+                  ]
+                }
               }
             }
           }
@@ -11629,7 +11645,7 @@
     },
     "/api/v1/marketplace/resident-visits/{id}": {
       "get": {
-        "summary": "Read unit service arrivals and own complaints for a signed tenancy or short-let booking. Continue while next_before is present.",
+        "summary": "Read unit service arrivals and own reviews and complaints for a signed tenancy or short-let booking. Continue while next_before is present.",
         "operationId": "marketplaceGET_resident_visits_id",
         "responses": {
           "200": {
@@ -11700,7 +11716,7 @@
         ]
       },
       "post": {
-        "summary": "Report a service arrival or appeal a cleared complaint within a verified occupancy.",
+        "summary": "Report a visit, submit an independent public review of completed work or appeal a decision within a verified occupancy.",
         "operationId": "marketplacePOST_resident_visits_id",
         "responses": {
           "202": {
@@ -11777,6 +11793,71 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "public_review": {
+                    "type": "object",
+                    "required": [
+                      "independent_unpaid",
+                      "dimensions"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "independent_unpaid": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "dimensions": {
+                        "type": "object",
+                        "required": [
+                          "quality"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "quality": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "cost_accuracy": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "punctuality": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "communication": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "safety": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "warranty": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "cleanliness": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          },
+                          "workmanship": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 5
+                          }
+                        }
+                      }
+                    }
+                  },
                   "command_id": {
                     "type": "string",
                     "format": "uuid"
@@ -14498,6 +14579,98 @@
         "description": "Requires an ACTIVE account with role CUSTOMER."
       }
     },
+    "/api/v1/marketplace/service-contracts/{id}/accept": {
+      "post": {
+        "summary": "Approve the exact held schedule and invoice quote. Optionally associate your completed maintenance checkout for the same service. Payment authorization is separate.",
+        "operationId": "marketplacePOST_service_contracts_id_accept",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "contract_quote_digest": {
+                    "type": "string"
+                  },
+                  "maintenance_checkout_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "contract_quote_digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/service-contracts/{id}/occurrences": {
       "get": {
         "summary": "Read scoped service agreements and occurrence, payment and alert states.",
@@ -14634,6 +14807,59 @@
         }
       }
     },
+    "/api/v1/marketplace/service-contracts/{id}/quote": {
+      "get": {
+        "summary": "Read the held schedule and proposed invoice cycle before accepting.",
+        "operationId": "marketplaceGET_service_contracts_id_quote",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/marketplace/service-contracts/{id}/renew": {
       "post": {
         "summary": "Link an independently accepted successor schedule without charging the buyer.",
@@ -14728,6 +14954,89 @@
       "post": {
         "summary": "Resume future visits without restoring old access codes.",
         "operationId": "marketplacePOST_service_contracts_id_resume",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/service-contracts/{id}/terminate": {
+      "post": {
+        "summary": "Stop future service visits without cancelling historical obligations.",
+        "operationId": "marketplacePOST_service_contracts_id_terminate",
         "responses": {
           "200": {
             "description": "Success",
@@ -15705,6 +16014,120 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/marketplace/services/{id}/price-preview": {
+      "get": {
+        "summary": "Read an indicative price for a measured service, recurring visit, assessment fee or emergency callout. Quantity uses decimal text with up to three decimals. Use the published unit for measured rates. Separate acceptance is required.",
+        "operationId": "marketplaceGET_services_id_price_preview",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "service_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "property_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quantity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,7}([.][0-9]{1,3})?$"
+            }
+          },
+          {
+            "name": "lat_e1",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": -900,
+              "maximum": 900
+            }
+          },
+          {
+            "name": "lon_e1",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": -1800,
+              "maximum": 1800
+            }
+          }
+        ]
       }
     }
   },

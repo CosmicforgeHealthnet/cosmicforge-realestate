@@ -133,6 +133,9 @@ func (s *svc) changeRole(action string) http.HandlerFunc {
 			case action == "pause" && state == "ACTIVE":
 				state = "PAUSED"
 			case action == "renew" && state == "PAUSED":
+				if err := requireIntake(ctx, tx, role, workspace); err != nil {
+					return domainkit.Change{}, err
+				}
 				var valid bool
 				err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM provider_category_grants g JOIN provider_eligibility_reviews r ON r.category_case_id=g.category_case_id
  WHERE g.role_id=$1 AND g.category_case_id=$2 AND g.state='ACTIVE' AND r.state='APPROVED' AND r.expires_at>now() AND r.category_verification_id=$3 AND r.legal_verification_id=$4)`, id, input.Case, proof.VerificationID, legal.VerificationID).Scan(&valid)
@@ -174,11 +177,17 @@ func (s *svc) capabilities(w http.ResponseWriter, r *http.Request) {
 // Read the selected workspace on each request. Never promote token role
 // claims to catalogue or booking authority.
 func (s *svc) workspaceGrants(ctx context.Context, workspace ids.ID) ([]map[string]any, error) {
-	rows, err := s.rt.Pool.Query(ctx, `SELECT g.id,g.role,g.state,g.version,k.key,c.category_case_id,
- CASE WHEN review.expires_at<=now() THEN 'EXPIRED' ELSE coalesce(c.state,'EVIDENCE_REQUIRED') END
+	rows, err := s.rt.Pool.Query(ctx, `SELECT g.id,g.role,
+ CASE WHEN g.state IN ('ACTIVE','PAUSED') AND ip.role IS NOT NULL THEN 'WITHDRAWING' ELSE g.state END,
+ g.version,k.key,c.category_case_id,
+ CASE WHEN c.state IN ('WITHDRAWN','SUSPENDED','REJECTED') THEN c.state
+ WHEN review.expires_at<=now() THEN 'EXPIRED'
+ WHEN c.state IN ('ACTIVE','PAUSED') AND ip.role IS NOT NULL THEN 'WITHDRAWING'
+ ELSE coalesce(c.state,'EVIDENCE_REQUIRED') END
  FROM provider_role_grants g JOIN provider_onboarding_flows f ON f.workspace_id=g.workspace_id
  JOIN provider_role_applications a ON a.flow_id=f.id AND a.role=g.role
  CROSS JOIN LATERAL jsonb_array_elements_text(a.details->'categories') k(key)
+ LEFT JOIN provider_intake_paused ip ON ip.workspace_id=g.workspace_id AND ip.role=g.role
  LEFT JOIN provider_category_grants c ON c.role_id=g.id AND c.category_key=k.key
  LEFT JOIN provider_eligibility_reviews review ON review.category_case_id=c.category_case_id
  WHERE g.workspace_id=$1 AND f.account_id=$2 ORDER BY g.role,k.key`, workspace, domainkit.ActorID(ctx))

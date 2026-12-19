@@ -208,7 +208,7 @@ func verifyHeldSale(ctx context.Context, tx pgx.Tx, q domainkit.CommerceQuote, h
 	if err := deliveryCoverage(ctx, tx, hold); err != nil {
 		return err
 	}
-	if err := checks.lock(ctx, tx, q); err != nil {
+	if err := checks.lockNewSale(ctx, tx, q); err != nil {
 		return err
 	}
 	if q.Visit != nil {

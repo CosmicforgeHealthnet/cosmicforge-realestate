@@ -118,6 +118,8 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	if len(importPreview["issues"].([]any)) != 0 {
 		t.Fatalf("importPreview retained SKUs: %v", importPreview)
 	}
+	currentSKU := body["variants"].([]map[string]any)[0]
+	currentSKU["characteristics"] = map[string]any{"colour": "Slate"}
 	product := request("POST", products, body, 201)
 	request("POST", imports+"/"+importPreview["id"].(string)+"/commit", nil, 409)
 	path := products + "/" + product["id"].(string)
@@ -127,6 +129,13 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	}
 	body["expected_version"] = 1
 	body["title"] = "Portland cement 50 kg"
+	currentSKU["characteristics"] = map[string]any{"seating_capacity": 2}
+	request("PATCH", path, body, 422)
+	currentSKU["characteristics"] = map[string]any{"colour": "Red"}
+	request("PATCH", path, body, 409)
+	delete(currentSKU, "characteristics")
+	request("PATCH", path, body, 409)
+	currentSKU["characteristics"] = map[string]any{"colour": "Slate"}
 	updated := request("PATCH", path, body, 200)
 	request("PATCH", path, body, 409)
 	if updated["supply"].(map[string]any)["handling"] != "Keep dry" || updated["variants"].([]any)[0].(map[string]any)["options"].(map[string]any)["gtin"] != "4006381333931" {
@@ -134,6 +143,9 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	}
 	first := product["variants"].([]any)[0].(map[string]any)
 	latest := updated["variants"].([]any)[0].(map[string]any)
+	if first["characteristics"].(map[string]any)["colour"] != "Slate" || latest["characteristics"].(map[string]any)["colour"] != "Slate" {
+		t.Fatal("SKU characteristic lost on repricing")
+	}
 	if first["id"] == nil || first["id"] != latest["id"] || updated["state"] != "DRAFT" {
 		t.Fatalf("unexpected draft: %v", updated)
 	}
@@ -435,6 +447,11 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("/vendor/inventory/"+dstLot.String()+"/reconciliation", "5.000000", "0")
+	// Existing stock and transfer history must never silently become
+	// stock of a different variant, including via a database maintenance edit.
+	if _, e := k.RT.Pool.Exec(t.Context(), `UPDATE vendor_product_skus SET characteristics='{"colour":"Orange"}' WHERE variant_id=$1`, first["id"]); e == nil {
+		t.Fatal("changed characteristics of an issued SKU")
+	}
 	// A damaged balance must surface for review without silently repairing it.
 	if _, err := k.RT.Pool.Exec(t.Context(), "UPDATE vendor_stock_lots SET on_hand=on_hand+1 WHERE id=$1", lot["lot_id"]); err != nil {
 		t.Fatal(err)

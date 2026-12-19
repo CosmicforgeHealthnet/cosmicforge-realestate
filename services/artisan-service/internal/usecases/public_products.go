@@ -30,7 +30,7 @@ const publicProductSource = ` FROM vendor_products p
  CROSS JOIN LATERAL (SELECT id,policy FROM provider_publication_policies WHERE type_id=p.category_type_id
  AND effective_at<=now() ORDER BY revision DESC LIMIT 1) rule
  CROSS JOIN LATERAL (
- SELECT jsonb_agg(jsonb_build_object('id',variant->>'id','label',variant->>'label','price_minor',variant->'price_minor','options',variant->'options','in_stock',stock.available) ORDER BY pos) variants,
+ SELECT jsonb_agg(jsonb_build_object('id',variant->>'id','label',variant->>'label','price_minor',variant->'price_minor','options',variant->'options','characteristics',variant->'characteristics','in_stock',stock.available) ORDER BY pos) variants,
  bool_or(stock.available) available
  FROM jsonb_array_elements(v.payload->'variants') WITH ORDINALITY AS x(variant,pos)
  CROSS JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM vendor_stock_lots l WHERE l.sku_id=(variant->>'id')::uuid

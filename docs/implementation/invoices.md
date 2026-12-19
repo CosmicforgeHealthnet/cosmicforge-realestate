@@ -48,6 +48,17 @@ Migration 185 handles accepted Owner and Business material orders. The seller's 
 
 `POST /finance/payout-requests` accepts a workspace, authority, line, Payment approval, approved payout account and amount. The wallet is resolved from the verified authority. Payment checks the line, current funds, recovery, destination, policy, verification, approval chain and one-use approval. The operation key is stable across retries for the same approval. An unknown outcome remains unknown until Payment reconciles it. No bank or provider recipient details are exposed. These endpoints do not edit beneficiaries or destinations.
 
+## Approved crew compensation
+
+Provider migration 190 links a single approved timesheet to the issued `CREW` invoice. The submitted assignment must have recorded arrival and departure, a matching company and a distinct employee and approving owner. Provider requires an earlier protected company allocation for that booking and refuses new charges if its reviewed payment has reversed or a credit note applies. The original customer collection stays unchanged.
+
+1. The worker or employer with recent step-up reads `GET /artisan/timesheets/{id}/payment`. The response discloses the terms digest, company total, payer tax, worker fee and net. The approved amount includes tax. Provider accepts only an exact integer breakdown under the approved `ARTISAN_MANPOWER / APPROVED_TIMESHEET / SERVICE` policy. A rounded total that cannot be represented causes a refusal.
+2. On the same path use `POST` with `action`, `amount_minor` and `terms_digest`. Only the assigned worker may `PREPARE` the personal earnings mandate. Verification and current skill checks must pass. Only the approving employer with the original `SERVICE_COMPANY` authority may `AUTHORIZE` and `COLLECT` the separate company payment. Every action and checkout replay requires recent step-up.
+3. The employer uses `CHECK` for signed status and allocation. `RELEASE` requires protected funding, approved attendance and acceptance. A stricter policy requires a separate integration for its additional evidence. The background check reconciles late receipts and reversals without issuing a new charge or release.
+4. Only the employee may use the invoice ID as `authority_id` and the company as `workspace_id` on `/finance/wallet-readback` and `/finance/payout-requests` after release. Payment verifies the personal authority, destination, approval and available funds. Reversal reopens the invoice and stops the personal read through this path. The employer cannot inspect or spend from the employee account.
+
+The company statement records a payable. It excludes the worker's personal earnings and bank details. This workflow does not calculate payroll or employee tax, initiate salary deductions or authorize an external transfer without Payment approval. Keep the migration if any approved obligations exist.
+
 ## Evidence and limits
 
 Focused race tests cover `TestCommercialInvoices` and `TestManufacturing` in Provider, and `TestManufacturingAdvanceRefund`, `TestManufacturingBalanceRefund` and `TestManufacturingCompanyPayout` in Payment. Provider tests use service doubles. Payment tests exercise the real financial lifecycle against PostgreSQL with an isolated transfer adapter. The company scenario rejects missing chain approval and revoked verification, checks generic wallet isolation and confirms a single transfer after three requests.

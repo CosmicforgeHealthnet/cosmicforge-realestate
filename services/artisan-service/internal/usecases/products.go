@@ -20,11 +20,12 @@ import (
 )
 
 type productVariant struct {
-	Options    *domainkit.ProductOptions `json:"options,omitempty"`
-	ID         *ids.ID                   `json:"id,omitempty"`
-	SKU        string                    `json:"sku"`
-	Label      string                    `json:"label"`
-	PriceMinor int64                     `json:"price_minor"`
+	Characteristics map[string]json.RawMessage `json:"characteristics,omitempty"`
+	Options         *domainkit.ProductOptions  `json:"options,omitempty"`
+	ID              *ids.ID                    `json:"id,omitempty"`
+	SKU             string                     `json:"sku"`
+	Label           string                     `json:"label"`
+	PriceMinor      int64                      `json:"price_minor"`
 }
 
 type productDraft struct {
@@ -115,6 +116,19 @@ func (d *productDraft) validate() (catalogue.Node, error) {
 			return node, apperrors.InvalidRequest("Each variant needs a distinct SKU, distinct label and positive minor-unit price.")
 		}
 		skus[v.SKU], labels[label] = true, true
+	}
+	axes := make([]map[string]json.RawMessage, len(d.Variants))
+	for i, v := range d.Variants {
+		axes[i] = v.Characteristics
+		if colour, ok := v.Characteristics["colour"]; ok && v.Options != nil && v.Options.Colour != "" {
+			var value string
+			if json.Unmarshal(colour, &value) != nil || !strings.EqualFold(value, v.Options.Colour) {
+				return node, apperrors.Unprocessable("INVALID_VARIANT", "The variant colour must match its options.")
+			}
+		}
+	}
+	if err := node.ValidateVariants(axes); err != nil {
+		return node, apperrors.Unprocessable("INVALID_VARIANT", err.Error())
 	}
 	return node, d.validateSupply()
 }
@@ -266,9 +280,13 @@ func (s *svc) persistProduct(ctx context.Context, tx pgx.Tx, id ids.ID, node cat
 	for i := range in.Variants {
 		v := &in.Variants[i]
 		var variantID ids.ID
-		err := tx.QueryRow(ctx, `INSERT INTO vendor_product_skus AS existing(workspace_id,product_id,sku,variant_id)
-				VALUES($1,$2,$3,$4) ON CONFLICT (workspace_id,sku) DO UPDATE SET sku=excluded.sku
-				WHERE existing.product_id=excluded.product_id RETURNING variant_id`, in.Workspace, id, v.SKU, ids.New()).Scan(&variantID)
+		values := v.Characteristics
+		if values == nil {
+			values = map[string]json.RawMessage{}
+		}
+		err := tx.QueryRow(ctx, `INSERT INTO vendor_product_skus AS existing(workspace_id,product_id,sku,variant_id,characteristics)
+				VALUES($1,$2,$3,$4,$5) ON CONFLICT (workspace_id,sku) DO UPDATE SET sku=excluded.sku
+				WHERE existing.product_id=excluded.product_id AND existing.characteristics=excluded.characteristics RETURNING variant_id`, in.Workspace, id, v.SKU, ids.New(), values).Scan(&variantID)
 		if errors.Is(err, pgx.ErrNoRows) || err == nil && v.ID != nil && *v.ID != variantID {
 			return domainkit.Change{}, apperrors.Conflict("SKU_CONFLICT", "The SKU is already assigned to another variant.")
 		}

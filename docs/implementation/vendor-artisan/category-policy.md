@@ -30,3 +30,15 @@ A Vendor policy can explicitly require INSPECTION for any product. Non-new goods
 An assigned reviewer can request a private document by version, purpose and zero-based position through `POST /api/v1/admin/vendor-artisan/listings/{id}/document`. INSPECTION uses position zero. The server verifies the open assignment before and after the signed Provider request. Provider matches the active product revision, moderation scope and document owner, then records the case, reviewer, media, revision, digest and deadline. It never writes the returned URL to a case or command log. Revocation stops new requests. A previously signed URL may remain usable until its Media deadline.
 
 `TestConditionInspectionEvidence`, `TestAssignedModerationEvidence` and `TestProviderGovernanceQueuesAndReceipts` cover these decisions.
+
+## Variant characteristics
+
+Read `variant_fields` on the selected product type before collecting SKU options. When supplying `characteristics`, send the same keys for each SKU and a distinct combination of values. The effective leaf determines which physical properties apply, their types and permitted values. Dimensions use positive millimetres. Equivalent decimal spellings and case-only label variations cannot distinguish options. Price and inventory remain separate from these labels.
+
+The first accepted definition binds those properties to that SKU, including after removal and reintroduction. Use a new SKU for changed characteristics. Existing untyped SKUs retain empty characteristics. A variant cannot override a product's evidence, condition, grade, sale unit or safety classification. Services advertise no SKU fields.
+
+## Policy changes and listing review
+
+A successful Provider write records `artisan.taxonomy.applied.v1`. Only after checking the matching signed receipt does Admin record `admin.taxonomy.decision.v1`. The two records share the policy ID, type, schema version, revision, effective time, retirement flag and digest. An applied policy can still be scheduled. The activation worker emits `artisan.taxonomy.effective.v1` when due.
+
+Directory results use the latest effective policy and the reviewed version on each read. This keeps future or retired changes from reappearing through a search alias. Each activation sweep also checks up to 50 affected products and 50 affected services, skipping locked rows. It pauses a published or pending version when the review covers an older policy, records both policy IDs and emits the corresponding product change or service withdrawal. This scan runs even without new activations to catch concurrent review submissions. Save a new version and submit it for review under the current policy when permitted. Existing transaction snapshots stay unchanged.

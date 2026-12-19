@@ -61698,6 +61698,8 @@
                 },
                 "example": {
                   "data": {
+                    "confirmed_refund_minor": 1,
+                    "refund_pending": true,
                     "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
                     "work_order_id": "019a5fb0-0000-7000-8000-000000000001",
                     "collection_state": "example",
@@ -230858,7 +230860,7 @@
       "post": {
         "operationId": "POST_api_v1_business_supply_orders_id_visit",
         "summary": "POST /api/v1/business/supply/orders/{id}/visit",
-        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
         "x-permission": "finance:write",
         "x-step-up": true,
         "x-idempotency-key": true,
@@ -235798,7 +235800,7 @@
       "get": {
         "operationId": "GET_api_v1_business_provider_assignments_id_payment",
         "summary": "GET /api/v1/business/provider-assignments/{id}/payment",
-        "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
         "x-permission": "finance:read",
         "x-step-up": false,
         "x-idempotency-key": false,
@@ -235843,6 +235845,8 @@
                 },
                 "example": {
                   "data": {
+                    "confirmed_refund_minor": 1,
+                    "refund_pending": true,
                     "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
                     "work_order_id": "019a5fb0-0000-7000-8000-000000000001",
                     "collection_state": "example",
@@ -252696,6 +252700,18 @@
       "MaintenancePayment": {
         "type": "object",
         "properties": {
+          "confirmed_refund_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refund_pending": {
+            "type": "boolean"
+          },
+          "refund_observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
           "assignment_id": {
             "type": "string",
             "format": "uuid",
@@ -252724,6 +252740,8 @@
         },
         "additionalProperties": false,
         "required": [
+          "confirmed_refund_minor",
+          "refund_pending",
           "assignment_id",
           "work_order_id",
           "collection_state",
@@ -271961,6 +271979,19 @@
           },
           "report_digest": {
             "type": "string"
+          },
+          "entry_directions": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "contact_role": {
+            "type": "string",
+            "enum": [
+              "FRONT_DESK",
+              "SITE_OFFICE",
+              "SECURITY_POST",
+              "DUTY_MANAGER"
+            ]
           }
         },
         "additionalProperties": true,

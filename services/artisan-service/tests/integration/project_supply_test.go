@@ -70,7 +70,7 @@ func TestProjectVariation(t *testing.T) {
 }
 func TestProjectSupply(t *testing.T)             { exerciseSupplyProject(t, false) }
 func TestProjectMaterialCompletion(t *testing.T) { exerciseSupplyProject(t, true) }
-func exerciseSupplyProject(t *testing.T, complete bool) {
+func exerciseSupplyProject(t *testing.T, complete bool, conflicts ...bool) {
 	item := domainkit.ProjectLine{ID: ids.New(), Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Kind: "MATERIAL", Unit: "BAG", Specification: "Sealed cement", Quantity: "1000", Ceiling: 100000, InvoiceRequired: complete}
 	var furniture *extraSupplier
 	lines := []domainkit.ProjectLine{item}
@@ -121,6 +121,10 @@ func exerciseSupplyProject(t *testing.T, complete bool) {
 		}
 		first, lot := bid(owner, line.Product, line.Variant, "600", 60000)
 		last, _ := bid(other, second, sku, "400", 40000)
+		if len(conflicts) > 0 && conflicts[0] {
+			exerciseProjectConflicts(t, k, p, owner, other, id, first, last)
+			return
+		}
 		r := k.Actor(other, "GET", invites, "", nil)
 		if !strings.Contains(string(r.Raw), last) || strings.Contains(string(r.Raw), first) || strings.Contains(string(r.Raw), "ceiling_minor") {
 			t.Fatal(string(r.Raw))

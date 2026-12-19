@@ -109,6 +109,10 @@ func TestCategoryRetirementRequiresApprovedForwardRevision(t *testing.T) {
 			t.Fatal("retirement missing")
 		}
 	}
+	var decisions int
+	if err := k.RT.Pool.QueryRow(t.Context(), "SELECT count(*) FROM outbox_events WHERE event_type='admin.taxonomy.decision.v1'").Scan(&decisions); err != nil || decisions != 1 {
+		t.Fatalf("expected one confirmed retirement, got %d: %v", decisions, err)
+	}
 	if calls.Load() != 2 {
 		t.Fatal("retirement replay dispatched")
 	}

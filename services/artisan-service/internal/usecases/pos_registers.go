@@ -36,14 +36,25 @@ type posAccess struct {
 	Member                                *ids.ID
 }
 
-const posFrom = ` FROM vendor_pos_registers pr
+const registerScope = ` FROM vendor_pos_registers pr
  JOIN vendor_warehouses wh ON wh.id=pr.warehouse_id AND wh.closed_at IS NULL JOIN provider_workspaces w ON w.id=wh.workspace_id
- JOIN provider_role_grants gr ON gr.workspace_id=w.id AND gr.role='VENDOR' AND gr.state='ACTIVE' `
+ JOIN provider_role_grants gr ON gr.workspace_id=w.id AND gr.role='VENDOR' `
+const posFrom = registerScope + " AND gr.state='ACTIVE' "
 
 // A new invitation never takes over a previous staff member's open till.
 func registerAccess(ctx context.Context, db querier, id ids.ID, lock bool) (posAccess, error) {
+	return scopedRegister(ctx, db, id, lock, false)
+}
+
+func scopedRegister(ctx context.Context, db querier, id ids.ID, lock, settling bool) (posAccess, error) {
 	var a posAccess
-	sql := "SELECT pr.id,wh.id,w.id,w.created_by" + posFrom + " WHERE pr.id=$1"
+	scope := posFrom
+	// Settling an existing till discharges an obligation. It does not open a
+	// shift, authorize an adjustment or accept money for a new sale.
+	if settling {
+		scope = registerScope + " AND gr.state IN ('ACTIVE','PAUSED','WITHDRAWING','EXPIRED') "
+	}
+	sql := "SELECT pr.id,wh.id,w.id,w.created_by" + scope + " WHERE pr.id=$1"
 	if lock {
 		sql += " FOR UPDATE OF pr FOR SHARE OF gr,w,wh"
 	}
@@ -86,6 +97,13 @@ func (s *svc) newRegister(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, posChanged()
 		}
+		a, e := registerAccess(ctx, tx, id, true)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if e = requireIntake(ctx, tx, vendorRole, a.Workspace); e != nil {
+			return domainkit.Change{}, e
+		}
 		return domainkit.Change{Status: 201, Body: map[string]any{"id": id, "label": label}, Audit: posAudit("registered", "pos_register", id)}, nil
 	})
 }
@@ -110,6 +128,9 @@ func (s *svc) openTill(w http.ResponseWriter, r *http.Request) {
 		}
 		a, e := registerAccess(ctx, tx, in.Register, true)
 		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if e = requireIntake(ctx, tx, vendorRole, a.Workspace); e != nil {
 			return domainkit.Change{}, e
 		}
 		id := ids.New()
@@ -151,7 +172,11 @@ func (s *svc) settleTill(approve bool) http.HandlerFunc {
 			if input.Count == nil || *input.Count < 0 || *input.Count > maxCash {
 				return domainkit.Change{}, posChanged()
 			}
-			a, e := shiftAccess(ctx, tx, id, true)
+			var register ids.ID
+			if e := tx.QueryRow(ctx, "SELECT register_id FROM vendor_pos_shifts WHERE id=$1", id).Scan(&register); e != nil {
+				return domainkit.Change{}, posError(e)
+			}
+			a, e := scopedRegister(ctx, tx, register, true, true)
 			if e != nil {
 				return domainkit.Change{}, e
 			}

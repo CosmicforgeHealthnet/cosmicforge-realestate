@@ -58,7 +58,7 @@ func (b supplyTerms) quote() domainkit.CommerceQuote {
 // A supplier bid cannot authorize a checkout, pickup or payout. On-hand stock
 // is reserved separately when an approved order is committed.
 func (s *svc) lockSupply(ctx context.Context, tx pgx.Tx, b supplyTerms, checks saleChecks, seller, line ids.ID) error {
-	if e := checks.lock(ctx, tx, b.quote()); e != nil {
+	if e := checks.lockNewSale(ctx, tx, b.quote()); e != nil {
 		return e
 	}
 	if len(checks.scopes) != 1 || checks.scopes[0].Workspace != seller {

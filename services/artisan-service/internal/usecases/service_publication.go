@@ -48,6 +48,11 @@ func offeringAccess(ctx context.Context, db querier, o offering, lock bool) (pub
 	if err != nil {
 		return scope, err
 	}
+	if lock {
+		if err = requireIntake(ctx, db, Role, o.Workspace); err != nil {
+			return scope, err
+		}
+	}
 	var refs []ids.ID
 	if rule.Role != Role || len(rule.Regions) > 0 && (len(o.Areas) == 0 || !policySelection(o.Areas, rule.Regions)) || !dispatchPolicy(o, rule) || !slices.Contains(rule.Modes, o.Mode) || slices.Contains(rule.RequiredProofs, "SAFETY") && len(o.Safety) == 0 ||
 		slices.Contains(rule.RequiredProofs, "CERTIFICATION") && (json.Unmarshal(o.Attributes["qualification_refs"], &refs) != nil || len(refs) == 0) {

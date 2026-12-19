@@ -74,6 +74,9 @@ func (s *svc) quoteRental(w http.ResponseWriter, r *http.Request) {
 			return rentalConflict()
 		}
 		t.Rent = t.Rate * int64(t.Units)
+		if e = selectOperatorPackage(ctx, s.rt.Pool, in, &t); e != nil {
+			return e
+		}
 		b = domainkit.Rental{ID: t.ID, Terms: t, Version: 1, State: "QUOTED", Digest: t.Digest(), Expires: s.rt.Now().UTC().Add(15 * time.Minute)}
 		c, e = s.rentalEligibility(ctx, t, domainkit.ActorID(ctx))
 		return e
@@ -84,13 +87,25 @@ func (s *svc) quoteRental(w http.ResponseWriter, r *http.Request) {
 		if _, e := tx.Exec(ctx, "SELECT id FROM vendor_equipment WHERE id=$1 FOR UPDATE", t.Equipment); e != nil {
 			return domainkit.Change{}, e
 		}
+		if e := c.vendor.allowNewSale(ctx, tx); e != nil {
+			return domainkit.Change{}, e
+		}
 		if e := c.check(ctx, tx, t, buyer, false); e != nil {
+			return domainkit.Change{}, e
+		}
+		if e := validateOperatorHire(ctx, tx, c, t, buyer); e != nil {
 			return domainkit.Change{}, e
 		}
 		_, e := tx.Exec(ctx, `INSERT INTO vendor_rentals(id,equipment_id,buyer_ref,operator_booking,starts_at,ends_at,expires_at,state,version,agreement)
  VALUES($1,$2,$3,$4,$5,$6,$7,'QUOTED',1,$8)`, b.ID, t.Equipment, buyer, t.Operator, t.Start, t.End, b.Expires, b)
 		if e != nil {
 			return domainkit.Change{}, e
+		}
+		if p := t.Package; p != nil {
+			_, e = tx.Exec(ctx, `INSERT INTO provider_operator_hires(rental_id,package_id,booking_id,booking_digest) VALUES($1,$2,$3,$4)`, b.ID, p.Package, *t.Operator, p.Consent)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
 		}
 		return s.rentalEvent(ctx, tx, b, "quote", "BUYER", "", nil)
 	})
@@ -275,6 +290,11 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 			if (b.State == "QUOTED" || b.State == "HELD") && !b.Expires.After(now) {
 				return domainkit.Change{}, rentalConflict()
 			}
+			if b.Terms.Package != nil && b.Terms.ContinuationOf == nil && (action == "reserve" || action == "earnings" || action == "authorize" || action == "extend" || action == "approve-extension") {
+				if e = validateOperatorHire(ctx, tx, c, b.Terms, cur.Buyer); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
 			newEquipment := ""
 			switch action {
 			case "reserve":
@@ -429,6 +449,11 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 				}
 				if t.ContinuationOf != nil {
 					if e = s.applyContinuation(ctx, tx, cur, b.State); e != nil {
+						return domainkit.Change{}, e
+					}
+				}
+				if action == "reserve" || action == "confirm" || action == "extend" || action == "approve-extension" {
+					if e = c.vendor.allowNewSale(ctx, tx); e != nil {
 						return domainkit.Change{}, e
 					}
 				}

@@ -177,6 +177,7 @@ func (s *Service) RevokeAuthority(ctx context.Context, id ids.ID, evidence strin
 }
 
 type Component struct {
+	Category           string  `json:"category_key,omitempty"`
 	Beneficiary        *ids.ID `json:"beneficiary_authority_id,omitempty"`
 	TaxBaseRef         string  `json:"tax_base_ref,omitempty"`
 	FeeMinor           int64   `json:"fee_minor,omitempty"`
@@ -236,8 +237,8 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 			return fail("COMMERCE_QUOTE_EXPIRED")
 		}
 		walletCtx := ctx
-		if p.Key == "COMMERCE_DELIVERY" && (q.Domain == "artisan" || q.PayerType == "VENDOR") {
-			if q.Domain != "artisan" || q.PayerType != "VENDOR" || ctx.Value(carrierApproval{}) != q.ID {
+		if (p.Key == "COMMERCE_DELIVERY" && (q.Domain == "artisan" || q.PayerType == "VENDOR")) || (p.Key == "ARTISAN_MANPOWER" && (q.Domain == "artisan" || q.PayerType == "SERVICE_COMPANY" || p.ContractType == "APPROVED_TIMESHEET")) {
+			if q.Domain != "artisan" || q.PayerType != "VENDOR" && q.PayerType != "SERVICE_COMPANY" || ctx.Value(payableApproval{}) != q.ID {
 				return core.Fail(403, "SELLER_FREIGHT_AUTHORITY_REQUIRED")
 			}
 		}

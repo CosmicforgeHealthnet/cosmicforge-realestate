@@ -176,7 +176,7 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	checkGrant := func(want string) {
 		t.Helper()
 		var state string
-		if e = k.RT.Pool.QueryRow(ctx, "SELECT state FROM provider_category_grants").Scan(&state); e != nil || state != want {
+		if e = k.RT.Pool.QueryRow(ctx, "SELECT state FROM provider_category_grants WHERE role='ARTISAN'").Scan(&state); e != nil || state != want {
 			t.Fatal(state, e)
 		}
 	}
@@ -268,17 +268,22 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	seller, workspace, product, depot, sku := seedRentalProduct(t, k, map[string]map[string]any{})
 	quote, hold, order, line, window, manifest := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,'MOWER',$3)`, workspace, product, sku)
-	exec(`INSERT INTO vendor_commerce_quotes(id,buyer_ref,checkout_ref,digest,snapshot,expires_at) VALUES($1,$2,$3,repeat('a',64),'{}',now())`, quote, buyer, ids.New())
+	exec(`INSERT INTO vendor_commerce_quotes(id,buyer_ref,checkout_ref,digest,snapshot,expires_at) VALUES($1,$2,$3,repeat('a',64),$4,now())`, quote, buyer, ids.New(), map[string]any{"lines": []map[string]any{{"variant_id": sku, "quantity": "1", "unit": "EACH", "subtotal_minor": 4000}}})
 	exec(`INSERT INTO vendor_checkout_holds(quote_id,id,state) VALUES($1,$2,'PAID')`, quote, hold)
 	exec(`INSERT INTO vendor_seller_orders(id,hold_id,workspace_id,acceptance_ref,terms_digest,policy_ref,policy_version,pickup,expires_at,state)
  VALUES($1,$2,$3,$4,repeat('a',64),$5,'1','{}',now(),'COLLECTED')`, order, hold, workspace, ids.New(), ids.New())
-	exec(`INSERT INTO vendor_order_lines(id,order_id,sku_id,snapshot,tax_minor,fee_minor) VALUES($1,$2,$3,'{"product_version":1}',0,0)`, line, order, sku)
+	exec(`INSERT INTO vendor_order_lines(id,order_id,sku_id,snapshot,tax_minor,fee_minor) VALUES($1,$2,$3,'{"product_version":1,"subtotal_minor":4000,"quantity":"1","unit":"EACH"}',0,0)`, line, order, sku)
 	exec(`INSERT INTO vendor_pickup_windows(id,warehouse_id,public_point,starts_at,ends_at,capacity,created_by) VALUES($1,$2,'Mower depot',now()-interval '2 hours',now(),1,$3)`, window, depot, seller)
 	exec(`INSERT INTO vendor_shipments(id,order_id,line_id,window_id,qty,state,created_by,buyer_ref,inspected_at) VALUES($1,$2,$3,$4,1,'ACCEPTED',$5,$6,now())`, manifest, order, line, window, seller, buyer)
 	feedback.FeedbackInput = domainkit.FeedbackInput{Source: "ORDER_LINE", SourceID: line, Detail: "Good performance", Independent: true, Dimensions: map[string]int{"quality": 4, "authenticity": 3}}
 	expect(call(buyer, "POST", "/reviews", feedback), 404)
 	exec(`INSERT INTO vendor_payment_operations(hold_id,quote_ref,terms_digest,amount_minor,expires_at,intent_ref,allocation_ref,payment_state,reconcile_at)
  VALUES($1,$2,repeat('a',64),4000,now(),$3,$4,'VERIFIED_SUCCESS',NULL)`, hold, ids.New(), ids.New(), ids.New())
+	// A confirmed intent alone cannot attest an unrelated quote or terms.
+	expect(call(buyer, "POST", "/reviews", feedback), 404)
+	exec("UPDATE vendor_payment_operations SET quote_ref=(SELECT acceptance_ref FROM vendor_seller_orders WHERE id=$2),terms_digest=repeat('b',64) WHERE hold_id=$1", hold, order)
+	expect(call(buyer, "POST", "/reviews", feedback), 404)
+	exec("UPDATE vendor_payment_operations SET terms_digest=repeat('a',64) WHERE hold_id=$1", hold)
 	expect(call(buyer, "POST", "/reviews", feedback), 202)
 	feedback.Dimensions = nil
 	feedback.Signal = "COUNTERFEIT"
@@ -387,8 +392,38 @@ func TestVerifiedFeedbackAndRisk(t *testing.T) {
 	if err := k.RT.Pool.QueryRow(ctx, `SELECT provenance::text FROM provider_feedback WHERE id=$1`, alleged).Scan(&facts); err != nil ||
 		!strings.Contains(facts, `"owner_token_reuse_last_day": true`) || !strings.Contains(facts, `"refund_already_recorded": true`) ||
 		!strings.Contains(facts, security.SHA256Hex([]byte("SECRET-MOWER-SERIAL"))) || strings.Contains(facts, "SECRET-MOWER-SERIAL") ||
-		strings.Contains(facts, "supplier_workspace") || strings.Contains(facts, "manifest_sku_mismatch") || strings.Contains(facts, "unverified_collection") {
+		strings.Contains(facts, "order_price_changed") || strings.Contains(facts, "accepted_stock_unmatched") || strings.Contains(facts, "quote_line_unmatched") || strings.Contains(facts, "supplier_workspace") || strings.Contains(facts, "manifest_sku_mismatch") || strings.Contains(facts, "unverified_collection") {
 		t.Fatal("incorrect intake evidence", facts, err)
 	}
+
+	// Simulate crossed historical records in a disposable database. The report
+	// must be possible even when payment cannot substantiate a public review.
+	exec("UPDATE vendor_payment_operations SET quote_ref=$2 WHERE hold_id=$1", hold, ids.New())
+	exec(`UPDATE vendor_order_lines SET snapshot=snapshot||'{"subtotal_minor":8000,"quantity":"2"}'::jsonb WHERE id=$1`, line)
+	feedback.Signal = "PAYMENT_DIVERSION"
+	feedback.Detail = "A different amount and payment were presented"
+	crossed := expect(call(buyer, "POST", "/risk/report", feedback), 202)["id"].(string)
+	var observed bool
+	if e = k.RT.Pool.QueryRow(ctx, `SELECT (provenance->'signals') @> '{"unverified_collection":true,"order_price_changed":true,"order_quantity_changed":true}'::jsonb AND NOT (provenance->'signals' ? 'accepted_stock_unmatched')
+ FROM provider_feedback WHERE id=$1`, crossed).Scan(&observed); e != nil || !observed {
+		t.Fatal("crossed payment and line were not identified", e)
+	}
+	if e = k.RT.Pool.QueryRow(ctx, `SELECT (provenance->'signals') @> '{"accepted_stock_unmatched":true}'::jsonb AND NOT (provenance->'signals' ? 'unverified_collection')
+ FROM provider_feedback WHERE id=$1`, firstReport).Scan(&observed); e != nil || !observed {
+		t.Fatal("original shortage evidence changed", e)
+	}
 	checkVendor("ACTIVE")
+
+	job := ids.New()
+	exec(`INSERT INTO artisan_job_requests(id,buyer_ref,service_id,service_version,demand,state,booking_id) VALUES($1,$2,$3,1,'{}','ACCEPTED',$4)`, job, buyer, service, booking)
+	exec(`INSERT INTO artisan_job_quotes(id,request_id,revision,worker_id,terms,digest,valid_until)
+ VALUES($1,$2,1,$3,'{"total_minor":2000,"scope":"Operator"}',repeat('f',64),now())`, ids.New(), job, owner)
+	exec(`UPDATE artisan_service_bookings SET snapshot=snapshot||jsonb_build_object('quote',jsonb_build_object('digest',repeat('f',64),'total_minor',5000,'scope','Changed terms')) WHERE id=$1`, booking)
+	feedback.FeedbackInput = domainkit.FeedbackInput{Source: "BOOKING", SourceID: booking, Detail: "Charged above the original estimate", Signal: "INFLATED_QUOTE"}
+	inflated := expect(call(buyer, "POST", "/risk/report", feedback), 202)["id"].(string)
+	if e = k.RT.Pool.QueryRow(ctx, `SELECT (provenance->'signals') @> '{"quoted_price_changed":true,"quoted_scope_changed":true}'::jsonb AND NOT (provenance->'signals' ? 'quote_unmatched')
+ FROM provider_feedback WHERE id=$1`, inflated).Scan(&observed); e != nil || !observed {
+		t.Fatal("crossed service quote was not identified", e)
+	}
+	checkGrant("ACTIVE")
 }

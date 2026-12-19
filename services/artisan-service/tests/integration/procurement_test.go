@@ -439,6 +439,10 @@ func exerciseProcurement(t *testing.T, mode string) {
 	award := func(bid any, rv, bv int, qty string, amount int) domaintest.Response {
 		return post(a.Variant, path+"/awards", body{"version": rv, "bid_id": bid, "bid_version": bv, "quantity": qty, "amount_minor": amount, "reason": "Approved scheduled supply"})
 	}
+	if mode == "conflicts" {
+		exerciseConflictProcurement(t, k, owners[a.Variant], owners[b.Variant], owners[c.Variant], first["id"].(string), second["id"].(string), award)
+		return
+	}
 	expect(award(second["id"], 1, 1, "3", 315), 409)
 	revoked.Store(true)
 	expect(award(first["id"], 1, 1, "3", 300), 409)

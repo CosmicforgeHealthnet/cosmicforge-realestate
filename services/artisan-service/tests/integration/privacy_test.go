@@ -2,6 +2,7 @@ package integration
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -379,10 +380,42 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	mixed := k.Account("mixed-worker@example.test")
 	exec(`INSERT INTO provider_staff(id,workspace_id,invited_by,invitee_email,account_id,permissions,state,notification_recipient,accepted_at)
  VALUES($1,$2,$3,'mixed-worker@example.test',$4,ARRAY['ARTISAN_REPORTS','VENDOR_REPORTS','COMBINED_REPORTS'],'ACTIVE',$5,now())`, ids.New(), elsewhere, other, mixed, ids.New())
+	exec(`UPDATE provider_role_applications SET details=jsonb_build_object('categories',jsonb_build_array(lower(role)||'/test'))
+ WHERE flow_id IN (SELECT id FROM provider_onboarding_flows WHERE workspace_id=$1)`, elsewhere)
+	depot, register, device := ids.New(), ids.New(), ids.New()
+	exec("INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Office','NG-LA','Site')", depot, elsewhere)
+	exec("INSERT INTO vendor_pos_registers(id,warehouse_id,label,created_by) VALUES($1,$2,'Closure',$3)", register, depot, other)
+	shiftBody := body{"register_id": register, "device_id": device, "opening_minor": 12500}
+	shift := expect(request(other, "POST", "/vendor/pos/shifts", shiftBody), 201)["id"].(string)
 	withdraw := "/roles/" + role.String() + "/withdraw"
 	req = "/privacy/requests/" + expect(request(other, "POST", withdraw, body{"version": 1}), 202)["id"].(string)
 	sweep()
-	expect(request(other, "POST", req+"/complete", body{"version": 2}), 200)
+	readWithdrawal := func() body { return expect(request(other, "GET", req, nil), 200) }
+	caps := request(other, "GET", "/capabilities?workspace_id="+elsewhere, nil)
+	if caps.Status != 200 || len(caps.Items()) != 2 {
+		t.Fatal(string(caps.Raw))
+	}
+	for _, row := range caps.Items() {
+		grant := row.(body)
+		want := map[string]string{"VENDOR": "WITHDRAWING", "ARTISAN": "ACTIVE"}[grant["role"].(string)]
+		if grant["role_state"] != want || grant["category_state"] != want {
+			t.Fatal(grant)
+		}
+	}
+	pending := readWithdrawal()
+	if pending["reason"] != "OPEN_COMMITMENTS" || pending["state"] != "BLOCKED" || !strings.Contains(fmt.Sprint(pending["commitments"]), "POS_SHIFT") {
+		t.Fatal(pending)
+	}
+	expect(request(other, "POST", req+"/complete", body{"version": pending["version"]}), 409)
+	assertSQL("SELECT EXISTS(SELECT FROM provider_intake_paused WHERE workspace_id=$1 AND role='VENDOR') AND NOT EXISTS(SELECT FROM provider_intake_paused WHERE workspace_id=$1 AND role='ARTISAN')", elsewhere)
+	expect(request(other, "POST", "/vendor/pos/registers", body{"warehouse_id": depot, "label": "New register"}), 409)
+	exec("UPDATE provider_role_grants SET state='PAUSED' WHERE id=$1", role)
+	expect(request(other, "POST", "/vendor/pos/shifts/"+shift+"/close", body{"counted_minor": 12500}), 200)
+	exec("UPDATE provider_role_grants SET state='ACTIVE' WHERE id=$1", role)
+	expect(request(other, "POST", "/vendor/pos/shifts", shiftBody), 409)
+	sweep()
+	expect(request(other, "POST", req+"/complete", body{"version": readWithdrawal()["version"]}), 200)
+	assertSQL("SELECT state='CLOSED' AND counted_minor=12500 FROM vendor_pos_shifts WHERE id=$1", shift)
 	assertSQL("SELECT state='WITHDRAWN' FROM provider_role_grants WHERE id=$1", role)
 	assertSQL("SELECT state='ACTIVE' FROM provider_role_grants WHERE workspace_id=$1 AND role='ARTISAN'", elsewhere)
 	assertSQL("SELECT closed_at IS NULL FROM provider_workspaces WHERE id=$1", elsewhere)

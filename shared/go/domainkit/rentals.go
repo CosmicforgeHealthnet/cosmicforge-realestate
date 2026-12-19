@@ -18,9 +18,36 @@ type EquipmentRates struct {
 	Currency      string `json:"currency"`
 	Collection    string `json:"collection_terms"`
 }
+
+// An operator package reserves one inspected asset and links an already
+// confirmed, independently paid operator. No employee identity is public.
+type OperatorOffer struct {
+	Equipment ids.ID `json:"equipment_id"`
+	Region    string `json:"region"`
+	Unit      string `json:"rate_unit"`
+	Rate      int64  `json:"rate_minor"`
+	Deposit   int64  `json:"deposit_minor"`
+	Minimum   int    `json:"minimum_units"`
+	Maximum   int    `json:"maximum_units"`
+	Separate  bool   `json:"separate_payments"`
+}
+type OperatorHire struct {
+	Package      ids.ID              `json:"package_id"`
+	Version      int64               `json:"package_version"`
+	Name         string              `json:"name"`
+	Service      ids.ID              `json:"service_id"`
+	Scope        string              `json:"scope"`
+	Rate         int64               `json:"labour_minor"`
+	Consent      string              `json:"operator_booking_digest"`
+	Cancellation string              `json:"cancellation_terms"`
+	Separate     bool                `json:"separate_payments"`
+	Partnership  *PackagePartnership `json:"partnership,omitempty"`
+}
+
 type RentalTerms struct {
-	Destination    *ids.ID `json:"destination_ref,omitempty"`
-	ContinuationOf *ids.ID `json:"continuation_of,omitempty"`
+	Package        *OperatorHire `json:"operator_package,omitempty"`
+	Destination    *ids.ID       `json:"destination_ref,omitempty"`
+	ContinuationOf *ids.ID       `json:"continuation_of,omitempty"`
 	EquipmentRates
 	ID        ids.ID    `json:"rental_id"`
 	Equipment ids.ID    `json:"equipment_id"`
@@ -117,6 +144,8 @@ func (b Rental) ActiveEquipment() ids.ID {
 }
 
 type RentalInput struct {
+	Package           *ids.ID    `json:"package_id,omitempty"`
+	Revision          int64      `json:"package_version,omitempty"`
 	ReturnBy          *time.Time `json:"return_by,omitempty"`
 	AgreedRent        *int64     `json:"agreed_rent_minor,omitempty"`
 	EarlyDigest       string     `json:"early_return_digest,omitempty"`

@@ -136,6 +136,9 @@ func (s *svc) createCharge(w http.ResponseWriter, r *http.Request) {
 		if !errors.Is(e, pgx.ErrNoRows) {
 			return domainkit.Change{}, e
 		}
+		if e = requireIntake(ctx, tx, vendorRole, a.Workspace); e != nil {
+			return domainkit.Change{}, e
+		}
 		if !valid || checks.validUntil.Before(q.Expires) {
 			return domainkit.Change{}, posChanged()
 		}

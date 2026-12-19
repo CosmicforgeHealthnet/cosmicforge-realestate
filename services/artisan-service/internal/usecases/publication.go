@@ -145,6 +145,11 @@ func (s *svc) applyPublication(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_, err = tx.Exec(ctx, "INSERT INTO provider_policy_activations(policy_id,due_at) VALUES($1,$2)", in.ID, p.EffectiveAt)
+		if err == nil {
+			err = s.emit(ctx, tx, "artisan.taxonomy.applied.v1", "publication_policy", in.ID, map[string]any{
+				"id": in.ID, "type_id": p.TypeID, "schema_version": p.SchemaVersion, "revision": p.Version, "effective_at": p.EffectiveAt, "retired": p.Retired, "digest": digest,
+			})
+		}
 		return domainkit.Change{Body: in, Audit: &audit.Event{Action: "provider.policy.applied", TargetType: "publication_policy", TargetID: in.ID}}, err
 	})
 }

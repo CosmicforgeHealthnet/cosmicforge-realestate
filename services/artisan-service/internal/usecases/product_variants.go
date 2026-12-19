@@ -36,7 +36,12 @@ func (s *svc) productSchema(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"product_id": id, "product_version": version, "category_type_id": category, "schema_version": schema, "attributes": attributes})
+	axes, err := catalogue.VariantFields(vendorRole, "PRODUCT_TYPE", attributes)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"variant_fields": axes, "product_id": id, "product_version": version, "category_type_id": category, "schema_version": schema, "attributes": attributes})
 }
 
 func (s *svc) appendVariants(w http.ResponseWriter, r *http.Request) {

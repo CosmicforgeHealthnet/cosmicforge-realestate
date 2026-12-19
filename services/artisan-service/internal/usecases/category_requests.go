@@ -130,6 +130,6 @@ func (s *svc) activatePolicies(ctx context.Context) error {
 				return e
 			}
 		}
-		return nil
+		return s.reconcileListingPolicies(ctx, tx)
 	})
 }

@@ -276,6 +276,7 @@ func exerciseIndependentProject(t *testing.T, variation, company bool) {
 	if attempts.Load() != 2 {
 		t.Fatalf("request count %d", attempts.Load())
 	}
+	checkProfessionalConflict(t, k, requestID, inspector)
 	booking := ids.New()
 	report := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: p.Digest, Total: 490000, Currency: "NGN", Lines: []domainkit.ProjectLineOutcome{
 		{Line: lines[0].ID, Request: requestID, Amount: 400000, Evidence: strings.Repeat("a", 64), Orders: 2, Consumed: "995", Waste: "5", Loss: "0", Returned: "0"},

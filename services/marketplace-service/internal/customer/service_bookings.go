@@ -58,9 +58,16 @@ func (s *svc) bookingList(slots bool) http.HandlerFunc {
 }
 
 func (s *svc) changeBooking(action string) http.HandlerFunc {
+	contractApproval := action == "contract-accept"
+	if contractApproval {
+		action = "accept"
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		var id ids.ID
 		path := "/internal/v1/vendor-artisan/bookings/"
+		if contractApproval {
+			path = contractPath + "/"
+		}
 		if action != "hold" {
 			var e error
 			id, e = pathID(r)
@@ -78,6 +85,9 @@ func (s *svc) changeBooking(action string) http.HandlerFunc {
 				return apperrors.Unavailable("Service calendar unavailable.")
 			}
 			actor := domainkit.ActorID(ctx)
+			if input.Maintenance != nil && (!contractApproval || input.Maintenance.ValidateV7() != nil) || contractApproval && len(input.ContractQuote) != 64 || !contractApproval && input.ContractQuote != "" {
+				return apperrors.InvalidRequest("Use the service contract path to approve a quoted series.")
+			}
 			body := domainkit.BuyerBooking{BookingInput: input, Buyer: actor}
 			token := security.SHA256Hex([]byte(actor.String() + ":" + path + ":" + r.Header.Get("Idempotency-Key")))
 			if e := s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: path, IdempotencyKey: token, Body: body}, &response); e != nil {
@@ -88,7 +98,7 @@ func (s *svc) changeBooking(action string) http.HandlerFunc {
 			if e != nil {
 				return e
 			}
-			if b.ID.ValidateV7() != nil || b.State != map[string]string{"hold": "HELD", "cancel": "CANCELLED", "accept": "CONFIRMED"}[action] || b.Digest != security.SHA256Hex(raw) ||
+			if (input.Maintenance == nil) != (b.Maintenance == nil) || input.Maintenance != nil && *input.Maintenance != *b.Maintenance || contractApproval && (b.Terms.Contract == nil || *b.Terms.Contract != id || b.Terms.Slot.Schedule == nil) || b.ID.ValidateV7() != nil || b.State != map[string]string{"hold": "HELD", "cancel": "CANCELLED", "accept": "CONFIRMED"}[action] || b.Digest != security.SHA256Hex(raw) ||
 				action == "hold" && (b.Terms.Service.ID != input.Service || b.Terms.Service.Version != input.Revision || b.Terms.Slot.ID != input.Slot || b.Terms.Property != input.Property || b.Version != 1) ||
 				action != "hold" && (b.ID != id || b.Digest != input.Digest || b.Version != input.Version+1) {
 				return apperrors.Conflict("BOOKING_CHANGED", "Refresh your service bookings to check the confirmed terms.")

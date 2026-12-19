@@ -77,11 +77,12 @@ var (
 )
 
 type ComponentFee struct {
-	Component   string     `json:"component"`
-	Bearer      string     `json:"bearer"`
-	Base        string     `json:"base"`
-	Rate        money.Rate `json:"rate"`
-	ContractRef string     `json:"contract_ref"`
+	Categories  []domainkit.CategoryRate `json:"category_rates,omitempty"`
+	Component   string                   `json:"component"`
+	Bearer      string                   `json:"bearer"`
+	Base        string                   `json:"base"`
+	Rate        money.Rate               `json:"rate"`
+	ContractRef string                   `json:"contract_ref"`
 }
 
 // PolicyTerms are the Payment policy terms authored in Admin.
@@ -509,7 +510,7 @@ func validate(d draftInput, families []paymentFamily) []apperrors.Detail {
 	seenFees := map[string]bool{}
 	for _, fee := range t.ComponentFees {
 		_, rateErr := fee.Rate.Apply(0)
-		if fam == nil || rateErr != nil || fee.Rate.BPS == 0 || !refPattern.MatchString(fee.ContractRef) || fee.Bearer != "BENEFICIARY" || fee.Base != "COMPONENT_GROSS" || !slices.Contains(fam.FeeComponents, fee.Component) || seenFees[fee.Component] {
+		if fam == nil || rateErr != nil || fee.Rate.BPS == 0 || !refPattern.MatchString(fee.ContractRef) || fee.Bearer != "BENEFICIARY" || fee.Base != "COMPONENT_GROSS" || !slices.Contains(fam.FeeComponents, fee.Component) || seenFees[fee.Component] || !domainkit.ValidCategoryRates(d.PolicyKey, d.ContractType, d.Product, fee.Component, fee.Categories) {
 			add("component_fees", "INVALID_COMPONENT_FEE", "Each eligible component needs a single valid, contracted beneficiary rate on gross.")
 		}
 		seenFees[fee.Component] = true
@@ -517,7 +518,7 @@ func validate(d draftInput, families []paymentFamily) []apperrors.Detail {
 	seenTaxes := map[string]bool{}
 	for _, fee := range t.ComponentTaxes {
 		_, rateErr := fee.Rate.Apply(0)
-		if fam == nil || rateErr != nil || !refPattern.MatchString(fee.ContractRef) || fee.Bearer != "PAYER" || fee.Base != "COMPONENT_GROSS" || !slices.Contains(fam.FeeComponents, fee.Component) || seenTaxes[fee.Component] {
+		if fam == nil || rateErr != nil || !refPattern.MatchString(fee.ContractRef) || fee.Bearer != "PAYER" || fee.Base != "COMPONENT_GROSS" || !slices.Contains(fam.FeeComponents, fee.Component) || seenTaxes[fee.Component] || !domainkit.ValidCategoryRates(d.PolicyKey, d.ContractType, d.Product, fee.Component, fee.Categories) {
 			add("component_taxes", "INVALID_COMPONENT_TAX", "Each eligible component needs a single valid, contracted payer tax rate on gross.")
 		}
 		seenTaxes[fee.Component] = true

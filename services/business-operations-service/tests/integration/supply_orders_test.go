@@ -163,11 +163,32 @@ func businessPurchase(t *testing.T, mode string) {
 		body.Terms.Amount = 75000
 	}
 	pending := commercialData[domainkit.SupplyOrder](t, c.must(c.owner, "POST", "/supply/purchase-requests", body, 201))
+	// Both independent PO requests fit the available budget when raised.
+	// Either may be approved first, but the second decision cannot overrun
+	// the approved line even with a valid expense approval.
+	var competing domainkit.SupplyOrder
+	var rival businesshttp.BusinessSupplyReview
+	if wholesale {
+		competing = commercialData[domainkit.SupplyOrder](t, c.must(c.owner, "POST", "/supply/purchase-requests", body, 201))
+		rival = businesshttp.BusinessSupplyReview{Version: 1, Action: "AUTHORIZE", Digest: competing.Digest}
+		rival.Approval = c.companyApproval("COMMERCIAL_EXPENSE_APPROVAL", "finance:approve", &body.Terms.Amount, "NGN", map[string]any{"supply_order_id": competing.ID, "digest": competing.Digest, "decision": "AUTHORIZE", "version": 1})
+	}
 	path := "/supply/orders/" + pending.ID.String()
 	decision := businesshttp.BusinessSupplyReview{Version: 1, Action: "AUTHORIZE", Digest: pending.Digest}
 	c.must(c.owner, "POST", path+"/approve", decision, 403)
 	decision.Approval = c.companyApproval("COMMERCIAL_EXPENSE_APPROVAL", "finance:approve", &body.Terms.Amount, "NGN", map[string]any{"supply_order_id": pending.ID, "digest": pending.Digest, "decision": "AUTHORIZE", "version": 1})
 	c.must(c.owner, "POST", path+"/approve", decision, 200)
+	if wholesale {
+		other := "/supply/orders/" + competing.ID.String()
+		raw := c.must(c.owner, "POST", other+"/approve", rival, 409)
+		if !strings.Contains(string(raw), "BUDGET_EXCEEDED") {
+			t.Fatal("expected current budget denial")
+		}
+		blocked := commercialData[domainkit.SupplyOrder](t, c.must(c.owner, "GET", other, nil, 200))
+		if blocked.Version != 1 || blocked.State != "PENDING" || blocked.Provider != nil {
+			t.Fatal("an unfunded order was dispatched")
+		}
+	}
 	token, e := c.supplySigner(platform.ArtisanService).TokenFor(string(platform.BusinessOperationsService), serviceauth.Delegation{OrganizationID: c.owner.registered.OrganisationID})
 	if e != nil {
 		t.Fatal(e)

@@ -14,6 +14,7 @@ type PackagePartnership struct {
 // A published package contains a product and an independently priced visit.
 // Neither its public snapshot nor the quote includes provider verification IDs.
 type MixedPackage struct {
+	Equipment    *OperatorOffer      `json:"equipment,omitempty"`
 	Partnership  *PackagePartnership `json:"partnership,omitempty"`
 	ID           ids.ID              `json:"id"`
 	Version      int64               `json:"version"`

@@ -1,5 +1,6 @@
 package domainkit
 
+import "encoding/json"
 import "regexp"
 import "strings"
 import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -32,12 +33,28 @@ type PublicProduct struct {
 	Warranty              string          `json:"warranty_terms"`
 	Variants              []PublicVariant `json:"variants"`
 }
+
+// VariantCharacteristics is the public allow-list. A new schema key
+// never becomes visible merely because a provider supplied it.
+type VariantCharacteristics struct {
+	Colour        string       `json:"colour,omitempty"`
+	Width         *json.Number `json:"width_mm,omitempty"`
+	Height        *json.Number `json:"height_mm,omitempty"`
+	Depth         *json.Number `json:"depth_mm,omitempty"`
+	Upholstery    string       `json:"upholstery,omitempty"`
+	Style         string       `json:"style,omitempty"`
+	Seats         *json.Number `json:"seating_capacity,omitempty"`
+	Configuration string       `json:"configuration,omitempty"`
+	Mattress      string       `json:"mattress_size,omitempty"`
+}
+
 type PublicVariant struct {
-	Options *ProductOptions `json:"options,omitempty"`
-	ID      ids.ID          `json:"id"`
-	Label   string          `json:"label"`
-	Price   int64           `json:"price_minor"`
-	Stock   bool            `json:"in_stock"`
+	Characteristics *VariantCharacteristics `json:"characteristics,omitempty"`
+	Options         *ProductOptions         `json:"options,omitempty"`
+	ID              ids.ID                  `json:"id"`
+	Label           string                  `json:"label"`
+	Price           int64                   `json:"price_minor"`
+	Stock           bool                    `json:"in_stock"`
 }
 type ProductResults struct {
 	Facets []CategoryFacet `json:"category_facets"`

@@ -255,6 +255,13 @@ func exerciseCataloguePath(t *testing.T, run commerceScenario, extra *extraSuppl
 	counts(0, 0, 0, 0)
 	t.Logf("role pause blocked %d attempts (%d confirmed in flight) with no reservation or stock movement", pauseLoad, inFlight)
 	exec("UPDATE provider_role_grants SET state='ACTIVE' WHERE role='VENDOR'")
+	withdrawal := ids.New()
+	exec(`INSERT INTO provider_privacy_requests(id,owner_id,workspace_id,role_id,role,action,digest,policy)
+ SELECT $1,w.created_by,w.id,g.id,g.role,'WITHDRAW',repeat('c',64),'TEST' FROM vendor_products p JOIN provider_workspaces w ON w.id=p.workspace_id
+ JOIN provider_role_grants g ON g.workspace_id=w.id AND g.role='VENDOR' WHERE p.id=$2`, withdrawal, b.Product)
+	expect(hold(q), 409)
+	counts(0, 0, 0, 0)
+	exec("UPDATE provider_privacy_requests SET state='REJECTED',resolved_at=now(),next_check=NULL WHERE id=$1", withdrawal)
 	exec("UPDATE vendor_products SET state='PAUSED' WHERE id=$1", b.Product)
 	expect(hold(q), 409)
 	exec("UPDATE vendor_products SET state='PUBLISHED' WHERE id=$1", b.Product)
@@ -1053,6 +1060,15 @@ func exerciseCataloguePath(t *testing.T, run commerceScenario, extra *extraSuppl
 		t.Fatal("retirement rewrote order history")
 	}
 	remainingCoverage()
+	for range 2 {
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+	}
+	var unresolved bool
+	if e := k.RT.Pool.QueryRow(ctx, "SELECT EXISTS(SELECT FROM vendor_products WHERE category_type_id=$1 AND state IN ('PUBLISHED','UNDER_REVIEW'))", typ).Scan(&unresolved); e != nil || unresolved || readSnapshot() != snapshot {
+		t.Fatal("obsolete product review or order history drift", e)
+	}
 }
 
 func exercisePromotion(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {

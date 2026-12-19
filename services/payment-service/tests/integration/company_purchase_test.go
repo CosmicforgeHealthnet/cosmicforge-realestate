@@ -193,6 +193,9 @@ func exerciseSupplyInvoice(t *testing.T, mode string) {
 			t.Fatal(e)
 		}
 		exerciseReturnPayout(t, f, provider, allocation, review, ev, "goods", "tax")
+		if proof, err := f.l.Receipt(f.user, q.ID); err != nil || proof.RefundObservedAt == nil || proof.RefundObservedAt.IsZero() || proof.RefundPendingMinor != 0 || proof.RefundedMinor != q.AmountMinor || !proof.FundingConfirmed {
+			t.Fatal("missing terminal refund evidence", err)
+		}
 		if recovered, e := f.l.ReviewGoodsReturn(provider, review); e != nil || recovered.State != "REFUNDED" || recovered.Refunded != q.AmountMinor {
 			t.Fatal("failed to recover original review", e)
 		}

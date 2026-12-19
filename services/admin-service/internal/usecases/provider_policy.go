@@ -13,6 +13,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -190,6 +191,13 @@ func (s *svc) applyProviderPolicy(w http.ResponseWriter, r *http.Request, retire
 			if d.Policy.Retired {
 				action = "admin.provider_policy.retired"
 			}
+			ev, e := s.rt.Event(ctx, "admin.taxonomy.decision.v1", "provider_policy", id, map[string]any{
+				"id": id, "type_id": d.Policy.TypeID, "schema_version": d.Policy.SchemaVersion, "revision": d.Policy.Version, "effective_at": d.Policy.EffectiveAt, "retired": d.Policy.Retired, "digest": d.Digest,
+			})
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			result.Events = []events.Envelope{ev}
 			result.Audit = &audit.Event{Action: action, TargetType: "provider_policy", TargetID: id}
 		}
 		return result, nil

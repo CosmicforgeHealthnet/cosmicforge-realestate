@@ -24,6 +24,9 @@ func TestMarketplaceVisitOptionsAndWorkRecord(t *testing.T) {
 	primary := domainkit.JobQuote{ID: ids.New(), Request: id, Digest: strings.Repeat("a", 64), OptionGroup: &group, OptionNumber: 1, JobEstimate: domainkit.JobEstimate{Until: until}}
 	second := primary
 	second.ID, second.Digest, second.OptionNumber = ids.New(), strings.Repeat("b", 64), 2
+	third, fourth := primary, primary
+	third.ID, third.OptionNumber, third.Digest = ids.New(), 3, strings.Repeat("c", 64)
+	fourth.ID, fourth.OptionNumber, fourth.Digest = ids.New(), 4, strings.Repeat("d", 64)
 	var mismatch atomic.Int32
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
@@ -33,8 +36,13 @@ func TestMarketplaceVisitOptionsAndWorkRecord(t *testing.T) {
 		var data any
 		switch r.URL.Path {
 		case "/internal/v1/vendor-artisan/job-requests/" + id.String() + "/accept":
+			mode := mismatch.Load()
+			selected := second.Digest
+			if mode == 8 || mode == 9 {
+				selected = fourth.Digest
+			}
 			var decision domainkit.BuyerJobDecision
-			if e := json.NewDecoder(r.Body).Decode(&decision); e != nil || decision.Buyer.IsZero() || decision.Digest != second.Digest || decision.Version != 3 || r.Header.Get("Idempotency-Key") == "" {
+			if e := json.NewDecoder(r.Body).Decode(&decision); e != nil || decision.Buyer.IsZero() || decision.Digest != selected || decision.Version != 3 || r.Header.Get("Idempotency-Key") == "" {
 				t.Error("wrong option request", e)
 			}
 			out := domainkit.JobRequest{ID: id, State: "ACCEPTED", Booking: &booking, AcceptedQuoteDigest: second.Digest, Version: 4, Quotes: []domainkit.JobQuote{primary, second}}
@@ -46,6 +54,15 @@ func TestMarketplaceVisitOptionsAndWorkRecord(t *testing.T) {
 				out.Quotes[1].OptionGroup = &other
 			case 3:
 				out.Quotes[1].Request = ids.New()
+			case 8, 9:
+				out.AcceptedQuoteDigest = fourth.Digest
+				out.Quotes = append(out.Quotes, third, fourth)
+				out.Quotes[1].Addons = []string{"Polish rail"}
+				out.Quotes[2].Addons = []string{"Apply sealant"}
+				out.Quotes[3].Addons = []string{"Polish rail", "Apply sealant"}
+				if mode == 9 {
+					out.Quotes[3].Addons[1] = "Different scope"
+				}
 			}
 			data = out
 		case "/internal/v1/vendor-artisan/bookings/" + booking.String() + "/visit/raise-cap":
@@ -102,6 +119,13 @@ func TestMarketplaceVisitOptionsAndWorkRecord(t *testing.T) {
 	for i := int32(1); i <= 3; i++ {
 		mismatch.Store(i)
 		post(409)
+	}
+	for mode, want := range map[int32]int{8: 200, 9: 409} {
+		mismatch.Store(mode)
+		res := k.Actor(buyer, "POST", "/service-requests/"+id.String()+"/accept", ids.New().String(), domainkit.JobDecision{Digest: fourth.Digest, Version: 3})
+		if res.Status != want {
+			t.Fatalf("combined selection %d expected %d: %s", mode, want, res.Raw)
+		}
 	}
 	raise := func(want int) {
 		t.Helper()

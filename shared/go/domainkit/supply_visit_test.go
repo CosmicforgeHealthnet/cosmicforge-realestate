@@ -51,3 +51,18 @@ func TestManagedVisitBinding(t *testing.T) {
 		}
 	}
 }
+
+func TestVisitDirections(t *testing.T) {
+	const code = "c31739e5eb537001"
+	if !ValidSiteEntry(false, "", "", "") || !ValidSiteEntry(true, code, "South arch opposite bay 2", "DUTY_MANAGER") {
+		t.Fatal("legacy or masked entry rejected")
+	}
+	if ValidSiteEntry(false, code, "South arch", "FRONT_DESK") || ValidSiteEntry(true, code, "South arch", "") || ValidSiteEntry(true, code, "", "FRONT_DESK") {
+		t.Fatal("entry directions escaped authorization")
+	}
+	for _, text := range []string{"Go to https://untrusted.test", "Contact name@example.test", "Call 1234567", "Copy " + code, "Use pin 9344", "Two\nlines"} {
+		if ValidSiteEntry(true, code, text, "SITE_OFFICE") {
+			t.Fatal("unexpected instruction accepted")
+		}
+	}
+}

@@ -23,7 +23,7 @@ func (s *Service) directBacking(ctx context.Context, tx pgx.Tx, id ids.ID, polic
 		return q, core.Fail(403, "SOURCE_NOT_AUTHORIZED")
 	}
 	source, domain := string(platform.MarketplaceService), "marketplace"
-	if policy == "COMMERCE_DELIVERY" {
+	if policy == "COMMERCE_DELIVERY" || policy == "ARTISAN_MANPOWER" && contract == "APPROVED_TIMESHEET" {
 		if caller.Service != platform.ArtisanService {
 			return q, core.Fail(403, "SOURCE_NOT_AUTHORIZED")
 		}

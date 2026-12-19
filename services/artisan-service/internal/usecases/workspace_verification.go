@@ -43,7 +43,7 @@ const workspaceVerificationCases = `(
 		verification_id,evidence_media_ids,created_at,evidence_types FROM provider_workspace_verification_cases WHERE superseded_by IS NULL
 	UNION ALL
 	SELECT id,workspace_id,'CATEGORY_ELIGIBILITY',provider_role,category_key,id AS subject_id,opened_by,
-		verification_id,evidence_media_ids,created_at,ARRAY[]::text[] AS evidence_types FROM provider_category_verification_cases WHERE superseded_by IS NULL
+		verification_id,evidence_media_ids,created_at,evidence_types FROM provider_category_verification_cases WHERE superseded_by IS NULL
 )`
 
 type verificationView struct {
@@ -187,9 +187,9 @@ func (s *svc) openCategoryVerification(ctx context.Context, tx pgx.Tx, c workspa
 		return domainkit.Change{}, err
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO provider_category_verification_cases
-		(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,evidence_media_ids)
-		VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (workspace_id,provider_role,category_key) WHERE superseded_by IS NULL DO NOTHING`,
-		c.ID, c.WorkspaceID, flow, c.Role, c.Category, c.openedBy, c.evidence)
+		(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,evidence_media_ids,evidence_types)
+		VALUES($1,$2,$3,$4,$5,$6,$7,coalesce($8::text[],ARRAY[]::text[])) ON CONFLICT (workspace_id,provider_role,category_key) WHERE superseded_by IS NULL DO NOTHING`,
+		c.ID, c.WorkspaceID, flow, c.Role, c.Category, c.openedBy, c.evidence, c.proofTypes)
 	if err != nil {
 		return domainkit.Change{}, err
 	}

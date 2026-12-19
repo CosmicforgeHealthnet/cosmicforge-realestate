@@ -79,6 +79,9 @@
                       "format": "uuid",
                       "type": "string"
                     },
+                    "category_key": {
+                      "type": "string"
+                    },
                     "component_ref": {
                       "type": "string"
                     },

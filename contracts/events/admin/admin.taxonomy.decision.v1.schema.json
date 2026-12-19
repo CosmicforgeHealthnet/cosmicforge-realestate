@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/admin/admin.taxonomy.decision.v1.schema.json",
+  "title": "admin.taxonomy.decision.v1",
+  "description": "Producer: admin-service. Subject: realestate.admin.taxonomy.decision.v1. Aggregate: provider_policy.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "admin.taxonomy.decision.v1"
+    },
+    "producer": {
+      "const": "admin-service"
+    },
+    "aggregate_type": {
+      "const": "provider_policy"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "schema_version": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "effective_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "retired": {
+          "type": "boolean"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "type_id",
+        "schema_version",
+        "revision",
+        "effective_at",
+        "retired",
+        "digest"
+      ]
+    }
+  }
+}

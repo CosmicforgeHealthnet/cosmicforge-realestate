@@ -6478,6 +6478,156 @@
           }
         },
         {
+          "name": "GET /services/{id}/price-preview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/services/{{id}}/price-preview",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "services",
+                "{{id}}",
+                "price-preview"
+              ]
+            },
+            "description": "Read an indicative price for a measured service, recurring visit, assessment fee or emergency callout. Quantity uses decimal text with up to three decimals. Use the published unit for measured rates. Separate acceptance is required."
+          }
+        },
+        {
+          "name": "GET /service-contracts/{id}/quote",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-contracts/{{id}}/quote",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-contracts",
+                "{{id}}",
+                "quote"
+              ]
+            },
+            "description": "Read the held schedule and proposed invoice cycle before accepting."
+          }
+        },
+        {
+          "name": "POST /service-contracts/{id}/accept",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-contracts/{{id}}/accept",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-contracts",
+                "{{id}}",
+                "accept"
+              ]
+            },
+            "description": "Approve the exact held schedule and invoice quote. Optionally associate your completed maintenance checkout for the same service. Payment authorization is separate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"contract_quote_digest\": \"\",\n  \"maintenance_checkout_id\": \"{{maintenance_checkout_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /service-contracts/{id}/terminate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/service-contracts/{{id}}/terminate",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "service-contracts",
+                "{{id}}",
+                "terminate"
+              ]
+            },
+            "description": "Stop future service visits without cancelling historical obligations.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"digest\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /service-contracts",
           "request": {
             "method": "GET",
@@ -6897,7 +7047,7 @@
                 "{{id}}"
               ]
             },
-            "description": "Read unit service arrivals and own complaints for a signed tenancy or short-let booking. Continue while next_before is present."
+            "description": "Read unit service arrivals and own reviews and complaints for a signed tenancy or short-let booking. Continue while next_before is present."
           }
         },
         {
@@ -6931,10 +7081,10 @@
                 "{{id}}"
               ]
             },
-            "description": "Report a service arrival or appeal a cleared complaint within a verified occupancy.",
+            "description": "Report a visit, submit an independent public review of completed work or appeal a decision within a verified occupancy.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"command_id\": \"{{command_id}}\",\n  \"version\": 1,\n  \"reason\": \"\",\n  \"detail\": \"\",\n  \"appeal_of\": \"{{appeal_of}}\",\n  \"evidence_media_ids\": []\n}",
+              "raw": "{\n  \"public_review\": \"\",\n  \"command_id\": \"{{command_id}}\",\n  \"version\": 1,\n  \"reason\": \"\",\n  \"detail\": \"\",\n  \"appeal_of\": \"{{appeal_of}}\",\n  \"evidence_media_ids\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7745,7 +7895,7 @@
             "description": "Quote an available serial for a whole number of units. Link your confirmed licensed operator booking when required.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"equipment_id\": \"{{equipment_id}}\",\n  \"starts_at\": \"\",\n  \"units\": 1,\n  \"operator_booking_id\": \"{{operator_booking_id}}\",\n  \"destination_ref\": \"{{destination_ref}}\"\n}",
+              "raw": "{\n  \"equipment_id\": \"{{equipment_id}}\",\n  \"starts_at\": \"\",\n  \"units\": 1,\n  \"operator_booking_id\": \"{{operator_booking_id}}\",\n  \"package_id\": \"{{package_id}}\",\n  \"package_version\": 1,\n  \"destination_ref\": \"{{destination_ref}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -595983,7 +596133,7 @@
                     "visit"
                   ]
                 },
-                "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -596039,7 +596189,7 @@
                         "visit"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -596104,7 +596254,7 @@
                         "visit"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -596169,7 +596319,7 @@
                         "visit"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -596234,7 +596384,7 @@
                         "visit"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -596299,7 +596449,7 @@
                         "visit"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -596364,7 +596514,7 @@
                         "visit"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -596429,7 +596579,7 @@
                         "visit"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -596494,7 +596644,7 @@
                         "visit"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -606086,7 +606236,7 @@
                     "payment"
                   ]
                 },
-                "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -606127,7 +606277,7 @@
                         "payment"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -606147,7 +606297,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"work_order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"collection_state\": \"example\",\n    \"funding_confirmed\": true,\n    \"reversed_minor\": 1\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"confirmed_refund_minor\": 1,\n    \"refund_pending\": true,\n    \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"work_order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"collection_state\": \"example\",\n    \"funding_confirmed\": true,\n    \"reversed_minor\": 1\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -606177,7 +606327,7 @@
                         "payment"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -606227,7 +606377,7 @@
                         "payment"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -606277,7 +606427,7 @@
                         "payment"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -606327,7 +606477,7 @@
                         "payment"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -606377,7 +606527,7 @@
                         "payment"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -606427,7 +606577,7 @@
                         "payment"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -606477,7 +606627,7 @@
                         "payment"
                       ]
                     },
-                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read back the assigned maintenance collection and settlement.",
+                    "description": "Authentication: business access JWT plus live account/session. Permission: finance:read. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -714163,7 +714313,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {\n    \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"work_order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"collection_state\": \"example\",\n    \"funding_confirmed\": true,\n    \"reversed_minor\": 1\n  }\n}"
+                  "body": "{\n  \"data\": {\n    \"confirmed_refund_minor\": 1,\n    \"refund_pending\": true,\n    \"assignment_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"work_order_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"collection_state\": \"example\",\n    \"funding_confirmed\": true,\n    \"reversed_minor\": 1\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -735573,10 +735723,10 @@
                 "recovery"
               ]
             },
-            "description": "Recover only the same active identity through its existing email.",
+            "description": "Recover only the same active identity through its existing email. Optionally request independent assistance. A review does not grant access or change the address.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"\"\n}",
+              "raw": "{\n  \"email\": \"\",\n  \"request_review\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -737375,10 +737525,10 @@
                 "packages"
               ]
             },
-            "description": "Create a versioned package for published goods and a fixed-price service. A separate verified installer must approve its own contract before publication.",
+            "description": "Create a versioned package for published goods and a fixed-price service. Set maintenance for a fixed maintenance visit, or supply equipment_id for one inspected rental with a separately paid operator. A separate verified installer must approve its own contract before publication.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"installer_workspace_id\": \"{{installer_workspace_id}}\",\n  \"installation_terms\": \"\",\n  \"previous_id\": \"{{previous_id}}\",\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"name\": \"\",\n  \"cancellation_terms\": \"\",\n  \"goods\": \"\",\n  \"service_id\": \"{{service_id}}\",\n  \"service_version\": 1\n}",
+              "raw": "{\n  \"maintenance\": true,\n  \"equipment_id\": \"{{equipment_id}}\",\n  \"installer_workspace_id\": \"{{installer_workspace_id}}\",\n  \"installation_terms\": \"\",\n  \"previous_id\": \"{{previous_id}}\",\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"name\": \"\",\n  \"cancellation_terms\": \"\",\n  \"goods\": \"\",\n  \"service_id\": \"{{service_id}}\",\n  \"service_version\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -738654,6 +738804,79 @@
           }
         },
         {
+          "name": "GET /conflicts/declarations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/conflicts/declarations",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "conflicts",
+                "declarations"
+              ]
+            },
+            "description": "Read your own immutable conflict disclosures."
+          }
+        },
+        {
+          "name": "POST /conflicts/declarations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/conflicts/declarations",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "conflicts",
+                "declarations"
+              ]
+            },
+            "description": "Declare a relationship affecting a pending bid, project material offer or service request. A conflict excludes the affected award.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resource_id\": \"{{resource_id}}\",\n  \"version\": 1,\n  \"relationship\": \"\",\n  \"resource_kind\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /vendor/project-supply",
           "request": {
             "method": "GET",
@@ -739599,7 +739822,39 @@
                 "access-instructions"
               ]
             },
-            "description": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant."
+            "description": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant. Property directions and contact role expire with the unused code."
+          }
+        },
+        {
+          "name": "GET /artisan/jobs/{id}/source",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/jobs/{{id}}/source",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "jobs",
+                "{{id}}",
+                "source"
+              ]
+            },
+            "description": "Read the source and approval path for a service request or booking in the current workspace. Managed services and professional packages require current source proof."
           }
         },
         {
@@ -744514,6 +744769,83 @@
           }
         },
         {
+          "name": "GET /artisan/timesheets/{id}/payment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/timesheets/{{id}}/payment",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "timesheets",
+                "{{id}}",
+                "payment"
+              ]
+            },
+            "description": "Preview the issuer and worker approved charge, tax and beneficiary fee on one timesheet."
+          }
+        },
+        {
+          "name": "POST /artisan/timesheets/{id}/payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/timesheets/{{id}}/payment",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "timesheets",
+                "{{id}}",
+                "payment"
+              ]
+            },
+            "description": "Worker PREPARE and company AUTHORIZE, COLLECT, CHECK or RELEASE one accepted assignment after step-up. Separate from customer collection.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"\",\n  \"terms_digest\": \"\",\n  \"amount_minor\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /artisan/timesheets",
           "request": {
             "method": "GET",
@@ -746455,10 +746787,10 @@
                 "quotes"
               ]
             },
-            "description": "Submit a priced revision. A standard Marketplace request may include two mutually exclusive alternatives with the same expiry. Include shift_ids in lead-first order for crew work after owner step-up. Availability is rechecked on acceptance.",
+            "description": "Submit a priced revision. A standard Marketplace request may include two mutually exclusive alternatives with the same expiry. Include shift_ids in lead-first order for crew work after owner step-up. Direct unstaffed estimates may instead offer up to two optional labour or consumable add-ons with an exact price and duration for each combination. Availability is rechecked on acceptance.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"shift_ids\": [],\n  \"estimate\": \"\",\n  \"alternatives\": []\n}",
+              "raw": "{\n  \"version\": 1,\n  \"shift_ids\": [],\n  \"estimate\": \"\",\n  \"alternatives\": [],\n  \"add_ons\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -747341,6 +747673,50 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1,\n  \"detail\": \"\",\n  \"digest\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /artisan/contracts/quote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/artisan/contracts/quote",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "artisan",
+                "contracts",
+                "quote"
+              ]
+            },
+            "description": "Offer invoice terms for an immutable held schedule. Requires approval by the original customer.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"booking_id\": \"{{booking_id}}\",\n  \"version\": 1,\n  \"booking_digest\": \"\",\n  \"invoice_cycle\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -753935,7 +754311,7 @@
                 "verification-cases"
               ]
             },
-            "description": "Open a legal or category verification draft. For an itemized legal case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
+            "description": "Open a legal or category verification draft. For an itemized legal or category case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"requirement_key\": \"\",\n  \"role\": \"\",\n  \"category_key\": \"\",\n  \"evidence_types\": [],\n  \"media_ids\": []\n}",
@@ -755080,7 +755456,7 @@
                 "payment"
               ]
             },
-            "description": "Read the assigned provider's Business maintenance collection and settlement state."
+            "description": "Read the assigned provider's Business maintenance collection, settlement and verified refund amounts, including pending status and observation time."
           }
         },
         {
@@ -755338,7 +755714,7 @@
                 "payment"
               ]
             },
-            "description": "Read payment facts linked to the signed-in artisan's assigned Owner job. Platform settlement and offline acknowledgment are distinct fields."
+            "description": "Read payment facts linked to the signed-in artisan's assigned Owner job. Returns distinct settlement, offline acknowledgment and pending or confirmed refund fields."
           }
         },
         {
@@ -755639,10 +756015,10 @@
                     "recovery"
                   ]
                 },
-                "description": "Recover only the same active identity through its existing email.",
+                "description": "Recover only the same active identity through its existing email. Optionally request independent assistance. A review does not grant access or change the address.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"\"\n}",
+                  "raw": "{\n  \"email\": \"\",\n  \"request_review\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -757441,10 +757817,10 @@
                     "packages"
                   ]
                 },
-                "description": "Create a versioned package for published goods and a fixed-price service. A separate verified installer must approve its own contract before publication.",
+                "description": "Create a versioned package for published goods and a fixed-price service. Set maintenance for a fixed maintenance visit, or supply equipment_id for one inspected rental with a separately paid operator. A separate verified installer must approve its own contract before publication.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"installer_workspace_id\": \"{{installer_workspace_id}}\",\n  \"installation_terms\": \"\",\n  \"previous_id\": \"{{previous_id}}\",\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"name\": \"\",\n  \"cancellation_terms\": \"\",\n  \"goods\": \"\",\n  \"service_id\": \"{{service_id}}\",\n  \"service_version\": 1\n}",
+                  "raw": "{\n  \"maintenance\": true,\n  \"equipment_id\": \"{{equipment_id}}\",\n  \"installer_workspace_id\": \"{{installer_workspace_id}}\",\n  \"installation_terms\": \"\",\n  \"previous_id\": \"{{previous_id}}\",\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"name\": \"\",\n  \"cancellation_terms\": \"\",\n  \"goods\": \"\",\n  \"service_id\": \"{{service_id}}\",\n  \"service_version\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -758720,6 +759096,79 @@
               }
             },
             {
+              "name": "GET /conflicts/declarations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/conflicts/declarations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "conflicts",
+                    "declarations"
+                  ]
+                },
+                "description": "Read your own immutable conflict disclosures."
+              }
+            },
+            {
+              "name": "POST /conflicts/declarations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/conflicts/declarations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "conflicts",
+                    "declarations"
+                  ]
+                },
+                "description": "Declare a relationship affecting a pending bid, project material offer or service request. A conflict excludes the affected award.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"resource_id\": \"{{resource_id}}\",\n  \"version\": 1,\n  \"relationship\": \"\",\n  \"resource_kind\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /vendor/project-supply",
               "request": {
                 "method": "GET",
@@ -759665,7 +760114,39 @@
                     "access-instructions"
                   ]
                 },
-                "description": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant."
+                "description": "Only the currently authorized lead can read accepted job access instructions during the visit window and an active access grant. Property directions and contact role expire with the unused code."
+              }
+            },
+            {
+              "name": "GET /artisan/jobs/{id}/source",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/jobs/{{id}}/source",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "jobs",
+                    "{{id}}",
+                    "source"
+                  ]
+                },
+                "description": "Read the source and approval path for a service request or booking in the current workspace. Managed services and professional packages require current source proof."
               }
             },
             {
@@ -764580,6 +765061,83 @@
               }
             },
             {
+              "name": "GET /artisan/timesheets/{id}/payment",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/timesheets/{{id}}/payment",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "timesheets",
+                    "{{id}}",
+                    "payment"
+                  ]
+                },
+                "description": "Preview the issuer and worker approved charge, tax and beneficiary fee on one timesheet."
+              }
+            },
+            {
+              "name": "POST /artisan/timesheets/{id}/payment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/timesheets/{{id}}/payment",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "timesheets",
+                    "{{id}}",
+                    "payment"
+                  ]
+                },
+                "description": "Worker PREPARE and company AUTHORIZE, COLLECT, CHECK or RELEASE one accepted assignment after step-up. Separate from customer collection.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"\",\n  \"terms_digest\": \"\",\n  \"amount_minor\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /artisan/timesheets",
               "request": {
                 "method": "GET",
@@ -766521,10 +767079,10 @@
                     "quotes"
                   ]
                 },
-                "description": "Submit a priced revision. A standard Marketplace request may include two mutually exclusive alternatives with the same expiry. Include shift_ids in lead-first order for crew work after owner step-up. Availability is rechecked on acceptance.",
+                "description": "Submit a priced revision. A standard Marketplace request may include two mutually exclusive alternatives with the same expiry. Include shift_ids in lead-first order for crew work after owner step-up. Direct unstaffed estimates may instead offer up to two optional labour or consumable add-ons with an exact price and duration for each combination. Availability is rechecked on acceptance.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"version\": 1,\n  \"shift_ids\": [],\n  \"estimate\": \"\",\n  \"alternatives\": []\n}",
+                  "raw": "{\n  \"version\": 1,\n  \"shift_ids\": [],\n  \"estimate\": \"\",\n  \"alternatives\": [],\n  \"add_ons\": []\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -767407,6 +767965,50 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"version\": 1,\n  \"detail\": \"\",\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /artisan/contracts/quote",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/artisan/contracts/quote",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "artisan",
+                    "contracts",
+                    "quote"
+                  ]
+                },
+                "description": "Offer invoice terms for an immutable held schedule. Requires approval by the original customer.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"booking_id\": \"{{booking_id}}\",\n  \"version\": 1,\n  \"booking_digest\": \"\",\n  \"invoice_cycle\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -774001,7 +774603,7 @@
                     "verification-cases"
                   ]
                 },
-                "description": "Open a legal or category verification draft. For an itemized legal case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
+                "description": "Open a legal or category verification draft. For an itemized legal or category case supply one evidence_types entry per media ID in the same order. See onboarding options for required and optional documents. Omit for a combined dossier. Category cases require a submitted application for that exact role and category. Documents must belong to the workspace legal subject.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"requirement_key\": \"\",\n  \"role\": \"\",\n  \"category_key\": \"\",\n  \"evidence_types\": [],\n  \"media_ids\": []\n}",
@@ -775146,7 +775748,7 @@
                     "payment"
                   ]
                 },
-                "description": "Read the assigned provider's Business maintenance collection and settlement state."
+                "description": "Read the assigned provider's Business maintenance collection, settlement and verified refund amounts, including pending status and observation time."
               }
             },
             {
@@ -775404,7 +776006,7 @@
                     "payment"
                   ]
                 },
-                "description": "Read payment facts linked to the signed-in artisan's assigned Owner job. Platform settlement and offline acknowledgment are distinct fields."
+                "description": "Read payment facts linked to the signed-in artisan's assigned Owner job. Returns distinct settlement, offline acknowledgment and pending or confirmed refund fields."
               }
             },
             {
@@ -777127,6 +777729,50 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"request_id\": \"{{request_id}}\",\n  \"booking_id\": \"{{booking_id}}\",\n  \"report_digest\": \"{{report_digest}}\",\n  \"phase\": \"AFTER\",\n  \"index\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /project-supply/{id}/declarations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-supply/{{id}}/declarations",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-supply",
+                "{{id}}",
+                "declarations"
+              ]
+            },
+            "description": "Declare a contractor or inspector interest in the current request or a particular material offer.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resource_id\": \"{{resource_id}}\",\n  \"version\": 1,\n  \"relationship\": \"\",\n  \"resource_kind\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -33,21 +33,24 @@ type BookingTerms struct {
 	Property string        `json:"property_type"`
 }
 type Booking struct {
-	ID       ids.ID       `json:"id"`
-	Version  int64        `json:"version"`
-	Terms    BookingTerms `json:"terms"`
-	Digest   string       `json:"digest"`
-	State    string       `json:"state"`
-	Expires  time.Time    `json:"expires_at"`
-	Accepted *time.Time   `json:"accepted_at,omitempty"`
+	Maintenance *ids.ID      `json:"maintenance_checkout_id,omitempty" db:"-"`
+	ID          ids.ID       `json:"id"`
+	Version     int64        `json:"version"`
+	Terms       BookingTerms `json:"terms"`
+	Digest      string       `json:"digest"`
+	State       string       `json:"state"`
+	Expires     time.Time    `json:"expires_at"`
+	Accepted    *time.Time   `json:"accepted_at,omitempty"`
 }
 type BookingInput struct {
-	Slot     ids.ID `json:"slot_id,omitempty"`
-	Service  ids.ID `json:"service_id,omitempty"`
-	Revision int64  `json:"service_version,omitempty"`
-	Property string `json:"property_type,omitempty"`
-	Digest   string `json:"digest,omitempty"`
-	Version  int64  `json:"version,omitempty"`
+	Maintenance   *ids.ID `json:"maintenance_checkout_id,omitempty"`
+	ContractQuote string  `json:"contract_quote_digest,omitempty"`
+	Slot          ids.ID  `json:"slot_id,omitempty"`
+	Service       ids.ID  `json:"service_id,omitempty"`
+	Revision      int64   `json:"service_version,omitempty"`
+	Property      string  `json:"property_type,omitempty"`
+	Digest        string  `json:"digest,omitempty"`
+	Version       int64   `json:"version,omitempty"`
 }
 type BuyerBooking struct {
 	BookingInput

@@ -50,3 +50,4 @@ dump.rdb
 
 # Generated Python bytecode from contract tooling
 scripts/contracts/__pycache__/
+scripts/ci/__pycache__/

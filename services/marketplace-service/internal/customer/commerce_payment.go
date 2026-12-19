@@ -17,6 +17,7 @@ import (
 )
 
 type commercePaymentLine struct {
+	Category   string  `json:"category_key,omitempty"`
 	Ref        string  `json:"component_ref"`
 	Kind       string  `json:"kind"`
 	Amount     int64   `json:"amount_minor"`
@@ -112,14 +113,14 @@ func (s *svc) lockGoodsQuote(ctx context.Context, id ids.ID, in paymentReview) (
 	for _, line := range t.Lines {
 		ref := line.Variant.String()
 		recipient := authority[line.Variant]
-		q.Lines = append(q.Lines, commercePaymentLine{Ref: ref, Kind: "GOODS", Amount: line.Goods, Fee: line.Fee, Authority: &recipient, Payer: q.Party, Recurrence: "ONE_TIME"})
+		q.Lines = append(q.Lines, commercePaymentLine{Category: c.Quote.Categories[ref], Ref: ref, Kind: "GOODS", Amount: line.Goods, Fee: line.Fee, Authority: &recipient, Payer: q.Party, Recurrence: "ONE_TIME"})
 		if line.Tax > 0 {
 			q.Lines = append(q.Lines, commercePaymentLine{Ref: "tax-" + ref, Kind: "TAX", Amount: line.Tax, TaxBase: ref, Payer: q.Party, Recurrence: "TAX"})
 		}
 	}
 	if l := t.Labour; l != nil {
 		ref := "labour-" + l.Booking.String()
-		q.Lines = append(q.Lines, commercePaymentLine{Ref: ref, Kind: "LABOUR", Amount: l.Amount, Fee: l.Fee, Authority: &l.Booking, Payer: q.Party, Recurrence: "ONE_TIME"})
+		q.Lines = append(q.Lines, commercePaymentLine{Category: c.Quote.Categories[ref], Ref: ref, Kind: "LABOUR", Amount: l.Amount, Fee: l.Fee, Authority: &l.Booking, Payer: q.Party, Recurrence: "ONE_TIME"})
 		if l.Tax > 0 {
 			q.Lines = append(q.Lines, commercePaymentLine{Ref: "tax-" + ref, Kind: "TAX", Amount: l.Tax, TaxBase: ref, Payer: q.Party, Recurrence: "TAX"})
 		}

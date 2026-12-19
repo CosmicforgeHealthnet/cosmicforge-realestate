@@ -3,6 +3,7 @@ package lifecycle
 import (
 	"context"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
@@ -45,9 +46,16 @@ func commerceEntitlement(family, component, kind string, a Authority) bool {
 }
 
 func componentFee(p Policy, c Component) (int64, error) {
+	if c.Category != "" && (!domainkit.CategoryRateScope(p.Key, p.ContractType, p.Product, c.Kind) || !domainkit.ValidCategoryKey(c.Kind, c.Category)) {
+		return 0, fail("CATEGORY_COMPONENT_MISMATCH")
+	}
 	for _, fee := range p.ComponentFees {
 		if fee.Component == c.Kind {
-			return fee.Rate.Apply(c.AmountMinor)
+			rate, e := domainkit.CategoryRateFor(c.Kind, c.Category, fee.Rate, fee.Categories)
+			if e != nil {
+				return 0, e
+			}
+			return rate.Apply(c.AmountMinor)
 		}
 	}
 	return 0, nil
@@ -77,7 +85,11 @@ func validateTaxes(p Policy, components []Component) error {
 				continue
 			}
 			configured = true
-			amount, err := rule.Rate.Apply(c.AmountMinor)
+			rate, e := domainkit.CategoryRateFor(c.Kind, c.Category, rule.Rate, rule.Categories)
+			if e != nil {
+				return fail("TAX_COMPONENT_MISMATCH")
+			}
+			amount, err := rate.Apply(c.AmountMinor)
 			if err != nil || taxes[c.Ref] != amount {
 				return fail("TAX_COMPONENT_MISMATCH")
 			}

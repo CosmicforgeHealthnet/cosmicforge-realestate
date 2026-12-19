@@ -69,15 +69,18 @@ type CoreAllocation struct {
 	Lines       []CoreLine `json:"lines"`
 }
 type CoreReceipt struct {
-	Quote            AcceptedQuote    `json:"quote"`
-	IntentID         *ids.ID          `json:"intent_id,omitempty"`
-	CollectionState  string           `json:"collection_state"`
-	SettlementState  string           `json:"settlement_state"`
-	Allocations      []CoreAllocation `json:"allocations"`
-	FundingConfirmed bool             `json:"funding_confirmed"`
-	ReversedMinor    int64            `json:"reversed_minor"`
-	AwardAllocations []CoreAllocation `json:"award_allocations"`
-	PayerContext     CorePayerContext `json:"payer_context"`
+	RefundedMinor      int64            `json:"refunded_minor,omitempty"`
+	RefundPendingMinor int64            `json:"refund_pending_minor,omitempty"`
+	RefundObservedAt   *time.Time       `json:"refund_observed_at,omitempty"`
+	Quote              AcceptedQuote    `json:"quote"`
+	IntentID           *ids.ID          `json:"intent_id,omitempty"`
+	CollectionState    string           `json:"collection_state"`
+	SettlementState    string           `json:"settlement_state"`
+	Allocations        []CoreAllocation `json:"allocations"`
+	FundingConfirmed   bool             `json:"funding_confirmed"`
+	ReversedMinor      int64            `json:"reversed_minor"`
+	AwardAllocations   []CoreAllocation `json:"award_allocations"`
+	PayerContext       CorePayerContext `json:"payer_context"`
 }
 type CorePayerContext struct {
 	WalletID          ids.ID `json:"wallet_id"`

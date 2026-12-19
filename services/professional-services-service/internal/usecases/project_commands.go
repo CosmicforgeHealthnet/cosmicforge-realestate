@@ -56,6 +56,9 @@ func (s *svc) supplyCommand(action string) http.HandlerFunc {
 				input = &domainkit.JobDecision{}
 			case strings.HasPrefix(action, "visit/"):
 				input = &domainkit.VisitInput{}
+			case action == "declarations":
+				input = &domainkit.ConflictDeclaration{}
+				status = http.StatusCreated
 			case action == "match-invoice":
 				input = &domainkit.ProjectMatchInput{}
 			case action != "read":
@@ -90,6 +93,17 @@ func (s *svc) supplyCommand(action string) http.HandlerFunc {
 			key := "professional-supply:" + security.SHA256Hex([]byte(actor.String()+":"+path+":"+r.Header.Get(requestcontext.HeaderIdempotencyKey)))
 			if err := s.provider.Do(ctx, httpx.Request{Method: "POST", Path: path, IdempotencyKey: key, Body: input}, &env); err != nil {
 				return httpx.ToAppError(err)
+			}
+			if statement, ok := input.(*domainkit.ConflictDeclaration); ok {
+				var receipt domainkit.ConflictReceipt
+				if json.Unmarshal(env.Data, &receipt) != nil || receipt.ConflictDeclaration != *statement || receipt.Recorded.IsZero() || receipt.ID.ValidateV7() != nil || (receipt.Party != "CONTRACTOR" && receipt.Party != "INSPECTOR") || receipt.Blocked != (statement.Relationship != "NONE") {
+					return projectChanged()
+				}
+				encoded, err := json.Marshal(receipt)
+				if err != nil {
+					return err
+				}
+				env.Data = encoded
 			}
 			if id.IsZero() {
 				var created struct {

@@ -114,6 +114,8 @@ func managedBusinessFixture(t *testing.T, k *domaintest.Kit, action string, term
 			}
 			return res.Data()
 		}
+		exerciseManagedJobOrigin(t, k, seller[0], id, &g)
+		exerciseDirectOwnerJobOrigin(t, k, seller[0], terms)
 		post("assess", map[string]any{"version": 1, "detail": "Needs mortar repairs"})
 		estimate := domainkit.JobEstimate{Scope: "Repair wall", Exclusions: "Painting", Warranty: "30 days", WarrantyDays: 30, Start: time.Now().UTC().Add(5 * time.Hour), Duration: 30, Zone: "Africa/Lagos", Until: time.Now().UTC().Add(30 * time.Minute), Lines: []domainkit.QuoteItem{{Kind: "LABOUR", Description: "Repair walls", Unit: "hours", Quantity: 2, Rate: 10000}}}
 		priced := post("quotes", map[string]any{"version": 2, "estimate": estimate})
@@ -127,8 +129,15 @@ func managedBusinessFixture(t *testing.T, k *domaintest.Kit, action string, term
 		}
 		accept(409)
 		g.Decision = &domainkit.SupplyDecision{Action: "ACCEPT_QUOTE", ID: ids.New(), JobDecision: decision.JobDecision}
+		proof := g.Approval
+		g.Approval = ids.New()
+		accept(409)
+		g.Approval = proof
 		accept(200)
-		exerciseManagedVisit(t, k, org, decision.Buyer, seller[0])
+		if v := jobSourceView(t, k, seller[0], id, 200); v["booking_id"] == nil || v["state"] != "ACCEPTED" {
+			t.Fatal(v)
+		}
+		exerciseManagedVisit(t, k, org, decision.Buyer, seller[0], &g)
 		pm := serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: g.Actor}
 		path := "/vendor-artisan/managed-supply/" + g.Command.String() + "/manager-feedback"
 		check := func(actor serviceauth.Delegation, want int) map[string]any {

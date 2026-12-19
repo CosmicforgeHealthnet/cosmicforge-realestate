@@ -91,6 +91,11 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
 			if e != nil {
 				return domainkit.Change{}, e
 			}
+			if managed != nil {
+				if _, e = verifiedServiceGrant(ctx, tx, id, j.Demand, *managed); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
 			if j.Version != input.Version {
 				return domainkit.Change{}, jobChanged()
 			}
@@ -100,6 +105,9 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
 				}
 				j.State, j.Reason = "CANCELLED", input.Reason
 				return s.writeJob(ctx, tx, j)
+			}
+			if e = requireIndependentAward(ctx, tx, "SERVICE_REQUEST", id, nil); e != nil {
+				return domainkit.Change{}, e
 			}
 			q, activeQuote := j.CurrentOption(input.Digest)
 			if j.State != "QUOTED" || !activeQuote {
@@ -174,6 +182,9 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
 				}
 				if tag.RowsAffected() != 1 {
 					return domainkit.Change{}, staleProject()
+				}
+				if e = requireIndependentAward(ctx, tx, "PROJECT_REQUEST", id, nil); e != nil {
+					return domainkit.Change{}, e
 				}
 				if e = s.supplyEvent(ctx, tx, id, "trade_awarded", 2); e != nil {
 					return domainkit.Change{}, e

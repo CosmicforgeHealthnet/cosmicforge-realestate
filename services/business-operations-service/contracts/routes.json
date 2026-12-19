@@ -13891,7 +13891,7 @@
     "idempotent": true,
     "step_up": true,
     "public": false,
-    "notes": "Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail."
+    "notes": "Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. Optionally pair entry_directions and contact_role for the active lead until check-in or expiry. Omit names, passwords and contact details. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail."
   },
   {
     "method": "GET",
@@ -14095,7 +14095,7 @@
     "idempotent": false,
     "step_up": false,
     "public": false,
-    "notes": "Read back the assigned maintenance collection and settlement."
+    "notes": "Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt."
   },
   {
     "method": "GET",

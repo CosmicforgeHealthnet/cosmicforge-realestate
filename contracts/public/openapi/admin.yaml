@@ -1075,6 +1075,52 @@
                               ]
                             }
                           }
+                        },
+                        "category_rates": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "category_key",
+                              "rate"
+                            ],
+                            "properties": {
+                              "category_key": {
+                                "type": "string",
+                                "maxLength": 200,
+                                "pattern": "^(vendor|artisan)/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$"
+                              },
+                              "rate": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "bps",
+                                  "rounding"
+                                ],
+                                "properties": {
+                                  "bps": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "cap_minor": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "rounding": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DOWN",
+                                      "HALF_UP",
+                                      "UP"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
                         }
                       }
                     }
@@ -1128,6 +1174,52 @@
                                 "HALF_UP",
                                 "UP"
                               ]
+                            }
+                          }
+                        },
+                        "category_rates": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "category_key",
+                              "rate"
+                            ],
+                            "properties": {
+                              "category_key": {
+                                "type": "string",
+                                "maxLength": 200,
+                                "pattern": "^(vendor|artisan)/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$"
+                              },
+                              "rate": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "bps",
+                                  "rounding"
+                                ],
+                                "properties": {
+                                  "bps": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "cap_minor": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "rounding": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DOWN",
+                                      "HALF_UP",
+                                      "UP"
+                                    ]
+                                  }
+                                }
+                              }
                             }
                           }
                         }
@@ -1432,6 +1524,52 @@
                               ]
                             }
                           }
+                        },
+                        "category_rates": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "category_key",
+                              "rate"
+                            ],
+                            "properties": {
+                              "category_key": {
+                                "type": "string",
+                                "maxLength": 200,
+                                "pattern": "^(vendor|artisan)/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$"
+                              },
+                              "rate": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "bps",
+                                  "rounding"
+                                ],
+                                "properties": {
+                                  "bps": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "cap_minor": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "rounding": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DOWN",
+                                      "HALF_UP",
+                                      "UP"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
                         }
                       }
                     }
@@ -1485,6 +1623,52 @@
                                 "HALF_UP",
                                 "UP"
                               ]
+                            }
+                          }
+                        },
+                        "category_rates": {
+                          "type": "array",
+                          "maxItems": 100,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "category_key",
+                              "rate"
+                            ],
+                            "properties": {
+                              "category_key": {
+                                "type": "string",
+                                "maxLength": 200,
+                                "pattern": "^(vendor|artisan)/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$"
+                              },
+                              "rate": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "bps",
+                                  "rounding"
+                                ],
+                                "properties": {
+                                  "bps": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "cap_minor": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "rounding": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DOWN",
+                                      "HALF_UP",
+                                      "UP"
+                                    ]
+                                  }
+                                }
+                              }
                             }
                           }
                         }

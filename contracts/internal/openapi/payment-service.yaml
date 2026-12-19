@@ -5347,7 +5347,7 @@
       "post": {
         "summary": "POST /goods-commitments",
         "operationId": "POST_internal_v1_goods_commitments",
-        "description": "Provider confirms held stock and the seller split on an accepted Marketplace quote. A wholesale quote requires wholesale confirmation. A package requires the installation booking and labour breakdown. Only the buyer can initiate payment.",
+        "description": "Provider confirms held stock and the seller split on an accepted Marketplace quote. A wholesale quote requires wholesale confirmation. A mixed package requires the service booking and labour breakdown. Maintenance requires explicit confirmation against SUPPLY_AND_MAINTAIN. Only the buyer can initiate payment.",
         "security": [
           {
             "ServiceJWT": []
@@ -6237,6 +6237,294 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/POSBacking"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/crew-collections": {
+      "post": {
+        "summary": "POST /crew-collections",
+        "operationId": "POST_internal_v1_crew_collections",
+        "description": "A verified service company may COLLECT, CHECK or RELEASE one accepted assignment after separate worker approval.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CrewBacking"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewCollection"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/crew-collections/{id}": {
+      "get": {
+        "summary": "GET /crew-collections/{id}",
+        "operationId": "GET_internal_v1_crew_collections_id",
+        "description": "Signed Provider readback of approved timesheet payment, fund protection and reversal status.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CrewBacking"
                     }
                   },
                   "required": [
@@ -17526,6 +17814,9 @@
                   "format": "uuid",
                   "type": "string"
                 },
+                "category_key": {
+                  "type": "string"
+                },
                 "component_ref": {
                   "type": "string"
                 },
@@ -18951,6 +19242,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "category_key": {
+            "type": "string"
+          },
           "component_ref": {
             "type": "string"
           },
@@ -18980,6 +19274,163 @@
           "amount_minor",
           "payer_ref",
           "recurrence"
+        ],
+        "type": "object"
+      },
+      "CrewBacking": {
+        "additionalProperties": false,
+        "properties": {
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "checkout_url": {
+            "type": "string"
+          },
+          "fee_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "intent_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payer_ref": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "refunded_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "released_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reversed": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "tax_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "terms_digest": {
+            "type": "string"
+          },
+          "timesheet_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_id",
+          "timesheet_id",
+          "payer_ref",
+          "terms_digest",
+          "amount_minor",
+          "fee_minor",
+          "tax_minor",
+          "state",
+          "released_minor",
+          "refunded_minor",
+          "reversed"
+        ],
+        "type": "object"
+      },
+      "CrewCollection": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "terms": {
+            "additionalProperties": false,
+            "properties": {
+              "agreement_digest": {
+                "type": "string"
+              },
+              "amount_minor": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "assignment_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "company_authority_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "expires_at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "fee_minor": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "payment_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "policy_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "policy_version": {
+                "type": "string"
+              },
+              "tax_minor": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "timesheet_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "worker_id": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "payment_id",
+              "company_authority_id",
+              "timesheet_id",
+              "assignment_id",
+              "worker_id",
+              "agreement_digest",
+              "policy_id",
+              "policy_version",
+              "amount_minor",
+              "fee_minor",
+              "tax_minor",
+              "expires_at"
+            ],
+            "type": "object"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "terms",
+          "terms_digest",
+          "action"
         ],
         "type": "object"
       },
@@ -19666,6 +20117,15 @@
             "format": "uuid",
             "type": "string"
           },
+          "component_categories": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "hold_ref": {
             "format": "uuid",
             "type": "string"
@@ -19697,6 +20157,9 @@
               "tax_minor"
             ],
             "type": "object"
+          },
+          "maintenance": {
+            "type": "boolean"
           },
           "net_goods_by_order": {
             "additionalProperties": {
@@ -20129,6 +20592,9 @@
                       "format": "uuid",
                       "type": "string"
                     },
+                    "category_key": {
+                      "type": "string"
+                    },
                     "component_ref": {
                       "type": "string"
                     },
@@ -20466,6 +20932,46 @@
                 "bearer": {
                   "type": "string"
                 },
+                "category_rates": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "category_key": {
+                        "type": "string"
+                      },
+                      "rate": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "bps": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "cap_minor": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "rounding": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "bps",
+                          "rounding"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "category_key",
+                      "rate"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
                 "component": {
                   "type": "string"
                 },
@@ -20517,6 +21023,46 @@
                 },
                 "bearer": {
                   "type": "string"
+                },
+                "category_rates": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "category_key": {
+                        "type": "string"
+                      },
+                      "rate": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "bps": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "cap_minor": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "rounding": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "bps",
+                          "rounding"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "category_key",
+                      "rate"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
                 },
                 "component": {
                   "type": "string"
@@ -21178,6 +21724,9 @@
                   "format": "uuid",
                   "type": "string"
                 },
+                "category_key": {
+                  "type": "string"
+                },
                 "component_ref": {
                   "type": "string"
                 },
@@ -21603,6 +22152,9 @@
                       "format": "uuid",
                       "type": "string"
                     },
+                    "category_key": {
+                      "type": "string"
+                    },
                     "component_ref": {
                       "type": "string"
                     },
@@ -21700,6 +22252,10 @@
               "components"
             ],
             "type": "object"
+          },
+          "refund_observed_at": {
+            "format": "date-time",
+            "type": "string"
           },
           "refund_pending_minor": {
             "format": "int64",
@@ -23676,6 +24232,7 @@
     "CASE_PARTY_AUTHORITY_REQUIRED",
     "CASE_REQUIRES_REVIEW",
     "CATEGORY_BENEFICIARY_MISMATCH",
+    "CATEGORY_COMMITMENT_MISMATCH",
     "CATEGORY_COMPONENT_MISMATCH",
     "CATEGORY_CONDITION_MISMATCH",
     "CHALLENGE_DEADLINE_EXPIRED",
@@ -23708,10 +24265,6 @@
     "CUSTOMER_FUNDED_WALLET_REQUIRED",
     "CUSTOMER_FUNDING_POLICY_REQUIRED",
     "CUSTOMER_WALLET_REQUIRED",
-    "DELIVERY_PARTIES_REQUIRED",
-    "DELIVERY_POLICY_REQUIRED",
-    "DELIVERY_QUOTE_MISMATCH",
-    "DELIVERY_RELEASE_NOT_READY",
     "DELIVERY_TERMS_REQUIRED",
     "DEPOSIT_CLAIM_DEADLINE_EXPIRED",
     "DEPOSIT_CONTEXT_MISMATCH",
@@ -23778,12 +24331,12 @@
     "INVALID_COMPONENT_FEE",
     "INVALID_COMPONENT_TAX",
     "INVALID_CURSOR",
-    "INVALID_DELIVERY_ACTION",
     "INVALID_DEPOSIT_TYPE",
     "INVALID_EVIDENCE_STATUS",
     "INVALID_ID",
     "INVALID_LIQUIDITY_OBSERVATION",
     "INVALID_PAGE_LIMIT",
+    "INVALID_PAYABLE_ACTION",
     "INVALID_PAYOUT_REFERENCE",
     "INVALID_POLICY_VERSION",
     "INVALID_POLICY_WINDOW",
@@ -23813,6 +24366,7 @@
     "LOCAL_TRANSFER_POLICY_REQUIRED",
     "LOCKED_QUOTE_CONTEXT_MISMATCH",
     "LOCKED_QUOTE_REQUIRED",
+    "MAINTENANCE_COMMITMENT_MISMATCH",
     "MANAGER_FEE_CONTRACT_MISMATCH",
     "MANAGER_FEE_CONTRACT_REQUIRED",
     "MANAGER_FEE_ONLY",
@@ -23834,6 +24388,12 @@
     "OVER_ALLOCATION",
     "PAID_PAYOUT_REQUIRED",
     "PARTIAL_FREEZE_POLICY_DISABLED",
+    "PAYABLE_AUTHORITY_REQUIRED",
+    "PAYABLE_PARTIES_REQUIRED",
+    "PAYABLE_POLICY_REQUIRED",
+    "PAYABLE_QUOTE_MISMATCH",
+    "PAYABLE_RELEASE_NOT_READY",
+    "PAYABLE_TERMS_REQUIRED",
     "PAYER_CONTEXT_MISMATCH",
     "PAYLOAD_TOO_LARGE",
     "PAYMENT_NOT_VERIFIED",

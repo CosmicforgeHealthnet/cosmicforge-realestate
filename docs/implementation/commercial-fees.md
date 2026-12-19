@@ -49,6 +49,14 @@ Payment serves the signed internal request only to Admin. Each observation group
 
 These are operational observations over Payment records, with no ledger writes or accounting recognition decision. Each response covers a single policy version as of `observed_at`. An external carrier quote or payable without a Payment allocation leaves these totals unchanged.
 
+## Category rates for Marketplace checkouts
+
+A maker can include `category_rates` on an approved component fee or payer tax. Each entry contains an exact catalogue `category_key` and a complete `rate` with basis points, rounding and an optional cap. The same contract reference, component basis and payer or beneficiary rule apply. Only Marketplace retail goods, wholesale goods, and the goods and labour in a mixed installation or maintenance policy support this selector. A goods key starts with `vendor/` and a labour key with `artisan/`. Wildcards and duplicate keys are refused.
+
+The default rate applies to reviewed categories without a matching entry. A matching entry replaces the entire rate and may explicitly waive a fee or tax. The cap applies once to its component. Neither the customer nor seller supplies a category for a purchase. Provider derives it from the approved product or trade and pins the keys by variant and labour booking in `component_categories`. A seller can inspect the resolved rule on a current price preview. A differentiated preview requires a published and reviewed category.
+
+Marketplace computes fees on the agreed line after any accepted discount. The buyer's digest includes the policy and Provider quote. Payment independently resolves the rate and compares the resulting fee and tax against the locked terms. A signed Provider commitment must match the categories for that quote before Payment permits collection. Previous quotes without category keys may continue with their original undifferentiated policy. A new differentiated policy requires a fresh quote if those keys are missing.
+
 ## Verification
 
 Provider `TestVendorProductDraftHistoryAndSKUOwnership` exercises current goods pricing, duplicate observations, out-of-order events, invalidation, disabled features and denial on a refused Payment read. `TestServiceAppointments` checks separate labour and materials deductions, payer tax and stale quote denial. Both use a signed Payment client with a test double. Shared `TestStagingBrokerPermissions` exercises the real embedded broker configuration using disposable credentials. These checks do not activate any external providers.

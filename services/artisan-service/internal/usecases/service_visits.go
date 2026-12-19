@@ -132,6 +132,9 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			} else if buyer && !signedBuyer(ctx, input.Buyer) {
 				return missingBooking()
 			}
+			if !domainkit.ValidSiteEntry(managedDomain != "" && action == "authorize", input.Code, input.Directions, input.ContactRole) {
+				return apperrors.InvalidRequest("Only the current property authority may share short on-site directions and a contact role with the entry code.")
+			}
 			var workspace ids.ID
 			e := s.rt.Pool.QueryRow(ctx, "SELECT s.workspace_id"+visitScope+match, id, domainkit.ActorID(ctx)).Scan(&workspace)
 			if errors.Is(e, pgx.ErrNoRows) {
@@ -158,6 +161,11 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 				}
 			}
 			if needsGrant {
+				if !projectVisit {
+					if e = s.checkManagedEntry(ctx, id); e != nil {
+						return e
+					}
+				}
 				assigned, e = s.liveCrew(ctx, id)
 				if e != nil {
 					return e
@@ -246,8 +254,9 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 					if !pickupCode.MatchString(input.Code) {
 						return domainkit.Change{}, visitChanged()
 					}
-					tag, err := tx.Exec(ctx, `INSERT INTO artisan_visit_codes(digest,booking_id,expires_at) SELECT $1,b.id,least(t.ends_at,clock_timestamp()+interval '10 minutes')
- FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id WHERE b.id=$2 ON CONFLICT DO NOTHING`, hashCode("visit:"+input.Code), id)
+					tag, err := tx.Exec(ctx, `INSERT INTO artisan_visit_codes(digest,booking_id,expires_at,entry_directions,contact_role)
+ SELECT $1,b.id,least(t.ends_at,clock_timestamp()+interval '10 minutes'),nullif($3,''),nullif($4,'')
+ FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id WHERE b.id=$2 ON CONFLICT DO NOTHING`, hashCode("visit:"+input.Code), id, input.Directions, input.ContactRole)
 					if err != nil {
 						return domainkit.Change{}, err
 					}

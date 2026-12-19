@@ -234,6 +234,7 @@ func exerciseBookingFinancials(t *testing.T, booking, balance, company, pos, del
 		if _, e = f.l.Release(marketplace, lifecycle.Release{LineID: line, AmountMinor: 10000, PolicyVersion: policy.Version, EvidenceIDs: []ids.ID{ev}}, "accepted"); e != nil {
 			t.Fatal(e)
 		}
+
 		bank, e := f.s.RecordPayoutReference(verifier(), core.PayoutReferenceInput{WalletID: recipient.WalletID, BeneficiaryRef: "company-destination", VerificationRef: recipient.IdentityID.String(), Jurisdiction: "NG", ExpiresAt: time.Now().Add(time.Hour)})
 		if e != nil {
 			t.Fatal(e)
@@ -270,6 +271,9 @@ func exerciseBookingFinancials(t *testing.T, booking, balance, company, pos, del
 		w, e := f.l.ProviderWallet(provider, auth.ID)
 		if e != nil || len(w.Payouts) != 1 || w.Payouts[0].State != "CONFIRMED_PAID" || w.Lines[0].Paid != 10000 {
 			t.Fatalf("payout readback %v %v", w, e)
+		}
+		if policy.ContractType == "STAFFED_SHIFT" {
+			exerciseCrewCollection(t, f, provider, q.ID, i.ID)
 		}
 		if e = f.s.Verification(verifier(), recipient.IdentityID, recipient.IdentityID.String(), "REVOKED", time.Now().Add(time.Hour)); e != nil {
 			t.Fatal(e)

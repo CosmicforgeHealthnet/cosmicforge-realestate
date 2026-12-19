@@ -39,6 +39,10 @@ The authorized owner can preview fees on an unexpired `READY` payment with `GET 
 
 Provider migrations 72 and 75 add payment references, expiry and reconciliation. The worker leases due rows with skip-locked locking, checks the signed Payment readback and retries unknown outcomes. An unused offer may expire. An authorized attempt requires definitive failed or expired Payment evidence before another attempt. Funding, dispute, refund and reversal observations do not reopen the visit for a second charge. Subsequent checks update the source used by invoices and reports. Credits remain separate accounting actions. A statement can show an exception if the original invoice no longer matches taxes, refunds or credits. Provider never stores a wallet balance as authority.
 
+## Crew members
+
+A company booking pays the verified service company. An approved employee timesheet may be settled separately by that company under [approved crew compensation](invoices.md#approved-crew-compensation). The personal worker mandate, employer approval, payment, protected allocation and release have their own identifiers. The customer retains the original booking receipt.
+
 ## Verification and boundaries
 
 - Provider `TestServiceAppointments` covers rework, customer acceptance, approved changes, labour and materials, step-up, stale version, duplicate preparation, wrong customer, stale consent, unfunded, funded and partial and full refund observations. Its remote verification and payment dependencies use HTTP doubles.

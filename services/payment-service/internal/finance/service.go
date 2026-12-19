@@ -343,7 +343,7 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 			return Intent{}, e
 		}
 		if commerce {
-			if in.Category == "VENDOR_RENTAL" || in.Category == "COMMERCE_DELIVERY" && domain == "artisan" {
+			if in.Category == "VENDOR_RENTAL" || (in.Category == "COMMERCE_DELIVERY" || in.Category == "ARTISAN_MANPOWER") && domain == "artisan" {
 				if _, e = tx.Exec(ctx, "SELECT quote_id FROM locked_quotes WHERE quote_id=$1 FOR UPDATE", *in.LockedQuoteID); e != nil {
 					return Intent{}, e
 				}

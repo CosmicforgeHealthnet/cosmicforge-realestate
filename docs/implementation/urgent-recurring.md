@@ -2,6 +2,32 @@
 
 These changes extend the existing service directory, requests, bookings, crew assignments, field safety and recurring contracts. The Provider and Marketplace services must use the same shared response types. The Business preventive-plan readback depends on Business Operations migration 55. Keep the existing accepted snapshots and payment authority records during rollback.
 
+## Source authority for service requests
+
+A workspace owner can read `GET /artisan/jobs/{id}/source` with a request or booking ID. The response identifies the service version, current stage, approval channel and, for delegated work, the property manager channel. It omits contact details, source command and approval IDs, property references, prices, private access notes and technical grants.
+
+For a delegated management assignment, Provider rechecks the current signed source grant before issuing access instructions or an offline grant and before check-in, work start, progress, resumption and change approvals. The assignment, approver, service, scope, amount, dates and accepted decision must agree with the retained request. An old entry code cannot restore an expired mandate. Safety reporting, revocation and evidence closeout stay available under their existing role checks.
+
+With Provider migration 197, the Owner or Business authority can include `entry_directions` and `contact_role` on its signed `AUTHORIZE` decision at `POST /supply/orders/{id}/visit`. Use both fields together or omit them. Send a short on-site route such as `North arcade by green gate` and the role `SECURITY_POST`, `FRONT_DESK`, `SITE_OFFICE` or `DUTY_MANAGER`. This gives the worker an in-person contact point without disclosing a name or number. Keep names and passcodes out of the route. Validation limits it to 220 bytes, at most three digits, letters, spaces, commas, apostrophes and hyphens. It rejects the active code and common email, URL and telephone formats. It cannot catch every kind of sensitive text.
+
+The authorized lead reads `access_requirements` and `contact_role` at `GET /artisan/jobs/{id}/access-instructions` during the scheduled window. This private response must never be cached. The additional route and role last only while the unused code is active, at most ten minutes. Code use, replacement or revocation clears them in the same transaction. Expired routes are unreadable immediately and the `expireEntryDirections` worker removes up to 100 per sweep. Command receipts, visit history, public job descriptions and event payloads omit this pair.
+
+Before assessing or quoting a managed service, Provider rechecks the signed command against the stored assignment, actor, approval, digest, listing, region, work description, property type, limit and deadline. It verifies those details again on acceptance. A Professional work package must still match the approved trade line and independent parties on the current schedule. A supplier may still decline a job or withdraw an estimate after authority lapses. Source approval and field entry remain separate.
+
+## Optional service work
+
+For an assessed direct customer request, the provider can include `add_ons` on `POST /artisan/job-requests/{id}/quotes`. Each item carries a distinct `name`, `additional_minutes` and itemized `lines` for labour or consumables. Use at most two selections. Keep alternatives, staffing, urgent interventions, milestones and managed or project estimates on their own approval paths.
+
+A pair of optional items produces four complete offers covering the base, each selection alone and both together. The customer accepts one exact digest. The quote, additional work steps, consumable quantities, total and complete scheduled duration are recorded together. An acceptance retry returns the same booking.
+
+## Service price previews
+
+Marketplace customers use `GET /services/{id}/price-preview` with `service_version` and `region`. Optional `property_type`, `lat_e1` and `lon_e1` narrow the search. An emergency listing with a radius requires both coarse coordinates. Provider checks the current publication policy and listing version and verifies the requested service area against the active dispatch coverage.
+
+Use `quantity` as decimal text with at most three fractional digits. The default quantity is one. Measured prices require the published `unit`, including for areas and volumes. The preview expresses the quantity in thousandths and rounds fractions of a minor unit up once on the combined amount. Hourly and daily prices use hours or days. Packages require a whole count. Recurring service uses whole visits up to 52.
+
+A fixed-price preview still needs confirmed booking terms. A recurring estimate still needs a dated schedule. Assessment and emergency callout fees cover only that initial step. Quote-only or unmeasured assessment work has no priced total. The response carries `binding=false`, `approval_required` and `quote_required`. It never reserves a worker or authorizes payment.
+
 ## Emergency repair
 
 Provider migration 103 adds immutable dispatch windows. An owner reads `GET /artisan/emergency/availability?service_id={id}` and uses `PUT /artisan/emergency/availability` with `service_id`, `service_version`, `expected_version` and `state`. Start at version zero. For `AVAILABLE`, supply a nonempty subset of approved `regions` and the `starts_at` and `ends_at` timestamps. A window may start within the next week and last at most seven days. For `PAUSED`, omit times and regions. The `artisan.emergency.availability.v1` event contains only the listing reference, window version and requested state.
@@ -96,3 +122,13 @@ The updated Provider race run for `TestRecurringCrewNotices`, `TestServiceAppoin
 ## Temporary site crews
 
 `TestTemporaryConstructionWorkforce` and `TestRecurringSecurityTeams` passed together under race instrumentation in 42.152 seconds on an isolated local snapshot. Each scenario creates a workforce draft for review and uses a published listing fixture for two weekly shifts. The owner invites three workers who submit private identity and qualification documents. Two workers cover each shift. Checks include stale qualification refusal, duplicate or wrong-date roster rejection, replacement, restricted availability and equipment-free service terms. A signed customer read confirms the replacement names and omits internal shift IDs. Employment, payroll and third-party credential activation remain outside these workflows.
+
+## Quoted recurring appointments
+
+With Provider migration 191, a workspace owner may quote an existing held recurring series before its original hold expires. The service, dates, rate, checklist, response terms, crew requirements and time zone come from the original schedule. Issue one `POST /artisan/contracts/quote` with `booking_id`, held `version`, `booking_digest` and `invoice_cycle`. Choose `PER_VISIT`, `WEEKLY` or `MONTHLY`. Quoting leaves the hold deadline unchanged.
+
+The original Marketplace customer reads `GET /service-contracts/{id}/quote` and submits `version`, booking `digest` and `contract_quote_digest` to `POST /service-contracts/{id}/accept`. Both sides check the complete terms. The booking acceptance path checks for an outstanding offer before confirming the series. A quote cannot be bypassed by accepting the original hold alone. A stale credential, changed roster or expired hold still blocks agreement. Existing unquoted appointments retain their prior acceptance path.
+
+The contract and occurrence views show the accepted quote and a statement for each service period. Weekly statements use ISO weeks and monthly statements use calendar months in the agreed time zone. Each statement groups booking IDs, issued invoice IDs and invoiced totals in minor units. A period creates no receivable. The individual visit invoice and the separate Payment authorization remain authoritative.
+
+Linking a renewal still requires independent acceptance of its successor. `POST /service-contracts/{id}/terminate` takes the current contract `version`, booking `digest` and a `reason`. Termination cancels future scheduled appointments, revokes unused codes and releases the associated crew. Completed, in-progress and recovery work retains its history. Property management and preventive plans keep their original source approval process.

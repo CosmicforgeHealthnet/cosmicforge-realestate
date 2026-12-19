@@ -61,7 +61,8 @@ func (s *svc) mixedQuote(w http.ResponseWriter, r *http.Request) {
 		}
 		q := result.Data
 		v := q.Visit
-		if q.ID.ValidateV7() != nil || q.Checkout != c.ID || q.Kind != "SUPPLY_AND_INSTALL" || v == nil || v.Package != in.Package || v.Version != in.Version || v.Terms.Slot.ID != in.Slot || v.Terms.Property != in.Property || v.Booking.ValidateV7() != nil || v.Terms.Service.Rate <= 0 || v.Terms.Service.Currency != "NGN" || v.Dependency != "COLLECT_BEFORE_INSTALL" || len(q.Lines) != 1 || q.Amount <= 0 || q.Amount != q.Lines[0].Amount || q.Currency != "NGN" || !q.Expires.After(s.rt.Now()) || q.Expires.After(s.rt.Now().Add(10*time.Minute)) {
+		validPurpose := v != nil && (q.Kind == "SUPPLY_AND_INSTALL" && v.Dependency == "COLLECT_BEFORE_INSTALL" || q.Kind == "SUPPLY_AND_MAINTAIN" && v.Dependency == "COLLECT_BEFORE_MAINTENANCE")
+		if q.ID.ValidateV7() != nil || q.Checkout != c.ID || !validPurpose || v.Package != in.Package || v.Version != in.Version || v.Terms.Slot.ID != in.Slot || v.Terms.Property != in.Property || v.Booking.ValidateV7() != nil || v.Terms.Service.Rate <= 0 || v.Terms.Service.Currency != "NGN" || len(q.Lines) != 1 || q.Amount <= 0 || q.Amount != q.Lines[0].Amount || q.Currency != "NGN" || !q.Expires.After(s.rt.Now()) || q.Expires.After(s.rt.Now().Add(10*time.Minute)) {
 			return checkoutChanged()
 		}
 		q.Digest = ""
@@ -111,6 +112,9 @@ func (s *svc) mixedAction(action string) http.HandlerFunc {
 }
 
 func componentCosts(p goodsPolicy, kind string, amount int64) (tax, fee int64, e error) {
+	return categoryCosts(p, kind, "", amount)
+}
+func categoryCosts(p goodsPolicy, kind, category string, amount int64) (tax, fee int64, e error) {
 	var taxed, charged bool
 	for _, x := range p.Taxes {
 		if x.Component != kind {
@@ -120,7 +124,14 @@ func componentCosts(p goodsPolicy, kind string, amount int64) (tax, fee int64, e
 			return 0, 0, checkoutChanged()
 		}
 		taxed = true
-		tax, e = x.Rate.Apply(amount)
+		if !domainkit.ValidCategoryRates(p.Key, p.Contract, p.Product, kind, x.Categories) {
+			return 0, 0, checkoutChanged()
+		}
+		rate, err := domainkit.CategoryRateFor(kind, category, x.Rate, x.Categories)
+		if err != nil {
+			return 0, 0, checkoutChanged()
+		}
+		tax, e = rate.Apply(amount)
 		if e != nil || tax < 0 || tax > amount {
 			return 0, 0, checkoutChanged()
 		}
@@ -136,7 +147,14 @@ func componentCosts(p goodsPolicy, kind string, amount int64) (tax, fee int64, e
 			return 0, 0, checkoutChanged()
 		}
 		charged = true
-		fee, e = x.Rate.Apply(amount)
+		if !domainkit.ValidCategoryRates(p.Key, p.Contract, p.Product, kind, x.Categories) {
+			return 0, 0, checkoutChanged()
+		}
+		rate, err := domainkit.CategoryRateFor(kind, category, x.Rate, x.Categories)
+		if err != nil {
+			return 0, 0, checkoutChanged()
+		}
+		fee, e = rate.Apply(amount)
 		if e != nil || fee < 0 || fee >= amount {
 			return 0, 0, checkoutChanged()
 		}

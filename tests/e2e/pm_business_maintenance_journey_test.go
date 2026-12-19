@@ -223,6 +223,7 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	p.stopAPI(platform.PaymentService)
 	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
 		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","MAINTENANCE"`, 1)
+		env["PAYMENT_PROVIDER_CONFIG"] = maintenanceRefundConfig(p.paystack, env["PAYMENT_PROVIDER_CONFIG"])
 	}
 	p.startAPI(platform.PaymentService)
 	p.restartWorker(platform.PaymentService)
@@ -268,6 +269,8 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 		return view["assignment_id"] == pa.ID.String() && view["funding_confirmed"] == true && view["settlement_state"] == "SETTLED"
 	})
 
+	payer := serviceauth.Delegation{ActorDomain: platform.DomainBusinessOperations, ActorID: b.owner.account, OrganizationID: b.owner.org}
+	exerciseMaintenanceRefund(t, p.platformEnv, platform.BusinessOperationsService, payer, policy, artisanID, payment["intent_id"].(string), "maintenance_assignment:"+pa.ID.String(), int64(approved["amount_minor"].(float64)), "", "", readback)
 	exerciseAssignedAsset(t, p.platformEnv, artisan, work, wo.ID.String(), asset.ID.String(), func() response { return b.must(b.owner, "GET", base+"/asset-service", nil, 200) })
 	assigned := p.checked(p.as(artisan, "GET", providerAssetPath(work), nil), 200)
 	contract, ok := assigned["preventive_plan"].(map[string]any)

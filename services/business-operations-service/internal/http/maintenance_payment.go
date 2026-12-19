@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/payment"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/workforce"
@@ -36,12 +37,15 @@ type MaintenanceBinding struct {
 	Currency   string `json:"currency"`
 }
 type MaintenancePayment struct {
-	Assignment ids.ID `json:"assignment_id"`
-	Work       ids.ID `json:"work_order_id"`
-	Collection string `json:"collection_state"`
-	Settlement string `json:"settlement_state,omitempty"`
-	Funding    bool   `json:"funding_confirmed"`
-	Reversed   int64  `json:"reversed_minor"`
+	ConfirmedRefundMinor int64      `json:"confirmed_refund_minor"`
+	RefundPending        bool       `json:"refund_pending"`
+	RefundObservedAt     *time.Time `json:"refund_observed_at,omitempty"`
+	Assignment           ids.ID     `json:"assignment_id"`
+	Work                 ids.ID     `json:"work_order_id"`
+	Collection           string     `json:"collection_state"`
+	Settlement           string     `json:"settlement_state,omitempty"`
+	Funding              bool       `json:"funding_confirmed"`
+	Reversed             int64      `json:"reversed_minor"`
 }
 type maintenanceAuthority struct {
 	MaintenanceBinding
@@ -325,6 +329,11 @@ func (h *Handler) maintenanceReadback(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, maintenanceMismatch())
 		return
 	}
+	if receipt.RefundedMinor < 0 || receipt.RefundPendingMinor < 0 || receipt.RefundedMinor > a.Amount || receipt.RefundPendingMinor > a.Amount-receipt.RefundedMinor || receipt.RefundObservedAt != nil && receipt.RefundObservedAt.IsZero() {
+		reply(w, r, 0, nil, maintenanceMismatch())
+		return
+	}
+	out.ConfirmedRefundMinor, out.RefundPending, out.RefundObservedAt = receipt.RefundedMinor, receipt.RefundPendingMinor > 0, receipt.RefundObservedAt
 	out.Collection = receipt.CollectionState
 	out.Settlement = receipt.SettlementState
 	out.Funding = receipt.FundingConfirmed

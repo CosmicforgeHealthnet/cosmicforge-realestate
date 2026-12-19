@@ -19,7 +19,15 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
 
-func TestMixedCheckout(t *testing.T) {
+func TestMixedCheckout(t *testing.T)       { exerciseMixedCheckout(t, false) }
+func TestMaintenanceCheckout(t *testing.T) { exerciseMixedCheckout(t, true) }
+func exerciseMixedCheckout(t *testing.T, maintenance bool) {
+	contract, dependency := "SUPPLY_AND_INSTALL", "COLLECT_BEFORE_INSTALL"
+	if maintenance {
+		contract, dependency = "SUPPLY_AND_MAINTAIN", "COLLECT_BEFORE_MAINTENANCE"
+	}
+	const goodsCategory = "vendor/electrical-energy-lighting-security/solar-renewable-energy"
+	const labourCategory = "artisan/electrical-energy-mechanical-services/solar-backup-power"
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	sku, hold, pickup, policy, slot, pkg, booking, order := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	wallet, intent, allocation := ids.New(), ids.New(), ids.New()
@@ -57,9 +65,12 @@ func TestMixedCheckout(t *testing.T) {
 			if e := json.NewDecoder(r.Body).Decode(&in); e != nil || in.Buyer.IsZero() {
 				t.Error(e)
 			}
-			q := domainkit.CommerceQuote{Kind: "SUPPLY_AND_INSTALL", ID: ids.New(), Checkout: in.Checkout, Currency: "NGN", Amount: 6000, Expires: now.Add(8 * time.Minute),
+			q := domainkit.CommerceQuote{Kind: contract, ID: ids.New(), Checkout: in.Checkout, Currency: "NGN", Amount: 6000, Expires: now.Add(8 * time.Minute),
 				Lines: []domainkit.QuotedLine{{CommerceLine: domainkit.CommerceLine{Variant: sku, Quantity: "1", Unit: "PIECE"}, Amount: 6000}},
-				Visit: &domainkit.MixedVisit{Package: pkg, Version: 1, Dependency: "COLLECT_BEFORE_INSTALL", Booking: booking, Terms: domainkit.BookingTerms{Property: "RESIDENTIAL", Slot: domainkit.ServiceSlot{ID: slot, Start: now.Add(3 * time.Hour)}, Service: domainkit.PublicService{ServiceTerms: domainkit.ServiceTerms{Rate: 4000, Currency: "NGN"}}}}}
+				Visit: &domainkit.MixedVisit{Package: pkg, Version: 1, Dependency: dependency, Booking: booking, Terms: domainkit.BookingTerms{Property: "RESIDENTIAL", Slot: domainkit.ServiceSlot{ID: slot, Start: now.Add(3 * time.Hour)}, Service: domainkit.PublicService{ServiceTerms: domainkit.ServiceTerms{Rate: 4000, Currency: "NGN"}}}}}
+			if maintenance {
+				q.Categories = map[string]string{sku.String(): goodsCategory, "labour-" + booking.String(): labourCategory}
+			}
 			raw, _ := json.Marshal(q)
 			q.Digest = security.SHA256Hex(raw)
 			signedBuyer.Store(in.Buyer)
@@ -96,7 +107,7 @@ func TestMixedCheckout(t *testing.T) {
 		case strings.HasSuffix(path, "/financial-policies/resolve"):
 			var p map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&p)
-			if p["policy_key"] != "MIXED_GOODS_SERVICES" || p["contract_type"] != "SUPPLY_AND_INSTALL" || p["product"] != "PACKAGE" {
+			if p["policy_key"] != "MIXED_GOODS_SERVICES" || p["contract_type"] != contract || p["product"] != "PACKAGE" {
 				t.Errorf("wrong scope %v", p)
 			}
 			p["active"] = true
@@ -109,6 +120,14 @@ func TestMixedCheckout(t *testing.T) {
 			}
 			p["component_fees"] = []any{rule("GOODS", "BENEFICIARY", 500), rule("LABOUR", "BENEFICIARY", 100)}
 			p["component_taxes"] = []any{rule("LABOUR", "PAYER", 200), rule("GOODS", "PAYER", 100)}
+			if maintenance {
+				goods := p["component_fees"].([]any)[0].(map[string]any)
+				goods["rate"] = map[string]any{"bps": 100, "rounding": "DOWN"}
+				goods["category_rates"] = []any{map[string]any{"category_key": goodsCategory, "rate": map[string]any{"bps": 800, "cap_minor": 300, "rounding": "UP"}}}
+				labour := p["component_taxes"].([]any)[0].(map[string]any)
+				labour["rate"] = map[string]any{"bps": 50, "rounding": "DOWN"}
+				labour["category_rates"] = []any{map[string]any{"category_key": labourCategory, "rate": map[string]any{"bps": 200, "rounding": "HALF_UP"}}}
+			}
 			reply(p)
 		case strings.HasSuffix(path, "/orders"):
 			if r.Method == "POST" {

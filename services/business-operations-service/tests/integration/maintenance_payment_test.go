@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"testing"
+	"time"
 
 	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/internal/integrations/payment"
@@ -11,9 +12,11 @@ import (
 
 type maintenancePayments struct {
 	*financePaymentFake
-	wallet, intent ids.ID
-	quote          payment.Quote
-	mismatch       bool
+	wallet, intent  ids.ID
+	quote           payment.Quote
+	mismatch        bool
+	refund, pending int64
+	observed        *time.Time
 }
 
 func (p *maintenancePayments) EnsureOrganisationWallet(context.Context, ids.ID, string, string) (payment.OrganisationWallet, error) {
@@ -34,7 +37,7 @@ func (p *maintenancePayments) Receipt(ctx context.Context, id ids.ID) (payment.R
 	if p.mismatch {
 		q.BusinessRef = "another-assignment"
 	}
-	return payment.Receipt{Quote: q, IntentID: &p.intent, CollectionState: "VERIFIED_SUCCESS", SettlementState: "SETTLED", FundingConfirmed: true}, nil
+	return payment.Receipt{Quote: q, IntentID: &p.intent, CollectionState: "VERIFIED_SUCCESS", SettlementState: "SETTLED", FundingConfirmed: true, RefundedMinor: p.refund, RefundPendingMinor: p.pending, RefundObservedAt: p.observed}, nil
 }
 
 func checkMaintenancePayment(t *testing.T, c *commercialHarness, art *partner, pa, wo businesshttp.OpsRecord, artisan, other ids.ID) {
@@ -57,6 +60,23 @@ func checkMaintenancePayment(t *testing.T, c *commercialHarness, art *partner, p
 	if !proof.Funding || proof.Assignment != pa.ID || proof.Work != wo.ID || proof.Settlement != "SETTLED" || pay.quote.AmountMinor != *wo.AmountMinor {
 		t.Fatalf("payment %+v", proof)
 	}
+	stamp := time.Now().UTC().Truncate(time.Microsecond)
+	pay.pending, pay.observed = approved.Amount/2, &stamp
+	if held := commercialData[businesshttp.MaintenancePayment](t, art.get(path, 200)); !held.RefundPending || held.ConfirmedRefundMinor != 0 || held.RefundObservedAt == nil || !held.RefundObservedAt.Equal(stamp) {
+		t.Fatal("unconfirmed refund not distinguished", held)
+	}
+	pay.refund, pay.pending = pay.pending, 0
+	if returned := commercialData[businesshttp.MaintenancePayment](t, art.get(path, 200)); returned.RefundPending || returned.ConfirmedRefundMinor != approved.Amount/2 || !returned.Funding {
+		t.Fatal("confirmed refund lost original funding proof", returned)
+	}
+	art.get(base+"/payment?account_id="+other.String(), 404)
+	pay.pending = approved.Amount - pay.refund + 1
+	art.get(path, 409)
+	pay.pending = -1
+	art.get(path, 409)
+	pay.pending, pay.observed = 0, &time.Time{}
+	art.get(path, 409)
+	pay.observed = &stamp
 	pay.mismatch = true
 	art.get(path, 409)
 }

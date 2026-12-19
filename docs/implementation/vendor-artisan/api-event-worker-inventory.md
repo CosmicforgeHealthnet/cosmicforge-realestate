@@ -4,7 +4,7 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-511 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+517 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
@@ -25,6 +25,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /artisan/job-requests/{id}/clarifications | Account | [readJobClarifications](../../../services/artisan-service/internal/usecases/job_clarifications.go) | 200 | Absent |
 | GET /artisan/jobs/{id}/access-instructions | Account | [jobAccess](../../../services/artisan-service/internal/usecases/job_access.go) | 200 | Absent |
 | GET /artisan/jobs/{id}/field-status | Account | [fieldStatus](../../../services/artisan-service/internal/usecases/field_safety.go) | 200 | Absent |
+| GET /artisan/jobs/{id}/source | Account | [jobOrigin](../../../services/artisan-service/internal/usecases/job_source.go) | 200 | Absent |
 | GET /artisan/manpower/offers | Account | [readOfferings](../../../services/artisan-service/internal/usecases/service_offerings.go) | 200 | Absent |
 | GET /artisan/service-warranties | Account | [serviceWarranties](../../../services/artisan-service/internal/usecases/service_warranty_claims.go) | 200 | Absent |
 | GET /artisan/services | Account | [readOfferings](../../../services/artisan-service/internal/usecases/service_offerings.go) | 200 | Absent |
@@ -32,6 +33,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /artisan/services/{id}/schema | Account | [readOfferings](../../../services/artisan-service/internal/usecases/service_offerings.go) | 200 | Absent |
 | GET /artisan/slots | Account | [workerCalendar](../../../services/artisan-service/internal/usecases/service_slots.go) | 200 | Absent |
 | GET /artisan/timesheets | Account | [timesheets](../../../services/artisan-service/internal/usecases/timesheets.go) | 200 | Absent |
+| GET /artisan/timesheets/{id}/payment | Account | [crewPayment](../../../services/artisan-service/internal/usecases/crew_finance.go) | 200 | Absent |
 | GET /artisan/trade-mappings | Account | [tradeMappings](../../../services/artisan-service/internal/usecases/trade_mappings.go) | 200 | Absent |
 | GET /artisan/warranties | Account | [artisanWarranties](../../../services/artisan-service/internal/usecases/asset_service.go) | 200 | Absent |
 | GET /artisan/workforce/alerts | Account | [workforceAlerts](../../../services/artisan-service/internal/usecases/workforce_alerts.go) | 200 | Absent |
@@ -51,6 +53,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /combined/transactions/{id} | Account | [mixedTransaction](../../../services/artisan-service/internal/usecases/combined_checkout.go) | 200 | Absent |
 | GET /communications/contexts/{id} | Account | [getCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 200 | Absent |
 | GET /complaints | Account | [ownReports](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 200 | Absent |
+| GET /conflicts/declarations | Account | [myConflictDeclarations](../../../services/artisan-service/internal/usecases/conflict_declarations.go) | 200 | Absent |
 | GET /dashboard | Account | [dashboard](../../../services/artisan-service/internal/usecases/reporting.go) | 200 | Absent |
 | GET /employees/custody | Account | [staffAssets](../../../services/artisan-service/internal/usecases/staff_handover.go) | 200 | Absent |
 | GET /employees/handovers | Account | [staffExits](../../../services/artisan-service/internal/usecases/staff_handover.go) | 200 | Absent |
@@ -216,6 +219,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /artisan/claims/{id}/reject | Account | [decideClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
 | POST /artisan/claims/{id}/resolve | Account | [decideClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
 | POST /artisan/claims/{id}/revisit | Account | [workmanshipRevisit](../../../services/artisan-service/internal/usecases/workmanship_revisit.go) | 200 | Required |
+| POST /artisan/contracts/quote | Account | [quoteContract](../../../services/artisan-service/internal/usecases/contract_quotes.go) | 201 | Required |
 | POST /artisan/customers | Account | [newContact](../../../services/artisan-service/internal/usecases/crm.go) | 201 | Required |
 | POST /artisan/customers/{id}/consent | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
 | POST /artisan/customers/{id}/erase | Account | [contactAction](../../../services/artisan-service/internal/usecases/crm.go) | 200 | Required |
@@ -258,6 +262,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /artisan/services/{id}/submit | Account | [transitionOffering](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Required |
 | POST /artisan/shifts/{id}/withdraw | Account | [withdrawShift](../../../services/artisan-service/internal/usecases/field_teams.go) | 200 | Required |
 | POST /artisan/slots/{id}/close | Account | [closeServiceSlot](../../../services/artisan-service/internal/usecases/service_slots.go) | 200 | Required |
+| POST /artisan/timesheets/{id}/payment | Account | [crewPayment](../../../services/artisan-service/internal/usecases/crew_finance.go) | 200 | Required |
 | POST /artisan/timesheets/{id}/review | Account | [reviewTimesheet](../../../services/artisan-service/internal/usecases/timesheets.go) | 200 | Required |
 | POST /auth/email-change | Account | [mailboxRequest](../../../services/artisan-service/internal/usecases/mailbox.go) | 202 | Declared |
 | POST /auth/email-change/verify | Account | [mailboxVerify](../../../services/artisan-service/internal/usecases/mailbox.go) | 204 | Declared |
@@ -282,6 +287,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /communications/contexts | Account | [openCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 202 | Required |
 | POST /communications/contexts/{id}/participants/revoke | Account | [leaveCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 202 | Required |
 | POST /complaints | Account | [reportCase](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 202 | Required |
+| POST /conflicts/declarations | Account | [declareConflict](../../../services/artisan-service/internal/usecases/conflict_declarations.go) | 201 | Required |
 | POST /custody/{id}/receive | Account | [resolveCustody](../../../services/artisan-service/internal/usecases/staff_handover.go) | 200 | Required |
 | POST /custody/{id}/recover | Account | [resolveCustody](../../../services/artisan-service/internal/usecases/staff_handover.go) | 200 | Required |
 | POST /employees/{id}/custody | Account | [issueCustody](../../../services/artisan-service/internal/usecases/staff_handover.go) | 201 | Required |
@@ -523,7 +529,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 
 ## Internal operations
 
-193 methods under /internal/v1. See [OpenAPI](../../../contracts/internal/openapi/artisan-service-domain.yaml) for parameters, requests and responses.
+198 methods under /internal/v1. See [OpenAPI](../../../contracts/internal/openapi/artisan-service-domain.yaml) for parameters, requests and responses.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
 |---|---|---|---|---|
@@ -547,6 +553,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /vendor-artisan/complaints | MarketplaceService | [ownReports](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 200 | Absent |
 | GET /vendor-artisan/contracts | MarketplaceService | [contracts](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Absent |
 | GET /vendor-artisan/contracts/{id}/occurrences | MarketplaceService | [contracts](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Absent |
+| GET /vendor-artisan/contracts/{id}/quote | MarketplaceService | [readContractQuote](../../../services/artisan-service/internal/usecases/contract_quotes.go) | 200 | Absent |
 | GET /vendor-artisan/custom-orders | MarketplaceService | [factoryOrders](../../../services/artisan-service/internal/usecases/manufacturing_read.go) | 200 | Absent |
 | GET /vendor-artisan/custom-orders/{id} | MarketplaceService | [factoryDetail](../../../services/artisan-service/internal/usecases/manufacturing_read.go) | 200 | Absent |
 | GET /vendor-artisan/customer-rfqs | MarketplaceService | [customerRFQHistory](../../../services/artisan-service/internal/usecases/customer_rfq.go) | 200 | Absent |
@@ -586,6 +593,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /vendor-artisan/service-warranties | MarketplaceService | [serviceWarranties](../../../services/artisan-service/internal/usecases/service_warranty_claims.go) | 200 | Absent |
 | GET /vendor-artisan/services | MarketplaceService | [publicServices](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Absent |
 | GET /vendor-artisan/services/{id} | MarketplaceService | [publicServices](../../../services/artisan-service/internal/usecases/service_publication.go) | 200 | Absent |
+| GET /vendor-artisan/services/{id}/price-preview | MarketplaceService | [servicePreview](../../../services/artisan-service/internal/usecases/service_preview.go) | 200 | Absent |
 | GET /vendor-artisan/services/{id}/reviews | MarketplaceService | [listingReviews](../../../services/artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
 | GET /vendor-artisan/services/{id}/slots | MarketplaceService | [serviceAvailability](../../../services/artisan-service/internal/usecases/service_slots.go) | 200 | Absent |
 | GET /vendor-artisan/storefronts | MarketplaceService | [profileDirectory](../../../services/artisan-service/internal/usecases/storefront.go) | 200 | Absent |
@@ -642,9 +650,11 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /vendor-artisan/communications/contexts | MarketplaceService, ProfessionalServicesService | [openCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 200 | Required |
 | POST /vendor-artisan/communications/contexts/{id}/participants/revoke | MarketplaceService, ProfessionalServicesService | [leaveCommunication](../../../services/artisan-service/internal/usecases/communications.go) | 200 | Required |
 | POST /vendor-artisan/complaints | MarketplaceService | [reportCase](../../../services/artisan-service/internal/usecases/insurance_incidents.go) | 200 | Required |
+| POST /vendor-artisan/contracts/{id}/accept | MarketplaceService | [buyerBooking](../../../services/artisan-service/internal/usecases/service_bookings.go) | 200 | Required |
 | POST /vendor-artisan/contracts/{id}/pause | MarketplaceService | [manageContract](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Required |
 | POST /vendor-artisan/contracts/{id}/renew | MarketplaceService | [manageContract](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Required |
 | POST /vendor-artisan/contracts/{id}/resume | MarketplaceService | [manageContract](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Required |
+| POST /vendor-artisan/contracts/{id}/terminate | MarketplaceService | [manageContract](../../../services/artisan-service/internal/usecases/contracts.go) | 200 | Required |
 | POST /vendor-artisan/custom-orders | MarketplaceService | [createFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
 | POST /vendor-artisan/custom-orders/{id}/accept | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
 | POST /vendor-artisan/custom-orders/{id}/approve-design | MarketplaceService | [changeFactoryOrder](../../../services/artisan-service/internal/usecases/manufacturing.go) | 200 | Required |
@@ -691,6 +701,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /vendor-artisan/project-supply/{id}/accept | ProfessionalServicesService | [decideJob](../../../services/artisan-service/internal/usecases/job_decisions.go) | 200 | Required |
 | POST /vendor-artisan/project-supply/{id}/awards | ProfessionalServicesService | [awardSiteOrder](../../../services/artisan-service/internal/usecases/project_materials.go) | 200 | Required |
 | POST /vendor-artisan/project-supply/{id}/cancel | ProfessionalServicesService | [decideJob](../../../services/artisan-service/internal/usecases/job_decisions.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/{id}/declarations | ProfessionalServicesService | [declareConflict](../../../services/artisan-service/internal/usecases/conflict_declarations.go) | 200 | Required |
 | POST /vendor-artisan/project-supply/{id}/match-invoice | ProfessionalServicesService | [matchSiteInvoice](../../../services/artisan-service/internal/usecases/project_invoice.go) | 200 | Required |
 | POST /vendor-artisan/project-supply/{id}/receipts | ProfessionalServicesService | [siteEntry](../../../services/artisan-service/internal/usecases/project_site.go) | 200 | Required |
 | POST /vendor-artisan/project-supply/{id}/usage | ProfessionalServicesService | [siteEntry](../../../services/artisan-service/internal/usecases/project_site.go) | 200 | Required |
@@ -803,10 +814,12 @@ Use the schema links to inspect each version. The outbox persists a stable event
 - [artisan.service_warranty.changed.v1](../../../contracts/events/artisans/artisan.service_warranty.changed.v1.schema.json)
 - [artisan.session.revoked.v1](../../../contracts/events/artisans/artisan.session.revoked.v1.schema.json)
 - [artisan.shipment.changed.v1](../../../contracts/events/artisans/artisan.shipment.changed.v1.schema.json)
+- [artisan.slot.changed.v1](../../../contracts/events/artisans/artisan.slot.changed.v1.schema.json)
 - [artisan.storefront.changed.v1](../../../contracts/events/artisans/artisan.storefront.changed.v1.schema.json)
 - [artisan.supplier.changed.v1](../../../contracts/events/artisans/artisan.supplier.changed.v1.schema.json)
 - [artisan.supply_agreement.changed.v1](../../../contracts/events/artisans/artisan.supply_agreement.changed.v1.schema.json)
 - [artisan.supply_phase.overdue.v1](../../../contracts/events/artisans/artisan.supply_phase.overdue.v1.schema.json)
+- [artisan.taxonomy.applied.v1](../../../contracts/events/artisans/artisan.taxonomy.applied.v1.schema.json)
 - [artisan.taxonomy.effective.v1](../../../contracts/events/artisans/artisan.taxonomy.effective.v1.schema.json)
 - [artisan.timesheet.changed.v1](../../../contracts/events/artisans/artisan.timesheet.changed.v1.schema.json)
 - [artisan.transport.changed.v1](../../../contracts/events/artisans/artisan.transport.changed.v1.schema.json)
@@ -856,12 +869,14 @@ The Admin worker-observations endpoint reports each operation's attempts, failur
 - [expireBookings](../../../services/artisan-service/internal/usecases/service_bookings.go)
 - [expireCommitments](../../../services/artisan-service/internal/usecases/commitments.go)
 - [expireContacts](../../../services/artisan-service/internal/usecases/crm_retention.go)
+- [expireEntryDirections](../../../services/artisan-service/internal/usecases/job_access.go)
 - [expireField](../../../services/artisan-service/internal/usecases/field_sync.go)
 - [expireGrants](../../../services/artisan-service/internal/usecases/expiry.go)
 - [expirePickupProofs](../../../services/artisan-service/internal/usecases/manifest.go)
 - [expireProcurement](../../../services/artisan-service/internal/usecases/procurement_orders.go)
 - [expireProductWarranties](../../../services/artisan-service/internal/usecases/product_warranties.go)
 - [expireRequests](../../../services/artisan-service/internal/usecases/job_requests.go)
+- [expireServiceSlots](../../../services/artisan-service/internal/usecases/slot_expiry.go)
 - [expireStaff](../../../services/artisan-service/internal/usecases/staff.go)
 - [expireStock](../../../services/artisan-service/internal/usecases/inventory.go)
 - [expireUnheldQuotes](../../../services/artisan-service/internal/usecases/quote_expiry.go)
@@ -880,6 +895,7 @@ The Admin worker-observations endpoint reports each operation's attempts, failur
 - [sweepCommunications](../../../services/artisan-service/internal/usecases/communications_worker.go)
 - [sweepCover](../../../services/artisan-service/internal/usecases/insurance_checks.go)
 - [sweepFeedback](../../../services/artisan-service/internal/usecases/reviews_moderation.go)
+- [sweepMailboxReviews](../../../services/artisan-service/internal/usecases/mailbox_reviews.go)
 - [sweepManufacturing](../../../services/artisan-service/internal/usecases/manufacturing_stock.go)
 - [sweepNotices](../../../services/artisan-service/internal/usecases/activity_notices.go)
 - [sweepOrderDisputes](../../../services/artisan-service/internal/usecases/order_dispute_review.go)
@@ -891,6 +907,7 @@ The Admin worker-observations endpoint reports each operation's attempts, failur
 - [sweepTransport](../../../services/artisan-service/internal/usecases/carrier.go)
 - [sweepWorkforce](../../../services/artisan-service/internal/usecases/workforce_alerts.go)
 - [syncBookingPayments](../../../services/artisan-service/internal/usecases/booking_payment_sync.go)
+- [syncCrewPayments](../../../services/artisan-service/internal/usecases/crew_reconciliation.go)
 - [syncFreight](../../../services/artisan-service/internal/usecases/delivery_reconciliation.go)
 - [syncGoodsRefunds](../../../services/artisan-service/internal/usecases/refund_requests.go)
 - [syncManufacturing](../../../services/artisan-service/internal/usecases/manufacturing_payment.go)

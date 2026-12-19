@@ -22,10 +22,11 @@ import (
 )
 
 type commerceRule struct {
-	Component string     `json:"component"`
-	Bearer    string     `json:"bearer"`
-	Base      string     `json:"base"`
-	Rate      money.Rate `json:"rate"`
+	Categories []domainkit.CategoryRate `json:"category_rates,omitempty"`
+	Component  string                   `json:"component"`
+	Bearer     string                   `json:"bearer"`
+	Base       string                   `json:"base"`
+	Rate       money.Rate               `json:"rate"`
 }
 type goodsPolicy struct {
 	ID           ids.ID         `json:"policy_id"`
@@ -129,6 +130,12 @@ func (s *svc) currentTerms(ctx context.Context, c commerceCheckout) (checkoutTer
 	}
 	if c.Quote.Visit != nil {
 		family, contract, product, components = "MIXED_GOODS_SERVICES", "SUPPLY_AND_INSTALL", "PACKAGE", 2
+		if c.Quote.Kind == "SUPPLY_AND_MAINTAIN" && c.Quote.Visit.Dependency == "COLLECT_BEFORE_MAINTENANCE" {
+			contract = c.Quote.Kind
+		}
+		if c.Quote.Kind != contract {
+			return t, checkoutChanged()
+		}
 		for _, g := range t.Pickup.Groups {
 			if g.Options[0].End.After(c.Quote.Visit.Terms.Slot.Start) {
 				return t, checkoutChanged()
@@ -155,7 +162,7 @@ func (s *svc) currentTerms(ctx context.Context, c commerceCheckout) (checkoutTer
 	var subtotal int64
 	for _, line := range c.Quote.Lines {
 		x := lineTotal{Variant: line.Variant, Goods: line.Amount}
-		x.Tax, x.Fee, err = componentCosts(p, "GOODS", line.Amount)
+		x.Tax, x.Fee, err = categoryCosts(p, "GOODS", c.Quote.Categories[line.Variant.String()], line.Amount)
 		if err != nil || line.Amount <= 0 || line.Amount > math.MaxInt64-t.Amount-x.Tax {
 			return t, unavailable
 		}
@@ -168,7 +175,7 @@ func (s *svc) currentTerms(ctx context.Context, c commerceCheckout) (checkoutTer
 	}
 	if v := c.Quote.Visit; v != nil {
 		work := &domainkit.MixedCharge{Booking: v.Booking, Amount: v.Terms.Service.Rate}
-		work.Tax, work.Fee, err = componentCosts(p, "LABOUR", work.Amount)
+		work.Tax, work.Fee, err = categoryCosts(p, "LABOUR", c.Quote.Categories["labour-"+work.Booking.String()], work.Amount)
 		if err != nil || work.Amount <= 0 || work.Amount > math.MaxInt64-t.Amount-work.Tax {
 			return t, unavailable
 		}

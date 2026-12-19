@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.taxonomy.applied.v1.schema.json",
+  "title": "artisan.taxonomy.applied.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.taxonomy.applied.v1. Aggregate: publication_policy.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.taxonomy.applied.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "publication_policy"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "schema_version": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "effective_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "retired": {
+          "type": "boolean"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "type_id",
+        "schema_version",
+        "revision",
+        "effective_at",
+        "retired",
+        "digest"
+      ]
+    }
+  }
+}

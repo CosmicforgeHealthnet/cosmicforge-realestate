@@ -77,14 +77,17 @@ type Intent struct {
 	CheckoutURL     *string `json:"checkout_url,omitempty"`
 }
 type Receipt struct {
-	RemedyVersion        int     `json:"remedy_version"`
-	RemedyReviewRequired bool    `json:"remedy_review_required"`
-	Quote                Quote   `json:"quote"`
-	IntentID             *ids.ID `json:"intent_id,omitempty"`
-	CollectionState      string  `json:"collection_state"`
-	SettlementState      string  `json:"settlement_state"`
-	FundingConfirmed     bool    `json:"funding_confirmed"`
-	ReversedMinor        int64   `json:"reversed_minor"`
+	RefundedMinor        int64      `json:"refunded_minor,omitempty"`
+	RefundPendingMinor   int64      `json:"refund_pending_minor,omitempty"`
+	RefundObservedAt     *time.Time `json:"refund_observed_at,omitempty"`
+	RemedyVersion        int        `json:"remedy_version"`
+	RemedyReviewRequired bool       `json:"remedy_review_required"`
+	Quote                Quote      `json:"quote"`
+	IntentID             *ids.ID    `json:"intent_id,omitempty"`
+	CollectionState      string     `json:"collection_state"`
+	SettlementState      string     `json:"settlement_state"`
+	FundingConfirmed     bool       `json:"funding_confirmed"`
+	ReversedMinor        int64      `json:"reversed_minor"`
 	PayerContext         struct {
 		WalletID          ids.ID `json:"wallet_id"`
 		CanonicalPartyRef string `json:"canonical_party_ref"`

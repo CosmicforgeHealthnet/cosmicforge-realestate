@@ -232,7 +232,7 @@ func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award 
 }
 
 func (rec *managedRecord) reserve(ctx context.Context, tx pgx.Tx, t domainkit.ManagedTerms, checks saleChecks, q domainkit.CommerceQuote) error {
-	if e := checks.lock(ctx, tx, q); e != nil {
+	if e := checks.lockNewSale(ctx, tx, q); e != nil {
 		return e
 	}
 	line, e := priceProduct(ctx, tx, q.Lines[0].CommerceLine, nil, pricingContext{BusinessBook: t.WholesaleBook, Through: t.Deadline})
@@ -247,6 +247,9 @@ func (rec *managedRecord) reserve(ctx context.Context, tx pgx.Tx, t domainkit.Ma
 func (rec *managedRecord) reserveQuoted(ctx context.Context, tx pgx.Tx, t domainkit.ManagedTerms, checks saleChecks, line domainkit.QuotedLine) error {
 	if t.Amount-t.Tax != line.Amount {
 		return staleManaged()
+	}
+	if e := checks.allowNewSale(ctx, tx); e != nil {
+		return e
 	}
 	rec.workspace = checks.scopes[0].Workspace
 	var lot, seller ids.ID
@@ -285,6 +288,9 @@ func (s *svc) managedRental(ctx context.Context, tx pgx.Tx, rec *managedRecord, 
 		return staleManaged()
 	}
 	if e = checks.check(ctx, tx, v, rec.ID, false); e != nil {
+		return e
+	}
+	if e = checks.vendor.allowNewSale(ctx, tx); e != nil {
 		return e
 	}
 	b := domainkit.Rental{ID: rec.ID, Terms: v, Version: 1, State: "HELD", Digest: v.Digest(), Expires: t.Deadline}

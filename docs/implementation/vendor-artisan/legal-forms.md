@@ -22,3 +22,11 @@ The Admin review contains the applicant's workspace and verification IDs and a d
 Two distinct Admin reviewers can clear a fresh application. Clearance supersedes the conflicting case and starts a draft for Verification. The first registration, money, contracts and staff stay with their existing workspaces. A stale verification refresh cannot register the corrected number. An applied correction blocks a destructive downgrade of its receipt table.
 
 `TestDeclaredBusinessForms` and `TestConflictingRegistrationCorrection` exercise these paths with PostgreSQL and signed service fixtures.
+
+## Role and category documents
+
+Onboarding options return `category_evidence_types` per selected role. The progress response lists the required and additional types for each category. Files go through the category upload flow, scoped to the legal workspace, role and requested category. Common legal evidence cannot substitute for them.
+
+For an itemized case, supply one `evidence_types` value for each distinct `media_ids` entry in upload order. Vendor files start with PRODUCT_PROVENANCE and may include COMMERCIAL_PERMIT, FACILITY_DOCUMENT, EQUIPMENT_DOCUMENT, PRODUCT_CERTIFICATION and PRODUCT_SAFETY. An Artisan case includes TRADE_QUALIFICATION and WORK_EXPERIENCE, with TRADE_REFERENCE, PORTFOLIO, TRADE_LICENCE, CREW_CREDENTIAL and TRADE_INSURANCE available as supporting types. Order is independent of which label is required.
+
+A combined dossier uses the existing unlabelled submission path. Both paths send evidence to Verification for the exact subject. Neither activates a grant by itself. Verification and independent eligibility review determine sufficiency. More specific publication, worker and insurance checks still apply. The label and media arrays on a case are fixed. Replacing an itemized case requires classified evidence on a new case and at least one new file.

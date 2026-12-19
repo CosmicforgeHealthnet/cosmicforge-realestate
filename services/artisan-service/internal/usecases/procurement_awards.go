@@ -88,9 +88,27 @@ func (s *svc) awardSupply(w http.ResponseWriter, r *http.Request) {
 		if !reflect.DeepEqual(current, src) {
 			return domainkit.Change{}, procurementStale()
 		}
+		if e = requireIndependentAward(ctx, tx, "PURCHASE_BID", input.Bid, nil); e != nil {
+			return domainkit.Change{}, e
+		}
+		if src.Seller != nil {
+			var related bool
+			e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_workspace_memberships m WHERE m.workspace_id=$1 AND m.account_id=$2)
+   OR EXISTS(SELECT FROM provider_staff a WHERE a.workspace_id=$1 AND a.account_id=$2 AND a.state='ACTIVE')`, *src.Seller, domainkit.ActorID(ctx)).Scan(&related)
+			if e != nil {
+				return domainkit.Change{}, e
+			}
+			if related {
+				return domainkit.Change{}, procurementStale()
+			}
+		}
 		if e = procurementOwner(ctx, tx, src.Workspace); e != nil {
 			return domainkit.Change{}, e
 		}
+		if err := requireIntake(ctx, tx, vendorRole, src.Workspace); err != nil {
+			return domainkit.Change{}, err
+		}
+
 		if src.Seller != nil {
 			if e = s.lockSupply(ctx, tx, src.Offer, checks, *src.Seller, src.Line); e != nil {
 				return domainkit.Change{}, e

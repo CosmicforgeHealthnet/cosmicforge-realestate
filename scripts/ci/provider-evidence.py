@@ -47,8 +47,16 @@ def journey_results(sha, folder, staging_check=None):
     matrix = json.loads(raw)
     results = {}
     timings = []
+    observed = set()
+    provider_tests = "services/artisan-service/tests/integration"
+    required_load = {
+        "TestMultiSellerCommitments": ("stock", 200),
+        "TestCompanyFieldTeams": ("crew", 201),
+        "TestRentalReservationContention": ("rental", 200),
+    }
     queues = []
     artifacts = {}
+    passing_logs = set()
     for path in sorted(folder.rglob("test-results.jsonl")):
         artifacts[path.relative_to(folder).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
         with path.open(encoding="utf-8") as lines:
@@ -63,6 +71,8 @@ def journey_results(sha, folder, staging_check=None):
                         results[package, test] = {"result": "duplicate"}
                     else:
                         results[package, test] = {"result": record["Action"], "seconds": record.get("Elapsed")}
+                if record.get("Action") == "pass" and "/" not in test:
+                    passing_logs.add(path.parent.name)
                 if package == "tests/e2e":
                     match = re.search(r"outbox service=([a-z-]+) total=(\d+) pending=(\d+) dead=(\d+)", record.get("Output", ""))
                     if match:
@@ -70,6 +80,15 @@ def journey_results(sha, folder, staging_check=None):
                                        "pending": int(match[3]), "dead": int(match[4])})
                 if package in ("services/artisan-service/tests/integration", "tests/e2e"):
                     output = record.get("Output", "")
+                    if package == provider_tests and test in required_load:
+                        kind, status = required_load[test]
+                        sample = re.search(r"contention=(\w+) requests=(\d+) outcomes=map\[(\d+):1 409:(\d+)\]", output)
+                        if (sample and sample[1] == kind and int(sample[2]) >= 100
+                                and int(sample[3]) == status and int(sample[4]) == int(sample[2]) - 1):
+                            observed.add(kind)
+                        if test == "TestMultiSellerCommitments" and re.search(
+                                r"role pause blocked \d{3,} attempts \([1-9]\d* confirmed in flight\) with no reservation or stock movement", output):
+                            observed.add("role_pause")
                     if "contention=" in output:
                         timings.append(output[output.index("contention="):].strip())
     def report(rows, expectation):
@@ -93,10 +112,48 @@ def journey_results(sha, folder, staging_check=None):
 
     return {"journeys": report(matrix["journeys"], "acceptance"),
             "requirements": report(matrix["requirements"], "requirement"),
-            "contention": timings, "outboxes": queues, "test_logs_sha256": artifacts}
+            "contention": timings, "outboxes": queues, "test_logs_sha256": artifacts,
+            "passing_logs": sorted(passing_logs),
+            "verified_load_scenarios": sorted(observed),
+            "nonpassing_cases": sum(t["result"] != "pass" for t in results.values()),
+            "test_totals": {state: sum(item["result"] == state for (_, name), item in results.items()
+                                       if "/" not in name)
+                            for state in ("pass", "fail", "skip", "duplicate")}}
 
 
-def collect(sha, folder):
+def review_gaps(evidence):
+    """Report absent observations as gaps, including when a job produced no logs."""
+    gaps = []
+    if not evidence.get("five_gates_passed"):
+        gaps.append("five successful staging workflows and twelve matching images")
+    for group, expected in (("requirements", 428), ("journeys", 43)):
+        rows = evidence.get(group, [])
+        if len(rows) != expected or len({r["id"] for r in rows}) != expected:
+            gaps.append(f"{expected} distinct {group}")
+        for row in rows:
+            if row["status_in_reviewed_matrix"] != "DONE" or not row["reviewed_evidence_passed"]:
+                gaps.append(row["id"])
+    missing = {"crew", "rental", "role_pause", "stock"} - set(evidence.get("verified_load_scenarios", []))
+    gaps.extend("load " + case for case in sorted(missing))
+    required = {"verification-service", "artisan-service", "admin-service",
+                "media-document-service", "notification-service"}
+    outboxes = evidence.get("outboxes", [])
+    gaps.extend("outbox " + name for name in sorted(required - {o["service"] for o in outboxes}))
+    if any(o["pending"] or o["dead"] for o in outboxes):
+        gaps.append("unresolved outbox deliveries")
+    expected_logs = {f"backend-tests-{index}" for index in range(13)}
+    expected_logs.update(("backend-tests-e2e-platform", "backend-tests-e2e-provider"))
+    gaps.extend("missing passing results from " + name for name in
+                sorted(expected_logs - set(evidence.get("passing_logs", []))))
+    if evidence.get("nonpassing_cases", 0):
+        gaps.append("nonpassing tests or subtests")
+    totals = evidence.get("test_totals", {})
+    if not totals.get("pass") or any(totals.get(bad) for bad in ("fail", "skip", "duplicate")):
+        gaps.append("test results missing, failed, skipped or duplicated")
+    return gaps
+
+
+def collect(sha, folder, require_complete=False):
     if not re.fullmatch("[0-9a-f]{40}", sha):
         raise SystemExit("Supply the full lowercase staging SHA")
     folder.mkdir(parents=True, exist_ok=True)
@@ -147,11 +204,15 @@ def collect(sha, folder):
         print(f'{len(evidence["unverified_checks"])} rows without complete check evidence, '
               f'{len(evidence["incomplete_scope"])} rows awaiting acceptance.')
         print("Named test results are supporting evidence. Review each journey against its acceptance criteria.")
+    evidence["review_gaps"] = review_gaps(evidence)
     path = folder / f"{sha}.json"
     path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(path)
     for workflow, gate in gates.items():
         print(workflow, gate.get("conclusion") or gate["status"], gate.get("html_url", ""))
+    if require_complete and evidence["review_gaps"]:
+        print(f'{len(evidence["review_gaps"])} review gaps. See the evidence file.')
+        return 2
     return 0 if evidence["five_gates_passed"] else 1
 
 
@@ -159,5 +220,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sha")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--require-complete", action="store_true",
+                        help="Also fail on incomplete matrix rows, missing load tests, skipped tests or undrained outboxes.")
     args = parser.parse_args()
-    raise SystemExit(collect(args.sha, args.output))
+    raise SystemExit(collect(args.sha, args.output, args.require_complete))

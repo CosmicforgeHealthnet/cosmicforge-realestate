@@ -170,6 +170,13 @@ func TestRefundConfirmedThenReversedAndCollectionOverlap(t *testing.T) {
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 	a := f.allocate(t)
 	f.fund(t)
+	assertRefund := func(confirmed, pending int64) {
+		t.Helper()
+		view, err := f.l.Receipt(f.user, f.quote.ID)
+		if err != nil || view.RefundObservedAt == nil || view.RefundObservedAt.IsZero() || view.RefundedMinor != confirmed || view.RefundPendingMinor != pending || !view.FundingConfirmed || !view.RemedyReviewRequired {
+			t.Fatalf("refund readback confirmed=%d pending=%d err=%v", view.RefundedMinor, view.RefundPendingMinor, err)
+		}
+	}
 	ev := f.remedy(t)
 	c := f.openCase(t, a.Lines[0].ID, 10000, ev, "case")
 	f.decide(t, c, ev)
@@ -180,6 +187,7 @@ func TestRefundConfirmedThenReversedAndCollectionOverlap(t *testing.T) {
 	if _, e = f.l.SubmitRefund(admin(), r.ID); e != nil {
 		t.Fatal(e)
 	}
+	assertRefund(0, 10000)
 	f.p.mu.Lock()
 	v := f.p.refunds[r.AttemptReference]
 	v.State = "CONFIRMED_REFUNDED"
@@ -188,6 +196,7 @@ func TestRefundConfirmedThenReversedAndCollectionOverlap(t *testing.T) {
 	if _, e = f.l.ResolveRefund(system(), r.ID); e != nil {
 		t.Fatal(e)
 	}
+	assertRefund(10000, 0)
 	f.p.mu.Lock()
 	v.State = "REVERSED"
 	f.p.refunds[r.AttemptReference] = v
@@ -197,6 +206,7 @@ func TestRefundConfirmedThenReversedAndCollectionOverlap(t *testing.T) {
 		if e != nil || out.State != "REVERSED" {
 			t.Fatal(out, e)
 		}
+		assertRefund(0, 0)
 	}
 	var original string
 	if e = f.db.Pool.QueryRow(system(), `SELECT state FROM refund_attempts WHERE refund_id=$1`, r.ID).Scan(&original); e != nil || original != "CONFIRMED_REFUNDED" {

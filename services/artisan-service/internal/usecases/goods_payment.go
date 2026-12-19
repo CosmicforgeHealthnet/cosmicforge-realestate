@@ -140,8 +140,14 @@ func (s *svc) authorizeGoods(w http.ResponseWriter, r *http.Request) {
 		payload := map[string]any{
 			"quote_id": in.Acceptance, "hold_ref": h.ID, "checkout_ref": q.Checkout, "terms_digest": in.Terms, "amount_minor": in.Amount, "net_goods_by_order": recipients,
 		}
+		if len(q.Categories) > 0 {
+			payload["component_categories"] = q.Categories
+		}
 		if work != nil {
 			payload["labour"] = work
+			if q.Kind == "SUPPLY_AND_MAINTAIN" {
+				payload["maintenance"] = true
+			}
 		} else if len(q.Lines) > 0 && q.Lines[0].Wholesale {
 			payload["wholesale"] = true
 		}

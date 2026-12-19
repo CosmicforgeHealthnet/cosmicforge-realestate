@@ -38,6 +38,9 @@ func (s *svc) fieldProof(ctx context.Context, id ids.ID) (fieldProof, error) {
 	if _, e = s.checkProjectVisit(ctx, id, "offline", false); e != nil {
 		return p, e
 	}
+	if e = s.checkManagedEntry(ctx, id); e != nil {
+		return p, e
+	}
 	if p.Crew, e = s.liveCrew(ctx, id); e != nil {
 		return p, e
 	}

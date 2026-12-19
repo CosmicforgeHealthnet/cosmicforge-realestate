@@ -126,6 +126,9 @@ func (s *svc) createFactoryOrder(buyer bool) http.HandlerFunc {
 			return nil
 		}
 		s.rt.CommandWithPre(w, r, "manufacturing.create", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			if e := checks.allowNewSale(ctx, tx); e != nil {
+				return domainkit.Change{}, e
+			}
 			if e := s.lockFactory(ctx, tx, o, checks); e != nil {
 				return domainkit.Change{}, e
 			}
@@ -300,6 +303,11 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 			}
 			if in, ok := body.(*factoryRefundReceipt); ok {
 				return s.acceptCustomReturn(ctx, tx, o, in)
+			}
+			if action == "quote" || action == "accept" {
+				if e = checks.allowNewSale(ctx, tx); e != nil {
+					return domainkit.Change{}, e
+				}
 			}
 			if validate {
 				if e = s.lockFactory(ctx, tx, o, checks); e != nil {

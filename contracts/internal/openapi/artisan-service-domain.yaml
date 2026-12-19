@@ -3865,6 +3865,66 @@
         }
       }
     },
+    "/internal/v1/vendor-artisan/contracts/{id}/accept": {
+      "post": {
+        "summary": "Confirm a quoted schedule for its verified buyer.",
+        "operationId": "internalartisanPOST_vendor_artisan_contracts_id_accept",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/contracts/{id}/occurrences": {
       "get": {
         "summary": "Read scoped service agreements and occurrence, payment and alert states.",
@@ -3967,6 +4027,48 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/contracts/{id}/quote": {
+      "get": {
+        "summary": "Read a held quote for the original customer.",
+        "operationId": "internalartisanGET_vendor_artisan_contracts_id_quote",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/contracts/{id}/renew": {
       "post": {
         "summary": "Link an independently accepted successor schedule without charging the buyer.",
@@ -4031,6 +4133,66 @@
       "post": {
         "summary": "Resume future visits without restoring old access codes.",
         "operationId": "internalartisanPOST_vendor_artisan_contracts_id_resume",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/contracts/{id}/terminate": {
+      "post": {
+        "summary": "Stop future service visits for the original customer.",
+        "operationId": "internalartisanPOST_vendor_artisan_contracts_id_terminate",
         "security": [
           {
             "serviceToken": []
@@ -6502,7 +6664,7 @@
     },
     "/internal/v1/vendor-artisan/managed-supply/{id}/visit/authorize": {
       "post": {
-        "summary": "Signed Owner or Business with current actor, matching source and organisation. Apply authorize at the exact visit version. ID identifies the booking.",
+        "summary": "Signed Owner or Business with current actor, matching source and organisation. Apply authorize at the exact visit version with an optional entry_directions and contact_role pair for the current lead. ID identifies the booking.",
         "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_authorize",
         "security": [
           {
@@ -7931,6 +8093,66 @@
       "post": {
         "summary": "Professional Services only. Cancel an unaccepted trade request.",
         "operationId": "internalartisanPOST_vendor_artisan_project_supply_id_cancel",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/project-supply/{id}/declarations": {
+      "post": {
+        "summary": "Professional Services only. Record the approved contractor or inspector disclosure.",
+        "operationId": "internalartisanPOST_vendor_artisan_project_supply_id_declarations",
         "security": [
           {
             "serviceToken": []
@@ -9449,7 +9671,7 @@
         ]
       },
       "post": {
-        "summary": "File a complaint about an authorized resident visit.",
+        "summary": "File a complaint, verified review or appeal for an authorized resident visit.",
         "operationId": "internalartisanPOST_vendor_artisan_resident_visits_id",
         "security": [
           {
@@ -9915,6 +10137,48 @@
       "get": {
         "summary": "Read an approved service without qualification documents.",
         "operationId": "internalartisanGET_vendor_artisan_services_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/services/{id}/price-preview": {
+      "get": {
+        "summary": "Preview current rates for an eligible service region without creating a booking or charge.",
+        "operationId": "internalartisanGET_vendor_artisan_services_id_price_preview",
         "security": [
           {
             "serviceToken": []

@@ -146,6 +146,15 @@ func (s *svc) invoiceAction(credit bool) http.HandlerFunc {
 			state := "ISSUED"
 			var noteID *ids.ID
 			if credit {
+				if in.Source == "CREW" {
+					var blocked bool
+					if e := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM artisan_crew_payments WHERE id=$1 AND state NOT IN ('FAILED','REFUNDED'))", id).Scan(&blocked); e != nil {
+						return domainkit.Change{}, e
+					}
+					if blocked {
+						return domainkit.Change{}, invoiceChanged()
+					}
+				}
 				if in.Source == "DELIVERY" {
 					var blocked bool
 					if e := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM provider_delivery_payments WHERE id=$1 AND state NOT IN ('FAILED','REFUNDED'))", id).Scan(&blocked); e != nil {

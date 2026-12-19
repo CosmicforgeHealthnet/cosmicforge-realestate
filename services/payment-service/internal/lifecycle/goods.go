@@ -14,14 +14,16 @@ import (
 // A Provider commitment confirms reserved stock and the beneficiary split.
 // Only the delegated buyer's source can separately initiate a charge.
 type GoodsCommitment struct {
-	Wholesale  bool                    `json:"wholesale,omitempty"`
-	Labour     *InstallationCommitment `json:"labour,omitempty"`
-	Quote      ids.ID                  `json:"quote_id"`
-	Hold       ids.ID                  `json:"hold_ref"`
-	Checkout   ids.ID                  `json:"checkout_ref"`
-	Digest     string                  `json:"terms_digest"`
-	Amount     int64                   `json:"amount_minor"`
-	Recipients map[string]int64        `json:"net_goods_by_order"`
+	Categories  map[string]string       `json:"component_categories,omitempty"`
+	Maintenance bool                    `json:"maintenance,omitempty"`
+	Wholesale   bool                    `json:"wholesale,omitempty"`
+	Labour      *InstallationCommitment `json:"labour,omitempty"`
+	Quote       ids.ID                  `json:"quote_id"`
+	Hold        ids.ID                  `json:"hold_ref"`
+	Checkout    ids.ID                  `json:"checkout_ref"`
+	Digest      string                  `json:"terms_digest"`
+	Amount      int64                   `json:"amount_minor"`
+	Recipients  map[string]int64        `json:"net_goods_by_order"`
 }
 type InstallationCommitment struct {
 	Booking ids.ID `json:"booking_id"`
@@ -45,7 +47,7 @@ type GoodsCollection struct {
 func (s *Service) goods(ctx context.Context, tx pgx.Tx, id ids.ID) (Quote, error) {
 	var q Quote
 	err := tx.QueryRow(ctx, `SELECT q.snapshot FROM locked_quotes q JOIN financial_policies p USING(policy_id)
- WHERE q.quote_id=$1 AND q.source_service=$2 AND q.source_domain='marketplace' AND ((p.policy_key='VENDOR_GOODS' AND p.contract_type='READY_STOCK' AND p.product='GOODS') OR (p.policy_key='VENDOR_WHOLESALE' AND p.contract_type='WHOLESALE' AND p.product='GOODS') OR (p.policy_key='MIXED_GOODS_SERVICES' AND p.contract_type='SUPPLY_AND_INSTALL' AND p.product='PACKAGE'))
+ WHERE q.quote_id=$1 AND q.source_service=$2 AND q.source_domain='marketplace' AND ((p.policy_key='VENDOR_GOODS' AND p.contract_type='READY_STOCK' AND p.product='GOODS') OR (p.policy_key='VENDOR_WHOLESALE' AND p.contract_type='WHOLESALE' AND p.product='GOODS') OR (p.policy_key='MIXED_GOODS_SERVICES' AND p.contract_type IN ('SUPPLY_AND_INSTALL','SUPPLY_AND_MAINTAIN') AND p.product='PACKAGE'))
  FOR UPDATE OF q`, id, string(platform.MarketplaceService)).Scan(&q)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return q, core.Fail(404, "GOODS_QUOTE_NOT_FOUND")
@@ -76,9 +78,12 @@ func (s *Service) CommitGoods(ctx context.Context, in GoodsCommitment) (GoodsCol
 	if in.Hold.ValidateV7() != nil || in.Checkout.ValidateV7() != nil || q.BusinessRef != "commerce:"+in.Checkout.String() || q.QuoteVersion != in.Digest || q.AmountMinor != in.Amount || !q.ExpiresAt.After(time.Now()) {
 		return out, fail("GOODS_COMMITMENT_MISMATCH")
 	}
-	var family string
-	if err = tx.QueryRow(ctx, "SELECT policy_key FROM financial_policies WHERE policy_id=$1", q.PolicyID).Scan(&family); err != nil {
+	var family, contract string
+	if err = tx.QueryRow(ctx, "SELECT policy_key,contract_type FROM financial_policies WHERE policy_id=$1", q.PolicyID).Scan(&family, &contract); err != nil {
 		return out, err
+	}
+	if (contract == "SUPPLY_AND_MAINTAIN") != in.Maintenance {
+		return out, fail("MAINTENANCE_COMMITMENT_MISMATCH")
 	}
 	if (family == "VENDOR_WHOLESALE") != in.Wholesale {
 		return out, fail("WHOLESALE_COMMITMENT_MISMATCH")
@@ -89,7 +94,14 @@ func (s *Service) CommitGoods(ctx context.Context, in GoodsCommitment) (GoodsCol
 	var work *InstallationCommitment
 	var tax int64
 	expected := map[string]int64{}
+	matched := 0
 	for _, line := range q.Components {
+		if line.Category != "" {
+			if in.Categories[line.Ref] != line.Category {
+				return out, fail("CATEGORY_COMMITMENT_MISMATCH")
+			}
+			matched++
+		}
 		if line.Kind == "LABOUR" {
 			if in.Labour == nil || work != nil || line.Beneficiary == nil || line.Ref != "labour-"+line.Beneficiary.String() {
 				return out, fail("INSTALLATION_COMMITMENT_MISMATCH")
@@ -107,6 +119,9 @@ func (s *Service) CommitGoods(ctx context.Context, in GoodsCommitment) (GoodsCol
 			return out, fail("GOODS_COMMITMENT_MISMATCH")
 		}
 		expected[line.Beneficiary.String()] += line.AmountMinor - line.FeeMinor
+	}
+	if len(in.Categories) != matched {
+		return out, fail("CATEGORY_COMMITMENT_MISMATCH")
 	}
 	if in.Labour != nil {
 		if work == nil {

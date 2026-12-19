@@ -761,7 +761,7 @@
           }
         ],
         "url": "{{payment_base_url}}/internal/v1/goods-commitments",
-        "description": "Provider confirms held stock and the seller split on an accepted Marketplace quote. A wholesale quote requires wholesale confirmation. A package requires the installation booking and labour breakdown. Only the buyer can initiate payment.",
+        "description": "Provider confirms held stock and the seller split on an accepted Marketplace quote. A wholesale quote requires wholesale confirmation. A mixed package requires the service booking and labour breakdown. Maintenance requires explicit confirmation against SUPPLY_AND_MAINTAIN. Only the buyer can initiate payment.",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"amount_minor\": 10000,\n  \"checkout_ref\": \"{{checkout_ref}}\",\n  \"hold_ref\": \"{{hold_ref}}\",\n  \"net_goods_by_order\": {},\n  \"quote_id\": \"{{quote_id}}\",\n  \"terms_digest\": \"{{terms_digest}}\"\n}",
@@ -868,6 +868,47 @@
         ],
         "url": "{{payment_base_url}}/internal/v1/pos-backing/{{entity_id}}",
         "description": "Read verified electronic register collection, allocation, release and refund evidence."
+      }
+    },
+    {
+      "name": "POST /internal/v1/crew-collections",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/crew-collections",
+        "description": "A verified service company may COLLECT, CHECK or RELEASE one accepted assignment after separate worker approval.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"{{action}}\",\n  \"terms\": {\n    \"agreement_digest\": \"{{agreement_digest}}\",\n    \"amount_minor\": 10000,\n    \"assignment_id\": \"{{assignment_id}}\",\n    \"company_authority_id\": \"{{company_authority_id}}\",\n    \"expires_at\": \"{{expires_at}}\",\n    \"fee_minor\": 10000,\n    \"payment_id\": \"{{payment_id}}\",\n    \"policy_id\": \"{{policy_id}}\",\n    \"policy_version\": \"v1\",\n    \"tax_minor\": 10000,\n    \"timesheet_id\": \"{{timesheet_id}}\",\n    \"worker_id\": \"{{worker_id}}\"\n  },\n  \"terms_digest\": \"{{terms_digest}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /internal/v1/crew-collections/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/crew-collections/{{entity_id}}",
+        "description": "Signed Provider readback of approved timesheet payment, fund protection and reversal status."
       }
     },
     {

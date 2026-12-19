@@ -6,6 +6,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/lifecycle"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/providers"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/money"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -18,16 +19,23 @@ import (
 func TestMarketplacePackageAllocation(t *testing.T) { exercisePackageAllocation(t, false) }
 func TestPartnerPackageAllocation(t *testing.T)     { exercisePackageAllocation(t, true) }
 
+func TestMaintenanceCollection(t *testing.T) {
+	exerciseCheckoutAllocation(t, false, false, false, true)
+}
 func TestWholesaleCollection(t *testing.T) { exerciseCheckoutAllocation(t, false, true, false) }
 func exercisePackageAllocation(t *testing.T, partner bool) {
 	exerciseCheckoutAllocation(t, partner, false, false)
 }
-func exerciseCheckoutAllocation(t *testing.T, partner, wholesale, freight bool) {
+func exerciseCheckoutAllocation(t *testing.T, partner, wholesale, freight bool, purposes ...bool) {
+	maintenance := len(purposes) == 1 && purposes[0]
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 	// One other verified transaction still awaits settlement in this pool.
 	pending, unsettled := f.intent, f.p.charge
 	p := makePolicy("MIXED_GOODS_SERVICES")
 	p.ContractType, p.Product = "SUPPLY_AND_INSTALL", "PACKAGE"
+	if maintenance {
+		p.ContractType = "SUPPLY_AND_MAINTAIN"
+	}
 	p.Schedules = []string{"ONE_TIME"}
 	p.Conditions = []string{"ACCEPTANCE"}
 	p.EvidenceServices = []string{string(platform.MarketplaceService)}
@@ -37,6 +45,18 @@ func exerciseCheckoutAllocation(t *testing.T, partner, wholesale, freight bool) 
 		p.Key, p.ContractType, p.Product = "VENDOR_WHOLESALE", "WHOLESALE", "GOODS"
 		p.ComponentTaxes = p.ComponentTaxes[:1]
 		p.ComponentFees = p.ComponentFees[:1]
+	}
+	const goodsCategory = "vendor/electrical-energy-lighting-security/solar-renewable-energy"
+	const labourCategory = "artisan/electrical-energy-mechanical-services/solar-backup-power"
+	if maintenance {
+		p.ComponentFees[0].Rate.BPS = 100
+		p.ComponentFees[0].Categories = []domainkit.CategoryRate{{Key: goodsCategory, Rate: money.Rate{BPS: 800, CapMinor: 300, Rounding: "UP"}}}
+		p.ComponentTaxes[1].Rate.BPS = 50
+		p.ComponentTaxes[1].Categories = []domainkit.CategoryRate{{Key: goodsCategory, Rate: money.Rate{BPS: 200, Rounding: "HALF_UP"}}}
+		if _, e := f.l.PutPolicy(admin(), p); e == nil {
+			t.Fatal("vendor category on labour")
+		}
+		p.ComponentTaxes[1].Categories[0].Key = labourCategory
 	}
 	if _, e := f.l.PutPolicy(admin(), p); e != nil {
 		t.Fatal(e)
@@ -108,6 +128,17 @@ func exerciseCheckoutAllocation(t *testing.T, partner, wholesale, freight bool) 
 			t.Fatal(e)
 		}
 		in.Lines = append(in.Lines, lifecycle.LineInput{AuthorityID: a.ID, ComponentRef: line.Ref, Kind: "BENEFICIARY", AmountMinor: a.MaxMinor, Currency: "NGN"})
+	}
+	if maintenance {
+		if _, e = f.l.LockQuote(f.user, q, "missing-category"); e == nil {
+			t.Fatal("omitted categories changed fees")
+		}
+		q.Components[0].Category = goodsCategory
+		q.Components[2].Category = "artisan/manpower-property-support/equipment-operators"
+		if _, e = f.l.LockQuote(f.user, q, "wrong-trade"); e == nil {
+			t.Fatal("unapproved tax override")
+		}
+		q.Components[2].Category = labourCategory
 	}
 	if _, e = f.l.LockQuote(f.user, q, "mixed"); e != nil {
 		t.Fatal(e)
@@ -221,6 +252,19 @@ func exerciseCheckoutAllocation(t *testing.T, partner, wholesale, freight bool) 
 		t.Fatal("wrong tax")
 	}
 	c.Labour.Tax = 80
+	if maintenance {
+		c.Maintenance = true
+		c.Categories = map[string]string{sku.String(): "vendor/garden-outdoor-property-exterior/gardening-tools", work: labourCategory}
+		if _, e = f.l.CommitGoods(provider, c); e == nil {
+			t.Fatal("substituted category authorization")
+		}
+		c.Categories[sku.String()] = goodsCategory
+	}
+	c.Maintenance = !maintenance
+	if _, e = f.l.CommitGoods(provider, c); e == nil {
+		t.Fatal("wrong service contract")
+	}
+	c.Maintenance = maintenance
 	if _, e = f.l.CommitGoods(provider, c); e != nil {
 		t.Fatal(e)
 	}

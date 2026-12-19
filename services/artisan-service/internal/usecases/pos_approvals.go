@@ -66,6 +66,9 @@ func (s *svc) approveCart(w http.ResponseWriter, r *http.Request) {
 		if a.Owner != domainkit.ActorID(ctx) {
 			return domainkit.Change{}, posMissing()
 		}
+		if e = requireIntake(ctx, tx, vendorRole, a.Workspace); e != nil {
+			return domainkit.Change{}, e
+		}
 		raw, _ := json.Marshal(c)
 		id := ids.New()
 		tag, e := tx.Exec(ctx, `INSERT INTO vendor_pos_approvals(id,shift_id,local_id,digest,approved_by,expires_at)

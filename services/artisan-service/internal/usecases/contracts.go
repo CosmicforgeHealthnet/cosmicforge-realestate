@@ -42,6 +42,8 @@ func (s *svc) seriesDecision(ctx context.Context, tx pgx.Tx, root, buyer ids.ID,
 }
 
 const contractQuery = `SELECT jsonb_build_object('id',c.id,'version',c.version,'state',c.state,'digest',root.digest,
+ 'accepted_quote',(SELECT jsonb_build_object('terms',q.terms,'digest',q.digest) FROM artisan_contract_approvals a JOIN artisan_contract_quotes q USING(contract_id,digest)
+ WHERE a.contract_id=c.id AND a.accepted_by=root.buyer_ref),
  'previous_id',c.previous_id,'next_id',(SELECT n.id FROM artisan_service_contracts n WHERE n.previous_id=c.id),
  'time_zone',root.snapshot->'slot'->>'time_zone','schedule',root.snapshot->'slot'->'schedule','occurrences',(SELECT jsonb_agg(jsonb_build_object('id',b.id,
  'version',b.version,'state',b.state,'visit_state',b.visit_state,'starts_at',t.starts_at,'ends_at',t.ends_at,
@@ -87,6 +89,12 @@ func (s *svc) contracts(provider bool) http.HandlerFunc {
 		if e != nil {
 			domainkit.Fail(w, r, e)
 			return
+		}
+		for i := range data {
+			if e = contractStatements(&data[i]); e != nil {
+				domainkit.Fail(w, r, e)
+				return
+			}
 		}
 		if id != nil && len(data) != 1 {
 			domainkit.Fail(w, r, missingBooking())
@@ -146,6 +154,32 @@ func (s *svc) manageContract(action string) http.HandlerFunc {
 						return domainkit.Change{}, err
 					}
 				}
+			case "terminate":
+				if c.State == "TERMINATED" {
+					return domainkit.Change{}, slotChanged()
+				}
+				// Stop only scheduled future visits. Service recovery, claim and
+				// invoice records for earlier work continue under the old terms.
+				rows, e := tx.Query(ctx, `UPDATE artisan_service_bookings b SET state='CANCELLED',version=b.version+1 FROM artisan_service_slots t
+ WHERE b.contract_id=$1 AND b.buyer_ref=$2 AND b.state='CONFIRMED' AND b.visit_state='SCHEDULED'
+ AND b.slot_id=t.id AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id)
+ RETURNING `+bookingColumns, id, in.Buyer)
+				if e != nil {
+					return domainkit.Change{}, e
+				}
+				visits, e := pgx.CollectRows(rows, pgx.RowToStructByPos[domainkit.Booking])
+				if e != nil {
+					return domainkit.Change{}, e
+				}
+				for _, v := range visits {
+					if e = s.bookingEvent(ctx, tx, v); e != nil {
+						return domainkit.Change{}, e
+					}
+				}
+				if _, e = tx.Exec(ctx, `UPDATE artisan_visit_codes v SET revoked_at=clock_timestamp() FROM artisan_service_bookings b WHERE b.id=v.booking_id AND b.contract_id=$1 AND b.state='CANCELLED' AND v.used_at IS NULL AND v.revoked_at IS NULL`, id); e != nil {
+					return domainkit.Change{}, e
+				}
+				c.State = "TERMINATED"
 			case "renew":
 				// Both calendars must already have been independently confirmed by the
 				// same buyer. Linking them cannot add dates or authorize another charge.

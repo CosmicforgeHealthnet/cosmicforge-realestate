@@ -2,6 +2,7 @@ package customer
 
 import (
 	"context"
+	"errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -12,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 )
 
 func (s *svc) residentVisits(w http.ResponseWriter, r *http.Request) {
@@ -62,6 +64,25 @@ func (s *svc) residentVisits(w http.ResponseWriter, r *http.Request) {
 	var in domainkit.ResidentComplaint
 	var out struct{ Data domainkit.FeedbackReceipt }
 	pre := func(ctx context.Context) error {
+		body := domainkit.ResidentFeedbackCommand{ResidentComplaint: in}
+		kind := "REPORT"
+		if v := in.PublicReview; v != nil {
+			if in.Reason != "" || in.Appeal != nil || len(in.Evidence) != 0 || !v.Independent || v.Dimensions["quality"] < 1 || v.Dimensions["quality"] > 5 {
+				return apperrors.InvalidRequest("Submit an independent rating separately from complaints or appeals.")
+			}
+			var email string
+			e := s.rt.Pool.QueryRow(ctx, "SELECT email FROM domain_accounts WHERE id=$1 AND status='ACTIVE'", domainkit.ActorID(ctx)).Scan(&email)
+			if errors.Is(e, pgx.ErrNoRows) || e == nil && strings.TrimSpace(email) == "" {
+				return apperrors.PermissionDenied("An active customer account is required.")
+			}
+			if e != nil {
+				return e
+			}
+			body.EmailHash = security.SHA256Hex([]byte(strings.ToLower(strings.TrimSpace(email))))
+			kind = "REVIEW"
+		} else if in.Appeal != nil {
+			kind = "APPEAL"
+		}
 		if len(in.Evidence) > 8 {
 			return apperrors.InvalidRequest("Choose up to eight evidence files.")
 		}
@@ -74,12 +95,8 @@ func (s *svc) residentVisits(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		key := security.SHA256Hex([]byte(domainkit.ActorID(ctx).String() + ":" + path + ":" + role + ":" + r.Header.Get("Idempotency-Key")))
-		if e := s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: path, Query: query, Body: in, IdempotencyKey: key}, &out); e != nil {
+		if e := s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: path, Query: query, Body: body, IdempotencyKey: key}, &out); e != nil {
 			return httpx.ToAppError(e)
-		}
-		kind := "REPORT"
-		if in.Appeal != nil {
-			kind = "APPEAL"
 		}
 		if out.Data.ID.ValidateV7() != nil || out.Data.Kind != kind || out.Data.State != "PENDING" {
 			return unavailable
@@ -88,6 +105,6 @@ func (s *svc) residentVisits(w http.ResponseWriter, r *http.Request) {
 	}
 	name := "resident.complaint." + role + "." + id.String()
 	s.rt.CommandWithPre(w, r, name, &in, pre, func(context.Context, pgx.Tx) (domainkit.Change, error) {
-		return domainkit.Change{Status: http.StatusAccepted, Body: out.Data, Audit: &audit.Event{Action: "resident.complaint", TargetType: "feedback", TargetID: out.Data.ID}}, nil
+		return domainkit.Change{Status: http.StatusAccepted, Body: out.Data, Audit: &audit.Event{Action: "resident." + strings.ToLower(out.Data.Kind), TargetType: "feedback", TargetID: out.Data.ID}}, nil
 	})
 }

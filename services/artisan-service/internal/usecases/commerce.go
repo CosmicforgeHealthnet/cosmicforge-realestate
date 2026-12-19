@@ -57,7 +57,7 @@ func priceProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 		out.Conversion = &conversion
 	}
 	v := p.Variants[index]
-	out.Options, out.Supply = v.Options, p.Supply
+	out.Options, out.Supply, out.Characteristics = v.Options, p.Supply, v.Characteristics
 	var available bool
 	err = tx.QueryRow(ctx, `SELECT coalesce(sum(l.on_hand-h.held),0)>=$2::text::numeric FROM vendor_stock_lots l
  CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held FROM vendor_stock_reservations
@@ -158,6 +158,11 @@ func (s *svc) commerceQuote(w http.ResponseWriter, r *http.Request) {
 		if applied != len(in.Coupons) {
 			return domainkit.Change{}, promoChanged()
 		}
+		scopes, err := saleScopes(ctx, tx, quote.Lines, false)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		quote.Categories = quoteCategories(quote, scopes)
 		payload, err := json.Marshal(quote)
 		if err != nil {
 			return domainkit.Change{}, err

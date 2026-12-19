@@ -3593,6 +3593,111 @@
         }
       }
     },
+    "/api/v1/professional-services/project-supply/{id}/declarations": {
+      "post": {
+        "summary": "Declare a contractor or inspector interest in the current request or a particular material offer.",
+        "operationId": "professional_servicesPOST_project_supply_id_declarations",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "resource_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "relationship": {
+                    "type": "string",
+                    "enum": [
+                      "NONE",
+                      "FAMILY",
+                      "FINANCIAL",
+                      "EMPLOYMENT",
+                      "OWNERSHIP",
+                      "OTHER"
+                    ]
+                  },
+                  "resource_kind": {
+                    "type": "string",
+                    "enum": [
+                      "PROJECT_REQUEST",
+                      "PROJECT_OFFER"
+                    ]
+                  }
+                },
+                "required": [
+                  "resource_id",
+                  "version",
+                  "relationship",
+                  "resource_kind"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/professional-services/project-supply/{id}/match-invoice": {
       "post": {
         "summary": "Principal contractor only. Match a supplier invoice against immutable order terms and full receipts.",

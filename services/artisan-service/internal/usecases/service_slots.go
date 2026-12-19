@@ -120,6 +120,9 @@ func (s *svc) addServiceSlot(w http.ResponseWriter, r *http.Request) {
 			if tag.RowsAffected() != 1 {
 				return domainkit.Change{}, slotChanged()
 			}
+			if e = s.slotEvent(ctx, tx, current.ID, id, "LISTED"); e != nil {
+				return domainkit.Change{}, e
+			}
 			if service.Crew > 1 {
 				if e = recordSlotRoster(ctx, tx, current, service, o.Workspace, input.Roster[index]); e != nil {
 					return domainkit.Change{}, e
@@ -137,8 +140,8 @@ func (s *svc) closeServiceSlot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.rt.Command(w, r, "service.close_slot", nil, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		var actor, group ids.ID
-		e := tx.QueryRow(ctx, "SELECT worker_id,coalesce(series_id,id) FROM artisan_service_slots WHERE id=$1 AND worker_id=$2 AND closed_at IS NULL", id, domainkit.ActorID(ctx)).Scan(&actor, &group)
+		var actor, group, service ids.ID
+		e := tx.QueryRow(ctx, "SELECT worker_id,coalesce(series_id,id),service_id FROM artisan_service_slots WHERE id=$1 AND worker_id=$2 AND closed_at IS NULL", id, domainkit.ActorID(ctx)).Scan(&actor, &group, &service)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return domainkit.Change{}, slotChanged()
 		}
@@ -163,6 +166,9 @@ func (s *svc) closeServiceSlot(w http.ResponseWriter, r *http.Request) {
 			}
 			if tag.RowsAffected() != 1 {
 				return domainkit.Change{}, slotChanged()
+			}
+			if e = s.slotEvent(ctx, tx, key, service, "CLOSED"); e != nil {
+				return domainkit.Change{}, e
 			}
 		}
 		return domainkit.Change{Body: map[string]any{"id": id, "closed": true}, Audit: &audit.Event{Action: "service.slot_closed", TargetType: "service_slot", TargetID: id}}, nil

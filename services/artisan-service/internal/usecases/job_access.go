@@ -21,12 +21,13 @@ func omitJobAccess(j *domainkit.JobRequest) {
 }
 
 type privateJobAccess struct {
-	Booking ids.ID   `json:"booking_id"`
-	Version int64    `json:"version"`
-	Access  string   `json:"access_requirements"`
-	Serial  string   `json:"asset_serial,omitempty"`
-	Buyer   ids.ID   `json:"-"`
-	Media   []ids.ID `json:"-"`
+	ContactRole string   `json:"contact_role,omitempty"`
+	Booking     ids.ID   `json:"booking_id"`
+	Version     int64    `json:"version"`
+	Access      string   `json:"access_requirements"`
+	Serial      string   `json:"asset_serial,omitempty"`
+	Buyer       ids.ID   `json:"-"`
+	Media       []ids.ID `json:"-"`
 }
 
 // Never cache access instructions on a command receipt. Revalidate the
@@ -60,19 +61,28 @@ func (s *svc) currentJobAccess(ctx context.Context, id ids.ID) (privateJobAccess
 		if !f.Lead {
 			return missingBooking()
 		}
-		e = tx.QueryRow(ctx, `SELECT b.id,b.version,j.demand->>'access_requirements',b.buyer_ref,coalesce(vt.asset_serial,''),
+		e = tx.QueryRow(ctx, `SELECT b.id,b.version,coalesce(live.entry_directions,j.demand->>'access_requirements'),coalesce(live.contact_role,''),b.buyer_ref,coalesce(vt.asset_serial,''),
  ARRAY(SELECT vf.media_id FROM artisan_job_triage_files vf WHERE vf.request_id=vt.request_id ORDER BY vf.file_index)
  FROM artisan_service_bookings b JOIN artisan_job_requests j ON j.booking_id=b.id AND j.state='ACCEPTED'
  JOIN artisan_service_slots t ON t.id=b.slot_id
+ LEFT JOIN artisan_visit_codes live ON live.booking_id=b.id AND b.visit_state='SCHEDULED'
+ AND live.used_at IS NULL AND live.revoked_at IS NULL AND live.expires_at>clock_timestamp()
  LEFT JOIN artisan_job_triage vt ON vt.request_id=j.id AND vt.share_with_lead AND vt.digest=j.demand->'triage_summary'->>'digest' AND b.buyer_ref=j.buyer_ref
  WHERE b.id=$1 AND b.state='CONFIRMED' AND b.accepted_at IS NOT NULL AND t.starts_at<=clock_timestamp()
  AND t.ends_at>clock_timestamp() AND t.closed_at IS NULL AND j.demand ? 'access_requirements'
- AND (b.visit_state IN ('CHECKED_IN','WORKING') OR (b.visit_state='SCHEDULED' AND EXISTS(
- SELECT FROM artisan_visit_codes v WHERE v.booking_id=b.id AND v.used_at IS NULL AND v.revoked_at IS NULL AND v.expires_at>clock_timestamp())))`, id).Scan(&out.Booking, &out.Version, &out.Access, &out.Buyer, &out.Serial, &out.Media)
+ AND (b.visit_state IN ('CHECKED_IN','WORKING') OR live.booking_id IS NOT NULL)`, id).Scan(&out.Booking, &out.Version, &out.Access, &out.ContactRole, &out.Buyer, &out.Serial, &out.Media)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return missingBooking()
 		}
 		return e
 	})
 	return out, e
+}
+
+// Reads stop at expiry even if this bounded cleanup batch is delayed.
+func (s *svc) expireEntryDirections(ctx context.Context) error {
+	_, e := s.rt.Pool.Exec(ctx, `WITH due AS (SELECT digest FROM artisan_visit_codes
+ WHERE entry_directions IS NOT NULL AND expires_at<=now() ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED)
+ UPDATE artisan_visit_codes c SET entry_directions=NULL,contact_role=NULL FROM due WHERE c.digest=due.digest`)
+	return e
 }

@@ -37,6 +37,20 @@ func (s *svc) checkMixed(ctx context.Context, p domainkit.MixedPackage) (mixedCh
 	if e != nil {
 		return c, e
 	}
+	if p.Equipment != nil {
+		var needed bool
+		if e = s.rt.Pool.QueryRow(ctx, "SELECT operator_required FROM vendor_equipment WHERE id=$1 AND product_id=$2", p.Equipment.Equipment, p.Goods.Product).Scan(&needed); e != nil {
+			return c, mixedError(e)
+		}
+		if needed {
+			if len(c.goods.scopes) != 1 {
+				return c, mixedChanged()
+			}
+			if _, e = s.activeCover(ctx, c.goods.scopes[0].Category, "EQUIPMENT", nil); e != nil {
+				return c, e
+			}
+		}
+	}
 	scope, e := getBookingScope(ctx, s.rt.Pool, p.Service.ID, p.Service.Version, false)
 	if e != nil {
 		return c, e
@@ -49,7 +63,7 @@ func (s *svc) checkMixed(ctx context.Context, p domainkit.MixedPackage) (mixedCh
 	return c, e
 }
 func (c mixedChecks) lock(ctx context.Context, tx pgx.Tx, p *domainkit.MixedPackage, create bool) error {
-	if e := c.goods.lock(ctx, tx, domainkit.CommerceQuote{Lines: []domainkit.QuotedLine{p.Goods}}); e != nil {
+	if e := c.goods.lockNewSale(ctx, tx, domainkit.CommerceQuote{Lines: []domainkit.QuotedLine{p.Goods}}); e != nil {
 		return e
 	}
 	scope, e := getBookingScope(ctx, tx, p.Service.ID, p.Service.Version, true)
@@ -58,6 +72,9 @@ func (c mixedChecks) lock(ctx context.Context, tx pgx.Tx, p *domainkit.MixedPack
 	}
 	if scope != c.work.scopes[0] || !c.goods.validUntil.After(time.Now()) || !c.work.validUntil.After(time.Now()) {
 		return mixedChanged()
+	}
+	if p.Equipment != nil {
+		return lockOperatorPackage(ctx, tx, p, create)
 	}
 	line, e := quoteProduct(ctx, tx, p.Goods.CommerceLine, nil)
 	if e != nil {
@@ -83,15 +100,17 @@ func (c mixedChecks) lock(ctx context.Context, tx pgx.Tx, p *domainkit.MixedPack
 
 func (s *svc) createMixedPackage(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Installer *ids.ID                `json:"installer_workspace_id,omitempty"`
-		WorkTerms string                 `json:"installation_terms,omitempty"`
-		Workspace ids.ID                 `json:"workspace_id"`
-		Previous  *ids.ID                `json:"previous_id,omitempty"`
-		Name      string                 `json:"name"`
-		Terms     string                 `json:"cancellation_terms"`
-		Goods     domainkit.CommerceLine `json:"goods"`
-		Service   ids.ID                 `json:"service_id"`
-		Revision  int64                  `json:"service_version"`
+		Maintenance bool                   `json:"maintenance,omitempty"`
+		Equipment   *ids.ID                `json:"equipment_id,omitempty"`
+		Installer   *ids.ID                `json:"installer_workspace_id,omitempty"`
+		WorkTerms   string                 `json:"installation_terms,omitempty"`
+		Workspace   ids.ID                 `json:"workspace_id"`
+		Previous    *ids.ID                `json:"previous_id,omitempty"`
+		Name        string                 `json:"name"`
+		Terms       string                 `json:"cancellation_terms"`
+		Goods       domainkit.CommerceLine `json:"goods"`
+		Service     ids.ID                 `json:"service_id"`
+		Revision    int64                  `json:"service_version"`
 	}
 	var c mixedChecks
 	var p domainkit.MixedPackage
@@ -103,6 +122,19 @@ func (s *svc) createMixedPackage(w http.ResponseWriter, r *http.Request) {
 			return e
 		}
 		p = domainkit.MixedPackage{ID: ids.New(), Version: 1, Name: in.Name, Cancellation: in.Terms, Dependency: "COLLECT_BEFORE_INSTALL", Goods: domainkit.QuotedLine{CommerceLine: in.Goods}, Service: domainkit.PublicService{ID: in.Service, Version: in.Revision}}
+		if in.Maintenance {
+			if in.Equipment != nil {
+				return mixedChanged()
+			}
+			p.Dependency = "COLLECT_BEFORE_MAINTENANCE"
+		}
+		if in.Equipment != nil {
+			if in.Equipment.ValidateV7() != nil || in.Goods.Quantity != "1" || in.Goods.Unit != "PIECE" {
+				return mixedChanged()
+			}
+			p.Equipment = &domainkit.OperatorOffer{Equipment: *in.Equipment}
+			p.Dependency = "OPERATOR_BEFORE_HIRE"
+		}
 		if in.Installer != nil {
 			if in.Installer.ValidateV7() != nil || *in.Installer == in.Workspace || !jobText(in.WorkTerms) || in.WorkTerms == in.Terms {
 				return mixedChanged()
@@ -211,6 +243,7 @@ func (s *svc) mixedPackages(public bool) http.HandlerFunc {
 			goodsAccess := strings.Replace(saleScopeSQL, "$1::uuid[]", "ARRAY[item.product_id]", 1)
 			s.privatePage(w, r, `SELECT p.id,p.snapshot FROM provider_mixed_packages p CROSS JOIN LATERAL (SELECT p.product_id,p.service_id,p.snapshot) item WHERE $1::uuid IS NOT NULL AND ($2::uuid IS NULL OR p.id<$2) AND `+activeMixed+`
  AND EXISTS(SELECT FROM vendor_products v WHERE v.id=p.product_id AND v.state='PUBLISHED' AND v.version=(p.snapshot->'goods'->>'product_version')::bigint)
+ AND (NOT (p.snapshot ? 'equipment') OR EXISTS(SELECT FROM vendor_equipment eq JOIN vendor_warehouses wh ON wh.id=eq.warehouse_id WHERE eq.id=(p.snapshot#>>'{equipment,equipment_id}')::uuid AND eq.product_id=p.product_id AND eq.state='SAFE' AND eq.inspection_until>now() AND wh.closed_at IS NULL))
  AND EXISTS(`+goodsAccess+`) AND EXISTS(`+publicOfferings+` AND s.id=item.service_id AND s.version=(item.snapshot->'service'->>'version')::bigint)
  AND (p.snapshot ? 'partnership' OR (SELECT count(DISTINCT g.role) FROM provider_role_grants g WHERE g.workspace_id=p.workspace_id AND g.state='ACTIVE')=2) ORDER BY p.id DESC LIMIT 51`)
 			return
@@ -239,6 +272,9 @@ func (s *svc) mixedQuote(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return mixedError(e)
 		}
+		if p.Equipment != nil {
+			return mixedChanged()
+		}
 		c, e = s.checkMixed(ctx, p)
 		if e == nil && p.Service.Crew > 1 {
 			roster, e = s.reviewInstallationCrew(ctx, in.Slot, p.Service)
@@ -258,6 +294,9 @@ func (s *svc) mixedQuote(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, mixedChanged()
 		}
 		q := domainkit.CommerceQuote{ID: ids.New(), Checkout: in.Checkout, Kind: "SUPPLY_AND_INSTALL", Currency: "NGN", Lines: []domainkit.QuotedLine{p.Goods}, Amount: p.Goods.Amount, Expires: s.rt.Now().UTC().Truncate(time.Microsecond).Add(9 * time.Minute)}
+		if p.Dependency == "COLLECT_BEFORE_MAINTENANCE" {
+			q.Kind = "SUPPLY_AND_MAINTAIN"
+		}
 		if c.goods.validUntil.Before(q.Expires) {
 			return domainkit.Change{}, mixedChanged()
 		}
@@ -270,6 +309,7 @@ func (s *svc) mixedQuote(w http.ResponseWriter, r *http.Request) {
 		}
 		slot.Start, slot.End = slot.Start.UTC(), slot.End.UTC()
 		q.Visit = &domainkit.MixedVisit{Partnership: p.Partnership, Package: p.ID, Version: p.Version, Name: p.Name, Cancellation: p.Cancellation, Dependency: p.Dependency, Booking: ids.New(), Terms: domainkit.BookingTerms{Service: p.Service, Slot: slot, Property: in.Property}}
+		q.Categories = quoteCategories(q, c.goods.scopes)
 		raw, e := json.Marshal(q)
 		if e != nil {
 			return domainkit.Change{}, e

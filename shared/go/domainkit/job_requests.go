@@ -71,9 +71,10 @@ type JobEstimate struct {
 	Lines        []QuoteItem `json:"lines"`
 }
 type JobQuote struct {
-	OptionGroup  *ids.ID `json:"option_group_id,omitempty"`
-	OptionNumber int     `json:"option_number,omitempty"`
-	CrewSize     int     `json:"crew_size,omitempty"`
+	Addons       []string `json:"selected_add_ons,omitempty"`
+	OptionGroup  *ids.ID  `json:"option_group_id,omitempty"`
+	OptionNumber int      `json:"option_number,omitempty"`
+	CrewSize     int      `json:"crew_size,omitempty"`
 	JobEstimate
 	ID         ids.ID    `json:"id"`
 	Revision   int64     `json:"revision"`
@@ -128,7 +129,12 @@ func (j JobRequest) CurrentOption(digest string) (JobQuote, bool) {
 		if q.OptionGroup == nil || *q.OptionGroup != *primary.OptionGroup {
 			break
 		}
-		if i >= 3 || q.OptionNumber != i+1 || q.Request != j.ID || !q.Until.Equal(primary.Until) {
+		// Only two separately priced add-ons can create a fourth option.
+		// A normal alternatives group still has at most three estimates.
+		if i == 3 && (len(primary.Addons) != 0 || len(j.Quotes[1].Addons) != 1 || len(j.Quotes[2].Addons) != 1 || len(q.Addons) != 2 || q.Addons[0] != j.Quotes[1].Addons[0] || q.Addons[1] != j.Quotes[2].Addons[0] || q.Addons[0] == q.Addons[1]) {
+			return JobQuote{}, false
+		}
+		if i >= 4 || q.OptionNumber != i+1 || q.Request != j.ID || !q.Until.Equal(primary.Until) {
 			return JobQuote{}, false
 		}
 		if q.Digest == digest {

@@ -88,6 +88,8 @@ The initial check is due after two minutes. Inspect `property_supply_orders.last
 
 The signed source is the sole buyer for these decisions. A delegated manager can view the state allowed by the mandate. The seller and Marketplace cannot use an equipment reservation identifier as a customer credential. Provider migration 148 keeps private invoice and decision evidence separate from public and manager reads.
 
+`TestVendorRentalAndVerifiedReviewRealProcess` passed with race detection in 586.16 seconds on the isolated snapshot through Provider migration 189. The Owner used an approved property to reserve inspected equipment, accepted the invoice, funded the hire, collected and returned the equipment, and received confirmation of inspection. The seller could not close the hire while the segregated deposit remained unsettled.
+
 ## Remaining boundaries
 
 Equipment requests reserve inspected, operator-free equipment. Goods dispatch and service acceptance record contractual obligations. The source retains authority after a manager transfer. Additional work includes supplier release after collection, invoice reissue on expiry, operator-bound and site-delivered property hires, managed damage dispute intake, managed service invoice collection, post-return shipping and partial invoice refunds. Unresolved financial obligations remain protected. Legacy maintenance collection is a separate workflow.
@@ -97,6 +99,14 @@ Equipment requests reserve inspected, operator-free equipment. Goods dispatch an
 The verified work order and its one completed Artisan assignment determine amount, currency and recipient. Below `/api/v1/business/provider-assignments/{id}`, POST `/payment-approval` with `work_order_version`, `policy_id` and `reason`. Staff need recent MFA, company finance approval and maintenance approval at the property. The unique work-order binding creates a server-generated quote ID. POST `/checkout` with that `quote_id` and payer email as authorised Business finance staff. The service uses the Business organisation's wallet, a current MAINTENANCE policy for PROPERTY_MAINTENANCE and stable Payment keys. GET `/payment` reads the exact Payment receipt and verifies the quote, wallet, assignment, policy, amount, version, intent and components.
 
 The assigned Artisan reads `/api/v1/vendor-artisan/work-requests/{id}/payment`. The legacy Artisan prefix is also supported. This response exposes collection and settlement facts without checkout links, legal party information or wallet identifiers. The equivalent existing Owner route is `/owner-work-requests/{id}/payment`. Collection settlement does not establish beneficiary payout or release. No live payment provider is activated by these tests.
+
+## Maintenance refunds
+
+The two assigned Artisan payment routes report `refund_pending`, `confirmed_refund_minor` and the optional `refund_observed_at`. Payment reads the original intent, funding, open refund reservations, confirmed amounts and reversals in one transaction. A reservation, submission or uncertain provider outcome leaves the confirmed amount unchanged. A reversed refund drops out of that amount. The original verified collection remains visible, including settlement and any reversal of the charge itself.
+
+Owner and Business check the signed quote and amount before returning any refund facts. Owner uses its previously verified resource links for compatibility when a valid legacy Payment receipt carries no refund observations. A failed or mismatched Payment response stops the request. The manager cannot submit a refund by citing a maintenance mandate. Admin retains decision and execution authority, and the payer receives the refund on the original instrument.
+
+`TestPMJ10MaintenanceArtisanCollectionRealProcess` and `TestPMJ10BusinessMaintenanceArtisanRealProcess` use a local charge and refund double. The fixture signs the verification, beneficiary and Admin inputs. Owner uses its public case and refund-link endpoints. The Business fixture supplies the signed allocation on the approved assignment. Both check manager denial, the pending reservation, independent confirmation and the assigned Artisan's redacted receipt. The double is enabled only for these scenarios and the protected purchase fixture.
 
 ## Manager cancellation scope
 
@@ -149,6 +159,8 @@ The Provider queues a financial review only after the seller records receipt of 
 Payment checks the signed Provider request against the Owner or Business locked quote, goods beneficiary, tax lines, actual funding, remaining protection and unique return per property invoice. Admin uses its existing independent financial remedy review. Each share still requires the separate Payment evidence and refund decision. The worker retries with stable keys, checks the returned identifiers and amount, and records changes only. A later reversal can replace an earlier funded outcome. The seller sees only the status and amounts on the managed request. The payer sees the signed refund changes on the original invoice and its own reconciliation history.
 
 A closed warranty resolution no longer blocks seller closure. A protected return continues to block closure through partial, failed or reversed refunds until Payment resolves the outstanding amount. Provider migration 176 and Payment migration 13 retain evidence on downgrade. The latter preserves the original Marketplace checkout foreign key for every variant-based review. The first targeted race run passed the disputed, warranty and acknowledged return paths in `TestManagedReturnClaim`, `TestManagedWarrantyClaim` and `TestManagedSupplyRefund`. `TestBusinessSupplyInvoice` exercised independently funded supplier and tax shares, failed attempts, signed decisions and complete recovery through the disposable Payment adapter.
+
+`TestVendorArtisanPublicRouteCompatibility` passed with race detection in 779.08 seconds on the isolated snapshot through Provider migration 189. The Owner accepted two deliveries, funded the purchase, obtained review of a return and received a complete refund on the original test instrument. A separate hotel purchase used wholesale pricing, budget and payment approvals, physical receipt and a verified supplier allocation. The PM warranty journey retained its original allocation after replacement.
 
 ## Unobserved source commands
 

@@ -27,10 +27,10 @@ func TestUrgentRepairs(t *testing.T)                 { exerciseAppointments(t, t
 func TestCompanyFieldTeams(t *testing.T)             { exerciseServiceTeam(t, false, true, false) }
 func exerciseAppointments(t *testing.T, urgent bool) { exerciseServiceTeam(t, urgent, false, false) }
 func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, workforce ...workforceScenario) {
-	exerciseVisitModel(t, urgent, team, recurringCrew, false, workforce...)
+	exerciseVisitModel(t, urgent, team, recurringCrew, false, false, workforce...)
 }
-func TestTradeMilestone(t *testing.T) { exerciseVisitModel(t, false, false, false, true) }
-func exerciseVisitModel(t *testing.T, urgent, team, recurringCrew, trade bool, workforce ...workforceScenario) {
+func TestTradeMilestone(t *testing.T) { exerciseVisitModel(t, false, false, false, true, false) }
+func exerciseVisitModel(t *testing.T, urgent, team, recurringCrew, trade, compensation bool, workforce ...workforceScenario) {
 	rostered := len(workforce) > 0
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
@@ -311,6 +311,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		expect(job("", request), 409)
 		request.Urgent.Incident = "PIPE_LEAK"
 		window := exerciseDispatchWindows(t, k, owner, service)
+		exerciseServicePreview(t, k, buyer, service, "CALLOUT_FEE_ONLY")
 		expect(job("", request), 409)
 		lat, lon := 66, 34
 		request.Urgent.Area = &domainkit.DispatchArea{Latitude: &lat, Longitude: &lon}
@@ -529,6 +530,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 	}
 	available(1)
+	exerciseServicePreview(t, k, buyer, service, "BOOKING_ESTIMATE")
 	for filter, want := range map[string]int{"min_price_minor=150000&max_price_minor=150000&skill=repairs&min_capacity=1": 1, "min_price_minor=150001": 0, "max_price_minor=149999": 0, "min_rating=5": 0, "min_capacity=2": 0, "skill=roofing": 0} {
 		r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/services?available=true&service_type_id="+typ.String()+"&"+filter, "", nil)
 		expect(r, 200)
@@ -574,9 +576,12 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	revoked.Store(false)
 	accepted := call(buyer, path+"/accept", accept)
 	expect(accepted, 200)
+	if origin := jobSourceView(t, k, owner, path, 200); origin["source"] != "BOOKING" || origin["request_id"] != nil {
+		t.Fatal(origin)
+	}
 	expect(call(buyer, path+"/accept", accept), 409)
 	if team {
-		exerciseCrewLifecycle(t, k, owner, workspace.(string), category, path, buyer, &licenseLost, plan, stale, recurringCrew)
+		exerciseCrewLifecycle(t, k, owner, workspace.(string), category, path, buyer, &licenseLost, plan, stale, recurringCrew, compensation)
 		return
 	}
 	originalTime := request["starts_at"]
@@ -634,7 +639,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(next, 200)
 	nextID := ids.MustParse(next.Data()["id"].(string))
 	nextDigest := next.Data()["digest"].(string)
-	expect(call(buyer, nextID.String()+"/accept", domainkit.BookingInput{Version: 1, Digest: nextDigest}), 200)
+	exerciseContractQuote(t, k, owner, buyer, nextID, nextDigest)
 	agreement.Version = 3
 	agreement.Next = &nextID
 	agreement.NextDigest = consent.Digest
@@ -646,6 +651,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	}
 
 	exec("UPDATE artisan_service_slots SET starts_at=now()-interval '2 hours',ends_at=now()-interval '1 hour' WHERE id=$1", seriesHold.Slot)
+	checkCalendar := prepareSlotExpiry(t, k, owner, service, seriesHold.Slot)
 	var future string
 	if err := k.RT.Pool.QueryRow(ctx, "SELECT id::text,digest FROM artisan_service_bookings WHERE contract_id=$1 AND id<>$1 LIMIT 1", key).Scan(&future, &consent.Digest); err != nil {
 		t.Fatal(err)
@@ -658,6 +664,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 			t.Fatal(err)
 		}
 	}
+	checkCalendar()
 	var missed int
 	if err := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM artisan_occurrence_alerts WHERE booking_id=$1 AND kind='MISSED'", key).Scan(&missed); err != nil || missed != 1 {
 		t.Fatalf("missed alerts %d, %v", missed, err)
@@ -702,6 +709,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	exec(`WITH s AS (INSERT INTO artisan_services(id,workspace_id,service_type_id,version,state) VALUES($1,$2,$3,1,'PUBLISHED') RETURNING id)
 INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',$4,$5 FROM s`, quoteService, workspace, typ, payload, owner)
 	exec(`INSERT INTO artisan_service_reviews(service_id,version,policy_id,category_case_id,digest,admin_case,decision) VALUES($1,1,$2,$3,repeat('c',64),$4,'KEEP')`, quoteService, policy, c, ids.New())
+	exerciseServicePreview(t, k, buyer, quoteService, "QUOTE_ONLY")
 	job := func(actor ids.ID, tail string, body any) domaintest.Response {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: actor}, "POST", "/vendor-artisan/job-requests"+tail, ids.New().String(), body)
 	}
@@ -725,6 +733,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	if triage != nil {
 		triage.privateScope(t, opened)
 		expect(job(buyer, "", demand), 409)
+	}
+	if v := jobSourceView(t, k, owner, opened.Data()["id"].(string), 200); v["source"] != "MARKETPLACE" || v["approval_by"] != "MARKETPLACE_CUSTOMER" {
+		t.Fatal(v)
 	}
 	requestPath := "/" + opened.Data()["id"].(string)
 	post := func(action string, body any) domaintest.Response {
@@ -1176,9 +1187,26 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	}
 	if !urgent {
 		exerciseInvoicePeriod(t, k, owner, nextID, buyer, workspace.(string), &status, &paymentObserved, wallet)
+		exerciseQuotedTermination(t, k, buyer, nextID, nextDigest)
+		if !trade {
+			exerciseServiceAddons(t, k, owner, buyer, quoteService)
+		}
 	}
 	exec("UPDATE provider_role_grants SET state='PAUSED' WHERE id=$1", role)
 	accept.Version = 2
 	expect(call(buyer, path+"/cancel", accept), 200)
 	expect(call(buyer, "hold", hold), 409)
+	if !urgent && !trade && !team && !compensation {
+		exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
+ VALUES($1,$2,1,2,now(),'{"retired":false}',repeat('b',64),$3,$4)`, ids.New(), typ, ids.New(), ids.New())
+		for range 2 {
+			if e := k.App.Sweep(t.Context()); e != nil {
+				t.Fatal(e)
+			}
+		}
+		var current string
+		if e := k.RT.Pool.QueryRow(t.Context(), "SELECT state FROM artisan_services WHERE id=$1", service).Scan(&current); e != nil || current != "PAUSED" {
+			t.Fatal("obsolete service review", current, e)
+		}
+	}
 }

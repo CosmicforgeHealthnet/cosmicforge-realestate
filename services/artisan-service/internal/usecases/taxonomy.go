@@ -144,10 +144,16 @@ func (s *svc) categorySchema(w http.ResponseWriter, r *http.Request) {
 		policy.Request = nil
 	}
 	if r.Method == http.MethodGet {
+		axes, err := catalogue.VariantFields(node.Role, node.Level, node.Attributes)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
 		domainkit.Data(w, http.StatusOK, struct {
 			catalogue.Node
 			Policy *domainkit.ProviderPolicy `json:"effective_policy"`
-		}{node, policy})
+			Fields []string                  `json:"variant_fields"`
+		}{node, policy, axes})
 		return
 	}
 	var in struct {

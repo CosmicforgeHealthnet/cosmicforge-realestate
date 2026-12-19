@@ -36,18 +36,19 @@ type QuoteRequest struct {
 	Lines    []CommerceLine    `json:"lines"`
 }
 type QuotedLine struct {
-	Wholesale             bool            `json:"wholesale,omitempty"`
-	AllowWarrantyHandover bool            `json:"allow_warranty_handover,omitempty"`
-	AllowWarrantyTransfer bool            `json:"allow_warranty_transfer,omitempty"`
-	PriceScope            string          `json:"price_scope,omitempty"`
-	Options               *ProductOptions `json:"options,omitempty"`
-	Supply                *SupplyTerms    `json:"supply,omitempty"`
-	Promotion             *ids.ID         `json:"promotion_id,omitempty"`
-	Discount              int64           `json:"discount_minor,omitempty"`
-	Conversion            *UnitConversion `json:"conversion,omitempty"`
-	ReturnDays            int             `json:"return_window_days,omitempty"`
-	WarrantyDays          int             `json:"warranty_days,omitempty"`
-	Issuer                string          `json:"warranty_issuer,omitempty"`
+	Characteristics       *VariantCharacteristics `json:"characteristics,omitempty"`
+	Wholesale             bool                    `json:"wholesale,omitempty"`
+	AllowWarrantyHandover bool                    `json:"allow_warranty_handover,omitempty"`
+	AllowWarrantyTransfer bool                    `json:"allow_warranty_transfer,omitempty"`
+	PriceScope            string                  `json:"price_scope,omitempty"`
+	Options               *ProductOptions         `json:"options,omitempty"`
+	Supply                *SupplyTerms            `json:"supply,omitempty"`
+	Promotion             *ids.ID                 `json:"promotion_id,omitempty"`
+	Discount              int64                   `json:"discount_minor,omitempty"`
+	Conversion            *UnitConversion         `json:"conversion,omitempty"`
+	ReturnDays            int                     `json:"return_window_days,omitempty"`
+	WarrantyDays          int                     `json:"warranty_days,omitempty"`
+	Issuer                string                  `json:"warranty_issuer,omitempty"`
 	CommerceLine
 	Title    string  `json:"title"`
 	Label    string  `json:"variant_label"`
@@ -59,15 +60,16 @@ type QuotedLine struct {
 	Returns  string  `json:"return_terms"`
 }
 type CommerceQuote struct {
-	Visit    *MixedVisit  `json:"visit,omitempty"`
-	ID       ids.ID       `json:"id"`
-	Checkout ids.ID       `json:"checkout_ref"`
-	Kind     string       `json:"kind"`
-	Currency string       `json:"currency"`
-	Lines    []QuotedLine `json:"lines"`
-	Amount   int64        `json:"subtotal_minor"`
-	Expires  time.Time    `json:"expires_at"`
-	Digest   string       `json:"digest"`
+	Categories map[string]string `json:"component_categories,omitempty"`
+	Visit      *MixedVisit       `json:"visit,omitempty"`
+	ID         ids.ID            `json:"id"`
+	Checkout   ids.ID            `json:"checkout_ref"`
+	Kind       string            `json:"kind"`
+	Currency   string            `json:"currency"`
+	Lines      []QuotedLine      `json:"lines"`
+	Amount     int64             `json:"subtotal_minor"`
+	Expires    time.Time         `json:"expires_at"`
+	Digest     string            `json:"digest"`
 }
 
 // CheckoutAddresses contains opaque, buyer-declared references. A reference

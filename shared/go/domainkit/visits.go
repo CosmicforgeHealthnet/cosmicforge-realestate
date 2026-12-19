@@ -96,7 +96,9 @@ type VisitInput struct {
 	Media        []ids.ID   `json:"media_ids,omitempty"`
 }
 type BuyerVisit struct {
-	Buyer ids.ID `json:"buyer_ref"`
+	Directions  string `json:"entry_directions,omitempty"`
+	ContactRole string `json:"contact_role,omitempty"`
+	Buyer       ids.ID `json:"buyer_ref"`
 	VisitInput
 }
 type VisitReceipt struct {

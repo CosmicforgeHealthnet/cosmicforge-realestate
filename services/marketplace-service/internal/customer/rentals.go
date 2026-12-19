@@ -75,7 +75,7 @@ func (s *svc) changeRental(action string) http.HandlerFunc {
 			}
 			if b.ID.ValidateV7() != nil || b.Terms.ID != b.ID || b.Digest != b.Terms.Digest() || expected[action] == "" || expected[action] != b.State ||
 				action == "accept-replacement" && (b.CurrentEquipment == nil || *b.CurrentEquipment != in.Equipment || in.ReplacementDigest == "" || b.AcceptedReplacement != in.ReplacementDigest) ||
-				action == "quote" && (b.Terms.Equipment != in.Equipment || (in.Destination == nil) != (b.Terms.Destination == nil) || in.Destination != nil && *in.Destination != *b.Terms.Destination || b.Terms.Units != in.Units || b.Version != 1) ||
+				action == "quote" && (!operatorSelectionMatches(in, b.Terms) || b.Terms.Equipment != in.Equipment || (in.Destination == nil) != (b.Terms.Destination == nil) || in.Destination != nil && *in.Destination != *b.Terms.Destination || b.Terms.Units != in.Units || b.Version != 1) ||
 				action != "quote" && (b.ID != id || b.Version != in.Version+1 || b.Digest != digest) {
 				return apperrors.Conflict("RENTAL_CHANGED", "Review the rental terms.")
 			}
@@ -86,4 +86,15 @@ func (s *svc) changeRental(action string) http.HandlerFunc {
 			return domainkit.Change{Body: env.Data, Audit: &audit.Event{Action: name, TargetType: "rental", TargetID: env.Data.ID}}, nil
 		})
 	}
+}
+
+func operatorSelectionMatches(in domainkit.RentalInput, t domainkit.RentalTerms) bool {
+	if (in.Operator == nil) != (t.Operator == nil) || in.Operator != nil && *in.Operator != *t.Operator {
+		return false
+	}
+	if in.Package == nil {
+		return in.Revision == 0 && t.Package == nil
+	}
+	p := t.Package
+	return p != nil && in.Operator != nil && in.Package.ValidateV7() == nil && p.Package == *in.Package && p.Version == in.Revision && p.Version > 0 && p.Separate && p.Rate > 0 && len(p.Consent) == 64 && p.Service.ValidateV7() == nil
 }

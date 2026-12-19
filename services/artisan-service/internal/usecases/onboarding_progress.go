@@ -28,6 +28,12 @@ func registrationPaths() []map[string]any {
 				"label": []string{"Vendor", "Artisan", "Both"}[i], "roles": roles, "legal_type": legal,
 				"legal_fields": fields, "common_proof": common, "legal_evidence_types": required, "additional_evidence_types": optional, "category_proof": categoryEligibility,
 			}
+			byRole := make(map[string]map[string][]string, len(roles))
+			for _, role := range roles {
+				base, extra := categoryProofTypes(role)
+				byRole[role] = map[string][]string{"required": base, "additional": extra}
+			}
+			entry["category_evidence_types"] = byRole
 			if legal == "BUSINESS" {
 				entry["business_forms"] = businessForms
 			}
@@ -55,14 +61,16 @@ func (s *svc) onboardingRequirements(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type item struct {
-		Requirement string  `json:"requirement_key"`
-		Role        string  `json:"role,omitempty"`
-		Category    string  `json:"category_key,omitempty"`
-		Case        *ids.ID `json:"case_id,omitempty"`
-		State       string  `json:"state"`
-		Registry    string  `json:"registration_status,omitempty"`
-		Action      string  `json:"next_action,omitempty"`
-		Schemas     []int   `json:"schema_versions,omitempty"`
+		Required    []string `json:"required_evidence_types,omitempty"`
+		Additional  []string `json:"additional_evidence_types,omitempty"`
+		Requirement string   `json:"requirement_key"`
+		Role        string   `json:"role,omitempty"`
+		Category    string   `json:"category_key,omitempty"`
+		Case        *ids.ID  `json:"case_id,omitempty"`
+		State       string   `json:"state"`
+		Registry    string   `json:"registration_status,omitempty"`
+		Action      string   `json:"next_action,omitempty"`
+		Schemas     []int    `json:"schema_versions,omitempty"`
 	}
 	common := "IDENTITY"
 	if f.LegalType == "BUSINESS" {
@@ -98,6 +106,7 @@ func (s *svc) onboardingRequirements(w http.ResponseWriter, r *http.Request) {
 	for i, it := range items {
 		if option := options[it.Category]; option != nil {
 			items[i].Schemas = option.Schemas
+			items[i].Required, items[i].Additional = categoryProofTypes(it.Role)
 		}
 		if it.Case == nil {
 			continue

@@ -14,6 +14,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
@@ -126,5 +127,52 @@ func TestResidentVisitComplaints(t *testing.T) {
 	var correct bool
 	if err = k.RT.Pool.QueryRow(ctx, `SELECT count(*)=2 AND bool_and(provenance->>'severity'='URGENT' AND provenance->>'author_role' IN ('TENANT','GUEST')) FROM provider_feedback WHERE kind='REPORT'`).Scan(&correct); err != nil || !correct {
 		t.Fatal("complaint provenance", err)
+	}
+
+	review := domainkit.ResidentFeedbackCommand{ResidentComplaint: domainkit.ResidentComplaint{Command: order, Version: 2, Detail: "Report was accurate", PublicReview: &domainkit.ResidentReview{Independent: true, Dimensions: map[string]int{"quality": 5, "cleanliness": 4}}}}
+	call(tenant, review, 400)
+	own := security.SHA256Hex([]byte("tenant@example.test"))
+	review.EmailHash = own
+	call(tenant, review, 404)
+	exec("UPDATE artisan_service_bookings SET visit_state='COMPLETED',version=4,report_digest=repeat('a',64) WHERE id=$1", booking)
+	review.Version = 4
+	// A state alone does not establish an accepted completion report.
+	call(tenant, review, 404)
+	exec(`INSERT INTO artisan_visit_history(booking_id,version,state,action,detail,actor_domain,actor_ref,digest)
+ VALUES($1,3,'SUBMITTED','submit','Work completed','artisan',$2,repeat('a',64)),
+ ($1,4,'COMPLETED','accept','Accepted','owner',$3,repeat('a',64))`, booking, ids.New(), ids.New())
+	review.Detail = "Please call 123456789 for details"
+	call(tenant, review, 400)
+	review.Detail = "Report was accurate"
+	review.PublicReview.Independent = false
+	call(tenant, review, 400)
+	review.PublicReview.Independent = true
+	review.PublicReview.Dimensions["cleanliness"] = 6
+	call(tenant, review, 400)
+	review.PublicReview.Dimensions["cleanliness"] = 4
+	review.EmailHash = security.SHA256Hex([]byte("qualified-operator@example.test"))
+	call(tenant, review, 403)
+	review.EmailHash = own
+	variant.Store("DIGEST")
+	call(tenant, review, 404)
+	variant.Store("VALID")
+	entry := ids.MustParse(call(tenant, review, 202).Data()["id"].(string))
+	review.EmailHash = security.SHA256Hex([]byte("guest@example.test"))
+	call(guest, review, 409)
+	if err = k.RT.Pool.QueryRow(ctx, `SELECT count(*)=1 AND bool_and(provenance->>'author_role'='TENANT' AND provenance->>'independent_unpaid'='true' AND NOT provenance ? 'resident_scope' AND provenance::text NOT LIKE '%'||$1::text||'%') FROM provider_feedback WHERE kind='REVIEW'`, own).Scan(&correct); err != nil || !correct {
+		t.Fatal("wrong review proof", err)
+	}
+	exec(`UPDATE provider_feedback_cases SET admin_case=$2,decision='REMOVE',proposed_by=$3,decided_by=$4,decided_at=now() WHERE feedback_id=$1`, entry, ids.New(), ids.New(), ids.New())
+	appeal.Version, appeal.Appeal = 4, &entry
+	call(guest, appeal, 404)
+	call(tenant, appeal, 202)
+	call(tenant, appeal, 404)
+	got := call(tenant, nil, 200).Items()[0].(map[string]any)
+	reviews, ok := got["reviews"].([]any)
+	if !ok || len(reviews) != 2 || len(got["complaints"].([]any)) != 2 || reviews[1].(map[string]any)["id"] != entry.String() || reviews[0].(map[string]any)["kind"] != "APPEAL" {
+		t.Fatal("mixed review history", got)
+	}
+	if got := call(guest, nil, 200).Items()[0].(map[string]any); got["reviews"] != nil {
+		t.Fatal("leaked resident review", got)
 	}
 }

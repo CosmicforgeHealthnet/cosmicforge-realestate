@@ -98,7 +98,15 @@ func (j *providerJourney) exerciseDualGrants(other string, colleague *providerJo
 	approve := func(role, key string) (string, string) {
 		t.Helper()
 		doc := j.workspaceDocument(role+".pdf", "CATEGORY_ELIGIBILITY", role, key)
-		id, proof := j.submitProof(map[string]any{"requirement_key": "CATEGORY_ELIGIBILITY", "role": role, "category_key": key, "media_ids": []string{doc}})
+		category := map[string]any{"requirement_key": "CATEGORY_ELIGIBILITY", "role": role, "category_key": key, "media_ids": []string{doc}, "evidence_types": []string{"PRODUCT_PROVENANCE"}}
+		if role == "ARTISAN" {
+			j.request(j.owner, "POST", workspace+"/verification-cases", category, 400)
+			category["evidence_types"] = []string{"TRADE_QUALIFICATION"}
+			j.request(j.owner, "POST", workspace+"/verification-cases", category, 422)
+			category["media_ids"] = []string{doc, j.workspaceDocument("experience.pdf", "CATEGORY_ELIGIBILITY", role, key)}
+			category["evidence_types"] = []string{"TRADE_QUALIFICATION", "WORK_EXPERIENCE"}
+		}
+		id, proof := j.submitProof(category)
 		path := cases + id + "/eligibility-review"
 		j.request(j.owner, "POST", path, nil, 200)
 		j.decideCase(j.openCase("PROVIDER_ELIGIBILITY", "provider-category:"+id), "APPROVED")

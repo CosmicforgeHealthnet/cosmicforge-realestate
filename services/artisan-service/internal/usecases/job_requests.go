@@ -247,8 +247,26 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 			Shifts       []ids.ID                `json:"shift_ids,omitempty"`
 			Estimate     domainkit.JobEstimate   `json:"estimate"`
 			Alternatives []domainkit.JobEstimate `json:"alternatives,omitempty"`
+			Addons       []jobAddon              `json:"add_ons,omitempty"`
 		}
-		s.rt.Command(w, r, "job."+action, &input, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		// Withdrawal and decline must remain possible if a mandate lapses.
+		pre := func(ctx context.Context) error {
+			if len(input.Addons) > 0 && (action != "quotes" || len(input.Alternatives) > 0 || len(input.Shifts) > 0 || manpowerPath(r)) {
+				return apperrors.InvalidRequest("Offer service add-ons separately from staffing or alternative quotes.")
+			}
+			if action != "assess" && action != "quotes" {
+				return nil
+			}
+			v, e := s.verifyJobOrigin(ctx, id, false)
+			if e != nil {
+				return e
+			}
+			if v.Version != input.Version {
+				return jobChanged()
+			}
+			return nil
+		}
+		s.rt.CommandWithPre(w, r, "job."+action, &input, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			actor := domainkit.ActorID(ctx)
 			j, e := scanJob(tx.QueryRow(ctx, "SELECT "+jobColumns+providerJobs+" AND j.id=$2 FOR UPDATE OF j FOR SHARE OF m", actor, id))
 			if e != nil {
@@ -278,7 +296,13 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 				if len(input.Shifts) > 20 || offer.Crew > 1 && len(input.Shifts) != offer.Crew {
 					return domainkit.Change{}, workerChanged()
 				}
-				options, group, e := quoteOptions(ctx, tx, j, input.Estimate, input.Alternatives)
+				var options []domainkit.JobEstimate
+				var group *ids.ID
+				if len(input.Addons) > 0 {
+					options, group, e = addonOptions(ctx, tx, j, input.Estimate, input.Addons)
+				} else {
+					options, group, e = quoteOptions(ctx, tx, j, input.Estimate, input.Alternatives)
+				}
 				if e != nil {
 					return domainkit.Change{}, e
 				}
@@ -326,6 +350,11 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 					if group != nil {
 						q.OptionGroup = group
 						q.OptionNumber = i + 1
+						for index, x := range input.Addons {
+							if i&(1<<index) != 0 {
+								q.Addons = append(q.Addons, x.Name)
+							}
+						}
 					}
 					raw, e := json.Marshal(q)
 					if e != nil {

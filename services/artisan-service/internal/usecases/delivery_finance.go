@@ -107,7 +107,7 @@ func (s *svc) freightPreview(ctx context.Context, f *freightSource) (map[string]
 	}
 	p := result.Data
 	view, expires, e := b.display(t.Payment, p.displayPolicy, s.rt.Now())
-	if e != nil || p.Review || !slices.Contains(p.Conditions, "ACCEPTANCE") || !slices.Contains(p.Conditions, "DELIVERY") || !slices.Contains(p.Services, "artisan-service") || view["payer_total_minor"] != t.Amount {
+	if e != nil || p.Review || len(p.Conditions) != 2 || !slices.Contains(p.Conditions, "ACCEPTANCE") || !slices.Contains(p.Conditions, "DELIVERY") || !slices.Contains(p.Services, "artisan-service") || view["payer_total_minor"] != t.Amount {
 		return nil, unavailable
 	}
 	t.Policy, t.Version, t.Expires, t.Fee = p.ID, p.Version, expires.UTC(), view["fee_minor"].(int64)
@@ -141,6 +141,11 @@ func (s *svc) deliveryPayment(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		domainkit.Data(w, 200, map[string]any{"id": id, "state": f.State, "terms": f.Frozen, "blocked": f.Blocked})
+		return
+	}
+	// Enforce a fresh step-up even on idempotent checkout URL replays.
+	if err := requireStaffStepUp(r.Context(), s.rt.Pool); err != nil {
+		domainkit.Fail(w, r, err)
 		return
 	}
 	pre := func(ctx context.Context) error {

@@ -49,7 +49,7 @@ func (s *svc) registerEquipment(w http.ResponseWriter, r *http.Request) {
 		return err
 	}
 	s.rt.CommandWithPre(w, r, "equipment.register", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		if e := checks.lock(ctx, tx, q); e != nil {
+		if e := checks.lockNewSale(ctx, tx, q); e != nil {
 			return domainkit.Change{}, e
 		}
 		if !checks.validUntil.After(s.rt.Now()) {

@@ -15,7 +15,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, workspace, category, path string, buyer ids.ID, lost *atomic.Bool, plan domainkit.ProjectSchedule, stale *atomic.Bool, recurringCrew bool) {
+func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, workspace, category, path string, buyer ids.ID, lost *atomic.Bool, plan domainkit.ProjectSchedule, stale *atomic.Bool, recurringCrew, compensation bool) {
 	ctx := t.Context()
 	exec := func(sql string, args ...any) {
 		t.Helper()
@@ -234,6 +234,10 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	if len(k.Actor(workers[1], "GET", "/artisan/timesheets", "", nil).Items()) != 1 {
 		t.Fatal("worker attendance access")
 	}
+	if compensation {
+		exerciseCrewCompensation(t, k, owner, workers[1], workers[0], session, ids.MustParse(workspace), ids.MustParse(path), ids.MustParse(strings.TrimSuffix(strings.TrimPrefix(review, "/artisan/timesheets/"), "/review")), lost)
+		return
+	}
 	// A separate 20-person quote requires every verified shift. No private shift IDs leave the company.
 	service := ids.New()
 	exec(`WITH original AS (SELECT t.service_id FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id WHERE b.id=$1), draft AS (
@@ -351,6 +355,13 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	expect(project(inspector, "artisan/work-packages/requests", demandProject), 404)
 	trade := expect(project(contractor, "artisan/work-packages/requests", demandProject), 201)["id"].(string)
 	root = "/artisan/job-requests/" + trade
+	stale.Store(true)
+	jobSourceView(t, k, owner, trade, 409)
+	expect(manage(root+"/assess", map[string]any{"version": 1, "detail": "Unapproved plan"}), 409)
+	stale.Store(false)
+	if a := jobSourceView(t, k, owner, trade, 200); a["source"] != "PROFESSIONAL" || a["approval_by"] != "CONTRACTOR" {
+		t.Fatal(a)
+	}
 	expect(manage(root+"/assess", map[string]any{"version": 1, "detail": "Staffed shift"}), 200)
 	proposal["version"] = 2
 	proposal["shift_ids"] = shifts[1:]

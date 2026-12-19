@@ -45,6 +45,8 @@ type RecurringVisit struct {
 	Alert        string             `json:"alert,omitempty"`
 }
 type ServiceContract struct {
+	Approval   *ContractQuote      `json:"accepted_quote,omitempty"`
+	Statements []ContractStatement `json:"statements,omitempty"`
 	ContractStatus
 	Zone     string           `json:"time_zone"`
 	Digest   string           `json:"digest"`

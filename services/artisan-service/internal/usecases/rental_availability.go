@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -119,6 +120,11 @@ func (s *svc) rentalEligibility(ctx context.Context, t domainkit.RentalTerms, bu
 	return c, nil
 }
 
+const operatorTrade = `'artisan/manpower-property-support/equipment-operators/operators/'||
+ CASE WHEN $3::text LIKE '%/excavators' THEN 'excavator-operators' WHEN $3 LIKE '%/cranes' THEN 'crane-operators'
+ WHEN $3 LIKE '%/forklifts' THEN 'forklift-operators' WHEN $3 LIKE '%/concrete-%' THEN 'concrete-equipment-operators'
+ WHEN $3 LIKE '%/scaffolding-access-lifting/%' THEN 'lifting-equipment-operators' ELSE 'qualified-machinery-personnel' END`
+
 // All availability changes lock the serial row first. The subsequent
 // overlap query runs as a new statement against the committed calendar.
 func (c rentalEligibility) check(ctx context.Context, tx pgx.Tx, t domainkit.RentalTerms, buyer ids.ID, out bool) error {
@@ -157,10 +163,7 @@ func (c rentalEligibility) check(ctx context.Context, tx pgx.Tx, t domainkit.Ren
  JOIN artisan_services s ON s.id=t.service_id JOIN provider_taxonomy_nodes n ON n.id=s.service_type_id
  WHERE b.id=$1 AND b.state='CONFIRMED' AND b.visit_state IN ('SCHEDULED','CHECKED_IN','WORKING') AND b.buyer_ref=$2
  AND t.region=$3 AND t.starts_at<=$4 AND t.ends_at>=$5 AND t.closed_at IS NULL
- AND n.key='artisan/manpower-property-support/equipment-operators/operators/'||
- CASE WHEN $6::text LIKE '%/excavators' THEN 'excavator-operators' WHEN $6 LIKE '%/cranes' THEN 'crane-operators'
- WHEN $6 LIKE '%/forklifts' THEN 'forklift-operators' WHEN $6 LIKE '%/concrete-%' THEN 'concrete-equipment-operators'
- WHEN $6 LIKE '%/scaffolding-access-lifting/%' THEN 'lifting-equipment-operators' ELSE 'qualified-machinery-personnel' END
+ AND n.key=`+strings.ReplaceAll(operatorTrade, "$3", "$6")+`
  FOR UPDATE OF b FOR SHARE OF t`, *t.Operator, buyer, t.Region, t.Start, t.End, equipment).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return workerChanged()

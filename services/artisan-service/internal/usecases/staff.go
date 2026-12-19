@@ -89,11 +89,17 @@ func checkStaffGrant(ctx context.Context, tx pgx.Tx, g *staffGrant) error {
 		}
 	}
 	if g.Warehouse != nil || seen["VENDOR_REPORTS"] || seen["VENDOR_PRICING"] {
+		if e := requireIntake(ctx, tx, vendorRole, g.Workspace); e != nil {
+			return e
+		}
 		if e := staffRole(ctx, tx, g.Workspace, "VENDOR"); e != nil {
 			return e
 		}
 	}
 	if seen["ARTISAN_REPORTS"] || seen["ARTISAN_FIELD"] {
+		if e := requireIntake(ctx, tx, Role, g.Workspace); e != nil {
+			return e
+		}
 		return staffRole(ctx, tx, g.Workspace, "ARTISAN")
 	}
 	return nil

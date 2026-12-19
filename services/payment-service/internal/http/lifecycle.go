@@ -136,6 +136,16 @@ func (h handler) registerLifecycle(r chi.Router) {
 			respond(w, r, v, e)
 		}
 	})
+	r.Post("/crew-collections", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.CrewCollection) {
+		v, e := h.l.CollectCrew(r.Context(), in)
+		respond(w, r, v, e)
+	}))
+	r.Get("/crew-collections/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.CrewBacking(r.Context(), id)
+			respond(w, r, v, e)
+		}
+	})
 	r.Post("/delivery-collections", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.DeliveryCollection) {
 		v, e := h.l.CollectDelivery(r.Context(), in)
 		respond(w, r, v, e)
