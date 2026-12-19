@@ -273,7 +273,7 @@ func exerciseInstallation(t *testing.T, partner, team bool, purposes ...bool) {
 		const category = "artisan/electrical-energy-mechanical-services/solar-backup-power"
 		typ := ids.MustParse("bb171893-6883-5c6a-846c-5ca3b55cd73d")
 		policy := ids.New()
-		exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id) VALUES($1,$2,1,1,now(),'{"retired":false}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
+		exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id) VALUES($1,$2,1,1,now(),'{"retired":false,"listing_modes":["BOOKING","RECURRING"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
 		role, c, v := ids.New(), ids.New(), ids.New()
 		exec(`INSERT INTO provider_role_grants(id,workspace_id,role,state) VALUES($1,$2,'ARTISAN','ACTIVE')`, role, workspace)
 		exec(`INSERT INTO provider_category_verification_cases(id,workspace_id,application_flow_id,provider_role,category_key,opened_by,verification_id,evidence_media_ids)

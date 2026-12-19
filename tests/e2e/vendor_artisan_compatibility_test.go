@@ -421,7 +421,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("GET", servicePath, legacySession.AccessToken, nil, "", 404)
 	revision := map[string]int{"version": 1}
 	call("POST", servicePath+"/submit", session.AccessToken, revision, ids.New().String(), 403)
-	tradePolicy := map[string]any{"aliases": []string{"Wall fitting"}, "collections": []string{"Finishing"}, "category_type_id": tradeLeaf, "role": "ARTISAN", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"BOOKING", "QUOTE"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"}}
+	tradePolicy := map[string]any{"aliases": []string{"Wall fitting"}, "collections": []string{"Finishing"}, "category_type_id": tradeLeaf, "role": "ARTISAN", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"BOOKING", "RECURRING", "QUOTE"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"}}
 	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", policyPath+"drafts", tradePolicy, "", ids.New().String()), 201).data(t, &rule)
 	tradeRule := policyPath + rule.ID
 	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", tradeRule+"/submit", map[string]string{"digest": rule.Digest}, "", ids.New().String()), 200)

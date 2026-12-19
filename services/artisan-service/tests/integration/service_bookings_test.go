@@ -242,7 +242,7 @@ func exerciseVisitModel(t *testing.T, urgent, team, recurringCrew, trade, compen
 	}
 	policy := ids.New()
 	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
- VALUES($1,$2,1,1,now(),'{"retired":false,"aliases":["Wall fitting"],"collections":["Finishing"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
+ VALUES($1,$2,1,1,now(),'{"retired":false,"listing_modes":["BOOKING","RECURRING","QUOTE","EMERGENCY"],"aliases":["Wall fitting"],"collections":["Finishing"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
 	owner := k.Account("artisan-calendar@example.test")
 	walletOwner.Store(owner)
 	exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
@@ -576,7 +576,11 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	revoked.Store(false)
 	accepted := call(buyer, path+"/accept", accept)
 	expect(accepted, 200)
-	if origin := jobSourceView(t, k, owner, path, 200); origin["source"] != "BOOKING" || origin["request_id"] != nil {
+	wantSource := "BOOKING"
+	if recurringCrew {
+		wantSource = "RECURRING"
+	}
+	if origin := jobSourceView(t, k, owner, path, 200); origin["source"] != wantSource || origin["request_id"] != nil || origin["booking_id"] != path || origin["approval_by"] != "MARKETPLACE_CUSTOMER" {
 		t.Fatal(origin)
 	}
 	expect(call(buyer, path+"/accept", accept), 409)

@@ -59,7 +59,7 @@ func (s *svc) addServiceSlot(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, slotChanged()
 		}
 		var service domainkit.PublicService
-		rows, e := tx.Query(ctx, publicOfferings+" AND s.id=$1 FOR SHARE OF s,g,cg,r,l,c,w,a,draft", id)
+		rows, e := tx.Query(ctx, publicOfferings+" AND s.id=$1 AND (NOT $2::boolean OR p.policy->'listing_modes' ? 'RECURRING') FOR SHARE OF s,g,cg,r,l,c,w,a,draft", id, input.Repeat != nil)
 		if e != nil {
 			return domainkit.Change{}, e
 		}

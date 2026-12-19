@@ -58,7 +58,7 @@ func (j *plumbingJourney) registerTrade() {
 	const root = "/vendor-artisan/categories/"
 	rule := j.admin(false, root+"drafts", map[string]any{
 		"category_type_id": plumbingType, "role": "ARTISAN", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute),
-		"listing_modes": []string{"BOOKING", "QUOTE", "EMERGENCY"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"},
+		"listing_modes": []string{"BOOKING", "RECURRING", "QUOTE", "EMERGENCY"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"},
 	}, 201)
 	policy := rule["id"].(string)
 	j.admin(false, root+policy+"/submit", map[string]any{"digest": rule["digest"]}, 200)

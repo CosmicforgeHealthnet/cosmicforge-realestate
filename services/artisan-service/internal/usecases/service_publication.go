@@ -53,14 +53,41 @@ func offeringAccess(ctx context.Context, db querier, o offering, lock bool) (pub
 			return scope, err
 		}
 	}
-	var refs []ids.ID
-	if rule.Role != Role || len(rule.Regions) > 0 && (len(o.Areas) == 0 || !policySelection(o.Areas, rule.Regions)) || !dispatchPolicy(o, rule) || !slices.Contains(rule.Modes, o.Mode) || slices.Contains(rule.RequiredProofs, "SAFETY") && len(o.Safety) == 0 ||
-		slices.Contains(rule.RequiredProofs, "CERTIFICATION") && (json.Unmarshal(o.Attributes["qualification_refs"], &refs) != nil || len(refs) == 0) {
-		return scope, apperrors.Unprocessable("SERVICE_POLICY", "Check approved modes, safety and qualification requirements.")
+	if !servicePolicyAllows(o, rule) {
+		return scope, apperrors.Unprocessable("SERVICE_POLICY", "Check approved modes, service areas, safety and qualification requirements.")
 	}
 	b, err := json.Marshal(o.offeringDraft)
 	scope.Digest = security.SHA256Hex(b)
 	return scope, err
+}
+
+// A booking with a repeat option needs explicit permission for both modes.
+// Category verification does not substitute for required listing evidence.
+func servicePolicyAllows(o offering, rule domainkit.ProviderPolicy) bool {
+	if rule.Retired || rule.Role != Role || rule.TypeID != o.Type || rule.SchemaVersion != o.Schema ||
+		!slices.Contains(rule.Modes, o.Mode) || !dispatchPolicy(o, rule) ||
+		len(rule.Regions) > 0 && (len(o.Areas) == 0 || !policySelection(o.Areas, rule.Regions)) {
+		return false
+	}
+	if (o.Mode == "RECURRING" || o.Mode == "BOOKING" && string(o.Attributes["recurring_available"]) == "true") &&
+		(!slices.Contains(rule.Modes, "RECURRING") || string(o.Attributes["recurring_available"]) != "true") {
+		return false
+	}
+	if slices.Contains(rule.RequiredProofs, "SAFETY") && len(o.Safety) == 0 {
+		return false
+	}
+	if slices.Contains(rule.RequiredProofs, "CERTIFICATION") {
+		var refs []ids.ID
+		if json.Unmarshal(o.Attributes["qualification_refs"], &refs) != nil || len(refs) == 0 {
+			return false
+		}
+		for _, ref := range refs {
+			if ref.ValidateV7() != nil {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (s *svc) transitionOffering(action string) http.HandlerFunc {

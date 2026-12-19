@@ -69,7 +69,7 @@ func TestVendorCleaningAgencyRealProcess(t *testing.T) {
 	const categories = "/vendor-artisan/categories/"
 	rule := agency.admin(false, categories+"drafts", map[string]any{
 		"category_type_id": regularCleaning, "role": "ARTISAN", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute),
-		"listing_modes": []string{"BOOKING", "QUOTE"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"},
+		"listing_modes": []string{"BOOKING", "RECURRING", "QUOTE"}, "conditions": []string{}, "required_proofs": []string{"LEGAL", "CATEGORY", "CERTIFICATION"},
 	}, 201)
 	policy := rule["id"].(string)
 	agency.admin(false, categories+policy+"/submit", map[string]any{"digest": rule["digest"]}, 200)
