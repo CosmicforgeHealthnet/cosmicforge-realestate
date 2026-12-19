@@ -1,0 +1,427 @@
+{
+  "repository": "CosmicforgeHealthnet/cosmicforge-realestate",
+  "branch": "staging",
+  "sha": "113a9179ca63a4601b479d9666f3cdc0f34153c4",
+  "gates": {
+    "backend": {
+      "id": 50450794423,
+      "run_attempt": 1,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50450794423",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-12-19T06:42:58Z"
+    },
+    "contracts": {
+      "id": 50450794390,
+      "run_attempt": 1,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50450794390",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-12-19T05:50:19Z"
+    },
+    "security": {
+      "id": 50450794447,
+      "run_attempt": 1,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50450794447",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-12-19T05:50:28Z"
+    },
+    "images": {
+      "id": 50450794472,
+      "run_attempt": 1,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50450794472",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-12-19T05:53:53Z"
+    },
+    "structure": {
+      "id": 50450794445,
+      "run_attempt": 1,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50450794445",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-12-19T05:48:25Z"
+    }
+  },
+  "image_manifest_sha256": "c0b495e6ddaa156ed749c604c059bb87bf9d516fbe82b711d857f64172dfe939",
+  "images": {
+    "ADMIN_SERVICE_DIGEST": "sha256:defc22cce5aec18ccb2dee18a87d1bc96e44b20717dfb661e7307a15931dabff",
+    "API_GATEWAY_DIGEST": "sha256:b27ee611d5ea8d2d4634f4103577bd7166e6efed8752c43f97c8f8674b665be4",
+    "ARTISAN_SERVICE_DIGEST": "sha256:6715f0424d325eec1b6f21f721b65377b8795c324f7d92bbb2dd06672a4a0a2e",
+    "BUSINESS_OPERATIONS_SERVICE_DIGEST": "sha256:78d0c2abeb0e5d49101b23f9cc8280a7e9f065117fef1645f9946ff69712d286",
+    "INDIVIDUAL_OWNER_SERVICE_DIGEST": "sha256:2fd3f494631fed0a755d1ecd730733f8736d6445f307f52af154279dfdd28566",
+    "MARKETPLACE_SERVICE_DIGEST": "sha256:9315f91ab5f8dbd03e212f1b346ecf7ae61ef9629cd4a51ed86c2984130e6c4c",
+    "MEDIA_DOCUMENT_SERVICE_DIGEST": "sha256:2a8a87688670b8dcfb9af1061404f85c27e06ce406f8c0efb5fe823799000725",
+    "NOTIFICATION_SERVICE_DIGEST": "sha256:c7fe04038706255a5b1de7ceeb51636fc4cfa80834c4fa1012eb537b1a45bd46",
+    "PAYMENT_SERVICE_DIGEST": "sha256:bc9dde5b525ea6a1e71a6f18fafc9bdf41cabb65f209c375db642308a4eb102f",
+    "PROFESSIONAL_SERVICES_SERVICE_DIGEST": "sha256:622bc90a0d2b58ca57b18f42a84f39c02a21e4a326bede32fd3533e1fa7871bd",
+    "PROPERTY_MANAGER_SERVICE_DIGEST": "sha256:1a4317aab4d11409fb2e4fe8acd51324cba67fd721f377823a2cd02a5928c6d9",
+    "VERIFICATION_SERVICE_DIGEST": "sha256:010ca6387f4e2f6cc83ddf5be39b4bc3882b4387fa3252e0fe6573fb374aebf8"
+  },
+  "staging_check": {
+    "source": "scripts/ci/check-provider-staging.py",
+    "result": "pass",
+    "checker_sha256": "d1d6dba2bf698d70d69a96945b78ea9d0652570c5cb2e400f502f4d93b73956b"
+  },
+  "five_gates_passed": true,
+  "test_logs_sha256": {
+    "backend-tests-0/test-results.jsonl": "07e8ffd71cfabea8a1c19448d28c3ca09ced17f47a166794d660ff88590948cd",
+    "backend-tests-1/test-results.jsonl": "d53bf9c412950c2fcf4e23d47bd36fe966e210c6790eeccb1671f875029d6c5a",
+    "backend-tests-10/test-results.jsonl": "eac216b36d6f85ba4c3541ad7296fd62b551d7e22ec01d5653f96239466e1609",
+    "backend-tests-11/test-results.jsonl": "23289611cc22265c3aca90173bd1c4642334843298ef2eea250c37469ff88579",
+    "backend-tests-12/test-results.jsonl": "e29503bc240177914dd672453a39516f9cc29a69b7410e446ce2ce23075bc91a",
+    "backend-tests-2/test-results.jsonl": "724095e4cd7eceab82af5ad786248458a608c40741e665cb34fb787c6161b5d2",
+    "backend-tests-3/test-results.jsonl": "b21daa8dc8aa5779f7879d092704bb922f6326d97bb6efe8ac66e83bfe7c7959",
+    "backend-tests-4/test-results.jsonl": "dfea3948065beb81bafdabca70ab829e166aaff275a487c7b734e7b447a389f1",
+    "backend-tests-5/test-results.jsonl": "51eb094ef128d8f369655bd1f746773ebd689c57930700397c16cdc93dd5637d",
+    "backend-tests-6/test-results.jsonl": "04a850340417a3ed23c91af1f12ab78abf4021cac1145992f6c0ebafa8672134",
+    "backend-tests-7/test-results.jsonl": "62c419424f024efe7ee72ea1c0445e4b5cea6d275f38b6e8629a80147d32cf9f",
+    "backend-tests-8/test-results.jsonl": "47f095895dbad9c1c64a230540634c20b684fc3baf5d5af7c2892770472aa1a0",
+    "backend-tests-9/test-results.jsonl": "b8e186fd8354eed8106e5689b804e37f10c02115773fc59d96d9813921d22877",
+    "backend-tests-e2e-platform/test-results.jsonl": "4ee81d191941db12f29489d756a79c2cab48ae16ac65d24b64e7825f6df737e8",
+    "backend-tests-e2e-provider/test-results.jsonl": "3d3d2fabda73ce387846a042e117e97e16eef02852a875368944175d9fd6519c"
+  },
+  "outboxes": [
+    {
+      "test": "TestProviderPrivacyClosureRealProcess",
+      "service": "verification-service",
+      "total": 20,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderPrivacyClosureRealProcess",
+      "service": "media-document-service",
+      "total": 33,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderPrivacyClosureRealProcess",
+      "service": "artisan-service",
+      "total": 145,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderPrivacyClosureRealProcess",
+      "service": "admin-service",
+      "total": 37,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderPrivacyClosureRealProcess",
+      "service": "notification-service",
+      "total": 88,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderReplayRealProcess",
+      "service": "verification-service",
+      "total": 0,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderReplayRealProcess",
+      "service": "media-document-service",
+      "total": 0,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderReplayRealProcess",
+      "service": "artisan-service",
+      "total": 6,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderReplayRealProcess",
+      "service": "admin-service",
+      "total": 2,
+      "pending": 0,
+      "dead": 0
+    },
+    {
+      "test": "TestProviderReplayRealProcess",
+      "service": "notification-service",
+      "total": 4,
+      "pending": 0,
+      "dead": 0
+    }
+  ],
+  "contention": [
+    "contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=2.398148044s requests_per_second=41.70 p50=2.262144573s p95=2.304756973s max=2.38859349s os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=2.31403152s requests_per_second=43.21 p50=2.187922448s p95=2.217634395s max=2.294806382s os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=crew requests=100 outcomes=map[201:1 409:99] elapsed=458.590767ms requests_per_second=218.06 p50=437.613888ms p95=454.802741ms max=456.81199ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=otp requests=12 outcomes=map[200:1 400:11] elapsed=51.205546ms requests_per_second=234.35 p50=46.44258ms p95=51.162091ms max=51.162091ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=103.570269ms requests_per_second=19.31 p50=26.269493ms p95=103.497611ms max=103.497611ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=rental requests=100 outcomes=map[200:1 409:99] elapsed=2.000614547s requests_per_second=49.98 p50=1.945014151s p95=1.979404345s max=1.997240779s os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=102.24529ms requests_per_second=19.56 p50=23.646017ms p95=102.229569ms max=102.229569ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=102.057726ms requests_per_second=19.60 p50=15.477897ms p95=102.044065ms max=102.044065ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=109.461487ms requests_per_second=18.27 p50=25.012499ms p95=109.438643ms max=109.438643ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=102.545212ms requests_per_second=19.50 p50=24.808158ms p95=102.532359ms max=102.532359ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=emergency-follow-up requests=12 outcomes=map[200:1 409:11] elapsed=39.06124ms requests_per_second=307.21 p50=32.595055ms p95=38.338915ms max=38.338915ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=crew requests=100 outcomes=map[201:1 409:99] elapsed=426.3288ms requests_per_second=234.56 p50=390.752018ms p95=417.043658ms max=424.586549ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=2.32342772s requests_per_second=43.04 p50=2.175408373s p95=2.233330819s max=2.32091464s os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=gateway_stock requests=100 outcomes=map[201:1 409:99] elapsed=625.582787ms requests_per_second=159.85 p50=546.790822ms p95=617.086293ms max=621.854014ms os=linux arch=amd64 cpus=4 gomaxprocs=4",
+    "contention=gateway_coupon requests=2 outcomes=map[200:1 409:1] elapsed=191.299427ms requests_per_second=10.45 p50=109.242361ms p95=191.254195ms max=191.254195ms os=linux arch=amd64 cpus=4 gomaxprocs=4"
+  ],
+  "unverified_checks": [],
+  "scope": "PARTIAL",
+  "review_counts": {
+    "journeys": {
+      "DONE": 41,
+      "IN_PROGRESS": 2
+    },
+    "requirements": {
+      "DONE": 408,
+      "IN_PROGRESS": 20
+    }
+  },
+  "test_totals": {
+    "pass": 1262
+  },
+  "process_tests": {
+    "TestAdminFinancialPolicyAuthoringAcrossServices": {
+      "result": "pass",
+      "seconds": 155.94
+    },
+    "TestCombinedCheckoutRealProcess": {
+      "result": "pass",
+      "seconds": 519.32
+    },
+    "TestCrossPlatformBootsEveryOwningService": {
+      "result": "pass",
+      "seconds": 48.55
+    },
+    "TestCrossServiceCertificationFlows": {
+      "result": "pass",
+      "seconds": 183.65
+    },
+    "TestCrossServiceTenantIsolationAndConcurrentInventory": {
+      "result": "pass",
+      "seconds": 65.88
+    },
+    "TestFoundationPlatformEndToEnd": {
+      "result": "pass",
+      "seconds": 14.62
+    },
+    "TestMarketplaceBusinessSupplyContractRealProcess": {
+      "result": "pass",
+      "seconds": 4.76
+    },
+    "TestOriginalInstrumentRefundDouble": {
+      "result": "pass",
+      "seconds": 0.01
+    },
+    "TestOwnerAccountJourneyThroughGateway": {
+      "result": "pass",
+      "seconds": 11.02
+    },
+    "TestOwnerConsumedFamiliesLiveAcrossRealProducers": {
+      "result": "pass",
+      "seconds": 55.63
+    },
+    "TestOwnerConsumesRealProducerEvents": {
+      "result": "pass",
+      "seconds": 22.29
+    },
+    "TestOwnerDomainJourneyThroughGateway": {
+      "result": "pass",
+      "seconds": 10.43
+    },
+    "TestOwnerFunctionalJourneyWithRealServices": {
+      "result": "pass",
+      "seconds": 24.91
+    },
+    "TestOwnerListenerCollision": {
+      "result": "pass",
+      "seconds": 0.01
+    },
+    "TestOwnerRealProcessTracingAndReadinessRecovery": {
+      "result": "pass",
+      "seconds": 19.87
+    },
+    "TestPMGatewayForgedTokensAndMassAssignmentRealProcess": {
+      "result": "pass",
+      "seconds": 49.16
+    },
+    "TestPMJ01RegistrationVerificationPublicationAndSearchRealProcess": {
+      "result": "pass",
+      "seconds": 51.78
+    },
+    "TestPMJ02FirmKYBStaffCatalogueReplacementRealProcess": {
+      "result": "pass",
+      "seconds": 50.11
+    },
+    "TestPMJ03J05J06J21AppointmentToHandoverRealProcess": {
+      "result": "pass",
+      "seconds": 40.94
+    },
+    "TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess": {
+      "result": "pass",
+      "seconds": 121.31
+    },
+    "TestPMJ07BusinessListingViewingApplicationRealProcess": {
+      "result": "pass",
+      "seconds": 54.53
+    },
+    "TestPMJ07DelegatedListingViewingApplicationRealProcess": {
+      "result": "pass",
+      "seconds": 39.68
+    },
+    "TestPMJ08BusinessTenancyRenewalRealProcess": {
+      "result": "pass",
+      "seconds": 55.11
+    },
+    "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess": {
+      "result": "pass",
+      "seconds": 39.97
+    },
+    "TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess": {
+      "result": "pass",
+      "seconds": 39.82
+    },
+    "TestPMJ10BusinessMaintenanceArtisanRealProcess": {
+      "result": "pass",
+      "seconds": 90.72
+    },
+    "TestPMJ10MaintenanceArtisanCollectionRealProcess": {
+      "result": "pass",
+      "seconds": 45.46
+    },
+    "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess": {
+      "result": "pass",
+      "seconds": 45.72
+    },
+    "TestPMJ11LandFitOutProfessionalRealProcess": {
+      "result": "pass",
+      "seconds": 39.82
+    },
+    "TestPMJ12SaleOfferDiligenceDataRoomClosingRealProcess": {
+      "result": "pass",
+      "seconds": 39.44
+    },
+    "TestPMJ13ShortletStayTurnoverDamageReportRealProcess": {
+      "result": "pass",
+      "seconds": 39.31
+    },
+    "TestPMJ14BusinessHotelOperationsRealProcess": {
+      "result": "pass",
+      "seconds": 110.43
+    },
+    "TestPMJ15ManagerFeePaidByOwnerRealProcess": {
+      "result": "pass",
+      "seconds": 108.76
+    },
+    "TestPMJ16ReportReviewComplaintAppealRealProcess": {
+      "result": "pass",
+      "seconds": 113.81
+    },
+    "TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess": {
+      "result": "pass",
+      "seconds": 39.74
+    },
+    "TestPMJ18KeyCustodyAccessGrantAndCompromiseRealProcess": {
+      "result": "pass",
+      "seconds": 41.35
+    },
+    "TestPMJ19InsuranceIncidentClaimNoFabricatedSettlementRealProcess": {
+      "result": "pass",
+      "seconds": 39.19
+    },
+    "TestPMJ20DelegatedCommandsAndRevocationRealProcess": {
+      "result": "pass",
+      "seconds": 38.88
+    },
+    "TestPMJ22EventResilienceAndWorkerRestartRealProcess": {
+      "result": "pass",
+      "seconds": 63.05
+    },
+    "TestProviderPrivacyClosureRealProcess": {
+      "result": "pass",
+      "seconds": 423.59
+    },
+    "TestProviderReplayRealProcess": {
+      "result": "pass",
+      "seconds": 65.15
+    },
+    "TestVendorArtisanPublicRouteCompatibility": {
+      "result": "pass",
+      "seconds": 820.44
+    },
+    "TestVendorCleaningAgencyRealProcess": {
+      "result": "pass",
+      "seconds": 180.14
+    },
+    "TestVendorEmergencyAndRecurringRealProcess": {
+      "result": "pass",
+      "seconds": 552.07
+    },
+    "TestVendorRentalAndVerifiedReviewRealProcess": {
+      "result": "pass",
+      "seconds": 559.3
+    }
+  },
+  "note": "Pre-cutover checkpoint. Raw artifacts stay outside the source tree. The five successful workflows and complete named test results apply only to this revision.",
+  "verified_load_scenarios": [
+    "crew",
+    "rental",
+    "role_pause",
+    "stock"
+  ],
+  "review_gaps": [
+    "VA01-02",
+    "VA01-T",
+    "VA52-01",
+    "VA52-03",
+    "VA52-A",
+    "VA52-T",
+    "VA54-T",
+    "VA55-01",
+    "VA55-02",
+    "VA55-03",
+    "VA55-D",
+    "VA55-A",
+    "VA55-E",
+    "VA55-T",
+    "VA56-02",
+    "VA56-03",
+    "VA56-D",
+    "VA56-A",
+    "VA56-E",
+    "VA56-T",
+    "J39",
+    "J43"
+  ],
+  "nonpassing_cases": 0,
+  "incomplete_scope": [
+    "VA01-02",
+    "VA01-T",
+    "VA52-01",
+    "VA52-03",
+    "VA52-A",
+    "VA52-T",
+    "VA54-T",
+    "VA55-01",
+    "VA55-02",
+    "VA55-03",
+    "VA55-D",
+    "VA55-A",
+    "VA55-E",
+    "VA55-T",
+    "VA56-02",
+    "VA56-03",
+    "VA56-D",
+    "VA56-A",
+    "VA56-E",
+    "VA56-T",
+    "J39",
+    "J43"
+  ]
+}

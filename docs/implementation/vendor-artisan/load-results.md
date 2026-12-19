@@ -1,5 +1,28 @@
 # Load and conflict results
 
+## Staging 113a917
+
+The [same-SHA record](checkpoint-113a917.json) includes the four contention scenarios. Stock, equipment and crew each admitted one claimant and rejected the remaining 99. The role-pause run admitted none. Median, p95 and maximum duration are for the observed test machine and include contention. These results provide no estimate of production capacity.
+
+```text
+contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=2.398148044s requests_per_second=41.70 p50=2.262144573s p95=2.304756973s max=2.38859349s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=2.31403152s requests_per_second=43.21 p50=2.187922448s p95=2.217634395s max=2.294806382s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=crew requests=100 outcomes=map[201:1 409:99] elapsed=458.590767ms requests_per_second=218.06 p50=437.613888ms p95=454.802741ms max=456.81199ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=otp requests=12 outcomes=map[200:1 400:11] elapsed=51.205546ms requests_per_second=234.35 p50=46.44258ms p95=51.162091ms max=51.162091ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=103.570269ms requests_per_second=19.31 p50=26.269493ms p95=103.497611ms max=103.497611ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=100 outcomes=map[200:1 409:99] elapsed=2.000614547s requests_per_second=49.98 p50=1.945014151s p95=1.979404345s max=1.997240779s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=102.24529ms requests_per_second=19.56 p50=23.646017ms p95=102.229569ms max=102.229569ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=102.057726ms requests_per_second=19.60 p50=15.477897ms p95=102.044065ms max=102.044065ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=109.461487ms requests_per_second=18.27 p50=25.012499ms p95=109.438643ms max=109.438643ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=102.545212ms requests_per_second=19.50 p50=24.808158ms p95=102.532359ms max=102.532359ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=emergency-follow-up requests=12 outcomes=map[200:1 409:11] elapsed=39.06124ms requests_per_second=307.21 p50=32.595055ms p95=38.338915ms max=38.338915ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=crew requests=100 outcomes=map[201:1 409:99] elapsed=426.3288ms requests_per_second=234.56 p50=390.752018ms p95=417.043658ms max=424.586549ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=2.32342772s requests_per_second=43.04 p50=2.175408373s p95=2.233330819s max=2.32091464s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=gateway_stock requests=100 outcomes=map[201:1 409:99] elapsed=625.582787ms requests_per_second=159.85 p50=546.790822ms p95=617.086293ms max=621.854014ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=gateway_coupon requests=2 outcomes=map[200:1 409:1] elapsed=191.299427ms requests_per_second=10.45 p50=109.242361ms p95=191.254195ms max=191.254195ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+```
+
+
 ## Staging commit ce45664af9fc18f1cf8e1c66e93c876947bf1629
 
 The [Backend run](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50385631088) passed with PostgreSQL 16, Redis and independent race-instrumented processes. These are the contention measurements extracted from its Provider and gateway artifacts. Latencies are for the observed test population. The two-request samples cannot estimate production tail latency.

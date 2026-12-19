@@ -4,6 +4,12 @@
 
 The recorded evidence covers development checkpoints. A release must have a single staging SHA with all internal requirements and journeys accepted and all five gates successful. No release, host change or activation is recorded here.
 
+## Pre-cutover checkpoint 113a917
+
+The [evidence record](checkpoint-113a917.json) covers [113a917](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/113a9179ca63a4601b479d9666f3cdc0f34153c4). All five workflows passed. GitHub reported 1,262 passing top-level tests, including 45 process tests. The fifteen log hashes, twelve image digests, load measurements and per-service outbox observations are recorded with their workflow URLs. No skipped or failed tests or outstanding observed deliveries were reported.
+
+The compatibility gate covered the populated version 4 to 204 upgrade, database restore, replay, original issuer, both gateway aliases and signed cross-service reads. This revision still used the original Provider module and image. The source and image replacement needs separate validation on its own commit.
+
 ## Staging checkpoint 33e340a
 
 The [checkpoint record](checkpoint-33e340a.json) binds the twelve image digests and fifteen test log hashes to [33e340a](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/33e340a475f67950d0f62b86d75c09f672c9da3e). All 1,167 top-level tests passed, including 44 process tests. The hosted Provider suite covered populated upgrade, restore and replay, Owner event consumption, routing through both prefixes and downstream work. Architecture, Backend, Security and Images passed.
