@@ -531,7 +531,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	}
 	available(1)
 	exerciseServicePreview(t, k, buyer, service, "BOOKING_ESTIMATE")
-	for filter, want := range map[string]int{"min_price_minor=150000&max_price_minor=150000&skill=repairs&min_capacity=1": 1, "min_price_minor=150001": 0, "max_price_minor=149999": 0, "min_rating=5": 0, "min_capacity=2": 0, "skill=roofing": 0} {
+	for filter, want := range map[string]int{"attribute_filter=%7B%22recurring_available%22%3Atrue%7D": 1, "attribute_filter=%7B%22recurring_available%22%3Afalse%7D": 0, "min_price_minor=150000&max_price_minor=150000&skill=repairs&min_capacity=1": 1, "min_price_minor=150001": 0, "max_price_minor=149999": 0, "min_rating=5": 0, "min_capacity=2": 0, "skill=roofing": 0} {
 		r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/services?available=true&service_type_id="+typ.String()+"&"+filter, "", nil)
 		expect(r, 200)
 		if len(r.Items()) != want {
@@ -674,7 +674,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	recoverAction := func(action string, version int64, digest string) domaintest.Response {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+key+"/visit/"+action, ids.New().String(), domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: version, Detail: "Review missed appointment", Digest: digest}})
 	}
-	expect(recoverAction("no-show", 2, ""), 200)
+	quotedServiceCall(t, k, buyer, "occurrences/"+key+"/report-missed", ids.New().String(), domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: 2, Detail: "No worker attended"}}, 200)
 	propose := func(version int64, start time.Time) domaintest.Response {
 		return k.Actor(owner, "POST", "/artisan/bookings/"+key+"/visit/propose-return", ids.New().String(), domainkit.VisitInput{Version: version, Start: &start, Detail: "Replacement visit without additional cost"})
 	}
@@ -1187,6 +1187,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	}
 	if !urgent {
 		exerciseInvoicePeriod(t, k, owner, nextID, buyer, workspace.(string), &status, &paymentObserved, wallet)
+		if !trade {
+			exerciseOccurrenceChange(t, k, owner, buyer, nextID)
+		}
 		exerciseQuotedTermination(t, k, buyer, nextID, nextDigest)
 		if !trade {
 			exerciseServiceAddons(t, k, owner, buyer, quoteService)

@@ -34,7 +34,7 @@ func (s *svc) servicePreview(w http.ResponseWriter, r *http.Request) {
 		Draft offeringDraft `json:"draft"`
 	}
 	var facets []domainkit.CategoryFacet
-	e = s.discover(r, q, directoryServices, &list, &facets, q.Mode, false, q.MinPrice, q.MaxPrice, q.MinRating, q.MinCapacity, q.Skill, pref.lat, pref.lon, pref.property, (*ids.ID)(nil), pref.start, pref.end, false)
+	e = s.discover(r, q, directoryServices, &list, &facets, q.Mode, false, q.MinPrice, q.MaxPrice, q.MinRating, q.MinCapacity, q.Skill, pref.lat, pref.lon, pref.property, (*ids.ID)(nil), pref.start, pref.end, false, nil)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return

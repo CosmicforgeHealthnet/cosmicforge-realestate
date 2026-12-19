@@ -125,6 +125,9 @@ func (s *svc) visit(action string) http.HandlerFunc {
 				return apperrors.Unavailable("Visit unavailable.")
 			}
 			path := "/internal/v1/vendor-artisan/bookings/" + id.String() + "/visit/" + action
+			if action == "reschedule" || action == "decline-reschedule" || action == "report-missed" {
+				path = "/internal/v1/vendor-artisan/occurrences/" + id.String() + "/" + action
+			}
 			actor := domainkit.ActorID(ctx)
 			key := security.SHA256Hex([]byte(actor.String() + ":" + path + ":" + r.Header.Get("Idempotency-Key")))
 			body := domainkit.BuyerVisit{Buyer: actor, VisitInput: input}
@@ -133,7 +136,7 @@ func (s *svc) visit(action string) http.HandlerFunc {
 			}
 			d := response.Data
 			validDecline := action == "decline-return" && (d.State == "NO_SHOW" || d.State == "ACCESS_DENIED" || d.State == "REWORK")
-			if d.ID != id || d.Version != input.Version+1 || action == "raise-cap" && (!input.AuthorizeCap || d.Cap != input.Cap || d.Cap <= input.PreviousCap) || !validDecline && d.State != map[string]string{"accept-return": "SCHEDULED", "authorize": "SCHEDULED", "revoke": "SCHEDULED", "no-show": "NO_SHOW", "accept": "COMPLETED", "rework": "REWORK", "approve-change": "PAUSED", "raise-cap": "PAUSED", "decline-change": "PAUSED"}[action] {
+			if d.ID != id || d.Version != input.Version+1 || action == "raise-cap" && (!input.AuthorizeCap || d.Cap != input.Cap || d.Cap <= input.PreviousCap) || !validDecline && d.State != map[string]string{"reschedule": "SCHEDULED", "decline-reschedule": "SCHEDULED", "report-missed": "NO_SHOW", "accept-return": "SCHEDULED", "authorize": "SCHEDULED", "revoke": "SCHEDULED", "no-show": "NO_SHOW", "accept": "COMPLETED", "rework": "REWORK", "approve-change": "PAUSED", "raise-cap": "PAUSED", "decline-change": "PAUSED"}[action] {
 				return apperrors.Conflict("VISIT_CHANGED", "Refresh the appointment.")
 			}
 			return nil

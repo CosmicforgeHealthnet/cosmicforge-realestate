@@ -94,31 +94,40 @@ func (s *svc) visitTerms(ctx context.Context, d domainkit.BookingPayment) (booki
 	return t, nil
 }
 
-func (s *svc) startBookingPayment(ctx context.Context, t bookingTerms) error {
+func (s *svc) lockBookingPayment(ctx context.Context, t bookingTerms) (ids.ID, string, error) {
 	buyer := domainkit.ActorID(ctx)
 	wallet, email, e := s.checkoutWallet(ctx, buyer)
 	if e != nil {
-		return e
+		return ids.Nil, "", e
 	}
 	id := t.Charge.Booking
 	key := "visit-" + t.Payment.String()
 	q := commercePaymentQuote{ID: t.Payment, Expires: t.Expires, Domain: "marketplace", Business: "booking:" + id.String(), Wallet: wallet, Type: "CUSTOMER", Consent: "visit:" + t.Terms, Party: "marketplace:" + buyer.String(), Digest: t.Terms, Agreement: id.String(), AgreementVersion: t.Charge.Agreement, Policy: t.Policy.ID, Currency: "NGN", Country: "NG", Schedule: "ONE_TIME", Amount: t.Amount, Lines: t.Components}
 	var locked commercePaymentQuote
 	if e = s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/locked-quotes", Body: q, IdempotencyKey: key}, &locked); e != nil {
-		return httpx.ToAppError(e)
+		return ids.Nil, "", httpx.ToAppError(e)
 	}
 	if !reflect.DeepEqual(q, locked) {
-		return checkoutChanged()
+		return ids.Nil, "", checkoutChanged()
 	}
 	var ack struct{ Data domainkit.BookingPayment }
 	if e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: visitChargePath(id), Body: t.BookingConsent, IdempotencyKey: key}, &ack); e != nil {
-		return httpx.ToAppError(e)
+		return ids.Nil, "", httpx.ToAppError(e)
 	}
 	if ack.Data.BookingCharge != t.Charge || ack.Data.State != "PENDING" || ack.Data.Terms != t.Terms {
-		return checkoutChanged()
+		return ids.Nil, "", checkoutChanged()
 	}
+	return wallet, email, nil
+}
+
+func (s *svc) startBookingPayment(ctx context.Context, t bookingTerms) error {
+	wallet, email, e := s.lockBookingPayment(ctx, t)
+	if e != nil {
+		return e
+	}
+	key := "visit-" + t.Payment.String()
 	if e = s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: key, Body: map[string]any{
-		"locked_quote_id": t.Payment, "wallet_id": wallet, "amount_minor": t.Amount, "currency": "NGN", "country": "NG", "category": t.Policy.Key, "evidence_ref": q.Digest, "policy_version": t.Policy.Version, "email": email, "requires_custody": t.Policy.Custody,
+		"locked_quote_id": t.Payment, "wallet_id": wallet, "amount_minor": t.Amount, "currency": "NGN", "country": "NG", "category": t.Policy.Key, "evidence_ref": t.Terms, "policy_version": t.Policy.Version, "email": email, "requires_custody": t.Policy.Custody,
 	}}, nil); e != nil {
 		return httpx.ToAppError(e)
 	}

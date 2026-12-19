@@ -188,6 +188,19 @@ func exerciseCataloguePath(t *testing.T, run commerceScenario, extra *extraSuppl
 		run(t, k, owners[a.Variant], owners[b.Variant], depots[a.Variant], a)
 		return
 	}
+	for _, filter := range []struct {
+		q         string
+		status, n int
+	}{
+		{"%7B%22unit_of_sale%22%3A%22BAG%22%7D", 200, 2},
+		{"%7B%22unit_of_sale%22%3A%22KG%22%7D", 200, 0},
+		{"%7B%22batch_ref%22%3A%22other%22%7D", 400, 0},
+	} {
+		r := k.Service(platform.MarketplaceService, ids.Nil, "GET", "/vendor-artisan/products?category_type_id="+typ.String()+"&attribute_filter="+filter.q, "", nil)
+		if r.Status != filter.status || r.Status == 200 && len(r.Items()) != filter.n {
+			t.Fatal("product attribute match", r.Status, string(r.Raw))
+		}
+	}
 	const base = "/vendor-artisan/commerce/"
 	call := func(buyer ids.ID, path string, body any) domaintest.Response {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", base+path, ids.New().String(), body)

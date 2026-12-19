@@ -171,6 +171,9 @@ func (c rentalEligibility) check(ctx context.Context, tx pgx.Tx, t domainkit.Ren
 	if err != nil {
 		return err
 	}
+	if err = installationFrozen(ctx, tx, id); err != nil {
+		return err
+	}
 	if err = requireClearance(ctx, tx, id, "rental"); err != nil {
 		return err
 	}

@@ -417,3 +417,49 @@ func (h *harness) appointment(o *owner, id ids.ID) usecases.AppointmentView {
 	r.data(h.t, &v)
 	return v
 }
+
+func TestMaintenanceReassignedPayer(t *testing.T) {
+	h := newHarness(t, withPayment)
+	o := h.register(true)
+	p := h.createProperty(o, "5 Masonry Lane")
+	manager := h.activeManager(o, p.ID, 5000000, 1000000, "NOTIFY_OWNER")
+	opened := h.post(o, "/maintenance", map[string]any{"property_id": p.ID, "title": "Inspect wall", "description": "Crack in the outer wall", "category": "PLUMBING", "priority": "NORMAL"})
+	h.expect(opened, 201, "")
+	var m usecases.MaintenanceView
+	opened.data(t, &m)
+	path := "/maintenance/" + m.ID.String()
+	triage := func(responsible string) {
+		t.Helper()
+		h.expect(h.write(o, "PATCH", path, m.Version, map[string]any{"priority": "NORMAL", "responsibility": responsible}), 200, "")
+		m = h.maintenance(o, m.ID)
+	}
+	triage("OWNER")
+	h.expect(h.post(o, path+"/request-quotes", map[string]any{"sourcing": "PLATFORM"}), 200, "")
+	provider := artisan()
+	quote := map[string]any{"external_quote_ref": "wall-maintenance", "provider_display_name": "Contracted worker", "scope": "Seal the crack", "amount_minor": 10000, "currency": "NGN"}
+	h.expect(h.asProvider(provider, path+"/provider-quotes", quote), 200, "")
+	m = h.maintenance(o, m.ID)
+	if m.Status != "APPROVAL_PENDING" || len(m.Quotes) != 1 {
+		t.Fatal("missing quote")
+	}
+	approve := map[string]any{"decision": "APPROVE", "quote_id": m.Quotes[0].ID, "payment_collection": "PLATFORM", "exceed_budget": true}
+	triage("TENANT")
+	quote["external_quote_ref"] = "wall-after-reassignment"
+	h.expect(h.asProvider(provider, path+"/provider-quotes", quote), 409, "NOT_OWNER_RESPONSIBILITY")
+	h.expect(h.post(o, path+"/approve", approve), 409, "NOT_OWNER_RESPONSIBILITY")
+	h.expect(h.do(call{method: "POST", path: internal + "/managed" + path + "/approve", as: platform.PropertyManagerService, delegate: manager, key: key(), body: approve}), 409, "NOT_OWNER_RESPONSIBILITY")
+	approve["payment_collection"] = "OFF_PLATFORM"
+	h.expect(h.post(o, path+"/approve", approve), 409, "NOT_OWNER_RESPONSIBILITY")
+	m = h.maintenance(o, m.ID)
+	if m.Job != nil || len(m.Approvals) != 0 || len(m.Quotes) != 1 || m.Status != "APPROVAL_PENDING" || m.Responsibility != "TENANT" {
+		t.Fatal("owner or manager assigned a tenant obligation")
+	}
+	h.expect(h.post(o, path+"/approve", map[string]any{"decision": "REJECT"}), 200, "")
+	m = h.maintenance(o, m.ID)
+	triage("OWNER")
+	h.expect(h.asProvider(provider, path+"/provider-quotes", quote), 200, "")
+	m = h.maintenance(o, m.ID)
+	if m.Status != "APPROVAL_PENDING" || len(m.Quotes) != 2 {
+		t.Fatal("fresh owner request blocked")
+	}
+}

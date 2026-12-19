@@ -339,6 +339,7 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 			"VENDOR_ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService],
 		}
 		extra[platform.ArtisanService] = append(extra[platform.ArtisanService], "INDIVIDUAL_OWNER_SERVICE_URL", p.internal[platform.IndividualOwnerService])
+		extra[platform.MarketplaceService] = append(extra[platform.MarketplaceService], "INDIVIDUAL_OWNER_SERVICE_URL", p.internal[platform.IndividualOwnerService])
 	}
 	with := func(m map[string]string, kv ...string) map[string]string {
 		for i := 0; i < len(kv); i += 2 {

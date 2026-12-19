@@ -1119,6 +1119,15 @@ type MaintenanceRequest struct {
 	ManagerRecommendation []byte
 }
 
+type MaintenanceResidentReport struct {
+	RequestID     ids.ID
+	ActorRef      ids.ID
+	IssueRef      ids.ID
+	TenancyID     *ids.ID
+	BookingID     *ids.ID
+	ReceiptDigest string
+}
+
 type MaintenanceWarranty struct {
 	ID             ids.ID
 	RequestID      ids.ID

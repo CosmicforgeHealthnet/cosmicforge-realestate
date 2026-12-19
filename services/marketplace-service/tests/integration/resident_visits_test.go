@@ -88,3 +88,45 @@ func TestMarketplaceResidentComplaints(t *testing.T) {
 	post(domainkit.ResidentFeedbackCommand{ResidentComplaint: in, EmailHash: strings.Repeat("a", 64)}, 400, 1)
 	post(in, 202, 2)
 }
+
+func TestMarketplaceResidentMaintenanceIntake(t *testing.T) {
+	k := domaintest.New(t, platform.MarketplaceService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App { return customer.NewWith(rt, customer.Deps{}) })
+	guest := k.Account("current-guest@example.test")
+	occupancy, request := ids.New(), ids.New()
+	path := "/resident-issues/" + occupancy.String()
+	input := domainkit.ResidentIssue{Reference: ids.New(), Relationship: "GUEST", Category: "ELECTRICAL", Priority: "EMERGENCY", Description: "Breaker tripped"}
+	var calls atomic.Int32
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		if c.Actor != guest || c.Caller != platform.MarketplaceService || c.Method != "POST" || c.Path != domainkit.OwnerPrefix+path || len(c.Key) != 64 || c.Body["issue_ref"] != input.Reference.String() {
+			t.Error("wrong resident delegation")
+		}
+		digest := input.Fingerprint(guest, occupancy)
+		if calls.Add(1) == 1 {
+			digest = input.Fingerprint(ids.New(), occupancy)
+		}
+		return 202, map[string]any{"request_id": request, "issue_ref": input.Reference, "receipt_digest": digest, "submission_status": "RECEIVED", "owner_contact": "private"}
+	}
+	post := func(body any, key string, want int) domaintest.Response {
+		t.Helper()
+		r := k.Actor(guest, "POST", path, key, body)
+		if r.Status != want {
+			t.Fatalf("expected %d, received %d %s", want, r.Status, r.Raw)
+		}
+		return r
+	}
+	post(map[string]any{"property_id": ids.New(), "payer": "OWNER"}, ids.New().String(), 400)
+	invalid := input
+	invalid.Relationship = "OWNER"
+	post(invalid, ids.New().String(), 400)
+	post(input, ids.New().String(), 409)
+	key := ids.New().String()
+	for range 2 {
+		r := post(input, key, 202)
+		if r.Data()["request_id"] != request.String() || r.Data()["safety_notice"] == nil || strings.Contains(string(r.Raw), "private") || strings.Contains(string(r.Raw), "receipt_digest") || strings.Contains(string(r.Raw), input.Description) {
+			t.Fatal("incorrect intake disclosure")
+		}
+	}
+	if calls.Load() != 2 {
+		t.Fatal("replayed issue reached source")
+	}
+}

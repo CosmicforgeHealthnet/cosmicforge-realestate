@@ -53,6 +53,24 @@ func TestResidentVisitAuthority(t *testing.T) {
 		}
 		return out
 	}
+
+	report := func(as platform.Service, who *serviceauth.Delegation, occupancy ids.ID, in domainkit.ResidentIssue, want int) domainkit.ResidentIssueReceipt {
+		t.Helper()
+		r := h.do(call{method: "POST", path: internal + "/resident-issues/" + occupancy.String(), as: as, delegate: who, key: key(), body: in})
+		h.expect(r, want, "")
+		var out domainkit.ResidentIssueReceipt
+		if want == 202 {
+			r.data(t, &out)
+			if out.ID.ValidateV7() != nil || out.Reference != in.Reference || out.Status != "RECEIVED" || out.Receipt != in.Fingerprint(who.ActorID, occupancy) || strings.Contains(string(r.body), p.ID.String()) || strings.Contains(string(r.body), who.ActorID.String()) || strings.Contains(string(r.body), in.Description) {
+				t.Fatal("crossed or excessive report receipt")
+			}
+		}
+		return out
+	}
+	tenantIssue := domainkit.ResidentIssue{Reference: ids.New(), Relationship: "TENANT", Category: "PLUMBING", Priority: "HIGH", Description: "Broken bathroom fitting"}
+	guestIssue := domainkit.ResidentIssue{Reference: ids.New(), Relationship: "GUEST", Category: "ELECTRICAL", Priority: "EMERGENCY", Description: "Failed circuit breaker"}
+	const marketplace = platform.MarketplaceService
+	report(marketplace, tenant, lease, tenantIssue, 404)
 	const caller = platform.ArtisanService
 	read(caller, tenant, lease, "TENANT", 404)
 	h.expect(h.post(o, "/tenancies/"+lease.String()+"/move-in", nil), 200, "")
@@ -68,10 +86,36 @@ func TestResidentVisitAuthority(t *testing.T) {
 	h.expect(h.post(o, path+"/publish", nil), 200, "")
 	h.expect(h.write(o, "PUT", path+"/shortlet/settings", 0, shortletSettings("OFF_PLATFORM", true, false)), 200, "")
 	b := h.requestBooking(guest, bookingBody(h.listing(o, l.ID), dayN(now, 2), dayN(now, 4), "Visitor"))
+	report(marketplace, guest, b.ID, guestIssue, 404)
 	read(caller, guest, b.ID, "GUEST", 404)
 	h.clock.advance(2 * 24 * time.Hour)
 	h.relogin(o)
 	h.checkIn(o, b.ID)
+	report(caller, tenant, lease, tenantIssue, 403)
+	report(marketplace, guest, lease, tenantIssue, 404)
+	report(marketplace, tenant, b.ID, guestIssue, 404)
+	report(marketplace, guest, b.ID, tenantIssue, 404)
+	for _, item := range []struct {
+		who             *serviceauth.Delegation
+		occupancy, unit ids.ID
+		in              domainkit.ResidentIssue
+	}{{tenant, lease, flat, tenantIssue}, {guest, b.ID, room, guestIssue}} {
+		out := report(marketplace, item.who, item.occupancy, item.in, 202)
+		if got := report(marketplace, item.who, item.occupancy, item.in, 202); got != out {
+			t.Fatal("duplicate intake")
+		}
+		item.in.Description = "Different scope"
+		report(marketplace, item.who, item.occupancy, item.in, 409)
+		request := h.maintenance(o, out.ID)
+		if request.Status != "OPEN" || request.Responsibility != "PENDING_REVIEW" || request.UnitID == nil || *request.UnitID != item.unit || request.ReportedByType != item.in.Relationship || request.Job != nil || len(request.Quotes) != 0 || len(request.Approvals) != 0 || h.outboxTypes(out.ID)["maintenance.request.created.v1"] != 0 {
+			t.Fatal("report bypassed responsibility or property authority")
+		}
+		if h.count("SELECT count(*) FROM maintenance_resident_reports WHERE issue_ref=$1", item.in.Reference) != 1 {
+			t.Fatal("duplicate resident report")
+		}
+		h.expect(h.post(o, "/maintenance/"+out.ID.String()+"/request-quotes", map[string]any{"sourcing": "PLATFORM"}), 409, "INVALID_STATE_TRANSITION")
+	}
+
 	supply := func(unit *ids.ID) domainkit.SupplyOrder {
 		t.Helper()
 		revision := h.count("SELECT version FROM ownership_records WHERE property_id=$1 AND is_primary", p.ID)
@@ -139,6 +183,10 @@ func TestResidentVisitAuthority(t *testing.T) {
 	h.clock.advance(35 * 24 * time.Hour)
 	h.relogin(o)
 	h.secure(o)
+	tenantIssue.Reference = ids.New()
+	guestIssue.Reference = ids.New()
+	report(marketplace, tenant, lease, tenantIssue, 404)
+	report(marketplace, guest, b.ID, guestIssue, 404)
 	afterStay, afterLease := supply(&room), supply(&flat)
 	h.clock.advance(time.Minute)
 	for _, scope := range []struct {

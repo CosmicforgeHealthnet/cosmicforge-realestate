@@ -102,6 +102,12 @@ func exerciseQuotedTermination(t *testing.T, k *domaintest.Kit, buyer, id ids.ID
 	if c.State != "TERMINATED" || c.Approval == nil || !c.Approval.Matches(id) || c.Approval.Terms.Cycle != "MONTHLY" || total != 153500 || count != 1 || n != 3 || len(c.Visits) != 3 {
 		t.Fatal("statement lost its approved terms or invoice", string(result.Raw))
 	}
+	var leaked bool
+	if e := k.RT.Pool.QueryRow(t.Context(), `SELECT EXISTS(SELECT FROM artisan_service_bookings b
+ JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_return_visits r ON r.replacement_slot=t.id
+ WHERE b.contract_id=$1 AND b.state='CANCELLED' AND r.reschedule AND t.closed_at IS NULL)`, id).Scan(&leaked); e != nil || leaked {
+		t.Fatal("cancelled private date exposed", e)
+	}
 	for _, v := range c.Visits {
 		if (v.ID == id && (v.State != "CONFIRMED" || v.Visit != "COMPLETED" || v.Invoice == nil)) || (v.ID != id && v.State != "CANCELLED") {
 			t.Fatal("termination affected history", v)

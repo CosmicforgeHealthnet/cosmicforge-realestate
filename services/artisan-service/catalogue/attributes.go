@@ -13,13 +13,14 @@ import (
 )
 
 type Attribute struct {
-	Key       string       `json:"key"`
-	Type      string       `json:"type"`
-	Required  bool         `json:"required"`
-	Options   []string     `json:"options"`
-	Minimum   *json.Number `json:"minimum"`
-	Exclusive *json.Number `json:"minimum_exclusive"`
-	Maximum   *json.Number `json:"maximum"`
+	Filterable bool         `json:"filterable"`
+	Key        string       `json:"key"`
+	Type       string       `json:"type"`
+	Required   bool         `json:"required"`
+	Options    []string     `json:"options"`
+	Minimum    *json.Number `json:"minimum"`
+	Exclusive  *json.Number `json:"minimum_exclusive"`
+	Maximum    *json.Number `json:"maximum"`
 }
 
 // Keep the decimal representation through validation and subsequent storage.

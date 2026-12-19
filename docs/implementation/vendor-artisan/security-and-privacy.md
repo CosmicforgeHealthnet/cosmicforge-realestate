@@ -6,6 +6,16 @@ The [routing decision](../../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) binds
 
 An access challenge expires after ten minutes, with a one-minute resend delay and five code attempts. Keep VENDOR_ARTISAN_OTP_KEY behind a protected secret reference shared by the API and worker. Use the same mailbox challenge for the specified purpose only. Recovery revokes prior sessions. Address changes require current step-up and proof of access to the replacement mailbox. An unknown recovery address must not reveal account existence. Never include a code, session token or signing material in a test report.
 
+## Recovery assistance
+
+A caller can include `request_review: true` in the mailbox recovery request. Known and unknown addresses receive the same challenge response. Within the resend cooldown, the caller can add a request to an existing challenge. The queue accepts one referral per matching active account in 24 hours and suppresses duplicates while pending. It sends a separate opaque case reference and subject to Admin, excluding the address, challenge ID and code. Check the source, subject and request binding on the signed receipt. A failure retries with the same case key. After six unsuccessful attempts the referral enters EXHAUSTED for operational review.
+
+A referral is an unverified request for support. Independently establish identity before providing assistance. A decision cannot issue a token, set a password, transfer an account, change an address or release a payment. Successful mailbox verification remains a separate command.
+
+## Withdrawal and outstanding obligations
+
+The affected capability and active category show WITHDRAWING while the closure review is open. The original signed authority and terms remain available for servicing. New business checks lock the workspace and read pending intake restrictions again before committing. Other roles stay available unless closure covers the workspace. A pending point-of-sale shift blocks completion. Clerks can still count an existing till, and variance approval requires a distinct authorized reviewer. Recheck active obligations, payment clearance, legal holds and the current Admin decision at completion. TestProviderPrivacyAndClosure and TestMultiSellerCommitments exercise these boundaries.
+
 ## Directory and evidence
 
 An owner uploads a logo or gallery item specifically as `PROFILE_IMAGE` for Vendor or `SERVICE_PROFILE_IMAGE` for Artisan. The owner includes `logo_media_id` and up to twelve distinct `gallery_media_ids` in the profile details. The service checks upload ownership, purpose, workspace and scan state before moderation and again before publication. Showroom labels are public names. Customer locations, personal phone numbers and private access instructions do not belong in them. Contact choices are IN_APP, BOOKING or REQUEST_QUOTE. A company can set `link_other_role` on both revisions. Only two independently eligible and published profiles in the same company may reference each other.

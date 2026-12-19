@@ -354,6 +354,15 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 					return Intent{}, e
 				}
 			}
+			if in.Category == "ARTISAN_RECURRING" && domain == "marketplace" {
+				var reserved bool
+				if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM period_wallet_approvals WHERE quote_id=$1 AND state IN ('SCHEDULED','DEBITED'))`, *in.LockedQuoteID).Scan(&reserved); e != nil {
+					return Intent{}, e
+				}
+				if reserved {
+					return Intent{}, core.Fail(409, "PERIOD_ALREADY_AUTHORIZED")
+				}
+			}
 			if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_WHOLESALE" || in.Category == "MIXED_GOODS_SERVICES") && domain == "marketplace" {
 				var locked ids.ID
 				if err := tx.QueryRow(ctx, `SELECT q.quote_id FROM locked_quotes q JOIN goods_commitments g USING(quote_id) WHERE q.quote_id=$1 FOR UPDATE OF q`, *in.LockedQuoteID).Scan(&locked); err != nil {

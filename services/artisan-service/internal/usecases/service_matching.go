@@ -78,7 +78,7 @@ func servicePreferences(r *http.Request, q discoveryFilter) (matchPreferences, e
 
 const rankedDirectoryResults = `), ranked AS (
  SELECT m.id,m.item,row_number() OVER (ORDER BY
-   (m.id=$23::uuid) DESC NULLS LAST,
+   (m.id=$24::uuid) DESC NULLS LAST,
    (lower(m.item->>'name')=lower($15)) DESC,
    rating.rating DESC NULLS LAST, rating.review_count DESC NULLS LAST,
    (m.item->>'approximate_distance_km')::integer ASC NULLS LAST,

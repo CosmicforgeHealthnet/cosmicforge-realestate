@@ -169,6 +169,7 @@ SERVICES = {
             ("POST", "/combined/confirm", "actor", "Accept the reviewed goods and labour fee and tax breakdown. Payment requires separate explicit consent.", {"version":I,"digest":S,"collect_in_person":B}, 200),
             ("POST", "/combined/cancel", "actor", "Release both unpaid reservations.", {"version":I}, 200),
             ("GET", "/combined/transactions/{id}", "actor", "Read the buyer's package checkout, seller order and booking states.", None, 200),
+            ("POST", "/combined/transactions/{id}/installation-review", "actor", "Request independent review of unstarted package labour after eligibility loss. Preserve the goods and shipment.", {"booking_id":UUID,"amount_minor":I,"request_refund":{"const":True,"type":"boolean"}}, 202),
             ("POST", "/combined/transactions/{id}/release", "actor", "Authorize release of the exact net installer earnings after accepting the work report. Goods earnings remain separate.", {"booking_id":UUID,"report_digest":{"type":"string","minLength":64,"maxLength":64},"amount_minor":I,"authorize_release":B}, 200),
             ("GET", "/commerce-checkouts", "actor", "Resume up to 50 current goods checkouts for this buyer, with reservations first.", None, 200),
             ("POST", "/commerce-checkouts", "actor", "Snapshot selected cart lines for an independent goods checkout.", {"cart_line_ids":{**UUIDS, "maxItems":50}}, 201),
@@ -252,6 +253,9 @@ SERVICES = {
             ("POST", "/pos-charges/{id}/release", "actor", "Confirm handover against a funded receipt to release register earnings.", {"payment_id":UUID,"terms_digest":S,"amount_minor":I,"authorize":{"const":True}},200),
             ("GET", "/service-bookings/{id}/payment", "actor", "Review labour, materials, call-out, tax, fees and visit policy.", None, 200),
             ("POST", "/service-bookings/{id}/payment", "actor", "Pay one accepted visit from the delegated Marketplace wallet.", {"payment_id":UUID,"terms_digest":S,"amount_minor":I,"authorize":{"const":True}}, 200),
+            ("POST", "/service-bookings/{id}/payment/schedule", "actor", "Schedule one accepted recurring visit against the buyer's funded wallet pool. No subsequent visits are authorized.", {"payment_id":UUID,"terms_digest":S,"amount_minor":I,"currency":{"const":"NGN"},"pool_id":UUID,"deduct_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"authorize":{"const":True}}, 200),
+            ("GET", "/service-period-payments/{id}", "actor", "Review the buyer's payment by its original identifier.", None, 200),
+            ("POST", "/service-period-payments/{id}/cancel", "actor", "Cancel an unprocessed service-period approval without cancelling the underlying appointment.", {"booking_id":UUID}, 200),
             ("POST", "/service-bookings/{id}/payment/status", "actor", "Read settlement and reconcile verified visit allocations.", None, 200),
             ("POST", "/service-bookings/{id}/payment/release", "actor", "Release funded visit lines against accepted report evidence.", {"payment_id":UUID,"terms_digest":S,"amount_minor":I,"authorize":{"const":True}}, 200),
             ("POST", "/service-bookings/{id}/visit/authorize", "actor", "Record visit action authorize.", {"version":I,"code":S}, 200),
@@ -269,6 +273,9 @@ SERVICES = {
             ("POST", "/service-bookings/{id}/visit/decline-change", "actor", "Record change order action decline-change.", {"version":I,"detail":S,"digest":S}, 200),
             ("POST", "/service-bookings/{id}/evidence", "actor", "Request a temporary link for one photograph in your visit history.", {"version":I,"index":I}, 200),
             ("GET", "/services/{id}/price-preview","actor","Read an indicative price for a measured service, recurring visit, assessment fee or emergency callout. Quantity uses decimal text with up to three decimals. Use the published unit for measured rates. Separate acceptance is required.", None, 200),
+            ("POST", "/occurrences/{id}/reschedule", "actor", "Accept the exact proposed date for your scheduled recurring appointment.", {"version":I,"detail":S,"digest":S}, 200),
+            ("POST", "/occurrences/{id}/decline-reschedule", "actor", "Decline the exact change and retain the accepted date.", {"version":I,"detail":S,"digest":S}, 200),
+            ("POST", "/occurrences/{id}/report-missed", "actor", "Report a missed appointment after its scheduled window ends.", {"version":I,"detail":S}, 200),
             ("GET", "/service-contracts/{id}/quote", "actor", "Read the held schedule and proposed invoice cycle before accepting.", None, 200),
             ("POST", "/service-contracts/{id}/accept", "actor", "Approve the exact held schedule and invoice quote. Optionally associate your completed maintenance checkout for the same service. Payment authorization is separate.", {"version":I,"digest":S,"contract_quote_digest":S,"maintenance_checkout_id":UUID}, 200),
             ("POST", "/service-contracts/{id}/terminate", "actor", "Stop future service visits without cancelling historical obligations.", {"version":I,"digest":S,"reason":S}, 200),
@@ -284,6 +291,7 @@ SERVICES = {
             ("GET", "/catalogue/products/{id}/reviews", "public", "Read moderated product reviews and per-dimension sample counts.", None, 200),
             ("GET", "/catalogue/services/{id}/reviews", "public", "Read moderated service reviews and per-dimension sample counts.", None, 200),
             ("GET", "/risk/alerts", "actor", "Read active category restrictions affecting your in-progress purchases and jobs.", None, 200),
+            ("POST", "/resident-issues/{id}", "actor", "Report a repair to the Individual Owner using a current tenancy or checked-in stay. Use a unique issue_ref and repeat the same report to recover a receipt. No job assignment or emergency dispatch.", {"issue_ref":UUID,"relationship":{"type":"string","enum":["TENANT","GUEST"]},"priority":{"type":"string","enum":["LOW","NORMAL","HIGH","EMERGENCY"]},"category":{"type":"string","pattern":"^[A-Z][A-Z0-9_]{1,39}$"},"description":{"type":"string","minLength":3,"maxLength":1500}}, 202),
             ("GET", "/resident-visits/{id}", "actor", "Read unit service arrivals and own reviews and complaints for a signed tenancy or short-let booking. Continue while next_before is present.", None, 200),
             ("POST", "/resident-visits/{id}", "actor", "Report a visit, submit an independent public review of completed work or appeal a decision within a verified occupancy.", {"public_review":{"type":"object","required":["independent_unpaid","dimensions"],"additionalProperties":False,"properties":{"independent_unpaid":{"type":"boolean","enum":[True]},"dimensions":{"type":"object","required":["quality"],"additionalProperties":False,"properties":{k:{"type":"integer","minimum":1,"maximum":5} for k in ("quality","cost_accuracy","punctuality","communication","safety","warranty","cleanliness","workmanship")}}}},"command_id":UUID,"version":I,"reason":S,"detail":S,"appeal_of":UUID,"evidence_media_ids":{"type":"array","maxItems":8,"uniqueItems":True,"items":UUID}}, 202),
             ("GET", "/complaints", "actor", "Read own incidents, eligible policy references and complaints.", None, 200),
@@ -662,6 +670,7 @@ SERVICES = {
             ("POST", "/artisan/bookings/{id}/visit/propose-return", "account", "Record return visit action propose-return.", {"version":I,"detail":S,"starts_at":TIME}, 200),
             ("POST", "/artisan/bookings/{id}/visit/propose-change", "account", "Record change order action propose-change.", {"version":I,"detail":S,"addition_minor":I,"media_ids":UUIDS}, 200),
             ("POST", "/artisan/bookings/{id}/visit/withdraw-change", "account", "Record change order action withdraw-change.", {"version":I,"detail":S,"digest":S}, 200),
+            ("POST", "/artisan/occurrences/{id}/reschedule", "account", "Propose a new start for a future solo occurrence. The original slot remains reserved until the customer agrees.", {"version":I,"starts_at":TIME,"detail":S}, 200),
             ("POST", "/artisan/contracts/quote", "account", "Offer invoice terms for an immutable held schedule. Requires approval by the original customer.", {"booking_id":UUID,"version":I,"booking_digest":S,"invoice_cycle":{"type":"string","enum":["PER_VISIT","WEEKLY","MONTHLY"]}}, 201),
             ("GET", "/artisan/contracts", "account", "Read scoped service agreements and occurrence, payment and alert states.", None, 200),
             ("GET", "/artisan/contracts/{id}/occurrences", "account", "Read scoped service agreements and occurrence, payment and alert states.", None, 200),
@@ -975,6 +984,7 @@ SERVICES = {
             ("POST", "/vendor-artisan/project-supply/{id}/visit/accept", "Professional Services only. Use the visit booking ID. The contractor controls entry. Only the independent inspector can decide the submitted trade report."),
             ("POST", "/vendor-artisan/project-supply/{id}/visit/rework", "Professional Services only. Use the visit booking ID. The contractor controls entry. Only the independent inspector can decide the submitted trade report."),
             ("GET", "/vendor-artisan/combined/packages", "Marketplace buyer reads current mixed offers."),
+            ("POST", "/vendor-artisan/combined/transactions/{id}/installation-review", "Refer original, unstarted package labour and its tax for independent financial review after eligibility loss."),
             ("GET", "/vendor-artisan/combined/transactions/{id}", "Read a delegated Marketplace buyer's original package obligations."),
             ("POST", "/vendor-artisan/combined/checkout", "Create a digest-bound buyer quote for a verified package and available installation slot."),
             ("POST", "/vendor-artisan/commerce/quotes", "Marketplace requests a signed product subtotal for the buyer and checkout. No reservation, tax, shipping or payment."),
@@ -1005,6 +1015,9 @@ SERVICES = {
             ("POST", "/vendor-artisan/bookings/{id}/visit/decline-change", "Signed buyer change order decision decline-change."),
             ("POST", "/vendor-artisan/bookings/{id}/evidence", "Read one buyer-scoped visit photograph."),
             ("GET", "/vendor-artisan/contracts/{id}/quote", "Read a held quote for the original customer."),
+            ("POST", "/vendor-artisan/occurrences/{id}/reschedule", "Signed Marketplace buyer confirms the changed future occurrence by digest."),
+            ("POST", "/vendor-artisan/occurrences/{id}/decline-reschedule", "Signed Marketplace buyer declines the proposed change."),
+            ("POST", "/vendor-artisan/occurrences/{id}/report-missed", "Signed Marketplace buyer reports a missed occurrence."),
             ("POST", "/vendor-artisan/contracts/{id}/accept", "Confirm a quoted schedule for its verified buyer."),
             ("POST", "/vendor-artisan/contracts/{id}/terminate", "Stop future service visits for the original customer."),
             ("GET", "/vendor-artisan/contracts", "Read scoped service agreements and occurrence, payment and alert states."),
@@ -1497,6 +1510,8 @@ def openapi(domain, cfg):
             allowed=["PICKED","PACKED","READY","ACCEPTED","DAMAGED","SHORTAGE","CANCELLED"] if path.endswith("shipments") else ["REQUESTED","AUTHORIZED","RECEIVED","INSPECTED","DECLINED","PENDING_PAYMENT","REFUNDED","FAILED","REPLACED"]
             for name in ("workspace_id","warehouse_id","order_id","state","before"):
                 params.append({"name":name,"in":"query","required":name=="workspace_id","schema":{"type":"string","enum":allowed} if name=="state" else UUID})
+        if path in ("/catalogue/services", "/vendor-artisan/services", "/catalogue/products", "/vendor-artisan/products"):
+            params.append({"name":"attribute_filter","in":"query","required":False,"schema":{"type":"string","maxLength":2048},"description":"URL-encoded JSON object with up to eight typed filter_fields from the chosen service_type_id or category_type_id. All predicates must match the same service or SKU."})
         if path in ("/catalogue/services", "/vendor-artisan/services"):
             for name in ("q","region","category_key","service_type_id","collection","mode","available","min_price_minor","max_price_minor","min_rating","min_capacity","skill","cursor","limit","property_type","ranked","preferred_service_id","exclude_service_id","lat_e1","lon_e1","starts_after","starts_before"):
                 filter_schema={"min_price_minor":{"type":"integer","minimum":1},"max_price_minor":{"type":"integer","minimum":1},"min_rating":{"type":"integer","minimum":1,"maximum":5},"min_capacity":{"type":"integer","minimum":1,"maximum":1000},"limit":{"type":"integer","minimum":1,"maximum":50},"available":B,"service_type_id":UUID,"cursor":UUID,"ranked":B,"preferred_service_id":UUID,"exclude_service_id":UUID,"starts_after":TIME,"starts_before":TIME,**DISPATCH_AREA["properties"]}.get(name,S)
@@ -1547,7 +1562,7 @@ def openapi(domain, cfg):
                 op["requestBody"]["content"]["application/json"]["schema"]["not"]={"required":["maintenance","equipment_id"],"properties":{"maintenance":{"const":True}}}
             if path in ("/combined/packages/{id}/partnership","/combined/transactions/{id}/installation-earnings"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"]=list(body)
-            if path=="/combined/transactions/{id}/release":
+            if path in ("/combined/transactions/{id}/release","/combined/transactions/{id}/installation-review","/service-bookings/{id}/payment/schedule","/service-period-payments/{id}/cancel"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
             if path.startswith(("/custom-orders","/vendor/custom-orders","/vendor/production-orders")):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k != "serial"]

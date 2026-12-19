@@ -21,6 +21,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
+func TestInstallationReview(t *testing.T)  { exerciseInstallation(t, true, false, false, true) }
 func TestMaintenancePackage(t *testing.T)  { exerciseInstallation(t, false, false, true) }
 func TestSolarPackage(t *testing.T)        { exerciseInstallation(t, false, false) }
 func TestPartnerInstallation(t *testing.T) { exerciseInstallation(t, true, false) }
@@ -100,11 +101,17 @@ func exerciseInstallation(t *testing.T, partner, team bool, purposes ...bool) {
 	}))
 	defer verify.Close()
 	var status, partnerAccount, partnerBooking atomic.Value
+	var remedyResponse atomic.Value
+	var reviewCases atomic.Int32
 	var roles atomic.Int32
 	wallet, identity := ids.New(), ids.New()
 	installerWallet, installerIdentity := ids.New(), ids.New()
 	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		if r.Method == "GET" && strings.Contains(r.URL.Path, "goods-return-reviews/") {
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": remedyResponse.Load()})
+			return
+		}
 		if partner && r.Method == "GET" && strings.Contains(r.URL.Path, "provider-wallets/") {
 			if !strings.HasSuffix(r.URL.Path, partnerBooking.Load().(ids.ID).String()) {
 				t.Error("wrong wallet read")
@@ -150,6 +157,17 @@ func exerciseInstallation(t *testing.T, partner, team bool, purposes ...bool) {
 			} else {
 				t.Errorf("wrong authority %v", b)
 			}
+		case "/internal/v1/goods-return-reviews":
+			if b["amount_minor"] != 204.0 || b["booking_id"] == nil || b["variant_id"] == nil || b["allocation_id"] == nil {
+				t.Error("wrong review", b)
+			}
+			b["state"] = "PENDING_PAYMENT"
+			remedyResponse.Store(b)
+		case "/internal/v1/cases":
+			if b["title"] != "Review unstarted package work" || b["kind"] != "FINANCIAL_REMEDY" || b["amount_minor"] != 204.0 || b["attributes"].(map[string]any)["installation"] == nil {
+				t.Error("wrong financial case", b)
+			}
+			reviewCases.Add(1)
 		case "/internal/v1/goods-commitments":
 			if categories, ok := b["component_categories"].(map[string]any); !ok || len(categories) != 2 {
 				t.Error("missing component authority", b)
@@ -272,6 +290,7 @@ func exerciseInstallation(t *testing.T, partner, team bool, purposes ...bool) {
 		payload := map[string]any{"workspace_id": workspace, "service_type_id": typ, "capacity": 1, "service_areas": []string{"NG-LA"}, "price_model": "FIXED", "mode": "BOOKING", "rate_minor": 200, "currency": "NGN", "scope": "Install solar kit", "attributes": map[string]any{"duration_minutes": 50, "property_type": []string{"RESIDENTIAL"}}}
 		if maintenance {
 			payload["scope"] = "Inspect, service and test the installed solar kit"
+			payload["attributes"].(map[string]any)["recurring_available"] = true
 		}
 		if team {
 			payload["attributes"].(map[string]any)["headcount"] = 2
@@ -476,6 +495,63 @@ func exerciseInstallation(t *testing.T, partner, team bool, purposes ...bool) {
 	}
 	if v := expect(market(buyer, path, nil), 200); v["order_state"] != "PAID" || v["booking_state"] != "CONFIRMED" || v["allocation_id"] != allocation.String() || v["visit_state"] == "COMPLETED" {
 		t.Fatal("incorrect mixed state", v)
+	}
+	if len(purposes) > 1 && purposes[1] {
+		request := map[string]any{"booking_id": booking, "amount_minor": 204, "request_refund": true}
+		review := path + "/installation-review"
+		expect(market(buyer, review, request), 409)
+		exec("UPDATE provider_role_grants SET state='PAUSED' WHERE role='ARTISAN' AND workspace_id=$1", installerWorkspace)
+		expect(market(first.Buyer, review, request), 409)
+		request["amount_minor"] = 200
+		expect(market(buyer, review, request), 409)
+		request["amount_minor"] = 204
+		exec("INSERT INTO artisan_visit_codes(digest,booking_id,expires_at) VALUES(repeat('a',64),$1,now()+interval '10 minutes')", booking)
+		v := expect(market(buyer, review, request), 202)
+		var revoked bool
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT revoked_at IS NOT NULL FROM artisan_visit_codes WHERE booking_id=$1", booking).Scan(&revoked); err != nil || !revoked {
+			t.Fatal("old entry code remains active", err)
+		}
+		exec("UPDATE provider_role_grants SET state='ACTIVE' WHERE role='ARTISAN' AND workspace_id=$1", installerWorkspace)
+		resp := market(buyer, "bookings/"+booking.String()+"/visit/authorize", domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: 2, Code: "1234567890abcdef"}})
+		expect(resp, 409)
+		if !strings.Contains(string(resp.Raw), "PACKAGE_CHANGED") {
+			t.Fatal("visit bypassed installation freeze", string(resp.Raw))
+		}
+		if v["booking_id"] != booking.String() || v["state"] != "PENDING_PAYMENT" {
+			t.Fatal(v)
+		}
+		expect(market(buyer, review, request), 409)
+		if err := k.App.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if reviewCases.Load() != 1 {
+			t.Fatal("missing or duplicate review")
+		}
+		observe := func(refunded int, state, retained string) {
+			t.Helper()
+			response := map[string]any{}
+			for key, v := range remedyResponse.Load().(map[string]any) {
+				response[key] = v
+			}
+			response["decision"] = "APPROVED"
+			response["refunded_minor"] = refunded
+			response["state"] = state
+			remedyResponse.Store(response)
+			exec("UPDATE provider_installation_remedies SET reconcile_at=now()")
+			if err := k.App.Sweep(ctx); err != nil {
+				t.Fatal(err)
+			}
+			out := expect(market(buyer, path, nil), 200)
+			if out["order_state"] != "PAID" || out["booking_state"] != retained || out["installation_review"].(map[string]any)["refunded_minor"] != float64(refunded) || reviewCases.Load() != 1 {
+				t.Fatal("mixed review", out)
+			}
+		}
+		observe(198, "PENDING_PAYMENT", "CONFIRMED")
+		observe(204, "REFUNDED", "CANCELLED")
+		observe(204, "REFUNDED", "CANCELLED")
+		observe(198, "FAILED", "CANCELLED")
+		expect(market(buyer, review, request), 409)
+		return
 	}
 	if partner {
 		if team {

@@ -64,8 +64,12 @@ func (p *payoutFixture) VerifyBank(_ context.Context, b providers.Bank) (provide
 func (p *payoutFixture) CreateRecipient(context.Context, providers.Bank) (string, error) {
 	return "RCP_fixture", nil
 }
-func (p *payoutFixture) FetchRecipient(context.Context, string) (providers.Recipient, error) {
-	return providers.Recipient{Reference: "RCP_fixture", Currency: "NGN", MerchantID: 1001, Mode: "test", Active: true}, nil
+func (p *payoutFixture) FetchRecipient(_ context.Context, requested string) (providers.Recipient, error) {
+	recipient := "RCP_fixture"
+	if requested == "RCP_worker" {
+		recipient = requested
+	}
+	return providers.Recipient{Reference: recipient, Currency: "NGN", MerchantID: 1001, Mode: "test", Active: true}, nil
 }
 func (p *payoutFixture) InitiateTransfer(_ context.Context, in providers.Transfer) (providers.Transfer, error) {
 	p.submissions.Add(1)

@@ -184,6 +184,8 @@ func (s *svc) mixedTransaction(buyer bool) http.HandlerFunc {
 			return
 		}
 		e = s.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('id',q.checkout_ref,'package_id',p.id,'version',p.version,
+ 'installation_review',(SELECT jsonb_build_object('return_id',r.return_id,'state',r.state,'refunded_minor',r.refunded_minor,
+ 'amount_minor',(r.request->>'amount_minor')::bigint) FROM provider_installation_remedies r WHERE r.booking_id=b.id),
  'maintenance_contract_id',CASE WHEN $3 THEN (SELECT contract_id FROM provider_package_maintenance WHERE quote_id=q.id AND accepted_by=$2) END,
  'hold_state',h.state,'order_id',o.id,'order_state',o.state,'booking_id',b.id,'booking_state',b.state,'visit_state',b.visit_state,
  'accepted_report_digest',CASE WHEN b.state='CONFIRMED' AND b.visit_state='COMPLETED' AND EXISTS(

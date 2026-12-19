@@ -541,6 +541,7 @@ services:
       PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
       VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
       BUSINESS_OPERATIONS_SERVICE_URL: http://business-operations-api:8080
+      INDIVIDUAL_OWNER_SERVICE_URL: http://individual-owner-api:8080
       MEDIA_SERVICE_URL: http://media-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/marketplace-service.env

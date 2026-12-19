@@ -6456,6 +6456,55 @@ components:
         - until
         - orders
       type: object
+    ResidentIssueInput:
+      additionalProperties: false
+      properties:
+        category:
+          pattern: ^(?:[A-Z][A-Z0-9_]{1,39})$
+          type: string
+        description:
+          maxLength: 1500
+          type: string
+        issue_ref:
+          format: uuid
+          type: string
+        priority:
+          enum:
+            - LOW
+            - NORMAL
+            - HIGH
+            - EMERGENCY
+          type: string
+        relationship:
+          enum:
+            - TENANT
+            - GUEST
+          type: string
+      required:
+        - issue_ref
+        - relationship
+        - category
+        - priority
+        - description
+      type: object
+    ResidentIssueReceipt:
+      properties:
+        issue_ref:
+          format: uuid
+          type: string
+        receipt_digest:
+          type: string
+        request_id:
+          format: uuid
+          type: string
+        submission_status:
+          type: string
+      required:
+        - request_id
+        - issue_ref
+        - receipt_digest
+        - submission_status
+      type: object
     ResidentOrder:
       properties:
         command_id:
@@ -11777,6 +11826,57 @@ paths:
       security:
         - ServiceBearer: []
       summary: Tenant accepts, counters or declines a renewal
+      tags:
+        - _Internal
+  /internal/v1/owner/resident-issues/{id}:
+    post:
+      description: Signed Marketplace customer only. The source property and unit come from current occupancy. The report opens pending triage without dispatch or a payment decision.
+      operationId: reportResidentIssue
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResidentIssueInput'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ResidentIssueReceipt'
+                required:
+                  - data
+                type: object
+          description: Accepted
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Create a private maintenance report for a verified current tenant or checked-in guest
       tags:
         - _Internal
   /internal/v1/owner/resident-visits/{id}/authority:

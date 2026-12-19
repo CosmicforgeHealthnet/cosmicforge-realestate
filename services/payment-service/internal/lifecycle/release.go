@@ -339,6 +339,17 @@ func (s *Service) Release(ctx context.Context, in Release, key string) (ids.ID, 
 	if !has([]string{"PROTECTED", "RELEASE_ELIGIBLE", "AVAILABLE", "RELEASED", "WITHDRAWAL_RESERVED"}, state) || available == nil || in.AmountMinor > amount-released {
 		return ids.Nil, core.Fail(409, "ALLOCATION_NOT_RELEASE_ELIGIBLE")
 	}
+	if authority != nil && policy.Key == "MIXED_GOODS_SERVICES" {
+		var restricted bool
+		e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM goods_refund_reviews r LEFT JOIN goods_refund_decisions d USING(return_id)
+ WHERE r.allocation_id=$1 AND r.component_ref=$2 AND d.decision IS DISTINCT FROM 'DECLINED')`, a.ID, "labour-"+authority.String()).Scan(&restricted)
+		if e != nil {
+			return ids.Nil, e
+		}
+		if restricted {
+			return ids.Nil, core.Fail(409, "INSTALLATION_REFUND_REVIEW")
+		}
+	}
 	var auth Authority
 	var b []byte
 	e = tx.QueryRow(ctx, `SELECT snapshot FROM beneficiary_authorities WHERE authority_id=$1 AND NOT revoked AND expires_at>now() FOR SHARE`, authority).Scan(&b)

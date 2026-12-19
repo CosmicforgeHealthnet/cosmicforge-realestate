@@ -706,6 +706,74 @@
       }
     },
     {
+      "name": "POST /internal/v1/period-wallet-approvals",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/period-wallet-approvals",
+        "description": "Schedule one confirmed service period against an authenticated customer wallet and funded pool. No rail mandate.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount_minor\": 10000,\n  \"authorize\": false,\n  \"booking_id\": \"{{booking_id}}\",\n  \"currency\": \"NGN\",\n  \"deduct_at\": \"{{deduct_at}}\",\n  \"expires_at\": \"{{expires_at}}\",\n  \"payment_id\": \"{{payment_id}}\",\n  \"pool_id\": \"{{pool_id}}\",\n  \"terms_digest\": \"{{terms_digest}}\",\n  \"wallet_id\": \"{{wallet_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /internal/v1/period-wallet-approvals/{id}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/period-wallet-approvals/{{entity_id}}",
+        "description": "Read the authenticated buyer's scheduled service-period debit."
+      }
+    },
+    {
+      "name": "POST /internal/v1/period-wallet-approvals/{id}/cancel",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/period-wallet-approvals/{{entity_id}}/cancel",
+        "description": "Cancel an unprocessed service-period wallet approval.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"booking_id\": \"{{booking_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "POST /internal/v1/goods-return-reviews",
       "request": {
         "method": "POST",
@@ -720,7 +788,7 @@
           }
         ],
         "url": "{{payment_base_url}}/internal/v1/goods-return-reviews",
-        "description": "Bind a Provider inspection to the current allocation and a goods component cap. No funds move.",
+        "description": "Bind a Provider review to the original goods or exact unstarted booking component including its own tax. Independent Admin approval is required before a refund. No funds move.",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"allocation_id\": \"{{allocation_id}}\",\n  \"amount_minor\": 10000,\n  \"digest\": \"{{digest}}\",\n  \"order_id\": \"{{order_id}}\",\n  \"quote_id\": \"{{quote_id}}\",\n  \"return_id\": \"{{return_id}}\",\n  \"variant_id\": \"{{variant_id}}\"\n}",

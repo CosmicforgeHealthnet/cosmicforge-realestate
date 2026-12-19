@@ -16,6 +16,7 @@ import (
 )
 
 type refundRequest struct {
+	Booking    string `json:"booking_id,omitempty"`
 	Return     ids.ID `json:"return_id"`
 	Quote      ids.ID `json:"quote_id"`
 	Allocation ids.ID `json:"allocation_id"`
@@ -98,7 +99,11 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
  , supply_queue AS (SELECT return_id FROM managed_supply_returns WHERE reconcile_at<=now() ORDER BY reconcile_at LIMIT 15 FOR UPDATE SKIP LOCKED),
  supply_due AS (UPDATE managed_supply_returns r SET reconcile_at=now()+interval '60 seconds',observation=observation+1 FROM supply_queue q
  WHERE r.return_id=q.return_id RETURNING r.request,r.inspection,r.observation,r.acknowledged_at IS NOT NULL)
- SELECT *,false,false FROM returns_due UNION ALL SELECT *,true,false FROM cancellations_due UNION ALL SELECT *,false,true FROM supply_due`)
+ , installation_queue AS (SELECT return_id FROM provider_installation_remedies WHERE reconcile_at<=now() ORDER BY reconcile_at LIMIT 15 FOR UPDATE SKIP LOCKED),
+ installation_due AS (UPDATE provider_installation_remedies r SET reconcile_at=now()+interval '60 seconds',observation=observation+1 FROM installation_queue q
+ WHERE r.return_id=q.return_id RETURNING r.request,r.facts,r.observation,r.acknowledged_at IS NOT NULL)
+ SELECT *,false,false FROM returns_due UNION ALL SELECT *,true,false FROM cancellations_due UNION ALL SELECT *,false,true FROM supply_due
+ UNION ALL SELECT *,false,false FROM installation_due`)
 	if err != nil {
 		return err
 	}
@@ -127,7 +132,11 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
 				} else {
 					ref := "goods-return:" + req.Return.String()
 					body := map[string]any{"kind": "FINANCIAL_REMEDY", "source_reference": ref, "title": "Review inspected goods return", "summary": "Check the original payment, returned quantity and stock disposition before authorizing a refund.", "currency": "NGN", "amount_minor": req.Amount, "attributes": map[string]any{"digest": req.Digest, "return_id": req.Return, "order_id": req.Order, "variant_id": req.Variant, "allocation_id": req.Allocation}}
-					if item.Cancellation {
+					if req.Booking != "" {
+						body["title"] = "Review unstarted package work"
+						body["summary"] = "Check loss of eligibility and the original labour allocation plus labour tax. Goods and shipping remain independent."
+						body["attributes"].(map[string]any)["installation"] = item.Inspection
+					} else if item.Cancellation {
 						body["title"] = "Review paid line cancellation"
 						body["summary"] = "Check the original payment and the untouched line held for cancellation before authorizing a refund."
 						body["attributes"].(map[string]any)["cancellation"] = item.Inspection
@@ -157,7 +166,9 @@ func (s *svc) syncGoodsRefunds(ctx context.Context) error {
 			e = s.payment.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/goods-return-reviews/" + req.Return.String()}, &reply)
 			obs = reply.Data
 		}
-		if e == nil && item.Supply {
+		if e == nil && req.Booking != "" {
+			e = s.recordInstallationReview(ctx, req, item.Sequence, obs)
+		} else if e == nil && item.Supply {
 			e = s.recordSupplyRefund(ctx, req, item.Sequence, obs)
 		} else if e == nil && item.Cancellation {
 			e = s.recordLineRefund(ctx, req, item.Sequence, obs)

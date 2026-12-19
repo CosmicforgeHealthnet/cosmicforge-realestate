@@ -19,9 +19,11 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
 
-func TestMixedCheckout(t *testing.T)       { exerciseMixedCheckout(t, false) }
-func TestMaintenanceCheckout(t *testing.T) { exerciseMixedCheckout(t, true) }
-func exerciseMixedCheckout(t *testing.T, maintenance bool) {
+func TestMixedCheckout(t *testing.T)             { exerciseMixedCheckout(t, false) }
+func TestMaintenanceCheckout(t *testing.T)       { exerciseMixedCheckout(t, true) }
+func TestInstallationRefundConsent(t *testing.T) { exerciseMixedCheckout(t, false, true) }
+func exerciseMixedCheckout(t *testing.T, maintenance bool, review ...bool) {
+	var reviewCalls atomic.Int32
 	contract, dependency := "SUPPLY_AND_INSTALL", "COLLECT_BEFORE_INSTALL"
 	if maintenance {
 		contract, dependency = "SUPPLY_AND_MAINTAIN", "COLLECT_BEFORE_MAINTENANCE"
@@ -178,6 +180,16 @@ func exerciseMixedCheckout(t *testing.T, maintenance bool) {
 			v.Allocation = &allocation
 			status.Store(&v)
 			reply(v)
+		case strings.HasSuffix(path, "/installation-review"):
+			var in domainkit.InstallationReview
+			if err := json.NewDecoder(r.Body).Decode(&in); err != nil || !in.Confirm || in.Amount != 4080 || in.Booking != booking || r.Header.Get("Idempotency-Key") != "installation-review-"+preview.Load().Checkout.String() {
+				t.Error("wrong request", in, err)
+			}
+			amount := int64(4080)
+			if reviewCalls.Add(1) == 1 {
+				amount--
+			}
+			reply(domainkit.InstallationDecision{Return: ids.New(), Checkout: preview.Load().Checkout, Booking: booking, Amount: amount, State: "PENDING_PAYMENT"})
 		case strings.Contains(path, "/combined/transactions/"):
 			visit, proof := "SUBMITTED", ""
 			if accepted.Load() {
@@ -326,6 +338,21 @@ func exerciseMixedCheckout(t *testing.T, maintenance bool) {
 		t.Fatal("duplicate payment")
 	}
 	call("/combined/cancel"+query, map[string]int{"version": 3}, 409)
+	if len(review) > 0 {
+		path := "/combined/transactions/" + id + "/installation-review"
+		in := domainkit.InstallationReview{Booking: booking, Amount: 4080, Confirm: true}
+		for _, bad := range []domainkit.InstallationReview{{Booking: order, Amount: 4080, Confirm: true}, {Booking: booking, Amount: 4000, Confirm: true}, {Booking: booking, Amount: 4080}} {
+			call(path, bad, 409)
+		}
+		if reviewCalls.Load() != 0 {
+			t.Fatal("unapproved review reached provider")
+		}
+		call(path, in, 409)
+		if d := call(path, in, 202); d["booking_id"] != booking.String() || d["amount_minor"] != 4080.0 {
+			t.Fatal(d)
+		}
+		return
+	}
 	denied := consent
 	denied.Accept = false
 	hpath := root + "/warranty-handover"

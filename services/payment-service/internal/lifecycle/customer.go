@@ -414,7 +414,21 @@ func (s *Service) SpendWallet(ctx context.Context, in WalletSpend, key string) (
 		return Allocation{}, e
 	}
 	defer tx.Rollback(ctx)
+	result, err = s.spendWalletTx(ctx, tx, w, in, key, false)
+	if err != nil {
+		return Allocation{}, err
+	}
+	return result, tx.Commit(ctx)
+}
+
+func (s *Service) spendWalletTx(ctx context.Context, tx pgx.Tx, w core.Wallet, in WalletSpend, key string, scheduled bool) (Allocation, error) {
+	var e error
 	op := "wallet-spend:" + w.WalletID.String() + ":" + key
+	approval := "authenticated-customer"
+	if scheduled {
+		op = "scheduled-" + op
+		approval = "scheduled-period:" + in.QuoteID.String()
+	}
 	if e = lock(ctx, tx, op); e != nil {
 		return Allocation{}, e
 	}
@@ -444,6 +458,15 @@ func (s *Service) SpendWallet(ctx context.Context, in WalletSpend, key string) (
 	var policy Policy
 	if e = load(ctx, tx, `SELECT snapshot FROM financial_policies WHERE policy_id=$1`, q.PolicyID, &policy); e != nil {
 		return Allocation{}, e
+	}
+	if !scheduled && policy.Key == "ARTISAN_RECURRING" && q.Domain == "marketplace" {
+		var reserved bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM period_wallet_approvals WHERE quote_id=$1 AND state IN ('SCHEDULED','DEBITED'))`, q.ID).Scan(&reserved); err != nil {
+			return Allocation{}, err
+		}
+		if reserved {
+			return Allocation{}, core.Fail(409, "PERIOD_ALREADY_AUTHORIZED")
+		}
 	}
 	if (policy.Key == "VENDOR_GOODS" || policy.Key == "VENDOR_WHOLESALE" || policy.Key == "MIXED_GOODS_SERVICES") && q.Domain == "marketplace" {
 		var committed bool
@@ -514,7 +537,7 @@ func (s *Service) SpendWallet(ctx context.Context, in WalletSpend, key string) (
 	if e != nil {
 		return Allocation{}, e
 	}
-	j, e := s.PostTx(trusted(ctx), tx, core.Posting{OperationRef: op, PoolID: in.PoolID, LegalEntity: entity, Currency: currency, PolicyVersion: policy.Version, Authorization: map[string]string{"evidence_ref": in.ConsentRef, "approved_by": "authenticated-customer"}, Entries: []core.Entry{{AccountID: available, Side: "DEBIT", AmountMinor: q.AmountMinor}, {AccountID: pending, Side: "CREDIT", AmountMinor: q.AmountMinor}}})
+	j, e := s.PostTx(trusted(ctx), tx, core.Posting{OperationRef: op, PoolID: in.PoolID, LegalEntity: entity, Currency: currency, PolicyVersion: policy.Version, Authorization: map[string]string{"evidence_ref": in.ConsentRef, "approved_by": approval}, Entries: []core.Entry{{AccountID: available, Side: "DEBIT", AmountMinor: q.AmountMinor}, {AccountID: pending, Side: "CREDIT", AmountMinor: q.AmountMinor}}})
 	if e != nil {
 		return Allocation{}, e
 	}
@@ -536,7 +559,7 @@ func (s *Service) SpendWallet(ctx context.Context, in WalletSpend, key string) (
 	if e = s.Emit(ctx, tx, "finance.wallet_spent.v1", "allocation", allocation.ID, allocation); e != nil {
 		return allocation, e
 	}
-	return allocation, tx.Commit(ctx)
+	return allocation, nil
 }
 
 // RecurringDesign is descriptive, non-executable and carries no payment secret,

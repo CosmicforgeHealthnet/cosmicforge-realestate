@@ -479,8 +479,8 @@ func (s *Service) RequestQuotes(ctx context.Context, subj authz.Subject, id ids.
 		if m.Status != "TRIAGED" {
 			return apperrors.InvalidStateTransition(m.Status, "QUOTING")
 		}
-		if !slices.Contains([]string{"OWNER", "SHARED", "WARRANTY"}, m.Responsibility) {
-			return conflict("NOT_OWNER_RESPONSIBILITY", "Quotes are requested for work the owner is responsible for.")
+		if err := requireMaintenancePayer(m); err != nil {
+			return err
 		}
 		tx := mustTx(ctx)
 		if err := s.q.SetMaintenanceSourcing(ctx, tx, db.SetMaintenanceSourcingParams{ID: id, Sourcing: &in.Sourcing, UpdatedAt: s.now()}); err != nil {
@@ -536,7 +536,20 @@ type ProviderQuoteInput struct {
 // MediaRefs lists referenced media.
 func (in ProviderQuoteInput) MediaRefs() []ids.ID { return in.EvidenceMediaIDs }
 
+// Triage can change while a request is being quoted. Always check the
+// locked source record before accepting more quotes or approving a job.
+// An owner or manager has no authority here to spend a tenant's money.
+func requireMaintenancePayer(m db.MaintenanceRequest) error {
+	if !slices.Contains([]string{"OWNER", "SHARED", "WARRANTY"}, m.Responsibility) {
+		return conflict("NOT_OWNER_RESPONSIBILITY", "This responsibility does not authorize an owner maintenance job.")
+	}
+	return nil
+}
+
 func (s *Service) addQuote(ctx context.Context, m db.MaintenanceRequest, p db.InsertMaintenanceQuoteParams) error {
+	if err := requireMaintenancePayer(m); err != nil {
+		return err
+	}
 	if p.Currency != m.Currency {
 		return precondition("CURRENCY_MISMATCH", "Quotes must be in "+m.Currency+".")
 	}
@@ -753,6 +766,9 @@ func (s *Service) ApproveMaintenance(ctx context.Context, subj authz.Subject, id
 				return err
 			}
 		} else {
+			if err := requireMaintenancePayer(m); err != nil {
+				return err
+			}
 			if in.QuoteID == nil || in.PaymentCollection == "" {
 				return apperrors.InvalidRequest("quote_id and payment_collection are required to approve.")
 			}

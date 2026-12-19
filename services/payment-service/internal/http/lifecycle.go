@@ -156,6 +156,22 @@ func (h handler) registerLifecycle(r chi.Router) {
 			respond(w, r, v, e)
 		}
 	})
+	r.Post("/period-wallet-approvals", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.PeriodApproval) {
+		v, e := h.l.ApprovePeriod(r.Context(), in)
+		respond(w, r, v, e)
+	}))
+	r.Get("/period-wallet-approvals/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.ReadPeriod(r.Context(), id, nil)
+			respond(w, r, v, e)
+		}
+	})
+	r.Post("/period-wallet-approvals/{id}/cancel", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.PeriodCancel) {
+		if id, ok := parseID(w, r); ok {
+			v, e := h.l.ReadPeriod(r.Context(), id, &in)
+			respond(w, r, v, e)
+		}
+	}))
 	r.Get("/booking-backing/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if id, ok := parseID(w, r); ok {
 			v, e := h.l.BookingBacking(r.Context(), id)

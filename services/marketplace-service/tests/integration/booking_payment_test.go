@@ -25,7 +25,14 @@ func TestRecurringVisitConsent(t *testing.T)       { exerciseBookingConsent(t, f
 func TestTradeMilestoneConsent(t *testing.T)       { exerciseBookingConsent(t, false, "TRADE_MILESTONE") }
 func TestStaffedShiftConsent(t *testing.T)         { exerciseBookingConsent(t, false, "STAFFED_SHIFT") }
 func exerciseDirectConsent(t *testing.T, pos bool) { exerciseBookingConsent(t, pos, "") }
-func exerciseBookingConsent(t *testing.T, pos bool, model string) {
+func TestScheduledPeriodConsent(t *testing.T) {
+	exerciseBookingConsent(t, false, "SERVICE_PERIOD", true)
+}
+func exerciseBookingConsent(t *testing.T, pos bool, model string, scheduled ...bool) {
+	var receipt domainkit.PeriodReceipt
+	pool := ids.New()
+	var schedules int
+
 	id, policy, wallet, intent, allocation := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	now := time.Now().UTC()
 	agreement := strings.Repeat("a", 64)
@@ -116,6 +123,21 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string) {
 			}
 			locked = b
 			reply(b)
+		case "/internal/v1/period-wallet-approvals":
+			if !authorized || b["booking_id"] != booking.String() || b["wallet_id"] != wallet.String() || b["payment_id"] != id.String() || b["pool_id"] != pool.String() || b["terms_digest"] != locked["quote_version"] || b["authorize"] != true {
+				t.Error("wrong schedule", b)
+			}
+			schedules++
+			receipt = domainkit.PeriodReceipt{Booking: booking, Payment: id, Pool: pool, Amount: 51000, Terms: locked["quote_version"].(string), Currency: "NGN", State: "SCHEDULED", Due: now.Add(2 * time.Minute), Expires: now.Add(5 * time.Minute)}
+			reply(receipt)
+		case "/internal/v1/period-wallet-approvals/" + id.String():
+			reply(receipt)
+		case "/internal/v1/period-wallet-approvals/" + id.String() + "/cancel":
+			if b["booking_id"] != booking.String() {
+				t.Error("foreign booking")
+			}
+			receipt.State = "CANCELLED"
+			reply(receipt)
 		case "/internal/v1/payment-intents":
 			if !authorized || b["category"] != category || b["wallet_id"] != wallet.String() || b["amount_minor"] != 51000.0 || b["locked_quote_id"] != id.String() {
 				t.Error("incorrect payment intent")
@@ -201,6 +223,36 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string) {
 	expect(k.Actor(buyer, "POST", path, ids.New().String(), in), 409)
 	in.Amount = 51000
 	key := ids.New().String()
+	if len(scheduled) > 0 {
+		cmd := domainkit.PeriodInstruction{BookingConsent: in, Pool: pool, Currency: "NGN", Due: now.Add(2 * time.Minute), Expires: now.Add(5 * time.Minute)}
+		bad := cmd
+		bad.Authorize = false
+		expect(k.Actor(buyer, "POST", path+"/schedule", ids.New().String(), bad), 409)
+		bad = cmd
+		bad.Amount--
+		expect(k.Actor(buyer, "POST", path+"/schedule", ids.New().String(), bad), 409)
+		bad = cmd
+		bad.Expires = now.Add(2 * time.Hour)
+		expect(k.Actor(buyer, "POST", path+"/schedule", ids.New().String(), bad), 409)
+		for range 2 {
+			if d := expect(k.Actor(buyer, "POST", path+"/schedule", key, cmd), 200); d["state"] != "SCHEDULED" {
+				t.Fatal(d)
+			}
+		}
+		read := "/service-period-payments/" + id.String()
+		if d := expect(k.Actor(buyer, "GET", read, "", nil), 200); d["amount_minor"] != 51000.0 {
+			t.Fatal(d)
+		}
+		if d := expect(k.Actor(buyer, "POST", read+"/cancel", ids.New().String(), domainkit.PeriodCancel{Booking: booking}), 200); d["state"] != "CANCELLED" {
+			t.Fatal(d)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if charges != 0 || schedules != 1 || !authorized {
+			t.Fatal("unexpected charge or duplicate wallet authorization")
+		}
+		return
+	}
 	for range 2 {
 		d := expect(k.Actor(buyer, "POST", path, key, in), 200)
 		if d["state"] != "FUNDED" {

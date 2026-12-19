@@ -2,27 +2,27 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "DONE": 348,
-      "IN_PROGRESS": 80
+      "DONE": 371,
+      "IN_PROGRESS": 57
     },
     "journeys": {
       "DONE": 41,
       "IN_PROGRESS": 2
     },
-    "public_per_prefix": 517,
-    "internal": 198,
+    "public_per_prefix": 518,
+    "internal": 202,
     "event_schemas": 95,
     "durables": 18,
     "sweep_calls": 55,
     "migration_heads": {
       "admin-service": 14,
-      "artisan-service": 200,
+      "artisan-service": 201,
       "business-operations-service": 58,
-      "individual-owner-service": 39,
+      "individual-owner-service": 40,
       "marketplace-service": 18,
       "media-document-service": 2,
       "notification-service": 15,
-      "payment-service": 13,
+      "payment-service": 14,
       "professional-services-service": 8,
       "property-manager-service": 25,
       "verification-service": 5
@@ -274,6 +274,7 @@
     "POST /api/v1/vendor-artisan/artisan/manpower/offers",
     "POST /api/v1/vendor-artisan/artisan/manpower/requests/{id}/accept",
     "POST /api/v1/vendor-artisan/artisan/manpower/requests/{id}/quote",
+    "POST /api/v1/vendor-artisan/artisan/occurrences/{id}/reschedule",
     "POST /api/v1/vendor-artisan/artisan/reviews/{id}/respond",
     "POST /api/v1/vendor-artisan/artisan/service-warranties/{id}/extend",
     "POST /api/v1/vendor-artisan/artisan/services",
@@ -640,6 +641,7 @@
     "POST /internal/v1/vendor-artisan/bookings/{id}/visit/revoke",
     "POST /internal/v1/vendor-artisan/bookings/{id}/visit/rework",
     "POST /internal/v1/vendor-artisan/combined/checkout",
+    "POST /internal/v1/vendor-artisan/combined/transactions/{id}/installation-review",
     "POST /internal/v1/vendor-artisan/commerce/claims",
     "POST /internal/v1/vendor-artisan/commerce/commitments/authorize",
     "POST /internal/v1/vendor-artisan/commerce/commitments/cancel",
@@ -708,6 +710,9 @@
     "POST /internal/v1/vendor-artisan/managed-supply/{id}/visit/no-show",
     "POST /internal/v1/vendor-artisan/managed-supply/{id}/visit/revoke",
     "POST /internal/v1/vendor-artisan/managed-supply/{id}/visit/rework",
+    "POST /internal/v1/vendor-artisan/occurrences/{id}/decline-reschedule",
+    "POST /internal/v1/vendor-artisan/occurrences/{id}/report-missed",
+    "POST /internal/v1/vendor-artisan/occurrences/{id}/reschedule",
     "POST /internal/v1/vendor-artisan/pos-charges/{id}",
     "POST /internal/v1/vendor-artisan/procurement/awards",
     "POST /internal/v1/vendor-artisan/procurement/requests",
@@ -2453,6 +2458,11 @@
         "file": "00200_slot_expiry.sql",
         "sha256_lf": "1ad2e56c79b683169c47f45b3511eaec66a0b7585dd34f5a583fe0ffae03be7f",
         "tables_introduced": []
+      },
+      {
+        "file": "00201_occurrence_rescheduling.sql",
+        "sha256_lf": "78667b5a6b3de518ec1d62d51b4411f7a995bf575c9b015def4fe2a1dcb14b9a",
+        "tables_introduced": []
       }
     ],
     "business-operations-service": [
@@ -2845,6 +2855,10 @@
       {
         "file": "00039_project_variations.sql",
         "sha256_lf": "d92af81fe76d591418104445edd61381206c29ce25c056a400828692530cf8dd"
+      },
+      {
+        "file": "00040_resident_issues.sql",
+        "sha256_lf": "7f1bf3c6447f936bda77e68bdd983e75f8f2447368093fc89b7e5884000a48b2"
       }
     ],
     "marketplace-service": [
@@ -3045,6 +3059,10 @@
       {
         "file": "00013_supply_return_review.sql",
         "sha256_lf": "504d4fc504b3537dc4f482fdba3d0a7de608b7d8c6b51f3691d991dcd89b2ace"
+      },
+      {
+        "file": "00014_period_wallet.sql",
+        "sha256_lf": "9687c017412a17b5126b7c498654eb6ef4aa4c3e100a6a28036a7cdd003d24c2"
       }
     ],
     "professional-services-service": [

@@ -4,7 +4,7 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-517 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+518 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
@@ -253,6 +253,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /artisan/manpower/offers | Account | [saveOffering](../../../services/artisan-service/internal/usecases/service_offerings.go) | 201 | Required |
 | POST /artisan/manpower/requests/{id}/accept | Account | [clarifyJob](../../../services/artisan-service/internal/usecases/job_clarifications.go) | 200 | Required |
 | POST /artisan/manpower/requests/{id}/quote | Account | [respondJob](../../../services/artisan-service/internal/usecases/job_requests.go) | 200 | Required |
+| POST /artisan/occurrences/{id}/reschedule | Account | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
 | POST /artisan/reviews/{id}/respond | Account | [feedbackReply](../../../services/artisan-service/internal/usecases/reviews.go) | 202 | Required |
 | POST /artisan/service-warranties/{id}/extend | Account | [extendWarranty](../../../services/artisan-service/internal/usecases/service_warranties.go) | 200 | Required |
 | POST /artisan/services | Account | [saveOffering](../../../services/artisan-service/internal/usecases/service_offerings.go) | 201 | Required |
@@ -529,7 +530,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 
 ## Internal operations
 
-198 methods under /internal/v1. See [OpenAPI](../../../contracts/internal/openapi/artisan-service-domain.yaml) for parameters, requests and responses.
+202 methods under /internal/v1. See [OpenAPI](../../../contracts/internal/openapi/artisan-service-domain.yaml) for parameters, requests and responses.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
 |---|---|---|---|---|
@@ -624,6 +625,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /vendor-artisan/bookings/{id}/visit/revoke | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
 | POST /vendor-artisan/bookings/{id}/visit/rework | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
 | POST /vendor-artisan/combined/checkout | MarketplaceService | [mixedQuote](../../../services/artisan-service/internal/usecases/combined_packages.go) | 200 | Required |
+| POST /vendor-artisan/combined/transactions/{id}/installation-review | MarketplaceService | [installationReview](../../../services/artisan-service/internal/usecases/combined_remedies.go) | 200 | Required |
 | POST /vendor-artisan/commerce/claims | MarketplaceService | [buyerProductClaim](../../../services/artisan-service/internal/usecases/product_warranties.go) | 200 | Required |
 | POST /vendor-artisan/commerce/commitments/authorize | MarketplaceService | [authorizeGoods](../../../services/artisan-service/internal/usecases/goods_payment.go) | 200 | Required |
 | POST /vendor-artisan/commerce/commitments/cancel | MarketplaceService | [changeCommitment](../../../services/artisan-service/internal/usecases/commitments.go) | 200 | Required |
@@ -692,6 +694,9 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /vendor-artisan/managed-supply/{id}/visit/no-show | BusinessOperationsService, IndividualOwnerService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
 | POST /vendor-artisan/managed-supply/{id}/visit/revoke | BusinessOperationsService, IndividualOwnerService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
 | POST /vendor-artisan/managed-supply/{id}/visit/rework | BusinessOperationsService, IndividualOwnerService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/occurrences/{id}/decline-reschedule | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/occurrences/{id}/report-missed | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
+| POST /vendor-artisan/occurrences/{id}/reschedule | MarketplaceService | [visitAction](../../../services/artisan-service/internal/usecases/service_visits.go) | 200 | Required |
 | POST /vendor-artisan/pos-charges/{id} | MarketplaceService | [acceptCharge](../../../services/artisan-service/internal/usecases/pos_payment.go) | 200 | Required |
 | POST /vendor-artisan/procurement/awards | BusinessOperationsService, IndividualOwnerService | [businessAward](../../../services/artisan-service/internal/usecases/business_awards.go) | 200 | Required |
 | POST /vendor-artisan/procurement/requests | BusinessOperationsService, IndividualOwnerService | [publishBusinessRFQ](../../../services/artisan-service/internal/usecases/business_procurement.go) | 200 | Required |

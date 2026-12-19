@@ -1,6 +1,8 @@
 package usecases
 
 import (
+	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
 	"net/http"
 	"strconv"
 	"strings"
@@ -45,6 +47,30 @@ type discoveryFilter struct {
 	Skill                                      string
 	Limit                                      int
 	Text, Region, Category, Collection, Mode   string
+}
+
+func (q discoveryFilter) attributeFilter(r *http.Request, role, typeKey string) (json.RawMessage, error) {
+	v := r.URL.Query()
+	if q.ID != nil || !v.Has("attribute_filter") {
+		return nil, nil
+	}
+	invalid := apperrors.InvalidRequest("Choose a canonical type and one JSON object with up to eight distinct filterable attributes.")
+	if q.Type == nil || len(v[typeKey]) != 1 || len(v["attribute_filter"]) != 1 {
+		return nil, invalid
+	}
+	seed, err := catalogue.Open()
+	if err != nil {
+		return nil, err
+	}
+	node, e := taxonomyNode(seed, q.Type.String(), role)
+	if e != nil {
+		return nil, invalid
+	}
+	filter, err := node.MatchFilter(v.Get("attribute_filter"))
+	if err != nil {
+		return nil, invalid
+	}
+	return filter, nil
 }
 
 func parseDiscovery(r *http.Request, defaultLimit int, typeKey string) (discoveryFilter, error) {

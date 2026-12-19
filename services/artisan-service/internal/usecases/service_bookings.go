@@ -41,6 +41,13 @@ func (s *svc) bookingEvent(ctx context.Context, tx pgx.Tx, b domainkit.Booking) 
 		if err := checkOperatorAvailability(ctx, tx, b.ID, nil, nil); err != nil {
 			return err
 		}
+		if b.Terms.Contract != nil {
+			// A privately agreed replacement must not become a public slot.
+			if _, err := tx.Exec(ctx, `UPDATE artisan_service_slots t SET closed_at=clock_timestamp()
+ FROM artisan_return_visits r WHERE r.booking_id=$1 AND r.reschedule AND r.replacement_slot=t.id AND t.closed_at IS NULL`, b.ID); err != nil {
+				return err
+			}
+		}
 	}
 	if b.State == "CANCELLED" || b.State == "EXPIRED" && b.Terms.Service.Crew > 1 {
 		if err := releaseCrew(ctx, tx, b.ID, b.State); err != nil {
@@ -155,7 +162,7 @@ func (s *svc) buyerBooking(action string) http.HandlerFunc {
 				}
 				err = tx.QueryRow(ctx, `UPDATE artisan_service_bookings b SET state=$4,version=version+1,
  accepted_at=CASE WHEN $4='CONFIRMED' THEN clock_timestamp() ELSE accepted_at END FROM artisan_service_slots t
- WHERE b.id=$1 AND b.slot_id=t.id AND b.buyer_ref=$2`+marketplaceBooking+`AND b.version=$3 AND NOT EXISTS(SELECT FROM provider_mixed_checkouts WHERE booking_id=b.id) AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id) AND `+guard+" RETURNING "+bookingColumns,
+ WHERE b.id=$1 AND b.slot_id=t.id AND b.buyer_ref=$2`+marketplaceBooking+`AND b.version=$3 AND NOT EXISTS(SELECT FROM provider_mixed_checkouts WHERE booking_id=b.id) AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id AND NOT rv.reschedule) AND `+guard+" RETURNING "+bookingColumns,
 					args...).Scan(&b.ID, &b.Version, &b.Terms, &b.Digest, &b.State, &b.Expires, &b.Accepted)
 			}
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -281,7 +288,7 @@ const appointmentColumns = bookingColumns + `,jsonb_build_object('worker',coales
  'delay',` + delayProjection + `,
  'arrival',(SELECT jsonb_build_object('observed_at',ar.observed_at,'received_at',ar.received_at,'status',CASE WHEN ar.report_id IS NULL THEN 'UNVERIFIED' ELSE coalesce(ad.status,'PENDING') END,'decided_at',ad.decided_at) FROM artisan_arrival_reports ar LEFT JOIN artisan_arrival_decisions ad ON ad.report_id=ar.report_id WHERE ar.booking_id=b.id AND ar.slot_id=t.id AND ar.worker_id=` + currentLead + `),
  'current_slot',CASE WHEN b.snapshot->'slot'->>'id'<>t.id::text THEN jsonb_build_object('id',t.id,'starts_at',t.starts_at,'ends_at',t.ends_at,'region',t.region,'time_zone',t.zone) END,
- 'return_time',(SELECT jsonb_build_object('starts_at',rv.starts_at,'ends_at',rv.ends_at,'digest',rv.digest) FROM artisan_return_visits rv WHERE rv.booking_id=b.id AND rv.state='PENDING'),
+ 'return_time',(SELECT jsonb_build_object('starts_at',rv.starts_at,'ends_at',rv.ends_at,'digest',rv.digest) FROM artisan_return_visits rv WHERE rv.booking_id=b.id AND rv.state='PENDING' AND rv.version=b.version),
  'state',b.visit_state,'report_digest',b.report_digest,
  'emergency_caps',(SELECT jsonb_agg(jsonb_build_object('version',c.version,'previous_cap_minor',c.previous_minor,'cap_minor',c.cap_minor,'reason',c.reason,'authorized_at',c.authorized_at) ORDER BY c.version) FROM artisan_emergency_caps c WHERE c.booking_id=b.id),
  'changes',(SELECT jsonb_agg(jsonb_build_object('version',c.version,'description',c.description,'addition_minor',c.addition_minor,
@@ -349,7 +356,7 @@ func (s *svc) decideSeries(ctx context.Context, tx pgx.Tx, b domainkit.Booking, 
 	}
 	rows, err := tx.Query(ctx, `UPDATE artisan_service_bookings b SET state=$4,version=b.version+1,
  accepted_at=CASE WHEN $4='CONFIRMED' THEN clock_timestamp() ELSE accepted_at END FROM artisan_service_slots t
- WHERE b.contract_id=$1 AND b.id<>$2 AND b.buyer_ref=$3 AND b.slot_id=t.id AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id) AND `+guard+" RETURNING "+bookingColumns, args...)
+ WHERE b.contract_id=$1 AND b.id<>$2 AND b.buyer_ref=$3 AND b.slot_id=t.id AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id AND NOT rv.reschedule) AND `+guard+" RETURNING "+bookingColumns, args...)
 	if err != nil {
 		return err
 	}

@@ -126,6 +126,9 @@ func (a *App) RunWorker(ctx context.Context) error {
 		case e := <-done:
 			return e
 		case <-ticker.C:
+			if e = lifecycleService.ProcessPeriods(ctx); e != nil {
+				a.Log.ErrorContext(ctx, "wallet schedule failed", "error_code", "PERIOD_WALLET_FAILURE")
+			}
 			if e = lifecycleService.RecoverRefunds(ctx); e != nil {
 				a.Log.ErrorContext(ctx, "refund worker failed", "error_code", "REFUND_RECOVERY_FAILURE")
 			}

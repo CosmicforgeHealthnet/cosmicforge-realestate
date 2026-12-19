@@ -5055,11 +5055,453 @@
         }
       }
     },
+    "/internal/v1/period-wallet-approvals": {
+      "post": {
+        "summary": "POST /period-wallet-approvals",
+        "operationId": "POST_internal_v1_period_wallet_approvals",
+        "description": "Schedule one confirmed service period against an authenticated customer wallet and funded pool. No rail mandate.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PeriodReceipt"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeriodApproval"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/period-wallet-approvals/{id}": {
+      "get": {
+        "summary": "GET /period-wallet-approvals/{id}",
+        "operationId": "GET_internal_v1_period_wallet_approvals_id",
+        "description": "Read the authenticated buyer's scheduled service-period debit.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PeriodReceipt"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/period-wallet-approvals/{id}/cancel": {
+      "post": {
+        "summary": "POST /period-wallet-approvals/{id}/cancel",
+        "operationId": "POST_internal_v1_period_wallet_approvals_id_cancel",
+        "description": "Cancel an unprocessed service-period wallet approval.",
+        "security": [
+          {
+            "ServiceJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PeriodReceipt"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeriodCancel"
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/goods-return-reviews": {
       "post": {
         "summary": "POST /goods-return-reviews",
         "operationId": "POST_internal_v1_goods_return_reviews",
-        "description": "Bind a Provider inspection to the current allocation and a goods component cap. No funds move.",
+        "description": "Bind a Provider review to the original goods or exact unstarted booking component including its own tax. Independent Admin approval is required before a refund. No funds move.",
         "security": [
           {
             "ServiceJWT": []
@@ -20203,6 +20645,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "booking_id": {
+            "type": "string"
+          },
           "decision": {
             "type": "string"
           },
@@ -20297,6 +20742,9 @@
           "amount_minor": {
             "format": "int64",
             "type": "integer"
+          },
+          "booking_id": {
+            "type": "string"
           },
           "digest": {
             "type": "string"
@@ -20897,6 +21345,128 @@
           "currency",
           "provider_reference",
           "recipient_ref",
+          "state"
+        ],
+        "type": "object"
+      },
+      "PeriodApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "authorize": {
+            "type": "boolean"
+          },
+          "booking_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deduct_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pool_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "terms_digest": {
+            "type": "string"
+          },
+          "wallet_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_id",
+          "terms_digest",
+          "amount_minor",
+          "authorize",
+          "pool_id",
+          "deduct_at",
+          "expires_at",
+          "currency",
+          "wallet_id",
+          "booking_id"
+        ],
+        "type": "object"
+      },
+      "PeriodCancel": {
+        "additionalProperties": false,
+        "properties": {
+          "booking_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id"
+        ],
+        "type": "object"
+      },
+      "PeriodReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "booking_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deduct_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pool_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "payment_id",
+          "terms_digest",
+          "pool_id",
+          "amount_minor",
+          "currency",
+          "deduct_at",
+          "expires_at",
           "state"
         ],
         "type": "object"
@@ -24297,6 +24867,7 @@
     "DVA_TOPUP_CONTEXT_MISMATCH",
     "DVA_VALIDATION_REQUIRED",
     "EVIDENCE_IMMUTABLE",
+    "EXACT_PERIOD_APPROVAL_REQUIRED",
     "EXPLICIT_ROUNDING_ALLOCATION_REQUIRED",
     "FINANCIAL_IDENTITY_RESTRICTED",
     "FINANCIAL_RECORD_NOT_FOUND",
@@ -24321,6 +24892,8 @@
     "INITIAL_CHARGE_RECURRENCE_FORBIDDEN",
     "INSTALLATION_COMMITMENT_MISMATCH",
     "INSTALLATION_COMMITMENT_REQUIRED",
+    "INSTALLATION_REFUND_REVIEW",
+    "INSTALLATION_REVIEW_UNAVAILABLE",
     "INSUFFICIENT_FUNDS",
     "INSUFFICIENT_RECOVERY_SOURCE",
     "INTENT_NOT_FOUND",
@@ -24374,6 +24947,7 @@
     "MANUFACTURING_QUOTE_MISMATCH",
     "MANUFACTURING_RETURN_MISMATCH",
     "MANUFACTURING_RETURN_NOT_APPROVED",
+    "MARKETPLACE_BUYER_REQUIRED",
     "MATCHED_SETTLEMENT_UNAVAILABLE",
     "MONEY_OVERFLOW",
     "NONFINANCIAL_DECISION_AMOUNT_FORBIDDEN",
@@ -24406,6 +24980,14 @@
     "PAYOUT_READBACK_UNAVAILABLE",
     "PAYOUT_REFERENCE_CONFLICT",
     "PAYOUT_REVERSAL_CONTEXT_MISMATCH",
+    "PERIOD_ALREADY_AUTHORIZED",
+    "PERIOD_APPROVAL_IMMUTABLE",
+    "PERIOD_APPROVAL_MISMATCH",
+    "PERIOD_APPROVAL_NOT_FOUND",
+    "PERIOD_COMPONENT_MISMATCH",
+    "PERIOD_NOT_PAYABLE",
+    "PERIOD_NO_LONGER_CANCELLABLE",
+    "PERIOD_NO_LONGER_PAYABLE",
     "PLATFORM_FEE_AUTHORITY_REQUIRED",
     "POLICY_ALREADY_DEACTIVATED",
     "POLICY_DEACTIVATION_EVIDENCE_REQUIRED",
@@ -24524,6 +25106,7 @@
     "UNMATCHED_CREDIT_AUTHORITY_REQUIRED",
     "UNMATCHED_DVA_COLLECTION",
     "UNSUPPORTED_PROVIDER_EVENT",
+    "UPCOMING_PERIOD_TIME_REQUIRED",
     "VENDOR_MANDATE_REQUIRED",
     "VERIFIED_BENEFICIARY_REQUIRED",
     "VERIFIED_DESTINATION_REQUIRED",

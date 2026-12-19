@@ -55,3 +55,17 @@ type MixedCharge struct {
 	Fee     int64  `json:"service_fee_minor"`
 	Tax     int64  `json:"tax_minor"`
 }
+
+type InstallationReview struct {
+	Booking ids.ID `json:"booking_id"`
+	Amount  int64  `json:"amount_minor"`
+	Confirm bool   `json:"request_refund"`
+}
+
+type InstallationDecision struct {
+	Checkout ids.ID `json:"checkout_id"`
+	Return   ids.ID `json:"return_id"`
+	Booking  ids.ID `json:"booking_id"`
+	Amount   int64  `json:"amount_minor"`
+	State    string `json:"state"`
+}

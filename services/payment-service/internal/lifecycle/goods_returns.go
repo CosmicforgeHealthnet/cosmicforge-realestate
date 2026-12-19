@@ -13,6 +13,7 @@ import (
 )
 
 type GoodsReturnReview struct {
+	Booking    string `json:"booking_id,omitempty"`
 	Return     ids.ID `json:"return_id"`
 	Quote      ids.ID `json:"quote_id"`
 	Allocation ids.ID `json:"allocation_id"`
@@ -57,7 +58,7 @@ func (s *Service) ReviewGoodsReturn(ctx context.Context, in GoodsReturnReview) (
 	// asking the now-depleted allocation for fresh authority.
 	fp := core.Fingerprint(in)
 	var existing bool
-	err := s.DB.QueryRow(ctx, "SELECT fingerprint=$2 FROM goods_refund_reviews WHERE return_id=$1 AND component_ref='goods'", in.Return, fp).Scan(&existing)
+	err := s.DB.QueryRow(ctx, "SELECT fingerprint=$2 FROM goods_refund_reviews WHERE return_id=$1", in.Return, fp).Scan(&existing)
 	if err == nil {
 		if !existing {
 			return out, core.Fail(409, "RETURN_IMMUTABLE")
@@ -93,17 +94,47 @@ func (s *Service) ReviewGoodsReturn(ctx context.Context, in GoodsReturnReview) (
 	if managed {
 		ref = "goods"
 	}
+	kind, beneficiary := "GOODS", in.Order
+	if in.Booking != "" {
+		id, err := ids.ParseV7(in.Booking)
+		if managed || err != nil || id.String() != in.Booking {
+			return out, fail("RETURN_COMPONENT_MISMATCH")
+		}
+		sameOrder := false
+		for _, c := range q.Components {
+			if c.Kind == "GOODS" && c.Ref == in.Variant.String() && c.Beneficiary != nil && *c.Beneficiary == in.Order {
+				sameOrder = true
+			}
+		}
+		if !sameOrder {
+			return out, fail("RETURN_COMPONENT_MISMATCH")
+		}
+		ref, kind, beneficiary = "labour-"+in.Booking, "LABOUR", id
+	}
 	var goods, tax int64
 	for _, c := range q.Components {
-		if c.Ref == ref && c.Kind == "GOODS" && c.Beneficiary != nil && *c.Beneficiary == in.Order {
+		if c.Ref == ref && c.Kind == kind && c.Beneficiary != nil && *c.Beneficiary == beneficiary {
 			goods = c.AmountMinor
 		}
 		if c.Kind == "TAX" && c.TaxBaseRef == ref {
 			tax += c.AmountMinor
 		}
 	}
-	if goods <= 0 || in.Amount > goods+tax {
+	if goods <= 0 || in.Amount > goods+tax || in.Booking != "" && in.Amount != goods+tax {
 		return out, fail("RETURN_COMPONENT_MISMATCH")
+	}
+	if in.Booking != "" {
+		// Serialize this unstarted-work review with any release. A review
+		// cannot unwind an earned or previously released payment.
+		var released int64
+		e = tx.QueryRow(ctx, `SELECT released_minor FROM allocation_lines WHERE allocation_id=$1 AND authority_id=$2
+ AND snapshot->>'component_ref'=$3 AND snapshot->>'kind'='BENEFICIARY' FOR UPDATE`, in.Allocation, beneficiary, ref).Scan(&released)
+		if errors.Is(e, pgx.ErrNoRows) || e == nil && released != 0 {
+			return out, core.Fail(409, "INSTALLATION_REVIEW_UNAVAILABLE")
+		}
+		if e != nil {
+			return out, e
+		}
 	}
 	tag, e := tx.Exec(ctx, `INSERT INTO goods_refund_reviews(return_id,quote_id,allocation_id,component_ref,amount_minor,fingerprint,snapshot)
  VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`, in.Return, in.Quote, in.Allocation, ref, in.Amount, fp, raw(in))
@@ -181,7 +212,12 @@ func validateReturnRefund(ctx context.Context, tx pgx.Tx, a Allocation, c Financ
 		return err
 	}
 	tax := "tax-" + review.Variant.String()
-	if component == "goods" {
+	if review.Booking != "" {
+		if component != "labour-"+review.Booking {
+			return fail("RETURN_COMPONENT_MISMATCH")
+		}
+		tax = "tax-" + component
+	} else if component == "goods" {
 		tax = "tax"
 	} else if component != review.Variant.String() {
 		return fail("RETURN_COMPONENT_MISMATCH")

@@ -144,6 +144,11 @@ func (s *svc) categorySchema(w http.ResponseWriter, r *http.Request) {
 		policy.Request = nil
 	}
 	if r.Method == http.MethodGet {
+		filters, err := node.FilterFields()
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
 		axes, err := catalogue.VariantFields(node.Role, node.Level, node.Attributes)
 		if err != nil {
 			domainkit.Fail(w, r, err)
@@ -151,9 +156,10 @@ func (s *svc) categorySchema(w http.ResponseWriter, r *http.Request) {
 		}
 		domainkit.Data(w, http.StatusOK, struct {
 			catalogue.Node
-			Policy *domainkit.ProviderPolicy `json:"effective_policy"`
-			Fields []string                  `json:"variant_fields"`
-		}{node, policy, axes})
+			Policy  *domainkit.ProviderPolicy `json:"effective_policy"`
+			Fields  []string                  `json:"variant_fields"`
+			Filters []string                  `json:"filter_fields"`
+		}{node, policy, axes, filters})
 		return
 	}
 	var in struct {

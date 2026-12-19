@@ -153,6 +153,10 @@ func professionalRoutes() []Route {
 
 func providerInternalRoutes() []Route {
 	return []Route{
+		Command("POST", "/resident-issues/{id}", "reportResidentIssue", tagInternal, "Create a private maintenance report for a verified current tenant or checked-in guest", http.StatusAccepted,
+			func(c *Call, in *domainkit.ResidentIssue) (domainkit.ResidentIssueReceipt, error) {
+				return c.S.ResidentIssue(c.Ctx, c.Subj, c.ID("id"), *in)
+			}).Internal().Describe("Signed Marketplace customer only. The source property and unit come from current occupancy. The report opens pending triage without dispatch or a payment decision.").Errs(403, 404, 409),
 		Get("/maintenance-jobs/{job_id}/asset-service", "getArtisanAsset", tagInternal, "Read assigned asset and warranty history", func(c *Call) (domainkit.AssetHistory, error) {
 			return c.S.ProviderAsset(c.Ctx, c.Subj, c.ID("job_id"), nil)
 		}).Internal().Errs(403, 404),

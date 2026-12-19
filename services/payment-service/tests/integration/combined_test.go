@@ -16,6 +16,9 @@ import (
 	"time"
 )
 
+func TestInstallationRefund(t *testing.T) {
+	exerciseCheckoutAllocation(t, true, false, false, false, true)
+}
 func TestMarketplacePackageAllocation(t *testing.T) { exercisePackageAllocation(t, false) }
 func TestPartnerPackageAllocation(t *testing.T)     { exercisePackageAllocation(t, true) }
 
@@ -356,9 +359,60 @@ func exerciseCheckoutAllocation(t *testing.T, partner, wholesale, freight bool, 
 	if _, e = f.l.Release(f.user, substitution, "installer"); e == nil {
 		t.Fatal("installer proof released goods")
 	}
+	review := lifecycle.GoodsReturnReview{Return: ids.New(), Quote: q.ID, Allocation: a.ID, Order: order, Variant: sku, Booking: booking.String(), Digest: strings.Repeat("c", 64), Amount: 4080}
+	if len(purposes) > 1 && purposes[1] {
+		for _, change := range []func(*lifecycle.GoodsReturnReview){func(r *lifecycle.GoodsReturnReview) { r.Booking = ids.New().String() }, func(r *lifecycle.GoodsReturnReview) { r.Amount-- }, func(r *lifecycle.GoodsReturnReview) { r.Order = ids.New() }, func(r *lifecycle.GoodsReturnReview) { r.Variant = ids.New() }} {
+			bad := review
+			change(&bad)
+			if _, e := f.l.ReviewGoodsReturn(provider, bad); e == nil {
+				t.Fatal("unbound package refund", bad)
+			}
+		}
+		for range 2 {
+			out, e := f.l.ReviewGoodsReturn(provider, review)
+			if e != nil || out.State != "PENDING_PAYMENT" || out.Refunded != 0 || out.Booking != booking.String() {
+				t.Fatal("installation review", out, e)
+			}
+		}
+		if _, e = f.l.Release(f.user, release, "installer"); e == nil {
+			t.Fatal("released disputed work")
+		}
+		duplicate := review
+		duplicate.Return = ids.New()
+		if _, e = f.l.ReviewGoodsReturn(provider, duplicate); e == nil {
+			t.Fatal("duplicate review")
+		}
+		pack := remedyPack(q.PolicyID)
+		pack.EvidenceServices = []string{string(platform.ArtisanService)}
+		if e = f.l.PutRemedyPolicy(admin(), pack); e != nil {
+			t.Fatal(e)
+		}
+		ev := ids.New()
+		if e = f.l.PutRemedyEvidence(provider, lifecycle.RemedyEvidence{ID: ev, BusinessRef: q.BusinessRef, Reference: "licence expired", Version: "v1", ActorRef: "inspector", HashRef: "sha256:test", ObservedAt: time.Now().Add(-time.Minute), ExpiresAt: time.Now().Add(time.Hour)}); e != nil {
+			t.Fatal(e)
+		}
+		exerciseReturnPayout(t, f, provider, a, review, ev, work, "tax-"+work)
+		if out, e := f.l.ReviewGoodsReturn(provider, review); e != nil || out.State != "REFUNDED" || out.Refunded != 4080 {
+			t.Fatal("review after refund", out, e)
+		}
+		proof.ID = ids.New()
+		proof.LineID = goodsLine
+		proof.Reference = "goods-accepted"
+		if e = f.l.SubmitEvidence(f.user, proof); e != nil {
+			t.Fatal(e)
+		}
+		goods := lifecycle.Release{LineID: goodsLine, AmountMinor: 5700, PolicyVersion: p.Version, EvidenceIDs: []ids.ID{proof.ID}}
+		if _, e = f.l.Release(f.user, goods, "goods"); e != nil {
+			t.Fatal("labour refund affected goods", e)
+		}
+		return
+	}
 	journal, e := f.l.Release(f.user, release, "installer")
 	if e != nil || journal.IsZero() {
 		t.Fatal("installer release", e)
+	}
+	if _, e = f.l.ReviewGoodsReturn(provider, review); e == nil {
+		t.Fatal("treated paid earnings as unstarted")
 	}
 	againID, e := f.l.Release(f.user, release, "installer")
 	if e != nil || journal != againID {

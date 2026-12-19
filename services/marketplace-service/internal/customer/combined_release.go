@@ -227,3 +227,49 @@ func (s *svc) releaseInstallation(w http.ResponseWriter, r *http.Request) {
 		return domainkit.Change{Body: map[string]any{"booking_id": input.Booking, "released_minor": input.Amount}, Audit: &audit.Event{Action: "combined.installation_released", TargetType: "commerce_checkout", TargetID: id}}, nil
 	})
 }
+
+func (s *svc) installationReview(w http.ResponseWriter, r *http.Request) {
+	id, e := pathID(r)
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	var input domainkit.InstallationReview
+	var reply struct {
+		Data domainkit.InstallationDecision
+	}
+	pre := func(ctx context.Context) error {
+		c, e := s.buyerCheckout(ctx, id)
+		if e != nil {
+			return e
+		}
+		if !input.Confirm || input.Amount <= 0 || input.Booking.ValidateV7() != nil || c.State != "PAID" || c.Quote == nil || c.Quote.Visit == nil || c.Quote.Visit.Booking != input.Booking {
+			return checkoutChanged()
+		}
+		if s.deps.Artisans == nil {
+			return apperrors.Unavailable("Installer unavailable.")
+		}
+		var terms checkoutTerms
+		e = s.rt.Pool.QueryRow(ctx, `SELECT a.snapshot FROM commerce_acceptances a
+ JOIN commerce_collections p ON p.quote_ref=a.id AND p.checkout_id=a.checkout_id
+ WHERE a.checkout_id=$1 AND a.buyer_id=$2 AND p.allocation_ref IS NOT NULL`, id, domainkit.ActorID(ctx)).Scan(&terms)
+		if e != nil {
+			return e
+		}
+		l := terms.Labour
+		if terms.Policy.Key != "MIXED_GOODS_SERVICES" || terms.QuoteDigest != c.Quote.Digest || l == nil || l.Booking != input.Booking || l.Amount+l.Tax != input.Amount {
+			return checkoutChanged()
+		}
+		if e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: mixedBase + "transactions/" + id.String() + "/installation-review", Body: input, IdempotencyKey: "installation-review-" + id.String()}, &reply); e != nil {
+			return httpx.ToAppError(e)
+		}
+		d := reply.Data
+		if d.State != "PENDING_PAYMENT" || d.Return.ValidateV7() != nil || d.Checkout != id || d.Booking != input.Booking || d.Amount != input.Amount {
+			return checkoutChanged()
+		}
+		return nil
+	}
+	s.rt.CommandWithPre(w, r, "combined.review_installation", &input, pre, func(context.Context, pgx.Tx) (domainkit.Change, error) {
+		return domainkit.Change{Status: 202, Body: reply.Data, Audit: &audit.Event{Action: "combined.review_installation", TargetType: "commerce_checkout", TargetID: id}}, nil
+	})
+}

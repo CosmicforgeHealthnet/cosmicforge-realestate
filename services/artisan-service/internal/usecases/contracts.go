@@ -49,8 +49,8 @@ const contractQuery = `SELECT jsonb_build_object('id',c.id,'version',c.version,'
  'version',b.version,'state',b.state,'visit_state',b.visit_state,'starts_at',t.starts_at,'ends_at',t.ends_at,
  'digest',b.digest,'report_digest',b.report_digest,
  'missed_count',(SELECT count(*) FROM artisan_occurrence_alerts a WHERE a.booking_id=b.id AND a.kind='MISSED'),
- 'replacement_digest',(SELECT r.digest FROM artisan_return_visits r WHERE r.booking_id=b.id AND r.state='PENDING' AND r.prior_slot=b.slot_id),
- 'replacement_starts_at',(SELECT r.starts_at FROM artisan_return_visits r WHERE r.booking_id=b.id AND r.state='PENDING' AND r.prior_slot=b.slot_id),
+ 'replacement_digest',(SELECT r.digest FROM artisan_return_visits r WHERE r.booking_id=b.id AND r.state='PENDING' AND r.version=b.version AND r.prior_slot=b.slot_id),
+ 'replacement_starts_at',(SELECT r.starts_at FROM artisan_return_visits r WHERE r.booking_id=b.id AND r.state='PENDING' AND r.version=b.version AND r.prior_slot=b.slot_id),
  'invoice',(SELECT jsonb_build_object('id',i.id,'amount_minor',i.amount_minor,'currency',i.currency,'issued_at',i.issued_at,'due_at',i.due_at)
   FROM provider_commercial_invoices i WHERE i.workspace_id=svc.workspace_id AND i.source='SERVICE' AND i.source_id=b.id AND i.issued_at IS NOT NULL),
  'alert',(SELECT a.kind FROM artisan_occurrence_alerts a WHERE a.booking_id=b.id AND a.slot_id=t.id ORDER BY a.created_at DESC LIMIT 1),
@@ -162,7 +162,7 @@ func (s *svc) manageContract(action string) http.HandlerFunc {
 				// invoice records for earlier work continue under the old terms.
 				rows, e := tx.Query(ctx, `UPDATE artisan_service_bookings b SET state='CANCELLED',version=b.version+1 FROM artisan_service_slots t
  WHERE b.contract_id=$1 AND b.buyer_ref=$2 AND b.state='CONFIRMED' AND b.visit_state='SCHEDULED'
- AND b.slot_id=t.id AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id)
+ AND b.slot_id=t.id AND t.starts_at>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_return_visits rv WHERE rv.replacement_slot=t.id AND NOT rv.reschedule)
  RETURNING `+bookingColumns, id, in.Buyer)
 				if e != nil {
 					return domainkit.Change{}, e

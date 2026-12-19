@@ -108,6 +108,8 @@ Owner and Business check the signed quote and amount before returning any refund
 
 `TestPMJ10MaintenanceArtisanCollectionRealProcess` and `TestPMJ10BusinessMaintenanceArtisanRealProcess` use a local charge and refund double. The fixture signs the verification, beneficiary and Admin inputs. Owner uses its public case and refund-link endpoints. The Business fixture supplies the signed allocation on the approved assignment. Both check manager denial, the pending reservation, independent confirmation and the assigned Artisan's redacted receipt. The double is enabled only for these scenarios and the protected purchase fixture.
 
+The two J10 refund processes passed with race detection in 30.03 seconds for Owner and 76.02 seconds for Business on the isolated migration 189 snapshot with the four updated APIs. `TestRefundConfirmedThenReversedAndCollectionOverlap` verified that a later refund reversal removes the confirmed amount while keeping the original charge history. `TestPartnerArtisanQuoteAssignmentEvidenceAndBinding` rejected an excessive or negative amount, invalid observation time, quote mismatch and unrelated provider.
+
 ## Manager cancellation scope
 
 A manager return command for a reservation is a pre-dispatch cancellation. It must reference the original managed command, mandate assignment, source, organisation, version and listing. The supplier checks the exact product or equipment against the saved reservation. Direct source orders and any delivery already dispatched are excluded. This cancellation does not grant a post-sale refund or warranty remedy.

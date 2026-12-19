@@ -102,7 +102,8 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			body = &input
 			match = "b.buyer_ref=$2" + marketplaceBooking
 		}
-		rebook := action == "propose-return" || action == "accept-return"
+		reschedule := strings.HasSuffix(action, "-reschedule")
+		rebook := action == "propose-return" || action == "accept-return" || action == "propose-reschedule" || action == "accept-reschedule"
 		needsGrant := rebook || action == "raise-cap" || action == "progress" || action == "authorize" || action == "check-in" || action == "start" || action == "resume" || action == "approve-change" || action == "propose-change"
 		var checks saleChecks
 		var assigned []workerCheck
@@ -187,7 +188,7 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			var version int64
 			var during, ended bool
 			lock := " FOR UPDATE OF b FOR SHARE OF t,a,m"
-			if action == "accept-return" {
+			if action == "accept-return" || action == "accept-reschedule" {
 				lock = " FOR UPDATE OF b,a FOR SHARE OF t,m"
 			}
 			e := tx.QueryRow(ctx, `SELECT b.visit_state,b.version,coalesce(b.report_digest,''),clock_timestamp()>=t.starts_at AND clock_timestamp()<t.ends_at,clock_timestamp()>=t.ends_at`+visitScope+match+lock, id, actor).Scan(&state, &version, &report, &during, &ended)
@@ -196,6 +197,11 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 			}
 			if e != nil {
 				return domainkit.Change{}, e
+			}
+			if state == "SCHEDULED" && action != "revoke" {
+				if e = installationFrozen(ctx, tx, id); e != nil {
+					return domainkit.Change{}, e
+				}
 			}
 			if state == "SCHEDULED" && (action == "authorize" || action == "check-in") {
 				var contract string
@@ -241,6 +247,8 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 				return domainkit.Change{}, apperrors.InvalidRequest("Record the visit details or reason in 3 to 1500 bytes.")
 			}
 			switch {
+			case reschedule && state == "SCHEDULED" && !during && !ended:
+				e = s.moveOccurrence(ctx, tx, id, input.VisitInput, action, checks.validUntil)
 			case ended && (state == "NO_SHOW" || state == "ACCESS_DENIED" || state == "REWORK") && ((!buyer && action == "propose-return") || (buyer && (action == "accept-return" || action == "decline-return"))):
 				e = returnVisit(ctx, tx, id, input.VisitInput, action, checks.validUntil)
 				if action == "accept-return" {
@@ -276,7 +284,16 @@ func (s *svc) visitAction(action string, buyer bool) http.HandlerFunc {
 				state = "CHECKED_IN"
 			case !buyer && state == "SCHEDULED" && action == "access-denied" && during:
 				state = "ACCESS_DENIED"
-			case buyer && state == "SCHEDULED" && action == "no-show" && ended:
+			case buyer && state == "SCHEDULED" && (action == "no-show" || action == "report-missed") && ended:
+				if action == "report-missed" {
+					var series bool
+					if e = tx.QueryRow(ctx, "SELECT contract_id IS NOT NULL FROM artisan_service_bookings WHERE id=$1", id).Scan(&series); e != nil {
+						return domainkit.Change{}, e
+					}
+					if !series {
+						return domainkit.Change{}, visitChanged()
+					}
+				}
 				state = "NO_SHOW"
 			case !buyer && (state == "CHECKED_IN" || state == "REWORK") && action == "start":
 				if state == "REWORK" {
@@ -468,6 +485,9 @@ func (s *svc) reportArrival(w http.ResponseWriter, r *http.Request) {
 		}
 		if !valid {
 			return domainkit.Change{}, visitChanged()
+		}
+		if err = installationFrozen(ctx, tx, id); err != nil {
+			return domainkit.Change{}, err
 		}
 		var report domainkit.ArrivalReport
 		ref := ids.New()

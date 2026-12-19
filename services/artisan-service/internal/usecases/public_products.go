@@ -60,10 +60,11 @@ const directoryProducts = `SELECT p.id,'VENDOR'::text,c.category_key,` + publicP
  AND ($10='' OR v.payload->'attributes'->>'condition'=$10)
  AND (NOT $11 OR listed.available)
  AND ($12='' OR v.payload->'listing_modes' ? $12)
- AND ($13::bigint=0 AND $14::bigint=0 OR EXISTS (
+ AND ($13::bigint=0 AND $14::bigint=0 AND $16::jsonb IS NULL OR EXISTS (
    SELECT FROM jsonb_array_elements(listed.variants) item
    WHERE (item->>'price_minor')::bigint >= $13 AND ($14=0 OR (item->>'price_minor')::bigint <= $14)
-   AND (NOT $11 OR (item->>'in_stock')::boolean)))
+   AND (NOT $11 OR (item->>'in_stock')::boolean)
+   AND ($16::jsonb IS NULL OR ((v.payload->'attributes') || coalesce(nullif(item->'characteristics','null'::jsonb),'{}'::jsonb)) @> $16::jsonb)))
  AND ($15::integer=0 OR EXISTS(SELECT FROM provider_listing_ratings rt WHERE rt.role='VENDOR' AND rt.listing_id=p.id AND rt.rating >= $15))`
 
 func (s *svc) publicProducts(w http.ResponseWriter, r *http.Request) {
@@ -81,8 +82,13 @@ func (s *svc) publicProducts(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a brand or stock filter."))
 		return
 	}
+	filters, err := q.attributeFilter(r, vendorRole, "category_type_id")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	var out domainkit.ProductResults
-	if err = s.discover(r, q, directoryProducts, &out.Items, &out.Facets, v.Get("brand"), strings.ToUpper(v.Get("condition")), stock == "true", q.Mode, q.MinPrice, q.MaxPrice, q.MinRating); err != nil {
+	if err = s.discover(r, q, directoryProducts, &out.Items, &out.Facets, v.Get("brand"), strings.ToUpper(v.Get("condition")), stock == "true", q.Mode, q.MinPrice, q.MaxPrice, q.MinRating, filters); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}

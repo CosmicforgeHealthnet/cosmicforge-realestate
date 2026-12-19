@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/png"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -833,6 +834,17 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	if !bytes.Contains(found.body, []byte(product.ID)) || bytes.Contains(found.body, []byte(draft.WorkspaceID)) || bytes.Contains(found.body, []byte("CEMENT-50")) {
 		t.Fatalf("public catalogue: %s", found.body)
 	}
+	byLeaf := directory + "?category_type_id=" + policy["category_type_id"].(string) + "&attribute_filter="
+	for _, sample := range []struct {
+		query string
+		match bool
+	}{{`{"unit_of_sale":"BAG"}`, true}, {`{"unit_of_sale":"KG"}`, false}} {
+		filtered := call("GET", byLeaf+url.QueryEscape(sample.query), "", nil, "", 200)
+		if bytes.Contains(filtered.body, []byte(product.ID)) != sample.match {
+			t.Fatalf("unexpected marketplace result for %s", sample.query)
+		}
+	}
+	call("GET", byLeaf+url.QueryEscape(`{"batch_ref":"PRIVATE"}`), "", nil, "", 400)
 	detail := call("GET", directory+"/"+product.ID, "", nil, "", 200)
 	productPhotoPath := directory + "/" + product.ID + "/image?version=1&position="
 	call("GET", productPhotoPath+"0", "", nil, "", 400)

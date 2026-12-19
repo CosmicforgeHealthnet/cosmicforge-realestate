@@ -33,6 +33,7 @@ func TestMarketplaceContractApproval(t *testing.T) {
 	q.Digest = q.Terms.Fingerprint()
 	path := "/service-contracts/" + id.String() + "/"
 	prefix := "/internal/v1/vendor-artisan/contracts/" + id.String() + "/"
+	occurrence := "/internal/v1/vendor-artisan/occurrences/" + id.String() + "/"
 	var tamper atomic.Bool
 	var actor atomic.Value
 	var posts atomic.Int32
@@ -70,6 +71,21 @@ func TestMarketplaceContractApproval(t *testing.T) {
 				association = &other
 			}
 			send(domainkit.Booking{Maintenance: association, ID: id, Version: 2, State: "CONFIRMED", Terms: terms, Digest: proposal.Digest})
+		case occurrence + "reschedule", occurrence + "decline-reschedule", occurrence + "report-missed":
+			var in domainkit.BuyerVisit
+			if e := json.NewDecoder(r.Body).Decode(&in); e != nil || in.Buyer != actor.Load() || in.Version != 2 {
+				t.Error("incorrect acting customer", e)
+			}
+			out := domainkit.VisitReceipt{ID: id, Version: 3, State: "SCHEDULED"}
+			if strings.HasSuffix(r.URL.Path, "report-missed") {
+				out.State = "NO_SHOW"
+			} else if in.Digest != q.Digest {
+				t.Error("wrong proposal")
+			}
+			if tamper.Load() {
+				out.ID = ids.New()
+			}
+			send(out)
 		case prefix + "terminate":
 			var in domainkit.ContractDecision
 			if e := json.NewDecoder(r.Body).Decode(&in); e != nil || in.Buyer != actor.Load() || in.Digest != proposal.Digest || in.Reason == "" {
@@ -128,5 +144,21 @@ func TestMarketplaceContractApproval(t *testing.T) {
 	}
 	if r := k.Actor(buyer, "POST", path+"terminate", ids.New().String(), domainkit.ContractAction{Version: 1, Digest: proposal.Digest, Reason: "No future visits"}); r.Status != 200 || r.Data()["state"] != "TERMINATED" {
 		t.Fatal(string(r.Raw))
+	}
+
+	for _, action := range []string{"reschedule", "decline-reschedule", "report-missed"} {
+		path := "/occurrences/" + id.String() + "/" + action
+		in := domainkit.VisitInput{Version: 2, Detail: "Customer response"}
+		if action != "report-missed" {
+			in.Digest = q.Digest
+		}
+		tamper.Store(true)
+		if got := k.Actor(buyer, "POST", path, ids.New().String(), in); got.Status != 409 {
+			t.Fatalf("crossed occurrence %s %d", action, got.Status)
+		}
+		tamper.Store(false)
+		if got := k.Actor(buyer, "POST", path, ids.New().String(), in); got.Status != 200 {
+			t.Fatalf("failed occurrence %s %s", action, got.Raw)
+		}
 	}
 }

@@ -27,10 +27,10 @@ func (s *svc) relatedProducts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *svc) catalogueProducts(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "collection", "mode", "in_stock", "min_price_minor", "max_price_minor", "min_rating", "cursor", "limit"})
+	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "attribute_filter", "brand", "condition", "collection", "mode", "in_stock", "min_price_minor", "max_price_minor", "min_rating", "cursor", "limit"})
 }
 func (s *svc) catalogueServices(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "collection", "mode", "service_type_id", "available", "min_price_minor", "max_price_minor", "min_rating", "min_capacity", "skill", "cursor", "limit", "property_type", "ranked", "preferred_service_id", "exclude_service_id", "lat_e1", "lon_e1", "starts_after", "starts_before"})
+	s.directory(w, r, "services", &domainkit.PublicService{}, &domainkit.ServiceResults{}, []string{"q", "region", "category_key", "collection", "mode", "service_type_id", "attribute_filter", "available", "min_price_minor", "max_price_minor", "min_rating", "min_capacity", "skill", "cursor", "limit", "property_type", "ranked", "preferred_service_id", "exclude_service_id", "lat_e1", "lon_e1", "starts_after", "starts_before"})
 }
 func (s *svc) directory(w http.ResponseWriter, r *http.Request, kind string, detail, list any, keys []string) {
 	s.readDirectory(w, r, kind, detail, list, keys, "")
@@ -63,9 +63,16 @@ func (s *svc) readDirectory(w http.ResponseWriter, r *http.Request, kind string,
 		data = detail
 	} else {
 		for _, key := range keys {
-			if len(r.URL.Query()[key]) > 1 && kind == "services" {
-				domainkit.Fail(w, r, apperrors.InvalidRequest("Choose each service filter once."))
+			if len(r.URL.Query()[key]) > 1 && (kind == "services" || kind == "products") {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Choose each catalogue filter once."))
 				return
+			}
+			if key == "attribute_filter" && r.URL.Query().Has(key) {
+				value := r.URL.Query().Get(key)
+				if len(value) == 0 || len(value) > 2048 {
+					domainkit.Fail(w, r, apperrors.InvalidRequest("Use one bounded JSON filter."))
+					return
+				}
 			}
 			if value := r.URL.Query().Get(key); value != "" {
 				query.Set(key, value)

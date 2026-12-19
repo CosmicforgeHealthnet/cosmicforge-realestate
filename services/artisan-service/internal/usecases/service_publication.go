@@ -217,6 +217,7 @@ const directoryServices = `SELECT s.id,'ARTISAN'::text,cg.category_key,
  AND dispatch.starts_at<=now() AND dispatch.ends_at>now() AND ($8='' OR $8=ANY(dispatch.regions))))
  AND ($1::uuid IS NULL OR s.id=$1)
  AND ($19::uuid IS NULL OR s.id<>$19)
+ AND ($23::jsonb IS NULL OR v.payload->'attributes' @> $23::jsonb)
  AND ($18='' OR v.payload->'attributes'->'property_type' ? $18)
  AND (dispatch.radius_km IS NULL OR ($16::integer IS NULL AND NOT $10) OR
  artisan_area_metres(dispatch.centre_lat_e1,dispatch.centre_lon_e1,$16,$17)<=dispatch.radius_km*1000)
@@ -263,8 +264,13 @@ func (s *svc) publicServices(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
+	filters, e := q.attributeFilter(r, Role, "service_type_id")
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
 	open := available == "true" || pref.ranked || pref.start != nil
-	args := []any{q.ID, q.Cursor, q.Limit + 1, q.Text, q.Category, q.Type, q.Collection, q.Region, q.Mode, open, q.MinPrice, q.MaxPrice, q.MinRating, q.MinCapacity, q.Skill, pref.lat, pref.lon, pref.property, pref.exclude, pref.start, pref.end, pref.ranked}
+	args := []any{q.ID, q.Cursor, q.Limit + 1, q.Text, q.Category, q.Type, q.Collection, q.Region, q.Mode, open, q.MinPrice, q.MaxPrice, q.MinRating, q.MinCapacity, q.Skill, pref.lat, pref.lon, pref.property, pref.exclude, pref.start, pref.end, pref.ranked, filters}
 	suffix := directoryResults
 	if pref.ranked {
 		suffix = rankedDirectoryResults
