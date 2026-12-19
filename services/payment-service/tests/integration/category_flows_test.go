@@ -2,6 +2,7 @@ package integration
 
 import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/lifecycle"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -21,6 +22,11 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 				}
 			}
 			policy := makePolicy(key)
+			if key == "VENDOR_WHOLESALE" {
+				policy.ContractType, policy.Product = "WHOLESALE", "GOODS"
+				policy.Schedules = []string{"ONE_TIME"}
+				policy.EvidenceServices = []string{string(platform.MarketplaceService)}
+			}
 			if key == "VENDOR_RENTAL" {
 				policy.ContractType, policy.Product = "EQUIPMENT", "RENTAL"
 			}
@@ -54,6 +60,10 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 			}
 			authority := f.authority
 			authority.ID = ids.New()
+			checkout := ids.New()
+			if key == "VENDOR_WHOLESALE" {
+				authority.BusinessRef = "commerce:" + checkout.String()
+			}
 			if key == "VENDOR_RENTAL" {
 				authority.BusinessRef = "property-rental:" + f.quote.AgreementRef
 			}
@@ -93,6 +103,9 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 			q.ID = ids.New()
 			q.PolicyID = policy.ID
 			q.PayerType = family.Payers[0]
+			if key == "VENDOR_WHOLESALE" {
+				q.Schedule = "ONE_TIME"
+			}
 			if key == "VENDOR_RENTAL" {
 				q.BusinessRef = authority.BusinessRef
 			}
@@ -104,13 +117,47 @@ func TestCategoryRepresentativeProtectedCollectionAndRelease(t *testing.T) {
 			if len(family.FeeComponents) > 0 {
 				q.Components[0].Beneficiary = &authority.ID
 			}
+			// A wallet from the Owner fixture cannot represent a carrier's
+			// seller, a payroll company or a Business wholesale approval.
+			if key == "COMMERCE_DELIVERY" || key == "ARTISAN_MANPOWER" || key == "VENDOR_WHOLESALE" {
+				if _, err := f.l.LockQuote(f.user, q, "unapproved-payer"); err == nil {
+					t.Fatal("unapproved payer context accepted")
+				}
+				q.PayerType = "OWNER"
+			}
+			if key == "VENDOR_WHOLESALE" {
+				buyer := ids.New()
+				f.user = ctx(platform.MarketplaceService, platform.DomainMarketplace, buyer)
+				payer, e := f.s.EnsureWallet(f.user, core.Provision{Domain: "marketplace", AccountID: buyer, Role: "CUSTOMER", PartyKind: "PERSON", LegalEntity: f.w.LegalEntity, Currency: "NGN", RegistrationRef: "buyer-wallet-wholesale"})
+				if e != nil {
+					t.Fatal(e)
+				}
+				if e = f.s.Verification(verifier(), payer.IdentityID, payer.IdentityID.String(), "VERIFIED", time.Now().Add(48*time.Hour)); e != nil {
+					t.Fatal(e)
+				}
+				q.Domain, q.PayerType, q.PayerWalletID, q.LegalPartyRef = "marketplace", "CUSTOMER", payer.WalletID, "marketplace:"+buyer.String()
+				q.Components[0].PayerRef = q.LegalPartyRef
+				q.BusinessRef = authority.BusinessRef
+			}
 			invalid := q
 			invalid.Components = append([]lifecycle.Component(nil), q.Components...)
 			invalid.Components[0].Kind = "UNCONFIGURED_COMPONENT"
 			if _, e := f.l.LockQuote(f.user, invalid, "invalid-category"); e == nil {
 				t.Fatal("unsupported component accepted")
 			}
-			i := collectQuote(t, f, q, policy, "category-charge")
+			var i finance.Intent
+			if key == "VENDOR_WHOLESALE" {
+				if _, err := f.l.LockQuote(f.user, q, "category-charge"); err != nil {
+					t.Fatal(err)
+				}
+				commit := lifecycle.GoodsCommitment{Quote: q.ID, Hold: ids.New(), Checkout: checkout, Digest: q.QuoteVersion, Amount: q.AmountMinor, Recipients: map[string]int64{authority.ID.String(): q.AmountMinor}, Wholesale: true}
+				if _, err := f.l.CommitGoods(source, commit); err != nil {
+					t.Fatal(err)
+				}
+				i = collectLockedQuote(t, f, q, policy, "category-charge")
+			} else {
+				i = collectQuote(t, f, q, policy, "category-charge")
+			}
 			kind := "BENEFICIARY"
 			if role == "PLATFORM" {
 				kind = "PLATFORM"
