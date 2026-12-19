@@ -58,6 +58,55 @@ func (s *svc) approvedSchedule(ctx context.Context, id ids.ID, digest string) (d
 func (s *svc) supplyEvent(ctx context.Context, tx pgx.Tx, id ids.ID, action string, version int64) error {
 	return s.emit(ctx, tx, "artisan.project_supply.changed.v1", "project_supply", id, map[string]any{"id": id, "action": action, "version": version})
 }
+
+// Lock both the pre-procurement variation and the first invitation on the
+// same contract. No signed request read before a seal may pass afterwards.
+func lockProjectSchedule(ctx context.Context, tx pgx.Tx, contract ids.ID) error {
+	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 139))", "project-supply/"+contract.String())
+	return err
+}
+func (s *svc) sealProjectSchedule(w http.ResponseWriter, r *http.Request) {
+	var in domainkit.ProjectSeal
+	var p domainkit.ProjectSchedule
+	pre := func(ctx context.Context) error {
+		var e error
+		p, e = s.approvedSchedule(ctx, in.Contract, in.Digest)
+		if e != nil {
+			return e
+		}
+		if p.Grant.Contractor != contractorActor(ctx) {
+			return missingProject()
+		}
+		if p.Version != in.Revision {
+			return staleProject()
+		}
+		return nil
+	}
+	s.rt.CommandWithPre(w, r, "project.seal", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if e := lockProjectSchedule(ctx, tx, in.Contract); e != nil {
+			return domainkit.Change{}, e
+		}
+		tag, e := tx.Exec(ctx, `INSERT INTO project_schedule_seals(contract_id,revision,digest,contractor,grant_id)
+ SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS(SELECT 1 FROM project_supply_requests WHERE contract_id=$1)
+ ON CONFLICT DO NOTHING`, in.Contract, in.Revision, in.Digest, p.Grant.Contractor, p.Grant.ID)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if tag.RowsAffected() != 1 {
+			var same bool
+			if e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM project_schedule_seals WHERE contract_id=$1 AND revision=$2 AND digest=$3 AND contractor=$4 AND grant_id=$5)", in.Contract, in.Revision, in.Digest, p.Grant.Contractor, p.Grant.ID).Scan(&same); e != nil {
+				return domainkit.Change{}, e
+			}
+			if !same {
+				return domainkit.Change{}, staleProject()
+			}
+		} else if e = s.supplyEvent(ctx, tx, in.Contract, "schedule_sealed", in.Revision); e != nil {
+			return domainkit.Change{}, e
+		}
+		return domainkit.Change{Status: 200, Body: in, Audit: &audit.Event{Action: "project.schedule_sealed", TargetType: "project_supply", TargetID: in.Contract}}, nil
+	})
+}
+
 func (s *svc) requestProject(trade bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var in domainkit.ProjectRequest
@@ -87,6 +136,16 @@ func (s *svc) requestProject(trade bool) http.HandlerFunc {
 			return nil
 		}
 		s.rt.CommandWithPre(w, r, "project.request", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			if e := lockProjectSchedule(ctx, tx, in.Contract); e != nil {
+				return domainkit.Change{}, e
+			}
+			var sealed bool
+			if e := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM project_schedule_seals WHERE contract_id=$1 AND revision >= $2)", in.Contract, p.Version).Scan(&sealed); e != nil {
+				return domainkit.Change{}, e
+			}
+			if sealed {
+				return domainkit.Change{}, staleProject()
+			}
 			id := ids.New()
 			var job *ids.ID
 			if trade {

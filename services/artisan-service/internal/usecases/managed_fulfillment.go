@@ -41,7 +41,7 @@ func (s *svc) sourceSupplyStatus(w http.ResponseWriter, r *http.Request) {
  coalesce((s.snapshot->>'warranty_days')::integer,0),j.booking_id,CASE WHEN h.state='HELD' THEN h.qty::text ELSE '' END,
  (SELECT q.terms FROM artisan_job_quotes q WHERE q.request_id=j.id ORDER BY q.revision DESC LIMIT 1),
  (SELECT jsonb_agg(jsonb_build_object('id',d.id,'digest',d.digest,'quantity',d.qty::text,'reference',d.reference,'dispatched_at',d.dispatched_at,
- 'decision',d.decision,'decided_at',d.decided_at,'reason',d.reason) ORDER BY d.version DESC) FROM managed_supply_deliveries d WHERE d.request_id=s.id), (SELECT invoice FROM managed_supply_invoices WHERE request_id=s.id),`+supplyClaimHistory+`,`+latestManagedDelivery+`
+ 'decision',d.decision,'decided_at',d.decided_at,'reason',d.reason) ORDER BY d.version DESC) FROM managed_supply_deliveries d WHERE d.request_id=s.id), coalesce((SELECT invoice FROM managed_supply_invoices WHERE request_id=s.id),(SELECT invoice FROM managed_rental_invoices WHERE request_id=s.id)),`+supplyClaimHistory+`,`+latestManagedDelivery+`
  `+managedStates+` WHERE s.command_id=$1 AND s.mandate_source=$2 AND s.organisation_id IS NOT DISTINCT FROM $3::uuid`, id, source, org).Scan(&out.ID, &out.Command, &out.Digest, &out.State, &out.Version, &out.WarrantyDays, &out.Booking, &out.Remaining, &out.Quote, &out.Deliveries, &out.Invoice, &out.Claim, &out.Delivery)
 	if e != nil {
 		domainkit.Fail(w, r, managedError(e))
@@ -154,6 +154,7 @@ func (s *svc) sourceSupplyDecision(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
+	var funding managedRentalFunding
 	var in domainkit.SupplyDecision
 	var g domainkit.ManagedGrant
 	pre := func(ctx context.Context) error {
@@ -165,9 +166,15 @@ func (s *svc) sourceSupplyDecision(w http.ResponseWriter, r *http.Request) {
 		if g.Decision == nil || *g.Decision != in || in.ID.ValidateV7() != nil {
 			return staleManaged()
 		}
+		if g.Action == domainkit.ManagedRental && in.Action != "CANCEL" {
+			return s.prepareRentalDecision(ctx, id, g, &funding)
+		}
 		return nil
 	}
 	s.rt.CommandWithPre(w, r, "managed-supply.decide", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if g.Action == domainkit.ManagedRental && in.Action != "CANCEL" {
+			return s.applyRentalDecision(ctx, tx, id, g, funding)
+		}
 		var state string
 		var hold *ids.ID
 		var dispatch domainkit.ManagedDispatch

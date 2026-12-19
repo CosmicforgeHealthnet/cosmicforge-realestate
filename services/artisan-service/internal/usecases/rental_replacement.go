@@ -33,7 +33,7 @@ func (s *svc) rentalReplacement(vendor bool) http.HandlerFunc {
 			if err != nil {
 				return err
 			}
-			if b.State != "BREAKDOWN" || b.Version != in.Version || b.Digest != in.Digest || b.Payment == nil || !b.DueAt().After(s.rt.Now()) || in.Equipment.ValidateV7() != nil || in.Equipment == b.ActiveEquipment() {
+			if b.ID == b.Buyer || b.State != "BREAKDOWN" || b.Version != in.Version || b.Digest != in.Digest || b.Payment == nil || !b.DueAt().After(s.rt.Now()) || in.Equipment.ValidateV7() != nil || in.Equipment == b.ActiveEquipment() {
 				return rentalConflict()
 			}
 			if vendor {

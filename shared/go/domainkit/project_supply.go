@@ -85,11 +85,23 @@ type ProjectLine struct {
 	Ceiling         int64  `json:"ceiling_minor"`
 	InvoiceRequired bool   `json:"invoice_required,omitempty"`
 }
+type ProjectSeal struct {
+	Contract ids.ID `json:"contract_id"`
+	Revision int64  `json:"boq_version"`
+	Digest   string `json:"digest"`
+}
+
+type ProjectVariation struct {
+	Previous string `json:"previous_digest"`
+	Reason   string `json:"reason"`
+}
+
 type ProjectSchedule struct {
-	Grant   ProjectGrant  `json:"grant"`
-	Version int64         `json:"boq_version"`
-	Lines   []ProjectLine `json:"lines"`
-	Digest  string        `json:"digest"`
+	Variation *ProjectVariation `json:"variation,omitempty"`
+	Grant     ProjectGrant      `json:"grant"`
+	Version   int64             `json:"boq_version"`
+	Lines     []ProjectLine     `json:"lines"`
+	Digest    string            `json:"digest"`
 }
 
 func (p ProjectSchedule) ComputeDigest() string {
@@ -98,7 +110,34 @@ func (p ProjectSchedule) ComputeDigest() string {
 	data, _ := json.Marshal(p)
 	return security.SHA256Hex(data)
 }
+
+// Replaces permits a new technical specification before any invitation. Money,
+// quantities, scope and the original source authority survive unchanged.
+func (p ProjectSchedule) Replaces(prior *ProjectSchedule) bool {
+	if prior == nil {
+		return p.Variation == nil
+	}
+	if p.Variation == nil || p.Grant.Digest != prior.Grant.Digest || p.Version <= prior.Version || p.Variation.Previous != prior.Digest || len(p.Lines) != len(prior.Lines) {
+		return false
+	}
+	changed := false
+	for i, l := range p.Lines {
+		old := prior.Lines[i]
+		if old.ID != l.ID || old.Kind != l.Kind || old.Quantity != l.Quantity || old.Unit != l.Unit || old.Ceiling != l.Ceiling || old.InvoiceRequired != l.InvoiceRequired {
+			return false
+		}
+		if old.Type != l.Type || old.Specification != l.Specification {
+			changed = true
+		}
+	}
+	return changed
+}
+
 func (p ProjectSchedule) Valid(now time.Time) bool {
+	if v := p.Variation; v != nil && (p.Version < 2 || !projectDigest(v.Previous) || v.Previous == p.Digest || len(strings.TrimSpace(v.Reason)) < 3 || len(v.Reason) > 1500) {
+		return false
+	}
+
 	if !p.Grant.Valid(now) || p.Version < 1 || len(p.Lines) < 1 || len(p.Lines) > 100 || p.ComputeDigest() != p.Digest {
 		return false
 	}

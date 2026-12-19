@@ -178,8 +178,10 @@ func (j *plumbingJourney) emergencyRepair() string {
 	j.fieldVisit(booking, 1, true)
 	j.collectVisit(booking, 10, 25000, 150000, 176750)
 	j.request(j.other, "POST", root, follow, 404)
-	next := j.request(j.buyer, "POST", root, follow, 200)
-	j.request(j.buyer, "POST", root, follow, 409)
+	intake := j.permanentRepairTriage(follow)
+	j.request(j.other, "POST", root, intake, 422)
+	next := j.request(j.buyer, "POST", root, intake, 200)
+	j.request(j.buyer, "POST", root, intake, 409)
 	var jobs struct{ Items []domainkit.JobRequest }
 	mustStatus(t, j.asUser(j.buyer, "GET", root, nil, ""), 200).data(t, &jobs)
 	for _, job := range jobs.Items {

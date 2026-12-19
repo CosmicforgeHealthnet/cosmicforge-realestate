@@ -54,6 +54,7 @@ func TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit(t *testing.T) {
 		t.Fatalf("other artisan sees %d", n)
 	}
 	qid := quotes[0].(map[string]any)["id"].(string)
+	k.Media.Reply = assignmentFile
 	wid := work[0].(map[string]any)["id"].(string)
 	if r := k.Actor(artisan, "POST", "/quote-requests/"+qid+"/submit", "q1", map[string]any{"amount_minor": 120000, "currency": "NGN"}); r.Status != 400 {
 		t.Fatalf("quote without evidence %d", r.Status)
@@ -70,7 +71,6 @@ func TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit(t *testing.T) {
 		t.Fatalf("state changed despite Business rejection: %v", st)
 	}
 	k.Business.Reply = businessReportAnswer(k, assignment, workOrder, property, artisan)
-	k.Media.Reply = assignmentFile
 	if r := k.Actor(other, "POST", "/work-requests/"+wid+"/accept", "a2", map[string]any{}); r.Status != 404 {
 		t.Fatalf("other artisan accept %d", r.Status)
 	}
@@ -114,6 +114,14 @@ func TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit(t *testing.T) {
 	// Business cancellation of completed work is ignored; rework links.
 	businessEvent(t, k, "maintenance.assignment.updated.v1", domainkit.BusinessEvent{OrganisationID: org, TargetID: ids.New(), PropertyID: &property, Operation: "CREATED", State: "REQUESTED", Version: 1,
 		Snapshot: domainkit.BusinessDetail{Domain: "provider_assignment", ParentID: &workOrder, Title: "Rework valve", CounterpartyReference: k.RT.PartnerReference(artisan), Attributes: map[string]any{"rework_of": assignment.String()}}})
+	for _, actor := range []ids.ID{artisan, other} {
+		wrong := workOrder
+		if actor == artisan {
+			wrong = ids.New()
+		}
+		businessEvent(t, k, "maintenance.assignment.updated.v1", domainkit.BusinessEvent{OrganisationID: org, TargetID: ids.New(), PropertyID: &property, Operation: "CREATED", State: "REQUESTED", Version: 1,
+			Snapshot: domainkit.BusinessDetail{Domain: "provider_assignment", ParentID: &wrong, Title: "Unrelated rework", CounterpartyReference: k.RT.PartnerReference(actor), Attributes: map[string]any{"rework_of": assignment.String()}}})
+	}
 	var rework int
 	if err := k.RT.Pool.QueryRow(t.Context(), `SELECT count(*) FROM work_requests WHERE kind='REWORK' AND rework_of=$1`, wid).Scan(&rework); err != nil || rework != 1 {
 		t.Fatalf("rework %d %v", rework, err)

@@ -330,9 +330,10 @@ S['ProjectReceipt']=fields(handover='ProjectHandover',acceptance_id='ids.ID',acc
 S['ProjectOutcome']['properties']['design_digest']={'type':'string','description':'Approved design digest, if supplied.'}
 S['ProjectPhoto']=fields(request_id='ids.ID',booking_id='ids.ID',report_digest='string',phase='string',index='int')
 S['ProjectPhotoLink']=fields(url='string',expires_at='time.Time')
-S['ProjectSchedule']=fields(grant='ProjectGrant',boq_version='int64',lines='[]ProjectLine',digest='string')
-for model in ('ProjectGrant','ProjectLine','ProjectSchedule'):
- S[model]['required']=[name for name in S[model]['properties'] if name not in ('invoice_required','design_appointment_id','design_digest')]
+S['ProjectVariation']=fields(previous_digest='string',reason='string')
+S['ProjectSchedule']=fields(variation='ProjectVariation',grant='ProjectGrant',boq_version='int64',lines='[]ProjectLine',digest='string')
+for model in ('ProjectGrant','ProjectLine','ProjectVariation','ProjectSchedule'):
+ S[model]['required']=[name for name in S[model]['properties'] if name not in ('variation','invoice_required','design_appointment_id','design_digest')]
 S['SupplyAwardRef']=fields(request_id='ids.ID',line_id='ids.ID',request_version='int64',bid_id='ids.ID',bid_version='int64',offer_digest='string')
 S['RFQLineInput']=fields(type_id='ids.ID',specification='string',quantity='string',unit='string',allowed_brands='[]string',allowed_grades='[]string',due_at='time.Time')
 S['SupplyRFQLine']=fields(id='ids.ID',type_id='ids.ID',specification='string',quantity='string',unit='string',allowed_brands='[]string',allowed_grades='[]string',due_at='time.Time')
@@ -345,16 +346,18 @@ S['CorporateRFQ']=fields(grant='SupplyRFQ',state='string',version='int64',suppli
 S['RFQApproval']=fields(version='int64',digest='string',approval_id='ids.ID')
 for model in ('SupplyReplacement','RFQProposal','RFQApproval','SupplyAwardRef','RFQLineInput'):
  S[model]['required']=[name for name in S[model]['properties'] if name not in ('allowed_brands','allowed_grades','replacement')]
-S['ManagedTerms']=fields(rfq='SupplyAwardRef',claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
+S['ManagedTerms']=fields(rental_tax_minor='int64',rental_deposit_minor='int64',rfq='SupplyAwardRef',claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
 S['SupplyOrigin']=fields(order_id='ids.ID',assignment_id='ids.ID',source_digest='string')
-S['ManagedGrant']=fields(command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')
-S['SupplyDecision']=fields(id='ids.ID',action='string',version='int64',digest='string',reason='string')
+S['SupplyRentalAuthority']=fields(principal_id='ids.ID',approval_id='ids.ID',intent_id='ids.ID',allocation_id='ids.ID',invoice_digest='string')
+S['ManagedGrant']=fields(rental_authority='SupplyRentalAuthority',command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')
+S['SupplyDecision']=fields(usage_minutes='int64',id='ids.ID',action='string',version='int64',digest='string',reason='string')
 S['ManagedGrant']['properties']['claim_origin']=ref('SupplyOrigin')
 S['ManagedGrant']['properties']['decision']=ref('SupplyDecision')
 S['SupplyDelivery']=fields(id='ids.ID',digest='string',reference='string',quantity='string',dispatched_at='time.Time',decision='string',decided_at='time.Time',reason='string')
 S['SupplyQuoteLine']=fields(kind='string',description='string',brand='string',grade='string',quantity='int64',unit='string',unit_minor='int64')
 S['SupplyQuote']=fields(id='ids.ID',request_id='ids.ID',revision='int64',digest='string',demand='any',assessment='string',scope='string',warranty_terms='string',exclusions='string',warranty_days='int64',crew_size='int64',time_zone='string',starts_at='time.Time',valid_until='time.Time',duration_minutes='int64',total_minor='int64',currency='string',lines='[]SupplyQuoteLine')
-S['SupplyInvoice']=fields(order_id='ids.ID',command_id='ids.ID',source_digest='string',delivery_digest='string',amount_minor='int64',tax_minor='int64',fee_minor='int64',currency='string',policy_id='ids.ID',policy_version='string',requires_custody='bool',expires_at='time.Time',digest='string')
+S['SupplyRentalTerms']=fields(agreement_digest='string',equipment_id='ids.ID',listing_version='int64',starts_at='time.Time',duration_units='int',rent_minor='int64',deposit_minor='int64')
+S['SupplyInvoice']=fields(rental='SupplyRentalTerms',order_id='ids.ID',command_id='ids.ID',source_digest='string',delivery_digest='string',amount_minor='int64',tax_minor='int64',fee_minor='int64',currency='string',policy_id='ids.ID',policy_version='string',requires_custody='bool',expires_at='time.Time',digest='string')
 S['SupplyCheckout']=fields(version='int64',digest='string',email='string')
 S['SupplyCheckout']['required']=list(S['SupplyCheckout']['properties'])
 S['SupplyPayment']=fields(intent_id='ids.ID',amount_minor='int64',currency='string',state='string',settlement_state='string',funding_confirmed='bool',refunded_minor='int64',reversed_minor='int64')
@@ -369,6 +372,13 @@ S['SupplyHandover']=fields(assignment_id='ids.ID',manager_id='ids.ID',permission
 S['SupplyHandoverInput']=fields(version='int64',digest='string',action='string',target='SupplyHandover')
 S['SupplyOrder']=fields(handover='SupplyHandover',payment_approval_id='ids.ID',payment_digest='string',payment='SupplyPayment',id='ids.ID',version='int64',property_id='ids.ID',action='string',terms='ManagedTerms',digest='string',state='string',direct='bool',budget_id='ids.ID',provider='SupplyStatus',pending='SupplyDecision',observed_at='time.Time')
 S['SupplyVisit']=fields(command_id='ids.ID',request_id='ids.ID',booking_id='ids.ID',source_digest='string',version='int64',state='string',starts_at='time.Time',ends_at='time.Time',report_digest='string',report_detail='string',before_count='int',after_count='int')
+S['SupplyFeedbackInput']=fields(kind='string',version='int64',report_digest='string',detail='string',reason='string',independent='bool',parent_id='ids.ID')
+S['SupplyFeedbackInput']['properties']['kind']['enum']=['REVIEW','COMPLAINT','APPEAL']
+S['SupplyFeedbackInput']['properties']['dimensions']={'type':'object','additionalProperties':{'type':'integer','minimum':1,'maximum':5}}
+S['SupplyFeedbackInput']['required']=['kind','version','detail']
+S['SupplyFeedbackItem']=fields(id='ids.ID',kind='string',state='string',reason='string',parent_id='ids.ID',admin_case_id='ids.ID',created_at='time.Time',decided_at='time.Time')
+S['SupplyFeedbackReceipt']=fields(version='int64',report_digest='string',command_id='ids.ID',request_id='ids.ID',booking_id='ids.ID',source_digest='string')
+S['SupplyFeedbackReceipt']['properties']['items']=arr(ref('SupplyFeedbackItem'))
 S['SupplyVisitPhoto']=fields(report_digest='string',phase='string',index='int')
 S['SupplyVisitCommand']=fields(action='string',version='int64',code='string',detail='string',report_digest='string')
 S['SupplyVisitCommand']['properties']['action']['enum']=['AUTHORIZE','REVOKE','ACCEPT','REWORK','NO_SHOW']
@@ -384,6 +394,8 @@ route('GET','/supply/rfqs/{id}','finance:read',res='CorporateRFQ',notes='Read la
 route('POST','/supply/rfqs/{id}/approve','finance:approve','RFQApproval','CorporateRFQ',200,True,True,notes='Requires property maintenance:write and commercial approval bound to the exact PUBLISH operation, tender digest, version and ceiling.')
 route('POST','/supply/rfqs/{id}/reconcile','finance:write','BusinessSupplyRefresh','CorporateRFQ',200,True,True,notes='Publish an approved tender and refresh signed bids. Attach the exact rfq object to purchase request terms for each separate award approval.')
 route('GET','/supply/catalogue','maintenance:read',res='SupplyCatalogue',notes='Read published products, services, equipment or vendors in an authorized property context.')
+route('GET','/supply/orders/{id}/visit/feedback','finance:write',res='SupplyFeedbackReceipt',mfa=True,notes='Read actor-specific feedback receipts, case references and decisions. Requires maintenance:write at the property.')
+route('POST','/supply/orders/{id}/visit/feedback','finance:write','SupplyFeedbackInput','SupplyFeedbackReceipt',202,True,True,notes='Submit REVIEW, COMPLAINT or APPEAL against the booking version and report digest. Requires maintenance:write. The supplier verifies work and moderates independently.')
 route('GET','/supply/orders/{id}/visit','finance:write',res='SupplyVisit',mfa=True,notes='Read booked work and the exact submitted report. Requires maintenance:write at the property.')
 route('POST','/supply/orders/{id}/visit/evidence','finance:write','SupplyVisitPhoto','ProjectPhotoLink',200,False,True,notes='Review a BEFORE or AFTER photo for the current report digest by zero-based index. Requires maintenance:write.')
 route('POST','/supply/orders/{id}/visit','finance:write','SupplyVisitCommand','SupplyVisitReceipt',200,True,True,notes='Requires maintenance:write at the property. Use a single-use entry code for AUTHORIZE. ACCEPT and REWORK require a report digest, detail and maintenance:approve. NO_SHOW requires detail.')
@@ -394,7 +406,7 @@ route('GET','/supply/orders','finance:read',res='SupplyOrders',notes='Requires p
 route('GET','/supply/orders/{id}','finance:read',res='SupplyOrder',notes='Review last known provider receipt, exact delivery and quotation history.')
 route('POST','/supply/purchase-requests','finance:write','BusinessSupplyRequest','SupplyOrder',201,True,True,notes='Requires maintenance:write and the active inventory property version and budget line. Propose a purchase, service or rental. Use SUPPLY_RETURN for a zero-amount RETURN or WARRANTY claim linked to the accepted original command, delivery digest and supplier receipt version.')
 route('POST','/supply/orders/{id}/handover','finance:approve','SupplyHandoverInput','SupplyOrder',200,True,True,notes='GRANT or REVOKE status visibility for the named replacement assignment. Requires maintenance:write and recent MFA.')
-route('POST','/supply/orders/{id}/approve','finance:approve','BusinessSupplyReview','SupplyOrder',200,True,True,notes='AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.')
+route('POST','/supply/orders/{id}/approve','finance:approve','BusinessSupplyReview','SupplyOrder',200,True,True,notes='AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch or hire invoicing. CONFIRM_RENTAL requires the approved invoice digest and protected funding. RETURN_RENTAL records usage_minutes and a reason against that invoice.')
 route('POST','/supply/orders/{id}/checkout','finance:write','SupplyCheckout','SupplyCheckoutResult',200,True,True,notes='Use the approved delivery invoice digest. Requires recent MFA and maintenance:write.')
 route('GET','/supply/orders/{id}/payment','finance:read',res='SupplyPayment',notes='Read back the exact locked invoice and collection through Payment.')
 route('POST','/supply/orders/{id}/reconcile','finance:write','BusinessSupplyRefresh','SupplyOrder',200,True,True,notes='Forward durable approvals, read the authorized provider outcome and request a supplier allocation only after verified settlement.')

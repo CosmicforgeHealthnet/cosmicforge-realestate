@@ -73,6 +73,8 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/mandates/{id}/service-bookings", 201, supplyInput{}, m.requestSupply(domainkit.ManagedService), "Request a scoped service subject to source approval. No property entry is granted."),
 		a(p, "/mandates/{id}/rental-requests", 201, supplyInput{}, m.requestSupply(domainkit.ManagedRental), "Request approved equipment and a rental interval."),
 		a(p, "/mandates/{id}/returns", 201, supplyInput{}, m.requestSupply(domainkit.ManagedReturn), "Request a return against an approved purchase or rental."),
+		a(g, "/mandates/{id}/supply-commands/{command_id}/feedback", 200, nil, m.supplyFeedback, "Read current booked report and your feedback receipts with a fresh mandate and step-up."),
+		a(p, "/mandates/{id}/supply-commands/{command_id}/feedback", 202, domainkit.SupplyFeedbackInput{}, m.supplyFeedback, "Submit service feedback, a complaint or an appeal under the original active mandate."),
 		a(g, "/mandates/{id}/supply-commands/{command_id}", 200, nil, m.getSupply, "Read the exact source command and supplier dispatch receipt."),
 		a(g, "/orders", 200, nil, m.listSupply(domainkit.ManagedPurchase), "My purchase and service commands and last supplier responses.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/rentals", 200, nil, m.listSupply(domainkit.ManagedRental), "My equipment requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),

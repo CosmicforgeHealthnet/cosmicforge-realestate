@@ -19,7 +19,9 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestIndependentProjectApproval(t *testing.T) {
+func TestIndependentProjectApproval(t *testing.T)  { exerciseIndependentProject(t, false) }
+func TestIndependentProjectVariation(t *testing.T) { exerciseIndependentProject(t, true) }
+func exerciseIndependentProject(t *testing.T, variation bool) {
 	var profiles sync.Map
 	var revoked, approved atomic.Bool
 	expires := time.Now().UTC().Truncate(time.Microsecond).Add(24 * time.Hour)
@@ -133,6 +135,66 @@ func TestIndependentProjectApproval(t *testing.T) {
 	approved.Store(true)
 	if result := expect(read(platform.ArtisanService), 200); result["digest"] != p.Digest {
 		t.Fatal(result)
+	}
+	if variation {
+		var attempts atomic.Int32
+		k.Provider.Reply = func(c domaintest.Call) (int, any) {
+			if c.Caller != platform.ProfessionalServicesService || c.Actor != contractor || c.Path != "/internal/v1/vendor-artisan/project-supply/seal" || c.Key != "boq-seal-"+p.Digest || c.Body["digest"] != p.Digest {
+				t.Error("unexpected schedule seal request")
+			}
+			seal := domainkit.ProjectSeal{Contract: grant.Contract, Digest: p.Digest, Revision: p.Version}
+			switch attempts.Add(1) {
+			case 1:
+				return 503, nil
+			case 2:
+				seal.Revision++
+			}
+			return 200, seal
+		}
+		replacement := append([]domainkit.ProjectLine(nil), p.Lines...)
+		replacement[0].Specification = "Substitute sealed grade 42.5"
+		v := domainkit.ProjectVariation{Previous: p.Digest, Reason: "Original grade discontinued"}
+		next := map[string]any{"version": 5, "lines": replacement}
+		expect(post(contractor, root+"/boq", next), 409)
+		next["variation"] = v
+		replacement[0].Quantity = "999"
+		expect(post(contractor, root+"/boq", next), 409)
+		replacement[0].Quantity = p.Lines[0].Quantity
+		expect(post(inspector, root+"/boq", next), 403)
+		if attempts.Load() != 0 {
+			t.Fatal("unapproved scope reached seal")
+		}
+		if r := post(contractor, root+"/boq", next); r.Status < 500 {
+			t.Fatalf("expected seal outage, got %d", r.Status)
+		}
+		expect(post(contractor, root+"/boq", next), 409)
+		expect(post(contractor, root+"/boq", next), 200)
+		alt := domainkit.ProjectSchedule{Grant: grant, Version: p.Version + 1, Lines: replacement, Variation: &v}
+		alt.Digest = alt.ComputeDigest()
+		expect(read(platform.ArtisanService), 403)
+		review["version"] = 6
+		expect(post(inspector, root+"/review", review), 409)
+		review["digest"] = alt.Digest
+		expect(post(contractor, root+"/review", review), 403)
+		review["decision"] = "RETURNED"
+		expect(post(inspector, root+"/review", review), 200)
+		next["version"] = 7
+		delete(next, "variation")
+		expect(post(contractor, root+"/boq", next), 409)
+		next["variation"] = v
+		expect(post(contractor, root+"/boq", next), 200)
+		alt.Version++
+		alt.Digest = alt.ComputeDigest()
+		review["version"], review["digest"], review["decision"] = 8, alt.Digest, "APPROVED"
+		expect(post(inspector, root+"/review", review), 200)
+		requestedDigest.Store(alt.Digest)
+		expect(read(platform.ArtisanService), 403)
+		schedule.Store(alt)
+		if got := expect(read(platform.ArtisanService), 200); got["digest"] != alt.Digest || attempts.Load() != 3 {
+			t.Fatal("reinspection or seal replay failed")
+		}
+		exerciseProjectProgress(t, k, alt, &current)
+		return
 	}
 	requestID, key := ids.New(), ids.New().String()
 	var attempts atomic.Int32

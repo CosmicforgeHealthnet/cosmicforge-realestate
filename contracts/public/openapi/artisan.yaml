@@ -2171,7 +2171,7 @@
     },
     "/api/v1/artisan/artisan/customers": {
       "get": {
-        "summary": "After owner step-up, read external contacts or scoped platform activity without account IDs.",
+        "summary": "After owner step-up, read external contacts, scoped platform activity or outstanding issued receivables by transaction without account IDs.",
         "operationId": "artisanGET_artisan_customers",
         "responses": {
           "200": {
@@ -2224,7 +2224,8 @@
             "schema": {
               "enum": [
                 "WALK_IN",
-                "PLATFORM"
+                "PLATFORM",
+                "INVOICE"
               ]
             }
           },
@@ -7883,6 +7884,13 @@
             }
           },
           {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "parent_id",
             "in": "query",
             "schema": {
@@ -7966,13 +7974,20 @@
                 "ARTISAN"
               ]
             }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
     },
     "/api/v1/artisan/categories/{id}/schema": {
       "get": {
-        "summary": "Read the canonical product or service type schema and draft policy.",
+        "summary": "Read the canonical type schema, initial review state and current approval or retirement. Draft and active policies remain distinct.",
         "operationId": "artisanGET_categories_id_schema",
         "responses": {
           "200": {
@@ -8042,7 +8057,7 @@
     },
     "/api/v1/artisan/categories/{id}/validate": {
       "post": {
-        "summary": "Validate draft attributes against a canonical schema. Publication requires independent checks.",
+        "summary": "Validate draft attributes. Supply policy_version to require the current active revision and check product field restrictions. Publication requires independent checks.",
         "operationId": "artisanPOST_categories_id_validate",
         "responses": {
           "200": {
@@ -8112,10 +8127,18 @@
                   "schema_version": {
                     "type": "integer"
                   },
+                  "policy_version": {
+                    "type": "integer"
+                  },
                   "attributes": {
                     "type": "object"
                   }
-                }
+                },
+                "required": [
+                  "role",
+                  "schema_version",
+                  "attributes"
+                ]
               }
             }
           }
@@ -9231,6 +9254,145 @@
         }
       }
     },
+    "/api/v1/artisan/custody/{id}/receive": {
+      "post": {
+        "summary": "Acknowledge receipt as the active assigned warehouse employee after step-up.",
+        "operationId": "artisanPOST_custody_id_receive",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/custody/{id}/recover": {
+      "post": {
+        "summary": "Record recovery or cancellation after owner step-up before reissuing custody.",
+        "operationId": "artisanPOST_custody_id_recover",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/dashboard": {
       "get": {
         "summary": "Read an authorized workspace dashboard with time, source, role, queues, permissions and live metrics.",
@@ -9404,6 +9566,285 @@
                 "required": [
                   "workspace_id",
                   "view"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/employees/custody": {
+      "get": {
+        "summary": "Outstanding warehouse custody visible to the active holder or company owner.",
+        "operationId": "artisanGET_employees_custody",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/employees/handovers": {
+      "get": {
+        "summary": "Owner queue of departing members and remaining assets, warehouse approvals and bookings.",
+        "operationId": "artisanGET_employees_handovers",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/employees/{id}/custody": {
+      "post": {
+        "summary": "Step-up owner assignment of a lot or opaque key tag for employee acknowledgement. Never submit an access code.",
+        "operationId": "artisanPOST_employees_id_custody",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "membership_version": {
+                    "type": "integer"
+                  },
+                  "asset_kind": {
+                    "type": "string",
+                    "enum": [
+                      "WAREHOUSE_KEY",
+                      "STOCK_LOT"
+                    ]
+                  },
+                  "asset_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "membership_version",
+                  "asset_kind",
+                  "asset_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/employees/{id}/handover": {
+      "post": {
+        "summary": "After owner step-up complete a staff exit when all outstanding responsibilities have been resolved.",
+        "operationId": "artisanPOST_employees_id_handover",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "membership_version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "membership_version",
+                  "reason"
                 ]
               }
             }
@@ -15810,7 +16251,7 @@
     },
     "/api/v1/artisan/units": {
       "get": {
-        "summary": "List catalogue units.",
+        "summary": "List unit codes, dimensions, exact base factors and allowed decimal places. Pack factors come from the product.",
         "operationId": "artisanGET_units",
         "responses": {
           "200": {
@@ -16945,6 +17386,106 @@
         }
       }
     },
+    "/api/v1/artisan/vendor/custom-orders/{id}/return-refund": {
+      "post": {
+        "summary": "After step-up, record quarantine of the entire returned custom batch against the exact buyer filing and request independent review per installment.",
+        "operationId": "artisanPOST_vendor_custom_orders_id_return_refund",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "batch": {
+                    "type": "string"
+                  },
+                  "serial": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "quantity": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "batch",
+                  "quantity",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/vendor/custom-orders/{id}/specifications": {
       "post": {
         "summary": "Propose design and sample for customer approval.",
@@ -17159,7 +17700,7 @@
     },
     "/api/v1/artisan/vendor/customers": {
       "get": {
-        "summary": "After owner step-up, read external contacts or scoped platform activity without account IDs.",
+        "summary": "After owner step-up, read external contacts, scoped platform activity or outstanding issued receivables by transaction without account IDs.",
         "operationId": "artisanGET_vendor_customers",
         "responses": {
           "200": {
@@ -17212,7 +17753,8 @@
             "schema": {
               "enum": [
                 "WALK_IN",
-                "PLATFORM"
+                "PLATFORM",
+                "INVOICE"
               ]
             }
           },
@@ -18007,6 +18549,132 @@
         }
       }
     },
+    "/api/v1/artisan/vendor/delivery-routes": {
+      "post": {
+        "summary": "Use recent step-up to order independently booked vendor stops sharing origin, region and vehicle type.",
+        "operationId": "artisanPOST_vendor_delivery_routes",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "shipment_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 2,
+                    "maxItems": 25,
+                    "uniqueItems": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/delivery-routes/{id}": {
+      "get": {
+        "summary": "Read the owner route and current per-shipment progress with recent step-up.",
+        "operationId": "artisanGET_vendor_delivery_routes_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/vendor/equipment": {
       "get": {
         "summary": "Read serial assets and their inspection and service history.",
@@ -18493,6 +19161,136 @@
                 "required": [
                   "count_id",
                   "decision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/inventory/counterchecks": {
+      "get": {
+        "summary": "List pending counts assigned to this independent warehouse reviewer.",
+        "operationId": "artisanGET_vendor_inventory_counterchecks",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      },
+      "post": {
+        "summary": "After step-up independently verify another worker's unchanged count under the current warehouse rule.",
+        "operationId": "artisanPOST_vendor_inventory_counterchecks",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "count_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "rule_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "count_id",
+                  "rule_id",
                   "reason"
                 ]
               }
@@ -23118,6 +23916,128 @@
         }
       }
     },
+    "/api/v1/artisan/vendor/procurement/purchase-orders/{id}/return-claims": {
+      "get": {
+        "summary": "Read only supplier claims for your own purchase order, without consumer information.",
+        "operationId": "artisanGET_vendor_procurement_purchase_orders_id_return_claims",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page."
+          }
+        ]
+      }
+    },
+    "/api/v1/artisan/vendor/procurement/purchase-orders/{id}/warranty-extensions": {
+      "get": {
+        "summary": "Read supplier extension requests and coverage for this source order after step-up.",
+        "operationId": "artisanGET_vendor_procurement_purchase_orders_id_warranty_extensions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page."
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/vendor/procurement/rfqs": {
       "get": {
         "summary": "List own material requests and eligible tenders with private buyer fields omitted.",
@@ -27723,7 +28643,7 @@
     },
     "/api/v1/artisan/vendor/rentals/{id}/earnings": {
       "post": {
-        "summary": "Verify and lock the Vendor beneficiary for rental earnings, excluding deposits.",
+        "summary": "Verify and lock rental earnings excluding deposits. A property hire also requires seller step-up, approved terms and a signed source before the immutable invoice is issued.",
         "operationId": "artisanPOST_vendor_rentals_id_earnings",
         "responses": {
           "200": {
@@ -28575,7 +29495,7 @@
     },
     "/api/v1/artisan/vendor/returns/{id}/authorize": {
       "post": {
-        "summary": "Authorize physical return without issuing a refund.",
+        "summary": "Authorize return and book or decline any requested vendor collection after step-up.",
         "operationId": "artisanPOST_vendor_returns_id_authorize",
         "responses": {
           "200": {
@@ -28641,6 +29561,12 @@
                 "properties": {
                   "version": {
                     "type": "integer"
+                  },
+                  "collection_action": {
+                    "enum": [
+                      "BOOK",
+                      "DECLINE"
+                    ]
                   }
                 },
                 "required": [
@@ -28650,6 +29576,58 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/artisan/vendor/returns/{id}/collection": {
+      "get": {
+        "summary": "With recent owner step-up, read the private collection reference until booked pickup ends.",
+        "operationId": "artisanGET_vendor_returns_id_collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/artisan/vendor/returns/{id}/inspect": {
@@ -28748,7 +29726,7 @@
     },
     "/api/v1/artisan/vendor/returns/{id}/receive": {
       "post": {
-        "summary": "Check batch, quantity and any serial against the authorized return.",
+        "summary": "Check batch, quantity and any serial. Booked vendor collections require recent step-up, buyer code and unique proof.",
         "operationId": "artisanPOST_vendor_returns_id_receive",
         "responses": {
           "200": {
@@ -28814,6 +29792,15 @@
                 "properties": {
                   "version": {
                     "type": "integer"
+                  },
+                  "collection_code": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{16}$",
+                    "writeOnly": true
+                  },
+                  "collection_proof_ref": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "batch": {
                     "type": "string"
@@ -29011,6 +29998,95 @@
                 "required": [
                   "version",
                   "amount_minor"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/returns/{id}/supplier-claim": {
+      "post": {
+        "summary": "With recent owner step-up, attest the inspected lot and its matched purchase receipt. Does not adjust any funds.",
+        "operationId": "artisanPOST_vendor_returns_id_supplier_claim",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "lot_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "receipt_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "lot_id",
+                  "receipt_id"
                 ]
               }
             }
@@ -30023,6 +31099,94 @@
                 "required": [
                   "version",
                   "code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/supplier-claims/{id}/respond": {
+      "post": {
+        "summary": "Supplier owner answers a claim after step-up. A buyer may only record offline references for a private supplier profile.",
+        "operationId": "artisanPOST_vendor_supplier_claims_id_respond",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "outcome": {
+                    "enum": [
+                      "ACCEPTED",
+                      "REJECTED",
+                      "OFFLINE_RECORDED"
+                    ]
+                  },
+                  "evidence_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "outcome",
+                  "evidence_ref"
                 ]
               }
             }
@@ -31993,6 +33157,209 @@
         ]
       }
     },
+    "/api/v1/artisan/vendor/warranties/{id}/extensions": {
+      "post": {
+        "summary": "Offer additional free protection on the same terms with recent seller step-up. Equipment must be serialized. A supplier offer needs a matched source receipt and supplier approval.",
+        "operationId": "artisanPOST_vendor_warranties_id_extensions",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "scope": {
+                    "enum": [
+                      "PRODUCT",
+                      "EQUIPMENT",
+                      "SUPPLIER"
+                    ]
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650
+                  },
+                  "receipt_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "scope",
+                  "days"
+                ],
+                "if": {
+                  "properties": {
+                    "scope": {
+                      "const": "SUPPLIER"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "receipt_id"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "receipt_id"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/vendor/warranty-extensions/{id}/respond": {
+      "post": {
+        "summary": "Approve or decline the specific receipt-backed extension as the stepped-up supplying owner.",
+        "operationId": "artisanPOST_vendor_warranty_extensions_id_respond",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "terms_digest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "decision": {
+                    "enum": [
+                      "ACCEPT",
+                      "DECLINE"
+                    ]
+                  }
+                },
+                "required": [
+                  "terms_digest",
+                  "decision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/verification-cases/{id}": {
       "get": {
         "summary": "Read one workspace verification case and its current authoritative outcome.",
@@ -33492,6 +34859,175 @@
                   },
                   "registration_number": {
                     "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/workspaces/{id}/approval-rules": {
+      "get": {
+        "summary": "Read the current warehouse reviewer rules and outstanding reassignments as company owner.",
+        "operationId": "artisanGET_workspaces_id_approval_rules",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Require or retire an additional warehouse reviewer after owner step-up. Use version zero for the first rule. Owner approval is always mandatory.",
+        "operationId": "artisanPOST_workspaces_id_approval_rules",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "warehouse_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "membership_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_version": {
+                    "type": "integer"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "REQUIRE",
+                      "RETIRE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "warehouse_id",
+                  "action",
+                  "reason",
+                  "expected_version"
+                ],
+                "if": {
+                  "properties": {
+                    "action": {
+                      "const": "REQUIRE"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "membership_id"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "membership_id"
+                    ]
                   }
                 }
               }
@@ -37786,7 +39322,7 @@
     },
     "/api/v1/vendor-artisan/artisan/customers": {
       "get": {
-        "summary": "After owner step-up, read external contacts or scoped platform activity without account IDs.",
+        "summary": "After owner step-up, read external contacts, scoped platform activity or outstanding issued receivables by transaction without account IDs.",
         "operationId": "vendor_artisanGET_artisan_customers",
         "responses": {
           "200": {
@@ -37839,7 +39375,8 @@
             "schema": {
               "enum": [
                 "WALK_IN",
-                "PLATFORM"
+                "PLATFORM",
+                "INVOICE"
               ]
             }
           },
@@ -43498,6 +45035,13 @@
             }
           },
           {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "parent_id",
             "in": "query",
             "schema": {
@@ -43581,13 +45125,20 @@
                 "ARTISAN"
               ]
             }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
     },
     "/api/v1/vendor-artisan/categories/{id}/schema": {
       "get": {
-        "summary": "Read the canonical product or service type schema and draft policy.",
+        "summary": "Read the canonical type schema, initial review state and current approval or retirement. Draft and active policies remain distinct.",
         "operationId": "vendor_artisanGET_categories_id_schema",
         "responses": {
           "200": {
@@ -43657,7 +45208,7 @@
     },
     "/api/v1/vendor-artisan/categories/{id}/validate": {
       "post": {
-        "summary": "Validate draft attributes against a canonical schema. Publication requires independent checks.",
+        "summary": "Validate draft attributes. Supply policy_version to require the current active revision and check product field restrictions. Publication requires independent checks.",
         "operationId": "vendor_artisanPOST_categories_id_validate",
         "responses": {
           "200": {
@@ -43727,10 +45278,18 @@
                   "schema_version": {
                     "type": "integer"
                   },
+                  "policy_version": {
+                    "type": "integer"
+                  },
                   "attributes": {
                     "type": "object"
                   }
-                }
+                },
+                "required": [
+                  "role",
+                  "schema_version",
+                  "attributes"
+                ]
               }
             }
           }
@@ -44846,6 +46405,145 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/custody/{id}/receive": {
+      "post": {
+        "summary": "Acknowledge receipt as the active assigned warehouse employee after step-up.",
+        "operationId": "vendor_artisanPOST_custody_id_receive",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/custody/{id}/recover": {
+      "post": {
+        "summary": "Record recovery or cancellation after owner step-up before reissuing custody.",
+        "operationId": "vendor_artisanPOST_custody_id_recover",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/dashboard": {
       "get": {
         "summary": "Read an authorized workspace dashboard with time, source, role, queues, permissions and live metrics.",
@@ -45019,6 +46717,285 @@
                 "required": [
                   "workspace_id",
                   "view"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/employees/custody": {
+      "get": {
+        "summary": "Outstanding warehouse custody visible to the active holder or company owner.",
+        "operationId": "vendor_artisanGET_employees_custody",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/employees/handovers": {
+      "get": {
+        "summary": "Owner queue of departing members and remaining assets, warehouse approvals and bookings.",
+        "operationId": "vendor_artisanGET_employees_handovers",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/employees/{id}/custody": {
+      "post": {
+        "summary": "Step-up owner assignment of a lot or opaque key tag for employee acknowledgement. Never submit an access code.",
+        "operationId": "vendor_artisanPOST_employees_id_custody",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "membership_version": {
+                    "type": "integer"
+                  },
+                  "asset_kind": {
+                    "type": "string",
+                    "enum": [
+                      "WAREHOUSE_KEY",
+                      "STOCK_LOT"
+                    ]
+                  },
+                  "asset_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "membership_version",
+                  "asset_kind",
+                  "asset_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/employees/{id}/handover": {
+      "post": {
+        "summary": "After owner step-up complete a staff exit when all outstanding responsibilities have been resolved.",
+        "operationId": "vendor_artisanPOST_employees_id_handover",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "membership_version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "membership_version",
+                  "reason"
                 ]
               }
             }
@@ -51425,7 +53402,7 @@
     },
     "/api/v1/vendor-artisan/units": {
       "get": {
-        "summary": "List catalogue units.",
+        "summary": "List unit codes, dimensions, exact base factors and allowed decimal places. Pack factors come from the product.",
         "operationId": "vendor_artisanGET_units",
         "responses": {
           "200": {
@@ -52560,6 +54537,106 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/vendor/custom-orders/{id}/return-refund": {
+      "post": {
+        "summary": "After step-up, record quarantine of the entire returned custom batch against the exact buyer filing and request independent review per installment.",
+        "operationId": "vendor_artisanPOST_vendor_custom_orders_id_return_refund",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "batch": {
+                    "type": "string"
+                  },
+                  "serial": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "quantity": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "digest",
+                  "batch",
+                  "quantity",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/vendor/custom-orders/{id}/specifications": {
       "post": {
         "summary": "Propose design and sample for customer approval.",
@@ -52774,7 +54851,7 @@
     },
     "/api/v1/vendor-artisan/vendor/customers": {
       "get": {
-        "summary": "After owner step-up, read external contacts or scoped platform activity without account IDs.",
+        "summary": "After owner step-up, read external contacts, scoped platform activity or outstanding issued receivables by transaction without account IDs.",
         "operationId": "vendor_artisanGET_vendor_customers",
         "responses": {
           "200": {
@@ -52827,7 +54904,8 @@
             "schema": {
               "enum": [
                 "WALK_IN",
-                "PLATFORM"
+                "PLATFORM",
+                "INVOICE"
               ]
             }
           },
@@ -53622,6 +55700,132 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/vendor/delivery-routes": {
+      "post": {
+        "summary": "Use recent step-up to order independently booked vendor stops sharing origin, region and vehicle type.",
+        "operationId": "vendor_artisanPOST_vendor_delivery_routes",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "shipment_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 2,
+                    "maxItems": 25,
+                    "uniqueItems": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/delivery-routes/{id}": {
+      "get": {
+        "summary": "Read the owner route and current per-shipment progress with recent step-up.",
+        "operationId": "vendor_artisanGET_vendor_delivery_routes_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/vendor/equipment": {
       "get": {
         "summary": "Read serial assets and their inspection and service history.",
@@ -54108,6 +56312,136 @@
                 "required": [
                   "count_id",
                   "decision",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/inventory/counterchecks": {
+      "get": {
+        "summary": "List pending counts assigned to this independent warehouse reviewer.",
+        "operationId": "vendor_artisanGET_vendor_inventory_counterchecks",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the previous page."
+          }
+        ]
+      },
+      "post": {
+        "summary": "After step-up independently verify another worker's unchanged count under the current warehouse rule.",
+        "operationId": "vendor_artisanPOST_vendor_inventory_counterchecks",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "count_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "rule_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "count_id",
+                  "rule_id",
                   "reason"
                 ]
               }
@@ -58733,6 +61067,128 @@
         }
       }
     },
+    "/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{id}/return-claims": {
+      "get": {
+        "summary": "Read only supplier claims for your own purchase order, without consumer information.",
+        "operationId": "vendor_artisanGET_vendor_procurement_purchase_orders_id_return_claims",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page."
+          }
+        ]
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/procurement/purchase-orders/{id}/warranty-extensions": {
+      "get": {
+        "summary": "Read supplier extension requests and coverage for this source order after step-up.",
+        "operationId": "vendor_artisanGET_vendor_procurement_purchase_orders_id_warranty_extensions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Use next_before from the preceding page."
+          }
+        ]
+      }
+    },
     "/api/v1/vendor-artisan/vendor/procurement/rfqs": {
       "get": {
         "summary": "List own material requests and eligible tenders with private buyer fields omitted.",
@@ -63338,7 +65794,7 @@
     },
     "/api/v1/vendor-artisan/vendor/rentals/{id}/earnings": {
       "post": {
-        "summary": "Verify and lock the Vendor beneficiary for rental earnings, excluding deposits.",
+        "summary": "Verify and lock rental earnings excluding deposits. A property hire also requires seller step-up, approved terms and a signed source before the immutable invoice is issued.",
         "operationId": "vendor_artisanPOST_vendor_rentals_id_earnings",
         "responses": {
           "200": {
@@ -64190,7 +66646,7 @@
     },
     "/api/v1/vendor-artisan/vendor/returns/{id}/authorize": {
       "post": {
-        "summary": "Authorize physical return without issuing a refund.",
+        "summary": "Authorize return and book or decline any requested vendor collection after step-up.",
         "operationId": "vendor_artisanPOST_vendor_returns_id_authorize",
         "responses": {
           "200": {
@@ -64256,6 +66712,12 @@
                 "properties": {
                   "version": {
                     "type": "integer"
+                  },
+                  "collection_action": {
+                    "enum": [
+                      "BOOK",
+                      "DECLINE"
+                    ]
                   }
                 },
                 "required": [
@@ -64265,6 +66727,58 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/returns/{id}/collection": {
+      "get": {
+        "summary": "With recent owner step-up, read the private collection reference until booked pickup ends.",
+        "operationId": "vendor_artisanGET_vendor_returns_id_collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/vendor/returns/{id}/inspect": {
@@ -64363,7 +66877,7 @@
     },
     "/api/v1/vendor-artisan/vendor/returns/{id}/receive": {
       "post": {
-        "summary": "Check batch, quantity and any serial against the authorized return.",
+        "summary": "Check batch, quantity and any serial. Booked vendor collections require recent step-up, buyer code and unique proof.",
         "operationId": "vendor_artisanPOST_vendor_returns_id_receive",
         "responses": {
           "200": {
@@ -64429,6 +66943,15 @@
                 "properties": {
                   "version": {
                     "type": "integer"
+                  },
+                  "collection_code": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{16}$",
+                    "writeOnly": true
+                  },
+                  "collection_proof_ref": {
+                    "type": "string",
+                    "format": "uuid"
                   },
                   "batch": {
                     "type": "string"
@@ -64626,6 +67149,95 @@
                 "required": [
                   "version",
                   "amount_minor"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/returns/{id}/supplier-claim": {
+      "post": {
+        "summary": "With recent owner step-up, attest the inspected lot and its matched purchase receipt. Does not adjust any funds.",
+        "operationId": "vendor_artisanPOST_vendor_returns_id_supplier_claim",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "lot_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "receipt_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "lot_id",
+                  "receipt_id"
                 ]
               }
             }
@@ -65638,6 +68250,94 @@
                 "required": [
                   "version",
                   "code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/supplier-claims/{id}/respond": {
+      "post": {
+        "summary": "Supplier owner answers a claim after step-up. A buyer may only record offline references for a private supplier profile.",
+        "operationId": "vendor_artisanPOST_vendor_supplier_claims_id_respond",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "outcome": {
+                    "enum": [
+                      "ACCEPTED",
+                      "REJECTED",
+                      "OFFLINE_RECORDED"
+                    ]
+                  },
+                  "evidence_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "outcome",
+                  "evidence_ref"
                 ]
               }
             }
@@ -67608,6 +70308,209 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/vendor/warranties/{id}/extensions": {
+      "post": {
+        "summary": "Offer additional free protection on the same terms with recent seller step-up. Equipment must be serialized. A supplier offer needs a matched source receipt and supplier approval.",
+        "operationId": "vendor_artisanPOST_vendor_warranties_id_extensions",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "scope": {
+                    "enum": [
+                      "PRODUCT",
+                      "EQUIPMENT",
+                      "SUPPLIER"
+                    ]
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650
+                  },
+                  "receipt_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "version",
+                  "scope",
+                  "days"
+                ],
+                "if": {
+                  "properties": {
+                    "scope": {
+                      "const": "SUPPLIER"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "receipt_id"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "receipt_id"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/vendor/warranty-extensions/{id}/respond": {
+      "post": {
+        "summary": "Approve or decline the specific receipt-backed extension as the stepped-up supplying owner.",
+        "operationId": "vendor_artisanPOST_vendor_warranty_extensions_id_respond",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "terms_digest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "decision": {
+                    "enum": [
+                      "ACCEPT",
+                      "DECLINE"
+                    ]
+                  }
+                },
+                "required": [
+                  "terms_digest",
+                  "decision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/verification-cases/{id}": {
       "get": {
         "summary": "Read one workspace verification case and its current authoritative outcome.",
@@ -69107,6 +72010,175 @@
                   },
                   "registration_number": {
                     "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/workspaces/{id}/approval-rules": {
+      "get": {
+        "summary": "Read the current warehouse reviewer rules and outstanding reassignments as company owner.",
+        "operationId": "vendor_artisanGET_workspaces_id_approval_rules",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Require or retire an additional warehouse reviewer after owner step-up. Use version zero for the first rule. Owner approval is always mandatory.",
+        "operationId": "vendor_artisanPOST_workspaces_id_approval_rules",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "warehouse_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "membership_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expected_version": {
+                    "type": "integer"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "REQUIRE",
+                      "RETIRE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "warehouse_id",
+                  "action",
+                  "reason",
+                  "expected_version"
+                ],
+                "if": {
+                  "properties": {
+                    "action": {
+                      "const": "REQUIRE"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "membership_id"
+                  ]
+                },
+                "else": {
+                  "not": {
+                    "required": [
+                      "membership_id"
+                    ]
                   }
                 }
               }

@@ -38,7 +38,10 @@ type materialPolicy struct {
 }
 
 func (p materialPolicy) price(i *domainkit.SupplyInvoice, subtotal int64, now time.Time) error {
-	if !p.Active || p.From.IsZero() || p.From.After(now) || p.ID.ValidateV7() != nil || p.Key != "VENDOR_GOODS" || p.Contract != "READY_STOCK" || p.Product != "GOODS" || p.Jurisdiction != "NG" || p.Currency != "NGN" || p.Version == "" || !slices.Contains(p.Schedules, "ONE_TIME") || len(p.Taxes) != 1 || len(p.Fees) > 1 || subtotal <= 0 {
+	return p.priceComponent(i, subtotal, now, "VENDOR_GOODS", "READY_STOCK", "GOODS")
+}
+func (p materialPolicy) priceComponent(i *domainkit.SupplyInvoice, subtotal int64, now time.Time, key, contract, component string) error {
+	if !p.Active || p.From.IsZero() || p.From.After(now) || p.ID.ValidateV7() != nil || p.Key != key || p.Contract != contract || p.Product != component || p.Jurisdiction != "NG" || p.Currency != "NGN" || p.Version == "" || !slices.Contains(p.Schedules, "ONE_TIME") || len(p.Taxes) != 1 || len(p.Fees) > 1 || subtotal <= 0 {
 		return staleManaged()
 	}
 	if p.Until != nil && p.Until.Before(i.Expires) {
@@ -48,7 +51,7 @@ func (p materialPolicy) price(i *domainkit.SupplyInvoice, subtotal int64, now ti
 		return staleManaged()
 	}
 	charge := func(r materialRate, bearer string) (int64, error) {
-		if r.Component != "GOODS" || r.Base != "COMPONENT_GROSS" || r.Bearer != bearer {
+		if r.Component != component || r.Base != "COMPONENT_GROSS" || r.Bearer != bearer {
 			return 0, staleManaged()
 		}
 		n, e := r.Rate.Apply(subtotal)

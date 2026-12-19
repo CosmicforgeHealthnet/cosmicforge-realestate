@@ -97,7 +97,17 @@ func (s *svc) requestReturn(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, returnConflict()
 		}
-		return s.returnChange(ctx, tx, id, in.Shipment, 1, "REQUESTED", in.ReturnRequest)
+		if e := s.reserveReturnCollection(ctx, tx, id, in); e != nil {
+			return domainkit.Change{}, e
+		}
+		// Private location and one-time code must never reach immutable history.
+		selection := in.Collection
+		in.Collection = nil
+		change, e := s.returnChange(ctx, tx, id, in.Shipment, 1, "REQUESTED", in.ReturnRequest)
+		if e == nil && selection != nil {
+			change.Body = map[string]any{"id": id, "shipment_id": in.Shipment, "state": "REQUESTED", "version": 1, "collection": domainkit.CollectionStatus{Start: selection.Start, End: selection.End, State: "REQUESTED"}}
+		}
+		return change, e
 	})
 }
 
@@ -115,6 +125,8 @@ func (s *svc) readReturn(w http.ResponseWriter, r *http.Request) {
 	var out json.RawMessage
 	err = s.rt.Pool.QueryRow(r.Context(), `SELECT jsonb_build_object('id',r.id,'order_id',o.id,'shipment_id',r.shipment_id,
  'reason',r.reason,'state',r.state,'version',r.version,'quantity',r.qty::text,'unit',l.unit,'batch',l.batch,
+ 'collection',(SELECT jsonb_build_object('starts_at',c.starts_at,'ends_at',c.ends_at,'state',CASE WHEN c.state IN ('REQUESTED','BOOKED') AND c.ends_at<=clock_timestamp() THEN 'EXPIRED' ELSE c.state END) FROM vendor_return_collections c WHERE c.return_id=r.id),
+ 'supplier_claim',(SELECT jsonb_build_object('id',c.id,'order_id',g.order_id,'state',coalesce(a.outcome,'OPEN')) FROM vendor_return_supplier_claims c JOIN vendor_return_sources s ON s.lot_id=c.lot_id JOIN vendor_goods_receipts g ON g.id=s.receipt_id LEFT JOIN vendor_return_supplier_responses a ON a.claim_id=c.id WHERE c.return_id=r.id),
  'serial',l.serial,'unit_cost_minor',l.unit_cost_minor,'cost_currency',l.cost_currency,
  'replacement',(SELECT jsonb_build_object('warranty_id',x.warranty_id,'batch',b.batch,'serial',b.serial,'unit_cost_minor',b.unit_cost_minor,'cost_currency',b.cost_currency,
  'expires_at',h.expires_at,'collected_at',x.collected_at)
@@ -144,6 +156,7 @@ func (s *svc) handleReturn(action string) http.HandlerFunc {
 			return
 		}
 		var input struct {
+			collectionDecision
 			Version     int64  `json:"version"`
 			Batch       string `json:"batch,omitempty"`
 			Serial      string `json:"serial,omitempty"`
@@ -165,6 +178,13 @@ func (s *svc) handleReturn(action string) http.HandlerFunc {
 			}
 			if version != input.Version {
 				return domainkit.Change{}, returnConflict()
+			}
+			if action == "inspect" {
+				if input.Action != "" || input.Code != "" || input.Proof != nil {
+					return domainkit.Change{}, returnConflict()
+				}
+			} else if e := collectionTransition(ctx, tx, id, action, &input.collectionDecision); e != nil {
+				return domainkit.Change{}, e
 			}
 			switch {
 			case state == "REQUESTED" && action == "authorize":

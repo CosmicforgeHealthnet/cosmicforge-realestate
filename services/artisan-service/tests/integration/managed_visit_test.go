@@ -130,6 +130,7 @@ func exerciseManagedVisit(t *testing.T, k *domaintest.Kit, org, request, seller 
 	if check()["state"] != "COMPLETED" {
 		t.Fatal("service not completed")
 	}
+	exerciseManagedFeedback(t, k, actor, path, check())
 	var domain string
 	if e = k.RT.Pool.QueryRow(t.Context(), "SELECT actor_domain FROM artisan_visit_history WHERE booking_id=$1 AND actor_ref=$2 AND action='accept'", booking, actor.ActorID).Scan(&domain); e != nil || domain != string(platform.DomainBusinessOperations) {
 		t.Fatal(domain, e)

@@ -68,10 +68,16 @@ func validatePublication(ctx context.Context, db querier, p domainkit.ProviderPo
 		}
 	}
 	if p.Retired {
-		if len(p.Modes)+len(p.Conditions)+len(p.RequiredProofs)+len(p.RequiredCover)+len(p.Aliases)+len(p.Collections)+len(p.Brands) > 0 || p.Request != nil {
+		if p.Display != nil || p.RiskTier != "" || len(p.Regions)+len(p.Units)+len(p.Grades)+len(p.Modes)+len(p.Conditions)+len(p.RequiredProofs)+len(p.RequiredCover)+len(p.Aliases)+len(p.Collections)+len(p.Brands) > 0 || p.Request != nil {
 			return apperrors.InvalidRequest("Retirement must contain no permissions.")
 		}
 		return nil
+	}
+	if p.Display != nil && !validCategoryDisplay(p.Display) {
+		return apperrors.InvalidRequest("Choose a catalogue icon, display order and localized labels.")
+	}
+	if err := validateListingRestrictions(p); err != nil {
+		return err
 	}
 	if len(p.Modes) == 0 || !policySelection(p.Modes, candidate.Modes) {
 		return apperrors.InvalidRequest("Choose distinct listing modes supported by the schema.")

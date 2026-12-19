@@ -135,6 +135,6 @@ func (h *Handler) acceptProjectHandover(w http.ResponseWriter, r *http.Request) 
 		if tag.RowsAffected() != 1 {
 			return 0, nil, projectConflict()
 		}
-		return 200, receipt, h.projectEvent(ctx, tx, t, g, "SCHEDULE_APPROVED", "HANDOVER_ACCEPTED", g.Version+2)
+		return 200, receipt, h.projectEvent(ctx, tx, t, g, "SCHEDULE_APPROVED", "HANDOVER_ACCEPTED", g.Version+p.Schedule.Version+1)
 	})
 }

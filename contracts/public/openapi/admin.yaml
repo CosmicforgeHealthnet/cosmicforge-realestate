@@ -2995,6 +2995,63 @@
                     "type": "string",
                     "format": "uuid"
                   },
+                  "display": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "icon",
+                      "order",
+                      "labels"
+                    ],
+                    "properties": {
+                      "icon": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{1,39}$"
+                      },
+                      "order": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      "labels": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "maxProperties": 20,
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "risk_tier": {
+                    "type": "string",
+                    "enum": [
+                      "STANDARD",
+                      "ELEVATED",
+                      "RESTRICTED"
+                    ]
+                  },
+                  "allowed_regions": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "sale_units": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "allowed_grades": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "aliases": {
                     "type": "array",
                     "items": {

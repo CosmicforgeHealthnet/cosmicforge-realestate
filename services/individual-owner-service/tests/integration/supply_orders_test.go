@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,7 +14,10 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestOwnerSupplyOrder(t *testing.T) {
+func TestOwnerSupplyOrder(t *testing.T)    { ownerSupplyOrder(t, false) }
+func TestOwnerRentalApproval(t *testing.T) { ownerSupplyOrder(t, true) }
+func ownerSupplyOrder(t *testing.T, rental bool) {
+	t.Helper()
 	h := newHarness(t)
 	o := h.register(true)
 	other := h.register(true)
@@ -30,6 +34,11 @@ func TestOwnerSupplyOrder(t *testing.T) {
 	revision := h.count("SELECT version FROM ownership_records WHERE property_id=$1 AND is_primary", p.ID)
 	variant := ids.New()
 	body := domainkit.SupplyInput{Action: domainkit.ManagedPurchase, Property: p.ID, Terms: domainkit.ManagedTerms{SourceVersion: int64(revision), Listing: ids.New(), Revision: 1, Currency: "NGN", Deadline: h.clock.now().Add(time.Hour), Amount: 9800, Quantity: "2", Unit: "BAG", Variant: &variant}}
+	if rental {
+		start := body.Terms.Deadline.Add(time.Hour)
+		body.Action = domainkit.ManagedRental
+		body.Terms = domainkit.ManagedTerms{SourceVersion: int64(revision), Listing: ids.New(), Revision: 1, Currency: "NGN", Deadline: body.Terms.Deadline, Amount: 45400, RentalTax: 400, RentalDeposit: 5000, Start: &start, Duration: 1}
+	}
 	r := h.post(o, "/supply/orders", body)
 	h.expect(r, 201, "")
 	var pending domainkit.SupplyOrder
@@ -54,6 +63,11 @@ func TestOwnerSupplyOrder(t *testing.T) {
 	h.expect(h.post(o, path+"/authorize", decision), 409, "")
 	h.expect(signed(), 200, "")
 	out := domainkit.SupplyStatus{ManagedResult: domainkit.ManagedResult{Command: pending.ID, ID: ids.New(), State: "RESERVED", Version: 1}, Digest: pending.Digest}
+	if rental {
+		i := domainkit.SupplyInvoice{Order: out.ID, Command: pending.ID, SourceDigest: pending.Digest, Amount: body.Terms.Amount, Tax: 400, Fee: 800, Currency: "NGN", Policy: ids.New(), Revision: "rental-1", Expires: body.Terms.Deadline, Rental: &domainkit.SupplyRentalTerms{Agreement: strings.Repeat("a", 64), Equipment: body.Terms.Listing, Revision: body.Terms.Revision, Start: body.Terms.Start.UTC().Truncate(time.Microsecond), Units: 1, Rent: 40000, Deposit: 5000}}
+		i.Digest = i.ComputeDigest()
+		out.State, out.Invoice, out.Version = "PAYMENT_PENDING", &i, 2
+	}
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
 			t.Error("unsigned supplier call")
@@ -80,6 +94,24 @@ func TestOwnerSupplyOrder(t *testing.T) {
 	h.expect(r, 200, "")
 	var resultOrder domainkit.SupplyOrder
 	r.data(t, &resultOrder)
+	if rental {
+		if resultOrder.Provider == nil || resultOrder.Provider.Invoice == nil || resultOrder.State != "PAYMENT_PENDING" {
+			t.Fatal("owner did not observe invoice")
+		}
+		approval := domainkit.SupplyReview{Version: resultOrder.Version, Action: "PAY", Digest: pending.Digest}
+		h.expect(h.post(o, path+"/authorize", approval), 409, "")
+		approval.Digest = out.Invoice.Digest
+		h.expect(h.post(o, path+"/authorize", approval), 200, "")
+		approval.Version++
+		approval.Action = "CONFIRM_RENTAL"
+		h.expect(h.post(o, path+"/authorize", approval), 409, "")
+		var grant domainkit.ManagedGrant
+		signed().data(t, &grant)
+		if grant.RentalAuthority == nil || grant.RentalAuthority.Principal.IsZero() || grant.RentalAuthority.Intent != nil || grant.Decision != nil {
+			t.Fatal("approval alone authorized handover")
+		}
+		return
+	}
 	if resultOrder.Provider == nil || resultOrder.Provider.ID != out.ID || resultOrder.State != "RESERVED" {
 		t.Fatal(resultOrder)
 	}

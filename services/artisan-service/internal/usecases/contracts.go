@@ -210,7 +210,7 @@ func (s *svc) contractAlerts(ctx context.Context) error {
 			return e
 		}
 		for _, n := range notices {
-			if e = s.emit(ctx, tx, "artisan.occurrence.alert.v1", "service_booking", n.Booking, map[string]any{"id": n.Booking, "slot_id": n.Slot, "kind": n.Kind}); e != nil {
+			if e = s.notifyOccurrence(ctx, tx, n.Booking, n.Slot, n.Kind); e != nil {
 				return e
 			}
 		}

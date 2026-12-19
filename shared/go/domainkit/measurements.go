@@ -23,6 +23,23 @@ var measures = map[string]measure{
 	"HOUR": {"time", 1, 0}, "DAY": {"time", 24, 0}, "WEEK": {"time", 168, 0}, "MONTH": {"month", 1, 0},
 }
 
+// UnitDefinition exposes the exact factor and precision used by ConvertStock.
+// Pack sizes are product-specific and cannot be inferred from this registry.
+type UnitDefinition struct {
+	Code       string `json:"code"`
+	Dimension  string `json:"dimension"`
+	Scale      int    `json:"decimal_places"`
+	BaseFactor int64  `json:"base_factor"`
+}
+
+func StockUnit(code string) (UnitDefinition, bool) {
+	spec, ok := measures[code]
+	if !ok {
+		return UnitDefinition{}, false
+	}
+	return UnitDefinition{Code: code, Dimension: spec.dimension, Scale: spec.scale, BaseFactor: spec.factor}, true
+}
+
 type UnitConversion struct {
 	From        string `json:"from_unit"`
 	To          string `json:"to_unit"`

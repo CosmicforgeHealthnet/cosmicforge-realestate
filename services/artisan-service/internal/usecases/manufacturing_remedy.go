@@ -18,11 +18,18 @@ func renewFactoryBalance(ctx context.Context, tx pgx.Tx, id ids.ID) error {
 	return e
 }
 
+func (a factoryAdvance) reviewRef() string {
+	if a.ReturnDigest != "" {
+		return "manufacturing-return:" + a.Payment.String()
+	}
+	return "manufacturing-refund:" + a.Payment.String()
+}
+
 func (s *svc) requestFactoryRemedy(ctx context.Context, a factoryAdvance) error {
 	if s.admin == nil {
 		return apperrors.Unavailable("Admin review unavailable.")
 	}
-	ref := "manufacturing-refund:" + a.Payment.String()
+	ref := a.reviewRef()
 	// Share only the immutable references and upper bound. Customer measurements,
 	// designs, production records and the customer's private reason stay here.
 	var digest string
@@ -30,6 +37,13 @@ func (s *svc) requestFactoryRemedy(ctx context.Context, a factoryAdvance) error 
 		return e
 	}
 	body := map[string]any{"kind": "FINANCIAL_REMEDY", "source_reference": ref, "title": "Review cancelled production order", "summary": "Verify the accepted quote, advance and cancellation before approving a refund through Payment.", "currency": "NGN", "amount_minor": a.Amount, "attributes": map[string]any{"order_id": a.Order, "quote_id": a.Payment, "allocation_id": a.Allocation, "agreement_digest": a.Agreement, "digest": digest}}
+	if a.ReturnDigest != "" {
+		if digest != a.ReturnDigest {
+			return factoryConflict()
+		}
+		body["title"] = "Review returned custom order installment"
+		body["summary"] = "Check the buyer filing, factory receipt and original installment before considering a refund through Payment."
+	}
 	caseID, e := s.requestFinancialReview(ctx, ref, body, a.Amount, digest, a.Allocation)
 	if e != nil {
 		return e

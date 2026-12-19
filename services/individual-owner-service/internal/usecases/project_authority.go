@@ -287,7 +287,11 @@ func (s *Service) DecideProject(ctx context.Context, subj authz.Subject, id ids.
 		if e != nil {
 			return e
 		}
-		return s.publishProject(ctx, g, g.State)
+		event := g
+		if p.Schedule != nil {
+			event.Version += p.Schedule.Version
+		}
+		return s.publishProject(ctx, event, g.State)
 	})
 	return g, e
 }
@@ -303,7 +307,7 @@ func (s *Service) ProjectSchedule(ctx context.Context, subj authz.Subject, id id
 	if !p.Grant.Valid(s.now()) {
 		return out, projectChanged()
 	}
-	if p.Schedule != nil {
+	if p.Schedule != nil && (subj.Kind == authz.KindService || digest == "" || digest == p.Schedule.Digest) {
 		out = *p.Schedule
 	} else {
 		if subj.Kind == authz.KindService || accountOf(subj) != p.Owner {
@@ -331,14 +335,22 @@ func (s *Service) ApproveSchedule(ctx context.Context, subj authz.Subject, id id
 		if e != nil {
 			return e
 		}
-		if p.Schedule != nil || !schedule.Valid(s.now()) || schedule.Grant.Digest != p.Grant.Digest || in.Version != schedule.Version || in.Digest != schedule.Digest {
+		if !schedule.Replaces(p.Schedule) || !schedule.Valid(s.now()) || schedule.Grant.Digest != p.Grant.Digest || in.Version != schedule.Version || in.Digest != schedule.Digest {
 			return projectChanged()
+		}
+		if p.Schedule != nil {
+			if _, e = mustTx(ctx).Exec(ctx, `INSERT INTO owner_project_schedule_history(grant_id,revision,schedule,replaced_by)
+ SELECT id,$2,schedule,$3 FROM owner_project_authorizations WHERE id=$1`, id, p.Schedule.Version, schedule.Digest); e != nil {
+				return e
+			}
 		}
 		_, e = mustTx(ctx).Exec(ctx, "UPDATE owner_project_authorizations SET schedule=$2 WHERE id=$1", id, schedule)
 		if e != nil {
 			return e
 		}
-		return s.publishProject(ctx, p.Grant, "SCHEDULE_APPROVED")
+		event := p.Grant
+		event.Version += schedule.Version
+		return s.publishProject(ctx, event, "SCHEDULE_APPROVED")
 	})
 	return schedule, e
 }

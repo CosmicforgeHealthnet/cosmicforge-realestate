@@ -236,6 +236,14 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 			return fail("COMMERCE_QUOTE_EXPIRED")
 		}
 		walletCtx := ctx
+		if p.Key == "VENDOR_RENTAL" && (q.Domain == "business-operations" || q.Domain == "individual-owner") {
+			if p.ContractType != "EQUIPMENT" || p.Product != "RENTAL" || q.Domain == "business-operations" && q.PayerType != "BUSINESS" || q.Domain == "individual-owner" && q.PayerType != "OWNER" || q.BusinessRef != "property-rental:"+q.AgreementRef {
+				return fail("PAYER_CONTEXT_MISMATCH")
+			}
+			if q.Domain == "business-operations" {
+				walletCtx = core.CompanyPurchaseContext(ctx, q.PayerWalletID)
+			}
+		}
 		if p.Key == "VENDOR_GOODS" && q.Domain == "business-operations" {
 			if q.PayerType != "BUSINESS" || p.ContractType != "READY_STOCK" || p.Product != "GOODS" {
 				return fail("PAYER_CONTEXT_MISMATCH")

@@ -139,14 +139,19 @@ type RentalInput struct {
 // RentalBacking is a limited Payment projection. Never include wallet details,
 // provider references or details of another payer's account.
 type RentalBacking struct {
-	State     string `json:"state"`
-	Quote     ids.ID `json:"quote_id"`
-	Business  string `json:"business_ref"`
-	Digest    string `json:"terms_digest"`
-	Buyer     ids.ID `json:"buyer_ref"`
-	Currency  string `json:"currency"`
-	Rent      int64  `json:"rent_minor"`
-	Deposit   int64  `json:"deposit_minor"`
-	Refund    int64  `json:"refunded_deposit_minor"`
-	Protected bool   `json:"protected"`
+	Source     string  `json:"source_domain,omitempty"`
+	Consent    string  `json:"payer_consent_ref,omitempty"`
+	Agreement  string  `json:"agreement_digest,omitempty"`
+	Intent     *ids.ID `json:"intent_id,omitempty"`
+	Allocation *ids.ID `json:"allocation_id,omitempty"`
+	State      string  `json:"state"`
+	Quote      ids.ID  `json:"quote_id"`
+	Business   string  `json:"business_ref"`
+	Digest     string  `json:"terms_digest"`
+	Buyer      ids.ID  `json:"buyer_ref"`
+	Currency   string  `json:"currency"`
+	Rent       int64   `json:"rent_minor"`
+	Deposit    int64   `json:"deposit_minor"`
+	Refund     int64   `json:"refunded_deposit_minor"`
+	Protected  bool    `json:"protected"`
 }

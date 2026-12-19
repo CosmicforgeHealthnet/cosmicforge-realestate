@@ -23,6 +23,7 @@ type BusinessSupplyRequest struct {
 	Terms    domainkit.ManagedTerms `json:"terms"`
 }
 type BusinessSupplyReview struct {
+	Usage    int64  `json:"usage_minutes,omitempty"`
 	Version  int64  `json:"version"`
 	Digest   string `json:"digest"`
 	Approval ids.ID `json:"approval_id,omitempty"`
@@ -148,7 +149,7 @@ func (h *Handler) supplyReview(w http.ResponseWriter, r *http.Request) {
 				return 0, nil, e
 			}
 		}
-		if e = rec.Review(domainkit.SupplyReview{Version: in.Version, Digest: in.Digest, Action: in.Action, Reason: in.Reason}, in.Approval, h.Auth.Service.Now()); e != nil {
+		if e = rec.Review(domainkit.SupplyReview{Usage: in.Usage, Version: in.Version, Digest: in.Digest, Action: in.Action, Reason: in.Reason}, in.Approval, h.Auth.Service.Now()); e != nil {
 			return 0, nil, e
 		}
 		return 200, rec.Order, h.saveSupply(ctx, tx, t, rec, o.State)

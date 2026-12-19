@@ -73,6 +73,16 @@ func supplyRoutes() []Route {
 		Command("POST", base+"/{id}/authorize", "authorizeSupply", tag, "Authorize terms, accept a quote, delivery or remedy, dispute or cancel", 200, func(c *Call, in *domainkit.SupplyReview) (domainkit.SupplyOrder, error) {
 			return c.S.ReviewSupply(c.Ctx, c.Subj, c.ID("id"), *in)
 		}).SteppedUp(),
+		Get(base+"/{id}/visit/feedback", "readSupplyFeedback", tag, "Read your feedback, complaint decisions and appeal status for this booking", func(c *Call) (domainkit.SupplyFeedbackReceipt, error) {
+			return c.S.SupplyFeedback(c.Ctx, c.Subj, c.ID("id"), nil, "")
+		}).SteppedUp(),
+		CommandPre("POST", base+"/{id}/visit/feedback", "submitSupplyFeedback", tag, "Submit a review, complaint or appeal for the current booked inspection", 202,
+			func(c *Call, in *domainkit.SupplyFeedbackInput) (domainkit.SupplyFeedbackReceipt, error) {
+				return c.S.SupplyFeedback(c.Ctx, c.Subj, c.ID("id"), in, c.DownstreamKey("property-supply-feedback"))
+			},
+			func(c *Call, in *domainkit.SupplyFeedbackInput, out domainkit.SupplyFeedbackReceipt) (domainkit.SupplyFeedbackReceipt, error) {
+				return c.S.BindSupplyFeedback(c.Ctx, c.Subj, c.ID("id"), out)
+			}).SteppedUp(),
 		Get(base+"/{id}/visit", "supplyVisit", tag, "Read current booked work and report counts with recent authentication", func(c *Call) (domainkit.SupplyVisit, error) {
 			return c.S.SupplyVisit(c.Ctx, c.Subj, c.ID("id"))
 		}).SteppedUp(),

@@ -207,6 +207,6 @@ func (s *svc) ownReports(buyer bool) http.HandlerFunc {
   'created_at',f.created_at,'occurred_at',i.occurred_at,'severity',f.provenance->>'severity','coverage',coalesce((SELECT jsonb_agg(jsonb_build_object(
    'id',p.id,'kind',p.kind,'issuer',p.terms->>'issuer','limit_minor',p.terms->'limit_minor','currency',p.terms->>'currency','exclusions',p.terms->>'exclusions'))`+eligibleIncidentCover+`),'[]'::jsonb))
  FROM provider_feedback_status f LEFT JOIN provider_incidents i ON i.id=f.id
- WHERE f.author_ref=$1 AND f.author_role=$3 AND f.kind='REPORT' AND ($2::uuid IS NULL OR f.id<$2) ORDER BY f.id DESC LIMIT 51`, author)
+ WHERE f.author_ref=$1 AND f.author_role=$3 AND f.kind='REPORT' AND NOT f.provenance ? 'supply_request' AND ($2::uuid IS NULL OR f.id<$2) ORDER BY f.id DESC LIMIT 51`, author)
 	}
 }

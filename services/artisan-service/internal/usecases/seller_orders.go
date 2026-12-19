@@ -16,13 +16,16 @@ import (
 
 // Both callers bind the audience explicitly. The seller keeps only the
 // claim history from its own servicing period.
-const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWAITING_PAYMENT') AND o.expires_at<=clock_timestamp() THEN 'EXPIRED' ELSE o.state END,
+const sellerOrderSQL = `SELECT o.id,coalesce((SELECT a.region FROM vendor_checkout_addresses a WHERE a.hold_id=o.hold_id),''),CASE WHEN o.state IN ('AWAITING_SELLER','AWAITING_PAYMENT') AND o.expires_at<=clock_timestamp() THEN 'EXPIRED' ELSE o.state END,
  o.version,o.expires_at,EXISTS(SELECT FROM vendor_order_authorities a WHERE a.order_id=o.id),o.pickup,(SELECT jsonb_agg(jsonb_build_object('id',l.id,'state',prog.state,'accepted_qty',prog.accepted_qty,'returned_qty',prog.returned_qty,'cancellation',prog.cancellation,
  'disputes',(SELECT jsonb_agg(d.summary ORDER BY d.id) FROM vendor_order_dispute_status d WHERE d.line_id=l.id),'recall_state',(SELECT recall_state FROM vendor_products WHERE id=(l.snapshot->>'product_id')::uuid),'product',l.snapshot,'seller_fee_minor',l.fee_minor,'tax_minor',l.tax_minor) ORDER BY l.id)
  FROM vendor_order_lines l JOIN vendor_order_line_progress prog ON prog.id=l.id WHERE l.order_id=o.id),
  (SELECT jsonb_agg(jsonb_build_object('id',s.id,'window_id',s.window_id,'line_id',s.line_id,'quantity',s.qty::text,
  'handover_evidence_recorded',(SELECT count(*)=2 FROM vendor_inspection_media e WHERE e.shipment_id=s.id),
- 'warranty',(SELECT jsonb_build_object('id',w.id,'issuer',w.issuer,'terms',w.terms,
+ 'warranty',(SELECT jsonb_build_object('id',w.id,'issuer',w.issuer,'terms',w.terms,'version',w.version,
+ 'original_ends_at',coalesce((SELECT min(e.prior_end) FROM vendor_extension_status e WHERE e.warranty_id=w.id AND e.state='ACCEPTED'),w.ends_at),
+ 'extensions',(SELECT jsonb_agg(e.details ORDER BY e.id) FROM vendor_extension_details e WHERE e.warranty_id=w.id AND (NOT audience.buyer OR e.scope<>'SUPPLIER' OR EXISTS(SELECT FROM vendor_warranty_extension_signatures sig WHERE sig.extension_id=e.id AND sig.party='SUPPLIER' AND sig.approved))),
+
  'handover',(SELECT jsonb_build_object('handover_id',v.handover_id,'terms_digest',v.terms_digest,'servicing_name',v.servicing_name)
  FROM vendor_warranty_proposals v WHERE audience.buyer AND v.warranty_id=w.id ORDER BY v.handover_id LIMIT 1),
  'servicing_name',(SELECT z.servicing_name FROM vendor_warranty_servicing z WHERE z.warranty_id=w.id),'starts_at',w.starts_at,'ends_at',w.ends_at,
@@ -44,6 +47,7 @@ const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWA
  'batches',CASE WHEN s.state='ACCEPTED' THEN (SELECT jsonb_agg(jsonb_build_object('batch',l.batch,'serial',l.serial,'quantity',trim_scale(m.qty)::text) ORDER BY l.id)
  FROM vendor_manifest_lots m JOIN vendor_stock_reservations res ON res.id=m.reservation_id JOIN vendor_stock_lots l ON l.id=res.lot_id WHERE m.shipment_id=s.id) END,
  'returns',(SELECT jsonb_agg(jsonb_build_object('id',r.id,'quantity',trim_scale(r.qty)::text,'reason',r.reason,'batch',l.batch,'serial',l.serial,
+ 'collection',(SELECT jsonb_build_object('starts_at',c.starts_at,'ends_at',c.ends_at,'state',CASE WHEN c.state IN ('REQUESTED','BOOKED') AND c.ends_at<=clock_timestamp() THEN 'EXPIRED' ELSE c.state END) FROM vendor_return_collections c WHERE c.return_id=r.id),
  'amount_minor',r.amount_minor,'replacement',(SELECT jsonb_build_object('warranty_id',x.warranty_id,'batch',b.batch,'serial',b.serial,'expires_at',h.expires_at,'collected_at',x.collected_at)
  FROM vendor_replacements x JOIN vendor_stock_reservations h ON h.id=x.reservation_id JOIN vendor_stock_lots b ON b.id=h.lot_id
  WHERE x.return_id=r.id AND (x.collected_at IS NOT NULL OR (h.state='HELD' AND h.expires_at>clock_timestamp()))),
@@ -59,7 +63,7 @@ const sellerOrderSQL = `SELECT o.id,CASE WHEN o.state IN ('AWAITING_SELLER','AWA
 
 func scanSellerOrder(row pgx.CollectableRow) (domainkit.SellerOrder, error) {
 	var o domainkit.SellerOrder
-	err := row.Scan(&o.ID, &o.State, &o.Version, &o.Expires, &o.EarningsReady, &o.Pickup, &o.Lines, &o.Shipments)
+	err := row.Scan(&o.ID, &o.DeliveryRegion, &o.State, &o.Version, &o.Expires, &o.EarningsReady, &o.Pickup, &o.Lines, &o.Shipments)
 	return o, err
 }
 
@@ -199,6 +203,9 @@ func (s *svc) readOrderGroup(w http.ResponseWriter, r *http.Request) {
 }
 
 func verifyHeldSale(ctx context.Context, tx pgx.Tx, q domainkit.CommerceQuote, hold ids.ID, checks saleChecks, expires time.Time) error {
+	if err := deliveryCoverage(ctx, tx, hold); err != nil {
+		return err
+	}
 	if err := checks.lock(ctx, tx, q); err != nil {
 		return err
 	}

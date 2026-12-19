@@ -2171,6 +2171,29 @@
                         }
                       }
                     }
+                  },
+                  "addresses": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "payer_address_ref",
+                      "recipient_address_ref",
+                      "region"
+                    ],
+                    "properties": {
+                      "payer_address_ref": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "recipient_address_ref": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "region": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -2261,6 +2284,29 @@
                     },
                     "minItems": 1,
                     "uniqueItems": true
+                  },
+                  "addresses": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "payer_address_ref",
+                      "recipient_address_ref",
+                      "region"
+                    ],
+                    "properties": {
+                      "payer_address_ref": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "recipient_address_ref": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "region": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -2698,6 +2744,57 @@
       "post": {
         "summary": "Request a return for the signed buyer, original batch and serial when present.",
         "operationId": "internalartisanPOST_vendor_artisan_commerce_returns",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/warranty-extensions": {
+      "post": {
+        "summary": "Record the signed buyer decision on an exact free warranty extension.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_warranty_extensions",
         "security": [
           {
             "serviceToken": []
@@ -5362,8 +5459,108 @@
     },
     "/internal/v1/vendor-artisan/managed-supply/{id}/decision": {
       "post": {
-        "summary": "Signed matching source only. Apply durable source approval for cancellation, receipt or a delivery dispute.",
+        "summary": "Signed matching source only. Apply cancellation, receipt, dispute or a rental confirmation or return. CONFIRM_RENTAL requires the exact funded allocation. RETURN_RENTAL requires the approved invoice digest, usage and reason.",
         "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_decision",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/manager-feedback": {
+      "get": {
+        "summary": "Signed manager actor subject to original order and source authority. Read current report and own feedback receipts. ID identifies the command.",
+        "operationId": "internalartisanGET_vendor_artisan_managed_supply_id_manager_feedback",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Signed manager actor subject to original order and source authority. Submit feedback on a service booking. ID identifies the command.",
+        "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_manager_feedback",
         "security": [
           {
             "serviceToken": []
@@ -5628,6 +5825,106 @@
       "post": {
         "summary": "Signed Owner or Business with current actor, matching source and organisation. Read one scanned photo for the current report by digest, phase and index. ID identifies the booking.",
         "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_evidence",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/managed-supply/{id}/visit/feedback": {
+      "get": {
+        "summary": "Signed Owner or Business actor with current source approval and matching organisation. Read actor-scoped review, response, complaint, case, appeal and enforcement receipts for the booking.",
+        "operationId": "internalartisanGET_vendor_artisan_managed_supply_id_visit_feedback",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Signed Owner or Business actor with current source approval and matching organisation. Submit REVIEW, COMPLAINT or APPEAL against the exact booking, report and source digest.",
+        "operationId": "internalartisanPOST_vendor_artisan_managed_supply_id_visit_feedback",
         "security": [
           {
             "serviceToken": []
@@ -6315,6 +6612,56 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/project-supply/contracts/{id}/progress": {
+      "get": {
+        "summary": "Professional Services only. Read ordered line status and counts against the currently approved schedule. No supplier, customer or financial details.",
+        "operationId": "internalartisanGET_vendor_artisan_project_supply_contracts_id_progress",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "digest",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/project-supply/evidence": {
       "post": {
         "summary": "Resolve an exact submitted trade photo after live project verification. Requires the delegated Professional inspector or an active Owner or Business grant and completed trade.",
@@ -6510,6 +6857,75 @@
             "application/json": {
               "schema": {
                 "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/project-supply/seal": {
+      "post": {
+        "summary": "Professional Services only. Freeze an approved schedule before an inspected variation. Refuse after the first invitation.",
+        "operationId": "internalartisanPOST_vendor_artisan_project_supply_seal",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "contract_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "boq_version": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "contract_id",
+                  "boq_version",
+                  "digest"
+                ]
               }
             }
           }

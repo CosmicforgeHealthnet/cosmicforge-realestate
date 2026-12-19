@@ -129,6 +129,10 @@ func (h handler) registerLifecycle(r chi.Router) {
 			respond(w, r, v, e)
 		}
 	})
+	r.Post("/manufacturing-return-decisions", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.ManufacturingReturnDecision) {
+		v, e := h.l.DecideManufacturingReturn(r.Context(), in)
+		respond(w, r, v, e)
+	}))
 	r.Get("/manufacturing-backing/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if id, ok := parseID(w, r); ok {
 			v, e := h.l.ManufacturingBacking(r.Context(), id)

@@ -2,6 +2,7 @@ package domainkit
 
 import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"regexp"
 	"time"
 )
 
@@ -67,7 +68,29 @@ type CommerceQuote struct {
 	Digest   string       `json:"digest"`
 }
 
+// CheckoutAddresses contains opaque, buyer-declared references. A reference
+// cannot authorize an address lookup or identify another checkout's buyer.
+type CheckoutAddresses struct {
+	Payer     ids.ID `json:"payer_address_ref"`
+	Recipient ids.ID `json:"recipient_address_ref"`
+	Region    string `json:"region"`
+}
+
+var addressRegion = regexp.MustCompile(`^[A-Z]{2}(-[A-Z0-9]{1,3})?$`)
+
+func (a *CheckoutAddresses) Valid() bool {
+	return a == nil || a.Payer.ValidateV7() == nil && a.Recipient.ValidateV7() == nil && addressRegion.MatchString(a.Region)
+}
+
+func (a *CheckoutAddresses) Same(b *CheckoutAddresses) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
 type PickupRequest struct {
+	Addresses *CheckoutAddresses `json:"addresses,omitempty"`
 	CommerceHoldRequest
 	Windows []ids.ID `json:"window_ids"`
 }
@@ -87,9 +110,10 @@ type PickupGroup struct {
 	Selected *ids.ID        `json:"selected,omitempty"`
 }
 type PickupPlan struct {
-	Hold    ids.ID        `json:"hold_ref"`
-	Expires time.Time     `json:"expires_at"`
-	Groups  []PickupGroup `json:"groups"`
+	Addresses *CheckoutAddresses `json:"addresses,omitempty"`
+	Hold      ids.ID             `json:"hold_ref"`
+	Expires   time.Time          `json:"expires_at"`
+	Groups    []PickupGroup      `json:"groups"`
 }
 type CommerceAmount struct {
 	Variant ids.ID `json:"variant_id"`
@@ -99,7 +123,8 @@ type CommerceAmount struct {
 }
 
 type SellerOrderRequest struct {
-	Labour *MixedCharge `json:"labour,omitempty"`
+	Addresses *CheckoutAddresses `json:"addresses,omitempty"`
+	Labour    *MixedCharge       `json:"labour,omitempty"`
 	CommerceHoldRequest
 	Acceptance ids.ID           `json:"acceptance_id"`
 	Terms      string           `json:"terms_digest"`
@@ -161,22 +186,41 @@ type Replacement struct {
 	Until     time.Time  `json:"expires_at"`
 	Collected *time.Time `json:"collected_at,omitempty"`
 }
+type ReturnCollection struct {
+	Start   time.Time `json:"starts_at"`
+	End     time.Time `json:"ends_at"`
+	Pickup  ids.ID    `json:"pickup_ref"`
+	Code    string    `json:"code"`
+	Consent bool      `json:"allow_vendor_pickup"`
+}
+
+func (c *ReturnCollection) Valid(now time.Time) bool {
+	return c != nil && c.Pickup.ValidateV7() == nil && c.Consent && c.End.After(now) && c.End.After(c.Start) && !c.Start.Before(now.Add(-5*time.Minute)) && !c.End.After(now.Add(14*24*time.Hour)) && c.End.Sub(c.Start) <= 24*time.Hour
+}
+
+type CollectionStatus struct {
+	Start time.Time `json:"starts_at"`
+	End   time.Time `json:"ends_at"`
+	State string    `json:"state"`
+}
+
 type GoodsReturn struct {
-	FollowUp     *time.Time   `json:"followup_due_at,omitempty"`
-	Escalated    *time.Time   `json:"escalated_at,omitempty"`
-	Serial       string       `json:"serial,omitempty"`
-	Replacement  *Replacement `json:"replacement,omitempty"`
-	Requested    int64        `json:"requested_minor,omitempty"`
-	Refunded     int64        `json:"refunded_minor,omitempty"`
-	Acknowledged bool         `json:"review_received,omitempty"`
-	ID           ids.ID       `json:"id"`
-	Batch        string       `json:"batch"`
-	Quantity     string       `json:"quantity"`
-	Reason       string       `json:"reason"`
-	Amount       int64        `json:"amount_minor"`
-	State        string       `json:"state"`
-	Version      int64        `json:"version"`
-	Disposition  string       `json:"disposition,omitempty"`
+	Collection   *CollectionStatus `json:"collection,omitempty"`
+	FollowUp     *time.Time        `json:"followup_due_at,omitempty"`
+	Escalated    *time.Time        `json:"escalated_at,omitempty"`
+	Serial       string            `json:"serial,omitempty"`
+	Replacement  *Replacement      `json:"replacement,omitempty"`
+	Requested    int64             `json:"requested_minor,omitempty"`
+	Refunded     int64             `json:"refunded_minor,omitempty"`
+	Acknowledged bool              `json:"review_received,omitempty"`
+	ID           ids.ID            `json:"id"`
+	Batch        string            `json:"batch"`
+	Quantity     string            `json:"quantity"`
+	Reason       string            `json:"reason"`
+	Amount       int64             `json:"amount_minor"`
+	State        string            `json:"state"`
+	Version      int64             `json:"version"`
+	Disposition  string            `json:"disposition,omitempty"`
 }
 type ReturnedBatch struct {
 	Serial   string `json:"serial,omitempty"`
@@ -184,11 +228,12 @@ type ReturnedBatch struct {
 	Quantity string `json:"quantity"`
 }
 type ReturnRequest struct {
-	Serial   string `json:"serial,omitempty"`
-	Shipment ids.ID `json:"shipment_id"`
-	Batch    string `json:"batch"`
-	Quantity string `json:"quantity"`
-	Reason   string `json:"reason"`
+	Collection *ReturnCollection `json:"collection,omitempty"`
+	Serial     string            `json:"serial,omitempty"`
+	Shipment   ids.ID            `json:"shipment_id"`
+	Batch      string            `json:"batch"`
+	Quantity   string            `json:"quantity"`
+	Reason     string            `json:"reason"`
 }
 type BuyerReturn struct {
 	CommerceHoldRequest
@@ -209,17 +254,50 @@ type BuyerWarrantyConsent struct {
 	CommerceHoldRequest
 	WarrantyConsent
 }
+type WarrantyExtension struct {
+	ID       ids.ID    `json:"id"`
+	Scope    string    `json:"scope"`
+	Issuer   string    `json:"issuer"`
+	PriorEnd time.Time `json:"prior_end"`
+	NewEnd   time.Time `json:"new_end"`
+	State    string    `json:"state"`
+	Terms    string    `json:"terms_digest"`
+	Expires  time.Time `json:"expires_at"`
+}
+
+type ExtensionConsent struct {
+	ID       ids.ID `json:"extension_id"`
+	Terms    string `json:"terms_digest"`
+	Decision string `json:"decision"`
+}
+
+func (e ExtensionConsent) Valid() bool {
+	return e.ID.ValidateV7() == nil && len(e.Terms) == 64 && (e.Decision == "ACCEPT" || e.Decision == "DECLINE")
+}
+
+type ExtensionChoice struct {
+	ExtensionConsent
+	Warranty ids.ID `json:"warranty_id"`
+}
+type BuyerExtensionConsent struct {
+	CommerceHoldRequest
+	ExtensionChoice
+}
+
 type ProductWarranty struct {
-	Proposal  *WarrantyHandover `json:"handover,omitempty"`
-	Servicing string            `json:"servicing_name,omitempty"`
-	Items     []ReturnedBatch   `json:"items,omitempty"`
-	ID        ids.ID            `json:"id"`
-	Issuer    string            `json:"issuer"`
-	Terms     string            `json:"terms"`
-	Start     time.Time         `json:"starts_at"`
-	End       time.Time         `json:"ends_at"`
-	State     string            `json:"state"`
-	Claims    []ProductClaim    `json:"claims,omitempty"`
+	OriginalEnd *time.Time          `json:"original_ends_at,omitempty"`
+	Extensions  []WarrantyExtension `json:"extensions,omitempty"`
+	Version     int64               `json:"version,omitempty"`
+	Proposal    *WarrantyHandover   `json:"handover,omitempty"`
+	Servicing   string              `json:"servicing_name,omitempty"`
+	Items       []ReturnedBatch     `json:"items,omitempty"`
+	ID          ids.ID              `json:"id"`
+	Issuer      string              `json:"issuer"`
+	Terms       string              `json:"terms"`
+	Start       time.Time           `json:"starts_at"`
+	End         time.Time           `json:"ends_at"`
+	State       string              `json:"state"`
+	Claims      []ProductClaim      `json:"claims,omitempty"`
 }
 type ClaimEntry struct {
 	Escalated *time.Time `json:"escalated_at,omitempty"`
@@ -294,14 +372,15 @@ type BuyerInspection struct {
 	PickupInspection
 }
 type SellerOrder struct {
-	Shipments     []Shipment        `json:"shipments,omitempty"`
-	EarningsReady bool              `json:"earnings_ready"`
-	ID            ids.ID            `json:"id"`
-	State         string            `json:"state"`
-	Version       int64             `json:"version"`
-	Expires       time.Time         `json:"expires_at"`
-	Lines         []SellerOrderLine `json:"lines"`
-	Pickup        []PickupGroup     `json:"pickup"`
+	DeliveryRegion string            `json:"delivery_region,omitempty"`
+	Shipments      []Shipment        `json:"shipments,omitempty"`
+	EarningsReady  bool              `json:"earnings_ready"`
+	ID             ids.ID            `json:"id"`
+	State          string            `json:"state"`
+	Version        int64             `json:"version"`
+	Expires        time.Time         `json:"expires_at"`
+	Lines          []SellerOrderLine `json:"lines"`
+	Pickup         []PickupGroup     `json:"pickup"`
 }
 type OrderGroup struct {
 	Acceptance ids.ID        `json:"acceptance_id"`

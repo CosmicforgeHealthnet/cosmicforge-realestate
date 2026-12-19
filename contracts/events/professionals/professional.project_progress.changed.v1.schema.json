@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.project_progress.changed.v1.schema.json",
+  "title": "professional.project_progress.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.project_progress.changed.v1. Aggregate: project_progress.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.project_progress.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "project_progress"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "IN_PROGRESS",
+            "DOCUMENTED",
+            "REVIEW",
+            "AUTHORITY_CHANGED",
+            "UNAVAILABLE",
+            "EXPIRED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

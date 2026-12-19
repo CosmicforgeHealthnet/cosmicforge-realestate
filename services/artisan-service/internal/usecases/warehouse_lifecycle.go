@@ -34,6 +34,7 @@ const locationBusy = `SELECT EXISTS(
  SELECT FROM vendor_stock_lots WHERE warehouse_id=$1 AND on_hand>0
  UNION ALL SELECT FROM vendor_transfers t JOIN vendor_stock_lots l ON l.id=t.source_lot
  WHERE (t.state IN ('REQUESTED','IN_TRANSIT') OR t.state='DISCREPANCY' AND t.reviewed_at IS NULL) AND (t.destination_id=$1 OR l.warehouse_id=$1)
+ UNION ALL SELECT FROM provider_staff_custody WHERE warehouse_id=$1 AND recovered_at IS NULL
  UNION ALL SELECT FROM provider_staff WHERE warehouse_id=$1 AND state IN ('INVITED','ACTIVE')
  UNION ALL SELECT FROM provider_staff_templates WHERE warehouse_id=$1 AND retired_at IS NULL
  UNION ALL SELECT FROM vendor_pickup_windows WHERE warehouse_id=$1 AND closed_at IS NULL AND ends_at>clock_timestamp()

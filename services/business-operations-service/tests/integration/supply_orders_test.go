@@ -17,9 +17,11 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestBusinessSupplyOrder(t *testing.T) { businessPurchase(t, false) }
-func TestBusinessRFQ(t *testing.T)         { businessPurchase(t, true) }
-func businessPurchase(t *testing.T, tender bool) {
+func TestBusinessSupplyOrder(t *testing.T)    { businessPurchase(t, false, false) }
+func TestBusinessRFQ(t *testing.T)            { businessPurchase(t, true, false) }
+func TestBusinessRentalApproval(t *testing.T) { businessPurchase(t, false, true) }
+func businessPurchase(t *testing.T, tender, rental bool) {
+	t.Helper()
 	c, _ := newS15(t)
 	now := time.Now().UTC()
 	type reference struct {
@@ -37,6 +39,11 @@ func businessPurchase(t *testing.T, tender bool) {
 	}
 	variant := ids.New()
 	body := businesshttp.BusinessSupplyRequest{Budget: budget.ID, Line: 1, Property: c.property.ID, Action: domainkit.ManagedPurchase, Terms: domainkit.ManagedTerms{SourceVersion: version, Listing: ids.New(), Revision: 1, Currency: "NGN", Deadline: now.Add(time.Hour), Amount: 75000, Quantity: "2", Unit: "BAG", Variant: &variant}}
+	if rental {
+		start := body.Terms.Deadline.Add(time.Hour)
+		body.Action = domainkit.ManagedRental
+		body.Terms = domainkit.ManagedTerms{SourceVersion: version, Listing: ids.New(), Revision: 1, Currency: "NGN", Deadline: body.Terms.Deadline, Amount: 45400, RentalTax: 400, RentalDeposit: 5000, Start: &start, Duration: 1}
+	}
 	if tender {
 		seller := ids.New()
 		request := domainkit.SupplyRFQ{Property: c.property.ID, SourceVersion: version, Budget: budget.ID, Line: 1, Region: "NG-LA", Ceiling: 75000, Deadline: now.Add(10 * time.Minute), Sellers: []ids.ID{seller}, Lines: []domainkit.SupplyRFQLine{{Type: ids.New(), Specification: "Approved Portland cement", Unit: "BAG", Quantity: "2", Grades: []string{"42.5"}, Due: now.Add(45 * time.Minute)}}}
@@ -210,6 +217,15 @@ func businessPurchase(t *testing.T, tender bool) {
 		return
 	}
 	out := domainkit.SupplyStatus{ManagedResult: domainkit.ManagedResult{Command: pending.ID, ID: ids.New(), State: "RESERVED", Version: 1}, Digest: pending.Digest}
+	if rental {
+		grant := commercialData[domainkit.ManagedGrant](t, raw)
+		if grant.RentalAuthority == nil || grant.RentalAuthority.Principal != c.owner.registered.OrganisationID || grant.RentalAuthority.Intent != nil {
+			t.Fatal("wrong organization or fabricated hire funding")
+		}
+		i := domainkit.SupplyInvoice{Order: out.ID, Command: pending.ID, SourceDigest: pending.Digest, Amount: body.Terms.Amount, Tax: 400, Fee: 800, Currency: "NGN", Policy: ids.New(), Revision: "rental-1", Expires: body.Terms.Deadline, Rental: &domainkit.SupplyRentalTerms{Agreement: strings.Repeat("a", 64), Equipment: body.Terms.Listing, Revision: body.Terms.Revision, Start: body.Terms.Start.UTC().Truncate(time.Microsecond), Units: 1, Rent: 40000, Deposit: 5000}}
+		i.Digest = i.ComputeDigest()
+		out.State, out.Invoice, out.Version = "PAYMENT_PENDING", &i, 2
+	}
 	var delivered atomic.Bool
 	delivery := domainkit.SupplyDelivery{ID: ids.New(), Digest: strings.Repeat("c", 64), Quantity: "2", Decision: "ACCEPT"}
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -237,6 +253,20 @@ func businessPurchase(t *testing.T, tender bool) {
 		if e = c.domain.ReconcileSupplyOrders(t.Context(), 2); e != nil {
 			t.Fatal(e)
 		}
+	}
+	if rental {
+		order := commercialData[domainkit.SupplyOrder](t, c.must(c.owner, "GET", path, nil, 200))
+		if order.Provider == nil || order.Provider.Invoice == nil || order.State != "PAYMENT_PENDING" {
+			t.Fatal("business missing rental invoice")
+		}
+		pay := businesshttp.BusinessSupplyReview{Version: order.Version, Action: "PAY", Digest: out.Invoice.Digest}
+		c.must(c.owner, "POST", path+"/approve", pay, 403)
+		pay.Approval = c.companyApproval("COMMERCIAL_EXPENSE_APPROVAL", "finance:approve", &body.Terms.Amount, "NGN", map[string]any{"supply_order_id": pending.ID, "digest": pay.Digest, "decision": pay.Action, "version": pay.Version})
+		c.must(c.owner, "POST", path+"/approve", pay, 200)
+		pay.Version++
+		pay.Action = "CONFIRM_RENTAL"
+		c.must(c.owner, "POST", path+"/approve", pay, 409)
+		return
 	}
 	if order := commercialData[domainkit.SupplyOrder](t, c.must(c.owner, "GET", path, nil, 200)); order.Version != 3 || order.State != "RESERVED" {
 		t.Fatal(order)

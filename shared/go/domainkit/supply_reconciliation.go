@@ -37,7 +37,7 @@ func (p SupplyPoller) Refresh(ctx context.Context, limit int) error {
  WHERE id IN (SELECT id FROM property_supply_orders WHERE sync_after<=clock_timestamp()
  AND state NOT IN ('PENDING','CANCELLED','DECLINED','WITHDRAWN','EXPIRED','CLAIM_CLOSED','CLAIM_DISPUTED')
  AND (state<>'AUTHORIZED' OR (grant_data->'terms'->>'deadline')::timestamptz>clock_timestamp()-interval '1 day')
- AND (state<>'ACCEPTED' OR updated_at>clock_timestamp()-interval '30 days')
+ AND (state NOT IN ('ACCEPTED','CLOSED') OR updated_at>clock_timestamp()-interval '30 days')
  ORDER BY sync_after,id LIMIT $1 FOR UPDATE SKIP LOCKED)
  RETURNING principal_id,grant_data,projection`, min(limit, 8))
 	if e != nil {

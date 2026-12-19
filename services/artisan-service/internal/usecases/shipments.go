@@ -148,6 +148,16 @@ func (s *svc) manageShipment(action string) http.HandlerFunc {
 					}
 				}
 				state = map[string]string{"pack": "PACKED", "cancel": "CANCELLED", "record-proof": "READY"}[action]
+				if action == "record-proof" {
+					var deliveryRequired bool
+					if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM vendor_checkout_addresses WHERE hold_id=$1)
+ AND NOT EXISTS(SELECT FROM vendor_transport_jobs WHERE shipment_id=$2 AND state='DELIVERED')`, hold, id).Scan(&deliveryRequired); err != nil {
+						return domainkit.Change{}, err
+					}
+					if deliveryRequired {
+						return domainkit.Change{}, shipmentConflict()
+					}
+				}
 				if action == "record-proof" && !pickupCode.MatchString(in.Code) {
 					return domainkit.Change{}, shipmentConflict()
 				}

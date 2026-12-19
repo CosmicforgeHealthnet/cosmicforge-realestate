@@ -17,14 +17,14 @@ func (s *Service) ProjectAftercare(ctx context.Context, subj authz.Subject, id i
 		owner := accountOf(subj)
 		var p ownerProject
 		var r domainkit.ProjectReceipt
-		sql := `SELECT grant_data,authority_id,authority_version,handover FROM owner_project_authorizations
- WHERE id=$1 AND owner_id=$2 AND handover IS NOT NULL`
+		sql := `SELECT grant_data,authority_id,authority_version,handover,schedule FROM owner_project_authorizations
+ WHERE id=$1 AND owner_id=$2 AND handover IS NOT NULL AND schedule IS NOT NULL`
 		if in != nil {
 			sql += " FOR UPDATE"
 		} else {
 			sql += " FOR SHARE"
 		}
-		e := tx.QueryRow(ctx, sql, id, owner).Scan(&p.Grant, &p.Authority, &p.Revision, &r)
+		e := tx.QueryRow(ctx, sql, id, owner).Scan(&p.Grant, &p.Authority, &p.Revision, &r, &p.Schedule)
 		if isNoRows(e) {
 			return notFound("project_authorization")
 		}
@@ -70,7 +70,7 @@ func (s *Service) ProjectAftercare(ctx context.Context, subj authz.Subject, id i
 			if tag.RowsAffected() != 1 {
 				return projectChanged()
 			}
-			g.Version += 3
+			g.Version += p.Schedule.Version + 2
 			if e = s.publishProject(ctx, g, "AFTERCARE_LINKED"); e != nil {
 				return e
 			}

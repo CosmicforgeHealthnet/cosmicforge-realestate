@@ -67,9 +67,12 @@ type factoryAdvance struct {
 	State, Agreement, Terms           string
 	Version, Amount, Deposit, Attempt int64
 	Intent, Allocation, RefundCase    *ids.ID
+	ReturnDigest                      string
 }
 
-const advanceFields = `SELECT o.id,o.buyer_ref,a.payment_id,o.state,a.quote_digest,a.terms_digest,o.version,a.amount_minor,a.deposit_minor,a.attempts,a.intent_ref,a.allocation_ref,a.refund_case `
+const advanceFields = `SELECT o.id,o.buyer_ref,a.payment_id,o.state,a.quote_digest,a.terms_digest,o.version,a.amount_minor,a.deposit_minor,a.attempts,a.intent_ref,a.allocation_ref,a.refund_case,
+ coalesce((SELECT h.digest FROM vendor_factory_returns r JOIN vendor_manufacturing_history h
+ ON h.order_id=r.order_id AND h.version=r.pending_version WHERE r.order_id=o.id),'') `
 const advanceJoin = ` a JOIN vendor_custom_orders o ON o.id=a.order_id `
 const advanceSelect = advanceFields + " FROM vendor_factory_advances" + advanceJoin
 
@@ -136,6 +139,12 @@ func (s *svc) syncManufacturing(ctx context.Context) error {
 	for _, a := range batch {
 		d, err := s.readAdvance(ctx, a)
 		if err != nil {
+			continue
+		}
+		if a.ReturnDigest != "" {
+			if e := s.syncFactoryReturn(ctx, a, d); e != nil {
+				return e
+			}
 			continue
 		}
 		// Refresh settled installments without driving another installment's

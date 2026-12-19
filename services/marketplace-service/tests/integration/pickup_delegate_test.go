@@ -28,6 +28,30 @@ func TestPickupDelegate(t *testing.T) {
 			t.Error("unsigned command")
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/warranty-extensions") {
+			var d domainkit.BuyerExtensionConsent
+			if e := json.NewDecoder(r.Body).Decode(&d); e != nil || d.Checkout != order || d.Quote != q.ID || d.Digest != q.Digest || d.Buyer != buyer || !d.Valid() {
+				t.Error("wrong extension authority", e)
+				return
+			}
+			if d.Decision == "DECLINE" {
+				d.Decision = "ACCEPT"
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": d.ExtensionChoice})
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/returns") {
+			var d domainkit.BuyerReturn
+			if err := json.NewDecoder(r.Body).Decode(&d); err != nil || d.Buyer != buyer || d.Checkout != order || d.Quote != q.ID || d.Collection == nil || d.Collection.Code != "1234567890aaaabc" || !d.Collection.Consent {
+				t.Error("wrong return collection", err)
+				return
+			}
+			if d.Shipment != shipment {
+				d.Collection.End = d.Collection.End.Add(time.Hour)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"id": ids.New(), "shipment_id": d.Shipment, "state": "REQUESTED", "collection": domainkit.CollectionStatus{Start: d.Collection.Start, End: d.Collection.End, State: "REQUESTED"}}})
+			return
+		}
 		if strings.HasSuffix(r.URL.Path, "/delivery") {
 			var d domainkit.BuyerDelivery
 			if err := json.NewDecoder(r.Body).Decode(&d); err != nil || d.Buyer != buyer || d.Checkout != order || d.Quote != q.ID || d.Digest != q.Digest || d.Site == nil || !d.Site.Consent || d.Site.Instructions != "Meet at the rear gate" {
@@ -122,6 +146,20 @@ func TestPickupDelegate(t *testing.T) {
 		return 200, map[string]any{"media_id": id, "owner_domain": "marketplace", "owner_type": "USER", "owner_id": actor, "media_class": class, "access_classification": "DOMAIN_RESTRICTED", "status": "READY", "scan_status": scan}
 	}
 	prefix := "/commerce-checkouts/" + order.String()
+	extension := domainkit.ExtensionChoice{Warranty: ids.New(), ExtensionConsent: domainkit.ExtensionConsent{ID: ids.New(), Terms: strings.Repeat("c", 64), Decision: "ACCEPT"}}
+	send(delegate, prefix+"/warranty-extensions", extension, 404)
+	send(buyer, prefix+"/warranty-extensions", extension, 200)
+	extension.Decision = "DECLINE"
+	send(buyer, prefix+"/warranty-extensions", extension, 409)
+	extension.Decision = "APPROVE"
+	send(buyer, prefix+"/warranty-extensions", extension, 409)
+	returned := domainkit.ReturnRequest{Shipment: shipment, Reason: "DEFECTIVE", Batch: "abc", Quantity: "1", Collection: &domainkit.ReturnCollection{Start: time.Now().UTC(), End: time.Now().UTC().Add(time.Hour), Pickup: ids.New(), Code: "1234567890aaaabc"}}
+	send(buyer, prefix+"/returns", returned, 400)
+	returned.Collection.Consent = true
+	send(delegate, prefix+"/returns", returned, 404)
+	send(buyer, prefix+"/returns", returned, 200)
+	returned.Shipment = ids.New()
+	send(buyer, prefix+"/returns", returned, 409)
 	send(delegate, prefix+"/delegate", domainkit.PickupAuthority{Shipment: shipment, Delegate: buyer}, 404)
 	send(buyer, prefix+"/delegate", domainkit.PickupAuthority{Shipment: shipment, Delegate: ids.New()}, 409)
 	send(buyer, prefix+"/delegate", domainkit.PickupAuthority{Shipment: shipment, Delegate: delegate}, 200)

@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"regexp"
 	"strings"
 	"time"
 	_ "time/tzdata"
@@ -8,6 +9,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/jackc/pgx/v5"
 )
 
 func (j *plumbingJourney) contractStatus(id string, provider bool) domainkit.ServiceContract {
@@ -71,6 +73,8 @@ func (j *plumbingJourney) scheduleMaintenance(start time.Time, rule domainkit.Re
 
 func (j *plumbingJourney) recurringMaintenance() {
 	t := j.t
+	j.activityEmail(true)
+	j.request(j.owner, "POST", providerPrefix+"/privacy/preferences", map[string]any{"version": 1, "accessible_format": "STANDARD", "optional_consent": true}, 200)
 	now := time.Now().UTC().Truncate(time.Second)
 	lagos, err := time.LoadLocation("Africa/Lagos")
 	if err != nil {
@@ -136,6 +140,7 @@ func (j *plumbingJourney) recurringMaintenance() {
 		v := visit(missed)
 		return v.Alert == "MISSED" && v.Missed == 1
 	})
+	j.verifyMissedNotice(missed)
 	const bookings = buyerPrefix + "/service-bookings/"
 	customer := bookings + missed + "/visit/"
 	j.request(j.buyer, "POST", customer+"no-show", map[string]any{"version": 2, "detail": "No worker arrived for maintenance"}, 200)
@@ -161,5 +166,70 @@ func (j *plumbingJourney) recurringMaintenance() {
 	}
 	if n := j.contractStatus(next.ID.String(), false); n.Previous == nil || *n.Previous != c.ID || n.State != "ACTIVE" {
 		t.Fatal("renewal overwritten", n)
+	}
+}
+
+// The same missed visit survives a second worker start. Check the recipient's
+// authenticated history and the actual channel receipt for this occurrence.
+func (j *plumbingJourney) verifyMissedNotice(booking string) {
+	t := j.t
+	t.Helper()
+	ctx := t.Context()
+	db, err := pgx.Connect(ctx, j.dbs[platform.ArtisanService])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close(ctx)
+	j.restartWorker(platform.ArtisanService)
+	var event, id, recipient ids.ID
+	eventually(t, 130*time.Second, "missed visit notification delivered", func() bool {
+		err := db.QueryRow(ctx, `SELECT event_id,notification_id,recipient_id FROM provider_activity_notices n
+ JOIN provider_workspace_memberships m ON m.workspace_id=n.workspace_id AND m.account_id=n.recipient_id
+ WHERE n.occurrence_booking=$1 AND n.occurrence_kind='MISSED' AND n.workspace_id=$2 AND m.membership='OWNER'
+ AND n.state='SENT' AND n.template_key='artisan.provider_recurring' AND n.category='ACTIVITY'`, booking, j.workspace).Scan(&event, &id, &recipient)
+		if err == pgx.ErrNoRows {
+			time.Sleep(500 * time.Millisecond)
+			return false
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return true
+	})
+	var count int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM provider_activity_notices WHERE occurrence_booking=$1 AND occurrence_kind='MISSED'", booking).Scan(&count); err != nil || count != 1 {
+		t.Fatal("wrong number of missed appointment recipients", count, err)
+	}
+	var receipts struct {
+		Items []struct {
+			ID       ids.ID `json:"id"`
+			State    string `json:"state"`
+			Template string `json:"template_key"`
+			Decision string `json:"decision"`
+		}
+	}
+	r := mustStatus(t, j.asUser(j.owner, "GET", providerPrefix+"/notification-status", nil, ""), 200)
+	r.data(t, &receipts)
+	found := false
+	for _, item := range receipts.Items {
+		if item.ID == event && item.State == "SENT" && item.Decision == "CHANNEL_RECEIPT" && item.Template == "artisan.provider_recurring" {
+			found = true
+		}
+	}
+	if !found || !j.capturedMatch(j.email, regexp.MustCompile("(?i)service schedule update|review the recurring service schedule")) || j.capturedMatch(j.email, regexp.MustCompile("Inspect seals|Replacement within one day")) {
+		t.Fatal("missing or unsafe appointment notice")
+	}
+	mail, err := pgx.Connect(ctx, j.dbs[platform.NotificationService])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mail.Close(ctx)
+	var once bool
+	err = mail.QueryRow(ctx, `SELECT count(*)=1 AND bool_and(n.notification_id=$1 AND n.recipient_id=$2 AND n.template_key='artisan.provider_recurring'
+ AND d.channel='EMAIL' AND d.status='SENT' AND a.outcome='ACCEPTED') FROM notification_requests n
+ LEFT JOIN notification_deliveries d USING(notification_id) LEFT JOIN delivery_attempts a USING(delivery_id)
+ WHERE n.caller_reference=$3 AND n.recipient_domain='artisan'`, id, recipient, "activity:"+event.String()+":"+recipient.String()).Scan(&once)
+	if err != nil || !once {
+		t.Fatal("missed appointment channel receipt missing or duplicated", err)
 	}
 }

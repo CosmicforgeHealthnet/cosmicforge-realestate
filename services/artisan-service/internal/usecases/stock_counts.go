@@ -103,6 +103,9 @@ func (s *svc) decideCount(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, e
 		}
 		if in.Decision == "APPROVE" {
+			if e = requireStockCheck(ctx, tx, lot, in.Count, actor); e != nil {
+				return domainkit.Change{}, e
+			}
 			if e = staffRole(ctx, tx, workspace, "VENDOR"); e != nil {
 				return domainkit.Change{}, e
 			}

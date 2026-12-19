@@ -1823,7 +1823,7 @@
     },
     "/api/v1/professional-services/project-contracts/{id}/boq": {
       "post": {
-        "summary": "Propose distinct material or trade lines against the source ceiling.",
+        "summary": "Propose material or trade lines. To replace a specification before any invitation, include the previous approved digest and reason in variation. Renew inspector and property source approval.",
         "operationId": "professional_servicesPOST_project_contracts_id_boq",
         "responses": {
           "200": {
@@ -1891,6 +1891,22 @@
                   "version": {
                     "type": "integer"
                   },
+                  "variation": {
+                    "type": "object",
+                    "properties": {
+                      "previous_digest": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "previous_digest",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
                   "lines": {
                     "type": "array",
                     "minItems": 1,
@@ -1943,6 +1959,7 @@
                 },
                 "required": [
                   "version",
+                  "variation",
                   "lines"
                 ]
               }

@@ -15,7 +15,7 @@ import (
 
 func (s *svc) listRentals(vendor bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		predicate := "x.buyer_ref=$1"
+		predicate := "x.buyer_ref=$1 AND x.id<>x.buyer_ref"
 		if vendor {
 			predicate = "EXISTS(SELECT FROM provider_workspace_memberships m WHERE m.workspace_id=e.workspace_id AND m.account_id=$1 AND m.membership='OWNER') AND x.state<>'QUOTED'"
 		} else if !signedBuyer(r.Context(), domainkit.ActorID(r.Context())) {
@@ -109,7 +109,7 @@ type rentalRecord struct {
 
 func readRental(ctx context.Context, db querier, id ids.ID, vendor, lock bool) (rentalRecord, error) {
 	var rec rentalRecord
-	predicate := "x.buyer_ref=$2"
+	predicate := "x.buyer_ref=$2 AND x.id<>x.buyer_ref"
 	if vendor {
 		predicate = "EXISTS(SELECT FROM provider_workspace_memberships m WHERE m.workspace_id=e.workspace_id AND m.account_id=$2 AND m.membership='OWNER')"
 	} else if !signedBuyer(ctx, domainkit.ActorID(ctx)) {
@@ -152,6 +152,7 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 		var rec rentalRecord
 		var c rentalEligibility
 		var backing domainkit.RentalBacking
+		var funding managedRentalFunding
 		kind := "BUYER"
 		if vendor {
 			kind = "VENDOR"
@@ -162,6 +163,11 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 			rec, e = readRental(ctx, s.rt.Pool, id, vendor, false)
 			if e != nil {
 				return e
+			}
+			// Managed hires can be returned only by the issuing property source.
+			// An extension or equipment change requires a new signed order.
+			if rec.ID == rec.Buyer && action != "earnings" && action != "handover" && action != "report-damage" && action != "inspect" && action != "close" {
+				return rentalConflict()
 			}
 			if rec.Version != in.Version || in.Digest != rec.Digest {
 				return rentalConflict()
@@ -207,7 +213,11 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 					return e
 				}
 			}
-			if action == "earnings" {
+			if rec.ID == rec.Buyer && (action == "earnings" || action == "handover") {
+				if e = s.managedRentalSeller(ctx, rec, c, action == "earnings", &funding); e != nil {
+					return e
+				}
+			} else if action == "earnings" {
 				if rec.State != "HELD" || rec.Extension != nil || rec.EarningsReady || !rec.Expires.After(s.rt.Now()) || s.payment == nil || s.verify == nil {
 					return rentalConflict()
 				}
@@ -232,6 +242,9 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 				if e != nil {
 					return e
 				}
+				if rec.ID == rec.Buyer && action == "handover" && !rentalAuthorityMatches(funding.grant, backing) {
+					return rentalConflict()
+				}
 				if action == "authorize" && backing.State != "UNATTEMPTED" {
 					return rentalConflict()
 				}
@@ -252,6 +265,11 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 			if cur.Version != rec.Version || cur.Digest != rec.Digest {
 				return domainkit.Change{}, rentalConflict()
 			}
+			if cur.ID == cur.Buyer && (action == "earnings" || action == "handover") {
+				if e = requireStaffStepUp(ctx, tx); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
 			b := cur.Rental
 			now := s.rt.Now().UTC()
 			if (b.State == "QUOTED" || b.State == "HELD") && !b.Expires.After(now) {
@@ -269,6 +287,13 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
 					return domainkit.Change{}, rentalConflict()
 				}
 				b.EarningsReady = true
+				if cur.Buyer == cur.ID {
+					if e = funding.issue(ctx, tx); e != nil {
+						return domainkit.Change{}, e
+					}
+					b.State = "PAYMENT_PENDING"
+					cur.Payment = &funding.invoice.Command
+				}
 			case "authorize":
 				if b.State != "HELD" || !b.EarningsReady || b.Extension != nil {
 					return domainkit.Change{}, rentalConflict()
@@ -428,6 +453,11 @@ func (s *svc) rentalAction(action string, vendor bool) http.HandlerFunc {
  returned_at=CASE WHEN $2='RETURNED' AND returned_at IS NULL THEN clock_timestamp() ELSE returned_at END WHERE id=$1`, id, b.State, b.Version, b, b.DueAt(), cur.Payment, pendingReturn)
 			if e != nil {
 				return domainkit.Change{}, e
+			}
+			if cur.Buyer == cur.ID && (action == "earnings" || action == "handover") {
+				if _, e = s.supplyChange(ctx, tx, id, funding.grant.Command, b.Version, b.State); e != nil {
+					return domainkit.Change{}, e
+				}
 			}
 			entry := action
 			if action == "decide-early-return" {

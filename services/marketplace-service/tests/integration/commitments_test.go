@@ -195,7 +195,16 @@ func TestCommerceRecoveryBeforeSend(t *testing.T) {
 	}
 }
 
-func TestBuyerAcceptsExactPickupTerms(t *testing.T) {
+func TestBuyerAcceptsExactPickupTerms(t *testing.T) { exerciseBuyerTerms(t, nil) }
+func TestBuyerAcceptsExactDeliveryTerms(t *testing.T) {
+	exerciseBuyerTerms(t, &domainkit.CheckoutAddresses{Payer: ids.New(), Recipient: ids.New(), Region: "NG-LA"})
+}
+func exerciseBuyerTerms(t *testing.T, addresses *domainkit.CheckoutAddresses) {
+	var changedAddress atomic.Bool
+	region := ""
+	if addresses != nil {
+		region = addresses.Region
+	}
 	checkout, hold, slot, sku, policy := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	q := domainkit.CommerceQuote{ID: ids.New(), Checkout: checkout, Digest: strings.Repeat("b", 64), Currency: "NGN", Amount: 10000, Expires: now.Add(10 * time.Minute), Lines: []domainkit.QuotedLine{{CommerceLine: domainkit.CommerceLine{Variant: sku, Quantity: "2", Unit: "BAG"}, Amount: 10000}}}
@@ -207,13 +216,13 @@ func TestBuyerAcceptsExactPickupTerms(t *testing.T) {
 		if strings.HasSuffix(r.URL.Path, "/orders") {
 			if r.Method == "POST" {
 				var in domainkit.SellerOrderRequest
-				if json.NewDecoder(r.Body).Decode(&in) != nil || in.Checkout != checkout || in.Buyer != buyer || in.Digest != q.Digest || in.Lines[0].Fee != 200 || in.Lines[0].Tax != 100 || r.Header.Get("Idempotency-Key") != "orders-"+in.Acceptance.String() {
+				if json.NewDecoder(r.Body).Decode(&in) != nil || !in.Addresses.Same(addresses) || in.Checkout != checkout || in.Buyer != buyer || in.Digest != q.Digest || in.Lines[0].Fee != 200 || in.Lines[0].Tax != 100 || r.Header.Get("Idempotency-Key") != "orders-"+in.Acceptance.String() {
 					t.Error("wrong seller request")
 				}
 				writes.Add(1)
 				g := domainkit.PickupGroup{Selected: &slot, Options: []domainkit.PickupWindow{{ID: slot, Point: "Gate", Start: now.Add(time.Hour), End: now.Add(2 * time.Hour)}}}
 				_ = json.Unmarshal([]byte(`[{"variant_id":"`+sku.String()+`","quantity":"2","unit":"BAG"}]`), &g.Items)
-				stored.Store(&domainkit.OrderGroup{Acceptance: in.Acceptance, Terms: in.Terms, Orders: []domainkit.SellerOrder{{ID: ids.New(), State: "AWAITING_SELLER", Version: 1, Expires: in.Expires, Pickup: []domainkit.PickupGroup{g}, Lines: []domainkit.SellerOrderLine{{ID: ids.New(), Product: q.Lines[0], Tax: 100, Fee: 200}}}}})
+				stored.Store(&domainkit.OrderGroup{Acceptance: in.Acceptance, Terms: in.Terms, Orders: []domainkit.SellerOrder{{DeliveryRegion: region, ID: ids.New(), State: "AWAITING_SELLER", Version: 1, Expires: in.Expires, Pickup: []domainkit.PickupGroup{g}, Lines: []domainkit.SellerOrderLine{{ID: ids.New(), Product: q.Lines[0], Tax: 100, Fee: 200}}}}})
 				w.WriteHeader(503)
 				return
 			}
@@ -221,7 +230,12 @@ func TestBuyerAcceptsExactPickupTerms(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": stored.Load()})
 			return
 		}
-		if r.Header.Get("Authorization") == "" || r.URL.Query().Get("buyer_ref") != buyer.String() || r.URL.Path != "/internal/v1/vendor-artisan/commerce/commitments/"+q.ID.String()+"/pickup" {
+		if r.Method == "POST" {
+			var d domainkit.PickupRequest
+			if e := json.NewDecoder(r.Body).Decode(&d); e != nil || r.Header.Get("Authorization") == "" || r.URL.Path != "/internal/v1/vendor-artisan/commerce/commitments/pickup" || !d.Addresses.Same(addresses) || d.Buyer != buyer || d.Quote != q.ID {
+				t.Error("wrong delivery request", e)
+			}
+		} else if r.Header.Get("Authorization") == "" || r.URL.Query().Get("buyer_ref") != buyer.String() || r.URL.Path != "/internal/v1/vendor-artisan/commerce/commitments/"+q.ID.String()+"/pickup" {
 			t.Error("wrong pickup scope")
 		}
 		qty := "2"
@@ -229,7 +243,13 @@ func TestBuyerAcceptsExactPickupTerms(t *testing.T) {
 			qty = "3"
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"hold_ref": hold, "expires_at": q.Expires, "groups": []any{map[string]any{"selected": slot, "items": []any{map[string]any{"variant_id": sku, "quantity": qty, "unit": "BAG"}}, "options": []any{map[string]any{"id": slot, "public_point": "Gate", "starts_at": now.Add(time.Hour), "ends_at": now.Add(2 * time.Hour)}}}}}})
+		observed := addresses
+		if changedAddress.Load() {
+			copy := *addresses
+			copy.Payer = ids.New()
+			observed = &copy
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"addresses": observed, "hold_ref": hold, "expires_at": q.Expires, "groups": []any{map[string]any{"selected": slot, "items": []any{map[string]any{"variant_id": sku, "quantity": qty, "unit": "BAG"}}, "options": []any{map[string]any{"id": slot, "public_point": "Gate", "starts_at": now.Add(time.Hour), "ends_at": now.Add(2 * time.Hour)}}}}}})
 	}))
 	defer vendor.Close()
 	pay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -273,6 +293,19 @@ func TestBuyerAcceptsExactPickupTerms(t *testing.T) {
 	if r := k.Actor(other, "GET", path+"/terms", "", nil); r.Status != 404 {
 		t.Fatal(r.Status)
 	}
+	if addresses != nil {
+		reserve := func() domaintest.Response {
+			return k.Actor(buyer, "POST", path+"/pickup", ids.New().String(), map[string]any{"quote_digest": q.Digest, "version": 3, "window_ids": []ids.ID{slot}, "addresses": addresses})
+		}
+		changedAddress.Store(true)
+		if r := reserve(); r.Status != 503 {
+			t.Fatal("accepted wrong address response", string(r.Raw))
+		}
+		changedAddress.Store(false)
+		if r := reserve(); r.Status != 200 {
+			t.Fatal("reservation", string(r.Raw))
+		}
+	}
 	wrongQuantity.Store(true)
 	if r := view(); r.Status != 409 {
 		t.Fatal(string(r.Raw))
@@ -284,6 +317,21 @@ func TestBuyerAcceptsExactPickupTerms(t *testing.T) {
 	}
 	body := map[string]any{"version": 3, "digest": preview.Data()["digest"], "collect_in_person": true}
 	accept := func() domaintest.Response { return k.Actor(buyer, "POST", path+"/accept", ids.New().String(), body) }
+	if addresses != nil {
+		if r := accept(); r.Status != 409 {
+			t.Fatal("accepted as collection", string(r.Raw))
+		}
+		body["accept_delivery"] = true
+		if r := accept(); r.Status != 409 {
+			t.Fatal("ambiguous consent", string(r.Raw))
+		}
+		body["collect_in_person"] = false
+		changedAddress.Store(true)
+		if r := accept(); r.Status != 409 {
+			t.Fatal("changed address accepted", string(r.Raw))
+		}
+		changedAddress.Store(false)
+	}
 	changed.Store(true)
 	if r := accept(); r.Status != 409 {
 		t.Fatal(string(r.Raw))

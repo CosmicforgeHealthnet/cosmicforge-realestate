@@ -645,6 +645,14 @@ type BusinessMaintenanceCollection struct {
 	CreatedAt        time.Time
 }
 
+type BusinessMaintenanceRework struct {
+	AssignmentID   ids.ID
+	OrganisationID ids.ID
+	WorkOrderID    ids.ID
+	OriginalID     ids.ID
+	CreatedAt      time.Time
+}
+
 type BusinessMfaChallenge struct {
 	ID             ids.ID
 	AccountID      ids.ID
@@ -736,6 +744,15 @@ type BusinessProjectCommitment struct {
 	Digest         string
 	CommittedAt    time.Time
 	ReleasedAt     *time.Time
+}
+
+type BusinessProjectScheduleHistory struct {
+	GrantID    ids.ID
+	Revision   int64
+	Schedule   []byte
+	ApprovalID ids.ID
+	ReplacedBy string
+	ReplacedAt time.Time
 }
 
 type BusinessRefreshToken struct {

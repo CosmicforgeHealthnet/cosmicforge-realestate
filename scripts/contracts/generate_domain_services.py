@@ -25,6 +25,7 @@ UUID = {"type": "string", "format": "uuid"}
 TIME = {"type": "string", "format": "date-time"}
 DATE = {"type": "string", "format": "date"}
 S, I, B = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
+CHECKOUT_ADDRESSES = {"type":"object", "additionalProperties":False, "required":["payer_address_ref","recipient_address_ref","region"], "properties":{"payer_address_ref":UUID,"recipient_address_ref":UUID,"region":{"type":"string","pattern":"^[A-Z]{2}(-[A-Z0-9]{1,3})?$"}}}
 PRICE_TIERS = {"type":"array","minItems":1,"maxItems":100,
     "items":{"type":"object","properties":{"through_qty":S,"unit_price_minor":{"type":"integer","minimum":1}},
              "additionalProperties":False,"required":["unit_price_minor"]}}
@@ -163,9 +164,10 @@ SERVICES = {
             ("POST", "/commerce-checkouts/{id}/replacements", "actor", "Confirm in-person replacement with its batch and exact serial for serialized stock.", {"return_id":UUID,"version":I,"batch":S,"serial":{"type":"string","minLength":2,"maxLength":100},"code":S}, 200),
             ("POST", "/commerce-checkouts/{id}/order-disputes", "actor", "Open a paid line dispute, appeal a rejection or acknowledge an accepted resolution. No authority to transfer money.", {"order_id":UUID,"line_id":UUID,"order_version":I,"action":{"enum":["OPEN","APPEAL","ACKNOWLEDGE"]},"reason":{"enum":["QUALITY","DELIVERY","PAYMENT","WARRANTY","COUNTERFEIT","FRAUD","CONTRACT","RETURN","MIXED"]},"detail":{"type":"string","minLength":10,"maxLength":1500},"evidence_media_ids":{"type":"array","maxItems":8,"uniqueItems":True,"items":UUID},"dispute_id":UUID,"dispute_version":I}, 200),
             ("POST", "/commerce-checkouts/{id}/line-cancellations", "actor", "Request cancellation of one entire unpicked paid goods line at the original tax-inclusive amount. Requires seller acceptance and financial review.", {"order_id":UUID,"line_id":UUID,"order_version":I,"reason":{"enum":["ORDERED_IN_ERROR","NO_LONGER_NEEDED","DELIVERY_DELAY","SAFETY"]},"amount_minor":I}, 200),
+            ("POST", "/commerce-checkouts/{id}/warranty-extensions", "actor", "Accept or decline the exact free extension for goods on this purchase.", {"warranty_id":UUID,"extension_id":UUID,"terms_digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},"decision":{"enum":["ACCEPT","DECLINE"]}}, 200),
             ("POST", "/commerce-checkouts/{id}/warranty-handover", "actor", "Accept the exact acknowledged warranty servicing proposal from this purchase. Original issuer, coverage and dates remain unchanged.", {"warranty_id":UUID,"handover_id":UUID,"terms_digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},"accept":{"type":"boolean","const":True}}, 200),
             ("POST", "/commerce-checkouts/{id}/claims", "actor", "Submit a product claim with covered batch and exact serial for serialized goods. For WORKMANSHIP use only the installation attached to this purchase.", {"coverage_type":{"enum":["PRODUCT","WORKMANSHIP"]},"serial":{"type":"string","minLength":2,"maxLength":100},"warranty_id":UUID,"action":{"enum":["submit","appeal","accept"]},"batch":S,"detail":S,"claim_id":UUID,"version":I}, 200),
-            ("POST", "/commerce-checkouts/{id}/returns", "actor", "Request review of an accepted batch and quantity. Include its exact serial for serialized stock.", {"shipment_id":UUID,"batch":S,"serial":{"type":"string","minLength":2,"maxLength":100},"quantity":S,"reason":{"type":"string","enum":["DAMAGED","INCORRECT","DEFECTIVE","INCOMPLETE","CHANGE_OF_MIND"]}}, 200),
+            ("POST", "/commerce-checkouts/{id}/returns", "actor", "Request a batch return and optionally authorize vendor pickup. Include the exact serial for serialized stock.", {"collection":{"type":"object","additionalProperties":False,"required":["starts_at","ends_at","pickup_ref","code","allow_vendor_pickup"],"properties":{"starts_at":TIME,"ends_at":TIME,"pickup_ref":UUID,"code":{"type":"string","pattern":"^[0-9a-f]{16}$","writeOnly":True},"allow_vendor_pickup":{"const":True}}},"shipment_id":UUID,"batch":S,"serial":{"type":"string","minLength":2,"maxLength":100},"quantity":S,"reason":{"type":"string","enum":["DAMAGED","INCORRECT","DEFECTIVE","INCOMPLETE","CHANGE_OF_MIND"]}}, 200),
             ("POST", "/commerce-checkouts/{id}/delivery", "actor", "Ask the seller to deliver an uncollected shipment.", {"shipment_id":UUID,"destination_ref":UUID,"region":S,"mode":{"enum":["VENDOR","KARRYAM"]},"site":{"type":"object","properties":{"starts_at":TIME,"ends_at":TIME,"loading_by":{"enum":["VENDOR","CARRIER"]},"unloading_by":{"enum":["VENDOR","CARRIER","RECIPIENT"]},"fee_payer":{"const":"VENDOR"},"instructions":{"type":"string","writeOnly":True,"minLength":3,"maxLength":500},"allow_seller_access":{"const":True}},"required":["starts_at","ends_at","loading_by","unloading_by","fee_payer","instructions","allow_seller_access"],"additionalProperties":False}}, 201),
             ("POST", "/commerce-checkouts/{id}/delegate", "actor", "Authorize a named active customer for one packed shipment until the end of the pickup window.", {"shipment_id":UUID,"delegate_ref":UUID}, 200),
             ("POST", "/commerce-checkouts/{id}/revoke-delegate", "actor", "Revoke a specific unused pickup permit for this order.", {"shipment_id":UUID,"revoke_id":UUID}, 200),
@@ -174,9 +176,9 @@ SERVICES = {
             ("GET", "/commerce-checkouts/{id}/orders", "actor", "Read the buyer's seller orders from Provider.", None, 200),
             ("POST", "/commerce-checkouts/{id}/orders", "actor", "Request seller confirmation under previously accepted terms. Does not authorize a charge.", {"acceptance_id":UUID,"digest":S}, 200),
             ("GET", "/commerce-checkouts/{id}/terms", "actor", "Review collection, seller fees and payer taxes under the current approved goods policy.", None, 200),
-            ("POST", "/commerce-checkouts/{id}/accept", "actor", "Accept the exact breakdown as payer collecting in person. No payment or order.", {"version":I,"digest":S,"collect_in_person":B}, 200),
+            ("POST", "/commerce-checkouts/{id}/accept", "actor", "Accept the exact breakdown. Choose collection or accept delivery to the reviewed recipient address. No payment or order.", {"version":I,"digest":S,"collect_in_person":B,"accept_delivery":B}, 200),
             ("GET", "/commerce-checkouts/{id}/pickup", "actor", "Read public collection points and reserved windows for held stock by origin.", None, 200),
-            ("POST", "/commerce-checkouts/{id}/pickup", "actor", "Reserve a collection time at every origin until the checkout expires.", {"version": I, "quote_digest": S, "window_ids": {"type":"array","items":UUID,"minItems":1,"uniqueItems":True}}, 200),
+            ("POST", "/commerce-checkouts/{id}/pickup", "actor", "Reserve capacity and optionally bind opaque payer and recipient references before delivery acceptance.", {"addresses":CHECKOUT_ADDRESSES,"version": I, "quote_digest": S, "window_ids": {"type":"array","items":UUID,"minItems":1,"uniqueItems":True}}, 200),
             ("POST", "/commerce-checkouts/{id}/hold", "actor", "Reserve all quoted goods until the quote expires. Requires the reviewed digest. No payment or order.", {"version":I,"quote_digest":S}, 200),
             ("POST", "/commerce-checkouts/{id}/cancel", "actor", "Cancel a goods checkout and release any buyer reservations.", {"version":I}, 200),
             ("GET", "/catalogue/services/{id}/slots", "public", "Available individual service appointments.", None, 200),
@@ -338,9 +340,9 @@ SERVICES = {
             ("POST", "/category-requests", "account", "Suggest a missing type under a category or subcategory.", {"parent_id":UUID,"label":S,"reason":S}, 201),
             ("GET", "/category-requests", "account", "Read personal category requests and resolutions.", None, 200),
             ("GET", "/categories/{id}/children", "account", "Browse direct children of a catalogue UUIDv5.", None, 200),
-            ("GET", "/categories/{id}/schema", "account", "Read the canonical product or service type schema and draft policy.", None, 200),
-            ("POST", "/categories/{id}/validate", "account", "Validate draft attributes against a canonical schema. Publication requires independent checks.", {"role": S, "schema_version": I, "attributes": {"type": "object"}}, 200),
-            ("GET", "/units", "account", "List catalogue units.", None, 200),
+            ("GET", "/categories/{id}/schema", "account", "Read the canonical type schema, initial review state and current approval or retirement. Draft and active policies remain distinct.", None, 200),
+            ("POST", "/categories/{id}/validate", "account", "Validate draft attributes. Supply policy_version to require the current active revision and check product field restrictions. Publication requires independent checks.", {"role": S, "schema_version": I, "policy_version":I, "attributes": {"type": "object"}}, 200),
+            ("GET", "/units", "account", "List unit codes, dimensions, exact base factors and allowed decimal places. Pack factors come from the product.", None, 200),
             ("GET", "/vendor/transfers", "account", "Read warehouse transfers and receiving discrepancies for a workspace.", None, 200),
             ("POST", "/vendor/transfers", "account", "Request a warehouse transfer for Vendor stock with an optional arrival deadline.", {"lot_id":UUID,"destination_id":UUID,"qty":S,"unit":S,"due_at":TIME}, 201),
             ("POST", "/vendor/transfers/{id}/resolve", "account", "Use step-up to record a verified loss. The actual receipt and stock remain unchanged.", {"version":I,"reason":S}, 200),
@@ -440,7 +442,7 @@ SERVICES = {
             ("POST", "/vendor/equipment/{id}/inspections", "account", "Record condition evidence and safety validity.", {"version":I,"media_id":UUID,"safe":B,"ends_at":TIME,"detail":S}, 200),
             ("POST", "/vendor/equipment/{id}/maintenance", "account", "Block the serial for maintenance.", {"version":I,"starts_at":TIME,"ends_at":TIME,"detail":S}, 200),
             ("GET", "/vendor/rentals", "account", "Read rental agreements for owned serials.", None, 200),
-            ("POST", "/vendor/rentals/{id}/earnings", "account", "Verify and lock the Vendor beneficiary for rental earnings, excluding deposits.", {"version":I,"digest":S}, 200),
+            ("POST", "/vendor/rentals/{id}/earnings", "account", "Verify and lock rental earnings excluding deposits. A property hire also requires seller step-up, approved terms and a signed source before the immutable invoice is issued.", {"version":I,"digest":S}, 200),
             ("POST", "/vendor/rentals/{id}/continuations", "account", "Offer additional charged units during an active hire. The buyer reserves the separate quote and pays the incremental rent without a second deposit.", {"version":I,"digest":S,"units":I}, 201),
             ("POST", "/vendor/rentals/{id}/extend", "account", "Propose a longer term on a held rental for separate buyer approval.", {"version":I,"digest":S,"units":I}, 200),
             ("POST", "/vendor/rentals/{id}/offer-replacement", "account", "Offer an inspected equivalent serial at the same depot with no charge change after a breakdown.", {"version":I,"digest":S,"equipment_id":UUID,"media_id":UUID,"detail":S}, 200),
@@ -452,7 +454,7 @@ SERVICES = {
             ("POST", "/vendor/rentals/{id}/inspect", "account", "Record return evidence, condition and proposed damage amount.", {"version":I,"digest":S,"media_id":UUID,"detail":S,"safe":B,"damage_minor":I}, 200),
             ("POST", "/vendor/rentals/{id}/close", "account", "Close only after Payment confirms the required deposit refund.", {"version":I,"digest":S}, 200),
             ("POST", "/vendor/orders/{id}/shipments", "account", "Pick a paid order line at the agreed origin, allocating the earliest expiring lots first.", {"version":I,"line_id":UUID,"window_id":UUID,"quantity":S}, 200),
-            ("GET", "/vendor/customers", "account", "After owner step-up, read external contacts or scoped platform activity without account IDs.", None, 200),
+            ("GET", "/vendor/customers", "account", "After owner step-up, read external contacts, scoped platform activity or outstanding issued receivables by transaction without account IDs.", None, 200),
             ("POST", "/vendor/customers", "account", "Record a separate external contact for a specific purpose. No platform identity or messaging permission is inferred.", {"workspace_id":UUID,"purpose":{"const":"PURCHASE_SUPPORT"},"retain_until":TIME,"evidence_ref":UUID,"details":CRM_DETAILS}, 201),
             ("GET", "/vendor/customers/{id}", "account", "Read one active scoped contact with support history.", None, 200),
             ("PATCH", "/vendor/customers/{id}", "account", "Replace contact details and communication preferences with a fresh evidence reference.", {"version":I,"evidence_ref":UUID,"details":CRM_DETAILS}, 200),
@@ -461,7 +463,7 @@ SERVICES = {
             ("POST", "/vendor/customers/{id}/export-request", "account", "Request a session-bound export of the current contact version.", {"version":I}, 201),
             ("GET", "/vendor/customers/exports/{id}", "account", "Read the short-lived JSON export from the requesting session.", None, 200),
             ("POST", "/vendor/customers/{id}/erase", "account", "Erase the local contact and notes subject to preservation holds. Independent transactions remain.", {"version":I}, 200),
-            ("GET", "/artisan/customers", "account", "After owner step-up, read external contacts or scoped platform activity without account IDs.", None, 200),
+            ("GET", "/artisan/customers", "account", "After owner step-up, read external contacts, scoped platform activity or outstanding issued receivables by transaction without account IDs.", None, 200),
             ("POST", "/artisan/customers", "account", "Record a separate external contact for a specific purpose. No platform identity or messaging permission is inferred.", {"workspace_id":UUID,"purpose":{"const":"SERVICE_SUPPORT"},"retain_until":TIME,"evidence_ref":UUID,"details":CRM_DETAILS}, 201),
             ("GET", "/artisan/customers/{id}", "account", "Read one active scoped contact with support history.", None, 200),
             ("PATCH", "/artisan/customers/{id}", "account", "Replace contact details and communication preferences with a fresh evidence reference.", {"version":I,"evidence_ref":UUID,"details":CRM_DETAILS}, 200),
@@ -538,6 +540,16 @@ SERVICES = {
             ("GET", "/workspaces/{id}/employees", "account", "Read active memberships and current branch, department and team as owner.", None, 200),
             ("PUT", "/memberships/{id}/team", "account", "Place or move an active employee after owner step-up. Start placement_version at zero. This grants no additional permissions.", {"team_id":UUID,"membership_version":I,"placement_version":{"type":"integer","minimum":0}}, 200),
             ("GET", "/workspaces/{id}/memberships", "account", "Review invitations and staff access as the company owner.", None, 200),
+            ("GET", "/employees/custody", "account", "Outstanding warehouse custody visible to the active holder or company owner.", None, 200),
+            ("POST", "/employees/{id}/custody", "account", "Step-up owner assignment of a lot or opaque key tag for employee acknowledgement. Never submit an access code.", {"membership_version":I,"asset_kind":{"type":"string","enum":["WAREHOUSE_KEY","STOCK_LOT"]},"asset_id":UUID}, 201),
+            ("POST", "/custody/{id}/receive", "account", "Acknowledge receipt as the active assigned warehouse employee after step-up.", None, 200),
+            ("POST", "/custody/{id}/recover", "account", "Record recovery or cancellation after owner step-up before reissuing custody.", {"reason":S}, 200),
+            ("GET", "/employees/handovers", "account", "Owner queue of departing members and remaining assets, warehouse approvals and bookings.", None, 200),
+            ("POST", "/employees/{id}/handover", "account", "After owner step-up complete a staff exit when all outstanding responsibilities have been resolved.", {"membership_version":I,"reason":S}, 200),
+            ("GET", "/workspaces/{id}/approval-rules", "account", "Read the current warehouse reviewer rules and outstanding reassignments as company owner.", None, 200),
+            ("POST", "/workspaces/{id}/approval-rules", "account", "Require or retire an additional warehouse reviewer after owner step-up. Use version zero for the first rule. Owner approval is always mandatory.", {"warehouse_id":UUID,"membership_id":UUID,"expected_version":I,"action":{"type":"string","enum":["REQUIRE","RETIRE"]},"reason":S}, 201),
+            ("GET", "/vendor/inventory/counterchecks", "account", "List pending counts assigned to this independent warehouse reviewer.", None, 200),
+            ("POST", "/vendor/inventory/counterchecks", "account", "After step-up independently verify another worker's unchanged count under the current warehouse rule.", {"count_id":UUID,"rule_id":UUID,"reason":S}, 201),
             ("GET", "/workspaces/{id}/staff-roles", "account", "List active staff role templates for the company owner.", None, 200),
             ("POST", "/workspaces/{id}/staff-roles", "account", "Create a fixed company permission bundle after step-up. A warehouse is required for cashier and warehouse work.", {"label":S,"permissions":STAFF_PERMISSIONS,"warehouse_id":UUID}, 201),
             ("POST", "/staff-roles/{id}/retire", "account", "After step-up prevent new invitations and acceptance. Revoke active memberships separately.", None, 200),
@@ -588,6 +600,9 @@ SERVICES = {
             ("POST", "/artisan/services/{id}/submit", "account", "Submit a service revision to Admin.", {"version":I}, 200),
             ("POST", "/artisan/services/{id}/publish", "account", "Publish under the reviewed policy and active trade grant.", {"version":I}, 200),
             ("POST", "/artisan/services/{id}/pause", "account", "Suspend discovery of this service.", {"version":I}, 200),
+            ("POST", "/vendor/warranties/{id}/extensions", "account", "Offer additional free protection on the same terms with recent seller step-up. Equipment must be serialized. A supplier offer needs a matched source receipt and supplier approval.", {"version":I,"scope":{"enum":["PRODUCT","EQUIPMENT","SUPPLIER"]},"days":{"type":"integer","minimum":1,"maximum":3650},"receipt_id":UUID}, 201),
+            ("GET", "/vendor/procurement/purchase-orders/{id}/warranty-extensions", "account", "Read supplier extension requests and coverage for this source order after step-up.", None, 200),
+            ("POST", "/vendor/warranty-extensions/{id}/respond", "account", "Approve or decline the specific receipt-backed extension as the stepped-up supplying owner.", {"terms_digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},"decision":{"enum":["ACCEPT","DECLINE"]}}, 200),
             ("GET", "/vendor/warranties", "account", "List product warranties serviced by this workspace, with successor access limited to covered goods and subsequent claims.", None, 200),
             ("POST", "/vendor/claims/{id}/inspect", "account", "Record diagnosis following submission or appeal.", {"version":I,"detail":S}, 200),
             ("POST", "/vendor/claims/{id}/reject", "account", "Decline an inspected claim with reasons.", {"version":I,"detail":S}, 200),
@@ -596,11 +611,17 @@ SERVICES = {
             ("POST", "/vendor/returns/{id}/request-refund", "account", "Request independent Payment review within the inspected amount. Does not issue a refund.", {"version":I,"amount_minor":I}, 200),
             ("GET", "/vendor/returns", "account", "List returns visible to the Vendor owner by workspace, branch, order and state.", None, 200),
             ("GET", "/vendor/returns/{id}", "account", "Read a scoped return history, original terms and review ceiling.", None, 200),
-            ("POST", "/vendor/returns/{id}/authorize", "account", "Authorize physical return without issuing a refund.", {"version":I}, 200),
-            ("POST", "/vendor/returns/{id}/receive", "account", "Check batch, quantity and any serial against the authorized return.", {"version":I,"batch":S,"serial":{"type":"string","minLength":2,"maxLength":100},"quantity":S}, 200),
+            ("GET", "/vendor/returns/{id}/collection", "account", "With recent owner step-up, read the private collection reference until booked pickup ends.", None, 200),
+            ("POST", "/vendor/returns/{id}/supplier-claim", "account", "With recent owner step-up, attest the inspected lot and its matched purchase receipt. Does not adjust any funds.", {"version":I,"lot_id":UUID,"receipt_id":UUID}, 201),
+            ("GET", "/vendor/procurement/purchase-orders/{id}/return-claims", "account", "Read only supplier claims for your own purchase order, without consumer information.", None, 200),
+            ("POST", "/vendor/supplier-claims/{id}/respond", "account", "Supplier owner answers a claim after step-up. A buyer may only record offline references for a private supplier profile.", {"outcome":{"enum":["ACCEPTED","REJECTED","OFFLINE_RECORDED"]},"evidence_ref":UUID}, 200),
+            ("POST", "/vendor/returns/{id}/authorize", "account", "Authorize return and book or decline any requested vendor collection after step-up.", {"version":I,"collection_action":{"enum":["BOOK","DECLINE"]}}, 200),
+            ("POST", "/vendor/returns/{id}/receive", "account", "Check batch, quantity and any serial. Booked vendor collections require recent step-up, buyer code and unique proof.", {"version":I,"collection_code":{"type":"string","pattern":"^[0-9a-f]{16}$","writeOnly":True},"collection_proof_ref":UUID,"batch":S,"serial":{"type":"string","minLength":2,"maxLength":100},"quantity":S}, 200),
             ("POST", "/vendor/returns/{id}/inspect", "account", "Record findings and disposition. Restock at most once.", {"version":I,"findings":{"type":"string","minLength":3,"maxLength":500},"disposition":{"type":"string","enum":["RESTOCK","QUARANTINE","DISPOSE"]}}, 200),
             ("GET", "/vendor/shipments", "account", "List shipments visible to the Vendor owner by workspace, branch, order and state.", None, 200),
             ("GET", "/vendor/shipments/{id}", "account", "Read the seller packing slip with warehouse and batch quantities.", None, 200),
+            ("POST", "/vendor/delivery-routes", "account", "Use recent step-up to order independently booked vendor stops sharing origin, region and vehicle type.", {"shipment_ids":{"type":"array","items":UUID,"minItems":2,"maxItems":25,"uniqueItems":True}}, 201),
+            ("GET", "/vendor/delivery-routes/{id}", "account", "Read the owner route and current per-shipment progress with recent step-up.", None, 200),
             ("POST", "/vendor/shipments/{id}/quote", "account", "Submit packing facts for a vendor-funded quote.", {"weight_grams":I,"length_mm":I,"width_mm":I,"height_mm":I,"vehicle":S,"handling":S,"restricted":B,"fee_minor":I}, 200),
             ("POST", "/vendor/shipments/{id}/book", "account", "Accept the exact quoted transport amount.", {"version":I,"fee_minor":I}, 200),
             ("POST", "/vendor/shipments/{id}/dispatch", "account", "Record vendor-managed dispatch.", {"version":I}, 200),
@@ -628,6 +649,7 @@ SERVICES = {
             ("POST", "/vendor/custom-orders/{id}/quote", "account", "Quote an approved design with price, deposit, expiry and lead time.", {"version":I,"design_digest":S,"terms":S,"lead_days":I,"total_minor":I,"deposit_minor":I,"currency":{"const":"NGN"},"valid_until":TIME}, 200),
             ("POST", "/vendor/custom-orders/{id}/earnings", "account", "Register the verified factory beneficiary for this accepted advance.", {"version":I}, 200),
             ("POST", "/vendor/custom-orders/{id}/dispatch", "account", "Record paid dispatch or rotate its handover code. The code expires within 24 hours.", {"version":I,"tracking_reference":S,"code":{"type":"string","pattern":"^[0-9a-f]{16}$","writeOnly":True},"valid_until":TIME}, 200),
+            ("POST", "/vendor/custom-orders/{id}/return-refund", "account", "After step-up, record quarantine of the entire returned custom batch against the exact buyer filing and request independent review per installment.", {"version":I,"digest":S,"batch":S,"serial":{"type":"string","minLength":2,"maxLength":100},"quantity":S,"reason":S}, 200),
             ("POST", "/vendor/custom-orders/{id}/remedy", "account", "Propose a remedy to the customer. This does not release any funds.", FACTORY_REASON, 200),
             ("POST", "/vendor/custom-orders/{id}/cancel", "account", "Cancel before raw material consumption and release outstanding reservations.", FACTORY_REASON, 200),
             ("POST", "/vendor/production-orders", "account", "Schedule an approved build and atomically reserve its bill of materials.", {"version":I,"order_id":UUID,"warehouse_id":UUID,"batch":S,"route":{"type":"array","items":S,"minItems":1,"maxItems":100},"materials":{"type":"array","items":FACTORY_MATERIAL,"minItems":1,"maxItems":100},"starts_at":TIME,"due_at":TIME}, 200),
@@ -775,9 +797,13 @@ SERVICES = {
             ("GET", "/vendor-artisan/managed-supply/vendors", "Signed PM, Owner or Business. Vendor directory with public product references."),
             ("POST", "/vendor-artisan/managed-supply", "Signed PM, Owner or Business. Fetch the exact source-approved command and reserve goods or equipment, request a service, or cancel a reservation."),
             ("GET", "/vendor-artisan/managed-supply/{id}/status", "Signed matching source only. Exact delivery, quote and booking terms."),
-            ("POST", "/vendor-artisan/managed-supply/{id}/decision", "Signed matching source only. Apply durable source approval for cancellation, receipt or a delivery dispute."),
+            ("POST", "/vendor-artisan/managed-supply/{id}/decision", "Signed matching source only. Apply cancellation, receipt, dispute or a rental confirmation or return. CONFIRM_RENTAL requires the exact funded allocation. RETURN_RENTAL requires the approved invoice digest, usage and reason."),
             ("POST", "/vendor-artisan/managed-supply/{id}/accept", "Signed matching source only. Book the approved exact service quote after live eligibility checks."),
             ("GET", "/vendor-artisan/managed-supply/{id}/visit", "Signed Owner or Business with current actor, matching source and organisation. Read current appointment and inspection counts. ID identifies the booking."),
+            ("GET", "/vendor-artisan/managed-supply/{id}/manager-feedback", "Signed manager actor subject to original order and source authority. Read current report and own feedback receipts. ID identifies the command."),
+            ("POST", "/vendor-artisan/managed-supply/{id}/manager-feedback", "Signed manager actor subject to original order and source authority. Submit feedback on a service booking. ID identifies the command."),
+            ("GET", "/vendor-artisan/managed-supply/{id}/visit/feedback", "Signed Owner or Business actor with current source approval and matching organisation. Read actor-scoped review, response, complaint, case, appeal and enforcement receipts for the booking."),
+            ("POST", "/vendor-artisan/managed-supply/{id}/visit/feedback", "Signed Owner or Business actor with current source approval and matching organisation. Submit REVIEW, COMPLAINT or APPEAL against the exact booking, report and source digest."),
             ("POST", "/vendor-artisan/managed-supply/{id}/visit/evidence", "Signed Owner or Business with current actor, matching source and organisation. Read one scanned photo for the current report by digest, phase and index. ID identifies the booking."),
             ("POST", "/vendor-artisan/managed-supply/{id}/visit/authorize", "Signed Owner or Business with current actor, matching source and organisation. Apply authorize at the exact visit version. ID identifies the booking."),
             ("POST", "/vendor-artisan/managed-supply/{id}/visit/revoke", "Signed Owner or Business with current actor, matching source and organisation. Apply revoke at the exact visit version. ID identifies the booking."),
@@ -800,6 +826,7 @@ SERVICES = {
             ("POST", "/vendor-artisan/commerce/replacements", "Confirm the batch and serial of a replacement as the signed buyer."),
             ("POST", "/vendor-artisan/commerce/order-disputes", "Marketplace delegated customer. Open, appeal or acknowledge a dispute for one exact paid order line."),
             ("POST", "/vendor-artisan/commerce/line-cancellations", "Hold one unpicked order line for cancellation review as the original signed buyer."),
+            ("POST", "/vendor-artisan/commerce/warranty-extensions", "Record the signed buyer decision on an exact free warranty extension."),
             ("POST", "/vendor-artisan/commerce/warranty-handover", "Authorize a pre-agreed servicing proposal as the signed Marketplace buyer."),
             ("POST", "/vendor-artisan/commerce/claims", "Submit or respond to a warranty claim as the signed buyer."),
             ("POST", "/vendor-artisan/commerce/returns", "Request a return for the signed buyer, original batch and serial when present."),
@@ -828,7 +855,9 @@ SERVICES = {
             ("POST", "/vendor-artisan/custom-orders/{id}/dispute", "Delegated buyer. Dispute a proposed product remedy."),
             ("POST", "/vendor-artisan/custom-orders/{id}/resolve", "Delegated buyer. Acknowledge the completed remedy."),
             ("POST", "/vendor-artisan/custom-orders/{id}/cancel", "Marketplace delegated customer. Cancel before production."),
+            ("GET", "/vendor-artisan/project-supply/contracts/{id}/progress", "Professional Services only. Read ordered line status and counts against the currently approved schedule. No supplier, customer or financial details."),
             ("GET", "/vendor-artisan/project-supply/contracts/{id}/completion", "Professional Services only. Read complete usage and independent visit evidence for every approved line. Requires exact schedule digest."),
+            ("POST", "/vendor-artisan/project-supply/seal", "Professional Services only. Freeze an approved schedule before an inspected variation. Refuse after the first invitation."),
             ("POST", "/vendor-artisan/project-supply/requests", "Professional Services only. Open a private material tender against the source-approved BOQ line."),
             ("POST", "/vendor-artisan/artisan/work-packages/requests", "Professional Services only. Request one scoped trade package. Whole construction cannot be assigned here."),
             ("GET", "/vendor-artisan/project-supply/{id}", "Professional Services only. Read project offers, work or project material balances."),
@@ -1041,7 +1070,7 @@ SERVICES = {
             ("POST", "/certifications/{id}/reject", "actor", "Reject the certification request.", {"reason": S}, 200),
             ("GET", "/project-contracts", "actor", "Read your contracts, current bill of quantities and independent reviews. Use the last ID as the next cursor.", None, 200),
             ("POST", "/project-contracts", "actor", "Accept the exact grant from the property source as its verified principal contractor.", {"grant_id":UUID,"source_domain":{"enum":["business-operations","individual-owner"]},"digest":S}, 201),
-            ("POST", "/project-contracts/{id}/boq", "actor", "Propose distinct material or trade lines against the source ceiling.", {"version":I,"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","properties":{"id":UUID,"kind":{"enum":["MATERIAL","TRADE"]},"type_id":UUID,"specification":S,"unit":S,"quantity":S,"ceiling_minor":I,"invoice_required":B},"required":["id","kind","type_id","specification","unit","quantity","ceiling_minor"],"additionalProperties":False}}}, 200),
+            ("POST", "/project-contracts/{id}/boq", "actor", "Propose material or trade lines. To replace a specification before any invitation, include the previous approved digest and reason in variation. Renew inspector and property source approval.", {"version":I,"variation":{"type":"object","properties":{"previous_digest":S,"reason":S},"required":["previous_digest","reason"],"additionalProperties":False},"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","properties":{"id":UUID,"kind":{"enum":["MATERIAL","TRADE"]},"type_id":UUID,"specification":S,"unit":S,"quantity":S,"ceiling_minor":I,"invoice_required":B},"required":["id","kind","type_id","specification","unit","quantity","ceiling_minor"],"additionalProperties":False}}}, 200),
             ("GET", "/project-contracts/{id}/handover", "actor", "Read current reconciled supply outcomes, contract version and handover findings as contractor or inspector.", None, 200),
             ("POST", "/project-contracts/{id}/handover", "actor", "Principal contractor proposes handover against the current contract version and live outcome digest.", {"version":I,"digest":S,"reason":S}, 200),
             ("POST", "/project-contracts/{id}/handover/review", "actor", "Independent inspector approves or returns the exact proposal with findings.", {"version":I,"digest":S,"decision":{"enum":["APPROVED","RETURNED"]},"reason":S}, 200),
@@ -1076,6 +1105,7 @@ SERVICES = {
         ],
         "events": {
             "professional.project_handover.changed.v1": ("project_handover", {"id":UUID,"report_id":UUID,"version":I,"state":{"enum":["PROPOSED","RETURNED","APPROVED"]}}, ["id","report_id","version","state"]),
+            "professional.project_progress.changed.v1": ("project_progress", {"id":UUID,"version":I,"state":{"enum":["IN_PROGRESS","DOCUMENTED","REVIEW","AUTHORITY_CHANGED","UNAVAILABLE","EXPIRED"]}}, ["id","version","state"]),
             "professional.project_supply.changed.v1": ("project_supply", {"id":UUID,"version":I,"state":{"enum":["ACCEPTED","PROPOSED","RETURNED","APPROVED"]}}, ["id","version","state"]),
             "professional.credential.updated.v1": ("account", {"account_id": UUID, "state": S, "verification_id": UUID, "expires_at": TIME}, ["account_id", "state"]),
             "professional.appointment.updated.v1": ("appointment", {"appointment_id": UUID, "business_appointment_id": UUID, "organisation_id": UUID, "state": S, "action": S}, ["appointment_id", "state"]),
@@ -1100,7 +1130,7 @@ SERVICES = {
             ("POST", "/restrictions", "actor", "Reviewer proposes a restriction grounded in a decided case.", {"case_id": UUID, "subject_service": S, "subject_account_id": UUID, "reason": S}, 201),
             ("POST", "/cases/{id}/return", "actor", "Supervisor returns a proposal for rework.", {"reason": S}, 200),
             ("GET", "/vendor-artisan/category-requests", "actor", "Review open Provider catalogue suggestions.", None, 200),
-            ("POST", "/vendor-artisan/categories/drafts", "actor", "Reviewer creates an immutable policy draft.", {"category_type_id": UUID, "role": S, "schema_version": I, "version": I, "effective_at": TIME, "retired": B, "request_id":UUID, "aliases":{"type":"array","items":S},"brands":{"type":"array","items":S},"collections":{"type":"array","items":S}, "listing_modes": {"type":"array","items":S}, "conditions": {"type":"array","items":S}, "required_proofs": {"type":"array","items":S}, "required_cover":{"type":"array","uniqueItems":True,"items":S}}, 201),
+            ("POST", "/vendor-artisan/categories/drafts", "actor", "Reviewer creates an immutable policy draft.", {"category_type_id": UUID, "role": S, "schema_version": I, "version": I, "effective_at": TIME, "retired": B, "request_id":UUID, "display":{"type":"object","additionalProperties":False,"required":["icon","order","labels"],"properties":{"icon":{"type":"string","pattern":"^[a-z][a-z0-9_-]{1,39}$"},"order":{"type":"integer","minimum":1,"maximum":10000},"labels":{"type":"object","minProperties":1,"maxProperties":20,"additionalProperties":S}}}, "risk_tier":{"type":"string","enum":["STANDARD","ELEVATED","RESTRICTED"]}, "allowed_regions":{"type":"array","uniqueItems":True,"items":S}, "sale_units":{"type":"array","uniqueItems":True,"items":S}, "allowed_grades":{"type":"array","uniqueItems":True,"items":S}, "aliases":{"type":"array","items":S},"brands":{"type":"array","items":S},"collections":{"type":"array","items":S}, "listing_modes": {"type":"array","items":S}, "conditions": {"type":"array","items":S}, "required_proofs": {"type":"array","items":S}, "required_cover":{"type":"array","uniqueItems":True,"items":S}}, 201),
             ("GET", "/vendor-artisan/accounts", "actor", "Read the Provider accounts queue and enforcement receipts. Use the last ID as the next cursor.", None, 200),
             ("GET", "/vendor-artisan/reconciliation/{id}", "actor", "Reviewer or supervisor reads one Provider outbox observation and replay history.", None, 200),
             ("POST", "/vendor-artisan/reconciliation/{id}/propose", "actor", "Reviewer proposes one requeue against a matching dead event.", {"dead_at":TIME,"reason_code":{"enum":["BROKER_RECOVERED","CONTRACT_REPAIRED","ACL_RESTORED"]}}, 201),
@@ -1215,7 +1245,7 @@ def openapi(domain, cfg):
         params = [{"name": p, "in": "path", "required": True, "schema": {"type": "string", "enum": ["VENDOR", "ARTISAN"]} if p == "role" else UUID} for p in re.findall(r"\{(\w+)\}", path)]
         if domain == "artisan" and method == "GET" and path in ("/vendor/customers","/artisan/customers"):
             params.append({"name":"workspace_id","in":"query","required":True,"schema":UUID})
-            params.append({"name":"source","in":"query","schema":{"enum":["WALK_IN","PLATFORM"]}})
+            params.append({"name":"source","in":"query","schema":{"enum":["WALK_IN","PLATFORM","INVOICE"]}})
             params.append({"name":"before","in":"query","schema":UUID})
         if domain == "artisan" and method == "GET" and path.startswith("/vendor/suppliers"):
             params.append({"name":"before","in":"query","schema":UUID})
@@ -1223,7 +1253,7 @@ def openapi(domain, cfg):
             params.append({"name":"before","in":"query","schema":UUID,"description":"Use next_before from the preceding page."})
         if method=="GET" and path in ("/custom-orders","/vendor/custom-orders"):
             params.append({"name":"before","in":"query","schema":UUID,"description":"Use next_before from the preceding page."})
-        if method=="GET" and path in ("/vendor/inventory/counting-lots","/vendor/inventory/counts","/vendor/warehouses/{id}/bins","/risk/alerts","/privacy/handovers","/reviews","/vendor-artisan/roles/{id}/oversight","/complaints","/insurance/policies","/rentals","/equipment","/vendor/rentals","/vendor/equipment"):
+        if method=="GET" and path in ("/employees/custody","/employees/handovers","/vendor/inventory/counting-lots","/vendor/inventory/counts","/vendor/inventory/counterchecks","/vendor/warehouses/{id}/bins","/risk/alerts","/privacy/handovers","/reviews","/vendor-artisan/roles/{id}/oversight","/complaints","/insurance/policies","/rentals","/equipment","/vendor/rentals","/vendor/equipment"):
             params.append({"name":"before","in":"query","schema":UUID,"description":"Use next_before from the previous page."})
         if domain == "artisan" and path == "/memberships/{id}":
             params.append({"name": "view", "in": "query", "required": True, "schema": {"enum": ["VENDOR", "ARTISAN", "ALL"]}})
@@ -1233,7 +1263,7 @@ def openapi(domain, cfg):
             params.append({"name":"scope","in":"query","schema":{"type":"string","enum":["activity","requests"]}})
         if domain=="admin" and path in ("/vendor-artisan/accounts","/vendor-artisan/privacy","/vendor-artisan/roles","/vendor-artisan/listings","/vendor-artisan/complaints","/vendor-artisan/recalls","/vendor-artisan/appeals"):
             params.extend({"name":name,"in":"query","schema":UUID if name=="before" else S} for name in ("before","state","role","reason","source_kind"))
-        if path == "/vendor-artisan/project-supply/contracts/{id}/completion":
+        if path in ("/vendor-artisan/project-supply/contracts/{id}/completion","/vendor-artisan/project-supply/contracts/{id}/progress"):
             params.append({"name":"digest","in":"query","required":True,"schema":S})
         if path == "/project-contracts" and method == "GET":
             params.append({"name":"before","in":"query","schema":UUID})
@@ -1274,6 +1304,8 @@ def openapi(domain, cfg):
             params.append({"name": "product_id", "in": "query", "required": True, "schema": UUID})
         if domain == "artisan" and method == "GET" and path.startswith("/categories"):
             params.append({"name": "role", "in": "query", "schema": {"type": "string", "enum": ["VENDOR", "ARTISAN"]}})
+            if path == "/categories" or path.endswith("/children"):
+                params.append({"name":"locale","in":"query","schema":S})
             if path == "/categories":
                 params.extend([{"name": "parent_id", "in": "query", "schema": UUID}, {"name": "q", "in": "query", "schema": S}, {"name": "category_key", "in": "query", "schema": S}])
             if path.endswith("/schema"):
@@ -1292,7 +1324,7 @@ def openapi(domain, cfg):
                 filter_schema={"min_price_minor":{"type":"integer","minimum":1},"max_price_minor":{"type":"integer","minimum":1},"min_rating":{"type":"integer","minimum":1,"maximum":5},"min_capacity":{"type":"integer","minimum":1,"maximum":1000},"limit":{"type":"integer","minimum":1,"maximum":50},"available":B,"service_type_id":UUID,"cursor":UUID}.get(name,S)
                 params.append({"name":name,"in":"query","required":False,"schema":filter_schema})
         if path in ("/catalogue/categories","/vendor-artisan/categories"):
-            for name in ("role","q","category_key","parent_id"):
+            for name in ("role","q","category_key","parent_id","locale"):
                 params.append({"name":name,"in":"query","required":False,"schema":{"role":{"type":"string","enum":["VENDOR","ARTISAN"]},"parent_id":UUID}.get(name,S)})
         if path in ("/catalogue/rentals","/vendor-artisan/rental-catalogue"):
             for name in ("q","region","category_key","category_type_id","collection","min_price_minor","max_price_minor","starts_at","rate_unit","units","site_delivery","operator_required","cursor","limit"):
@@ -1310,10 +1342,16 @@ def openapi(domain, cfg):
             op["requestBody"] = {"required": True, "content": {"application/json": {"schema": schema(body)}}}
             if domain == "artisan" and path in ("/vendor/promotions", "/artisan/assignments/{id}/timesheets", "/artisan/timesheets/{id}/review", "/memberships/{id}/qualifications", "/memberships/{id}/shifts", "/artisan/bookings/{id}/assign-crew", "/artisan/assignments/{id}/arrive", "/artisan/assignments/{id}/depart", "/workspaces/{id}/invitations", "/invitations/{id}/accept", "/invitations/{id}/decline", "/memberships/{id}/revoke"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k != "warehouse_id"]
+            if domain == "artisan" and path == "/categories/{id}/validate":
+                op["requestBody"]["content"]["application/json"]["schema"]["required"] = ["role","schema_version","attributes"]
             if domain == "artisan" and path == "/artisan/emergency/availability":
                 op["requestBody"]["content"]["application/json"]["schema"].update(required=["service_id","service_version","expected_version","state"], **{"if":{"properties":{"state":{"const":"AVAILABLE"}}},"then":{"required":["regions","starts_at","ends_at"],"properties":{"regions":{"minItems":1}}},"else":{"properties":{"regions":{"maxItems":0}},"not":{"anyOf":[{"required":["starts_at"]},{"required":["ends_at"]}]}}})
             if domain == "artisan" and path == "/workspaces/{id}/invitations":
                 op["requestBody"]["content"]["application/json"]["schema"].update(required=["email"],oneOf=[{"required":["template_id"],"not":{"required":["warehouse_id"]}},{"required":["permissions"]}])
+            if domain == "artisan" and method == "POST" and path == "/workspaces/{id}/approval-rules":
+                op["requestBody"]["content"]["application/json"]["schema"].update(required=["warehouse_id","action","reason","expected_version"], **{"if":{"properties":{"action":{"const":"REQUIRE"}}},"then":{"required":["membership_id"]},"else":{"not":{"required":["membership_id"]}}})
+            if domain == "artisan" and method == "POST" and path in ("/vendor/inventory/counterchecks","/employees/{id}/custody","/custody/{id}/recover","/employees/{id}/handover"):
+                op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
             if domain == "artisan" and method == "POST" and path == "/workspaces/{id}/staff-roles":
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = ["label","permissions"]
             if domain == "artisan" and path.startswith(("/vendor/customers","/artisan/customers","/vendor/suppliers")):
@@ -1344,7 +1382,9 @@ def openapi(domain, cfg):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k not in ("operator_booking_id","site_delivery_terms","destination_ref") or path=="/rentals/{id}/receive"]
             if path == "/commerce-checkouts/{id}/order-disputes":
                 op["requestBody"]["content"]["application/json"]["schema"].update(required=["order_id","line_id","order_version","action","detail"], **{"if":{"properties":{"action":{"const":"OPEN"}}},"then":{"required":["reason"],"not":{"anyOf":[{"required":["dispute_id"]},{"required":["dispute_version"]}]}},"else":{"required":["dispute_id","dispute_version"],"not":{"anyOf":[{"required":["reason"]},{"required":["evidence_media_ids"]}]}}})
-            if path in ("/vendor/orders/{id}/notes","/commerce-checkouts/{id}/warranty-handover","/commerce-checkouts/{id}/line-cancellations","/vendor/orders/{id}/line-cancellations"):
+            if path == "/vendor/warranties/{id}/extensions":
+                op["requestBody"]["content"]["application/json"]["schema"].update(required=["version","scope","days"], **{"if":{"properties":{"scope":{"const":"SUPPLIER"}}},"then":{"required":["receipt_id"]},"else":{"not":{"required":["receipt_id"]}}})
+            if path in ("/vendor/warranty-extensions/{id}/respond","/commerce-checkouts/{id}/warranty-extensions","/vendor/orders/{id}/notes","/commerce-checkouts/{id}/warranty-handover","/commerce-checkouts/{id}/line-cancellations","/vendor/orders/{id}/line-cancellations"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
             if path == "/commerce-checkouts/{id}/claims":
                 op["requestBody"]["content"]["application/json"]["schema"].update(required=["warranty_id","action","detail"], allOf=[
@@ -1358,6 +1398,14 @@ def openapi(domain, cfg):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"]=list(body)
             if path=="/service-bookings/{id}/evidence" or "/visit/" in path or path.startswith("/artisan/claims/") or path in ("/service-requests", "/service-requests/{id}/accept", "/service-requests/{id}/cancel", "/artisan/job-requests/{id}/assess", "/artisan/job-requests/{id}/decline", "/artisan/job-requests/{id}/withdraw", "/artisan/job-requests/{id}/quotes", "/artisan/services/{id}/slots", "/service-bookings/hold", "/service-bookings/{id}/accept", "/service-bookings/{id}/cancel", "/artisan/services", "/artisan/services/{id}", "/artisan/services/{id}/publish", "/artisan/services/{id}/pause", "/artisan/services/{id}/submit", "/vendor/returns/{id}/replace", "/commerce-checkouts/{id}/replacements", "/vendor/products/{id}/recall", "/vendor/claims/{id}/inspect", "/vendor/claims/{id}/reject", "/vendor/claims/{id}/resolve", "/commerce-checkouts/{id}/release", "/vendor/returns/{id}/request-refund", "/commerce-checkouts/{id}/returns", "/vendor/returns/{id}/authorize", "/vendor/returns/{id}/receive", "/vendor/returns/{id}/inspect", "/commerce-checkouts/{id}/inspection", "/vendor/orders/{id}/shipments", "/vendor/shipments/{id}/cancel", "/vendor/shipments/{id}/pack", "/vendor/shipments/{id}/record-proof", "/commerce-checkouts/{id}/pay", "/vendor/orders/{id}/earnings", "/vendor/orders/{id}/confirm", "/vendor/orders/{id}/cancel", "/commerce-checkouts/{id}/prepare-payment", "/commerce-checkouts/{id}/orders", "/commerce-checkouts/{id}/accept", "/commerce-checkouts/{id}/hold", "/commerce-checkouts/{id}/pickup", "/vendor/pickup-windows"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k not in ("safety_document_refs","budget_minor","repeat","urgent","shift_ids","follow_up_booking_id","serial","alternatives","work")]
+        if path in ("/commerce-checkouts/{id}/returns","/vendor/returns/{id}/receive","/vendor/returns/{id}/authorize","/vendor/returns/{id}/supplier-claim","/vendor/supplier-claims/{id}/respond") and body:
+            op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k not in ("collection","serial","collection_action","collection_code","collection_proof_ref")]
+        if path=="/commerce-checkouts/{id}/pickup" and body:
+            op["requestBody"]["content"]["application/json"]["schema"]["required"] = ["version","quote_digest","window_ids"]
+        if path=="/commerce-checkouts/{id}/accept" and body:
+            s = op["requestBody"]["content"]["application/json"]["schema"]
+            s["required"] = ["version","digest"]
+            s["oneOf"] = [{"required":[k],"properties":{k:{"const":True},other:{"const":False}}} for k,other in (("collect_in_person","accept_delivery"),("accept_delivery","collect_in_person"))]
         if path=="/vendor/products/{id}/prices" and body:
             op["requestBody"]["content"]["application/json"]["schema"]["required"] = ["sku_id","product_version","expected_version","mode","tiers"]
         if path=="/vendor/transfers" and body:
@@ -1420,12 +1468,15 @@ def internal_openapi(domain, cfg):
         if method == "POST":
             params.append({"name": "Idempotency-Key", "in": "header", "required": path != "/vendor-artisan/project-supply/evidence", "schema": S})
             op["requestBody"] = {"required": True, "content": {"application/json": {"schema": {"type": "object"}}}}
+        if path == "/vendor-artisan/project-supply/seal":
+            fields = {"contract_id":UUID,"boq_version":I,"digest":S}
+            op["requestBody"]["content"]["application/json"]["schema"] = {**schema(fields), "required": list(fields)}
         if path == "/vendor-artisan/project-supply/{id}/match-invoice":
             fields = {"order_id": UUID, "version": I, "invoice_id": UUID, "digest": S}
             op["requestBody"]["content"]["application/json"]["schema"] = {**schema(fields), "required": list(fields)}
         if path == "/vendor-artisan/project-supply/evidence":
             project_photo_schema(op, internal=True)
-        if path == "/vendor-artisan/project-supply/contracts/{id}/completion":
+        if path in ("/vendor-artisan/project-supply/contracts/{id}/completion","/vendor-artisan/project-supply/contracts/{id}/progress"):
             params.append({"name": "digest", "in": "query", "required": True, "schema": S})
         if path.startswith("/vendor-artisan/commerce/commitments/"):
             fields = {"buyer_ref": UUID, "checkout_ref": UUID, "quote_digest": S}
@@ -1438,7 +1489,10 @@ def internal_openapi(domain, cfg):
                                   lines={"type":"array","items":schema({"variant_id":UUID,"goods_minor":I,"seller_fee_minor":I,"tax_minor":I})})
                 if path.endswith("/pickup"):
                     fields["window_ids"] = {"type":"array","items":UUID,"minItems":1,"uniqueItems":True}
-                op["requestBody"]["content"]["application/json"]["schema"] = {**schema(fields), "required": list(fields)}
+                mandatory = list(fields)
+                if path.endswith(("/pickup","/orders")):
+                    fields["addresses"]=CHECKOUT_ADDRESSES
+                op["requestBody"]["content"]["application/json"]["schema"] = {**schema(fields), "required": mandatory}
             else:
                 params.extend({"name": k, "in": "query", "required": True, "schema": v} for k, v in fields.items())
         if params:

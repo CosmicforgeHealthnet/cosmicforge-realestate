@@ -28,7 +28,7 @@ const managedMonthlySpend = `SELECT coalesce(sum(amount_minor),0) FROM (
 
 func (s *Service) checkManagedSupply(ctx context.Context, g domainkit.ManagedGrant, a db.ManagerAssignment, p db.ManagerPermission, commit bool) error {
 	t := g.Terms
-	if g.Manager != a.ManagerRefID || g.Property != a.PropertyID || t.SourceVersion != int64(p.VersionNo) || t.Currency != p.Currency || !slices.Contains(p.Capabilities, string(authz.CapMaintenanceApprove)) || !t.Deadline.After(s.now()) || t.Deadline.After(a.EndsAt) || t.Amount > p.SpendLimitMinor {
+	if g.Manager != a.ManagerRefID || g.Property != a.PropertyID || t.SourceVersion != int64(p.VersionNo) || t.Currency != p.Currency || !slices.Contains(p.Capabilities, string(authz.CapMaintenanceApprove)) || !t.Deadline.After(s.now()) && !(g.Action == domainkit.ManagedRental && !commit && g.RentalAuthority != nil && g.RentalAuthority.Allocation != nil) || t.Deadline.After(a.EndsAt) || t.Amount > p.SpendLimitMinor {
 		return supplyDenied()
 	}
 	if _, _, e := s.projectAuthority(ctx, g.Property, a.CreatedByAccount); e != nil {
@@ -108,8 +108,8 @@ func (s *Service) ManagedSupply(ctx context.Context, subj authz.Subject, id ids.
 		if e != nil {
 			return e
 		}
-		if rec.Order.Direct || rec.Order.Pending != nil && (rec.Order.Pending.Action == "ACCEPT" || rec.Order.Pending.Action == "DISPUTE" || rec.Order.Pending.Action == "CANCEL") {
-			g = rec.Grant
+		if rec.Order.Direct || rec.Order.Pending != nil && (rec.Order.Pending.Action == "ACCEPT" || rec.Order.Pending.Action == "DISPUTE" || rec.Order.Pending.Action == "CANCEL" || rec.Order.Pending.Action == "RETURN_RENTAL") {
+			g = rec.RentalGrant(rec.Grant)
 			return s.supplyAuthority(ctx, rec, true)
 		}
 		err := tx.QueryRow(ctx, `SELECT r.result FROM delegated_command_receipts r JOIN manager_approval_requests ap ON r.approval_id=ap.id AND ap.state='USED' AND ap.digest=r.digest
@@ -127,6 +127,7 @@ func (s *Service) ManagedSupply(ctx context.Context, subj authz.Subject, id ids.
 		}
 		g.Decision = rec.Grant.Decision
 		g.Origin = rec.Grant.Origin
+		g = rec.RentalGrant(g)
 		return s.checkManagedSupply(ctx, g, a, p, false)
 	})
 	return g, e

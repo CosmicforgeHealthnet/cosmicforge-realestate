@@ -37,6 +37,16 @@ const crmServices = `SELECT b.id,jsonb_build_object('source','PLATFORM','booking
  FROM artisan_service_bookings b JOIN artisan_service_slots t ON t.id=b.slot_id JOIN artisan_services s ON s.id=t.service_id
  WHERE s.workspace_id=$1 AND ($2::uuid IS NULL OR b.id<$2) AND b.accepted_at IS NOT NULL ORDER BY b.id DESC LIMIT 51`
 
+// Follow issued receivables by their own transaction refs. An unallocated
+// payment does not close an invoice. Disputed ledgers stay in Finance review.
+const crmReceivables = `SELECT b.id,jsonb_build_object('source','INVOICE','invoice_id',b.id,
+ 'transaction_type',b.source,'transaction_id',b.source_id,'currency',b.currency,'outstanding_minor',b.outstanding_minor,
+ 'due_at',b.due_at,'state',CASE WHEN b.due_at<clock_timestamp() THEN 'OVERDUE' ELSE 'OPEN' END)
+ FROM provider_invoice_balances b
+ WHERE b.workspace_id=$1 AND ($2::uuid IS NULL OR b.id<$2) AND b.role=$3 AND b.direction='RECEIVABLE'
+ AND b.issued_at IS NOT NULL AND b.outstanding_minor>0 AND NOT b.exception
+ ORDER BY b.id DESC LIMIT 51`
+
 func (s *svc) contactList(role string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
@@ -60,6 +70,9 @@ func (s *svc) contactList(role string) http.HandlerFunc {
 		switch q.Get("source") {
 		case "", "WALK_IN":
 			args = append(args, role)
+		case "INVOICE":
+			query = crmReceivables
+			args = append(args, role)
 		case "PLATFORM":
 			if role == Role {
 				query = crmServices
@@ -67,7 +80,7 @@ func (s *svc) contactList(role string) http.HandlerFunc {
 				query = crmProducts
 			}
 		default:
-			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose WALK_IN or PLATFORM."))
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose WALK_IN, PLATFORM or INVOICE."))
 			return
 		}
 		items := []json.RawMessage{}
@@ -97,7 +110,7 @@ func (s *svc) contactList(role string) http.HandlerFunc {
 			if err = rows.Err(); err != nil {
 				return err
 			}
-			_, err = s.rt.Audit.Record(ctx, tx, audit.Event{Action: "crm.list", TargetType: "workspace", TargetID: workspace, Metadata: map[string]any{"role": role, "platform": q.Get("source") == "PLATFORM"}})
+			_, err = s.rt.Audit.Record(ctx, tx, audit.Event{Action: "crm.list", TargetType: "workspace", TargetID: workspace, Metadata: map[string]any{"role": role, "platform": q.Get("source") == "PLATFORM", "invoices": q.Get("source") == "INVOICE"}})
 			return err
 		})
 		if e != nil {

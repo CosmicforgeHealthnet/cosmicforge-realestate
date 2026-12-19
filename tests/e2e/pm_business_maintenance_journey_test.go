@@ -70,11 +70,40 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 		t.Fatalf("quotes requested: %s", s)
 	}
 
-	// A vendor quote is recorded; the manager recommends it; the
-	// organisation accepts and approves under its own policy.
+	t.Log("J27 signed trade estimate on the Business work order")
 	qp := "/work-orders/" + wo.ID.String() + "/quotes"
-	quote := b.opsCreate(b.owner, qp, map[string]any{"kind": "FIXED_PRICE", "title": "Heater replacement", "counterparty_reference": "vendor:heatco", "reason": "Vendor quote"})
-	quote = b.opsMove(b.owner, qp, quote, map[string]any{"action": "RECORD_QUOTE", "amount_minor": 85000, "currency": "NGN", "external_reference": "vendor-quote-1", "evidence_refs": doc("vendor quote")})
+	partner := "artisan-service:account:" + artisanID.String()
+	quote := b.opsCreate(b.owner, qp, map[string]any{"kind": "FIXED_PRICE", "title": "Heater replacement", "counterparty_reference": partner, "reason": "Request trade quote"})
+	var quoteRef string
+	eventually(t, 60*time.Second, "Business quote projected to the assigned Artisan", func() bool {
+		var list struct {
+			Items []struct {
+				ID     string `json:"id"`
+				Source string `json:"business_quote_id"`
+				Order  string `json:"work_order_id"`
+			} `json:"items"`
+		}
+		mustStatus(t, p.as(artisan, "GET", "/api/v1/artisan/quote-requests", nil), 200).data(t, &list)
+		for _, it := range list.Items {
+			if it.Source == quote.ID.String() && it.Order == wo.ID.String() {
+				quoteRef = it.ID
+				return true
+			}
+		}
+		return false
+	})
+	submit := func(refs []ids.ID, want int) {
+		t.Helper()
+		mustStatus(t, p.as(artisan, "POST", "/api/v1/artisan/quote-requests/"+quoteRef+"/submit", map[string]any{"amount_minor": 85000, "currency": "NGN", "evidence_refs": refs}), want)
+	}
+	submit(doc("foreign estimate"), 422)
+	offer := p.upload(artisan, "DOCUMENT", "heater-offer.pdf", "application/pdf", pdf("Heater and labour estimate"), map[string]any{"document_type": "MAINTENANCE_REPORT"})
+	submit([]ids.ID{offer}, 200)
+	submit([]ids.ID{offer}, 409)
+	quote = b.opsGet(qp + "/" + quote.ID.String())
+	if quote.State != "RECEIVED" {
+		t.Fatal("missing submitted quote", quote)
+	}
 	m.committed(t, "MAINTENANCE_QUOTE_RECOMMEND", map[string]any{"request_id": wo.ID.String(), "quote_id": quote.ID.String(), "note": "Best warranty"}, "")
 	if r := b.call(b.owner, "GET", "/work-orders/"+wo.ID.String(), nil); !strings.Contains(string(r.body), "manager_recommendation") {
 		t.Fatalf("the recommendation is recorded on the work order: %s", r.body)
@@ -84,7 +113,7 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	}
 	b.opsMove(b.approver, qp, quote, map[string]any{"action": "ACCEPT"})
 	cur := b.opsGet("/work-orders/" + wo.ID.String())
-	cur = b.opsMove(b.owner, "/work-orders", cur, map[string]any{"action": "RECORD_QUOTE", "amount_minor": 85000, "currency": "NGN", "external_reference": "vendor-quote-1", "evidence_refs": doc("accepted quote")})
+	cur = b.opsMove(b.owner, "/work-orders", cur, map[string]any{"action": "RECORD_QUOTE", "amount_minor": 85000, "currency": "NGN", "external_reference": "artisan-quote:" + quoteRef, "evidence_refs": doc("accepted quote")})
 	amount := int64(85000)
 	approval := b.approval("COMMERCIAL_WORK_ORDER", "maintenance:approve", "", &amount, "NGN", map[string]any{"domain": "work_order", "record_id": cur.ID, "action": "APPROVE", "version": cur.Version}, "PROPERTY", b.property)
 	b.must(b.owner, "POST", "/work-orders/"+cur.ID.String()+"/approve", map[string]any{"version": cur.Version, "approval_id": approval, "reason": "Approve the recommended quote"}, 200)
@@ -137,6 +166,51 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	if s := state(wo.ID); s != "COMPLETED" {
 		t.Fatalf("work order completed by the manager: %s", s)
 	}
+	t.Log("J27 correction stays under the original assignment and price")
+	orderPath := "/work-orders/" + wo.ID.String()
+	assignments := orderPath + "/provider-assignments"
+	rework := b.opsMove(b.owner, "/work-orders", b.opsGet(orderPath), map[string]any{"action": "REWORK", "reason": "Water leaks at the inlet joint", "evidence_refs": doc("failed joint inspection")})
+	if rework.State != "REWORK" {
+		t.Fatal(rework)
+	}
+	correctionBody := map[string]any{"kind": "ARTISAN", "title": "Refit inlet joint", "counterparty_reference": "artisan-service:account:" + ids.New().String(), "attributes": map[string]any{"rework_of": pa.ID.String(), "scope_of_work": "Replace inlet washer at the agreed price"}, "reason": "Correct a leak after inspection"}
+	b.must(b.owner, "POST", assignments, correctionBody, 409)
+	correctionBody["counterparty_reference"] = partner
+	correction := b.opsCreate(b.owner, assignments, correctionBody)
+	var redo string
+	eventually(t, 60*time.Second, "correction linked to the exact completed provider assignment", func() bool {
+		var list struct {
+			Items []struct {
+				ID       string `json:"id"`
+				Source   string `json:"business_assignment_id"`
+				Kind     string `json:"kind"`
+				Original string `json:"rework_of"`
+			} `json:"items"`
+		}
+		mustStatus(t, p.as(artisan, "GET", "/api/v1/artisan/work-requests", nil), 200).data(t, &list)
+		for _, it := range list.Items {
+			if it.Source == correction.ID.String() {
+				if it.Kind != "REWORK" || it.Original != work || it.ID == work {
+					t.Fatal("misbound correction", it)
+				}
+				redo = "/api/v1/artisan/work-requests/" + it.ID
+				return true
+			}
+		}
+		return false
+	})
+	cur = b.opsMove(b.owner, "/work-orders", rework, map[string]any{"action": "START"})
+	b.must(b.owner, "POST", orderPath+"/transitions", map[string]any{"action": "COMPLETE", "version": cur.Version, "reason": "Closing before rework", "evidence_refs": doc("premature completion")}, 409)
+	mustStatus(t, p.as(artisan, "POST", redo+"/accept", map[string]any{}), 200)
+	mustStatus(t, p.as(artisan, "POST", redo+"/evidence", map[string]any{"stage": "BEFORE", "media_reference": p.upload(artisan, "IMAGE", "inlet-before.jpg", "image/jpeg", jpeg(0x34), nil)}), 201)
+	mustStatus(t, p.as(artisan, "POST", redo+"/arrive", map[string]any{}), 200)
+	mustStatus(t, p.as(artisan, "POST", redo+"/complete", map[string]any{"warranty_days": 0}), 400)
+	mustStatus(t, p.as(artisan, "POST", redo+"/evidence", map[string]any{"stage": "AFTER", "media_reference": p.upload(artisan, "IMAGE", "inlet-after.jpg", "image/jpeg", jpeg(0x35), nil)}), 201)
+	mustStatus(t, p.as(artisan, "POST", redo+"/complete", map[string]any{"warranty_days": 0}), 200)
+	if b.opsGet(assignments+"/"+correction.ID.String()).State != "COMPLETED" || b.opsGet(assignments+"/"+pa.ID.String()).State != "COMPLETED" {
+		t.Fatal("correction overwrote prior history")
+	}
+	b.opsMove(b.owner, "/work-orders", cur, map[string]any{"action": "COMPLETE", "evidence_refs": doc("owner confirms corrected inlet")})
 	done := b.opsMove(b.approver, "/work-orders", b.opsGet("/work-orders/"+wo.ID.String()), map[string]any{"action": "VERIFY", "evidence_refs": doc("verification")})
 	if done.State != "VERIFIED" {
 		t.Fatalf("organisation verifies: %+v", done)
@@ -173,6 +247,7 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	}
 	base := "/provider-assignments/" + pa.ID.String()
 	b.stepUp(b.owner)
+	b.must(b.owner, "POST", "/provider-assignments/"+correction.ID.String()+"/payment-approval", map[string]any{"work_order_version": done.Version, "policy_id": policy, "reason": "Reject duplicate collection against rework"}, 409)
 	approved := dataOf[map[string]any](t, b.must(b.owner, "POST", base+"/payment-approval", map[string]any{"work_order_version": done.Version, "policy_id": policy, "reason": "Pay verified repair"}, 201))
 	b.stepUp(b.owner)
 	payment := dataOf[map[string]any](t, b.must(b.owner, "POST", base+"/checkout", map[string]any{"quote_id": approved["quote_id"], "email": "finance@example.test"}, 200))

@@ -312,6 +312,154 @@ func TestCompanyStaffAccess(t *testing.T) {
 		t.Fatal("lost original invitation on next page")
 	}
 	expect(get("/memberships?before=invalid"), 400)
+	t.Run("IndependentWarehouseReviewer", func(t *testing.T) {
+		expect := func(r domaintest.Response, want int) map[string]any {
+			t.Helper()
+			if r.Status != want {
+				t.Fatalf("expected %d, got %d: %s", want, r.Status, r.Raw)
+			}
+			if want >= 400 {
+				return nil
+			}
+			return r.Data()
+		}
+		type obj = map[string]any
+		addMember := func(email string) (ids.ID, string, ids.ID) {
+			user := k.Account(email)
+			exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", user)
+			login := ids.New()
+			exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", login, user)
+			grant := expect(manage(base+"/invitations", obj{"email": email, "permissions": []string{"VENDOR_WAREHOUSE", "VENDOR_REPORTS"}, "warehouse_id": warehouse}), 201)["id"].(string)
+			expect(k.Actor(user, "POST", "/invitations/"+grant+"/accept", ids.New().String(), version), 200)
+			return user, grant, login
+		}
+		maker, makerID, makerLogin := addMember("maker@example.test")
+		checker, checkerID, checkerLogin := addMember("checker@example.test")
+		nextChecker, nextID, nextLogin := addMember("reviewer@example.test")
+		product, variant, lot := ids.New(), ids.New(), ids.New()
+		exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version)
+ VALUES($1,$2,'0b274e69-abc0-55ce-bb9f-bb9fee0863bf','DRAFT',1) RETURNING *)
+ INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}','{}',$3 FROM p`, product, workspace, owner)
+		exec("INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,'COUNT-BAG',$3)", workspace, product, variant)
+		exec("INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand) VALUES($1,$2,$3,$4,'LOT','BAG','VENDOR',5)", lot, workspace, warehouse, variant)
+		const stock = "/vendor/inventory/"
+		const checks = stock + "counterchecks"
+		rules := base + "/approval-rules"
+		set := obj{"action": "REQUIRE", "warehouse_id": elsewhere, "membership_id": makerID, "expected_version": 0, "reason": "Independent loss review"}
+		expect(k.Actor(owner, "POST", rules, ids.New().String(), set), 403)
+		expect(manage(rules, set), 409)
+		set["warehouse_id"] = warehouse
+		rule := expect(manage(rules, set), 201)["id"]
+		expect(manage(rules, set), 409)
+		expect(get(rules), 404)
+		c := expect(k.Actor(maker, "POST", stock+"counts", ids.New().String(), obj{"version": 1, "lot_id": lot, "unit": "BAG", "qty": "4", "reason": "Broken seal"}), 201)["id"]
+		verify := obj{"count_id": c, "rule_id": rule, "reason": "Recounted the physical stock"}
+		check := func(user, login ids.ID, want int) {
+			t.Helper()
+			expect(k.ActorSession(user, login, "POST", checks, ids.New().String(), verify), want)
+		}
+		approve := func(want int) {
+			t.Helper()
+			expect(manage(stock+"adjust", obj{"count_id": c, "decision": "APPROVE", "reason": "Reviewed loss"}), want)
+		}
+		check(maker, makerLogin, 409)
+		approve(409)
+		set["membership_id"], set["expected_version"] = checkerID, 1
+		verify["rule_id"] = expect(manage(rules, set), 201)["id"]
+		queue := func(user ids.ID) int {
+			r := k.Actor(user, "GET", checks, "", nil)
+			expect(r, 200)
+			return len(r.Items())
+		}
+		if queue(checker) != 1 || queue(nextChecker) != 0 || queue(maker) != 0 {
+			t.Fatal("reviewer queue escaped its scope")
+		}
+		expect(k.Actor(checker, "POST", checks, ids.New().String(), verify), 403)
+		check(nextChecker, nextLogin, 409)
+		check(checker, checkerLogin, 201)
+		const assets = "/employees/custody"
+		const exits = "/employees/handovers"
+		issue := func(member, kind string, ref ids.ID, want int) string {
+			t.Helper()
+			r := manage("/employees/"+member+"/custody", obj{"membership_version": 2, "asset_kind": kind, "asset_id": ref})
+			if r.Status != want {
+				t.Fatalf("expected %d got %d: %s", want, r.Status, r.Raw)
+			}
+			if want != 201 {
+				return ""
+			}
+			return r.Data()["id"].(string)
+		}
+		issue(checkerID, "STOCK_LOT", ids.New(), 409)
+		tag := ids.New()
+		keyID := issue(checkerID, "WAREHOUSE_KEY", tag, 201)
+		lotID := issue(checkerID, "STOCK_LOT", lot, 201)
+		issue(nextID, "WAREHOUSE_KEY", tag, 409)
+		receive := func(user, login ids.ID, ref string, want int) {
+			t.Helper()
+			expect(k.ActorSession(user, login, "POST", "/custody/"+ref+"/receive", ids.New().String(), nil), want)
+		}
+		receive(nextChecker, nextLogin, keyID, 404)
+		receive(checker, checkerLogin, keyID, 200)
+		receive(checker, checkerLogin, keyID, 404)
+		receive(checker, checkerLogin, lotID, 200)
+		if queueFor := k.Actor(checker, "GET", assets, "", nil); queueFor.Status != 200 || len(queueFor.Items()) != 2 {
+			t.Fatal("missing assigned custody", string(queueFor.Raw))
+		}
+		check(checker, checkerLogin, 409)
+		expect(manage("/memberships/"+checkerID+"/revoke", obj{"version": 2, "reason": "Reviewer transferred"}), 200)
+		approve(409)
+		if len(k.Actor(checker, "GET", assets, "", nil).Items()) != 0 || len(k.Actor(checker, "GET", exits, "", nil).Items()) != 0 {
+			t.Fatal("departed reviewer exposed")
+		}
+		queueExit := k.Actor(owner, "GET", exits, "", nil)
+		expect(queueExit, 200)
+		found := false
+		for _, raw := range queueExit.Items() {
+			row := raw.(obj)
+			if row["membership_id"] == checkerID && row["open_assets"] == float64(2) && row["open_rules"] == float64(1) {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("missing member exit", string(queueExit.Raw))
+		}
+		closeCase := func(want int) {
+			t.Helper()
+			expect(manage("/employees/"+checkerID+"/handover", obj{"membership_version": 3, "reason": "Key returned, custody and approvals reassigned"}), want)
+		}
+		closeCase(409)
+		recoverAsset := func(ref string, want int) {
+			t.Helper()
+			expect(manage("/custody/"+ref+"/recover", obj{"reason": "Recovered and checked by owner"}), want)
+		}
+		recoverAsset(keyID, 200)
+		recoverAsset(keyID, 404)
+		recoverAsset(lotID, 200)
+		closeCase(409)
+		receive(nextChecker, nextLogin, issue(nextID, "WAREHOUSE_KEY", tag, 201), 200)
+		receive(nextChecker, nextLogin, issue(nextID, "STOCK_LOT", lot, 201), 200)
+		status := k.Actor(owner, "GET", rules, "", nil)
+		expect(status, 200)
+		if status.Items()[0].(obj)["state"] != "REASSIGN" {
+			t.Fatal("departed reviewer was retained")
+		}
+		set["membership_id"], set["expected_version"] = nextID, 2
+		verify["rule_id"] = expect(manage(rules, set), 201)["id"]
+		approve(409)
+		closeCase(200)
+		closeCase(409)
+		check(nextChecker, nextLogin, 201)
+		approve(200)
+		approve(409)
+		set["expected_version"], set["action"] = 3, "RETIRE"
+		delete(set, "membership_id")
+		expect(manage(rules, set), 201)
+		var total int
+		if err := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM provider_stock_counterchecks WHERE count_id=$1", c).Scan(&total); err != nil || total != 2 {
+			t.Fatal("lost prior approvals", err)
+		}
+	})
 }
 
 // Invitations and urgent requests have their own retry contracts. Also

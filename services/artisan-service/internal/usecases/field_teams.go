@@ -259,6 +259,11 @@ func (s *svc) crewChanged(ctx context.Context, tx pgx.Tx, id ids.ID, n int) (map
 	if err != nil {
 		return nil, err
 	}
+	if n > 0 {
+		if err := syncOccurrenceCrew(ctx, tx, id, "DUE"); err != nil {
+			return nil, err
+		}
+	}
 	body := map[string]any{"id": id, "version": v, "crew_size": n}
 	return body, s.emit(ctx, tx, "artisan.crew.changed.v1", "service_booking", id, body)
 }

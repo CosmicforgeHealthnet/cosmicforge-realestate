@@ -114,7 +114,52 @@ func TestPublicationRequiresDistinctApprovalAndForwardRevision(t *testing.T) {
 	send(400)
 	p.Brands = []string{"Example"}
 	p.Collections = []string{"Foundations"}
+	p.Units = []string{"DAY"}
+	send(400)
+	p.Units = []string{"BAG"}
+	p.Regions = []string{"NG-la"}
+	send(400)
+	p.Regions = []string{"NG-LA"}
+	p.Grades = []string{"42.5", "42.5"}
+	send(400)
+	p.Grades = []string{"42.5"}
+	p.RiskTier = "RESTRICTED"
+	send(400)
+	p.RequiredProofs = append(p.RequiredProofs, "SAFETY", "CERTIFICATION")
+	p.Display = &domainkit.ProviderCategoryDisplay{Icon: "https://example.test/untrusted", Order: 12, Labels: map[string]string{"fr": "Ciment haute resistance"}}
+	send(400)
+	p.Display.Icon = "cement-bag"
 	send(200)
+	formPath := "/categories/" + p.TypeID.String()
+	form := k.Actor(owner, "GET", formPath+"/schema", "", nil)
+	if form.Status != 200 || strings.Contains(string(form.Raw), requestID.String()) || form.Data()["effective_policy"].(map[string]any)["risk_tier"] != "RESTRICTED" {
+		t.Fatalf("invalid policy projection %s", form.Raw)
+	}
+	units := k.Actor(owner, "GET", "/units", "", nil)
+	if units.Status != 200 || len(units.Data()["definitions"].([]any)) != 20 || len(units.Items()) != 20 {
+		t.Fatal("missing unit definitions")
+	}
+	attrs := map[string]any{"brand": "Example", "condition": "NEW", "unit_of_sale": "BAG", "bag_weight_kg": 50, "grade": "42.5"}
+	validate := func(revision int, want int) {
+		t.Helper()
+		r := k.Actor(owner, "POST", formPath+"/validate", ids.New().String(), map[string]any{"role": "VENDOR", "schema_version": 1, "policy_version": revision, "attributes": attrs})
+		if r.Status != want || want == 200 && r.Data()["policy_checked"] != true {
+			t.Fatalf("validation %d %s", r.Status, r.Raw)
+		}
+	}
+	validate(1, 200)
+	validate(2, 409)
+	attrs["grade"] = "32.5"
+	validate(1, 422)
+	attrs["grade"] = "42.5"
+	attrs["unit_of_sale"] = "L"
+	validate(1, 422)
+	attrs["unit_of_sale"] = "BAG"
+	localized := browse("?q=Ciment+haute&locale=fr", 1)[0].(map[string]any)
+	if localized["name"] != "Ciment haute resistance" || localized["locale"] != "fr" || localized["icon"] != "cement-bag" || localized["display_order"] != float64(12) || localized["id"] != p.TypeID.String() {
+		t.Fatal("lost canonical identity or localized label", localized)
+	}
+	browse("?q=Ciment+haute&locale=en", 0)
 	if len(mine(owner, "/brands?role=VENDOR")) != 1 || len(mine(owner, "/collections?role=ARTISAN")) != 0 || len(mine(owner, "/collections?role=VENDOR")) != 1 {
 		t.Fatal("display scope")
 	}
@@ -133,9 +178,15 @@ func TestPublicationRequiresDistinctApprovalAndForwardRevision(t *testing.T) {
 	p.Retired = true
 	send(400)
 	p.Modes, p.Conditions, p.RequiredProofs = nil, nil, nil
+	send(400)
+	p.RiskTier, p.Grades, p.Units, p.Regions = "", nil, nil, nil
+	p.Display = nil
 	send(200)
 	read(200, true)
+	validate(1, 409)
+	validate(2, 409)
 	browse("?q=Strong+cement", 0)
+	browse("?q=Ciment+haute&locale=fr", 0)
 	if len(mine(owner, "/brands")) != 0 || len(mine(owner, "/collections")) != 0 || len(mine(owner, "/categories?role=VENDOR&q=strong+cement")) != 0 {
 		t.Fatal("retired display policy")
 	}

@@ -30,6 +30,25 @@ func issueProviderInvoice(t *testing.T, p *crossEnv, owner, workspace, source, r
 	return path
 }
 
+func checkOutstandingInvoice(t *testing.T, p *crossEnv, owner, workspace, path, order string, amount float64) {
+	t.Helper()
+	invoice := strings.TrimPrefix(path, platform.VendorArtisanAPIPrefix+"/finance/invoices/")
+	list := providerRoute(t, p, owner, "GET", platform.VendorArtisanAPIPrefix+"/vendor/customers?workspace_id="+workspace+"&source=INVOICE", nil, 200)
+	for _, row := range list["items"].([]any) {
+		v := row.(map[string]any)
+		if v["invoice_id"] != invoice {
+			continue
+		}
+		if amount == 0 || v["source"] != "INVOICE" || v["transaction_type"] != "MANUFACTURING" || v["transaction_id"] != order || v["outstanding_minor"] != amount || v["buyer_ref"] != nil || v["payment_ref"] != nil || v["issuer"] != nil {
+			t.Fatal("incorrect or unsafe outstanding invoice")
+		}
+		return
+	}
+	if amount != 0 {
+		t.Fatal("missing outstanding manufacturing invoice")
+	}
+}
+
 func checkProviderInvoice(t *testing.T, p *crossEnv, owner, path, state string, verified, cash, due float64) map[string]any {
 	t.Helper()
 	v := providerRoute(t, p, owner, "GET", path, nil, 200)

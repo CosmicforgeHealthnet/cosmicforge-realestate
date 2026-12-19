@@ -1621,6 +1621,14 @@ type OwnerProjectCommitment struct {
 	CommittedAt time.Time
 }
 
+type OwnerProjectScheduleHistory struct {
+	GrantID    ids.ID
+	Revision   int64
+	Schedule   []byte
+	ReplacedBy string
+	ReplacedAt time.Time
+}
+
 type OwnerSupplyRfq struct {
 	ID             ids.ID
 	PrincipalID    ids.ID

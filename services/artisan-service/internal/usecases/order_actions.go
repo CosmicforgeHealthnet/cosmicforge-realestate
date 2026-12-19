@@ -48,6 +48,9 @@ func (s *svc) submitOrders(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
+		if !plan.Addresses.Same(in.Addresses) {
+			return domainkit.Change{}, staleSale()
+		}
 		group, err := orderGroup(ctx, tx, plan.Hold)
 		if err != nil {
 			return domainkit.Change{}, err

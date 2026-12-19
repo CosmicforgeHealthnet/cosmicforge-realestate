@@ -131,7 +131,9 @@ func TestContactPrivacy(t *testing.T) {
 		t.Fatalf("summary %s", view.Raw)
 	}
 	expect(request(owner, "GET", artisan+"?workspace_id="+ws+"&source=PLATFORM", nil), 200)
+	firstProof := input["evidence_ref"]
 	input["purpose"] = "SERVICE_SUPPORT"
+	expect(request(owner, "POST", artisan, input), 409)
 	input["evidence_ref"] = ids.New()
 	trade := expect(request(owner, "POST", artisan, input), 201)["id"].(string)
 	if trade == contact {
@@ -140,7 +142,10 @@ func TestContactPrivacy(t *testing.T) {
 	expect(request(owner, "POST", path+"/notes", body{"version": 1, "detail": "Asked for a replacement bag"}), 200)
 	expect(request(owner, "POST", path+"/notes", body{"version": 1, "detail": "Stale note"}), 409)
 	expect(request(owner, "POST", path+"/receipts", body{"version": 2, "receipt_id": foreign, "evidence_ref": ids.New()}), 409)
-	expect(request(owner, "POST", path+"/receipts", body{"version": 2, "receipt_id": receipt, "evidence_ref": ids.New()}), 200)
+	expect(request(owner, "POST", path+"/receipts", body{"version": 2, "receipt_id": receipt, "evidence_ref": firstProof}), 409)
+	receiptProof := ids.New()
+	expect(request(owner, "POST", path+"/receipts", body{"version": 2, "receipt_id": receipt, "evidence_ref": receiptProof}), 200)
+	expect(request(owner, "PATCH", path, body{"version": 3, "details": walkIn, "evidence_ref": receiptProof}), 409)
 	walkIn["group"] = "Hospitality customers"
 	walkIn["label"] = "Ada Guest"
 	expect(request(owner, "PATCH", path, body{"version": 3, "details": walkIn, "evidence_ref": ids.New()}), 200)

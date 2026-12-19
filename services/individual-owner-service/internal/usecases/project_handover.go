@@ -58,7 +58,7 @@ func (s *Service) AcceptProjectHandover(ctx context.Context, subj authz.Subject,
 			return projectChanged()
 		}
 		g := p.Grant
-		g.Version += 2
+		g.Version += p.Schedule.Version + 1
 		return s.publishProject(ctx, g, "HANDOVER_ACCEPTED")
 	})
 	return r, e

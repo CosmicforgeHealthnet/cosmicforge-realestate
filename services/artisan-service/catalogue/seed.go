@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -141,6 +142,11 @@ func validateLeaf(node Node) error {
 		seen[field.Key] = true
 		switch field.Type {
 		case "enum", "enum_set":
+			for i, option := range field.Options {
+				if strings.TrimSpace(option) == "" || slices.Contains(field.Options[:i], option) {
+					return fmt.Errorf("catalogue: duplicate or empty enum value in %q", node.Key)
+				}
+			}
 			if len(field.Options) == 0 {
 				return fmt.Errorf("catalogue: enum has no options in %q", node.Key)
 			}
@@ -150,11 +156,30 @@ func validateLeaf(node Node) error {
 		}
 	}
 	var policy struct {
-		State                string `json:"state"`
-		AllowPaidPublication bool   `json:"allow_paid_publication"`
+		State                string   `json:"state"`
+		AllowPaidPublication *bool    `json:"allow_paid_publication"`
+		Risk                 string   `json:"risk"`
+		Modes                []string `json:"candidate_listing_modes"`
+		Condition            *string  `json:"condition_default"`
+		Verified             bool     `json:"require_verified_role"`
+		Eligible             bool     `json:"require_category_eligibility"`
 	}
-	if err := json.Unmarshal(node.PublicationPolicy, &policy); err != nil || policy.State != "DRAFT_POLICY_REVIEW" || policy.AllowPaidPublication {
+	if err := json.Unmarshal(node.PublicationPolicy, &policy); err != nil || policy.State != "DRAFT_POLICY_REVIEW" || (policy.Risk != "REVIEW_REQUIRED" && policy.Risk != "STANDARD_REVIEW") || policy.AllowPaidPublication == nil || *policy.AllowPaidPublication || !policy.Verified || !policy.Eligible || len(policy.Modes) == 0 {
 		return fmt.Errorf("catalogue: seeded policy can only be a draft for %q", node.Key)
+	}
+	allowed := []string{"BOOKING", "ASSESSMENT", "QUOTE", "RECURRING", "EMERGENCY", "WORK_PACKAGE"}
+	if node.Role == "VENDOR" {
+		if policy.Condition == nil || *policy.Condition != "NEW_ONLY_UNTIL_APPROVED" {
+			return fmt.Errorf("catalogue: invalid initial condition for %q", node.Key)
+		}
+		allowed = []string{"READY_STOCK", "WHOLESALE", "PREORDER", "MADE_TO_ORDER", "RFQ", "CONTRACT_SUPPLY", "RENTAL"}
+	} else if policy.Condition != nil {
+		return fmt.Errorf("catalogue: condition supplied for service %q", node.Key)
+	}
+	for i, mode := range policy.Modes {
+		if !slices.Contains(allowed, mode) || slices.Contains(policy.Modes[:i], mode) {
+			return fmt.Errorf("catalogue: invalid listing mode in %q", node.Key)
+		}
 	}
 	return nil
 }

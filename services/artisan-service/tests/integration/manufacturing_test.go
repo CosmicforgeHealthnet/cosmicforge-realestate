@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -20,11 +21,12 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestManufacturing(t *testing.T) { exerciseManufacturing(t, false) }
+func TestManufacturing(t *testing.T) { exerciseManufacturing(t, false, false) }
 
-func TestManufacturingVariations(t *testing.T) { exerciseManufacturing(t, true) }
+func TestManufacturingVariations(t *testing.T) { exerciseManufacturing(t, true, false) }
 
-func exerciseManufacturing(t *testing.T, variations bool) {
+func TestManufacturingReturnRefund(t *testing.T) { exerciseManufacturing(t, false, true) }
+func exerciseManufacturing(t *testing.T, variations, returned bool) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked atomic.Bool
@@ -61,6 +63,7 @@ func exerciseManufacturing(t *testing.T, variations bool) {
 	var backing, firstInstallment atomic.Value
 	var reviews, decision atomic.Int32
 	var reviewed atomic.Value
+	var receipts sync.Map
 	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		reply := func(d any) { _ = json.NewEncoder(w).Encode(map[string]any{"data": d}) }
@@ -74,7 +77,16 @@ func exerciseManufacturing(t *testing.T, variations bool) {
 		}
 		if r.URL.Path == "/internal/v1/cases/by-source" {
 			var c map[string]any
-			if e := json.Unmarshal(reviewed.Load().([]byte), &c); e != nil {
+			raw := reviewed.Load()
+			if returned {
+				raw, _ = receipts.Load(r.URL.Query().Get("reference"))
+			}
+			if raw == nil {
+				t.Error("wrong review lookup")
+				http.NotFound(w, r)
+				return
+			}
+			if e := json.Unmarshal(raw.([]byte), &c); e != nil {
 				t.Error(e)
 				return
 			}
@@ -106,12 +118,21 @@ func exerciseManufacturing(t *testing.T, variations bool) {
 		}
 		switch r.URL.Path {
 		case "/internal/v1/cases":
-			if b["amount_minor"] != 51000.0 || b["kind"] != "FINANCIAL_REMEDY" || b["source_reference"] != r.Header.Get("Idempotency-Key") {
+			if (b["amount_minor"] != 51000.0 && (!returned || b["amount_minor"] != 190000.0)) || b["kind"] != "FINANCIAL_REMEDY" || b["source_reference"] != r.Header.Get("Idempotency-Key") {
 				t.Errorf("remedy %v", b)
 			}
 			b["id"] = ids.New()
 			encoded, _ := json.Marshal(b)
-			reviewed.Store(encoded)
+			if returned {
+				if strings.Contains(string(encoded), "CABINET-910") || strings.Contains(string(encoded), "Outer panel") || !strings.HasPrefix(b["source_reference"].(string), "manufacturing-return:") {
+					t.Error("invalid reviewed evidence", b)
+				}
+				if _, duplicate := receipts.LoadOrStore(b["source_reference"], encoded); duplicate {
+					t.Error("duplicate approval")
+				}
+			} else {
+				reviewed.Store(encoded)
+			}
 			reviews.Add(1)
 		case "/internal/v1/wallets/ensure":
 			b["wallet_id"] = ids.New()
@@ -550,6 +571,121 @@ func exerciseManufacturing(t *testing.T, variations bool) {
 		record := history[len(history)-1].(map[string]any)["snapshot"].(map[string]any)
 		if record["window"] != window || record["serial"] != "CABINET-910" || record["batch"] != "cabinets-05" || record["return_terms"] != "Fitted returns require review" || record["return_until"] != review["delivery"].(map[string]any)["return_until"] || review["advance"].(map[string]any)["refunded_minor"] != 0.0 {
 			t.Fatalf("incorrect return policy evidence or refund %v", record)
+		}
+		if returned {
+			path := "/vendor" + root + "/return-refund"
+			receipt := map[string]any{"version": ver + 1, "reason": "Matched cabinet held separately", "quantity": "1", "serial": "CABINET-910", "batch": "cabinets-05", "digest": review["digest"]}
+			accept := func(key string, status int) map[string]any {
+				t.Helper()
+				return expect(k.ActorSession(owner, session, "POST", path, key, receipt), status)
+			}
+			expect(k.Actor(owner, "POST", path, ids.New().String(), receipt), 403)
+			expect(k.Actor(k.Account("other-warehouse@example.test"), "POST", path, ids.New().String(), receipt), 404)
+			for field, wrong := range map[string]any{"serial": "CABINET-911", "batch": "cabinets-06", "quantity": "2", "digest": strings.Repeat("3", 64)} {
+				original := receipt[field]
+				receipt[field] = wrong
+				accept(ids.New().String(), 409)
+				receipt[field] = original
+			}
+			// Loss of selling eligibility must not disable aftercare.
+			revoked.Store(true)
+			key := ids.New().String()
+			accepted := accept(key, 200)
+			if accepted["state"] != "REFUND_PENDING" || accept(key, 200)["digest"] != accepted["digest"] {
+				t.Fatal("unstable receipt")
+			}
+			accept(ids.New().String(), 409)
+			refresh := func(state string) []any {
+				t.Helper()
+				exec("UPDATE vendor_factory_advances SET next_check=now() WHERE order_id=$1", order)
+				if err := k.App.Sweep(ctx); err != nil {
+					t.Fatal(err)
+				}
+				res := request(buyer, "/"+order, nil)
+				d := expect(res, 200)
+				if d["state"] != state || strings.Contains(string(res.Raw), "allocation_id") || strings.Contains(string(res.Raw), "return_case_id") {
+					t.Fatal("wrong state or leaked financial authority", d["state"], state)
+				}
+				r := d["return_refund"].(map[string]any)
+				if r["amount_minor"] != 241000.0 || len(r["installments"].([]any)) != 2 {
+					t.Fatal("incorrect gross refund", r)
+				}
+				return r["installments"].([]any)
+			}
+			refresh("REFUND_PENDING")
+			if reviews.Load() != 2 {
+				t.Fatal("expected independent reviews", reviews.Load())
+			}
+			repay := func(b domainkit.ManufacturingBacking) domainkit.ManufacturingBacking {
+				raw, ok := receipts.Load("manufacturing-return:" + b.Quote.String())
+				if !ok {
+					t.Fatal("missing decision")
+				}
+				var c struct{ ID ids.ID }
+				if err := json.Unmarshal(raw.([]byte), &c); err != nil {
+					t.Fatal(err)
+				}
+				b.ReturnCase = &c.ID
+				b.ReturnDigest = accepted["digest"].(string)
+				b.ReturnOutcome = "APPROVED"
+				b.Refunded, b.ReturnRefunded = b.Amount, b.Amount
+				b.Protected = false
+				return b
+			}
+			initial := repay(firstInstallment.Load().(domainkit.ManufacturingBacking))
+			paid = repay(paid)
+			firstInstallment.Store(initial)
+			backing.Store(paid)
+			decision.Store(1)
+			refresh("REFUND_PENDING")
+			assertObligation()
+			decision.Store(5)
+			partial := paid
+			partial.ReturnRefunded = 0
+			backing.Store(partial)
+			refresh("REFUND_PENDING")
+			partial.ReturnCase = initial.ReturnCase
+			partial.ReturnRefunded = partial.Amount
+			backing.Store(partial)
+			refresh("REFUND_PENDING")
+			partial = paid
+			partial.Refunded--
+			partial.ReturnRefunded--
+			backing.Store(partial)
+			refresh("REFUND_PENDING")
+			assertObligation()
+			backing.Store(paid)
+			details := refresh("RETURNED")
+			for _, row := range details {
+				entry := row.(map[string]any)
+				if entry["decision"] != "APPROVED" || entry["amount_minor"] != entry["refunded_minor"] {
+					t.Fatal("incomplete refund", entry)
+				}
+			}
+			var cleared bool
+			if err := k.RT.Pool.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM provider_open_commitments WHERE resource_id=$1 AND kind='MANUFACTURING')
+ AND EXISTS(SELECT FROM vendor_factory_returns r JOIN vendor_stock_lots l ON l.id=r.lot_id WHERE order_id=$1 AND l.owner_ref='CUSTOMER' AND l.on_hand=0 AND l.serial='CABINET-910')`, order).Scan(&cleared); err != nil || !cleared {
+				t.Fatal("return clearance or custody", err)
+			}
+			if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["refunded_minor"] != 241000.0 {
+				t.Fatal("invoice missing refunds", v)
+			}
+			expect(k.ActorSession(owner, session, "POST", bill+"/credit-note", ids.New().String(), map[string]any{"version": 2, "reference": "CAB-910-RETURN", "amount_minor": 241000, "tax_minor": 1000, "reason": "Credit returned cabinet"}), 200)
+			if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "CREDITED" || v["outstanding_minor"] != 0.0 {
+				t.Fatal("unreconciled credit", v)
+			}
+			initial.Refunded, initial.ReturnRefunded = 0, 0
+			initial.Reversed = true
+			firstInstallment.Store(initial)
+			refresh("RETURN_REVIEW")
+			if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "REVIEW" {
+				t.Fatal("missing reversal", v)
+			}
+			assertObligation()
+			if _, err := k.RT.Pool.Exec(ctx, "DELETE FROM vendor_factory_returns WHERE order_id=$1", order); err == nil {
+				t.Fatal("return receipt was mutable")
+			}
+			return
 		}
 		expect(post(root+"/remedy", map[string]any{"version": ver + 1, "reason": "On-site panel repair"}), 200)
 		expect(act("resolve", map[string]any{"version": ver + 2, "reason": "Repair accepted"}), 200)

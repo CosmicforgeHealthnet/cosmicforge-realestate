@@ -59,7 +59,7 @@ type checkoutTerms struct {
 }
 
 func matchesPickup(c commerceCheckout, plan domainkit.PickupPlan) bool {
-	if c.Hold == nil || c.Quote == nil || plan.Hold != *c.Hold || !plan.Expires.Equal(c.Quote.Expires) || len(plan.Groups) == 0 {
+	if !plan.Addresses.Valid() || c.Hold == nil || c.Quote == nil || plan.Hold != *c.Hold || !plan.Expires.Equal(c.Quote.Expires) || len(plan.Groups) == 0 {
 		return false
 	}
 	remaining := map[ids.ID]*big.Rat{}
@@ -179,9 +179,10 @@ func (s *svc) reviewTerms(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Digest  string `json:"digest"`
-		Version int64  `json:"version"`
-		Self    bool   `json:"collect_in_person"`
+		Digest   string `json:"digest"`
+		Version  int64  `json:"version"`
+		Self     bool   `json:"collect_in_person"`
+		Delivery bool   `json:"accept_delivery,omitempty"`
 	}
 	var terms checkoutTerms
 	load := func(ctx context.Context) error {
@@ -204,7 +205,7 @@ func (s *svc) reviewTerms(w http.ResponseWriter, r *http.Request) {
 		} else if !errors.Is(e, pgx.ErrNoRows) {
 			return e
 		}
-		if r.Method == "POST" && (!in.Self || in.Digest != terms.Digest || in.Version != terms.Version) {
+		if r.Method == "POST" && (in.Self == in.Delivery || in.Delivery != (terms.Pickup.Addresses != nil) || in.Digest != terms.Digest || in.Version != terms.Version) {
 			return checkoutChanged()
 		}
 		return nil

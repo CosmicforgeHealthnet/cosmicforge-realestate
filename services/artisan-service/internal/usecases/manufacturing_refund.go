@@ -46,7 +46,7 @@ func (s *svc) factoryRefundApproved(ctx context.Context, a factoryAdvance) bool 
 			} `json:"attributes"`
 		}
 	}
-	ref := "manufacturing-refund:" + a.Payment.String()
+	ref := a.reviewRef()
 	if e := s.admin.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/cases/by-source", Query: url.Values{"kind": {"FINANCIAL_REMEDY"}, "reference": {ref}}}, &result); e != nil {
 		return false
 	}

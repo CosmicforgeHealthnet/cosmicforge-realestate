@@ -2,6 +2,8 @@ package usecases
 
 import (
 	"encoding/json"
+	"errors"
+	"github.com/jackc/pgx/v5"
 	"net/http"
 	"strconv"
 	"strings"
@@ -58,36 +60,32 @@ func (s *svc) browseCategories(w http.ResponseWriter, r *http.Request, directory
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose Vendor or Artisan."))
 		return
 	}
-	aliases := map[ids.ID]bool{}
-	if filter != "" {
-		rows, e := s.rt.Pool.Query(r.Context(), `WITH live AS (SELECT DISTINCT ON(type_id) type_id,policy FROM provider_publication_policies WHERE effective_at<=now() ORDER BY type_id,revision DESC)
- SELECT type_id FROM live WHERE policy->>'retired'='false' AND EXISTS(SELECT FROM jsonb_array_elements_text(policy->'aliases') a WHERE strpos(lower(a.value),$1)>0)`, filter)
-		if e != nil {
-			domainkit.Fail(w, r, e)
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var id ids.ID
-			if e = rows.Scan(&id); e != nil {
-				domainkit.Fail(w, r, e)
-				return
-			}
-			aliases[id] = true
-		}
-		if e = rows.Err(); e != nil {
-			domainkit.Fail(w, r, e)
-			return
-		}
+	locale := query.Get("locale")
+	if locale != "" && !categoryLocale.MatchString(locale) {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Use a language or language-region code."))
+		return
 	}
-	items := []catalogue.Node{}
+	display, err := s.categoryDisplay(r, role, filter)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	items := []displayedNode{}
 	category := query.Get("category_key")
 	if category != "" && !seed.HasCategory(role, category) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a category belonging to the requested role."))
 		return
 	}
 	for _, node := range seed.Nodes {
-		if role != "" && node.Role != role || !aliases[node.ID] && !strings.Contains(strings.ToLower(node.Name), filter) {
+		shown := displayedNode{Node: node, Locale: "en"}
+		custom := display[node.ID]
+		if custom.Settings != nil {
+			shown.Icon, shown.Order = custom.Settings.Icon, custom.Settings.Order
+			if label := custom.Settings.Labels[locale]; label != "" {
+				shown.Name, shown.Locale = label, locale
+			}
+		}
+		if role != "" && node.Role != role || !custom.Matched && !strings.Contains(strings.ToLower(node.Name), filter) && !strings.Contains(strings.ToLower(shown.Name), filter) {
 			continue
 		}
 		if parent != "" && (node.ParentID == nil || *node.ParentID != parentID) {
@@ -99,13 +97,14 @@ func (s *svc) browseCategories(w http.ResponseWriter, r *http.Request, directory
 		if parent == "" && filter == "" && category == "" && node.ParentID != nil {
 			continue
 		}
-		node.Attributes, node.PublicationPolicy = nil, nil
-		items = append(items, node)
+		shown.Attributes, shown.PublicationPolicy = nil, nil
+		items = append(items, shown)
 	}
+	sortCategories(items)
 	if directory {
 		result := domainkit.CategoryNavigation{Version: seed.Version, Items: make([]domainkit.CategoryPath, 0, len(items))}
 		for _, node := range items {
-			result.Items = append(result.Items, domainkit.CategoryPath{ID: node.ID, Role: node.Role, Name: node.Name, Key: node.Key, Level: node.Level, Parent: node.ParentID, Canonical: node.CanonicalID})
+			result.Items = append(result.Items, domainkit.CategoryPath{Locale: node.Locale, Icon: node.Icon, Order: node.Order, ID: node.ID, Role: node.Role, Name: node.Name, Key: node.Key, Level: node.Level, Parent: node.ParentID, Canonical: node.CanonicalID})
 		}
 		domainkit.Data(w, 200, result)
 		return
@@ -132,14 +131,30 @@ func (s *svc) categorySchema(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.Conflict("SCHEMA_VERSION_CHANGED", "Load the current category schema."))
 		return
 	}
+	// A draft can be prepared before the first approval. Keep the seed
+	// separate from the active constraints and never expose the request ID.
+	var policy *domainkit.ProviderPolicy
+	err = s.rt.Pool.QueryRow(r.Context(), `SELECT policy FROM provider_publication_policies WHERE type_id=$1
+ AND effective_at<=statement_timestamp() ORDER BY revision DESC LIMIT 1`, node.ID).Scan(&policy)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if policy != nil {
+		policy.Request = nil
+	}
 	if r.Method == http.MethodGet {
-		domainkit.Data(w, http.StatusOK, node)
+		domainkit.Data(w, http.StatusOK, struct {
+			catalogue.Node
+			Policy *domainkit.ProviderPolicy `json:"effective_policy"`
+		}{node, policy})
 		return
 	}
 	var in struct {
-		Role       string                     `json:"role"`
-		Version    int                        `json:"schema_version"`
-		Attributes map[string]json.RawMessage `json:"attributes"`
+		PolicyVersion *int64                     `json:"policy_version,omitempty"`
+		Role          string                     `json:"role"`
+		Version       int                        `json:"schema_version"`
+		Attributes    map[string]json.RawMessage `json:"attributes"`
 	}
 	if err := httpx.DecodeJSON(w, r, &in, 128<<10); err != nil {
 		domainkit.Fail(w, r, err)
@@ -149,7 +164,21 @@ func (s *svc) categorySchema(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.Unprocessable("INVALID_LISTING_ATTRIBUTES", err.Error()))
 		return
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"valid": true, "schema_version": node.SchemaVersion, "category_type_id": node.ID})
+	var current int64
+	if policy != nil {
+		current = policy.Version
+	}
+	if in.PolicyVersion != nil && (*in.PolicyVersion != current || policy == nil || policy.Retired || policy.Role != in.Role || policy.SchemaVersion != in.Version) {
+		domainkit.Fail(w, r, apperrors.Conflict("POLICY_REVISION_CHANGED", "Load the active approval for this type."))
+		return
+	}
+	if in.PolicyVersion != nil && in.Role == vendorRole {
+		if err := productFieldRestrictions(in.Attributes, *policy); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"valid": true, "schema_version": node.SchemaVersion, "category_type_id": node.ID, "policy_version": current, "policy_checked": in.PolicyVersion != nil})
 }
 
 func (s *svc) units(w http.ResponseWriter, r *http.Request) {
@@ -158,5 +187,14 @@ func (s *svc) units(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": seed.Units, "version": seed.Version})
+	definitions := make([]domainkit.UnitDefinition, 0, len(seed.Units))
+	for _, code := range seed.Units {
+		unit, ok := domainkit.StockUnit(code)
+		if !ok {
+			domainkit.Fail(w, r, apperrors.Unavailable("Incomplete catalogue units."))
+			return
+		}
+		definitions = append(definitions, unit)
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": seed.Units, "definitions": definitions, "version": seed.Version})
 }

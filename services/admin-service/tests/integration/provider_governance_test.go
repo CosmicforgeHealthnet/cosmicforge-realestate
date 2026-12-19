@@ -62,10 +62,24 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	defer provider.Close()
 	var delivered atomic.Bool
 	deposit := ids.New()
+	order, quote, allocation := ids.New(), ids.New(), ids.New()
+	var custom atomic.Int32
 	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var d map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&d); err != nil {
 			t.Error(err)
+			return
+		}
+		if r.URL.Path == "/internal/v1/manufacturing-return-decisions" {
+			if r.Header.Get("Authorization") == "" || d["order_id"] != order.String() || d["allocation_id"] != allocation.String() || d["return_id"] != quote.String() || d["agreement_digest"] != strings.Repeat("d", 64) || d["supervisor_id"] == d["reviewer_id"] || d["amount_minor"] != float64(9000) || d["decision"] != "APPROVED" || d["rental"] != nil {
+				t.Error("wrong custom decision", d)
+			}
+			custom.Add(1)
+			if spoof.Load() {
+				d["allocation_id"] = ids.New().String()
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": d})
 			return
 		}
 		if r.Header.Get("Authorization") == "" || r.URL.Path != "/internal/v1/rental-return-decisions" || d["return_id"] != deposit.String() || d["decision"] != "APPROVED" || d["supervisor_id"] == d["reviewer_id"] || d["amount_minor"] != float64(5000) || d["rental"] != nil {
@@ -286,6 +300,25 @@ func TestProviderGovernanceQueuesAndReceipts(t *testing.T) {
 	}
 	if e := k.App.Sweep(ctx); e != nil || !delivered.Load() {
 		t.Fatal("undelivered", e)
+	}
+	cabinet := map[string]any{"kind": "FINANCIAL_REMEDY", "source_reference": "manufacturing-return:" + quote.String(), "title": "Inspected cabinet", "currency": "NGN", "amount_minor": 9000, "attributes": map[string]any{"digest": digest, "agreement_digest": strings.Repeat("d", 64), "order_id": order, "quote_id": quote, "allocation_id": allocation}}
+	reviewID := expect(intake(platform.ArtisanService, "/cases", cabinet), 201)["id"].(string)
+	decide(reviewID, "APPROVED")
+	spoof.Store(true)
+	if e := k.App.Sweep(ctx); e == nil {
+		t.Fatal("mismatched allocation acknowledged")
+	}
+	spoof.Store(false)
+	if _, e := k.RT.Pool.Exec(ctx, "UPDATE admin_goods_return_delivery SET next_attempt=now() WHERE delivered_at IS NULL"); e != nil {
+		t.Fatal(e)
+	}
+	for range 2 {
+		if e := k.App.Sweep(ctx); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if custom.Load() != 2 {
+		t.Fatal("expected one retry of the signed decision")
 	}
 	ref := "vendor-dispute:" + ids.New().String()
 	orderCase := map[string]any{"kind": "ORDER_DISPUTE", "source_reference": ref, "title": "Delivery dispute", "attributes": map[string]any{"digest": strings.Repeat("c", 64), "line_id": ids.New(), "order_id": ids.New(), "facts": map[string]any{"role": "VENDOR", "source_kind": "ORDER_LINE", "signal": "DELIVERY", "provenance": map[string]string{"severity": "STANDARD"}}}}

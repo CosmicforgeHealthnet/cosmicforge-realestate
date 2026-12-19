@@ -33,8 +33,9 @@ func (s *svc) requestDelivery(w http.ResponseWriter, r *http.Request) {
  JOIN vendor_pickup_windows w ON w.id=h.window_id
  WHERE h.id=$1 AND h.state IN ('PICKED','PACKED') AND c.state='PAID' AND q.buyer_ref=$2 AND q.checkout_ref=$3 AND q.digest=$4 AND q.id=$5
  AND o.state IN ('PAID','PARTIAL') AND w.ends_at>now()
+ AND NOT EXISTS(SELECT FROM vendor_checkout_addresses a WHERE a.hold_id=c.id AND (a.region<>$6 OR a.recipient_ref<>$7))
  AND NOT EXISTS(SELECT FROM vendor_pickup_delegations d WHERE d.shipment_id=h.id AND d.revoked_at IS NULL AND d.used_at IS NULL)
- FOR UPDATE OF o,h FOR SHARE OF w`, in.Shipment, in.Buyer, in.Checkout, in.Digest, in.Quote).Scan(&start, &end)
+ FOR UPDATE OF o,h FOR SHARE OF w`, in.Shipment, in.Buyer, in.Checkout, in.Digest, in.Quote, in.Region, in.Destination).Scan(&start, &end)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return domainkit.Change{}, missingOrder()
 		}
@@ -222,6 +223,11 @@ func (s *svc) transportAction(action string) http.HandlerFunc {
 				j, e = loadTransport(tx.QueryRow(ctx, "SELECT "+transportColumns+" FROM vendor_transport_jobs WHERE shipment_id=$1 FOR UPDATE", id))
 				if e != nil {
 					return domainkit.Change{}, e
+				}
+				if vendor && (action == "dispatch" || action == "delivered") {
+					if e = checkStopOrder(ctx, tx, j.Terms.ID, action == "delivered"); e != nil {
+						return domainkit.Change{}, e
+					}
 				}
 				if input.Version != j.Version {
 					return domainkit.Change{}, shipmentConflict()

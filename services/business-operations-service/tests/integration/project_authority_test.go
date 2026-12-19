@@ -86,6 +86,8 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 		t.Fatal("missing approved design")
 	}
 	schedule.Digest = schedule.ComputeDigest()
+	var liveSchedule atomic.Value
+	liveSchedule.Store(schedule)
 	booking := ids.New()
 	photo := domainkit.ProjectPhoto{Request: ids.New(), Booking: booking, Digest: strings.Repeat("b", 64), Phase: "AFTER"}
 	outcome := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: schedule.Digest, DesignDigest: grant.DesignDigest, Currency: grant.Currency, Total: 65000, Lines: []domainkit.ProjectLineOutcome{
@@ -135,7 +137,7 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 			t.Error("wrong signed review path")
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": schedule})
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": liveSchedule.Load()})
 	}))
 	defer review.Close()
 	var err error
@@ -186,6 +188,32 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 		}
 		assertBusinessAftercare(t, c, final+"/aftercare", result)
 		return
+	}
+	changed := schedule
+	changed.Version++
+	changed.Lines = append([]domainkit.ProjectLine(nil), schedule.Lines...)
+	changed.Variation = &domainkit.ProjectVariation{Previous: schedule.Digest, Reason: "Replace discontinued grade before invitation"}
+	changed.Lines[0].Specification = "Substitute sealed cement grade 42.5"
+	changed.Lines[0].Quantity = "999"
+	changed.Digest = changed.ComputeDigest()
+	liveSchedule.Store(changed)
+	decision.Version, decision.Digest, decision.Approval = changed.Version, changed.Digest, approve("schedule", changed.Digest)
+	c.must(c.owner, "POST", path+"/schedule", decision, 409)
+	changed.Lines = append([]domainkit.ProjectLine(nil), changed.Lines...)
+	changed.Lines[0].Quantity = schedule.Lines[0].Quantity
+	changed.Digest = changed.ComputeDigest()
+	liveSchedule.Store(changed)
+	decision.Digest = changed.Digest
+	c.must(c.owner, "POST", path+"/schedule", decision, 403)
+	signed(professional, "/schedule?digest="+changed.Digest, 409)
+	decision.Approval = approve("schedule", changed.Digest)
+	c.must(c.owner, "POST", path+"/schedule", decision, 200)
+	signed(professional, suffix, 409)
+	suffix = "/schedule?digest=" + changed.Digest
+	signed(professional, suffix, 200)
+	var historical int
+	if e := c.db.Pool.QueryRow(t.Context(), "SELECT count(*) FROM business_project_schedule_history WHERE grant_id=$1 AND schedule->>'digest'=$2 AND replaced_by=$3", grant.ID, schedule.Digest, changed.Digest).Scan(&historical); e != nil || historical != 1 {
+		t.Fatal("missing history", e)
 	}
 	c.must(c.owner, "POST", path+"/revoke", businesshttp.ProjectAuthorityDecision{Version: grant.Version, Digest: grant.Digest, Reason: "Withdrawn authority"}, 200)
 	signed(professional, "", 409)

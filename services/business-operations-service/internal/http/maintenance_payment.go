@@ -59,7 +59,13 @@ func maintenancePair(ctx context.Context, q database.Querier, org, id ids.ID) (m
 	e := q.QueryRow(ctx, `SELECT p.id,w.id,w.scope_id,w.version,w.amount_minor,w.currency,p.counterparty_reference
  FROM provider_assignment_refs p JOIN work_orders w ON w.id=p.parent_id AND w.organisation_id=p.organisation_id AND w.scope_id=p.scope_id
  WHERE p.organisation_id=$1 AND p.id=$2 AND p.kind='ARTISAN' AND p.state='COMPLETED' AND w.state='VERIFIED'
- AND w.amount_minor>0 AND w.currency='NGN' AND NOT EXISTS(SELECT FROM provider_assignment_refs other WHERE other.parent_id=w.id AND other.id<>p.id AND other.state='COMPLETED')
+ AND w.amount_minor>0 AND w.currency='NGN' AND NOT p.attributes ? 'rework_of'
+ AND NOT EXISTS(SELECT FROM business_maintenance_rework r WHERE r.assignment_id=p.id)
+ AND NOT EXISTS(SELECT FROM provider_assignment_refs other WHERE other.parent_id=w.id AND other.id<>p.id
+ AND other.state NOT IN ('CANCELLED','DECLINED') AND NOT EXISTS(
+ SELECT FROM business_maintenance_rework r WHERE r.assignment_id=other.id AND r.original_id=p.id
+ AND r.organisation_id=p.organisation_id AND r.work_order_id=w.id AND other.state='COMPLETED'
+ AND other.counterparty_reference=p.counterparty_reference AND other.kind='ARTISAN'))
  FOR SHARE OF p,w`, org, id).Scan(&a.Assignment, &a.Work, &a.Property, &a.Version, &a.Amount, &a.Currency, &a.ref)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return a, maintenanceMismatch()

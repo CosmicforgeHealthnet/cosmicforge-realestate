@@ -17,19 +17,20 @@ import (
 )
 
 type SupplyInvoice struct {
-	Order        ids.ID    `json:"order_id"`
-	Command      ids.ID    `json:"command_id"`
-	SourceDigest string    `json:"source_digest"`
-	Delivery     string    `json:"delivery_digest"`
-	Amount       int64     `json:"amount_minor"`
-	Tax          int64     `json:"tax_minor"`
-	Fee          int64     `json:"fee_minor"`
-	Currency     string    `json:"currency"`
-	Policy       ids.ID    `json:"policy_id"`
-	Revision     string    `json:"policy_version"`
-	Custody      bool      `json:"requires_custody"`
-	Expires      time.Time `json:"expires_at"`
-	Digest       string    `json:"digest"`
+	Rental       *SupplyRentalTerms `json:"rental,omitempty"`
+	Order        ids.ID             `json:"order_id"`
+	Command      ids.ID             `json:"command_id"`
+	SourceDigest string             `json:"source_digest"`
+	Delivery     string             `json:"delivery_digest"`
+	Amount       int64              `json:"amount_minor"`
+	Tax          int64              `json:"tax_minor"`
+	Fee          int64              `json:"fee_minor"`
+	Currency     string             `json:"currency"`
+	Policy       ids.ID             `json:"policy_id"`
+	Revision     string             `json:"policy_version"`
+	Custody      bool               `json:"requires_custody"`
+	Expires      time.Time          `json:"expires_at"`
+	Digest       string             `json:"digest"`
 }
 
 func (i SupplyInvoice) ComputeDigest() string {
@@ -39,6 +40,9 @@ func (i SupplyInvoice) ComputeDigest() string {
 }
 func (i SupplyInvoice) Valid(o SupplyOrder) bool {
 	p := o.Provider
+	if i.Rental != nil {
+		return i.validRental(o)
+	}
 	return o.Action == ManagedPurchase && o.State == "ACCEPTED" && p != nil && p.Command == o.ID && p.ID == i.Order && i.Command == o.ID &&
 		p.State == "ACCEPTED" && p.Digest == o.Digest && i.SourceDigest == o.Digest && i.received(o.Terms, p.Deliveries) &&
 		i.Currency == o.Terms.Currency && i.Amount == o.Terms.Amount && i.Tax == o.Terms.Tax && i.Fee >= 0 && i.Fee < i.Amount-i.Tax &&
@@ -187,6 +191,18 @@ func (s SupplyRecord) invoiceQuote(source platform.Domain, wallet ids.ID, payer,
 	o := s.Order
 	i := o.Provider.Invoice
 	q := supplyQuote{ID: o.ID, Domain: string(source), Business: "property-supply:" + i.Order.String(), PayerType: payer, Wallet: wallet, Party: party, Consent: "approved:" + o.PaymentApproval.String(), Version: i.Digest, Agreement: i.Order.String(), Revision: i.Delivery, Policy: i.Policy, Currency: i.Currency, Country: "NG", Schedule: "ONE_TIME", Amount: i.Amount, Expires: i.Expires.UTC()}
+	if i.Rental != nil {
+		q.Business = "property-rental:" + i.Order.String()
+		q.Revision = i.Rental.Agreement
+		q.Components = []supplyCharge{{Ref: "rent", Kind: "RENTAL", Amount: i.Rental.Rent, Fee: i.Fee, Authority: &i.Order, Payer: party, Recurrence: "ONE_TIME"}}
+		if i.Tax > 0 {
+			q.Components = append(q.Components, supplyCharge{Ref: "tax", Kind: "TAX", TaxBase: "rent", Amount: i.Tax, Payer: party, Recurrence: "TAX"})
+		}
+		if i.Rental.Deposit > 0 {
+			q.Components = append(q.Components, supplyCharge{Ref: "deposit", Kind: "DEPOSIT", Amount: i.Rental.Deposit, Payer: party, Recurrence: "REFUNDABLE_DEPOSIT"})
+		}
+		return q
+	}
 	q.Components = []supplyCharge{{Ref: "goods", Kind: "GOODS", Amount: i.Amount - i.Tax, Fee: i.Fee, Authority: &i.Order, Payer: party, Recurrence: "ONE_TIME"}}
 	if i.Tax > 0 {
 		q.Components = append(q.Components, supplyCharge{Ref: "tax", Kind: "TAX", TaxBase: "goods", Amount: i.Tax, Payer: party, Recurrence: "TAX"})
@@ -204,7 +220,7 @@ func (s SupplyRecord) CheckoutSupply(ctx context.Context, c *httpx.Client, sourc
 	if e != nil {
 		return out, e
 	}
-	if !q.Expires.After(now) {
+	if !q.Expires.After(now) || s.Order.Action == ManagedRental && s.Order.Provider.State != "PAYMENT_PENDING" {
 		return out, SupplyConflict()
 	}
 	var locked struct{ Data supplyQuote }
@@ -222,7 +238,11 @@ func (s SupplyRecord) CheckoutSupply(ctx context.Context, c *httpx.Client, sourc
 		}
 	}
 	invoice := s.Order.Provider.Invoice
-	e = c.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: key + "-collect", Body: map[string]any{"locked_quote_id": q.ID, "wallet_id": q.Wallet, "amount_minor": q.Amount, "currency": q.Currency, "country": q.Country, "category": "VENDOR_GOODS", "evidence_ref": q.Version, "policy_version": invoice.Revision, "requires_custody": invoice.Custody, "email": in.Email}}, &intent)
+	category := "VENDOR_GOODS"
+	if invoice.Rental != nil {
+		category = "VENDOR_RENTAL"
+	}
+	e = c.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: key + "-collect", Body: map[string]any{"locked_quote_id": q.ID, "wallet_id": q.Wallet, "amount_minor": q.Amount, "currency": q.Currency, "country": q.Country, "category": category, "evidence_ref": q.Version, "policy_version": invoice.Revision, "requires_custody": invoice.Custody, "email": in.Email}}, &intent)
 	if e != nil {
 		return out, httpx.ToAppError(e)
 	}

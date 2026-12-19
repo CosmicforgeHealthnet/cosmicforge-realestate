@@ -66,6 +66,10 @@ func (s *svc) factoryDetail(buyer bool) http.HandlerFunc {
  'terms_digest',terms_digest,'amount_minor',amount_minor,'funded',allocation_ref IS NOT NULL AND coalesce(funding_confirmed,true) AND NOT coalesce(reversed,false),
  'refund_review',(SELECT d.outcome FROM vendor_factory_refund_decisions d WHERE d.payment_id=vendor_factory_advances.payment_id),
  'fee_minor',fee_minor,'refunded_minor',refunded_minor,'reserved',protected,'reversed',reversed,'checked_at',checked_at) FROM vendor_factory_advances WHERE order_id=o.id AND retired_at IS NULL ORDER BY (phase='BALANCE') DESC LIMIT 1),
+ 'return_refund',(SELECT jsonb_build_object('amount_minor',r.amount_minor,'currency','NGN','received_at',r.received_at,
+ 'installments',(SELECT jsonb_agg(jsonb_build_object('phase',a.phase,'amount_minor',a.amount_minor,'decision',d.outcome,'refunded_minor',a.return_refunded_minor,'reversed',a.reversed,'checked_at',a.checked_at) ORDER BY a.phase DESC)
+ FROM vendor_factory_advances a LEFT JOIN vendor_factory_refund_decisions d USING(payment_id)
+ WHERE a.order_id=o.id AND a.retired_at IS NULL)) FROM vendor_factory_returns r WHERE r.order_id=o.id),
  'terms',(SELECT jsonb_build_object('warranty',v.payload->>'warranty_terms','warranty_days',v.payload->'warranty_days',
  'returns',v.payload->>'return_terms','delivery',v.payload->>'delivery_terms') FROM vendor_product_versions v WHERE v.product_id=o.product_id AND v.version=o.product_version))
  ` + factoryFrom + " WHERE o.id=$1 AND " + where

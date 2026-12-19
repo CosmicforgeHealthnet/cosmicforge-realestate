@@ -15,7 +15,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, workspace, category, path string, buyer ids.ID, lost *atomic.Bool, plan domainkit.ProjectSchedule, stale *atomic.Bool) {
+func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, workspace, category, path string, buyer ids.ID, lost *atomic.Bool, plan domainkit.ProjectSchedule, stale *atomic.Bool, recurringCrew bool) {
 	ctx := t.Context()
 	exec := func(sql string, args ...any) {
 		t.Helper()
@@ -32,7 +32,9 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	}
 	session := ids.New()
 	exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
-	exec("UPDATE artisan_service_slots SET starts_at=now()-interval '1 minute' WHERE id=(SELECT slot_id FROM artisan_service_bookings WHERE id=$1)", path)
+	if !recurringCrew {
+		exec("UPDATE artisan_service_slots SET starts_at=now()-interval '1 minute' WHERE id=(SELECT slot_id FROM artisan_service_bookings WHERE id=$1)", path)
+	}
 	manage := func(p string, b any) domaintest.Response {
 		return k.ActorSession(owner, session, "POST", p, ids.New().String(), b)
 	}
@@ -47,7 +49,11 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	}
 	var members, shifts []string
 	var workers []ids.ID
-	for i := range 21 {
+	workerCount := 21
+	if recurringCrew {
+		workerCount = 3
+	}
+	for i := range workerCount {
 		email := fmt.Sprintf("field%d@example.test", i)
 		worker := k.Account(email)
 		workers = append(workers, worker)
@@ -66,7 +72,7 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 		expect(post(worker, base+"/shifts", shift), 409)
 		lost.Store(false)
 		attempts := 1
-		if i == 0 {
+		if i == 0 && !recurringCrew {
 			attempts = 100
 		}
 		responses := concurrentRequests(t, "crew", attempts, func(_ int) domaintest.Response { return post(worker, base+"/shifts", shift) })
@@ -89,6 +95,13 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	supervisorDevice := ids.New()
 	deviceGrant := expect(post(owner, "/artisan/jobs/"+path+"/offline-grants", map[string]any{"device_id": supervisorDevice, "version": 2}), 201)
 	expect(assign(shifts[:2]), 200)
+	if recurringCrew {
+		exerciseRecurringNotices(t, k, path, owner, workers, func() {
+			expect(manage("/memberships/"+members[0]+"/revoke", map[string]any{"version": 2, "reason": "Staff departed"}), 200)
+			expect(manage(book+"/assign-crew", map[string]any{"version": 4, "shift_ids": shifts[2:], "reason": "Send a replacement worker"}), 200)
+		})
+		return
+	}
 	var revoked bool
 	if e := k.RT.Pool.QueryRow(ctx, "SELECT revoked_at IS NOT NULL FROM artisan_field_grants WHERE id=$1", deviceGrant["id"]).Scan(&revoked); e != nil || !revoked {
 		t.Fatal("supervisor grant survived crew assignment", e)
@@ -273,11 +286,34 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	expect(post(workers[19], "/artisan/shifts/"+shifts[19]+"/withdraw", nil), 409)
 	expect(manage("/memberships/"+members[0]+"/revoke", map[string]any{"version": 2, "reason": "Staff departed"}), 200)
 	verifyRemoved()
+	handoverQueue := func() string {
+		t.Helper()
+		r := k.Actor(owner, "GET", "/employees/handovers", "", nil)
+		expect(r, 200)
+		for _, raw := range r.Items() {
+			row := raw.(map[string]any)
+			if row["membership_id"] == members[0] {
+				if row["released_shift_count"].(float64) < 1 {
+					t.Fatal("departing shift still open")
+				}
+				return fmt.Sprint(row["open_bookings"])
+			}
+		}
+		t.Fatal("missing departure record")
+		return ""
+	}
+	if !strings.Contains(handoverQueue(), booking) {
+		t.Fatal("missing pending booking assignment")
+	}
+	expect(manage("/employees/"+members[0]+"/handover", map[string]any{"membership_version": 3, "reason": "Replacement was requested"}), 409)
 	replace := func(team []string) domaintest.Response {
 		return manage("/artisan/bookings/"+booking+"/assign-crew", map[string]any{"version": 2, "shift_ids": team, "reason": "New crew lead"})
 	}
 	expect(replace(shifts[:20]), 409)
 	expect(replace(shifts[1:]), 200)
+	if strings.Contains(handoverQueue(), booking) {
+		t.Fatal("qualified replacement did not resolve booking")
+	}
 	var count int
 	if err := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM artisan_crew_assignments WHERE booking_id=$1 AND released_at IS NULL", booking).Scan(&count); err != nil || count != 20 {
 		t.Fatalf("replacement crew: %d %v", count, err)

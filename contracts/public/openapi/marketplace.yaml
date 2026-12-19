@@ -422,6 +422,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ]
       }
@@ -2875,7 +2883,7 @@
     },
     "/api/v1/marketplace/commerce-checkouts/{id}/accept": {
       "post": {
-        "summary": "Accept the exact breakdown as payer collecting in person. No payment or order.",
+        "summary": "Accept the exact breakdown. Choose collection or accept delivery to the reviewed recipient address. No payment or order.",
         "operationId": "marketplacePOST_commerce_checkouts_id_accept",
         "responses": {
           "200": {
@@ -2948,12 +2956,42 @@
                   },
                   "collect_in_person": {
                     "type": "boolean"
+                  },
+                  "accept_delivery": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
                   "version",
-                  "digest",
-                  "collect_in_person"
+                  "digest"
+                ],
+                "oneOf": [
+                  {
+                    "required": [
+                      "collect_in_person"
+                    ],
+                    "properties": {
+                      "collect_in_person": {
+                        "const": true
+                      },
+                      "accept_delivery": {
+                        "const": false
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "accept_delivery"
+                    ],
+                    "properties": {
+                      "accept_delivery": {
+                        "const": true
+                      },
+                      "collect_in_person": {
+                        "const": false
+                      }
+                    }
+                  }
                 ]
               }
             }
@@ -4267,7 +4305,7 @@
         ]
       },
       "post": {
-        "summary": "Reserve a collection time at every origin until the checkout expires.",
+        "summary": "Reserve capacity and optionally bind opaque payer and recipient references before delivery acceptance.",
         "operationId": "marketplacePOST_commerce_checkouts_id_pickup",
         "responses": {
           "200": {
@@ -4332,6 +4370,29 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "addresses": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "payer_address_ref",
+                      "recipient_address_ref",
+                      "region"
+                    ],
+                    "properties": {
+                      "payer_address_ref": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "recipient_address_ref": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "region": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+                      }
+                    }
+                  },
                   "version": {
                     "type": "integer"
                   },
@@ -4774,7 +4835,7 @@
     },
     "/api/v1/marketplace/commerce-checkouts/{id}/returns": {
       "post": {
-        "summary": "Request review of an accepted batch and quantity. Include its exact serial for serialized stock.",
+        "summary": "Request a batch return and optionally authorize vendor pickup. Include the exact serial for serialized stock.",
         "operationId": "marketplacePOST_commerce_checkouts_id_returns",
         "responses": {
           "200": {
@@ -4839,6 +4900,39 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "collection": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "starts_at",
+                      "ends_at",
+                      "pickup_ref",
+                      "code",
+                      "allow_vendor_pickup"
+                    ],
+                    "properties": {
+                      "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "pickup_ref": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "code": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{16}$",
+                        "writeOnly": true
+                      },
+                      "allow_vendor_pickup": {
+                        "const": true
+                      }
+                    }
+                  },
                   "shipment_id": {
                     "type": "string",
                     "format": "uuid"
@@ -5014,6 +5108,104 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/marketplace/commerce-checkouts/{id}/warranty-extensions": {
+      "post": {
+        "summary": "Accept or decline the exact free extension for goods on this purchase.",
+        "operationId": "marketplacePOST_commerce_checkouts_id_warranty_extensions",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role CUSTOMER.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "warranty_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "extension_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "terms_digest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "decision": {
+                    "enum": [
+                      "ACCEPT",
+                      "DECLINE"
+                    ]
+                  }
+                },
+                "required": [
+                  "warranty_id",
+                  "extension_id",
+                  "terms_digest",
+                  "decision"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/marketplace/commerce-checkouts/{id}/warranty-handover": {

@@ -7173,6 +7173,20 @@
             "format": "int64",
             "type": "integer"
           },
+          "return_case_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "return_digest": {
+            "type": "string"
+          },
+          "return_outcome": {
+            "type": "string"
+          },
+          "return_refunded_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
           "reversed": {
             "type": "boolean"
           },
@@ -7197,6 +7211,61 @@
           "funding_confirmed",
           "reversed",
           "protected"
+        ],
+        "type": "object"
+      },
+      "ManufacturingReturnDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "admin_case_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "agreement_digest": {
+            "type": "string"
+          },
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "amount_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "return_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reviewer_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "supervisor_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "return_id",
+          "order_id",
+          "allocation_id",
+          "agreement_digest",
+          "admin_case_id",
+          "digest",
+          "amount_minor",
+          "reviewer_id",
+          "supervisor_id",
+          "decision"
         ],
         "type": "object"
       },
@@ -9273,6 +9342,13 @@
       "RentalBacking": {
         "additionalProperties": false,
         "properties": {
+          "agreement_digest": {
+            "type": "string"
+          },
+          "allocation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "business_ref": {
             "type": "string"
           },
@@ -9286,6 +9362,13 @@
           "deposit_minor": {
             "format": "int64",
             "type": "integer"
+          },
+          "intent_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "payer_consent_ref": {
+            "type": "string"
           },
           "protected": {
             "type": "boolean"
@@ -9301,6 +9384,9 @@
           "rent_minor": {
             "format": "int64",
             "type": "integer"
+          },
+          "source_domain": {
+            "type": "string"
           },
           "state": {
             "type": "string"
@@ -10681,6 +10767,8 @@
     "MANAGER_FEE_ONLY",
     "MANAGER_MANDATE_REQUIRED",
     "MANUFACTURING_QUOTE_MISMATCH",
+    "MANUFACTURING_RETURN_MISMATCH",
+    "MANUFACTURING_RETURN_NOT_APPROVED",
     "MATCHED_SETTLEMENT_UNAVAILABLE",
     "MONEY_OVERFLOW",
     "NONFINANCIAL_DECISION_AMOUNT_FORBIDDEN",

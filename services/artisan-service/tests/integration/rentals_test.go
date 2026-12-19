@@ -21,6 +21,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
+func TestManagedRentalInvoice(t *testing.T)         { exerciseEquipmentRental(t, "managed") }
 func TestEarlyRentalTermination(t *testing.T)       { exerciseEquipmentRental(t, "early") }
 func TestEquipmentRental(t *testing.T)              { exerciseEquipmentRental(t, "depot") }
 func TestSiteDeliveredEquipmentRental(t *testing.T) { exerciseEquipmentRental(t, "site") }
@@ -102,6 +103,13 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 				}
 				d["id"] = adminCase
 				d["source_service"] = string(platform.ArtisanService)
+			case "/internal/v1/financial-policies/resolve":
+				if mode != "managed" || d["policy_key"] != "VENDOR_RENTAL" || d["product"] != "RENTAL" || d["contract_type"] != "EQUIPMENT" {
+					t.Error("wrong rental policy")
+				}
+				d["policy_id"], d["version"], d["active"], d["effective_from"] = ids.New(), "rental-1", true, time.Now().UTC().Add(-time.Hour)
+				d["schedules"] = []string{"ONE_TIME"}
+				d["component_taxes"] = []any{map[string]any{"component": "RENTAL", "base": "COMPONENT_GROSS", "bearer": "PAYER", "rate": map[string]any{"bps": 100, "rounding": "DOWN"}}}
 			case "/internal/v1/wallets/ensure":
 				d["wallet_id"] = wallet
 				d["identity_id"] = identity
@@ -326,6 +334,10 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	revoked.Store(true)
 	expect(call(buyer, "quote", quote), 409)
 	revoked.Store(false)
+	if mode == "managed" {
+		exerciseManagedRental(t, k, owner, ids.MustParse(equipment), start, photo, func(b domainkit.RentalBacking) { funding.Store(b) }, func() { offset.Store(int64(7 * time.Minute)) })
+		return
+	}
 	managedBusinessFixture(t, k, domainkit.ManagedRental, domainkit.ManagedTerms{SourceVersion: 1, Listing: ids.MustParse(equipment), Revision: 1, Currency: "NGN", Amount: 9000, Deadline: time.Now().UTC().Add(time.Minute), Start: &start, Duration: 1})
 	quote["destination_ref"] = destination
 	if !site {

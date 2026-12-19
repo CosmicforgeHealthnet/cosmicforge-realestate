@@ -13835,6 +13835,30 @@
   },
   {
     "method": "GET",
+    "path": "/api/v1/business/supply/orders/{id}/visit/feedback",
+    "capability": "finance:write",
+    "request": null,
+    "response": "SupplyFeedbackReceipt",
+    "status": 200,
+    "idempotent": false,
+    "step_up": true,
+    "public": false,
+    "notes": "Read actor-specific feedback receipts, case references and decisions. Requires maintenance:write at the property."
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/supply/orders/{id}/visit/feedback",
+    "capability": "finance:write",
+    "request": "SupplyFeedbackInput",
+    "response": "SupplyFeedbackReceipt",
+    "status": 202,
+    "idempotent": true,
+    "step_up": true,
+    "public": false,
+    "notes": "Submit REVIEW, COMPLAINT or APPEAL against the booking version and report digest. Requires maintenance:write. The supplier verifies work and moderates independently."
+  },
+  {
+    "method": "GET",
     "path": "/api/v1/business/supply/orders/{id}/visit",
     "capability": "finance:write",
     "request": null,
@@ -13987,7 +14011,7 @@
     "idempotent": true,
     "step_up": true,
     "public": false,
-    "notes": "AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch."
+    "notes": "AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch or hire invoicing. CONFIRM_RENTAL requires the approved invoice digest and protected funding. RETURN_RENTAL records usage_minutes and a reason against that invoice."
   },
   {
     "method": "POST",

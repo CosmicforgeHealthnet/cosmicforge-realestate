@@ -49,6 +49,9 @@ type StorefrontResults struct {
 
 // Category navigation is independent from listing approval and availability.
 type CategoryPath struct {
+	Locale    string  `json:"locale,omitempty"`
+	Icon      string  `json:"icon,omitempty"`
+	Order     int     `json:"display_order,omitempty"`
 	ID        ids.ID  `json:"id"`
 	Key       string  `json:"key"`
 	Level     string  `json:"level"`

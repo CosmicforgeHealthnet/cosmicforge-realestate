@@ -186,6 +186,9 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 		var version *int64
 		var body any
 		switch action {
+		case "return-refund":
+			in := new(factoryRefundReceipt)
+			body, version = in, &in.Version
 		case "variations":
 			in := new(factoryVariation)
 			body, version = in, &in.Version
@@ -256,6 +259,15 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 			if *version != previous.Version {
 				return factoryConflict()
 			}
+			if _, ok := body.(*factoryRefundReceipt); ok {
+				if err := requireStaffStepUp(ctx, s.rt.Pool); err != nil {
+					return err
+				}
+				if previous.State != "WARRANTY_CLAIM" || !previous.Custom {
+					return factoryConflict()
+				}
+				return s.checkAdvance(ctx, previous, action)
+			}
 			if in, ok := body.(*domainkit.ManufacturingInstallation); ok {
 				checks, err = s.installationProof(ctx, in)
 				return err
@@ -285,6 +297,9 @@ func (s *svc) changeFactoryOrder(action string, buyer bool) http.HandlerFunc {
 			}
 			if o != previous {
 				return domainkit.Change{}, factoryConflict()
+			}
+			if in, ok := body.(*factoryRefundReceipt); ok {
+				return s.acceptCustomReturn(ctx, tx, o, in)
 			}
 			if validate {
 				if e = s.lockFactory(ctx, tx, o, checks); e != nil {

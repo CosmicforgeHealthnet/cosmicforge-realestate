@@ -45,6 +45,7 @@ func TestBusinessSupplyVisit(t *testing.T) {
 	report := strings.Repeat("b", 64)
 	photo := domainkit.SupplyVisitPhoto{Digest: report, Phase: "AFTER"}
 	nowStamp := time.Now().UTC()
+	feedbackID := ids.New()
 	var malformed atomic.Bool
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
@@ -55,6 +56,19 @@ func TestBusinessSupplyVisit(t *testing.T) {
 		switch r.Method + " " + r.URL.Path {
 		case "POST " + domainkit.SupplyPrefix, "GET " + domainkit.SupplyPrefix + "/" + pending.ID.String() + "/status":
 			data = out
+		case "GET " + domainkit.SupplyPrefix + "/" + booking.String() + "/visit/feedback", "POST " + domainkit.SupplyPrefix + "/" + booking.String() + "/visit/feedback":
+			if r.Method == "POST" {
+				var in domainkit.SupplyFeedbackCommand
+				if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Command != pending.ID || in.Request != out.ID || in.Digest != pending.Digest || len(in.EmailHash) != 64 || in.Input.Kind != "COMPLAINT" || in.Input.Version != 6 || in.Input.Report != report || r.Header.Get("Idempotency-Key") == "" {
+					t.Error("wrong feedback authority")
+				}
+				w.WriteHeader(202)
+			}
+			response := domainkit.SupplyFeedbackReceipt{Version: 6, Report: report, Command: pending.ID, Request: out.ID, Booking: booking, Digest: pending.Digest, Items: []domainkit.SupplyFeedbackItem{{ID: feedbackID, Kind: "COMPLAINT", State: "PENDING", Reason: "WARRANTY", Created: nowStamp}}}
+			if malformed.Load() {
+				response.Request = ids.New()
+			}
+			data = response
 		case "GET " + domainkit.SupplyPrefix + "/" + booking.String() + "/visit":
 			v := domainkit.SupplyVisit{Command: pending.ID, Request: out.ID, Booking: booking, SourceDigest: pending.Digest, Version: 5, State: "SUBMITTED", Starts: nowStamp, Ends: nowStamp.Add(time.Hour), Report: report, Before: 1, After: 1}
 			if malformed.Load() {
@@ -97,4 +111,13 @@ func TestBusinessSupplyVisit(t *testing.T) {
 	if result.VisitDecision == nil || result.VisitDecision.ID != booking || result.VisitDecision.State != "COMPLETED" || result.VisitDecision.Version != 6 {
 		t.Fatal(result)
 	}
+	feedback := visit + "/feedback"
+	in := domainkit.SupplyFeedbackInput{Kind: "COMPLAINT", Version: 6, Report: report, Reason: "WARRANTY", Detail: "Inspect the warranty period"}
+	c.must(c.approver, "POST", feedback, in, 403)
+	c.must(c.owner, "POST", feedback, in, 202)
+	c.must(c.approver, "GET", feedback, nil, 403)
+	c.must(c.owner, "GET", feedback, nil, 200)
+	malformed.Store(true)
+	c.must(c.owner, "GET", feedback, nil, 409)
+	c.must(c.owner, "POST", feedback, in, 409)
 }

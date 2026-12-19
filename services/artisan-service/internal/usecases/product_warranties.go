@@ -97,7 +97,10 @@ func (s *svc) productWarranties(w http.ResponseWriter, r *http.Request) {
  'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'response_due',c.response_due,
  'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id)
  ) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND c.servicing_handover IS NOT DISTINCT FROM z.handover_id),'title',ol.snapshot->>'title',
- 'issuer',w.issuer,'terms',w.terms,'starts_at',w.starts_at,'ends_at',w.ends_at,'state',CASE WHEN w.ends_at<=now() THEN 'EXPIRED' ELSE w.state END,
+ 'issuer',w.issuer,'terms',w.terms,'version',w.version,
+ 'original_ends_at',coalesce((SELECT min(e.prior_end) FROM vendor_extension_status e WHERE e.warranty_id=w.id AND e.state='ACCEPTED'),w.ends_at),
+ 'extensions',(SELECT jsonb_agg(e.details ORDER BY e.id) FROM vendor_extension_details e WHERE e.warranty_id=w.id),
+ 'starts_at',w.starts_at,'ends_at',w.ends_at,'state',CASE WHEN w.ends_at<=now() THEN 'EXPIRED' ELSE w.state END,
  'items',(SELECT jsonb_agg(jsonb_build_object('batch',i.batch,'serial',i.serial,'quantity',trim_scale(i.qty)::text) ORDER BY i.reservation_id)
  FROM vendor_warranty_items i WHERE i.warranty_id=w.id),
  'open_claims',(SELECT count(*) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND c.state<>'ACCEPTED'))

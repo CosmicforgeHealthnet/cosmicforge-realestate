@@ -288,7 +288,7 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 		if err = core.DomainCaller(ctx, domain); err != nil {
 			return Intent{}, err
 		}
-		if in.Category == "VENDOR_GOODS" && domain == "business-operations" {
+		if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_RENTAL") && domain == "business-operations" {
 			walletCtx = core.CompanyPurchaseContext(ctx, in.WalletID)
 		} else if !commerce {
 			walletCtx = internal(ctx)
@@ -342,7 +342,7 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 			return Intent{}, e
 		}
 		if commerce {
-			if in.Category == "VENDOR_RENTAL" && domain == "marketplace" {
+			if in.Category == "VENDOR_RENTAL" {
 				if _, e = tx.Exec(ctx, "SELECT quote_id FROM locked_quotes WHERE quote_id=$1 FOR UPDATE", *in.LockedQuoteID); e != nil {
 					return Intent{}, e
 				}

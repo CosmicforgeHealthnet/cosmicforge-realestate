@@ -62099,6 +62099,13 @@
                 },
                 "example": {
                   "data": {
+                    "rental_authority": {
+                      "principal_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "approval_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "intent_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "allocation_id": "019a5fb0-0000-7000-8000-000000000001",
+                      "invoice_digest": "example"
+                    },
                     "command_id": "019a5fb0-0000-7000-8000-000000000001",
                     "assignment_id": "019a5fb0-0000-7000-8000-000000000001",
                     "property_id": "019a5fb0-0000-7000-8000-000000000001",
@@ -62121,6 +62128,7 @@
                       "source_digest": "example"
                     },
                     "decision": {
+                      "usage_minutes": 1,
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "action": "example",
                       "version": 1,
@@ -230240,6 +230248,417 @@
         }
       }
     },
+    "/api/v1/business/supply/orders/{id}/visit/feedback": {
+      "get": {
+        "operationId": "GET_api_v1_business_supply_orders_id_visit_feedback",
+        "summary": "GET /api/v1/business/supply/orders/{id}/visit/feedback",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Optimistic version, token single-use or documented provider key protects applicable retries. Read actor-specific feedback receipts, case references and decisions. Requires maintenance:write at the property.",
+        "x-permission": "finance:write",
+        "x-step-up": true,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupplyFeedbackReceipt"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "version": 1,
+                    "report_digest": "example",
+                    "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "booking_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "source_digest": "example",
+                    "items": [
+                      {
+                        "id": "019a5fb0-0000-7000-8000-000000000001",
+                        "kind": "example",
+                        "state": "example",
+                        "reason": "example",
+                        "parent_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "admin_case_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "created_at": "2026-10-30T12:00:00Z",
+                        "decided_at": "2026-10-30T12:00:00Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "POST_api_v1_business_supply_orders_id_visit_feedback",
+        "summary": "POST /api/v1/business/supply/orders/{id}/visit/feedback",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:write. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Submit REVIEW, COMPLAINT or APPEAL against the booking version and report digest. Requires maintenance:write. The supplier verifies work and moderates independently.",
+        "x-permission": "finance:write",
+        "x-step-up": true,
+        "x-idempotency-key": true,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Committed success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SupplyFeedbackReceipt"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "version": 1,
+                    "report_digest": "example",
+                    "command_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "request_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "booking_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "source_digest": "example",
+                    "items": [
+                      {
+                        "id": "019a5fb0-0000-7000-8000-000000000001",
+                        "kind": "example",
+                        "state": "example",
+                        "reason": "example",
+                        "parent_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "admin_case_id": "019a5fb0-0000-7000-8000-000000000001",
+                        "created_at": "2026-10-30T12:00:00Z",
+                        "decided_at": "2026-10-30T12:00:00Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request fields.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "AUTHENTICATION_REQUIRED",
+                    "message": "Authentication required.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability or scope denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Capability or scope denied.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": "Resource not found.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Version changed or idempotency conflicts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Version changed or idempotency conflicts.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Try again later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Try again later.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required provider is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "Required provider is unavailable.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyFeedbackInput"
+              },
+              "example": {
+                "kind": "REVIEW",
+                "version": 1,
+                "detail": "example"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/business/supply/orders/{id}/visit": {
       "get": {
         "operationId": "GET_api_v1_business_supply_orders_id_visit",
@@ -230963,6 +231382,15 @@
                             }
                           ],
                           "invoice": {
+                            "rental": {
+                              "agreement_digest": "example",
+                              "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "listing_version": 1,
+                              "starts_at": "2026-10-30T12:00:00Z",
+                              "duration_units": 1,
+                              "rent_minor": 1,
+                              "deposit_minor": 1
+                            },
                             "order_id": "019a5fb0-0000-7000-8000-000000000001",
                             "command_id": "019a5fb0-0000-7000-8000-000000000001",
                             "source_digest": "example",
@@ -231029,6 +231457,7 @@
                           "remaining": "example"
                         },
                         "pending": {
+                          "usage_minutes": 1,
                           "id": "019a5fb0-0000-7000-8000-000000000001",
                           "action": "example",
                           "version": 1,
@@ -231311,6 +231740,15 @@
                             }
                           ],
                           "invoice": {
+                            "rental": {
+                              "agreement_digest": "example",
+                              "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "listing_version": 1,
+                              "starts_at": "2026-10-30T12:00:00Z",
+                              "duration_units": 1,
+                              "rent_minor": 1,
+                              "deposit_minor": 1
+                            },
                             "order_id": "019a5fb0-0000-7000-8000-000000000001",
                             "command_id": "019a5fb0-0000-7000-8000-000000000001",
                             "source_digest": "example",
@@ -231377,6 +231815,7 @@
                           "remaining": "example"
                         },
                         "pending": {
+                          "usage_minutes": 1,
                           "id": "019a5fb0-0000-7000-8000-000000000001",
                           "action": "example",
                           "version": 1,
@@ -231659,6 +232098,15 @@
                             }
                           ],
                           "invoice": {
+                            "rental": {
+                              "agreement_digest": "example",
+                              "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "listing_version": 1,
+                              "starts_at": "2026-10-30T12:00:00Z",
+                              "duration_units": 1,
+                              "rent_minor": 1,
+                              "deposit_minor": 1
+                            },
                             "order_id": "019a5fb0-0000-7000-8000-000000000001",
                             "command_id": "019a5fb0-0000-7000-8000-000000000001",
                             "source_digest": "example",
@@ -231725,6 +232173,7 @@
                           "remaining": "example"
                         },
                         "pending": {
+                          "usage_minutes": 1,
                           "id": "019a5fb0-0000-7000-8000-000000000001",
                           "action": "example",
                           "version": 1,
@@ -232007,6 +232456,15 @@
                             }
                           ],
                           "invoice": {
+                            "rental": {
+                              "agreement_digest": "example",
+                              "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "listing_version": 1,
+                              "starts_at": "2026-10-30T12:00:00Z",
+                              "duration_units": 1,
+                              "rent_minor": 1,
+                              "deposit_minor": 1
+                            },
                             "order_id": "019a5fb0-0000-7000-8000-000000000001",
                             "command_id": "019a5fb0-0000-7000-8000-000000000001",
                             "source_digest": "example",
@@ -232073,6 +232531,7 @@
                           "remaining": "example"
                         },
                         "pending": {
+                          "usage_minutes": 1,
                           "id": "019a5fb0-0000-7000-8000-000000000001",
                           "action": "example",
                           "version": 1,
@@ -232355,6 +232814,15 @@
                             }
                           ],
                           "invoice": {
+                            "rental": {
+                              "agreement_digest": "example",
+                              "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                              "listing_version": 1,
+                              "starts_at": "2026-10-30T12:00:00Z",
+                              "duration_units": 1,
+                              "rent_minor": 1,
+                              "deposit_minor": 1
+                            },
                             "order_id": "019a5fb0-0000-7000-8000-000000000001",
                             "command_id": "019a5fb0-0000-7000-8000-000000000001",
                             "source_digest": "example",
@@ -232421,6 +232889,7 @@
                           "remaining": "example"
                         },
                         "pending": {
+                          "usage_minutes": 1,
                           "id": "019a5fb0-0000-7000-8000-000000000001",
                           "action": "example",
                           "version": 1,
@@ -232669,6 +233138,15 @@
                         }
                       ],
                       "invoice": {
+                        "rental": {
+                          "agreement_digest": "example",
+                          "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "starts_at": "2026-10-30T12:00:00Z",
+                          "duration_units": 1,
+                          "rent_minor": 1,
+                          "deposit_minor": 1
+                        },
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
                         "source_digest": "example",
@@ -232735,6 +233213,7 @@
                       "remaining": "example"
                     },
                     "pending": {
+                      "usage_minutes": 1,
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "action": "example",
                       "version": 1,
@@ -232980,6 +233459,15 @@
                         }
                       ],
                       "invoice": {
+                        "rental": {
+                          "agreement_digest": "example",
+                          "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "starts_at": "2026-10-30T12:00:00Z",
+                          "duration_units": 1,
+                          "rent_minor": 1,
+                          "deposit_minor": 1
+                        },
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
                         "source_digest": "example",
@@ -233046,6 +233534,7 @@
                       "remaining": "example"
                     },
                     "pending": {
+                      "usage_minutes": 1,
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "action": "example",
                       "version": 1,
@@ -233326,6 +233815,15 @@
                         }
                       ],
                       "invoice": {
+                        "rental": {
+                          "agreement_digest": "example",
+                          "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "starts_at": "2026-10-30T12:00:00Z",
+                          "duration_units": 1,
+                          "rent_minor": 1,
+                          "deposit_minor": 1
+                        },
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
                         "source_digest": "example",
@@ -233392,6 +233890,7 @@
                       "remaining": "example"
                     },
                     "pending": {
+                      "usage_minutes": 1,
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "action": "example",
                       "version": 1,
@@ -233556,7 +234055,7 @@
       "post": {
         "operationId": "POST_api_v1_business_supply_orders_id_approve",
         "summary": "POST /api/v1/business/supply/orders/{id}/approve",
-        "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch.",
+        "description": "Authentication: business access JWT plus live account/session. Permission: finance:approve. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. AUTHORIZE, ACCEPT_QUOTE and PAY require an independent COMMERCIAL_EXPENSE_APPROVAL bound to the exact digest, action, order and version. ACCEPT and DISPUTE require the exact delivery or seller remedy digest. CANCEL is available before dispatch or hire invoicing. CONFIRM_RENTAL requires the approved invoice digest and protected funding. RETURN_RENTAL records usage_minutes and a reason against that invoice.",
         "x-permission": "finance:approve",
         "x-step-up": true,
         "x-idempotency-key": true,
@@ -233669,6 +234168,15 @@
                         }
                       ],
                       "invoice": {
+                        "rental": {
+                          "agreement_digest": "example",
+                          "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "starts_at": "2026-10-30T12:00:00Z",
+                          "duration_units": 1,
+                          "rent_minor": 1,
+                          "deposit_minor": 1
+                        },
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
                         "source_digest": "example",
@@ -233735,6 +234243,7 @@
                       "remaining": "example"
                     },
                     "pending": {
+                      "usage_minutes": 1,
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "action": "example",
                       "version": 1,
@@ -234414,6 +234923,15 @@
                         }
                       ],
                       "invoice": {
+                        "rental": {
+                          "agreement_digest": "example",
+                          "equipment_id": "019a5fb0-0000-7000-8000-000000000001",
+                          "listing_version": 1,
+                          "starts_at": "2026-10-30T12:00:00Z",
+                          "duration_units": 1,
+                          "rent_minor": 1,
+                          "deposit_minor": 1
+                        },
                         "order_id": "019a5fb0-0000-7000-8000-000000000001",
                         "command_id": "019a5fb0-0000-7000-8000-000000000001",
                         "source_digest": "example",
@@ -234480,6 +234998,7 @@
                       "remaining": "example"
                     },
                     "pending": {
+                      "usage_minutes": 1,
                       "id": "019a5fb0-0000-7000-8000-000000000001",
                       "action": "example",
                       "version": 1,
@@ -240406,6 +240925,10 @@
       "BusinessSupplyReview": {
         "type": "object",
         "properties": {
+          "usage_minutes": {
+            "type": "integer",
+            "format": "int64"
+          },
           "version": {
             "type": "integer",
             "format": "int64"
@@ -252166,6 +252689,9 @@
       "ManagedGrant": {
         "type": "object",
         "properties": {
+          "rental_authority": {
+            "$ref": "#/components/schemas/SupplyRentalAuthority"
+          },
           "command_id": {
             "type": "string",
             "format": "uuid",
@@ -252223,6 +252749,14 @@
       "ManagedTerms": {
         "type": "object",
         "properties": {
+          "rental_tax_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rental_deposit_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
           "rfq": {
             "$ref": "#/components/schemas/SupplyAwardRef"
           },
@@ -261946,6 +262480,9 @@
       "ProjectSchedule": {
         "type": "object",
         "properties": {
+          "variation": {
+            "$ref": "#/components/schemas/ProjectVariation"
+          },
           "grant": {
             "$ref": "#/components/schemas/ProjectGrant"
           },
@@ -261969,6 +262506,22 @@
           "boq_version",
           "lines",
           "digest"
+        ]
+      },
+      "ProjectVariation": {
+        "type": "object",
+        "properties": {
+          "previous_digest": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "previous_digest",
+          "reason"
         ]
       },
       "Promotion": {
@@ -270135,6 +270688,10 @@
       "SupplyDecision": {
         "type": "object",
         "properties": {
+          "usage_minutes": {
+            "type": "integer",
+            "format": "int64"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -270194,6 +270751,138 @@
         },
         "additionalProperties": true
       },
+      "SupplyFeedbackInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "REVIEW",
+              "COMPLAINT",
+              "APPEAL"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "report_digest": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "independent": {
+            "type": "boolean"
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "dimensions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "kind",
+          "version",
+          "detail"
+        ]
+      },
+      "SupplyFeedbackItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "admin_case_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SupplyFeedbackReceipt": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "report_digest": {
+            "type": "string"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "source_digest": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyFeedbackItem"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
       "SupplyHandover": {
         "type": "object",
         "properties": {
@@ -270243,6 +270932,9 @@
       "SupplyInvoice": {
         "type": "object",
         "properties": {
+          "rental": {
+            "$ref": "#/components/schemas/SupplyRentalTerms"
+          },
           "order_id": {
             "type": "string",
             "format": "uuid",
@@ -270778,6 +271470,75 @@
             "items": {
               "$ref": "#/components/schemas/SupplyOffer"
             }
+          }
+        },
+        "additionalProperties": true
+      },
+      "SupplyRentalAuthority": {
+        "type": "object",
+        "properties": {
+          "principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "allocation_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "invoice_digest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SupplyRentalTerms": {
+        "type": "object",
+        "properties": {
+          "agreement_digest": {
+            "type": "string"
+          },
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "listing_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "duration_units": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rent_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deposit_minor": {
+            "type": "integer",
+            "format": "int64"
           }
         },
         "additionalProperties": true

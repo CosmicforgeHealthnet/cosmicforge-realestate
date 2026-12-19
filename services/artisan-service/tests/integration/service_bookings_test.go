@@ -24,9 +24,9 @@ import (
 
 func TestServiceAppointments(t *testing.T)           { exerciseAppointments(t, false) }
 func TestUrgentRepairs(t *testing.T)                 { exerciseAppointments(t, true) }
-func TestCompanyFieldTeams(t *testing.T)             { exerciseServiceTeam(t, false, true) }
-func exerciseAppointments(t *testing.T, urgent bool) { exerciseServiceTeam(t, urgent, false) }
-func exerciseServiceTeam(t *testing.T, urgent, team bool) {
+func TestCompanyFieldTeams(t *testing.T)             { exerciseServiceTeam(t, false, true, false) }
+func exerciseAppointments(t *testing.T, urgent bool) { exerciseServiceTeam(t, urgent, false, false) }
+func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, licenseLost atomic.Bool
@@ -462,6 +462,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	}
 	slotPath := "/artisan/services/" + service.String() + "/slots"
 	request := map[string]any{"version": 1, "region": "NG-LA", "starts_at": time.Now().UTC().Add(time.Hour), "time_zone": "Africa/Lagos"}
+	if recurringCrew {
+		request["repeat"] = domainkit.RepeatRule{Count: 2, Frequency: "WEEKLY", Checklist: "Check masonry", SLA: "Within two hours"}
+	}
 	schedule := func() domaintest.Response { return k.Actor(owner, "POST", slotPath, ids.New().String(), request) }
 	slot := schedule()
 	expect(slot, 201)
@@ -522,7 +525,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(accepted, 200)
 	expect(call(buyer, path+"/accept", accept), 409)
 	if team {
-		exerciseCrewLifecycle(t, k, owner, workspace.(string), category, path, buyer, &licenseLost, plan, stale)
+		exerciseCrewLifecycle(t, k, owner, workspace.(string), category, path, buyer, &licenseLost, plan, stale, recurringCrew)
 		return
 	}
 	originalTime := request["starts_at"]

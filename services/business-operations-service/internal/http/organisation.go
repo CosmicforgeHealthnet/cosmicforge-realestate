@@ -50,6 +50,8 @@ func Register(authHandler *auth.Handler, verifier verification.API, notify notif
 		r.Post("/supply/orders/{id}/approve", h.supplyReview)
 		r.Post("/supply/orders/{id}/handover", h.supplyHandover)
 		r.Get("/supply/orders/{id}/visit", h.supplyVisit)
+		r.Get("/supply/orders/{id}/visit/feedback", h.supplyFeedback)
+		r.Post("/supply/orders/{id}/visit/feedback", h.supplyFeedback)
 		r.Post("/supply/orders/{id}/visit", h.supplyVisitDecision)
 		r.Post("/supply/orders/{id}/visit/evidence", h.supplyVisitPhoto)
 		r.Get("/supply/orders/{id}/payment", h.supplyPayment)

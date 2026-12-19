@@ -22,22 +22,10 @@ func publishProjectCabinet(t *testing.T, p *crossEnv, workspace, owner, reviewer
 		t.Helper()
 		return mustStatus(t, p.as(owner, "POST", prefix+path, in), status)
 	}
-	admin := func(token, path string, in any, code string) response {
-		t.Helper()
-		return mustStatus(t, adminRequest(t, p.gateway, token, "POST", "/vendor-artisan/categories/"+path, in, code, ids.New().String()), 200)
-	}
-	policy := map[string]any{"category_type_id": projectCabinetType, "role": "VENDOR", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"READY_STOCK"}, "conditions": []string{"NEW"}, "required_proofs": []string{"LEGAL", "CATEGORY"}, "aliases": []string{"Display cabinet"}, "collections": []string{"Home furnishing"}}
-	var rule struct{ ID, Digest, State string }
-	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", "/vendor-artisan/categories/drafts", policy, "", ids.New().String()), 201).data(t, &rule)
-	admin(reviewer, rule.ID+"/submit", map[string]string{"digest": rule.Digest}, "")
-	admin(supervisor, rule.ID+"/approve", map[string]string{"digest": rule.Digest, "rationale": "Reviewed the cabinet listing policy"}, mfa.code(t))
-	admin(supervisor, rule.ID+"/publish", nil, "").data(t, &rule)
-	if rule.State != "PUBLISHED" {
-		t.Fatal(rule.State)
-	}
+	publishFurniturePolicy(t, p, reviewer, supervisor, mfa, projectCabinetType, "Display cabinet")
 	photo := upload("display-cabinet.png", "IMAGE", "")
 	listing := map[string]any{"workspace_id": workspace, "category_type_id": projectCabinetType, "schema_version": 1,
-		"title": "Living room display cabinet", "description": "Oak display cabinet with glazed doors", "currency": "NGN", "listing_modes": []string{"READY_STOCK"}, "supply": map[string]any{"lead_days": 2, "backorder": "DENY"}, "media_ids": []ids.ID{photo},
+		"title": "Living room display cabinet", "description": "Oak display cabinet with glazed doors", "currency": "NGN", "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "supply": map[string]any{"lead_days": 2, "backorder": "DENY"}, "media_ids": []ids.ID{photo},
 		"attributes": map[string]any{"brand": "Home furniture", "unit_of_sale": "PIECE", "condition": "NEW"},
 		"variants":   []map[string]any{{"sku": "DISPLAY-OAK-1", "label": "Oak cabinet", "price_minor": projectCabinetPrice}},
 		"region":     "NG-LA", "delivery_terms": "Deliver to site", "return_terms": "Return unopened furniture within 14 days", "warranty_terms": "Manufacturer terms apply", "warranty_days": 30, "warranty_issuer": "Home furniture", "return_window_days": 14}
@@ -71,4 +59,21 @@ func publishProjectCabinet(t *testing.T, p *crossEnv, workspace, owner, reviewer
 		t.Fatal("missing approved cabinet variant")
 	}
 	return product.ID, detail.Variants[0].ID
+}
+
+func publishFurniturePolicy(t *testing.T, p *crossEnv, reviewer, supervisor string, mfa *bizUser, leaf, alias string) {
+	t.Helper()
+	admin := func(token, path string, in any, code string) response {
+		t.Helper()
+		return mustStatus(t, adminRequest(t, p.gateway, token, "POST", "/vendor-artisan/categories/"+path, in, code, ids.New().String()), 200)
+	}
+	policy := map[string]any{"category_type_id": leaf, "role": "VENDOR", "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute), "listing_modes": []string{"READY_STOCK", "MADE_TO_ORDER"}, "conditions": []string{"NEW"}, "required_proofs": []string{"LEGAL", "CATEGORY"}, "aliases": []string{alias}, "collections": []string{"Home furnishing"}}
+	var rule struct{ ID, Digest, State string }
+	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", "/vendor-artisan/categories/drafts", policy, "", ids.New().String()), 201).data(t, &rule)
+	admin(reviewer, rule.ID+"/submit", map[string]string{"digest": rule.Digest}, "")
+	admin(supervisor, rule.ID+"/approve", map[string]string{"digest": rule.Digest, "rationale": "Reviewed the furniture listing policy"}, mfa.code(t))
+	admin(supervisor, rule.ID+"/publish", nil, "").data(t, &rule)
+	if rule.State != "PUBLISHED" {
+		t.Fatal(rule.State)
+	}
 }

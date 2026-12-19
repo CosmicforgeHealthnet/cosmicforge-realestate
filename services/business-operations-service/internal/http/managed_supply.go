@@ -23,7 +23,7 @@ func (h *Handler) checkManagedSupply(ctx context.Context, tx pgx.Tx, org ids.ID,
 	t := g.Terms
 	now := h.Auth.Service.Now()
 	limit, ok := hotelInt(attr(&a), "supply_limit_minor")
-	if !ok || limit <= 0 || limit > 9000000000000000 || a.Version != t.SourceVersion || !t.Deadline.After(now) || a.EndsAt == nil || t.Deadline.After(*a.EndsAt) || a.StartsAt != nil && now.Before(*a.StartsAt) || g.Manager.IsZero() || g.Property != a.ScopeID {
+	if !ok || limit <= 0 || limit > 9000000000000000 || a.Version != t.SourceVersion || !t.Deadline.After(now) && !(g.Action == domainkit.ManagedRental && !commit && g.RentalAuthority != nil && g.RentalAuthority.Allocation != nil) || a.EndsAt == nil || t.Deadline.After(*a.EndsAt) || a.StartsAt != nil && now.Before(*a.StartsAt) || g.Manager.IsZero() || g.Property != a.ScopeID {
 		return managedDenied()
 	}
 	tenant := tenant{Organisation: org}
@@ -102,8 +102,8 @@ func (h *Handler) internalManagedSupply(w http.ResponseWriter, r *http.Request) 
 		if rec.Order.State == "PENDING" {
 			return managedDenied()
 		}
-		if rec.Order.Direct || rec.Order.Pending != nil && (rec.Order.Pending.Action == "ACCEPT" || rec.Order.Pending.Action == "DISPUTE" || rec.Order.Pending.Action == "CANCEL") {
-			g = rec.Grant
+		if rec.Order.Direct || rec.Order.Pending != nil && (rec.Order.Pending.Action == "ACCEPT" || rec.Order.Pending.Action == "DISPUTE" || rec.Order.Pending.Action == "CANCEL" || rec.Order.Pending.Action == "RETURN_RENTAL") {
+			g = rec.RentalGrant(rec.Grant)
 			t := tenant{Organisation: org}
 			if e = tx.QueryRow(ctx, "SELECT state FROM organisations WHERE id=$1 FOR SHARE", org).Scan(&t.State); e != nil {
 				return e
@@ -124,6 +124,7 @@ func (h *Handler) internalManagedSupply(w http.ResponseWriter, r *http.Request) 
 		}
 		g.Decision = rec.Grant.Decision
 		g.Origin = rec.Grant.Origin
+		g = rec.RentalGrant(g)
 		return h.checkManagedSupply(ctx, tx, org, a, g, false)
 	})
 	w.Header().Set("Cache-Control", "private, no-store")

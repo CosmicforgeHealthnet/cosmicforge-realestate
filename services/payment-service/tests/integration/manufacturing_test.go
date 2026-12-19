@@ -22,7 +22,12 @@ func TestElectronicPOSCompanyPayout(t *testing.T) {
 	exerciseProviderPayment(t, false, false, true, true)
 }
 func exerciseProviderPayment(t *testing.T, booking, balance, company bool, register ...bool) {
-	pos := len(register) > 0 && register[0]
+	exerciseProviderFinancials(t, booking, balance, company, len(register) > 0 && register[0], false)
+}
+func TestManufacturingDeliveredRefund(t *testing.T) {
+	exerciseProviderFinancials(t, false, false, false, false, true)
+}
+func exerciseProviderFinancials(t *testing.T, booking, balance, company, pos, delivered bool) {
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 	f.fund(t)
 	policy := makePolicy("VENDOR_MANUFACTURING")
@@ -237,6 +242,10 @@ func exerciseProviderPayment(t *testing.T, booking, balance, company bool, regis
 	ev := ids.New()
 	if e = f.l.PutRemedyEvidence(marketplace, lifecycle.RemedyEvidence{ID: ev, BusinessRef: q.BusinessRef, Reference: "manufacturing-return", Version: "v1", ActorRef: "inspector", HashRef: "sha256:test", ObservedAt: time.Now().Add(-time.Minute), ExpiresAt: time.Now().Add(time.Hour)}); e != nil {
 		t.Fatal(e)
+	}
+	if delivered {
+		exerciseDeliveredRefund(t, f, provider, q, a, policy, auth, ev)
+		return
 	}
 	line := a.Lines[0].ID
 	c := f.openCase(t, line, 10000, ev, "manufacturing-deposit")

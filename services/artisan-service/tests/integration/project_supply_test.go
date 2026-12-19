@@ -40,6 +40,34 @@ func projectFixture(t *testing.T, items ...domainkit.ProjectLine) (domainkit.Pro
 	return p, &changed
 }
 
+func TestProjectVariation(t *testing.T) {
+	item := domainkit.ProjectLine{ID: ids.New(), Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Kind: "MATERIAL", Unit: "BAG", Specification: "Sealed cement", Quantity: "1000", Ceiling: 100000}
+	p, changed := projectFixture(t, item)
+	exerciseSupplierCatalogue(t, func(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {
+		post := func(actor ids.ID, tail string, body any, want int) {
+			t.Helper()
+			r := k.ServiceAs(platform.ProfessionalServicesService, serviceauth.Delegation{ActorDomain: platform.DomainProfessionalServices, ActorID: actor}, "POST", "/vendor-artisan/project-supply/"+tail, ids.New().String(), body)
+			if r.Status != want {
+				t.Fatalf("%s wanted %d got %d %s", tail, want, r.Status, r.Raw)
+			}
+		}
+		seal := domainkit.ProjectSeal{Contract: p.Grant.Contract, Digest: p.Digest, Revision: p.Version}
+		post(p.Grant.Inspector, "seal", seal, 404)
+		seal.Revision++
+		post(p.Grant.Contractor, "seal", seal, 409)
+		seal.Revision--
+		post(p.Grant.Contractor, "seal", seal, 200)
+		post(p.Grant.Contractor, "seal", seal, 200)
+		req := domainkit.ProjectRequest{Contract: p.Grant.Contract, Line: item.ID, Digest: p.Digest, Listings: []ids.ID{line.Product}, Deadline: time.Now().UTC().Add(35 * time.Minute)}
+		post(p.Grant.Contractor, "requests", req, 409)
+		changed.Store(true)
+		p.Version++
+		req.Digest = p.ComputeDigest()
+		post(p.Grant.Contractor, "requests", req, 201)
+		seal.Revision, seal.Digest = p.Version, req.Digest
+		post(p.Grant.Contractor, "seal", seal, 409)
+	}, nil)
+}
 func TestProjectSupply(t *testing.T)             { exerciseSupplyProject(t, false) }
 func TestProjectMaterialCompletion(t *testing.T) { exerciseSupplyProject(t, true) }
 func exerciseSupplyProject(t *testing.T, complete bool) {
@@ -133,6 +161,20 @@ func exerciseSupplyProject(t *testing.T, complete bool) {
 			t.Fatal(read)
 		}
 		proof := "contracts/" + p.Grant.Contract.String() + "/completion?digest=" + p.Digest
+		progress := strings.Replace(proof, "/completion", "/progress", 1)
+		expect(k.Service(platform.MarketplaceService, ids.Nil, "GET", base+progress, "", nil), 403)
+		readProgress := func(want int) domaintest.Response {
+			t.Helper()
+			r := k.Service(platform.ProfessionalServicesService, ids.Nil, "GET", base+progress, "", nil)
+			expect(r, want)
+			for _, field := range []string{"seller", "customer", "amount_minor", "total_minor", "terms", "bid", "offer", "order_id", "booking_id", "price", "workspace_id", "invoice_id"} {
+				if strings.Contains(string(r.Raw), field) {
+					t.Fatal("progress disclosed private data", field)
+				}
+			}
+			return r
+		}
+		readProgress(200)
 		expect(call(p.Grant.Contractor, "GET", proof, nil), 409)
 		if complete {
 			send["order_id"] = undelivered
@@ -206,6 +248,12 @@ func exerciseSupplyProject(t *testing.T, complete bool) {
 			changed.Store(true)
 			expect(call(p.Grant.Contractor, "GET", proof, nil), 409)
 			changed.Store(false)
+			changed.Store(true)
+			readProgress(409)
+			changed.Store(false)
+			if r := readProgress(200); strings.Count(string(r.Raw), "DOCUMENTED") != len(p.Lines) {
+				t.Fatal("missing documented progress", string(r.Raw))
+			}
 			result := expect(call(p.Grant.Inspector, "GET", proof, nil), 200)
 			if len(result["lines"].([]any)) != 2 {
 				t.Fatal("missing approved line")

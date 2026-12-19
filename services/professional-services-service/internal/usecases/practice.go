@@ -776,7 +776,10 @@ func (s *svc) internalAccountStatus(w http.ResponseWriter, r *http.Request) {
 // sweep expires lapsed credentials.
 func (s *svc) sweep(ctx context.Context) error {
 	_, err := s.rt.Pool.Exec(ctx, `UPDATE professional_profiles SET state='EXPIRED',version=version+1,updated_at=now() WHERE state='VERIFIED' AND expires_at IS NOT NULL AND expires_at<=now()`)
-	return err
+	if err != nil {
+		return err
+	}
+	return s.reconcileProjects(ctx)
 }
 
 func truncate(v string, n int) string {

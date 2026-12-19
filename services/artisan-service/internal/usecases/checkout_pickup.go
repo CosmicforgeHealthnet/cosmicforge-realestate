@@ -68,7 +68,33 @@ func checkoutPickup(ctx context.Context, tx pgx.Tx, in domainkit.PickupRequest) 
 		return plan, err
 	}
 	conflict := apperrors.Conflict("PICKUP_CHANGED", "Review the available times for every collection point.")
+	var current domainkit.CheckoutAddresses
+	e := tx.QueryRow(ctx, "SELECT payer_ref,recipient_ref,region FROM vendor_checkout_addresses WHERE hold_id=$1", plan.Hold).Scan(&current.Payer, &current.Recipient, &current.Region)
+	if e == nil {
+		plan.Addresses = &current
+	} else if !errors.Is(e, pgx.ErrNoRows) {
+		return plan, e
+	}
 	if len(in.Windows) > 0 {
+		if !in.Addresses.Valid() {
+			return plan, apperrors.InvalidRequest("Choose valid payer and recipient address references and a delivery region.")
+		}
+		if !plan.Addresses.Same(in.Addresses) {
+			if plan.Addresses != nil || in.Addresses == nil {
+				return plan, conflict
+			}
+			// Bind once, under the same hold lock as capacity. Even an earlier
+			// in-person reservation cannot be changed after terms were displayed.
+			tag, err := tx.Exec(ctx, `INSERT INTO vendor_checkout_addresses(hold_id,payer_ref,recipient_ref,region)
+ SELECT $1,$2,$3,$4 WHERE NOT EXISTS(SELECT FROM vendor_pickup_reservations WHERE hold_id=$1)`, plan.Hold, in.Addresses.Payer, in.Addresses.Recipient, in.Addresses.Region)
+			if err != nil {
+				return plan, err
+			}
+			if tag.RowsAffected() != 1 {
+				return plan, conflict
+			}
+			plan.Addresses = in.Addresses
+		}
 		// Lock in stable order, then query usage with a fresh read-committed snapshot.
 		rows, e := tx.Query(ctx, `SELECT w.id FROM vendor_pickup_windows w WHERE w.id=ANY($1::uuid[]) AND w.closed_at IS NULL
  AND EXISTS(SELECT FROM vendor_stock_reservations s JOIN vendor_stock_lots l ON s.lot_id=l.id
@@ -140,6 +166,11 @@ func checkoutPickup(ctx context.Context, tx pgx.Tx, in domainkit.PickupRequest) 
 		}
 		plan.Groups = append(plan.Groups, g)
 	}
+	if plan.Addresses != nil {
+		if err := deliveryCoverage(ctx, tx, plan.Hold); err != nil {
+			return plan, err
+		}
+	}
 	var expired bool
 	if err = tx.QueryRow(ctx, "SELECT clock_timestamp()>=$1::timestamptz", plan.Expires).Scan(&expired); err != nil {
 		return plan, err
@@ -148,4 +179,25 @@ func checkoutPickup(ctx context.Context, tx pgx.Tx, in domainkit.PickupRequest) 
 		return plan, quoteExpired()
 	}
 	return plan, nil
+}
+
+// Recheck the origin coverage when selecting terms and again before
+// confirming an order. Explicit warehouse coverage overrides its region.
+func deliveryCoverage(ctx context.Context, tx pgx.Tx, hold ids.ID) error {
+	rows, e := tx.Query(ctx, `SELECT w.closed_at IS NULL AND CASE WHEN coalesce(cardinality(w.coverage),0)>0 THEN a.region=ANY(w.coverage) ELSE a.region=w.region END
+ FROM vendor_checkout_addresses a JOIN vendor_pickup_reservations p ON p.hold_id=a.hold_id
+ JOIN vendor_warehouses w ON w.id=p.warehouse_id WHERE a.hold_id=$1 ORDER BY w.id FOR SHARE OF w`, hold)
+	if e != nil {
+		return e
+	}
+	allowed, e := pgx.CollectRows(rows, pgx.RowTo[bool])
+	if e != nil {
+		return e
+	}
+	for _, ok := range allowed {
+		if !ok {
+			return staleSale()
+		}
+	}
+	return nil
 }

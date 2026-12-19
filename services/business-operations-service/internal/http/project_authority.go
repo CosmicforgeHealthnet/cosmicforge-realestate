@@ -230,7 +230,7 @@ func (h *Handler) projectSchedule(ctx context.Context, p businessProject, intern
 	if !p.Grant.Valid(h.Auth.Service.Now()) {
 		return out, projectConflict()
 	}
-	if p.Schedule != nil {
+	if p.Schedule != nil && (internal || digest == "" || digest == p.Schedule.Digest) {
 		out = *p.Schedule
 	} else {
 		if internal {
@@ -330,7 +330,7 @@ func (h *Handler) decideProject(action string) http.HandlerFunc {
 				}
 				eventVersion := g.Version
 				if p.Schedule != nil {
-					eventVersion++
+					eventVersion += p.Schedule.Version
 				}
 				return 200, g, h.projectEvent(ctx, tx, t, g, from, g.State, eventVersion)
 			}
@@ -342,13 +342,19 @@ func (h *Handler) decideProject(action string) http.HandlerFunc {
 				return 0, nil, e
 			}
 			if action == "schedule" {
-				if p.Schedule != nil || !schedule.Valid(h.Auth.Service.Now()) || schedule.Grant.Digest != g.Digest || input.Version != schedule.Version {
+				if !schedule.Replaces(p.Schedule) || !schedule.Valid(h.Auth.Service.Now()) || schedule.Grant.Digest != g.Digest || input.Version != schedule.Version {
 					return 0, nil, projectConflict()
+				}
+				if p.Schedule != nil {
+					if _, e = tx.Exec(ctx, `INSERT INTO business_project_schedule_history(grant_id,revision,schedule,approval_id,replaced_by)
+ SELECT id,$2,schedule,schedule_approval_id,$3 FROM business_project_authorizations WHERE id=$1`, id, p.Schedule.Version, schedule.Digest); e != nil {
+						return 0, nil, e
+					}
 				}
 				if _, e = tx.Exec(ctx, "UPDATE business_project_authorizations SET schedule=$2,schedule_approval_id=$3 WHERE id=$1", id, schedule, input.Approval); e != nil {
 					return 0, nil, e
 				}
-				return 200, schedule, h.projectEvent(ctx, tx, t, g, g.State, "SCHEDULE_APPROVED", g.Version+1)
+				return 200, schedule, h.projectEvent(ctx, tx, t, g, g.State, "SCHEDULE_APPROVED", g.Version+schedule.Version)
 			}
 			if g.State != "PENDING" {
 				return 0, nil, projectConflict()

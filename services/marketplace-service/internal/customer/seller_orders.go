@@ -31,7 +31,14 @@ func validOrderGroup(c commerceCheckout, t checkoutTerms, g domainkit.OrderGroup
 		windows[*p.Selected] = p
 	}
 	seen := map[ids.ID]bool{}
+	region := ""
+	if t.Pickup.Addresses != nil {
+		region = t.Pickup.Addresses.Region
+	}
 	for _, order := range g.Orders {
+		if order.DeliveryRegion != region {
+			return false
+		}
 		if order.ID.ValidateV7() != nil || seen[order.ID] || order.Version < 1 || len(order.Lines) == 0 || len(order.Pickup) == 0 || !order.Expires.Equal(t.Expires) {
 			return false
 		}
@@ -114,7 +121,7 @@ func (s *svc) checkoutOrders(w http.ResponseWriter, r *http.Request) {
 			if current.Digest != t.Digest {
 				return checkoutChanged()
 			}
-			req := domainkit.SellerOrderRequest{Labour: t.Labour, CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: buyer, Quote: c.Quote.ID, Digest: c.Quote.Digest, Checkout: id}, Acceptance: accepted, Terms: t.Digest, Expires: t.Expires, Policy: t.Policy.ID, Version: t.Policy.Version, Lines: t.Lines}
+			req := domainkit.SellerOrderRequest{Addresses: t.Pickup.Addresses, Labour: t.Labour, CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: buyer, Quote: c.Quote.ID, Digest: c.Quote.Digest, Checkout: id}, Acceptance: accepted, Terms: t.Digest, Expires: t.Expires, Policy: t.Policy.ID, Version: t.Policy.Version, Lines: t.Lines}
 			e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: commitmentPath + "orders", Body: req, IdempotencyKey: "orders-" + accepted.String()}, &result)
 			if e != nil {
 				var remote *httpx.RemoteError

@@ -885,6 +885,9 @@ func developmentMaintenanceRules() {
 		return nil
 	}
 	opsHooks["provider_assignment"] = func(ctx context.Context, tx pgx.Tx, h *Handler, t tenant, d *opsDomain, rec *OpsRecord, stage string, cmd *OpsRecordTransition) error {
+		if err := assignmentRework(ctx, tx, t, rec, stage, cmd); err != nil {
+			return err
+		}
 		if stage != "create" {
 			return nil
 		}
@@ -919,7 +922,7 @@ func developmentMaintenanceRules() {
 			if e := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE state NOT IN ('DECLINED','CANCELLED')),count(*) FILTER (WHERE state='COMPLETED') FROM provider_assignment_refs WHERE organisation_id=$1 AND parent_id=$2`, t.Organisation, rec.ID).Scan(&assigned, &completed); e != nil {
 				return e
 			}
-			if assigned > 0 && completed == 0 {
+			if assigned > completed {
 				return apperrors.Conflict("PROVIDER_NOT_COMPLETE", "The assigned provider must record completion first.")
 			}
 		}

@@ -49,6 +49,17 @@ func TestCanonicalAttributeSchemas(t *testing.T) {
 		if err := node.ValidateAttributes(node.Role, node.SchemaVersion, values); err != nil {
 			t.Fatalf("%s: %v", node.Key, err)
 		}
+		for _, field := range fields {
+			if !field.Required {
+				continue
+			}
+			previous := values[field.Key]
+			delete(values, field.Key)
+			if node.ValidateAttributes(node.Role, node.SchemaVersion, values) == nil {
+				t.Fatalf("%s accepted missing %s", node.Key, field.Key)
+			}
+			values[field.Key] = previous
+		}
 		if node.ValidateAttributes(node.Role, node.SchemaVersion+1, values) == nil || node.ValidateAttributes("BOTH", node.SchemaVersion, values) == nil {
 			t.Fatalf("wrong role or stale schema accepted for %s", node.Key)
 		}
@@ -104,6 +115,37 @@ func TestCatalogueRejectsMalformedHierarchy(t *testing.T) {
 		}
 		if !changed || draft.validate() == nil {
 			t.Fatalf("invalid draft %s accepted", test)
+		}
+	}
+}
+
+func TestDraftPolicyGuardrails(t *testing.T) {
+	seed, err := Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, role := range []string{"VENDOR", "ARTISAN"} {
+		var leaf Node
+		for _, n := range seed.Nodes {
+			if n.Role == role && n.SchemaVersion > 0 {
+				leaf = n
+				break
+			}
+		}
+		for k, v := range map[string]any{"risk": "LOW", "allow_paid_publication": nil, "require_verified_role": false, "require_category_eligibility": false, "candidate_listing_modes": []string{"UNKNOWN"}, "condition_default": "USED"} {
+			var p map[string]any
+			if err := json.Unmarshal(leaf.PublicationPolicy, &p); err != nil {
+				t.Fatal(err)
+			}
+			p[k] = v
+			invalid := leaf
+			invalid.PublicationPolicy, err = json.Marshal(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if validateLeaf(invalid) == nil {
+				t.Fatalf("%s: allowed %s override", role, k)
+			}
 		}
 	}
 }

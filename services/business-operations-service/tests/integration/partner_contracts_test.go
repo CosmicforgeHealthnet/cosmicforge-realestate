@@ -128,7 +128,14 @@ func exercisePartnerAssignment(t *testing.T, maintainAsset, preventive bool) {
 	// Business verifies the work itself.
 	wo = opsMove(c, c.owner, "/work-orders", wo, businesshttp.OpsRecordTransition{Action: "START"}, 200)
 	wo = opsMove(c, c.owner, "/work-orders", wo, businesshttp.OpsRecordTransition{Action: "COMPLETE", EvidenceRefs: evidence()}, 200)
+	var correction ids.ID
+	if preventive {
+		wo, correction = checkMaintenanceRework(t, c, art, pa, wo, artisan, other)
+	}
 	wo = opsMove(c, c.approver, "/work-orders", wo, businesshttp.OpsRecordTransition{Action: "VERIFY", EvidenceRefs: evidence()}, 200)
+	if preventive {
+		c.must(c.owner, "POST", "/provider-assignments/"+correction.String()+"/payment-approval", businesshttp.MaintenanceCollectionApproval{Version: wo.Version, Policy: ids.New(), Reason: "No second payment for corrective work"}, 409)
+	}
 	if wo.State != "VERIFIED" {
 		t.Fatal(wo.State)
 	}

@@ -2,6 +2,10 @@ package lifecycle
 
 import (
 	"context"
+	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -52,5 +56,17 @@ func (s *Service) ManufacturingBacking(ctx context.Context, id ids.ID) (Manufact
 	out.Amount, out.Fee, out.Currency = status.Amount, &status.Fee, q.Currency
 	out.Intent, out.Allocation, out.State, out.Refunded = status.Intent, status.Allocation, status.State, status.Refunded
 	out.Funded, out.Protected, out.Reversed = status.Funded, status.Protected, status.Reversed
+	// Only Provider reconciles the signed approval and case. A refund for
+	// an unrelated dispute is a financial fact but cannot clear this return.
+	if out.Allocation != nil && core.Require(ctx, platform.ArtisanService) == nil {
+		e = tx.QueryRow(ctx, `SELECT d.admin_case,d.snapshot->>'digest',d.decision,
+ (SELECT coalesce(sum(r.amount_minor),0) FROM refund_attempts r JOIN allocation_lines l ON l.line_id=r.line_id
+ WHERE l.allocation_id=d.allocation_id AND r.intent_id=$3 AND r.snapshot->>'authority_ref'=d.authority_ref
+ AND r.state='CONFIRMED_REFUNDED' AND NOT EXISTS(SELECT FROM financial_reversals v WHERE v.refund_id=r.refund_id))
+ FROM manufacturing_return_decisions d WHERE d.quote_id=$1 AND d.allocation_id=$2`, id, out.Allocation, out.Intent).Scan(&out.ReturnCase, &out.ReturnDigest, &out.ReturnOutcome, &out.ReturnRefunded)
+		if e != nil && !errors.Is(e, pgx.ErrNoRows) {
+			return ManufacturingBacking{}, e
+		}
+	}
 	return out, tx.Commit(ctx)
 }

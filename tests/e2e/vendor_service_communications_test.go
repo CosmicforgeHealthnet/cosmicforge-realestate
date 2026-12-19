@@ -249,6 +249,11 @@ func (j *plumbingJourney) reviewEvidence(booking string, version int) {
 	j.request(j.buyer, "POST", path, map[string]int{"version": version, "index": 1}, 404)
 	var grant domainkit.VisitLink
 	mustStatus(t, j.asUser(j.buyer, "POST", path, receipt, ids.New().String()), 200).data(t, &grant)
+	j.verifyVisitImage(grant)
+}
+func (j *plumbingJourney) verifyVisitImage(grant domainkit.VisitLink) {
+	t := j.t
+	t.Helper()
 	target, e := url.Parse(grant.URL)
 	if e != nil || !grant.Valid(time.Now()) || !net.ParseIP(target.Hostname()).IsLoopback() || target.Query().Get("X-Amz-Signature") == "" {
 		t.Fatal("expected an expiring local evidence signature")

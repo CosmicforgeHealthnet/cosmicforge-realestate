@@ -28,6 +28,8 @@ func ManagedAction(action string) bool {
 // A service request conveys scope and region only. Entry still needs a
 // separate grant, even when the approved spending limit is sufficient.
 type ManagedTerms struct {
+	RentalDeposit int64           `json:"rental_deposit_minor,omitempty"`
+	RentalTax     int64           `json:"rental_tax_minor,omitempty"`
 	RFQ           *SupplyAwardRef `json:"rfq,omitempty"`
 	Claim         string          `json:"claim_kind,omitempty"`
 	Delivery      string          `json:"delivery_digest,omitempty"`
@@ -59,6 +61,9 @@ func ParseManagedTerms(action string, payload map[string]any, now time.Time) (Ma
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.DisallowUnknownFields()
 	if d.Decode(&t) != nil || t.SourceVersion < 1 || t.Listing.ValidateV7() != nil || t.Revision < 1 || t.Currency != "NGN" || t.Amount < 0 || t.Amount > 9000000000000000 || !t.Deadline.After(now) || t.Deadline.After(now.AddDate(0, 0, 30)) || t.UnitID != nil && t.UnitID.ValidateV7() != nil {
+		return t, false
+	}
+	if t.RentalTax < 0 || t.RentalDeposit < 0 || (t.RentalTax != 0 || t.RentalDeposit != 0) && (action != ManagedRental || t.RentalDeposit >= t.Amount || t.RentalTax >= t.Amount-t.RentalDeposit) {
 		return t, false
 	}
 	if t.Tax < 0 || t.Tax > 0 && (action != ManagedPurchase || t.Tax >= t.Amount) {
@@ -97,17 +102,18 @@ func ParseManagedTerms(action string, payload map[string]any, now time.Time) (Ma
 // ManagedGrant comes exclusively from signed readback of a source receipt.
 // The source binds its own assignment, property, manager, approval and actor.
 type ManagedGrant struct {
-	Origin     *SupplyOrigin   `json:"claim_origin,omitempty"`
-	Decision   *SupplyDecision `json:"decision,omitempty"`
-	Command    ids.ID          `json:"command_id"`
-	Assignment ids.ID          `json:"assignment_id"`
-	Property   ids.ID          `json:"property_id"`
-	Manager    ids.ID          `json:"manager_id"`
-	Actor      ids.ID          `json:"actor_id"`
-	Approval   ids.ID          `json:"approval_id"`
-	Action     string          `json:"action"`
-	Digest     string          `json:"digest"`
-	Terms      ManagedTerms    `json:"terms"`
+	RentalAuthority *SupplyRentalAuthority `json:"rental_authority,omitempty"`
+	Origin          *SupplyOrigin          `json:"claim_origin,omitempty"`
+	Decision        *SupplyDecision        `json:"decision,omitempty"`
+	Command         ids.ID                 `json:"command_id"`
+	Assignment      ids.ID                 `json:"assignment_id"`
+	Property        ids.ID                 `json:"property_id"`
+	Manager         ids.ID                 `json:"manager_id"`
+	Actor           ids.ID                 `json:"actor_id"`
+	Approval        ids.ID                 `json:"approval_id"`
+	Action          string                 `json:"action"`
+	Digest          string                 `json:"digest"`
+	Terms           ManagedTerms           `json:"terms"`
 }
 type ManagedDispatch struct {
 	Organisation *ids.ID `json:"organisation_id,omitempty"`

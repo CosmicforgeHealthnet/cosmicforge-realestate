@@ -194,7 +194,7 @@ func (s *svc) feedbackReply(role string) http.HandlerFunc {
 		predicate := "(EXISTS(SELECT FROM provider_workspace_memberships m WHERE m.workspace_id=f.workspace_id AND m.account_id=$2 AND m.membership='OWNER') OR f.kind='REPORT' AND f.author_role='PROVIDER' AND f.author_ref=$2 AND f.effective_decision='CLEARED')"
 		if role == "BUYER" {
 			author = "BUYER"
-			predicate = "f.buyer_ref=$2"
+			predicate = "f.buyer_ref=$2 AND NOT f.provenance ? 'supply_request'"
 		}
 		kind := "APPEAL"
 		if role == "ARTISAN" || role == "VENDOR" {

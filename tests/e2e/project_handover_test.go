@@ -108,6 +108,10 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 		return mustStatus(t, p.as(token, method, professional+path, body), want)
 	}
 	terms := map[string]any{"source_domain": grant.Source, "grant_id": grant.ID, "digest": grant.Digest}
+	denied := pro(seller, "POST", "/project-contracts", terms, 403)
+	if !strings.Contains(string(denied.body), `"PERMISSION_DENIED"`) {
+		t.Fatal("cross-domain contractor credential did not receive a gateway permission denial")
+	}
 	pro(inspector, "POST", "/project-contracts", terms, 403)
 	pro(principal, "POST", "/project-contracts", terms, 201)
 	contract := "/project-contracts/" + grant.Contract.String()
@@ -121,6 +125,32 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 	pro(principal, "POST", contract+"/review", review, 403)
 	pro(inspector, "POST", contract+"/review", review, 200)
 	authorize("schedule", plan.Digest, plan.Version)
+	t.Log("J35 and J41 verified schedule variation before the first invitation")
+	previous := plan.Digest
+	plan.Version++
+	line.Specification = "Sealed 50 kg Portland cement bag grade 42.5"
+	plan.Lines[0] = line
+	plan.Variation = &domainkit.ProjectVariation{Previous: previous, Reason: "Replace discontinued grade before materials sourcing"}
+	plan.Digest = plan.ComputeDigest()
+	updated := map[string]any{"version": 3, "lines": plan.Lines, "variation": plan.Variation}
+	plan.Lines[0].Quantity = "2"
+	pro(principal, "POST", contract+"/boq", updated, 409)
+	plan.Lines[0].Quantity = line.Quantity
+	pro(principal, "POST", contract+"/boq", updated, 200)
+	review["version"] = 4
+	pro(inspector, "POST", contract+"/review", review, 409)
+	review["digest"], review["reason"] = plan.Digest, "Replacement specification preserves scope and quantity"
+	pro(principal, "POST", contract+"/review", review, 403)
+	pro(inspector, "POST", contract+"/review", review, 200)
+	currentPlan := dataOf[domainkit.ProjectSchedule](t, b.must(b.owner, "GET", source+"/schedule?digest="+plan.Digest, nil, 200))
+	if currentPlan.Digest != plan.Digest || currentPlan.Variation == nil || *currentPlan.Variation != *plan.Variation {
+		t.Fatal("commercial source received stale variation")
+	}
+	b.must(b.owner, "POST", source+"/schedule", map[string]any{"version": plan.Version, "digest": plan.Digest, "reason": "No approval supplied"}, 403)
+	revised := dataOf[domainkit.ProjectSchedule](t, authorize("schedule", plan.Digest, plan.Version))
+	if revised.Digest != plan.Digest || revised.Grant.Digest != grant.Digest {
+		t.Fatal("variation changed the grant or approved digest")
+	}
 	photo := exerciseProjectTrade(t, p, plan, service, seller, principal, inspector, upload)
 	return b, func(warehouse, cement, cementSKU, furniture, furnitureSKU string) {
 		t.Helper()

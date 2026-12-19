@@ -16,15 +16,17 @@ import (
 
 // Provider owns pickup capacity. A GET is also the readback after a lost reply.
 func (s *svc) pickup(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
 	id, err := pathID(r)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	var input struct {
-		Windows []ids.ID `json:"window_ids"`
-		Version int64    `json:"version"`
-		Digest  string   `json:"quote_digest"`
+		Addresses *domainkit.CheckoutAddresses `json:"addresses,omitempty"`
+		Windows   []ids.ID                     `json:"window_ids"`
+		Version   int64                        `json:"version"`
+		Digest    string                       `json:"quote_digest"`
 	}
 	var out struct{ Data domainkit.PickupPlan }
 	reserve := r.Method == http.MethodPost
@@ -43,6 +45,9 @@ func (s *svc) pickup(w http.ResponseWriter, r *http.Request) {
 		req := httpx.Request{Method: r.Method, Path: commitmentPath + c.Quote.ID.String() + "/pickup", Query: url.Values{"buyer_ref": {buyer.String()}, "checkout_ref": {id.String()}, "quote_digest": {c.Quote.Digest}}}
 		selected := map[ids.ID]bool{}
 		if reserve {
+			if !input.Addresses.Valid() {
+				return apperrors.InvalidRequest("Choose valid payer and recipient address references and a delivery region.")
+			}
 			if c.Version != input.Version || input.Digest != c.Quote.Digest || len(input.Windows) == 0 {
 				return checkoutChanged()
 			}
@@ -52,7 +57,7 @@ func (s *svc) pickup(w http.ResponseWriter, r *http.Request) {
 				}
 				selected[window] = true
 			}
-			req = httpx.Request{Method: "POST", Path: commitmentPath + "pickup", Body: domainkit.PickupRequest{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: buyer, Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, Windows: input.Windows},
+			req = httpx.Request{Method: "POST", Path: commitmentPath + "pickup", Body: domainkit.PickupRequest{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: buyer, Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, Windows: input.Windows, Addresses: input.Addresses},
 				IdempotencyKey: security.SHA256Hex([]byte(id.String() + ":" + r.Header.Get("Idempotency-Key")))}
 		}
 		if e = s.deps.Artisans.Do(ctx, req, &out); e != nil {
@@ -60,7 +65,7 @@ func (s *svc) pickup(w http.ResponseWriter, r *http.Request) {
 		}
 		plan := out.Data
 		invalid := apperrors.Unavailable("The seller could not confirm the collection details.")
-		if plan.Hold != *c.Hold || !plan.Expires.Equal(c.Quote.Expires) || !plan.Expires.After(s.rt.Now()) || len(plan.Groups) == 0 {
+		if !plan.Addresses.Valid() || reserve && !plan.Addresses.Same(input.Addresses) || plan.Hold != *c.Hold || !plan.Expires.Equal(c.Quote.Expires) || !plan.Expires.After(s.rt.Now()) || len(plan.Groups) == 0 {
 			return invalid
 		}
 		for _, g := range plan.Groups {
@@ -163,9 +168,10 @@ func (s *svc) requestReturn(w http.ResponseWriter, r *http.Request) {
 	var input domainkit.ReturnRequest
 	var out struct {
 		Data struct {
-			ID       ids.ID `json:"id"`
-			Shipment ids.ID `json:"shipment_id"`
-			State    string `json:"state"`
+			Collection *domainkit.CollectionStatus `json:"collection,omitempty"`
+			ID         ids.ID                      `json:"id"`
+			Shipment   ids.ID                      `json:"shipment_id"`
+			State      string                      `json:"state"`
 		}
 	}
 	pre := func(ctx context.Context) error {
@@ -179,12 +185,16 @@ func (s *svc) requestReturn(w http.ResponseWriter, r *http.Request) {
 		if s.deps.Artisans == nil {
 			return apperrors.Unavailable("Collection unavailable.")
 		}
+		if input.Collection != nil && !input.Collection.Valid(s.rt.Now()) {
+			return apperrors.InvalidRequest("Choose a valid pickup and explicitly allow collection.")
+		}
 		body := domainkit.BuyerReturn{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: domainkit.ActorID(ctx), Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, ReturnRequest: input}
 		e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/vendor-artisan/commerce/returns", Body: body, IdempotencyKey: security.SHA256Hex([]byte(id.String() + ":" + r.Header.Get("Idempotency-Key")))}, &out)
 		if e != nil {
 			return httpx.ToAppError(e)
 		}
-		if out.Data.Shipment != input.Shipment || out.Data.State != "REQUESTED" {
+		collection, receipt := input.Collection, out.Data.Collection
+		if out.Data.ID.ValidateV7() != nil || (collection == nil) != (receipt == nil) || collection != nil && (receipt.State != "REQUESTED" || !receipt.Start.Equal(collection.Start) || !receipt.End.Equal(collection.End)) || out.Data.Shipment != input.Shipment || out.Data.State != "REQUESTED" {
 			return checkoutChanged()
 		}
 		return nil
@@ -288,6 +298,40 @@ func (s *svc) acceptWarrantyHandover(w http.ResponseWriter, r *http.Request) {
 	}
 	s.rt.CommandWithPre(w, r, "commerce.warranty_handover", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		return domainkit.Change{Body: out.Data, Audit: &audit.Event{Action: "commerce.warranty_handover", TargetType: "commerce_checkout", TargetID: id, Changes: map[string]any{"handover_id": in.ID, "warranty_id": in.Warranty}}}, nil
+	})
+}
+
+func (s *svc) chooseExtension(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var in domainkit.ExtensionChoice
+	var out struct{ Data domainkit.ExtensionChoice }
+	pre := func(ctx context.Context) error {
+		c, e := s.buyerCheckout(ctx, id)
+		if e != nil {
+			return e
+		}
+		if c.State != "PAID" || c.Quote == nil || !in.Valid() || in.Warranty.ValidateV7() != nil {
+			return checkoutChanged()
+		}
+		if s.deps.Artisans == nil {
+			return apperrors.Unavailable("Warranty servicing unavailable.")
+		}
+		body := domainkit.BuyerExtensionConsent{ExtensionChoice: in, CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: domainkit.ActorID(ctx), Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}}
+		e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/vendor-artisan/commerce/warranty-extensions", Body: body, IdempotencyKey: security.SHA256Hex([]byte("warranty-extensions:" + id.String() + ":" + r.Header.Get("Idempotency-Key")))}, &out)
+		if e != nil {
+			return httpx.ToAppError(e)
+		}
+		if out.Data != in {
+			return checkoutChanged()
+		}
+		return nil
+	}
+	s.rt.CommandWithPre(w, r, "commerce.warranty_extension", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		return domainkit.Change{Body: out.Data, Audit: &audit.Event{Action: "commerce.warranty_extension", TargetType: "commerce_checkout", TargetID: id, Changes: map[string]any{"extension_id": in.ID, "warranty_id": in.Warranty}}}, nil
 	})
 }
 

@@ -36,6 +36,7 @@ type SupplyRecord struct {
 }
 
 type SupplyReview struct {
+	Usage   int64  `json:"usage_minutes,omitempty"`
 	Version int64  `json:"version"`
 	Digest  string `json:"digest"`
 	Action  string `json:"action"`
@@ -59,11 +60,14 @@ func DelegatedSupply(principal, authority ids.ID, g ManagedGrant) SupplyRecord {
 }
 func (s *SupplyRecord) Review(r SupplyReview, approval ids.ID, now time.Time) error {
 	o := &s.Order
+	if r.Usage < 0 || r.Usage != 0 && r.Action != "RETURN_RENTAL" {
+		return SupplyConflict()
+	}
 	if o.Version != r.Version {
 		return SupplyConflict()
 	}
 	if r.Action == "PAY" {
-		if o.PaymentApproval != nil || approval.ValidateV7() != nil || o.Provider == nil || o.Provider.Invoice == nil || !o.Provider.Invoice.Valid(*o) || o.Provider.Invoice.Digest != r.Digest || !o.Provider.Invoice.Expires.After(now) {
+		if o.Action == ManagedRental && (o.Provider == nil || o.Provider.State != "PAYMENT_PENDING" || o.Pending != nil) || o.PaymentApproval != nil || approval.ValidateV7() != nil || o.Provider == nil || o.Provider.Invoice == nil || !o.Provider.Invoice.Valid(*o) || o.Provider.Invoice.Digest != r.Digest || !o.Provider.Invoice.Expires.After(now) {
 			return SupplyConflict()
 		}
 		o.PaymentApproval = &approval
@@ -79,6 +83,7 @@ func (s *SupplyRecord) Review(r SupplyReview, approval ids.ID, now time.Time) er
 		if e != nil {
 			return e
 		}
+		d.Usage = r.Usage
 		o.Pending = &d
 		s.Grant.Decision = &d
 	}

@@ -770,7 +770,7 @@
           }
         ],
         "url": "{{payment_base_url}}/internal/v1/rental-backing/{{entity_id}}",
-        "description": "Provider reads the funded rental, segregated deposit and net confirmed refund on that deposit. Does not initiate a payment."
+        "description": "Provider reads rental funding, segregated deposit and confirmed deposit refunds. Property hires also bind the source, approval, agreement, intent and allocation. This read initiates no payment."
       }
     },
     {
@@ -854,6 +854,33 @@
         ],
         "url": "{{payment_base_url}}/internal/v1/booking-backing/{{entity_id}}",
         "description": "Read labour, materials, call-out, allocation, settlement and refund evidence for an accepted visit."
+      }
+    },
+    {
+      "name": "POST /internal/v1/manufacturing-return-decisions",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/manufacturing-return-decisions",
+        "description": "Admin binds one independently reviewed custom return installment to its funded allocation. Use manufacturing-return:{return_id}:{digest} for subsequent refund review and payment.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"admin_case_id\": \"{{admin_case_id}}\",\n  \"agreement_digest\": \"{{agreement_digest}}\",\n  \"allocation_id\": \"{{allocation_id}}\",\n  \"amount_minor\": 10000,\n  \"decision\": \"{{decision}}\",\n  \"digest\": \"{{digest}}\",\n  \"order_id\": \"{{order_id}}\",\n  \"return_id\": \"{{return_id}}\",\n  \"reviewer_id\": \"{{reviewer_id}}\",\n  \"supervisor_id\": \"{{supervisor_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
       }
     },
     {

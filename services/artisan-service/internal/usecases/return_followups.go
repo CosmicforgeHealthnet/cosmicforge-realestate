@@ -12,6 +12,12 @@ import (
 // approve a claim, move goods or settle a refund.
 func (s *svc) overdueReturns(ctx context.Context) error {
 	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		if _, e := tx.Exec(ctx, `WITH due AS (
+ SELECT return_id FROM vendor_return_collections WHERE state IN ('REQUESTED','BOOKED') AND ends_at<=clock_timestamp()
+ ORDER BY ends_at LIMIT 100 FOR UPDATE SKIP LOCKED)
+ UPDATE vendor_return_collections c SET state='EXPIRED',code_hash=NULL,pickup_ref=NULL FROM due WHERE c.return_id=due.return_id`); e != nil {
+			return e
+		}
 		rows, e := tx.Query(ctx, `WITH due AS (
  SELECT r.id,r.version,r.shipment_id,r.state FROM vendor_return_followups f
  JOIN vendor_returns r ON r.id=f.return_id AND r.version=f.version

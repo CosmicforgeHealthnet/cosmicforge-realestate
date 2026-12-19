@@ -4648,6 +4648,10 @@ components:
         property_id:
           format: uuid
           type: string
+        rental_authority:
+          oneOf:
+            - $ref: '#/components/schemas/SupplyRentalAuthority'
+            - type: "null"
         terms:
           $ref: '#/components/schemas/ManagedTerms'
       required:
@@ -4694,6 +4698,10 @@ components:
           type: string
         region:
           type: string
+        rental_deposit_minor:
+          type: integer
+        rental_tax_minor:
+          type: integer
         rfq:
           oneOf:
             - $ref: '#/components/schemas/SupplyAwardRef'
@@ -5757,11 +5765,25 @@ components:
           items:
             $ref: '#/components/schemas/ProjectLine'
           type: array
+        variation:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectVariation'
+            - type: "null"
       required:
         - grant
         - boq_version
         - lines
         - digest
+      type: object
+    ProjectVariation:
+      properties:
+        previous_digest:
+          type: string
+        reason:
+          type: string
+      required:
+        - previous_digest
+        - reason
       type: object
     PropertyView:
       properties:
@@ -6684,6 +6706,8 @@ components:
           type: string
         reason:
           type: string
+        usage_minutes:
+          type: integer
         version:
           type: integer
       required:
@@ -6842,6 +6866,31 @@ components:
         - allowed_brands
         - allowed_grades
         - due_at
+      type: object
+    SupplyRentalAuthority:
+      properties:
+        allocation_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        approval_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        intent_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        invoice_digest:
+          type: string
+        principal_id:
+          format: uuid
+          type: string
+      required:
+        - principal_id
       type: object
     SupplyReplacement:
       properties:

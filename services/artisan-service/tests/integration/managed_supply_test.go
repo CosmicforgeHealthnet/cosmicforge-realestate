@@ -129,6 +129,35 @@ func managedBusinessFixture(t *testing.T, k *domaintest.Kit, action string, term
 		g.Decision = &domainkit.SupplyDecision{Action: "ACCEPT_QUOTE", ID: ids.New(), JobDecision: decision.JobDecision}
 		accept(200)
 		exerciseManagedVisit(t, k, org, decision.Buyer, seller[0])
+		pm := serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: g.Actor}
+		path := "/vendor-artisan/managed-supply/" + g.Command.String() + "/manager-feedback"
+		check := func(actor serviceauth.Delegation, want int) map[string]any {
+			t.Helper()
+			result := k.ServiceAs(platform.PropertyManagerService, actor, "GET", path, "", nil)
+			if result.Status != want {
+				t.Fatalf("manager feedback %d want %d %s", result.Status, want, result.Raw)
+			}
+			if want != 200 {
+				return nil
+			}
+			return result.Data()
+		}
+		unrelated := pm
+		unrelated.ActorID = ids.New()
+		check(unrelated, 404)
+		scoped := check(pm, 200)
+		if len(scoped["items"].([]any)) != 0 || scoped["source_digest"] != g.Digest {
+			t.Fatal("manager inherited the Business review")
+		}
+		body := domainkit.SupplyFeedbackCommand{Command: g.Command, Request: decision.Buyer, Digest: g.Digest, EmailHash: strings.Repeat("a", 64), Input: domainkit.SupplyFeedbackInput{Version: 11, Report: scoped["report_digest"].(string), Kind: "COMPLAINT", Reason: "QUALITY", Detail: "Inspect the final wall finish"}}
+		if result := k.ServiceAs(platform.PropertyManagerService, pm, "POST", path, ids.New().String(), body); result.Status != 202 {
+			t.Fatalf("manager complaint %d %s", result.Status, result.Raw)
+		}
+		if len(check(pm, 200)["items"].([]any)) != 1 {
+			t.Fatal("missing manager complaint receipt")
+		}
+		g.Approval = ids.New()
+		check(pm, 404)
 		var leak bool
 		if e := k.RT.Pool.QueryRow(t.Context(), "SELECT EXISTS(SELECT FROM provider_communication_resources WHERE buyer_ref=$1)", decision.Buyer).Scan(&leak); e != nil || leak {
 			t.Fatalf("marketplace grant leak %v %v", leak, e)

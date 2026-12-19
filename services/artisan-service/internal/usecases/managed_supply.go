@@ -63,6 +63,10 @@ func (s *svc) managedGrant(ctx context.Context, in domainkit.ManagedDispatch) (d
 	if grant.Decision != nil && (grant.Decision.Action == "ACCEPT" || grant.Decision.Action == "DISPUTE") && (grant.Action == domainkit.ManagedPurchase || grant.Action == domainkit.ManagedReturn && grant.Terms.Claim != "") && !grant.Terms.Deadline.After(now) {
 		now = grant.Terms.Deadline.Add(-time.Second)
 	}
+	if grant.Action == domainkit.ManagedRental && grant.RentalAuthority != nil &&
+		(grant.RentalAuthority.Allocation != nil || grant.Decision != nil && grant.Decision.Action == "RETURN_RENTAL") && !grant.Terms.Deadline.After(now) {
+		now = grant.Terms.Deadline.Add(-time.Second)
+	}
 	_, valid := domainkit.ParseManagedTerms(grant.Action, payload, now)
 	if !valid || grant.Command != in.Command || grant.Actor.ValidateV7() != nil || grant.Property.ValidateV7() != nil || grant.Assignment.ValidateV7() != nil || grant.Approval.ValidateV7() != nil || grant.Manager.ValidateV7() != nil || len(grant.Digest) != 64 {
 		return grant, staleManaged()
@@ -129,7 +133,7 @@ func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award 
 				return staleManaged()
 			}
 			equipment.Rent = equipment.Rate * int64(t.Duration)
-			if equipment.Rent+equipment.Deposit != t.Amount {
+			if equipment.Rent+equipment.Deposit != t.Amount-t.RentalTax || t.RentalDeposit != 0 && t.RentalDeposit != equipment.Deposit {
 				return staleManaged()
 			}
 			eligibility, e = s.rentalEligibility(ctx, equipment, rec.ID)

@@ -88,7 +88,7 @@ func (h *Handler) projectAftercare(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return 0, nil, e
 		}
-		if !in.Matches(p.Receipt) {
+		if p.Schedule == nil || !in.Matches(p.Receipt) {
 			return 0, nil, projectConflict()
 		}
 		g := p.Grant
@@ -112,6 +112,6 @@ func (h *Handler) projectAftercare(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return 0, nil, e
 		}
-		return 201, out, h.projectEvent(ctx, tx, t, g, "HANDOVER_ACCEPTED", "AFTERCARE_LINKED", g.Version+3)
+		return 201, out, h.projectEvent(ctx, tx, t, g, "HANDOVER_ACCEPTED", "AFTERCARE_LINKED", g.Version+p.Schedule.Version+2)
 	})
 }

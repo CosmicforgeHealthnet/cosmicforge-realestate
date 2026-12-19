@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
@@ -818,6 +819,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("POST", vendorCase+"/eligibility-review", session.AccessToken, nil, ids.New().String(), 200)
 	decide("PROVIDER_ELIGIBILITY", "APPROVED")
 	call("POST", vendorCase+"/eligibility-review", session.AccessToken, nil, ids.New().String(), 200)
+	exerciseCatalogueForms(t, p, session.AccessToken, productInput)
 	exerciseCementImport(t, p, session.AccessToken, productInput)
 	transition("submit", 200, "UNDER_REVIEW")
 	transition("publish", 409, "")
@@ -846,9 +848,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	if len(listing.Variants) != 1 {
 		t.Fatalf("expected one variant: %s", detail.body)
 	}
+	var verifyWarrantyAfterRetirement func()
 	customer, customerID := p.domainUser(platform.DomainMarketplace, "products@customer.cross")
 	otherCustomer, _ := p.domainUser(platform.DomainMarketplace, "other-products@customer.cross")
-	exerciseFactoryPayment(t, p, session.AccessToken, client, otherClient, product.ID, listing.Variants[0].ID, acceptedJob.Booking, productInput)
 	for _, kind := range []string{"saved-items", "comparisons", "commerce-carts"} {
 		path := "/api/v1/marketplace/" + kind
 		input := map[string]any{"product_id": product.ID, "product_version": 1, "variant_id": listing.Variants[0].ID, "quantity": "1"}
@@ -886,6 +888,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			call("GET", cashier+"?view=ARTISAN", employee.AccessToken, nil, "", 403)
 			managedOrder := exerciseManagerPurchase(t, p, supply, session.AccessToken, depot.ID, product.ID, listing.Variants[0].ID)
 			cabinet, cabinetSKU := publishProjectCabinet(t, p, draft.WorkspaceID, session.AccessToken, reviewer, supervisor, mfa, uploadProof, decide)
+			exerciseFactoryPayment(t, p, session.AccessToken, client, otherClient, cabinet, cabinetSKU, acceptedJob.Booking, productInput)
 			finishProject(depot.ID, product.ID, listing.Variants[0].ID, cabinet, cabinetSKU)
 			exerciseWarehouseControl(t, p, session.AccessToken, employee.AccessToken, draft.WorkspaceID, depot.ID, listing.Variants[0].ID)
 			exerciseElectronicRegister(t, p, session.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, draft.WorkspaceID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
@@ -1237,6 +1240,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					call("POST", current+"/claims", otherCustomer, ticket, ids.New().String(), 404)
 					var filed struct{ ID string }
 					call("POST", current+"/claims", customer, ticket, ids.New().String(), 200).data(t, &filed)
+					call("POST", canonical+"/artisan/claims/"+filed.ID+"/diagnose", session.AccessToken, map[string]any{"version": 1, "detail": "Misrouted manufacturer claim"}, ids.New().String(), 404)
 					casePath := canonical + "/vendor/claims/" + filed.ID
 					call("POST", casePath+"/inspect", session.AccessToken, map[string]any{"version": 1, "detail": "Tear confirmed"}, ids.New().String(), 200)
 					call("POST", casePath+"/resolve", session.AccessToken, map[string]any{"version": 2, "detail": "Reseal on site", "remedy": "REPAIR"}, ids.New().String(), 200)
@@ -1254,8 +1258,11 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					call("POST", item+"/receive", session.AccessToken, map[string]any{"version": 2, "quantity": "1", "batch": "TEST-1"}, ids.New().String(), 200)
 					call("POST", item+"/inspect", session.AccessToken, map[string]any{"version": 3, "findings": "Split seam", "disposition": "QUARANTINE"}, ids.New().String(), 200)
 					call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "FRESH", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 201)
-					exchange := map[string]any{"version": 4, "batch": "FRESH", "code": "1122334455667788"}
+					// Retain the manufacturer's remaining coverage on the new batch.
+					// The customer confirms collection and cannot select the certificate.
+					exchange := map[string]any{"version": 4, "batch": "FRESH", "code": "1122334455667788", "warranty_id": warranty}
 					call("POST", item+"/replace", session.AccessToken, exchange, ids.New().String(), 200)
+					delete(exchange, "warranty_id")
 					exchange["version"] = 5
 					exchange["return_id"] = rma.ID
 					call("POST", current+"/replacements", otherCustomer, exchange, ids.New().String(), 404)
@@ -1269,20 +1276,65 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 						t.Fatal(string(record.body))
 					}
 					exerciseWholesalePrices(t, p, session.AccessToken, employee.AccessToken, product.ID, listing.Variants[0].ID, depot.ID, group.Orders[0].ID)
+					exerciseSofaStock(t, p, session.AccessToken, reviewer, supervisor, mfa, uploadProof, decide, productInput, depot.ID)
 					report := map[string]any{"version": 1, "reason": "Factory seal may fail during transport"}
 					call("POST", productPath+"recall", session.AccessToken, report, ids.New().String(), 200)
 					call("POST", productPath+"recall", session.AccessToken, report, ids.New().String(), 409)
 					call("GET", directory+"/"+product.ID, "", nil, "", 404)
 					call("POST", canonical+"/vendor/inventory/receive", session.AccessToken, map[string]any{"warehouse_id": depot.ID, "sku_id": listing.Variants[0].ID, "batch": "TEST-2", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}, ids.New().String(), 422)
+					rejectHold := func() {
+						t.Helper()
+						call("POST", canonical+"/vendor/inventory/reserve", session.AccessToken, map[string]any{"lot_id": retail.ID, "unit": "BAG", "qty": "1", "expires_at": time.Now().UTC().Add(time.Minute)}, ids.New().String(), 422)
+					}
+					rejectHold()
 					eventually(t, 60*time.Second, "safety report reaches Admin", func() bool {
 						mustStatus(t, adminRequest(t, p.gateway, reviewer, "GET", "/cases?kind=MODERATION&state=OPEN", nil, "", ""), 200).data(t, &cases)
 						return len(cases.Items) == 1
 					})
 					decide("MODERATION", "REMOVE")
+					verifyWarrantyAfterRetirement = func() {
+						t.Helper()
+						var preserved struct {
+							Orders []struct {
+								ID        string
+								Shipments []struct {
+									ID       string
+									Warranty *domainkit.ProductWarranty
+								}
+							}
+						}
+						call("GET", current+"/orders", otherCustomer, nil, "", 404)
+						record := call("GET", current+"/orders", customer, nil, "", 200)
+						record.data(t, &preserved)
+						if !bytes.Contains(record.body, []byte(`"recall_state":"RECALLED"`)) {
+							t.Fatal("recall absent after retirement")
+						}
+						for _, o := range preserved.Orders {
+							for _, s := range o.Shipments {
+								w := s.Warranty
+								if s.ID != firstShipment || w == nil || w.ID.String() != warranty {
+									continue
+								}
+								if w.Issuer != "Test manufacturer" || w.Terms != "Manufacturer terms apply" || w.End.Sub(w.Start) != 30*24*time.Hour || w.State != "ACTIVE" {
+									t.Fatal("manufacturer coverage changed after archival")
+								}
+								if len(w.Items) != 1 || w.Items[0].Batch != "FRESH" || w.Items[0].Quantity != "1" {
+									t.Fatal("replacement did not inherit coverage for one fresh bag")
+								}
+								for _, c := range w.Claims {
+									if c.ID.String() == filed.ID && c.State == "ACCEPTED" && c.Batch == "TEST-1" && len(c.History) >= 4 && c.History[len(c.History)-1].Detail == "Repair agreed" {
+										return
+									}
+								}
+							}
+						}
+						t.Fatal("buyer lost accepted product claim after retirement")
+					}
 					eventually(t, 60*time.Second, "buyer sees recall and retains claim", func() bool {
 						record := call("GET", current+"/orders", customer, nil, "", 200)
 						return bytes.Contains(record.body, []byte(`"recall_state":"RECALLED"`)) && bytes.Contains(record.body, []byte("Repair agreed"))
 					})
+					rejectHold()
 				}
 			}
 		}
@@ -1315,6 +1367,10 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	if len(aliases.Items) != 0 {
 		t.Fatal("retired category alias still visible")
 	}
+	if verifyWarrantyAfterRetirement == nil {
+		t.Fatal("product warranty route was skipped")
+	}
+	verifyWarrantyAfterRetirement()
 }
 
 // The test uses signed service identities and a disposable remedy policy.

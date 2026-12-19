@@ -47,7 +47,7 @@ func (s *svc) rentalContinuation(w http.ResponseWriter, r *http.Request) {
 		}
 		original := rec.Terms
 		total := original.Units + rec.AdditionalUnits
-		if rec.State != "OUT" || rec.EarlyReturn != nil || rec.Version != input.Version || rec.Digest != input.Digest || input.Units <= 0 || input.Units > original.Maximum-total {
+		if rec.ID == rec.Buyer || rec.State != "OUT" || rec.EarlyReturn != nil || rec.Version != input.Version || rec.Digest != input.Digest || input.Units <= 0 || input.Units > original.Maximum-total {
 			return rentalConflict()
 		}
 		t := original

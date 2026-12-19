@@ -83,6 +83,7 @@ func (j *plumbingJourney) staffedRepair(request string) {
 	assign(4, lead, 200)
 	replaced()
 	j.request(first.token, "GET", field+"/field-status", nil, 404)
+	j.request(lead.token, "POST", field+"/triage-evidence", map[string]int{"version": 5, "index": 0}, 404)
 	for actor, status := range map[string]int{first.token: 404, j.owner: 404, lead.token: 409} {
 		j.request(actor, "POST", visit+"check-in", map[string]any{"version": 5, "code": oldCode}, status)
 	}
@@ -112,6 +113,7 @@ func (j *plumbingJourney) staffedRepair(request string) {
 	j.request(j.owner, "POST", field+"/offline-review", map[string]any{"record_id": conflict["id"], "decision": "DISMISSED", "reason": "Older supply note already recorded"}, 200)
 	j.request(lead.token, "POST", visit+"check-in", map[string]any{"version": 6, "code": code}, 200)
 	j.request(lead.token, "POST", visit+"check-in", map[string]any{"version": 7, "code": code}, 409)
+	j.privateRepairEvidence(field, first.token, lead.token)
 	matched := false
 	for _, row := range j.request(j.owner, "GET", field+"/field-status", nil, 200)["records"].([]any) {
 		rec := row.(map[string]any)

@@ -109,6 +109,20 @@ func TestCommercialInvoices(t *testing.T) {
 	issue := map[string]any{"version": 1, "amount_minor": 1075}
 	expect(manage(path+"/issue", issue), 403)
 	exec("UPDATE auth_sessions SET provider_step_up_at=now() WHERE id=$1", session)
+	outstanding := func(role string) []any {
+		t.Helper()
+		r := k.ActorSession(owner, session, "GET", "/"+role+"/customers?workspace_id="+workspace+"&source=INVOICE", "", nil)
+		rows := expect(r, 200)["items"].([]any)
+		for _, key := range []string{"buyer_ref", "payment_ref", "issuer", "acceptance_ref", "account_id", "intent_ref", "allocation_ref"} {
+			if strings.Contains(string(r.Raw), key) {
+				t.Fatal("exposed finance or buyer identity", key)
+			}
+		}
+		return rows
+	}
+	if len(outstanding("vendor")) != 0 {
+		t.Fatal("draft invoice visible")
+	}
 	expect(manage(path+"/issue", map[string]int{"version": 1, "amount_minor": 1000}), 409)
 	expect(manage(path+"/issue", issue), 200)
 	expect(manage(path+"/issue", issue), 409)
@@ -121,6 +135,14 @@ func TestCommercialInvoices(t *testing.T) {
 	if e := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FROM outbox_events WHERE aggregate_id=$1 AND event_type='artisan.obligation.changed.v1'`, id).Scan(&notices); e != nil || notices != 1 {
 		t.Fatalf("reminders %v %v", notices, e)
 	}
+	due := outstanding("vendor")
+	if len(due) != 1 || len(outstanding("artisan")) != 0 {
+		t.Fatal("incorrect receivable scope")
+	}
+	entry := due[0].(map[string]any)
+	if entry["invoice_id"] != id || entry["transaction_id"] != order.String() || entry["outstanding_minor"] != 1075.0 || entry["state"] != "OVERDUE" {
+		t.Fatal("incorrect invoice summary", entry)
+	}
 	result := expect(get("invoices/"+id), 200)
 	if result["state"] != "OVERDUE" || result["outstanding_minor"] != 1075.0 || result["discount_minor"] != 100.0 || result["fee_minor"] != 40.0 {
 		t.Fatal(result)
@@ -129,9 +151,15 @@ func TestCommercialInvoices(t *testing.T) {
 	if v := expect(get("invoices/"+id), 200); v["verified_minor"] != 0.0 {
 		t.Fatal("unallocated payment counted", v)
 	}
+	if len(outstanding("vendor")) != 1 {
+		t.Fatal("unallocated payment closed receivable")
+	}
 	exec("UPDATE vendor_payment_operations SET allocation_ref=$1 WHERE hold_id=$2", ids.New(), hold)
 	if v := expect(get("invoices/"+id), 200); v["state"] != "COLLECTED" || v["outstanding_minor"] != 0.0 {
 		t.Fatal(v)
+	}
+	if len(outstanding("vendor")) != 0 {
+		t.Fatal("paid invoice outstanding")
 	}
 	exec("INSERT INTO vendor_order_authorities(order_id,wallet_ref,verification_ref,attestation_ref,approved_by) VALUES($1,$2,$3,$4,$5)", order, wallet, proof, ids.New(), owner)
 	read := "/finance/wallet-readback?workspace_id=" + workspace + "&authority_id="

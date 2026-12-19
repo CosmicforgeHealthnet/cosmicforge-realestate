@@ -45,12 +45,11 @@ func publicationRequirements(p productView, rule domainkit.ProviderPolicy) error
 	if (slices.Contains(p.Modes, "PREORDER") || slices.Contains(p.Modes, "MADE_TO_ORDER")) && (p.Supply == nil || p.Supply.LeadDays < 1) {
 		return apperrors.Unprocessable("LEAD_TIME_REQUIRED", "Supply an estimated lead time for future production.")
 	}
-	var condition, brand string
-	if len(rule.Brands) > 0 && (json.Unmarshal(p.Attributes["brand"], &brand) != nil || !slices.Contains(rule.Brands, brand)) {
-		return apperrors.Unprocessable("BRAND_RESTRICTED", "Choose a permitted brand for this type.")
+	if err := productRestrictions(p, rule); err != nil {
+		return err
 	}
 	if rule.Retired || rule.TypeID != p.Type || rule.Role != vendorRole || rule.SchemaVersion != p.SchemaVersion ||
-		json.Unmarshal(p.Attributes["condition"], &condition) != nil || !slices.Contains(rule.Conditions, condition) || !policySelection(p.Modes, rule.Modes) {
+		!policySelection(p.Modes, rule.Modes) {
 		return apperrors.Unprocessable("PUBLICATION_RESTRICTED", "Check the effective condition, listing modes and schema for this product type.")
 	}
 	if len(p.MediaIDs) == 0 || p.Region == "" || strings.TrimSpace(p.Description) == "" || strings.TrimSpace(p.Delivery) == "" || strings.TrimSpace(p.Returns) == "" || strings.TrimSpace(p.Warranty) == "" {

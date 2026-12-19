@@ -513,15 +513,16 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 			}
 			if i == 1 {
 				exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now()),($3,$4,now(),now(),now()+interval '1 hour',now())", sellerSession, seller, foreignSession, sellerID)
-				input.Site = &domainkit.SiteDelivery{DeliveryAppointment: domainkit.DeliveryAppointment{Start: time.Now().UTC().Add(-time.Second), End: time.Now().UTC().Add(45 * time.Minute), Loading: "VENDOR", Unloading: "RECIPIENT", Payer: "VENDOR"}, Instructions: "Meet site foreman at loading ramp 6"}
+				now := time.Now().UTC().Truncate(time.Microsecond)
+				input.Site = &domainkit.SiteDelivery{DeliveryAppointment: domainkit.DeliveryAppointment{Start: now.Add(-time.Second), End: now.Add(45 * time.Minute), Loading: "VENDOR", Unloading: "RECIPIENT", Payer: "VENDOR"}, Instructions: "Meet site foreman at loading ramp 6"}
 				expect(call(buy.Buyer, "commitments/delivery", input), 400)
 				input.Site.Consent = true
 				input.Site.Payer = "RECIPIENT"
 				expect(call(buy.Buyer, "commitments/delivery", input), 400)
 				input.Site.Payer = "VENDOR"
-				input.Site.End = time.Now().UTC().Add(18 * time.Hour)
+				input.Site.End = now.Add(18 * time.Hour)
 				expect(call(buy.Buyer, "commitments/delivery", input), 400)
-				input.Site.End = time.Now().UTC().Add(45 * time.Minute)
+				input.Site.End = now.Add(45 * time.Minute)
 			}
 			expect(call(foreign, "commitments/delivery", input), 404)
 			delivery := call(buy.Buyer, "commitments/delivery", input)
@@ -695,6 +696,11 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 			batch := slip.Data()["lots"].([]any)[0].(map[string]any)["batch"].(string)
 			cert := order.Data()["shipments"].([]any)[0].(map[string]any)["warranty"].(map[string]any)
 			wid := ids.MustParse(cert["id"].(string))
+			if !servicing {
+				step := ids.New()
+				exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", step, seller)
+				exerciseExtension(t, k, buy, seller, step, wid, sellerID, ids.New(), ids.New(), ids.ID{})
+			}
 			wc := domainkit.BuyerClaim{CommerceHoldRequest: buy, ClaimInput: domainkit.ClaimInput{Warranty: wid, Action: "submit", Batch: "unknown", Detail: "Bag tore along seam"}}
 			submit := func() domaintest.Response { return call(buy.Buyer, "claims", wc) }
 			expect(submit(), 409)

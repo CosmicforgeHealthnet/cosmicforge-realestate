@@ -103,7 +103,7 @@ func (s *svc) directoryImage(kind string) http.HandlerFunc {
 }
 
 func (s *svc) catalogueCategories(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "categories", nil, &domainkit.CategoryNavigation{}, []string{"role", "q", "category_key", "parent_id"})
+	s.directory(w, r, "categories", nil, &domainkit.CategoryNavigation{}, []string{"role", "q", "category_key", "parent_id", "locale"})
 }
 
 func (s *svc) publicRentals(w http.ResponseWriter, r *http.Request) {

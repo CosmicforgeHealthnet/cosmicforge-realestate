@@ -35,6 +35,7 @@ type SupplyStatus struct {
 	Remaining  string           `json:"remaining,omitempty"`
 }
 type SupplyDecision struct {
+	Usage  int64  `json:"usage_minutes,omitempty"`
 	ID     ids.ID `json:"id"`
 	Action string `json:"action"`
 	JobDecision
@@ -83,6 +84,17 @@ func (o SupplyOrder) Decide(action, digest, reason string, now time.Time) (Suppl
 	}
 	d := SupplyDecision{ID: ids.New(), Action: action, JobDecision: JobDecision{Version: p.Version, Digest: digest, Reason: reason}}
 	switch action {
+	case "CONFIRM_RENTAL", "RETURN_RENTAL":
+		if o.Action != ManagedRental || p.Invoice == nil || p.Invoice.Rental == nil || !p.Invoice.Valid(o) || digest != p.Invoice.Digest {
+			return SupplyDecision{}, SupplyConflict()
+		}
+		if action == "CONFIRM_RENTAL" {
+			if p.State != "PAYMENT_PENDING" || !o.RentalFundingConfirmed() || !now.Before(*o.Terms.Start) {
+				return SupplyDecision{}, SupplyConflict()
+			}
+		} else if (p.State != "OUT" && p.State != "OVERDUE" && p.State != "BREAKDOWN") || len(reason) < 5 {
+			return SupplyDecision{}, SupplyConflict()
+		}
 	case "ACCEPT", "DISPUTE":
 		if o.Terms.Claim != "" {
 			if !currentSupplyClaim(o, *p) || ClaimTransition(p.State, o.Terms.Claim, action) == "" || digest != p.Claim[len(p.Claim)-1].Digest || action == "DISPUTE" && len(reason) < 5 {
@@ -99,7 +111,7 @@ func (o SupplyOrder) Decide(action, digest, reason string, now time.Time) (Suppl
 			return SupplyDecision{}, SupplyConflict()
 		}
 	case "CANCEL":
-		if p.State != "RESERVED" || len(p.Deliveries) != 0 || digest != o.Digest || len(reason) < 5 {
+		if p.State != "RESERVED" && !(o.Action == ManagedRental && p.State == "HELD" && p.Invoice == nil) || len(p.Deliveries) != 0 || digest != o.Digest || len(reason) < 5 {
 			return SupplyDecision{}, SupplyConflict()
 		}
 	default:

@@ -256,6 +256,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/commerce-checkouts/{id}/replacements", s.collectReplacement)
 			r.Post("/commerce-checkouts/{id}/order-disputes", s.orderDispute)
 			r.Post("/commerce-checkouts/{id}/line-cancellations", s.requestLineCancellation)
+			r.Post("/commerce-checkouts/{id}/warranty-extensions", s.chooseExtension)
 			r.Post("/commerce-checkouts/{id}/warranty-handover", s.acceptWarrantyHandover)
 			r.Post("/commerce-checkouts/{id}/claims", s.productClaim)
 			r.Post("/commerce-checkouts/{id}/returns", s.requestReturn)

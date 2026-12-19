@@ -72,6 +72,8 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 		t.Fatal("missing approved design")
 	}
 	schedule.Digest = schedule.ComputeDigest()
+	var liveSchedule atomic.Value
+	liveSchedule.Store(schedule)
 	booking := ids.New()
 	photo := domainkit.ProjectPhoto{Request: ids.New(), Booking: booking, Digest: strings.Repeat("b", 64), Phase: "AFTER"}
 	outcome := domainkit.ProjectOutcome{Grant: grant.ID, Contract: grant.Contract, Schedule: schedule.Digest, DesignDigest: grant.DesignDigest, Currency: grant.Currency, Total: 65000, Lines: []domainkit.ProjectLineOutcome{
@@ -121,7 +123,7 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 			t.Error("wrong signed review path")
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": schedule})
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": liveSchedule.Load()})
 	}))
 	defer review.Close()
 	var err error
@@ -174,6 +176,27 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 		}
 		assertOwnerAftercare(t, h, o, other, p.ID, final+"/aftercare", result)
 		return
+	}
+	changed := schedule
+	changed.Version++
+	changed.Lines = append([]domainkit.ProjectLine(nil), schedule.Lines...)
+	changed.Variation = &domainkit.ProjectVariation{Previous: schedule.Digest, Reason: "Replace discontinued grade before invitation"}
+	changed.Lines[0].Specification = "Substitute sealed cement grade 42.5"
+	changed.Lines[0].Quantity = "999"
+	changed.Digest = changed.ComputeDigest()
+	liveSchedule.Store(changed)
+	h.expect(h.post(o, path+"/schedule", map[string]any{"version": changed.Version, "digest": changed.Digest}), 409, "")
+	changed.Lines = append([]domainkit.ProjectLine(nil), changed.Lines...)
+	changed.Lines[0].Quantity = schedule.Lines[0].Quantity
+	changed.Digest = changed.ComputeDigest()
+	liveSchedule.Store(changed)
+	h.expect(signed(platform.ProfessionalServicesService, "/schedule?digest="+changed.Digest), 409, "")
+	h.expect(h.post(o, path+"/schedule", map[string]any{"version": changed.Version, "digest": changed.Digest}), 200, "")
+	h.expect(signed(platform.ProfessionalServicesService, suffix), 409, "")
+	suffix = "/schedule?digest=" + changed.Digest
+	h.expect(signed(platform.ProfessionalServicesService, suffix), 200, "")
+	if h.count("SELECT count(*) FROM owner_project_schedule_history WHERE grant_id=$1 AND schedule->>'digest'=$2 AND replaced_by=$3", grant.ID, schedule.Digest, changed.Digest) != 1 {
+		t.Fatal("missing history")
 	}
 	h.expect(h.post(o, path+"/revoke", map[string]any{"version": grant.Version, "digest": grant.Digest, "reason": "Scope withdrawn"}), 200, "")
 	h.expect(signed(platform.ProfessionalServicesService, ""), 409, "")

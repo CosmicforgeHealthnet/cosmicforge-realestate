@@ -42,6 +42,7 @@ func (s *svc) authorizePickup(w http.ResponseWriter, r *http.Request) {
  JOIN vendor_pickup_windows w ON w.id=s.window_id
  WHERE s.id=$1 AND q.buyer_ref=$2 AND q.checkout_ref=$3 AND q.id=$4 AND q.digest=$5
  AND h.state='PAID' AND o.state IN ('PAID','PARTIAL') AND s.state IN ('PACKED','READY')
+ AND NOT EXISTS(SELECT FROM vendor_checkout_addresses WHERE hold_id=h.id)
  AND w.ends_at>clock_timestamp() AND w.closed_at IS NULL AND NOT EXISTS(SELECT FROM vendor_delivery_requests WHERE shipment_id=s.id)
  FOR UPDATE OF o,s`, in.Shipment, in.Buyer, in.Checkout, in.Quote, in.Digest).Scan(&out.Expires)
 			if errors.Is(err, pgx.ErrNoRows) {

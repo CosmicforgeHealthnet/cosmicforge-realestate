@@ -11,22 +11,26 @@ type ManufacturingConsent struct {
 	Terms     string `json:"terms_digest"`
 }
 type ManufacturingBacking struct {
-	Order      ids.ID  `json:"order_id"`
-	Quote      ids.ID  `json:"quote_id"`
-	Buyer      ids.ID  `json:"buyer_ref"`
-	Agreement  string  `json:"agreement_digest"`
-	Terms      string  `json:"terms_digest"`
-	Amount     int64   `json:"amount_minor"`
-	Deposit    int64   `json:"deposit_minor"`
-	Currency   string  `json:"currency"`
-	Intent     *ids.ID `json:"intent_id,omitempty"`
-	Allocation *ids.ID `json:"allocation_id,omitempty"`
-	State      string  `json:"state"`
-	Refunded   int64   `json:"refunded_minor"`
-	Fee        *int64  `json:"fee_minor,omitempty"`
-	Funded     bool    `json:"funding_confirmed"`
-	Reversed   bool    `json:"reversed"`
-	Protected  bool    `json:"protected"`
+	ReturnCase     *ids.ID `json:"return_case_id,omitempty"`
+	ReturnDigest   string  `json:"return_digest,omitempty"`
+	ReturnOutcome  string  `json:"return_outcome,omitempty"`
+	ReturnRefunded int64   `json:"return_refunded_minor,omitempty"`
+	Order          ids.ID  `json:"order_id"`
+	Quote          ids.ID  `json:"quote_id"`
+	Buyer          ids.ID  `json:"buyer_ref"`
+	Agreement      string  `json:"agreement_digest"`
+	Terms          string  `json:"terms_digest"`
+	Amount         int64   `json:"amount_minor"`
+	Deposit        int64   `json:"deposit_minor"`
+	Currency       string  `json:"currency"`
+	Intent         *ids.ID `json:"intent_id,omitempty"`
+	Allocation     *ids.ID `json:"allocation_id,omitempty"`
+	State          string  `json:"state"`
+	Refunded       int64   `json:"refunded_minor"`
+	Fee            *int64  `json:"fee_minor,omitempty"`
+	Funded         bool    `json:"funding_confirmed"`
+	Reversed       bool    `json:"reversed"`
+	Protected      bool    `json:"protected"`
 }
 
 type ManufacturingHandover struct {
