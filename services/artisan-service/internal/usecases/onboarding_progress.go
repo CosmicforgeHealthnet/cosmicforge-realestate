@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/shared/onboarding"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/shared/verification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -22,7 +24,7 @@ func registrationPaths() []map[string]any {
 			common = "BUSINESS_REGISTRATION"
 			fields = append(fields, "registration_country", "registration_registry", "registration_number")
 		}
-		required, optional := legalProofTypes(legal)
+		required, optional := (verification.Entity{LegalType: legal}).ProofTypes()
 		for i, roles := range [][]string{{vendorRole}, {Role}, {vendorRole, Role}} {
 			entry := map[string]any{
 				"label": []string{"Vendor", "Artisan", "Both"}[i], "roles": roles, "legal_type": legal,
@@ -35,7 +37,7 @@ func registrationPaths() []map[string]any {
 			}
 			entry["category_evidence_types"] = byRole
 			if legal == "BUSINESS" {
-				entry["business_forms"] = businessForms
+				entry["business_forms"] = onboarding.BusinessForms()
 			}
 			result = append(result, entry)
 		}

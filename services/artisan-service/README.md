@@ -58,3 +58,11 @@ Reusable cryptographic/auth/session primitives live under `shared/go/`, but pers
 - Public/client routes and internal service routes remain separate.
 - Service-to-service calls carry calling service identity, request ID, trace ID, and actor/domain context where applicable.
 - Deployment packaging uses Docker; Docker is not required for local development.
+
+## Domain rules and catalogue indexes
+
+The HTTP handlers and transaction coordination remain in `internal/usecases`. They call the registration and evidence checks in `internal/shared`, typed field validators in `internal/taxonomy/schemas`, volume pricing in `internal/vendor`, calendar and emergency dispatch policies in `internal/artisan`, and the fulfilment and legal-party checks in `internal/combined`. All packages share one Provider database and migration chain.
+
+[The seed manifest](catalogue/seed-manifest.json) pins the embedded source and generated review indexes. The [Vendor](catalogue/vendor/departments.json) and [Artisan](catalogue/artisan/departments.json) indexes distinguish cross-links from canonical types. [Schema groups](catalogue/schemas/index.json) associate type IDs with the template, schema version and a digest of the ordered attribute definitions. [Unit codes](catalogue/units/codes.json) come from the same seed. The indexes confer no publication rights.
+
+Run `python scripts/contracts/render_provider_inventory.py --check` from the repository root to verify the indexes and manifest. Run the same command without `--check` to regenerate them after a reviewed seed revision. Only the original checksummed taxonomy is imported.

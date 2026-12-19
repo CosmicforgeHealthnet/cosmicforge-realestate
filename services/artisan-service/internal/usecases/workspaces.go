@@ -4,21 +4,15 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"regexp"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/shared/onboarding"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/shared/verification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-)
-
-var (
-	registryCountryPattern = regexp.MustCompile(`^[A-Z]{2}$`)
-	registryCodePattern    = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,39}$`)
-	registryNumberPattern  = regexp.MustCompile(`^[A-Z0-9][A-Z0-9/-]{1,63}$`)
 )
 
 type workspaceLegalDetails struct {
@@ -42,7 +36,8 @@ func readWorkspaceLegalDetails(row pgx.Row) (workspaceLegalDetails, error) {
 	err := row.Scan(&details.ID, &details.LegalType, &details.LegalName, &details.RegistrationCountry,
 		&details.RegistrationRegistry, &details.RegistrationNumber, &details.BusinessForm, &details.Version)
 	if err == nil && details.BusinessForm != "" {
-		details.RequiredEvidence, _ = businessProofTypes(details.BusinessForm, details.RegistrationCountry, details.RegistrationRegistry)
+		entity := verification.Entity{LegalType: details.LegalType, BusinessForm: details.BusinessForm, Country: details.RegistrationCountry, Registry: details.RegistrationRegistry}
+		details.RequiredEvidence, _ = entity.ProofTypes()
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = apperrors.NotFound("WORKSPACE_NOT_FOUND", "The workspace was not found.")
@@ -87,26 +82,12 @@ func (s *svc) saveProviderWorkspace(w http.ResponseWriter, r *http.Request) {
 		if current.Version != in.ExpectedVersion {
 			return domainkit.Change{}, apperrors.Conflict("WORKSPACE_VERSION_CHANGED", "Reload the workspace before updating legal details.")
 		}
-		form := current.BusinessForm
-		if in.BusinessForm != nil {
-			form = *in.BusinessForm
-			if current.LegalType != "BUSINESS" || !supportedBusinessForm(form) {
-				return domainkit.Change{}, apperrors.InvalidRequest("Choose a supported business form on a Business workspace.")
-			}
-		}
-		name := strings.TrimSpace(in.LegalName)
-		country := strings.ToUpper(strings.TrimSpace(in.RegistrationCountry))
-		registry := strings.ToUpper(strings.TrimSpace(in.RegistrationRegistry))
-		number := strings.ToUpper(strings.TrimSpace(in.RegistrationNumber))
-		if len([]rune(name)) < 2 || len([]rune(name)) > 160 {
-			return domainkit.Change{}, apperrors.InvalidRequest("A legal name between 2 and 160 characters is required.")
-		}
-		if current.LegalType == "BUSINESS" {
-			if !registryCountryPattern.MatchString(country) || !registryCodePattern.MatchString(registry) || !registryNumberPattern.MatchString(number) {
-				return domainkit.Change{}, apperrors.InvalidRequest("Enter a registration country, registry and registration number.")
-			}
-		} else if country != "" || registry != "" || number != "" {
-			return domainkit.Change{}, apperrors.InvalidRequest("Business registry details are only valid for a Business workspace.")
+		registration, err := (onboarding.Registration{
+			Form: current.BusinessForm, Name: in.LegalName, Country: in.RegistrationCountry,
+			Registry: in.RegistrationRegistry, Number: in.RegistrationNumber,
+		}).Normalize(current.LegalType, in.BusinessForm)
+		if err != nil {
+			return domainkit.Change{}, err
 		}
 		var hasCase bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM provider_workspace_verification_cases WHERE workspace_id=$1)
@@ -117,7 +98,8 @@ func (s *svc) saveProviderWorkspace(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("LEGAL_DETAILS_IN_REVIEW", "Legal details are bound to an existing verification case.")
 		}
 		_, err = tx.Exec(ctx, `UPDATE provider_workspaces SET legal_name=$2,registration_country=nullif($3,''),registration_registry=nullif($4,''),
-			registration_number=nullif($5,''),business_form=nullif($6,''),version=version+1 WHERE id=$1`, id, name, country, registry, number, form)
+			registration_number=nullif($5,''),business_form=nullif($6,''),version=version+1 WHERE id=$1`, id, registration.Name, registration.Country,
+			registration.Registry, registration.Number, registration.Form)
 		if err != nil {
 			return domainkit.Change{}, err
 		}

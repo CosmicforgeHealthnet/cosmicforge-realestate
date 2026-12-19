@@ -8,27 +8,6 @@ import (
 	"strings"
 )
 
-// Public search accepts only typed, filterable public properties. Restrict
-// free text to product descriptors rather than enabling probes for arbitrary
-// notes, batch references, access instructions or private evidence.
-func (a Attribute) searchable() bool {
-	if !a.Filterable {
-		return false
-	}
-	switch a.Type {
-	case "string":
-		switch a.Key {
-		case "brand", "model", "country_of_origin", "manufacturer", "colour", "material", "grade", "configuration", "finish", "fabric", "equipment_brand", "style", "upholstery", "mattress_size":
-			return true
-		}
-		return false
-	case "integer", "boolean", "decimal", "enum", "enum_set", "date":
-		return a.Key != "access_requirements" && a.Key != "batch_ref"
-	default:
-		return false
-	}
-}
-
 func (n Node) FilterFields() ([]string, error) {
 	var fields []Attribute
 	if err := json.Unmarshal(n.Attributes, &fields); err != nil {
@@ -36,7 +15,7 @@ func (n Node) FilterFields() ([]string, error) {
 	}
 	keys := []string{}
 	for _, a := range fields {
-		if a.searchable() {
+		if a.Searchable() {
 			keys = append(keys, a.Key)
 		}
 	}
@@ -57,7 +36,7 @@ func (n Node) MatchFilter(raw string) (json.RawMessage, error) {
 	}
 	allowed := map[string]Attribute{}
 	for _, a := range fields {
-		if a.searchable() {
+		if a.Searchable() {
 			allowed[a.Key] = a
 		}
 	}
@@ -75,7 +54,7 @@ func (n Node) MatchFilter(raw string) (json.RawMessage, error) {
 		}
 		a, ok := allowed[k]
 		var value json.RawMessage
-		if !ok || d.Decode(&value) != nil || !a.valid(value) || a.Type == "string" && len(value) > 162 {
+		if !ok || d.Decode(&value) != nil || !a.Valid(value) || a.Type == "string" && len(value) > 162 {
 			return nil, invalid
 		}
 		values[k] = value

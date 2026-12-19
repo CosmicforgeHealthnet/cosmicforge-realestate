@@ -16,6 +16,54 @@ def read(path):
     return path.read_text(encoding="utf-8")
 
 
+def catalogue_indexes():
+    """Publish review indexes from the one embedded seed without copying the listings."""
+    folder = PROVIDER / "catalogue"
+    source = folder / "provider-taxonomy-1.1.0.json"
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    if digest != read(source.with_suffix(".sha256")).split()[0]:
+        raise ValueError("Pinned catalogue checksum mismatch")
+    seed = json.loads(read(source))
+    manifest = {k: seed[k] for k in ("format", "version", "status", "counts")}
+    manifest.update({"source": source.name, "sha256": digest, "indexes": {}})
+    units = seed["unit_codes"]
+    if not units or len(set(units)) != len(units) or any(not item.strip() for item in units):
+        raise ValueError("Expected distinct unit codes")
+    indexes = {"units/codes.json": units}
+    templates = {}
+    for role, level in (("VENDOR", "PRODUCT_TYPE"), ("ARTISAN", "SERVICE_TYPE")):
+        nodes = [node for node in seed["nodes"] if node["role"] == role]
+        departments = {}
+        for node in nodes:
+            if node["level"] == "DEPARTMENT":
+                departments[node["key"]] = {k: node[k] for k in ("id", "key", "name")}
+                departments[node["key"]]["counts"] = Counter()
+        for node in nodes:
+            if node["level"] == "DEPARTMENT":
+                continue
+            key = "/".join(node["key"].split("/")[:2])
+            departments[key]["counts"][node["level"]] += 1
+            if node["level"] == level:
+                fields = node["attributes"]
+                # Count the actual versions and field sets. A template name alone
+                # is insufficient to identify category-specific overrides.
+                schema = json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()
+                group = (role, node["attribute_template"], node["schema_version"], hashlib.sha256(schema).hexdigest())
+                templates.setdefault(group, []).append(node["id"])
+        if sum(d["counts"][level] for d in departments.values()) != seed["counts"][role + "_types"]:
+            raise ValueError("Unaccounted canonical leaves for " + role)
+        indexes[role.lower() + "/departments.json"] = list(departments.values())
+    indexes["schemas/index.json"] = [
+        {"role": role, "template": template, "version": version,
+         "fields_sha256": checksum, "canonical_type_ids": ids}
+        for (role, template, version, checksum), ids in sorted(templates.items())]
+    for name, value in indexes.items():
+        content = json.dumps(value, indent=2, ensure_ascii=False) + "\n"
+        manifest["indexes"][name] = hashlib.sha256(content.encode()).hexdigest()
+        yield folder / name, content
+    yield folder / "seed-manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+
+
 def migrations():
     result = {}
     for folder in sorted((ROOT / "services").glob("*/migrations")):
@@ -170,4 +218,11 @@ if __name__ == "__main__":
             raise SystemExit("Run python scripts/contracts/render_provider_inventory.py and review the diff")
     else:
         output.write_text(body, encoding="utf-8", newline="\n")
+    for path, content in catalogue_indexes():
+        if args.check:
+            if not path.is_file() or path.read_bytes() != content.encode():
+                raise SystemExit(f"Regenerate catalogue index {path.name}")
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content.encode())
     print(json.dumps(data["counts"]))

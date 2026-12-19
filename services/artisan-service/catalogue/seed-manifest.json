@@ -1,0 +1,25 @@
+{
+  "format": "cosmicforge-taxonomy-seed",
+  "version": "1.1.0",
+  "status": "IMPLEMENTATION_BASELINE_NOT_LIVE_APPROVAL",
+  "counts": {
+    "VENDOR_departments": 9,
+    "VENDOR_categories": 78,
+    "VENDOR_subcategories": 155,
+    "VENDOR_types": 802,
+    "VENDOR_cross_links": 22,
+    "ARTISAN_departments": 8,
+    "ARTISAN_categories": 44,
+    "ARTISAN_subcategories": 49,
+    "ARTISAN_types": 287,
+    "ARTISAN_cross_links": 1
+  },
+  "source": "provider-taxonomy-1.1.0.json",
+  "sha256": "23c564981985dc09437811d01fe9849aab220c4e3cf5798d568f22aa1a3b3903",
+  "indexes": {
+    "units/codes.json": "097c6983b08a42a17bdd3d50b63d2e1eb383f8362974fa60289b95c41b8e91fd",
+    "vendor/departments.json": "e4978b0d358256209adc71effc6ca3cd194e21b061b7923a5244c0021c629c22",
+    "artisan/departments.json": "f5cba073c7bc6b498b6baf981222302f83b4818e2404f8cd737bc0caff601bac",
+    "schemas/index.json": "602bbcb8e96e09f68ff83934688fd51f13e39c099ec53a6a8908a96e9c357bbd"
+  }
+}

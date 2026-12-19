@@ -59,7 +59,7 @@ func (n Node) ValidateVariants(axes []map[string]json.RawMessage) error {
 		normalized := map[string]string{}
 		for key, raw := range values {
 			a := types[key]
-			if !slices.Contains(allowed, key) || axes[0][key] == nil || !a.valid(raw) {
+			if !slices.Contains(allowed, key) || axes[0][key] == nil || !a.Valid(raw) {
 				return fmt.Errorf("choose a supported variant field and value for this product type")
 			}
 			switch a.Type {

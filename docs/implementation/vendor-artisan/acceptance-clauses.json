@@ -202,7 +202,8 @@
         "services/artisan-service/internal/usecases/onboarding.go",
         "services/artisan-service/internal/usecases/onboarding_progress.go",
         "services/artisan-service/internal/usecases/onboarding_categories.go",
-        "services/artisan-service/internal/usecases/reapplication.go"
+        "services/artisan-service/internal/usecases/reapplication.go",
+        "services/artisan-service/internal/shared/onboarding/registration.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/onboarding": {
@@ -295,7 +296,8 @@
         "services/artisan-service/internal/usecases/reapplication.go",
         "services/artisan-service/internal/usecases/proof_appeals.go",
         "services/artisan-service/internal/usecases/registration_correction.go",
-        "services/artisan-service/internal/usecases/onboarding_progress.go"
+        "services/artisan-service/internal/usecases/onboarding_progress.go",
+        "services/artisan-service/internal/shared/verification/evidence.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/onboarding/{id}/requirements": {
@@ -1505,7 +1507,8 @@
         "services/artisan-service/internal/usecases/discovery.go",
         "services/artisan-service/catalogue/filters.go",
         "services/artisan-service/internal/usecases/public_products.go",
-        "services/artisan-service/internal/usecases/service_publication.go"
+        "services/artisan-service/internal/usecases/service_publication.go",
+        "services/artisan-service/internal/taxonomy/schemas/attributes.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/brands": {
@@ -2185,7 +2188,8 @@
         "services/artisan-service/internal/usecases/coupons.go",
         "services/artisan-service/internal/usecases/wholesale.go",
         "services/marketplace-service/internal/customer/commerce_terms.go",
-        "services/marketplace-service/internal/customer/combined.go"
+        "services/marketplace-service/internal/customer/combined.go",
+        "services/artisan-service/internal/vendor/pricing.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/vendor/coupons": {
@@ -5462,7 +5466,8 @@
         "services/artisan-service/internal/usecases/service_matching.go",
         "services/artisan-service/internal/usecases/service_publication.go",
         "services/artisan-service/internal/usecases/service_calendar.go",
-        "services/marketplace-service/internal/customer/products.go"
+        "services/marketplace-service/internal/customer/products.go",
+        "services/artisan-service/internal/artisan/emergency/dispatch.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/artisan/calendar": {
@@ -5562,7 +5567,8 @@
         "services/artisan-service/internal/usecases/slot_rosters.go",
         "services/artisan-service/internal/usecases/insurance_checks.go",
         "services/marketplace-service/internal/customer/service_contracts.go",
-        "shared/go/domainkit/contracts.go"
+        "shared/go/domainkit/contracts.go",
+        "services/artisan-service/internal/artisan/recurring/schedule.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/artisan/bookings": {
@@ -6120,7 +6126,8 @@
         "services/artisan-service/internal/usecases/combined_crews.go",
         "services/artisan-service/internal/usecases/operator_packages.go",
         "services/artisan-service/internal/usecases/package_maintenance.go",
-        "services/artisan-service/internal/usecases/combined_remedies.go"
+        "services/artisan-service/internal/usecases/combined_remedies.go",
+        "services/artisan-service/internal/combined/package.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/combined/installation-earnings": {
@@ -8891,7 +8898,14 @@
       ],
       "files": [
         "services/artisan-service/internal/usecases/artisan.go",
-        "services/artisan-service/internal/usecases/provider_sessions.go"
+        "services/artisan-service/internal/usecases/provider_sessions.go",
+        "services/artisan-service/internal/shared/onboarding/registration.go",
+        "services/artisan-service/internal/shared/verification/evidence.go",
+        "services/artisan-service/internal/taxonomy/schemas/attributes.go",
+        "services/artisan-service/internal/vendor/pricing.go",
+        "services/artisan-service/internal/artisan/emergency/dispatch.go",
+        "services/artisan-service/internal/artisan/recurring/schedule.go",
+        "services/artisan-service/internal/combined/package.go"
       ],
       "provider_operations": {
         "DELETE /api/v1/vendor-artisan/auth/sessions/{id}": {
@@ -9983,7 +9997,10 @@
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/artisan-service/tests/integration/provider_onboarding_test.go",
         "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestRegistrationNormalization": "services/artisan-service/internal/shared/onboarding/registration_test.go",
+        "TestRegistrationRejections": "services/artisan-service/internal/shared/onboarding/registration_test.go",
+        "TestRegistryNumberBoundaries": "services/artisan-service/internal/shared/onboarding/registration_test.go"
       },
       "clauses": {
         "VA03-01.01": {
@@ -10222,7 +10239,9 @@
         "TestDeclaredBusinessForms": "services/artisan-service/tests/integration/business_forms_test.go",
         "TestConflictingRegistrationCorrection": "services/artisan-service/tests/integration/registration_correction_test.go",
         "TestCommonBusinessProofRevocation": "services/artisan-service/tests/integration/common_kyb_test.go",
-        "TestEvidenceSignalsPreserveOtherGrant": "services/artisan-service/tests/integration/grants_test.go"
+        "TestEvidenceSignalsPreserveOtherGrant": "services/artisan-service/tests/integration/grants_test.go",
+        "TestEntityProofTypes": "services/artisan-service/internal/shared/verification/evidence_test.go",
+        "TestEntityRejectsUnrelatedProofFirst": "services/artisan-service/internal/shared/verification/evidence_test.go"
       },
       "clauses": {
         "VA04-01.01": {
@@ -11016,7 +11035,8 @@
         "TestProviderCatalogueImportsPinnedDraftIdempotently": "services/artisan-service/tests/integration/provider_catalogue_test.go",
         "TestCatalogueRejectsMalformedHierarchy": "services/artisan-service/catalogue/attributes_test.go",
         "TestCanonicalAttributeSchemas": "services/artisan-service/catalogue/attributes_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCatalogueSchemaValueAndVisibility": "services/artisan-service/internal/taxonomy/schemas/attributes_test.go"
       },
       "clauses": {
         "VA07-01.01": {
@@ -12151,7 +12171,10 @@
         "TestMixedCheckoutPriceBasis": "services/marketplace-service/internal/customer/commerce_policy_test.go",
         "TestWholesalePrices": "services/artisan-service/tests/integration/wholesale_test.go",
         "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
-        "TestWholesaleCollection": "services/payment-service/tests/integration/combined_test.go"
+        "TestWholesaleCollection": "services/payment-service/tests/integration/combined_test.go",
+        "TestVolumeScheduleFractionalPricing": "services/artisan-service/internal/vendor/pricing_test.go",
+        "TestVolumeScheduleOrderBounds": "services/artisan-service/internal/vendor/pricing_test.go",
+        "TestVolumeScheduleInvalidTerms": "services/artisan-service/internal/vendor/pricing_test.go"
       },
       "clauses": {
         "VA11-01.01": {
@@ -16269,7 +16292,10 @@
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go"
+        "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
+        "TestDispatchEscalation": "services/artisan-service/internal/artisan/emergency/dispatch_test.go",
+        "TestDispatchAcceptedEstimate": "services/artisan-service/internal/artisan/emergency/dispatch_test.go",
+        "TestCalloutLimits": "services/artisan-service/internal/artisan/emergency/dispatch_test.go"
       },
       "clauses": {
         "VA28-01.01": {
@@ -16439,7 +16465,10 @@
         "TestMaintenancePackage": "services/artisan-service/tests/integration/combined_test.go",
         "TestProviderCoverage": "services/artisan-service/tests/integration/insurance_test.go",
         "TestScheduledPeriod": "services/payment-service/tests/integration/period_wallet_test.go",
-        "TestScheduledPeriodConsent": "services/marketplace-service/tests/integration/booking_payment_test.go"
+        "TestScheduledPeriodConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
+        "TestScheduleCalendarAnchors": "services/artisan-service/internal/artisan/recurring/schedule_test.go",
+        "TestScheduleDaylightSaving": "services/artisan-service/internal/artisan/recurring/schedule_test.go",
+        "TestScheduleBoundaries": "services/artisan-service/internal/artisan/recurring/schedule_test.go"
       },
       "clauses": {
         "VA29-01.01": {
@@ -17326,7 +17355,9 @@
         "TestMaintenanceCollection": "services/payment-service/tests/integration/combined_test.go",
         "TestMaintenanceCheckout": "services/marketplace-service/tests/integration/combined_test.go",
         "TestMaintenancePackage": "services/artisan-service/tests/integration/combined_test.go",
-        "TestOperatorRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go"
+        "TestOperatorRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
+        "TestPackagePartyCompatibility": "services/artisan-service/internal/combined/package_test.go",
+        "TestPackageFulfilment": "services/artisan-service/internal/combined/package_test.go"
       },
       "clauses": {
         "VA33-01.01": {
@@ -22260,9 +22291,26 @@
     "VA52-01": {
       "section_ref": "52",
       "source_line": 1247,
-      "evidence": "Both prefixes passed on real processes with legacy account and session authority retained. Source rename and final restore evidence remain gated by J39.",
+      "evidence": "Separate packages implement membership intake, verification rules, taxonomy field validation, Vendor pricing, Artisan recurrence and dispatch, and combined package commitments. Schema and unit indexes derive from one pinned seed. The source and image name remain subject to J39.",
       "test_sources": {
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestRegistrationNormalization": "services/artisan-service/internal/shared/onboarding/registration_test.go",
+        "TestRegistrationRejections": "services/artisan-service/internal/shared/onboarding/registration_test.go",
+        "TestRegistryNumberBoundaries": "services/artisan-service/internal/shared/onboarding/registration_test.go",
+        "TestEntityProofTypes": "services/artisan-service/internal/shared/verification/evidence_test.go",
+        "TestEntityRejectsUnrelatedProofFirst": "services/artisan-service/internal/shared/verification/evidence_test.go",
+        "TestCatalogueSchemaValueAndVisibility": "services/artisan-service/internal/taxonomy/schemas/attributes_test.go",
+        "TestVolumeScheduleFractionalPricing": "services/artisan-service/internal/vendor/pricing_test.go",
+        "TestVolumeScheduleOrderBounds": "services/artisan-service/internal/vendor/pricing_test.go",
+        "TestVolumeScheduleInvalidTerms": "services/artisan-service/internal/vendor/pricing_test.go",
+        "TestDispatchEscalation": "services/artisan-service/internal/artisan/emergency/dispatch_test.go",
+        "TestDispatchAcceptedEstimate": "services/artisan-service/internal/artisan/emergency/dispatch_test.go",
+        "TestCalloutLimits": "services/artisan-service/internal/artisan/emergency/dispatch_test.go",
+        "TestScheduleCalendarAnchors": "services/artisan-service/internal/artisan/recurring/schedule_test.go",
+        "TestScheduleDaylightSaving": "services/artisan-service/internal/artisan/recurring/schedule_test.go",
+        "TestScheduleBoundaries": "services/artisan-service/internal/artisan/recurring/schedule_test.go",
+        "TestPackagePartyCompatibility": "services/artisan-service/internal/combined/package_test.go",
+        "TestPackageFulfilment": "services/artisan-service/internal/combined/package_test.go"
       },
       "clauses": {
         "VA52-01.01": {
@@ -23418,6 +23466,13 @@
         "services/artisan-service/cmd/migrate/main.go",
         "services/artisan-service/internal/usecases/artisan.go",
         "services/artisan-service/internal/usecases/provider_sessions.go",
+        "services/artisan-service/internal/shared/onboarding/registration.go",
+        "services/artisan-service/internal/shared/verification/evidence.go",
+        "services/artisan-service/internal/taxonomy/schemas/attributes.go",
+        "services/artisan-service/internal/vendor/pricing.go",
+        "services/artisan-service/internal/artisan/emergency/dispatch.go",
+        "services/artisan-service/internal/artisan/recurring/schedule.go",
+        "services/artisan-service/internal/combined/package.go",
         "services/artisan-service/internal/usecases/reconciliation.go",
         "services/artisan-service/internal/usecases/field_sync.go",
         "services/artisan-service/internal/usecases/staff.go",
@@ -23512,12 +23567,14 @@
         "services/artisan-service/internal/usecases/onboarding_progress.go",
         "services/artisan-service/internal/usecases/onboarding_categories.go",
         "services/artisan-service/internal/usecases/reapplication.go",
+        "services/artisan-service/internal/shared/onboarding/registration.go",
         "services/artisan-service/internal/usecases/legal_evidence.go",
         "services/artisan-service/internal/usecases/workspace_verification.go",
         "services/artisan-service/internal/usecases/workspace_verification_uploads.go",
         "services/artisan-service/internal/usecases/workspaces.go",
         "services/artisan-service/internal/usecases/proof_appeals.go",
         "services/artisan-service/internal/usecases/registration_correction.go",
+        "services/artisan-service/internal/shared/verification/evidence.go",
         "services/artisan-service/internal/usecases/worker_checks.go",
         "services/artisan-service/internal/usecases/evidence_signals.go",
         "services/artisan-service/internal/usecases/expiry.go",
@@ -23545,12 +23602,14 @@
         "services/artisan-service/internal/usecases/onboarding_progress.go",
         "services/artisan-service/internal/usecases/onboarding_categories.go",
         "services/artisan-service/internal/usecases/reapplication.go",
+        "services/artisan-service/internal/shared/onboarding/registration.go",
         "services/artisan-service/internal/usecases/legal_evidence.go",
         "services/artisan-service/internal/usecases/workspace_verification.go",
         "services/artisan-service/internal/usecases/workspace_verification_uploads.go",
         "services/artisan-service/internal/usecases/workspaces.go",
         "services/artisan-service/internal/usecases/proof_appeals.go",
         "services/artisan-service/internal/usecases/registration_correction.go",
+        "services/artisan-service/internal/shared/verification/evidence.go",
         "services/artisan-service/internal/usecases/grants.go",
         "services/artisan-service/internal/usecases/eligibility.go",
         "services/artisan-service/internal/usecases/expiry.go",
@@ -23647,6 +23706,7 @@
         "services/artisan-service/internal/usecases/proof_appeals.go",
         "services/artisan-service/internal/usecases/registration_correction.go",
         "services/artisan-service/internal/usecases/onboarding_progress.go",
+        "services/artisan-service/internal/shared/verification/evidence.go",
         "services/artisan-service/internal/usecases/grants.go",
         "services/artisan-service/internal/usecases/eligibility.go",
         "services/artisan-service/internal/usecases/expiry.go",
@@ -23772,6 +23832,7 @@
         "services/artisan-service/catalogue/filters.go",
         "services/artisan-service/internal/usecases/public_products.go",
         "services/artisan-service/internal/usecases/service_publication.go",
+        "services/artisan-service/internal/taxonomy/schemas/attributes.go",
         "services/artisan-service/internal/usecases/product_publication.go",
         "services/admin-service/internal/usecases/provider_policy.go",
         "services/artisan-service/internal/usecases/moderation_evidence.go"
@@ -23808,6 +23869,7 @@
         "services/artisan-service/catalogue/filters.go",
         "services/artisan-service/internal/usecases/public_products.go",
         "services/artisan-service/internal/usecases/service_publication.go",
+        "services/artisan-service/internal/taxonomy/schemas/attributes.go",
         "services/artisan-service/internal/usecases/product_publication.go",
         "services/admin-service/internal/usecases/provider_policy.go",
         "services/artisan-service/internal/usecases/moderation_evidence.go",
@@ -23962,6 +24024,7 @@
         "services/artisan-service/internal/usecases/wholesale.go",
         "services/marketplace-service/internal/customer/commerce_terms.go",
         "services/marketplace-service/internal/customer/combined.go",
+        "services/artisan-service/internal/vendor/pricing.go",
         "services/artisan-service/internal/usecases/booking_payment.go",
         "services/artisan-service/internal/usecases/booking_payment_sync.go",
         "services/artisan-service/internal/usecases/goods_payment.go",
@@ -24902,7 +24965,8 @@
         "services/artisan-service/internal/usecases/service_matching.go",
         "services/artisan-service/internal/usecases/service_publication.go",
         "services/artisan-service/internal/usecases/service_calendar.go",
-        "services/marketplace-service/internal/customer/products.go"
+        "services/marketplace-service/internal/customer/products.go",
+        "services/artisan-service/internal/artisan/emergency/dispatch.go"
       ]
     },
     "J31": {
@@ -24936,6 +25000,7 @@
         "services/artisan-service/internal/usecases/insurance_checks.go",
         "services/marketplace-service/internal/customer/service_contracts.go",
         "shared/go/domainkit/contracts.go",
+        "services/artisan-service/internal/artisan/recurring/schedule.go",
         "services/artisan-service/internal/usecases/business_payment.go",
         "services/artisan-service/internal/usecases/managed_supply.go",
         "services/artisan-service/internal/usecases/managed_fulfillment.go",
@@ -25236,6 +25301,7 @@
         "services/artisan-service/internal/usecases/operator_packages.go",
         "services/artisan-service/internal/usecases/package_maintenance.go",
         "services/artisan-service/internal/usecases/combined_remedies.go",
+        "services/artisan-service/internal/combined/package.go",
         "services/artisan-service/internal/usecases/booking_payment.go",
         "services/artisan-service/internal/usecases/booking_payment_sync.go",
         "services/artisan-service/internal/usecases/pos_payment.go",
@@ -25412,6 +25478,13 @@
         "services/artisan-service/cmd/migrate/main.go",
         "services/artisan-service/internal/usecases/artisan.go",
         "services/artisan-service/internal/usecases/provider_sessions.go",
+        "services/artisan-service/internal/shared/onboarding/registration.go",
+        "services/artisan-service/internal/shared/verification/evidence.go",
+        "services/artisan-service/internal/taxonomy/schemas/attributes.go",
+        "services/artisan-service/internal/vendor/pricing.go",
+        "services/artisan-service/internal/artisan/emergency/dispatch.go",
+        "services/artisan-service/internal/artisan/recurring/schedule.go",
+        "services/artisan-service/internal/combined/package.go",
         "services/artisan-service/internal/usecases/reconciliation.go",
         "services/artisan-service/internal/usecases/field_sync.go",
         "services/artisan-service/internal/usecases/staff.go",
@@ -25635,6 +25708,13 @@
       "implementation_files": [
         "services/artisan-service/internal/usecases/artisan.go",
         "services/artisan-service/internal/usecases/provider_sessions.go",
+        "services/artisan-service/internal/shared/onboarding/registration.go",
+        "services/artisan-service/internal/shared/verification/evidence.go",
+        "services/artisan-service/internal/taxonomy/schemas/attributes.go",
+        "services/artisan-service/internal/vendor/pricing.go",
+        "services/artisan-service/internal/artisan/emergency/dispatch.go",
+        "services/artisan-service/internal/artisan/recurring/schedule.go",
+        "services/artisan-service/internal/combined/package.go",
         "services/artisan-service/internal/usecases/recovery.go",
         "services/artisan-service/internal/usecases/activity_notices.go",
         "services/artisan-service/internal/usecases/quote_expiry.go",

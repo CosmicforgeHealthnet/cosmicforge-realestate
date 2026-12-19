@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"math/big"
 	"net/http"
 	"strings"
 	"time"
@@ -12,18 +11,14 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/catalogue"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/vendor"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
 
-// Each tier covers the interval after the preceding threshold through its
-// inclusive upper bound. Only the last tier may be unbounded.
-type volumeTier struct {
-	Through string `json:"through_qty,omitempty"`
-	Price   int64  `json:"unit_price_minor"`
-}
+type volumeTier = vendor.VolumeTier
 
 type priceBook struct {
 	sellingTerms
@@ -38,84 +33,18 @@ type priceBook struct {
 	Tiers          []volumeTier `json:"tiers"`
 }
 
+func (b priceBook) schedule() vendor.VolumeSchedule {
+	return vendor.VolumeSchedule{
+		Mode: b.Mode, Unit: b.Unit, Tiers: b.Tiers, Minimum: b.Minimum, Wholesale: b.Wholesale, Starts: b.Starts, Ends: b.Ends,
+	}
+}
+
 func (b priceBook) validate() error {
-	if (b.Mode != "ALL_UNITS" && b.Mode != "MARGINAL") || len(b.Tiers) == 0 || len(b.Tiers) > 100 {
-		return apperrors.InvalidRequest("Choose ALL_UNITS or MARGINAL with one to 100 tiers.")
-	}
-	if b.Wholesale && b.Minimum == "" || b.Minimum != "" && !validStockQuantity(b.Minimum, b.Unit) {
-		return apperrors.InvalidRequest("Specify a minimum quantity in the SKU unit.")
-	}
-	if b.Starts != nil && b.Ends != nil && !b.Ends.After(*b.Starts) {
-		return apperrors.InvalidRequest("The selling period must end after it starts.")
-	}
-	last := new(big.Rat)
-	for i, tier := range b.Tiers {
-		if tier.Price <= 0 {
-			return apperrors.InvalidRequest("Tier prices must be positive minor-unit amounts.")
-		}
-		if i == len(b.Tiers)-1 && tier.Through == "" {
-			continue
-		}
-		if !validStockQuantity(tier.Through, b.Unit) {
-			return apperrors.InvalidRequest("Use positive tier thresholds in the SKU unit.")
-		}
-		limit, _ := new(big.Rat).SetString(tier.Through)
-		if limit.Cmp(last) <= 0 {
-			return apperrors.InvalidRequest("Tier thresholds must increase strictly.")
-		}
-		if i == len(b.Tiers)-1 && b.Minimum != "" {
-			minimum, _ := new(big.Rat).SetString(b.Minimum)
-			if limit.Cmp(minimum) < 0 {
-				return apperrors.InvalidRequest("The final quantity must include the minimum order.")
-			}
-		}
-		last = limit
-	}
-	return nil
+	return b.schedule().Validate()
 }
 
 func (b priceBook) subtotal(quantity string) (int64, error) {
-	if err := b.validate(); err != nil {
-		return 0, err
-	}
-	if !validStockQuantity(quantity, b.Unit) {
-		return 0, apperrors.InvalidRequest("Enter a positive quantity in the SKU unit.")
-	}
-	qty, _ := new(big.Rat).SetString(quantity)
-	if b.Minimum != "" {
-		minQty, _ := new(big.Rat).SetString(b.Minimum)
-		if qty.Cmp(minQty) < 0 {
-			return 0, apperrors.Unprocessable("MINIMUM_ORDER", "The requested quantity is below the minimum order.")
-		}
-	}
-	previous, total := new(big.Rat), new(big.Rat)
-	for _, tier := range b.Tiers {
-		end := qty
-		if tier.Through != "" {
-			limit, _ := new(big.Rat).SetString(tier.Through)
-			if limit.Cmp(qty) < 0 {
-				end = limit
-			}
-		}
-		if b.Mode == "MARGINAL" {
-			units := new(big.Rat).Sub(end, previous)
-			total.Add(total, units.Mul(units, big.NewRat(tier.Price, 1)))
-		}
-		if end.Cmp(qty) == 0 {
-			if b.Mode == "ALL_UNITS" {
-				total.Mul(qty, big.NewRat(tier.Price, 1))
-			}
-			// Sum exact tier amounts before rounding half up once per line.
-			total.Add(total, big.NewRat(1, 2))
-			minor := new(big.Int).Quo(total.Num(), total.Denom())
-			if !minor.IsInt64() || minor.Sign() <= 0 {
-				return 0, apperrors.InvalidRequest("The subtotal is outside the supported monetary range.")
-			}
-			return minor.Int64(), nil
-		}
-		previous = end
-	}
-	return 0, apperrors.Unprocessable("VOLUME_LIMIT", "The requested quantity exceeds the maximum tier.")
+	return b.schedule().Subtotal(quantity)
 }
 
 // Only an explicit company pricing grant can delegate a price change.

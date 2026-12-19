@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/shared/onboarding"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -114,8 +114,9 @@ func (s *svc) correctRegistration(w http.ResponseWriter, r *http.Request) {
 		if previous.Requirement != "BUSINESS_REGISTRATION" || previous.VerificationID == nil || *previous.VerificationID != input.Proof {
 			return stale
 		}
-		input.Number = strings.ToUpper(strings.TrimSpace(input.Number))
-		if !registryNumberPattern.MatchString(input.Number) || len(input.Types) == 0 {
+		var validNumber bool
+		input.Number, validNumber = onboarding.NormalizeNumber(input.Number)
+		if !validNumber || len(input.Types) == 0 {
 			return apperrors.InvalidRequest("Provide a corrected registration number and a fresh classified dossier.")
 		}
 		for _, media := range input.Media {

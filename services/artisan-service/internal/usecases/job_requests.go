@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/artisan/emergency"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -36,7 +37,7 @@ func scanJob(row pgx.Row) (domainkit.JobRequest, error) {
 	var j domainkit.JobRequest
 	err := row.Scan(&j.ID, &j.State, &j.Version, &j.Demand, &j.Assessment, &j.Reason, &j.Booking, &j.AcceptedQuoteDigest, &j.Quotes, &j.Dispatch)
 	if err == nil {
-		describeDispatch(&j, time.Now().UTC())
+		emergency.DescribeDispatch(&j, time.Now().UTC())
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return j, missingJob()
@@ -345,7 +346,7 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 					if e != nil && !errors.Is(e, pgx.ErrNoRows) {
 						return domainkit.Change{}, e
 					}
-					if j.Demand.Urgent != nil && !validCallout(j.Demand, estimate, total, s.rt.Now()) {
+					if j.Demand.Urgent != nil && !emergency.ValidCallout(j.Demand, estimate, total, s.rt.Now()) {
 						return domainkit.Change{}, jobChanged()
 					}
 					if !estimate.Until.After(s.rt.Now()) || !estimate.Start.After(estimate.Until) || estimate.Start.Add(time.Duration(estimate.Duration)*time.Minute).After(j.Demand.Deadline) || len(j.Quotes) >= 20 {

@@ -1,0 +1,83 @@
+[
+  {
+    "id": "febb36f5-102e-5051-a597-bdaf4ee010a4",
+    "key": "artisan/building-construction-trades",
+    "name": "Building & Construction Trades",
+    "counts": {
+      "CATEGORY": 9,
+      "SUBCATEGORY": 9,
+      "SERVICE_TYPE": 56
+    }
+  },
+  {
+    "id": "bb786d89-294d-5e38-b581-09b110381665",
+    "key": "artisan/finishing-interior-installation",
+    "name": "Finishing & Interior Installation",
+    "counts": {
+      "CATEGORY": 5,
+      "SUBCATEGORY": 5,
+      "SERVICE_TYPE": 31,
+      "CROSS_LINK": 1
+    }
+  },
+  {
+    "id": "2639a73c-e953-50ee-96cf-17496d1e7101",
+    "key": "artisan/electrical-energy-mechanical-services",
+    "name": "Electrical, Energy & Mechanical Services",
+    "counts": {
+      "CATEGORY": 9,
+      "SUBCATEGORY": 9,
+      "SERVICE_TYPE": 55
+    }
+  },
+  {
+    "id": "1b0db960-78b3-50b6-a499-37f50835cb0b",
+    "key": "artisan/plumbing-water-sanitation",
+    "name": "Plumbing, Water & Sanitation",
+    "counts": {
+      "CATEGORY": 5,
+      "SUBCATEGORY": 5,
+      "SERVICE_TYPE": 27
+    }
+  },
+  {
+    "id": "a6229fff-33fa-557c-86da-b6241e2fe425",
+    "key": "artisan/cleaning-housekeeping-hygiene",
+    "name": "Cleaning, Housekeeping & Hygiene",
+    "counts": {
+      "CATEGORY": 1,
+      "SUBCATEGORY": 6,
+      "SERVICE_TYPE": 39
+    }
+  },
+  {
+    "id": "9b6d64f5-a7f2-5121-bf2f-2549ee11669a",
+    "key": "artisan/gardening-outdoor-services",
+    "name": "Gardening & Outdoor Services",
+    "counts": {
+      "CATEGORY": 4,
+      "SUBCATEGORY": 4,
+      "SERVICE_TYPE": 21
+    }
+  },
+  {
+    "id": "dd70f273-162d-5896-891e-179a61fa5c7e",
+    "key": "artisan/security-property-operations",
+    "name": "Security & Property Operations",
+    "counts": {
+      "CATEGORY": 5,
+      "SUBCATEGORY": 5,
+      "SERVICE_TYPE": 25
+    }
+  },
+  {
+    "id": "ee2f78e8-c44d-5a02-9879-94ba2ec8cdc4",
+    "key": "artisan/manpower-property-support",
+    "name": "Manpower & Property Support",
+    "counts": {
+      "CATEGORY": 6,
+      "SUBCATEGORY": 6,
+      "SERVICE_TYPE": 33
+    }
+  }
+]

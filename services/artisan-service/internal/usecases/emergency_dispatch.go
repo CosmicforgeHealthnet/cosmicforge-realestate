@@ -3,8 +3,8 @@ package usecases
 import (
 	"context"
 	"errors"
-	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/artisan/emergency"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/jackc/pgx/v5"
@@ -26,42 +26,7 @@ const dispatchColumn = `, CASE WHEN j.demand ? 'urgent' THEN jsonb_build_object(
  'follow_up_request_id',(SELECT n.id FROM artisan_job_requests n WHERE n.buyer_ref=j.buyer_ref AND n.demand->>'follow_up_booking_id'=j.booking_id::text ORDER BY n.id DESC LIMIT 1)
  ) END `
 
-const publicEmergencyGuidance = "If anyone is in immediate danger, contact local public emergency services now. Do not wait for a trade appointment."
-
-func describeDispatch(j *domainkit.JobRequest, now time.Time) {
-	d := j.Dispatch
-	if d == nil || j.Demand.Urgent == nil {
-		return
-	}
-	d.Guidance = publicEmergencyGuidance
-	if d.Cap == 0 {
-		d.Cap = j.Demand.Budget
-	}
-	d.Callout = j.Demand.Urgent.Callout
-	switch {
-	case d.Stopped:
-		d.Escalation = "SAFETY_STOP"
-	case d.Visit == "NO_SHOW" || d.Visit == "ACCESS_DENIED" || d.Visit == "CANCELLED":
-		d.Escalation = d.Visit
-	case j.State == "DECLINED" || j.State == "WITHDRAWN":
-		d.Escalation = j.State
-	case j.State == "EXPIRED" || j.State == "OPEN" && !now.Before(d.RespondBy):
-		d.Escalation = "RESPONSE_TIMEOUT"
-		if len(j.Quotes) > 0 {
-			d.Escalation = "QUOTE_EXPIRED"
-		}
-	case len(j.Quotes) > 0 && (j.State == "QUOTED" || j.State == "ACCEPTED" && d.Visit == "SCHEDULED"):
-		q := j.Quotes[0]
-		if j.State == "QUOTED" && !now.Before(q.Until) {
-			d.Escalation = "QUOTE_EXPIRED"
-		} else if !now.Before(q.Start) {
-			d.Escalation = "CHECK_ARRIVAL"
-		} else {
-			d.ETA = &q.Start
-			d.Source = "PROVIDER_ESTIMATE"
-		}
-	}
-}
+const publicEmergencyGuidance = emergency.Guidance
 
 // The original spend cap is exhausted when the intervention is accepted.
 // A new quote must belong to this buyer and the same provider trade.

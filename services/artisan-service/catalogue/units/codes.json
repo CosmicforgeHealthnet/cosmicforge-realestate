@@ -1,0 +1,22 @@
+[
+  "PIECE",
+  "SET",
+  "PACK",
+  "BAG",
+  "CARTON",
+  "PALLET",
+  "KG",
+  "TONNE",
+  "M",
+  "M2",
+  "M3",
+  "L",
+  "ML",
+  "ROLL",
+  "PAIR",
+  "SHEET",
+  "HOUR",
+  "DAY",
+  "WEEK",
+  "MONTH"
+]

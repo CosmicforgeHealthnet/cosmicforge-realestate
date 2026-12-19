@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/artisan-service/internal/combined"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -29,6 +30,10 @@ func mixedError(e error) error {
 }
 
 type mixedChecks struct{ goods, work saleChecks }
+
+func (s saleScope) packageParty() combined.Party {
+	return combined.Party{Workspace: s.Workspace, LegalProof: s.LegalProof}
+}
 
 func (s *svc) checkMixed(ctx context.Context, p domainkit.MixedPackage) (mixedChecks, error) {
 	var c mixedChecks
@@ -55,8 +60,7 @@ func (s *svc) checkMixed(ctx context.Context, p domainkit.MixedPackage) (mixedCh
 	if e != nil {
 		return c, e
 	}
-	if len(c.goods.scopes) != 1 || (p.Partnership == nil && (scope.Workspace != c.goods.scopes[0].Workspace || scope.LegalProof != c.goods.scopes[0].LegalProof)) ||
-		p.Partnership != nil && (scope.Workspace == c.goods.scopes[0].Workspace || scope.LegalProof == c.goods.scopes[0].LegalProof) {
+	if len(c.goods.scopes) != 1 || !c.goods.scopes[0].packageParty().CompatibleInstaller(scope.packageParty(), p.Partnership != nil) {
 		return c, mixedChanged()
 	}
 	c.work, e = s.verifyScopes(ctx, saleChecks{[]saleScope{scope}, s.rt.Now().AddDate(1, 0, 0)}, Role)
@@ -121,20 +125,11 @@ func (s *svc) createMixedPackage(w http.ResponseWriter, r *http.Request) {
 		if e := financeOwner(ctx, s.rt.Pool, in.Workspace); e != nil {
 			return e
 		}
-		p = domainkit.MixedPackage{ID: ids.New(), Version: 1, Name: in.Name, Cancellation: in.Terms, Dependency: "COLLECT_BEFORE_INSTALL", Goods: domainkit.QuotedLine{CommerceLine: in.Goods}, Service: domainkit.PublicService{ID: in.Service, Version: in.Revision}}
-		if in.Maintenance {
-			if in.Equipment != nil {
-				return mixedChanged()
-			}
-			p.Dependency = "COLLECT_BEFORE_MAINTENANCE"
+		plan, ok := combined.Plan(in.Goods, in.Maintenance, in.Equipment)
+		if !ok {
+			return mixedChanged()
 		}
-		if in.Equipment != nil {
-			if in.Equipment.ValidateV7() != nil || in.Goods.Quantity != "1" || in.Goods.Unit != "PIECE" {
-				return mixedChanged()
-			}
-			p.Equipment = &domainkit.OperatorOffer{Equipment: *in.Equipment}
-			p.Dependency = "OPERATOR_BEFORE_HIRE"
-		}
+		p = domainkit.MixedPackage{ID: ids.New(), Version: 1, Name: in.Name, Cancellation: in.Terms, Dependency: plan.Dependency, Equipment: plan.Equipment, Goods: domainkit.QuotedLine{CommerceLine: in.Goods}, Service: domainkit.PublicService{ID: in.Service, Version: in.Revision}}
 		if in.Installer != nil {
 			if in.Installer.ValidateV7() != nil || *in.Installer == in.Workspace || !jobText(in.WorkTerms) || in.WorkTerms == in.Terms {
 				return mixedChanged()

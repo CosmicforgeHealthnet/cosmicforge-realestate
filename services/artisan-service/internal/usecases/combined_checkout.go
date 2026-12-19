@@ -19,8 +19,7 @@ func (s *svc) verifyInstallation(ctx context.Context, q domainkit.CommerceQuote,
 	if e != nil {
 		return e
 	}
-	if len(goods) != 1 || (v.Partnership == nil && (scope.Workspace != goods[0].Workspace || scope.LegalProof != goods[0].LegalProof)) ||
-		v.Partnership != nil && (scope.Workspace == goods[0].Workspace || scope.LegalProof == goods[0].LegalProof) {
+	if len(goods) != 1 || !goods[0].packageParty().CompatibleInstaller(scope.packageParty(), v.Partnership != nil) {
 		return mixedChanged()
 	}
 	checks, e := s.verifyScopes(ctx, saleChecks{[]saleScope{scope}, s.rt.Now().AddDate(1, 0, 0)}, Role)
@@ -56,7 +55,7 @@ func lockInstallation(ctx context.Context, tx pgx.Tx, q domainkit.CommerceQuote,
 		if e := checkPartnership(ctx, tx, v.Package, v.Partnership.Digest, scope, &goods[0], true); e != nil {
 			return e
 		}
-	} else if goods[0].Workspace != scope.Workspace || goods[0].LegalProof != scope.LegalProof {
+	} else if !goods[0].packageParty().CompatibleInstaller(scope.packageParty(), false) {
 		return mixedChanged()
 	}
 	var ok bool

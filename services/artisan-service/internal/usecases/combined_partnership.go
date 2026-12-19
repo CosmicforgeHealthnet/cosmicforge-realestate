@@ -22,7 +22,7 @@ func partnershipNames(ctx context.Context, tx pgx.Tx, c mixedChecks, p *domainki
 		return owner, e
 	}
 	seller, installer := c.goods.scopes[0], c.work.scopes[0]
-	if installer.Workspace == seller.Workspace || installer.LegalProof == seller.LegalProof {
+	if !seller.packageParty().CompatibleInstaller(installer.packageParty(), true) {
 		return owner, mixedChanged()
 	}
 	e := tx.QueryRow(ctx, `SELECT i.created_by,coalesce(nullif(v.legal_name,''),seller.display_name),coalesce(nullif(i.legal_name,''),worker.display_name)

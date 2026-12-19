@@ -1,0 +1,98 @@
+[
+  {
+    "id": "60e5b2d0-07c8-5fba-b4c0-047f39a96cf6",
+    "key": "vendor/building-materials-construction-supplies",
+    "name": "Building Materials & Construction Supplies",
+    "counts": {
+      "CATEGORY": 12,
+      "SUBCATEGORY": 29,
+      "PRODUCT_TYPE": 137,
+      "CROSS_LINK": 1
+    }
+  },
+  {
+    "id": "3c1257f3-811e-5514-bc49-fe76c0b61110",
+    "key": "vendor/doors-windows-glass-architectural-hardware",
+    "name": "Doors, Windows, Glass & Architectural Hardware",
+    "counts": {
+      "CATEGORY": 6,
+      "SUBCATEGORY": 13,
+      "PRODUCT_TYPE": 60
+    }
+  },
+  {
+    "id": "73a0b5f7-5c1b-520e-9a47-e498a6bc0277",
+    "key": "vendor/plumbing-water-sanitation",
+    "name": "Plumbing, Water & Sanitation",
+    "counts": {
+      "CATEGORY": 8,
+      "SUBCATEGORY": 17,
+      "PRODUCT_TYPE": 72
+    }
+  },
+  {
+    "id": "bf948fa8-14a5-593a-bc1f-6805fcb058b7",
+    "key": "vendor/electrical-energy-lighting-security",
+    "name": "Electrical, Energy, Lighting & Security",
+    "counts": {
+      "CATEGORY": 9,
+      "SUBCATEGORY": 20,
+      "PRODUCT_TYPE": 87,
+      "CROSS_LINK": 1
+    }
+  },
+  {
+    "id": "034c5052-a83a-5cf0-a636-095a8e087856",
+    "key": "vendor/furniture-home-accessories-interior-living",
+    "name": "Furniture, Home Accessories & Interior Living",
+    "counts": {
+      "CATEGORY": 7,
+      "SUBCATEGORY": 19,
+      "PRODUCT_TYPE": 153
+    }
+  },
+  {
+    "id": "8f48e0e3-802f-5beb-a986-abfc057efb86",
+    "key": "vendor/home-appliances-kitchen-household-essentials",
+    "name": "Home Appliances, Kitchen & Household Essentials",
+    "counts": {
+      "CATEGORY": 11,
+      "SUBCATEGORY": 22,
+      "PRODUCT_TYPE": 106,
+      "CROSS_LINK": 8
+    }
+  },
+  {
+    "id": "011dc90b-16b1-5e96-90eb-232d73ca8e47",
+    "key": "vendor/garden-outdoor-property-exterior",
+    "name": "Garden, Outdoor & Property Exterior",
+    "counts": {
+      "CATEGORY": 6,
+      "SUBCATEGORY": 8,
+      "PRODUCT_TYPE": 40,
+      "CROSS_LINK": 3
+    }
+  },
+  {
+    "id": "ddc26778-c360-5f43-a0ca-e29393645d3f",
+    "key": "vendor/tools-construction-machinery-safety",
+    "name": "Tools, Construction Machinery & Safety",
+    "counts": {
+      "CATEGORY": 10,
+      "SUBCATEGORY": 13,
+      "PRODUCT_TYPE": 85,
+      "CROSS_LINK": 5
+    }
+  },
+  {
+    "id": "0f660e62-5bb0-5052-8bba-5e83f869786f",
+    "key": "vendor/commercial-hospitality-facility-equipment",
+    "name": "Commercial, Hospitality & Facility Equipment",
+    "counts": {
+      "CATEGORY": 9,
+      "SUBCATEGORY": 14,
+      "PRODUCT_TYPE": 62,
+      "CROSS_LINK": 4
+    }
+  }
+]

@@ -1,4 +1,5 @@
 # Checksums cover the embedded catalogue bytes on all platforms.
-services/artisan-service/catalogue/provider-taxonomy-*.json text eol=lf
+services/artisan-service/catalogue/*.json text eol=lf
+services/artisan-service/catalogue/*/*.json text eol=lf
 services/artisan-service/catalogue/provider-taxonomy-*.sha256 text eol=lf
 docs/specifications/vendor-artisan-master-backend-v1.1.md text eol=lf
