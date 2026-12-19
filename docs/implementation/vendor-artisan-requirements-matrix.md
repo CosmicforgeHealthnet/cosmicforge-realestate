@@ -1788,7 +1788,7 @@ Earlier Artisan sections include [A04](../specifications/vendor-artisan-master-b
 - C4 [docs/implementation/reporting.md](../../docs/implementation/reporting.md)
 - C5 [services/artisan-service/internal/usecases/reporting_suggestions.go](../../services/artisan-service/internal/usecases/reporting_suggestions.go)
 - C6 [services/artisan-service/internal/usecases/reporting_advisory.go](../../services/artisan-service/internal/usecases/reporting_advisory.go)
-- C7 [services/artisan-service/internal/usecases/reporting_job_windows.go](../../services/artisan-service/internal/usecases/reporting_job_windows.go)
+- C7 [services/artisan-service/internal/usecases/reporting_job_slots.go](../../services/artisan-service/internal/usecases/reporting_job_slots.go)
 - C8 [services/artisan-service/tests/integration/field_teams_test.go](../../services/artisan-service/tests/integration/field_teams_test.go)
 - C9 [services/artisan-service/tests/integration/order_line_cancellation_test.go](../../services/artisan-service/tests/integration/order_line_cancellation_test.go)
 - C10 [services/artisan-service/internal/usecases/reporting.go](../../services/artisan-service/internal/usecases/reporting.go)

@@ -7134,7 +7134,7 @@
       "api": "GET P/vendor/analytics,/artisan/analytics,/combined/analytics; POST /reports/exports; GET /reports/exports/{id}; POST /analytics/recommendations where enabled.",
       "events_workers": "report.ready, metric.projection.updated; periodic rebuild, export expiry, optional AI fallback.",
       "acceptance": "All metrics reconcile to source and never double count mixed transaction, unauthorized branch denied, export expires, AI outage fallback. J37, J40.",
-      "code_path": "services/artisan-service/internal/usecases/reporting_suggestions.go; services/artisan-service/internal/usecases/reporting_advisory.go; services/artisan-service/internal/usecases/reporting_metrics.go; docs/implementation/reporting.md; services/artisan-service/internal/usecases/reporting_job_windows.go; services/artisan-service/tests/integration/field_teams_test.go; services/artisan-service/tests/integration/order_line_cancellation_test.go",
+      "code_path": "services/artisan-service/internal/usecases/reporting_suggestions.go; services/artisan-service/internal/usecases/reporting_advisory.go; services/artisan-service/internal/usecases/reporting_metrics.go; docs/implementation/reporting.md; services/artisan-service/internal/usecases/reporting_job_slots.go; services/artisan-service/tests/integration/field_teams_test.go; services/artisan-service/tests/integration/order_line_cancellation_test.go",
       "test_name": "TestDashboard, TestAdvisoryFallback, TestMultiSellerCommitments, TestPaidOrderDispute, TestCompanyFieldTeams, TestWarehouseInventoryControls",
       "evidence": "Advisory tests passed for a seven-day stock forecast from measured sales, route and operational exceptions, current company crew windows and a 20-person request. Withdrawal of two eligible shifts removed the window. Quoted requests and private worker data were omitted. The optional ranker receives aggregate counts with consent and falls back locally on invalid actions, digest mismatch or outage. No suggestion reserves staff, places an order or authorizes payment.",
       "test_sources": {
@@ -10614,7 +10614,7 @@
       "services/artisan-service/internal/usecases/reporting.go",
       "services/artisan-service/internal/usecases/reporting_metrics.go",
       "services/artisan-service/internal/usecases/reporting_worker.go",
-      "services/artisan-service/internal/usecases/reporting_job_windows.go"
+      "services/artisan-service/internal/usecases/reporting_job_slots.go"
     ],
     "35": [
       "services/artisan-service/internal/usecases/invoices.go",
@@ -10677,7 +10677,7 @@
       "services/artisan-service/internal/usecases/reporting_budget.go",
       "services/artisan-service/internal/usecases/reporting_suggestions.go",
       "services/artisan-service/internal/usecases/reporting_advisory.go",
-      "services/artisan-service/internal/usecases/reporting_job_windows.go"
+      "services/artisan-service/internal/usecases/reporting_job_slots.go"
     ],
     "43": [
       "services/artisan-service/internal/usecases/owner.go",

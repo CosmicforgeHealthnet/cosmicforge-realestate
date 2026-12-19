@@ -97,6 +97,16 @@ jobs:
         with:
           go-version: "1.26.12"
           cache-dependency-path: tests/e2e/go.sum
+      - name: Fetch disposable Business test dependencies
+        if: matrix.component == 'business-operations-service'
+        run: |
+          for ref in postgres:16-alpine nats:2.11-alpine; do
+            for attempt in 1 2 3; do
+              if docker pull "$ref"; then break; fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              sleep "$((attempt * 5))"
+            done
+          done
       - name: Business API worker migration and broker recovery containers
         if: matrix.component == 'business-operations-service'
         working-directory: tests/e2e

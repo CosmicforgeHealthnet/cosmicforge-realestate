@@ -4292,7 +4292,7 @@
         "services/artisan-service/internal/usecases/reporting.go",
         "services/artisan-service/internal/usecases/reporting_metrics.go",
         "services/artisan-service/internal/usecases/reporting_worker.go",
-        "services/artisan-service/internal/usecases/reporting_job_windows.go"
+        "services/artisan-service/internal/usecases/reporting_job_slots.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/artisan/analytics": {
@@ -5126,7 +5126,7 @@
         "services/artisan-service/internal/usecases/reporting_budget.go",
         "services/artisan-service/internal/usecases/reporting_suggestions.go",
         "services/artisan-service/internal/usecases/reporting_advisory.go",
-        "services/artisan-service/internal/usecases/reporting_job_windows.go"
+        "services/artisan-service/internal/usecases/reporting_job_slots.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/artisan/analytics": {
@@ -20266,7 +20266,7 @@
         "services/artisan-service/internal/usecases/reporting.go",
         "services/artisan-service/internal/usecases/reporting_metrics.go",
         "services/artisan-service/internal/usecases/reporting_worker.go",
-        "services/artisan-service/internal/usecases/reporting_job_windows.go"
+        "services/artisan-service/internal/usecases/reporting_job_slots.go"
       ]
     },
     "J09": {
@@ -20865,7 +20865,7 @@
         "services/artisan-service/internal/usecases/reporting.go",
         "services/artisan-service/internal/usecases/reporting_metrics.go",
         "services/artisan-service/internal/usecases/reporting_worker.go",
-        "services/artisan-service/internal/usecases/reporting_job_windows.go",
+        "services/artisan-service/internal/usecases/reporting_job_slots.go",
         "services/artisan-service/internal/usecases/privacy.go",
         "services/artisan-service/internal/usecases/privacy_closure.go",
         "services/artisan-service/internal/usecases/privacy_exports.go",
@@ -21501,7 +21501,7 @@
         "services/artisan-service/internal/usecases/reporting.go",
         "services/artisan-service/internal/usecases/reporting_metrics.go",
         "services/artisan-service/internal/usecases/reporting_worker.go",
-        "services/artisan-service/internal/usecases/reporting_job_windows.go",
+        "services/artisan-service/internal/usecases/reporting_job_slots.go",
         "services/artisan-service/internal/usecases/reporting_budget.go",
         "services/artisan-service/internal/usecases/reporting_suggestions.go",
         "services/artisan-service/internal/usecases/reporting_advisory.go"
@@ -21629,7 +21629,7 @@
         "services/artisan-service/internal/usecases/reporting_budget.go",
         "services/artisan-service/internal/usecases/reporting_suggestions.go",
         "services/artisan-service/internal/usecases/reporting_advisory.go",
-        "services/artisan-service/internal/usecases/reporting_job_windows.go",
+        "services/artisan-service/internal/usecases/reporting_job_slots.go",
         "services/artisan-service/internal/usecases/workspace_verification_uploads.go",
         "services/artisan-service/internal/usecases/product_uploads.go",
         "services/artisan-service/internal/usecases/visit_evidence.go",
