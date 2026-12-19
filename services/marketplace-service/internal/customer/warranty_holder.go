@@ -43,7 +43,7 @@ func (s *svc) readHolderWarranty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out struct{ Data domainkit.WarrantyRecord }
-	e = s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: warrantyPath + "product-warranties/" + id.String()}, &out)
+	e = s.sourceRead(r.Context(), httpx.Request{Method: "GET", Path: warrantyPath + "product-warranties/" + id.String()}, &out, "product_warranties")
 	if e != nil {
 		domainkit.Fail(w, r, httpx.ToAppError(e))
 		return

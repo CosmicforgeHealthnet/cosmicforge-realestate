@@ -80,4 +80,27 @@ func TestManagerMonthlyCapAndExplainedEmergencyApprovals(t *testing.T) {
 	rr.data(t, &current)
 	h.expect(h.write(o, "PATCH", "/manager-assignments/"+as.ID.String(), current.Version, map[string]any{"period_limit_minor": 8000000}), 200, "")
 	h.expect(approve(r1, q1, ""), 200, "")
+	// The widened cap includes the two previous approvals. It must not reset
+	// the committed total, even when the new approval arrives by command.
+	delegated := func(id, q ids.ID, version int) result {
+		payload := map[string]any{"request_id": id.String(), "decision": "APPROVE", "quote_id": q.String(), "payment_collection": "PLATFORM"}
+		body := map[string]any{"command_id": ids.New(), "assignment_id": as.ID, "property_id": p.ID, "action": "MAINTENANCE_APPROVE", "capability": "maintenance.approve", "payload": payload, "digest": digestOf("MAINTENANCE_APPROVE", as.ID, payload), "permission_version": version, "performed_by": ids.New(), "account_id": mgr.ActorID}
+		return h.do(call{method: "POST", path: internal + "/delegated-commands", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: body})
+	}
+	r2, q2 := quoted("Bathroom tap", "NORMAL", 1500001)
+	h.expect(delegated(r2, q2, 1), 409, "PERMISSION_VERSION_CHANGED")
+	h.expect(delegated(r2, q2, 2), 403, "PERIOD_LIMIT_EXCEEDED")
+	foreign := h.createProperty(o, "7 Outside Mandate")
+	request := h.post(o, "/maintenance", map[string]any{"property_id": foreign.ID, "title": "Other property", "description": "Leaking pipe", "category": "PLUMBING", "priority": "NORMAL"})
+	h.expect(request, 201, "")
+	var other usecases.MaintenanceView
+	request.data(t, &other)
+	h.expect(delegated(other.ID, q2, 2), 404, "")
+	r3, q3 := quoted("Replace tap", "NORMAL", 1500000)
+	h.expect(delegated(r3, q3, 2), 201, "")
+	h.expect(approve(r2, q2, ""), 403, "PERIOD_LIMIT_EXCEEDED")
+	if h.count("SELECT count(*) FROM maintenance_approvals WHERE assignment_id=$1 AND decision='APPROVED'", as.ID) != 3 {
+		t.Fatal("amended approval count")
+	}
+
 }

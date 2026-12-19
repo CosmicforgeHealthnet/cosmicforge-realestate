@@ -317,6 +317,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/listings/{id}/reports", s.reportListing)
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
+			subscribeSourceChanges(ctx, rt, conn)
 			rt.ConsumeFrom(ctx, conn, "artisan", platform.ArtisanService, CommerceConsumer, commerceEvents, CommerceHandler())
 			rt.ConsumeFrom(ctx, conn, "artisan", platform.ArtisanService, AppointmentConsumer, appointmentTopics, AppointmentHandler())
 			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))

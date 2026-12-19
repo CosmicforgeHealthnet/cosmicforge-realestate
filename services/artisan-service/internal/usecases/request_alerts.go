@@ -41,7 +41,8 @@ type alertReceipt struct {
 // retries, preference suppression and delivery tracking.
 func (s *svc) sendRequestAlerts(ctx context.Context) error {
 	_, err := s.rt.Pool.Exec(ctx, `UPDATE artisan_request_alerts SET outcome=CASE WHEN expires_at<=now() THEN 'EXPIRED' ELSE 'EXHAUSTED' END
- WHERE outcome IS NULL AND (expires_at<=now() OR (attempts>=5 AND next_attempt<=now()))`)
+ WHERE (request_id,recipient_id) IN (SELECT request_id,recipient_id FROM artisan_request_alerts WHERE outcome IS NULL AND (expires_at<=now() OR (attempts>=5 AND next_attempt<=now()))
+ ORDER BY expires_at,request_id,recipient_id LIMIT 100 FOR UPDATE SKIP LOCKED)`)
 	if err != nil || s.alerts == nil {
 		return err
 	}

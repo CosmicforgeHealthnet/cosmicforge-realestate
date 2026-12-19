@@ -26,7 +26,7 @@ func (s *svc) serviceRequests(w http.ResponseWriter, r *http.Request) {
 			Items []domainkit.JobRequest `json:"items"`
 		}
 	}
-	if e := s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: demandPath}, &out); e != nil {
+	if e := s.sourceRead(r.Context(), httpx.Request{Method: "GET", Path: demandPath}, &out, "jobs"); e != nil {
 		domainkit.Fail(w, r, httpx.ToAppError(e))
 		return
 	}

@@ -18,6 +18,12 @@ docker = root / "infrastructure/docker"
 stage = docker / "staging"
 services = yaml.safe_load((stage / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
 env = (stage / ".env.example").read_text(encoding="utf-8")
+# The source component and image move together. The broker identity and
+# original JWT issuer stay stable for both generations of staging evidence.
+candidates = [name for name in ("artisan-service", "vendor-artisan-service")
+              if (root / "services" / name / "catalogue").is_dir()]
+require(len(candidates) == 1, "expected exactly one provider catalogue")
+provider = candidates[0]
 images = set()
 broker = (stage / "broker.conf").read_text(encoding="utf-8")
 workers = set()
@@ -27,6 +33,10 @@ for name, service in services.items():
     if name in {"redis", "clamav", "nats"}:
         continue
     component, sep, version = service["image"].rsplit("/", 1)[-1].partition("@")
+    if name in ("artisan-api", "artisan-worker", "artisan-migrate", "artisan-catalogue"):
+        require(component == provider, f"source and image disagree for {name}")
+    elif component in ("artisan-service", "vendor-artisan-service"):
+        raise SystemExit(f"unexpected provider runtime {name}")
     var = component.upper().replace("-", "_") + "_DIGEST"
     require(sep and version.startswith("${" + var + ":?") and var + "=sha256:" in env,
             f"missing required digest for {component}")
@@ -40,7 +50,8 @@ for name, service in services.items():
         file = source["path"].split("/")[-1]
         require(source.get("required") and (docker / "service-env" / (file + ".example")).is_file(), file)
     if name.endswith("-worker"):
-        require(f'user: "{component}"' in broker, f"missing broker account for {component}")
+        identity = "artisan-service" if component == provider else component
+        require(f'user: "{identity}"' in broker, f"missing broker account for {identity}")
         workers.add(component)
         for action in ("api", "migrate"):
             sibling = name.removesuffix("worker") + action
@@ -59,7 +70,7 @@ for alias in ("ARTISAN", "VENDOR_ARTISAN"):
 for app in ("artisan-api", "artisan-worker"):
     require(services[app]["depends_on"]["artisan-catalogue"]["condition"] == "service_completed_successfully", app)
 require(services["artisan-catalogue"]["image"] == services["artisan-api"]["image"], "catalogue image")
-seed = root / "services/artisan-service/catalogue/provider-taxonomy-1.1.0.json"
+seed = root / "services" / provider / "catalogue/provider-taxonomy-1.1.0.json"
 expected = seed.with_suffix(".sha256").read_text(encoding="utf-8").split()[0]
 require(hashlib.sha256(seed.read_bytes()).hexdigest() == expected, "catalogue digest mismatch")
 

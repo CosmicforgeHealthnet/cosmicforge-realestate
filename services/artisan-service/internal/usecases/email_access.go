@@ -275,7 +275,9 @@ func (s *svc) sweepProvider(ctx context.Context) error {
 
 func (s *svc) sendProviderEmailCodes(ctx context.Context) error {
 	now := s.rt.Now()
-	if _, err := s.rt.Pool.Exec(ctx, `DELETE FROM provider_email_challenges WHERE expires_at<$1`, now.Add(-24*time.Hour)); err != nil {
+	if _, err := s.rt.Pool.Exec(ctx, `DELETE FROM provider_email_challenges
+ WHERE id IN (SELECT id FROM provider_email_challenges WHERE expires_at<$1
+ ORDER BY expires_at,id LIMIT 100 FOR UPDATE SKIP LOCKED)`, now.Add(-24*time.Hour)); err != nil {
 		return err
 	}
 	rows, err := s.rt.Pool.Query(ctx, `SELECT id,email,recipient_id FROM provider_email_challenges

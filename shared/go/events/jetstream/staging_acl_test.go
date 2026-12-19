@@ -14,6 +14,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
 func TestStagingBrokerPermissions(t *testing.T) {
@@ -88,6 +89,14 @@ func TestStagingBrokerPermissions(t *testing.T) {
 			t.Fatal(user, err)
 		}
 		if spec.durable == "" {
+			command := ids.New()
+			receipt, err := events.New(ctx, platform.ArtisanService, "artisan.command.committed.v1", "command", command, map[string]any{"command_id": command, "method": "POST", "status_code": 201})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = c.Publish(ctx, events.Subject("realestate", receipt.EventType), receipt); err != nil {
+				t.Fatal("Provider command receipt rejected by staging broker", err)
+			}
 			provider = c
 			continue
 		}
@@ -109,19 +118,32 @@ func TestStagingBrokerPermissions(t *testing.T) {
 			t.Fatal(spec.durable, ctx.Err())
 		}
 	}
-	// Exercise the two authorized Marketplace pull consumers using its
-	// own inbox.
+	// Exercise authorized Marketplace pulls and the exact Provider refresh filters.
 	marketplace, err := Connect(Config{URL: strings.Replace(srv.ClientURL(), "://", "://marketplace-service:"+credentials["marketplace-service"]+"@", 1), Name: "marketplace-service-worker"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer marketplace.Close()
-	for _, durable := range []string{"marketplace-appointment-alerts", "marketplace-commerce-holds"} {
+	for durable, subjects := range map[string][]string{
+		"marketplace-appointment-alerts":               {"realestate.artisan.crew.changed.v1", "realestate.artisan.product_recall.changed.v1"},
+		"marketplace-commerce-holds":                   {"realestate.artisan.commerce_hold.updated.v1"},
+		"marketplace-refresh-product-changed":          {"realestate.artisan.product.changed.v1"},
+		"marketplace-refresh-inventory-changed":        {"realestate.artisan.inventory.changed.v1"},
+		"marketplace-refresh-reservation-expired":      {"realestate.artisan.reservation.expired.v1"},
+		"marketplace-refresh-service-published":        {"realestate.artisan.service.published.v1"},
+		"marketplace-refresh-service-withdrawn":        {"realestate.artisan.service.withdrawn.v1"},
+		"marketplace-refresh-slot-changed":             {"realestate.artisan.slot.changed.v1"},
+		"marketplace-refresh-package-published":        {"realestate.artisan.package.published.v1"},
+		"marketplace-refresh-job-request-changed":      {"realestate.artisan.job_request.changed.v1"},
+		"marketplace-refresh-booking-changed":          {"realestate.artisan.booking.changed.v1"},
+		"marketplace-refresh-rental-state-changed":     {"realestate.artisan.rental.state_changed.v1"},
+		"marketplace-refresh-seller-order-updated":     {"realestate.artisan.seller_order.updated.v1"},
+		"marketplace-refresh-product-warranty-changed": {"realestate.artisan.product_warranty.changed.v1"},
+		"marketplace-refresh-product-claim-changed":    {"realestate.artisan.product_claim.changed.v1"},
+		"marketplace-refresh-service-warranty-changed": {"realestate.artisan.service_warranty.changed.v1"},
+		"marketplace-refresh-return-changed":           {"realestate.artisan.return.changed.v1"},
+	} {
 		received := make(chan bool, 1)
-		subjects := []string{"realestate.artisan.crew.changed.v1", "realestate.artisan.product_recall.changed.v1"}
-		if durable == "marketplace-commerce-holds" {
-			subjects = []string{"realestate.artisan.commerce_hold.updated.v1"}
-		}
 		consumer, err := marketplace.Consume(ctx, ConsumerConfig{Stream: StreamName("realestate", "artisan"), Durable: durable, FilterSubjects: subjects}, func(context.Context, events.Delivery) error {
 			select {
 			case received <- true:
@@ -143,6 +165,20 @@ func TestStagingBrokerPermissions(t *testing.T) {
 		}
 	}
 	denied := make(chan error, 4)
+	marketplace.nc.SetErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, e error) { denied <- e })
+	for _, subj := range []string{"$JS.API.CONSUMER.CREATE.REALESTATE_ARTISAN.marketplace-refresh-product-changed", "$JS.API.CONSUMER.CREATE.REALESTATE_ARTISAN.marketplace-refresh-product-changed.realestate.artisan.role.state_changed.v1", "$JS.API.CONSUMER.MSG.NEXT.REALESTATE_ARTISAN.unrelated"} {
+		if err := marketplace.nc.Publish(subj, nil); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case e := <-denied:
+			if !strings.Contains(e.Error(), subj) {
+				t.Fatal(e)
+			}
+		case <-ctx.Done():
+			t.Fatal("expected Marketplace denial", subj)
+		}
+	}
 	provider.nc.SetErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, e error) { denied <- e })
 	for _, subj := range []string{"realestate.admin.financial_policy.updated.v1", "$JS.API.CONSUMER.CREATE.REALESTATE_ADMIN.artisan-service-financial-policy", "$JS.API.CONSUMER.CREATE.REALESTATE_ADMIN.artisan-service-financial-policy.realestate.admin.unrelated.v1", "realestate.verification.verified.v1", "realestate.media.ready.v1", "realestate.finance.changed.v1",
 		"realestate.finance.payment.collected.v1",

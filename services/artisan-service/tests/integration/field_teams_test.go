@@ -71,6 +71,23 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 		lost.Store(true)
 		expect(post(worker, base+"/shifts", shift), 409)
 		lost.Store(false)
+		const leavePath = "/artisan/workforce/leave"
+		away := map[string]any{"starts_at": now.Add(time.Hour), "ends_at": now.Add(3 * time.Hour)}
+		if i == 0 && !recurringCrew {
+			timeOff := expect(post(worker, leavePath, away), 201)["id"].(string)
+			expect(post(worker, leavePath, away), 409)
+			expect(post(worker, base+"/shifts", shift), 409)
+			expect(post(owner, leavePath+"/"+timeOff+"/cancel", nil), 404)
+			for _, who := range []ids.ID{worker, owner} {
+				res := k.Actor(who, "GET", leavePath, "", nil)
+				expect(res, 200)
+				if strings.Contains(string(res.Raw), timeOff) != (who == worker) {
+					t.Fatal("leave visibility")
+				}
+			}
+			expect(post(worker, leavePath+"/"+timeOff+"/cancel", nil), 200)
+			expect(post(worker, leavePath+"/"+timeOff+"/cancel", nil), 404)
+		}
 		attempts := 1
 		if i == 0 && !recurringCrew {
 			attempts = 100
@@ -82,6 +99,12 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 			} else {
 				expect(r, 409)
 			}
+		}
+		if i == 0 && !recurringCrew {
+			expect(post(worker, leavePath, away), 409)
+			adjacent := map[string]any{"starts_at": shift["ends_at"], "ends_at": now.Add(6 * time.Hour)}
+			ref := expect(post(worker, leavePath, adjacent), 201)["id"].(string)
+			expect(post(worker, leavePath+"/"+ref+"/cancel", nil), 200)
 		}
 		if len(shifts) != i+1 {
 			t.Fatalf("overlap guard failed, %v", shifts)
@@ -234,6 +257,21 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	if len(k.Actor(workers[1], "GET", "/artisan/timesheets", "", nil).Items()) != 1 {
 		t.Fatal("worker attendance access")
 	}
+	performance := "/memberships/" + members[1] + "/performance"
+	for _, who := range []ids.ID{owner, workers[1]} {
+		res := k.Actor(who, "GET", performance, "", nil)
+		view := expect(res, 200)
+		att := view["attendance"].(map[string]any)
+		reviews := view["reviews"].(map[string]any)
+		if att["arrivals"] != 1.0 || att["departures"] != 1.0 || reviews["approved_timesheets"] != 1.0 || reviews["returned_submissions"] != 1.0 || strings.Contains(string(res.Raw), "Site inspection") || strings.Contains(string(res.Raw), path) {
+			t.Fatal("incorrect assignment or review counts", view)
+		}
+	}
+	expect(k.Actor(workers[0], "GET", performance, "", nil), 404)
+	expect(k.Actor(buyer, "GET", performance, "", nil), 403) // Marketplace identity alone has no local session.
+	outsider := k.Account("other-supervisor@example.test")
+	exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", outsider)
+	expect(k.Actor(outsider, "GET", performance, "", nil), 404)
 	if compensation {
 		exerciseCrewCompensation(t, k, owner, workers[1], workers[0], session, ids.MustParse(workspace), ids.MustParse(path), ids.MustParse(strings.TrimSuffix(strings.TrimPrefix(review, "/artisan/timesheets/"), "/review")), lost)
 		return

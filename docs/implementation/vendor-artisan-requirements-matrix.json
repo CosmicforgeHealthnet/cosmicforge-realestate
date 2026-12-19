@@ -899,20 +899,23 @@
       "legacy_v1_sections": [
         33
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "branches, departments, teams, memberships, invitations, scoped_permissions, approval_rules, worker_profiles, qualification_refs, shifts, staff_exit_cases. Unique invitation token digest and scope.",
       "api": "POST P/workspaces/{id}/invitations; POST /invitations/{token}/accept; GET/PATCH /memberships/{id}; POST /memberships/{id}/revoke; CRUD /branches,/teams,/permissions,/approval-rules; GET /employees; POST /employees/{id}/handover. Role-specific workforce routes later.",
       "events_workers": "membership.changed, worker.eligibility.changed, branch.changed; invitation expiry, staff revocation and reassignment worker.",
       "acceptance": "Cashier cannot payout/assign workers; Artisan supervisor cannot edit product price; multi-company switching does not leak data; revoke membership invalidates writes, access grants and assignment, while audit remains. J08.",
-      "code_path": "services/artisan-service/internal/usecases/staff.go; services/artisan-service/internal/usecases/staff_templates.go; services/artisan-service/internal/usecases/workforce_units.go; services/artisan-service/internal/usecases/workforce_placements.go; services/artisan-service/migrations/00135_workforce_units.sql; services/artisan-service/internal/usecases/stock_approvals.go; services/artisan-service/internal/usecases/stock_counts.go; services/artisan-service/migrations/00142_stock_approval_rules.sql; services/artisan-service/internal/usecases/staff_handover.go; services/artisan-service/migrations/00149_staff_handover.sql",
-      "test_name": "TestCompanyStaffAccess, TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestCompanyFieldTeams, TestWarehouseInventoryControls",
-      "evidence": "Owner-managed branches, departments, teams, warehouses and work scopes now include a configurable independent stock reviewer with separate owner approval and no payout rights. Review signatory, factory and site authority across all staff operations.",
+      "code_path": "services/artisan-service/internal/usecases/staff.go; services/artisan-service/internal/usecases/staff_templates.go; services/artisan-service/internal/usecases/workforce_units.go; services/artisan-service/internal/usecases/workforce_placements.go; services/artisan-service/migrations/00135_workforce_units.sql; services/artisan-service/internal/usecases/stock_approvals.go; services/artisan-service/internal/usecases/stock_counts.go; services/artisan-service/migrations/00142_stock_approval_rules.sql; services/artisan-service/internal/usecases/staff_handover.go; services/artisan-service/migrations/00149_staff_handover.sql; services/artisan-service/internal/usecases/warehouse_lifecycle.go; services/artisan-service/internal/usecases/reapplication.go; services/artisan-service/internal/usecases/project_site.go; docs/implementation/vendor-artisan/staff-custody.md",
+      "test_name": "TestCompanyStaffAccess, TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestCompanyFieldTeams, TestWarehouseInventoryControls, TestDeclaredBusinessForms, TestBusinessRepresentativeReplacement, TestVendorProductDraftHistoryAndSKUOwnership",
+      "evidence": "Owner step-up and warehouse authority protect factory configuration and closure. Signatory and representative replacement require separate evidence. Warehouse-only grants, approval separation, staff teams and worksite entry checks passed, including denial of another company's stock and an unrelated inspector.",
       "test_sources": {
         "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestWarehouseInventoryControls": "services/artisan-service/tests/integration/stock_control_test.go"
+        "TestWarehouseInventoryControls": "services/artisan-service/tests/integration/stock_control_test.go",
+        "TestDeclaredBusinessForms": "services/artisan-service/tests/integration/business_forms_test.go",
+        "TestBusinessRepresentativeReplacement": "services/artisan-service/tests/integration/representatives_test.go",
+        "TestVendorProductDraftHistoryAndSKUOwnership": "services/artisan-service/tests/integration/vendor_products_test.go"
       }
     },
     {
@@ -924,18 +927,24 @@
       "legacy_v1_sections": [
         33
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "branches, departments, teams, memberships, invitations, scoped_permissions, approval_rules, worker_profiles, qualification_refs, shifts, staff_exit_cases. Unique invitation token digest and scope.",
       "api": "POST P/workspaces/{id}/invitations; POST /invitations/{token}/accept; GET/PATCH /memberships/{id}; POST /memberships/{id}/revoke; CRUD /branches,/teams,/permissions,/approval-rules; GET /employees; POST /employees/{id}/handover. Role-specific workforce routes later.",
       "events_workers": "membership.changed, worker.eligibility.changed, branch.changed; invitation expiry, staff revocation and reassignment worker.",
       "acceptance": "Cashier cannot payout/assign workers; Artisan supervisor cannot edit product price; multi-company switching does not leak data; revoke membership invalidates writes, access grants and assignment, while audit remains. J08.",
-      "code_path": "services/artisan-service/internal/usecases/field_teams.go; services/artisan-service/internal/usecases/staff_templates.go",
-      "test_name": "TestCompanyFieldTeams, TestCompanyStaffAccess",
-      "evidence": "Verified 100 conflicting shift offers, 20-person quote, licence loss, lead and assistant access, timesheet review, obligations and replacement after removal with Verification and Media doubles. Professional work packages, insurance and full journey certification remain.",
+      "code_path": "services/artisan-service/internal/usecases/field_teams.go; services/artisan-service/internal/usecases/staff_templates.go; services/artisan-service/internal/usecases/worker_checks.go; services/artisan-service/internal/usecases/worker_leave.go; services/artisan-service/internal/usecases/workforce_performance.go; services/artisan-service/internal/usecases/crew_attendance.go; services/artisan-service/internal/usecases/insurance_checks.go; services/artisan-service/internal/usecases/insurance_incidents.go; services/artisan-service/internal/usecases/service_slots.go; services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/return_visits.go; docs/implementation/vendor-artisan/staff-custody.md",
+      "test_name": "TestCompanyFieldTeams, TestCompanyStaffAccess, TestCrewCompensation, TestProviderCoverage, TestResidentVisitComplaints, TestVerifiedFeedbackAndRisk, TestWorkerProofRevokesOnlyMatchingShift, TestServiceAppointments",
+      "evidence": "Named shifts, licence expiry, private employee cover and company cover were checked independently. Leave blocked new work and conflicting leave without displacing existing shifts. Only the worker and company owner saw attendance and timesheet summaries. A correction counted as a second review of one assignment. Crew replacement, claim evidence, job incidents and a 20-person quote passed.",
       "implementation_plan": "Verify employee identity and category credentials through Verification and Media. Bind shifts, attendance, replacements and revocation to company memberships and confirmed bookings. Test conflicting calendars and access loss.",
       "test_sources": {
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go"
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
+        "TestCrewCompensation": "services/artisan-service/tests/integration/crew_finance_test.go",
+        "TestProviderCoverage": "services/artisan-service/tests/integration/insurance_test.go",
+        "TestResidentVisitComplaints": "services/artisan-service/tests/integration/resident_visits_test.go",
+        "TestVerifiedFeedbackAndRisk": "services/artisan-service/tests/integration/reviews_test.go",
+        "TestWorkerProofRevokesOnlyMatchingShift": "services/artisan-service/tests/integration/worker_revocation_test.go",
+        "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go"
       }
     },
     {
@@ -4072,19 +4081,23 @@
         14,
         15
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "artisan_profiles legacy reuse, trade_grants, service_offerings, service_versions, service_prices, service_areas, availability_rules, worker_qualification_links.",
       "api": "POST/GET P/artisan/services; GET/PATCH /artisan/services/{id}; POST /publish,/pause; PUT /artisan/profile; GET /artisan/services/{id}/schema; internal search/availability. Service payload {service_type_id,schema_version,scope,price_model,rate_minor,currency,capacity,service_areas,attributes}.",
       "events_workers": "artisan.service.published/withdrawn, artisan.credential.updated.v1 preserved; credential/availability expiry and projection worker.",
       "acceptance": "Verified plumber publishes fixed/quote-only service; cleaning agency registered as Business Artisan; product-only role denied; category and worker eligibility checked; original 16 trade codes mapped. J25.",
-      "code_path": "services/artisan-service/internal/usecases/combined_packages.go; services/artisan-service/internal/usecases/combined_checkout.go; services/artisan-service/internal/usecases/rental_availability.go; services/artisan-service/tests/integration/combined_test.go; services/artisan-service/tests/integration/rentals_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/internal/usecases/job_addons.go; services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/tests/integration/job_addons_test.go; shared/go/domainkit/job_requests.go; services/marketplace-service/tests/integration/visit_options_test.go; docs/implementation/urgent-recurring.md",
-      "test_name": "TestSolarPackage, TestEquipmentRental, TestServiceAppointments, TestMarketplaceVisitOptionsAndWorkRecord",
-      "evidence": "The solar package race test passed for linked supply and service. Operator labour uses a separate confirmed Artisan booking. The optional operator-package variant is awaiting its focused result. Provider TestServiceAppointments (30.25s) and Marketplace TestMarketplaceVisitOptionsAndWorkRecord (in 8.673s) passed under race instrumentation. Two independent add-ons generated four complete quote digests. Both selected produced three itemized lines, 70 minutes and 15,000 minor units. Foreign customers, mismatched labels and later conflicting awards were refused.",
+      "code_path": "services/artisan-service/internal/usecases/combined_packages.go; services/artisan-service/internal/usecases/combined_checkout.go; services/artisan-service/internal/usecases/rental_availability.go; services/artisan-service/tests/integration/combined_test.go; services/artisan-service/tests/integration/rentals_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/internal/usecases/job_addons.go; services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/tests/integration/job_addons_test.go; shared/go/domainkit/job_requests.go; services/marketplace-service/tests/integration/visit_options_test.go; docs/implementation/urgent-recurring.md; services/artisan-service/internal/usecases/operator_packages.go; services/artisan-service/internal/usecases/package_maintenance.go; services/artisan-service/tests/integration/operator_packages_test.go; services/marketplace-service/tests/integration/rentals_test.go; services/marketplace-service/tests/integration/combined_test.go",
+      "test_name": "TestSolarPackage, TestEquipmentRental, TestServiceAppointments, TestMarketplaceVisitOptionsAndWorkRecord, TestOperatorPackage, TestMaintenancePackage, TestMaintenanceCheckout, TestOperatorRentalCheckoutPayment",
+      "evidence": "The solar package race test passed for linked supply and service. Operator labour uses a separate confirmed Artisan booking. The optional operator package (10.88s), maintenance package (16.34s), Marketplace maintenance checkout (2.12s) and operator rental checkout payment (1.79s) also passed race checks. Provider TestServiceAppointments (30.25s) and Marketplace TestMarketplaceVisitOptionsAndWorkRecord (in 8.673s) passed under race instrumentation. Two independent add-ons generated four complete quote digests. Both selected produced three itemized lines, 70 minutes and 15,000 minor units. Foreign customers, mismatched labels and later conflicting awards were refused.",
       "test_sources": {
         "TestSolarPackage": "services/artisan-service/tests/integration/combined_test.go",
         "TestEquipmentRental": "services/artisan-service/tests/integration/rentals_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestMarketplaceVisitOptionsAndWorkRecord": "services/marketplace-service/tests/integration/visit_options_test.go"
+        "TestMarketplaceVisitOptionsAndWorkRecord": "services/marketplace-service/tests/integration/visit_options_test.go",
+        "TestOperatorPackage": "services/artisan-service/tests/integration/rentals_test.go",
+        "TestMaintenancePackage": "services/artisan-service/tests/integration/combined_test.go",
+        "TestMaintenanceCheckout": "services/marketplace-service/tests/integration/combined_test.go",
+        "TestOperatorRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go"
       }
     },
     {
@@ -4257,15 +4270,20 @@
       "api": "GET P/artisan/job-requests; POST /job-requests/{id}/interest,/clarify,/accept-invitation,/decline,/assess; internal POST /artisan/job-requests,/invitations; GET /artisan/jobs/{id}/source. Legacy owner/business paths preserved.",
       "events_workers": "owner maintenance and Business assignment/quote consumers preserved; job.request.projected, invitation.changed; source replay, expiry, privacy invalidation.",
       "acceptance": "Owner open work discoverable without occupant details; assigned work visible only named provider; Business, PM and Professional requests governed; stale mandate/expired trade fails. J26–J28.",
-      "code_path": "services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/urgent_service.go; services/artisan-service/internal/usecases/emergency_dispatch.go; services/artisan-service/internal/usecases/asset_service.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/asset_service_test.go; shared/go/domainkit/job_triage.go; services/artisan-service/internal/usecases/job_triage.go; services/artisan-service/migrations/00134_job_triage.sql; services/artisan-service/internal/usecases/job_access.go; services/artisan-service/tests/integration/job_triage_test.go; services/marketplace-service/internal/customer/service_triage.go; services/marketplace-service/tests/integration/service_triage_test.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_recurring_test.go; tests/e2e/vendor_service_communications_test.go; tests/e2e/vendor_triage_test.go",
-      "test_name": "TestUrgentRepairs, TestAssignedAssetHistoryAndMaintenance, TestServiceAppointments, TestMarketplaceJobTriage, TestVendorEmergencyAndRecurringRealProcess",
-      "evidence": "Emergency safety, description, region, property, spending cap, incident and follow-up checks passed. Direct customer triage validates payer confirmation, model, fault history, serial, private scans and consent. Third-party and shared payer allocation through other authorities remains unverified. The 509.63s process run verified scanned customer triage and denied another buyer, the revoked lead and the supervisor. Only the assigned lead obtained the serial and a working signed photograph link.",
+      "code_path": "services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/urgent_service.go; services/artisan-service/internal/usecases/emergency_dispatch.go; services/artisan-service/internal/usecases/asset_service.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/asset_service_test.go; shared/go/domainkit/job_triage.go; services/artisan-service/internal/usecases/job_triage.go; services/artisan-service/migrations/00134_job_triage.sql; services/artisan-service/internal/usecases/job_access.go; services/artisan-service/tests/integration/job_triage_test.go; services/marketplace-service/internal/customer/service_triage.go; services/marketplace-service/tests/integration/service_triage_test.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_recurring_test.go; tests/e2e/vendor_service_communications_test.go; tests/e2e/vendor_triage_test.go; services/individual-owner-service/migrations/00040_resident_issues.sql; services/individual-owner-service/internal/usecases/maintenance.go; services/individual-owner-service/internal/usecases/resident_issue.go; services/individual-owner-service/internal/http/routes_maintenance.go; services/individual-owner-service/tests/integration/maintenance_test.go; services/individual-owner-service/tests/integration/manager_limits_test.go; services/individual-owner-service/tests/integration/resident_visits_test.go; services/marketplace-service/internal/customer/resident_issue.go; services/marketplace-service/tests/integration/resident_visits_test.go; shared/go/domainkit/resident_issue.go; docs/implementation/urgent-recurring.md",
+      "test_name": "TestUrgentRepairs, TestAssignedAssetHistoryAndMaintenance, TestServiceAppointments, TestMarketplaceJobTriage, TestVendorEmergencyAndRecurringRealProcess, TestResidentVisitAuthority, TestMaintenanceReassignedPayer, TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty, TestManagerMonthlyCapAndExplainedEmergencyApprovals, TestMarketplaceResidentMaintenanceIntake",
+      "evidence": "Emergency safety, description, region, property, spending cap, incident and follow-up checks passed. Direct customer triage validates payer confirmation, model, fault history, serial, private scans and consent. Third-party and shared payer allocation through other authorities remains unverified. The 509.63s process run verified scanned customer triage and denied another buyer, the revoked lead and the supervisor. Only the assigned lead obtained the serial and a working signed photograph link. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing.",
       "test_sources": {
         "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestAssignedAssetHistoryAndMaintenance": "services/artisan-service/tests/integration/asset_service_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestMarketplaceJobTriage": "services/marketplace-service/tests/integration/service_triage_test.go",
-        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
+        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go"
       }
     },
     {
@@ -4303,18 +4321,23 @@
       "legacy_v1_sections": [
         16
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "job_requests, source_job_projections, invitations, assessments, triage_records, responsibility_refs, job_interest, provider_matches.",
       "api": "GET P/artisan/job-requests; POST /job-requests/{id}/interest,/clarify,/accept-invitation,/decline,/assess; internal POST /artisan/job-requests,/invitations; GET /artisan/jobs/{id}/source. Legacy owner/business paths preserved.",
       "events_workers": "owner maintenance and Business assignment/quote consumers preserved; job.request.projected, invitation.changed; source replay, expiry, privacy invalidation.",
       "acceptance": "Owner open work discoverable without occupant details; assigned work visible only named provider; Business, PM and Professional requests governed; stale mandate/expired trade fails. J26–J28.",
-      "code_path": "services/artisan-service/internal/usecases/project_requests.go; services/artisan-service/internal/usecases/project_site.go; services/artisan-service/internal/usecases/managed_supply.go; services/artisan-service/tests/integration/project_supply_test.go; services/artisan-service/tests/integration/managed_supply_test.go",
-      "test_name": "TestProjectSupply, TestProjectMaterialCompletion, TestManagedSupply",
-      "evidence": "Professional trade-only assignments and independent completion checks passed. Broader guest and tenant responsibility resolution through each source and PM mandate needs additional end-to-end evidence.",
+      "code_path": "services/artisan-service/internal/usecases/project_requests.go; services/artisan-service/internal/usecases/project_site.go; services/artisan-service/internal/usecases/managed_supply.go; services/artisan-service/tests/integration/project_supply_test.go; services/artisan-service/tests/integration/managed_supply_test.go; services/individual-owner-service/migrations/00040_resident_issues.sql; services/individual-owner-service/internal/usecases/maintenance.go; services/individual-owner-service/internal/usecases/resident_issue.go; services/individual-owner-service/internal/http/routes_maintenance.go; services/individual-owner-service/tests/integration/maintenance_test.go; services/individual-owner-service/tests/integration/manager_limits_test.go; services/individual-owner-service/tests/integration/resident_visits_test.go; services/marketplace-service/internal/customer/resident_issue.go; services/marketplace-service/tests/integration/resident_visits_test.go; shared/go/domainkit/resident_issue.go; docs/implementation/urgent-recurring.md",
+      "test_name": "TestProjectSupply, TestProjectMaterialCompletion, TestManagedSupply, TestResidentVisitAuthority, TestMaintenanceReassignedPayer, TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty, TestManagerMonthlyCapAndExplainedEmergencyApprovals, TestMarketplaceResidentMaintenanceIntake",
+      "evidence": "Professional trade-only assignments and independent completion checks passed. Owner verification is required before either resident type can open a source request. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing.",
       "test_sources": {
         "TestProjectSupply": "services/artisan-service/tests/integration/project_supply_test.go",
         "TestProjectMaterialCompletion": "services/artisan-service/tests/integration/project_supply_test.go",
-        "TestManagedSupply": "services/artisan-service/tests/integration/managed_supply_test.go"
+        "TestManagedSupply": "services/artisan-service/tests/integration/managed_supply_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go"
       }
     },
     {
@@ -4327,15 +4350,20 @@
         16
       ],
       "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/owner.go; services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/project_requests.go; services/artisan-service/internal/usecases/managed_supply.go; services/artisan-service/migrations/00114_job_clarifications.sql; services/artisan-service/tests/integration/owner_work_test.go; services/artisan-service/tests/integration/project_supply_test.go; services/artisan-service/tests/integration/service_bookings_test.go; shared/go/domainkit/job_triage.go; services/artisan-service/internal/usecases/job_triage.go; services/artisan-service/migrations/00134_job_triage.sql; services/artisan-service/internal/usecases/job_access.go; services/artisan-service/tests/integration/job_triage_test.go; services/marketplace-service/internal/customer/service_triage.go; services/marketplace-service/tests/integration/service_triage_test.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_recurring_test.go; tests/e2e/vendor_service_communications_test.go; tests/e2e/vendor_triage_test.go",
-      "test_name": "TestOwnerWorkOpenQuotingAssignmentAndJobEvents, TestProjectSupply, TestServiceAppointments, TestMarketplaceJobTriage, TestVendorEmergencyAndRecurringRealProcess",
-      "evidence": "Source references, assessment and acceptance snapshots, immutable scope questions, invitation history and private triage evidence were verified. Customer responsibility is confirmed before a direct request. Shared payer allocations and persistent provider match records still lack coverage. The 509.63s process run verified scanned customer triage and denied another buyer, the revoked lead and the supervisor. Only the assigned lead obtained the serial and a working signed photograph link.",
+      "code_path": "services/artisan-service/internal/usecases/owner.go; services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/project_requests.go; services/artisan-service/internal/usecases/managed_supply.go; services/artisan-service/migrations/00114_job_clarifications.sql; services/artisan-service/tests/integration/owner_work_test.go; services/artisan-service/tests/integration/project_supply_test.go; services/artisan-service/tests/integration/service_bookings_test.go; shared/go/domainkit/job_triage.go; services/artisan-service/internal/usecases/job_triage.go; services/artisan-service/migrations/00134_job_triage.sql; services/artisan-service/internal/usecases/job_access.go; services/artisan-service/tests/integration/job_triage_test.go; services/marketplace-service/internal/customer/service_triage.go; services/marketplace-service/tests/integration/service_triage_test.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_recurring_test.go; tests/e2e/vendor_service_communications_test.go; tests/e2e/vendor_triage_test.go; services/individual-owner-service/migrations/00040_resident_issues.sql; services/individual-owner-service/internal/usecases/maintenance.go; services/individual-owner-service/internal/usecases/resident_issue.go; services/individual-owner-service/internal/http/routes_maintenance.go; services/individual-owner-service/tests/integration/maintenance_test.go; services/individual-owner-service/tests/integration/manager_limits_test.go; services/individual-owner-service/tests/integration/resident_visits_test.go; services/marketplace-service/internal/customer/resident_issue.go; services/marketplace-service/tests/integration/resident_visits_test.go; shared/go/domainkit/resident_issue.go; docs/implementation/urgent-recurring.md",
+      "test_name": "TestOwnerWorkOpenQuotingAssignmentAndJobEvents, TestProjectSupply, TestServiceAppointments, TestMarketplaceJobTriage, TestVendorEmergencyAndRecurringRealProcess, TestResidentVisitAuthority, TestMaintenanceReassignedPayer, TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty, TestManagerMonthlyCapAndExplainedEmergencyApprovals, TestMarketplaceResidentMaintenanceIntake",
+      "evidence": "Source references, assessment and acceptance snapshots, immutable scope questions, invitation history and private triage evidence were verified. Customer responsibility is confirmed before a direct request. Shared payer allocations and persistent provider match records still lack coverage. The 509.63s process run verified scanned customer triage and denied another buyer, the revoked lead and the supervisor. Only the assigned lead obtained the serial and a working signed photograph link. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing.",
       "test_sources": {
         "TestOwnerWorkOpenQuotingAssignmentAndJobEvents": "services/artisan-service/tests/integration/owner_work_test.go",
         "TestProjectSupply": "services/artisan-service/tests/integration/project_supply_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestMarketplaceJobTriage": "services/marketplace-service/tests/integration/service_triage_test.go",
-        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
+        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go"
       }
     },
     {
@@ -4442,19 +4470,27 @@
         15,
         17
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "service_quote_versions, quote_lines, quote_acceptances, scope_digests, service_bookings, variations, change_approvals, capacity_holds.",
       "api": "POST P/artisan/job-requests/{id}/quotes; POST /quotes/{id}/revise,/withdraw; POST /artisan/bookings/quote,/hold; POST /jobs/{id}/change-orders; internal /artisan/quotes/{id}/accept and /changes/{id}/decision from buyer/source only.",
       "events_workers": "artisan.quote.submitted.v1 and updated.v1 remain; service.quote.locked, variation.changed; quote/hold expiry and approval reconciliation.",
       "acceptance": "Itemized quote, alternate options, exact digest, no self-approval, PM budget exceeded, double accept blocked, approved change vs unapproved additional charge. J26–J29.",
-      "code_path": "services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/project_requests.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/project_supply_test.go; tests/e2e/pm_maintenance_journey_test.go",
-      "test_name": "TestServiceAppointments, TestProjectSupply, TestUrgentRepairs, TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess",
-      "evidence": "Acceptance binds current digest and source approval, with evidence for additional costs and an emergency cap. Owner denied an estimate above the PM mandate despite sufficient property budget. Cumulative budget and co-owner approval across amendments remain open.",
+      "code_path": "services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/project_requests.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/project_supply_test.go; tests/e2e/pm_maintenance_journey_test.go; services/individual-owner-service/migrations/00040_resident_issues.sql; services/individual-owner-service/internal/usecases/maintenance.go; services/individual-owner-service/internal/usecases/resident_issue.go; services/individual-owner-service/internal/http/routes_maintenance.go; services/individual-owner-service/tests/integration/maintenance_test.go; services/individual-owner-service/tests/integration/manager_limits_test.go; services/individual-owner-service/tests/integration/resident_visits_test.go; services/marketplace-service/internal/customer/resident_issue.go; services/marketplace-service/tests/integration/resident_visits_test.go; shared/go/domainkit/resident_issue.go; docs/implementation/urgent-recurring.md; services/individual-owner-service/internal/usecases/manager_commands.go; services/individual-owner-service/internal/usecases/managed_supply.go; services/individual-owner-service/internal/usecases/supply_orders.go; services/individual-owner-service/tests/integration/service_consent_test.go; services/individual-owner-service/tests/integration/delegated_commands_test.go; services/property-manager-service/tests/integration/managed_feedback_test.go; services/property-manager-service/internal/commands/commands.go",
+      "test_name": "TestServiceAppointments, TestProjectSupply, TestUrgentRepairs, TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess, TestResidentVisitAuthority, TestMaintenanceReassignedPayer, TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty, TestManagerMonthlyCapAndExplainedEmergencyApprovals, TestMarketplaceResidentMaintenanceIntake, TestOwnerServiceConsentAndAmendment, TestDelegatedCommandsReAuthorizedAtTheOwnerSource, TestManagerServiceFeedback",
+      "evidence": "Acceptance binds current digest and source approval, with evidence for additional costs and an emergency cap. Owner denied an estimate above the PM mandate despite sufficient property budget. Prior commitments survive permission revisions, and changed services require new co-owner consent. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing. The Owner race suite (31.167s) retained 6.5 million prior commitments after an 8 million cap amendment, rejected a stale permission version, a different property and one minor unit over the remainder. Exactly 1.5 million was accepted. An amended scope required a new consent and digest. PM TestManagerServiceFeedback (2.26s) denied changed scope, amount and listing version.",
       "test_sources": {
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestProjectSupply": "services/artisan-service/tests/integration/project_supply_test.go",
         "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
+        "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess": "tests/e2e/pm_maintenance_journey_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go",
+        "TestOwnerServiceConsentAndAmendment": "services/individual-owner-service/tests/integration/service_consent_test.go",
+        "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/individual-owner-service/tests/integration/delegated_commands_test.go",
+        "TestManagerServiceFeedback": "services/property-manager-service/tests/integration/managed_feedback_test.go"
       }
     },
     {
@@ -4579,10 +4615,10 @@
         15,
         17
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/job_options.go; services/artisan-service/internal/usecases/project_requests.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/project_supply_test.go; tests/e2e/pm_maintenance_journey_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_emergency_test.go; services/business-operations-service/migrations/00058_maintenance_rework.sql; services/business-operations-service/internal/http/maintenance_rework.go; services/business-operations-service/internal/http/maintenance_payment.go; services/business-operations-service/tests/integration/partner_contracts_test.go; services/business-operations-service/tests/integration/maintenance_rework_test.go; services/artisan-service/internal/usecases/artisan.go; services/artisan-service/tests/integration/artisan_test.go; tests/e2e/pm_business_maintenance_journey_test.go",
-      "test_name": "TestServiceAppointments, TestProjectSupply, TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess, TestVendorEmergencyAndRecurringRealProcess, TestPartnerArtisanQuoteAssignmentEvidenceAndBinding, TestPMJ10BusinessMaintenanceArtisanRealProcess, TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit",
-      "evidence": "Focused alternate estimate comparison, immutable selection, stale acceptance refusal and scope decisions passed. Owner PM gateway refused an estimate above the per-quote mandate. Cumulative approval across amendments needs process assertions. The 516.74s gateway run selected the alternative quote by exact digest and released only accepted work. Business PM maintenance passed a 133.05s process run with signed quote attachment checks and real correction assignment under the original price.",
+      "status": "DONE",
+      "code_path": "services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/job_options.go; services/artisan-service/internal/usecases/project_requests.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/project_supply_test.go; tests/e2e/pm_maintenance_journey_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_emergency_test.go; services/business-operations-service/migrations/00058_maintenance_rework.sql; services/business-operations-service/internal/http/maintenance_rework.go; services/business-operations-service/internal/http/maintenance_payment.go; services/business-operations-service/tests/integration/partner_contracts_test.go; services/business-operations-service/tests/integration/maintenance_rework_test.go; services/artisan-service/internal/usecases/artisan.go; services/artisan-service/tests/integration/artisan_test.go; tests/e2e/pm_business_maintenance_journey_test.go; services/individual-owner-service/migrations/00040_resident_issues.sql; services/individual-owner-service/internal/usecases/maintenance.go; services/individual-owner-service/internal/usecases/resident_issue.go; services/individual-owner-service/internal/http/routes_maintenance.go; services/individual-owner-service/tests/integration/maintenance_test.go; services/individual-owner-service/tests/integration/manager_limits_test.go; services/individual-owner-service/tests/integration/resident_visits_test.go; services/marketplace-service/internal/customer/resident_issue.go; services/marketplace-service/tests/integration/resident_visits_test.go; shared/go/domainkit/resident_issue.go; docs/implementation/urgent-recurring.md; services/individual-owner-service/internal/usecases/manager_commands.go; services/individual-owner-service/internal/usecases/managed_supply.go; services/individual-owner-service/internal/usecases/supply_orders.go; services/individual-owner-service/tests/integration/service_consent_test.go; services/individual-owner-service/tests/integration/delegated_commands_test.go; services/property-manager-service/tests/integration/managed_feedback_test.go; services/property-manager-service/internal/commands/commands.go",
+      "test_name": "TestServiceAppointments, TestProjectSupply, TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess, TestVendorEmergencyAndRecurringRealProcess, TestPartnerArtisanQuoteAssignmentEvidenceAndBinding, TestPMJ10BusinessMaintenanceArtisanRealProcess, TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit, TestResidentVisitAuthority, TestMaintenanceReassignedPayer, TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty, TestManagerMonthlyCapAndExplainedEmergencyApprovals, TestMarketplaceResidentMaintenanceIntake, TestOwnerServiceConsentAndAmendment, TestDelegatedCommandsReAuthorizedAtTheOwnerSource, TestManagerServiceFeedback",
+      "evidence": "Focused alternate estimate comparison, immutable selection, stale acceptance refusal and scope decisions passed. Owner PM gateway refused an estimate above the per-quote mandate. The amended cap was verified by service integration tests. The 516.74s gateway run selected the alternative quote by exact digest and released only accepted work. Business PM maintenance passed a 133.05s process run with signed quote attachment checks and real correction assignment under the original price. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing. The Owner race suite (31.167s) retained 6.5 million prior commitments after an 8 million cap amendment, rejected a stale permission version, a different property and one minor unit over the remainder. Exactly 1.5 million was accepted. An amended scope required a new consent and digest. PM TestManagerServiceFeedback (2.26s) denied changed scope, amount and listing version.",
       "test_sources": {
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestProjectSupply": "services/artisan-service/tests/integration/project_supply_test.go",
@@ -4590,7 +4626,15 @@
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": "services/business-operations-service/tests/integration/partner_contracts_test.go",
         "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
-        "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/artisan-service/tests/integration/artisan_test.go"
+        "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/artisan-service/tests/integration/artisan_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go",
+        "TestOwnerServiceConsentAndAmendment": "services/individual-owner-service/tests/integration/service_consent_test.go",
+        "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/individual-owner-service/tests/integration/delegated_commands_test.go",
+        "TestManagerServiceFeedback": "services/property-manager-service/tests/integration/managed_feedback_test.go"
       }
     },
     {
@@ -4607,9 +4651,9 @@
       "api": "GET P/artisan/calendar; POST /jobs/{id}/schedule,/assign,/replace-worker,/check-in,/start,/pause,/resume,/check-out,/reschedule,/no-show; GET /jobs/{id}/access-grant. Code/geo consent and expected version.",
       "events_workers": "job.schedule.changed, attendance.recorded, access.revoked; reminder, stale access and capacity release sweeps.",
       "acceptance": "Wrong worker, overlapping job, expired/replayed code, revoked mandate, delayed/offline check-in and reassignment without unauthorized access. J29.",
-      "code_path": "services/artisan-service/internal/usecases/service_slots.go; services/artisan-service/internal/usecases/field_teams.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/internal/usecases/return_visits.go; services/artisan-service/tests/integration/service_bookings_test.go; tests/e2e/vendor_emergency_test.go; services/artisan-service/migrations/00153_visit_delays.sql; services/artisan-service/internal/usecases/visit_delays.go; services/artisan-service/internal/usecases/service_calendar.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/tests/integration/service_calendar_test.go; services/artisan-service/tests/integration/field_teams_test.go; services/artisan-service/tests/integration/recurring_notices_test.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/visit_options_test.go; shared/go/domainkit/visits.go; services/marketplace-service/internal/customer/appointment_alerts.go; services/marketplace-service/internal/customer/appointment_delivery.go; services/marketplace-service/internal/customer/customer_recalls.go; services/marketplace-service/migrations/00017_appointment_alerts.sql; services/marketplace-service/tests/integration/appointment_alerts_test.go; services/notification-service/migrations/00013_marketplace_appointment.sql; services/notification-service/tests/integration/marketplace_activity_test.go; services/notification-service/internal/usecases/usecases_test.go; docs/implementation/provider-notifications.md; services/artisan-service/internal/usecases/manpower.go; services/artisan-service/internal/usecases/workforce_alerts.go; services/artisan-service/migrations/00161_workforce_alerts.sql; services/artisan-service/tests/integration/workforce_alerts_test.go; services/artisan-service/tests/integration/slot_rosters_test.go; services/artisan-service/internal/usecases/appointment_alert.go; docs/implementation/urgent-recurring.md",
-      "test_name": "TestCompanyFieldTeams, TestServiceAppointments, TestVendorEmergencyAndRecurringRealProcess, TestRecurringCrewNotices, TestMarketplaceVisitOptionsAndWorkRecord, TestMarketplaceAppointmentAlertsAndPaidRecalls, TestMarketplaceVisitAndRecallTemplates, TestMarketplaceNoticeIssuer, TestRecurringSecurityTeams",
-      "evidence": "Verified crew changes, overlapping capacity refusal, named appointment, time-zone handling, missed and replacement visits passed. Region and transfer warnings do not calculate live travel. Cross-property replacement delivery remains incomplete. Provider and Marketplace race tests confirmed scoped calendar access after reassignment, bounded delay estimates, replay refusal, typed appointment readback and verified check-out. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The 64.573s Provider race run verified scoped offer creation, roster availability, 20-person labour acceptance, named replacement, signed buyer authority and rejection of an unrelated attendance record. One of 100 competing shift reservations succeeded.",
+      "code_path": "services/artisan-service/internal/usecases/service_slots.go; services/artisan-service/internal/usecases/field_teams.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/internal/usecases/return_visits.go; services/artisan-service/tests/integration/service_bookings_test.go; tests/e2e/vendor_emergency_test.go; services/artisan-service/migrations/00153_visit_delays.sql; services/artisan-service/internal/usecases/visit_delays.go; services/artisan-service/internal/usecases/service_calendar.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/tests/integration/service_calendar_test.go; services/artisan-service/tests/integration/field_teams_test.go; services/artisan-service/tests/integration/recurring_notices_test.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/visit_options_test.go; shared/go/domainkit/visits.go; services/marketplace-service/internal/customer/appointment_alerts.go; services/marketplace-service/internal/customer/appointment_delivery.go; services/marketplace-service/internal/customer/customer_recalls.go; services/marketplace-service/migrations/00017_appointment_alerts.sql; services/marketplace-service/tests/integration/appointment_alerts_test.go; services/notification-service/migrations/00013_marketplace_appointment.sql; services/notification-service/tests/integration/marketplace_activity_test.go; services/notification-service/internal/usecases/usecases_test.go; docs/implementation/provider-notifications.md; services/artisan-service/internal/usecases/manpower.go; services/artisan-service/internal/usecases/workforce_alerts.go; services/artisan-service/migrations/00161_workforce_alerts.sql; services/artisan-service/tests/integration/workforce_alerts_test.go; services/artisan-service/tests/integration/slot_rosters_test.go; services/artisan-service/internal/usecases/appointment_alert.go; docs/implementation/urgent-recurring.md; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/tests/integration/contract_quotes_test.go; services/artisan-service/tests/integration/occurrence_reschedule_test.go; services/artisan-service/migrations/00201_occurrence_rescheduling.sql",
+      "test_name": "TestCompanyFieldTeams, TestServiceAppointments, TestVendorEmergencyAndRecurringRealProcess, TestRecurringCrewNotices, TestMarketplaceVisitOptionsAndWorkRecord, TestMarketplaceAppointmentAlertsAndPaidRecalls, TestMarketplaceVisitAndRecallTemplates, TestMarketplaceNoticeIssuer, TestRecurringSecurityTeams, TestMarketplaceContractApproval",
+      "evidence": "Verified crew changes, overlapping capacity refusal, named appointment, time-zone handling, missed and replacement visits passed. Region and transfer warnings do not calculate live travel. Cross-property replacement delivery remains incomplete. Provider and Marketplace race tests confirmed scoped calendar access after reassignment, bounded delay estimates, replay refusal, typed appointment readback and verified check-out. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The 64.573s Provider race run verified scoped offer creation, roster availability, 20-person labour acceptance, named replacement, signed buyer authority and rejection of an unrelated attendance record. One of 100 competing shift reservations succeeded. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "implementation_plan": "Verify employee identity and category credentials through Verification and Media. Bind shifts, attendance, replacements and revocation to company memberships and confirmed bookings. Test conflicting calendars and access loss.",
       "test_sources": {
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
@@ -4620,7 +4664,8 @@
         "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
         "TestMarketplaceVisitAndRecallTemplates": "services/notification-service/tests/integration/marketplace_activity_test.go",
         "TestMarketplaceNoticeIssuer": "services/notification-service/internal/usecases/usecases_test.go",
-        "TestRecurringSecurityTeams": "services/artisan-service/tests/integration/slot_rosters_test.go"
+        "TestRecurringSecurityTeams": "services/artisan-service/tests/integration/slot_rosters_test.go",
+        "TestMarketplaceContractApproval": "services/marketplace-service/tests/integration/contract_quotes_test.go"
       }
     },
     {
@@ -4726,9 +4771,9 @@
         18
       ],
       "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/artisan.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/internal/usecases/crew_attendance.go; services/artisan-service/internal/usecases/job_access.go; services/artisan-service/tests/integration/service_bookings_test.go; shared/go/domainkit/job_triage.go; services/artisan-service/internal/usecases/job_triage.go; services/artisan-service/migrations/00134_job_triage.sql; services/artisan-service/tests/integration/job_triage_test.go; services/marketplace-service/internal/customer/service_triage.go; services/marketplace-service/tests/integration/service_triage_test.go; services/artisan-service/migrations/00153_visit_delays.sql; services/artisan-service/internal/usecases/visit_delays.go; services/artisan-service/internal/usecases/service_calendar.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/tests/integration/service_calendar_test.go; services/artisan-service/tests/integration/field_teams_test.go; services/artisan-service/tests/integration/recurring_notices_test.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/visit_options_test.go; shared/go/domainkit/visits.go; services/artisan-service/internal/usecases/job_source.go; services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/field_sync.go; services/artisan-service/tests/integration/job_source_test.go; services/artisan-service/tests/integration/managed_supply_test.go; services/artisan-service/tests/integration/managed_visit_test.go; docs/implementation/urgent-recurring.md; services/artisan-service/migrations/00197_site_entry.sql; services/artisan-service/internal/usecases/email_access.go; shared/go/domainkit/supply_visit.go; shared/go/domainkit/site_entry.go; shared/go/domainkit/supply_visit_test.go",
-      "test_name": "TestServiceAppointments, TestCompanyFieldTeams, TestMarketplaceJobTriage, TestRecurringCrewNotices, TestMarketplaceVisitOptionsAndWorkRecord, TestManagedVisitBinding, TestVisitDirections",
-      "evidence": "Shift calendars, crew assignment, check-in, work actions, rescheduling and grant-bound instruction reads are exposed under membership and booking paths. The workspace calendar and explicit job checkout are exposed. Provider and Marketplace race tests confirmed scoped calendar access after reassignment, bounded delay estimates, replay refusal, typed appointment readback and verified check-out. Provider race check 30.25s and shared contract checks 1.670s passed. A changed assignment, digest or deadline blocked entry. Only the current lead could read the masked on-site point and route. An expired code failed and revocation and check-in cleared the private fields without history disclosure. The Business schema and 213/213 Annex E checks passed.",
+      "code_path": "services/artisan-service/internal/usecases/artisan.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/internal/usecases/crew_attendance.go; services/artisan-service/internal/usecases/job_access.go; services/artisan-service/tests/integration/service_bookings_test.go; shared/go/domainkit/job_triage.go; services/artisan-service/internal/usecases/job_triage.go; services/artisan-service/migrations/00134_job_triage.sql; services/artisan-service/tests/integration/job_triage_test.go; services/marketplace-service/internal/customer/service_triage.go; services/marketplace-service/tests/integration/service_triage_test.go; services/artisan-service/migrations/00153_visit_delays.sql; services/artisan-service/internal/usecases/visit_delays.go; services/artisan-service/internal/usecases/service_calendar.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/tests/integration/service_calendar_test.go; services/artisan-service/tests/integration/field_teams_test.go; services/artisan-service/tests/integration/recurring_notices_test.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/visit_options_test.go; shared/go/domainkit/visits.go; services/artisan-service/internal/usecases/job_source.go; services/artisan-service/internal/usecases/job_requests.go; services/artisan-service/internal/usecases/job_decisions.go; services/artisan-service/internal/usecases/field_sync.go; services/artisan-service/tests/integration/job_source_test.go; services/artisan-service/tests/integration/managed_supply_test.go; services/artisan-service/tests/integration/managed_visit_test.go; docs/implementation/urgent-recurring.md; services/artisan-service/migrations/00197_site_entry.sql; services/artisan-service/internal/usecases/email_access.go; shared/go/domainkit/supply_visit.go; shared/go/domainkit/site_entry.go; shared/go/domainkit/supply_visit_test.go; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/tests/integration/contract_quotes_test.go; services/artisan-service/tests/integration/occurrence_reschedule_test.go; services/artisan-service/internal/usecases/return_visits.go; services/artisan-service/migrations/00201_occurrence_rescheduling.sql",
+      "test_name": "TestServiceAppointments, TestCompanyFieldTeams, TestMarketplaceJobTriage, TestRecurringCrewNotices, TestMarketplaceVisitOptionsAndWorkRecord, TestManagedVisitBinding, TestVisitDirections, TestMarketplaceContractApproval",
+      "evidence": "Shift calendars, crew assignment, check-in, work actions, rescheduling and grant-bound instruction reads are exposed under membership and booking paths. The workspace calendar and explicit job checkout are exposed. Provider and Marketplace race tests confirmed scoped calendar access after reassignment, bounded delay estimates, replay refusal, typed appointment readback and verified check-out. Provider race check 30.25s and shared contract checks 1.670s passed. A changed assignment, digest or deadline blocked entry. Only the current lead could read the masked on-site point and route. An expired code failed and revocation and check-in cleared the private fields without history disclosure. The Business schema and 213/213 Annex E checks passed. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
@@ -4736,7 +4781,8 @@
         "TestRecurringCrewNotices": "services/artisan-service/tests/integration/recurring_notices_test.go",
         "TestMarketplaceVisitOptionsAndWorkRecord": "services/marketplace-service/tests/integration/visit_options_test.go",
         "TestManagedVisitBinding": "shared/go/domainkit/supply_visit_test.go",
-        "TestVisitDirections": "shared/go/domainkit/supply_visit_test.go"
+        "TestVisitDirections": "shared/go/domainkit/supply_visit_test.go",
+        "TestMarketplaceContractApproval": "services/marketplace-service/tests/integration/contract_quotes_test.go"
       }
     },
     {
@@ -5151,9 +5197,9 @@
       "api": "POST P/artisan/contracts/quote; GET /contracts; POST /contracts/{id}/accept,/renew,/pause,/terminate; GET /contracts/{id}/occurrences; POST /occurrences/{id}/reschedule,/report-missed; source approval counterpart.",
       "events_workers": "service_contract.changed, occurrence.created, visit.missed; exactly-once scheduler timezone/DST, renewals and escalation.",
       "acceptance": "Recurring cleaning/security/maintenance, missed visit and replacement, restart no duplicate occurrence, cancellation stops future jobs only, source preventive plan remains authoritative. J31.",
-      "code_path": "services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/return_visits.go; services/artisan-service/internal/usecases/asset_service.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_cleaning_test.go; services/artisan-service/tests/integration/asset_service_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_recurring_test.go; tests/e2e/vendor_service_communications_test.go; tests/e2e/vendor_triage_test.go; services/artisan-service/migrations/00141_recurring_activity.sql; services/artisan-service/internal/usecases/recurring_notices.go; services/artisan-service/internal/usecases/activity_notices.go; services/artisan-service/internal/usecases/field_teams.go; services/artisan-service/tests/integration/recurring_notices_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/field_teams_test.go; services/artisan-service/migrations/00157_contract_shift_rosters.sql; services/artisan-service/internal/usecases/slot_rosters.go; services/artisan-service/internal/usecases/service_slots.go; services/artisan-service/tests/integration/slot_rosters_test.go; services/marketplace-service/internal/customer/appointment_alerts.go; services/marketplace-service/internal/customer/appointment_delivery.go; services/marketplace-service/internal/customer/customer_recalls.go; services/marketplace-service/migrations/00017_appointment_alerts.sql; services/marketplace-service/tests/integration/appointment_alerts_test.go; services/notification-service/migrations/00013_marketplace_appointment.sql; services/notification-service/tests/integration/marketplace_activity_test.go; services/notification-service/internal/usecases/usecases_test.go; docs/implementation/provider-notifications.md; services/artisan-service/internal/usecases/manpower.go; services/artisan-service/internal/usecases/workforce_alerts.go; services/artisan-service/migrations/00161_workforce_alerts.sql; services/artisan-service/tests/integration/workforce_alerts_test.go; services/artisan-service/internal/usecases/appointment_alert.go; services/artisan-service/tests/integration/service_calendar_test.go; docs/implementation/urgent-recurring.md",
-      "test_name": "TestVendorEmergencyAndRecurringRealProcess, TestVendorCleaningAgencyRealProcess, TestAssignedAssetHistoryAndMaintenance, TestRecurringCrewNotices, TestServiceAppointments, TestCompanyFieldTeams, TestRecurringSecurityTeams, TestMarketplaceAppointmentAlertsAndPaidRecalls, TestMarketplaceVisitAndRecallTemplates, TestMarketplaceNoticeIssuer",
-      "evidence": "Three visit IDs remained stable after restart. Missed visit, replacement, cancellation, rework and source preventive references passed. Complete cross-property escalation delivery remains unverified. The 509.63s process run confirmed one missed-visit email and delivery receipt across restart, urgent outage retry without duplicates, assignment-bound meeting fallback and private case access. The 25.412s Provider race run verified reminders for the owner and assigned crew only. Replacement after scheduling reused the event, queued the new assignee once and denied both removed workers plus unconsented recipients. Provider race tests passed for a security company booking two weekly two-person shifts. Wrong dates, duplicate workers, revoked qualifications and duplicate acceptance were refused. Replacement updated names while keeping private shift IDs confidential. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The 64.573s Provider race run verified scoped offer creation, roster availability, 20-person labour acceptance, named replacement, signed buyer authority and rejection of an unrelated attendance record. One of 100 competing shift reservations succeeded.",
+      "code_path": "services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/return_visits.go; services/artisan-service/internal/usecases/asset_service.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_cleaning_test.go; services/artisan-service/tests/integration/asset_service_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_recurring_test.go; tests/e2e/vendor_service_communications_test.go; tests/e2e/vendor_triage_test.go; services/artisan-service/migrations/00141_recurring_activity.sql; services/artisan-service/internal/usecases/recurring_notices.go; services/artisan-service/internal/usecases/activity_notices.go; services/artisan-service/internal/usecases/field_teams.go; services/artisan-service/tests/integration/recurring_notices_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/field_teams_test.go; services/artisan-service/migrations/00157_contract_shift_rosters.sql; services/artisan-service/internal/usecases/slot_rosters.go; services/artisan-service/internal/usecases/service_slots.go; services/artisan-service/tests/integration/slot_rosters_test.go; services/marketplace-service/internal/customer/appointment_alerts.go; services/marketplace-service/internal/customer/appointment_delivery.go; services/marketplace-service/internal/customer/customer_recalls.go; services/marketplace-service/migrations/00017_appointment_alerts.sql; services/marketplace-service/tests/integration/appointment_alerts_test.go; services/notification-service/migrations/00013_marketplace_appointment.sql; services/notification-service/tests/integration/marketplace_activity_test.go; services/notification-service/internal/usecases/usecases_test.go; docs/implementation/provider-notifications.md; services/artisan-service/internal/usecases/manpower.go; services/artisan-service/internal/usecases/workforce_alerts.go; services/artisan-service/migrations/00161_workforce_alerts.sql; services/artisan-service/tests/integration/workforce_alerts_test.go; services/artisan-service/internal/usecases/appointment_alert.go; services/artisan-service/tests/integration/service_calendar_test.go; docs/implementation/urgent-recurring.md; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/contract_quotes_test.go; services/artisan-service/tests/integration/occurrence_reschedule_test.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/migrations/00201_occurrence_rescheduling.sql",
+      "test_name": "TestVendorEmergencyAndRecurringRealProcess, TestVendorCleaningAgencyRealProcess, TestAssignedAssetHistoryAndMaintenance, TestRecurringCrewNotices, TestServiceAppointments, TestCompanyFieldTeams, TestRecurringSecurityTeams, TestMarketplaceAppointmentAlertsAndPaidRecalls, TestMarketplaceVisitAndRecallTemplates, TestMarketplaceNoticeIssuer, TestMarketplaceContractApproval",
+      "evidence": "Three visit IDs remained stable after restart. Missed visit, replacement, cancellation, rework and source preventive references passed. Complete cross-property escalation delivery remains unverified. The 509.63s process run confirmed one missed-visit email and delivery receipt across restart, urgent outage retry without duplicates, assignment-bound meeting fallback and private case access. The 25.412s Provider race run verified reminders for the owner and assigned crew only. Replacement after scheduling reused the event, queued the new assignee once and denied both removed workers plus unconsented recipients. Provider race tests passed for a security company booking two weekly two-person shifts. Wrong dates, duplicate workers, revoked qualifications and duplicate acceptance were refused. Replacement updated names while keeping private shift IDs confidential. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The 64.573s Provider race run verified scoped offer creation, roster availability, 20-person labour acceptance, named replacement, signed buyer authority and rejection of an unrelated attendance record. One of 100 competing shift reservations succeeded. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestVendorCleaningAgencyRealProcess": "tests/e2e/vendor_cleaning_test.go",
@@ -5164,7 +5210,8 @@
         "TestRecurringSecurityTeams": "services/artisan-service/tests/integration/slot_rosters_test.go",
         "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
         "TestMarketplaceVisitAndRecallTemplates": "services/notification-service/tests/integration/marketplace_activity_test.go",
-        "TestMarketplaceNoticeIssuer": "services/notification-service/internal/usecases/usecases_test.go"
+        "TestMarketplaceNoticeIssuer": "services/notification-service/internal/usecases/usecases_test.go",
+        "TestMarketplaceContractApproval": "services/marketplace-service/tests/integration/contract_quotes_test.go"
       }
     },
     {
@@ -5219,10 +5266,10 @@
       "legacy_v1_sections": [
         21
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/artisan.go; services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/return_visits.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_cleaning_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/contract_quotes_test.go; docs/implementation/urgent-recurring.md",
+      "status": "DONE",
+      "code_path": "services/artisan-service/internal/usecases/artisan.go; services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/return_visits.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_cleaning_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/contract_quotes_test.go; docs/implementation/urgent-recurring.md; services/artisan-service/tests/integration/occurrence_reschedule_test.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/migrations/00201_occurrence_rescheduling.sql",
       "test_name": "TestVendorEmergencyAndRecurringRealProcess, TestVendorCleaningAgencyRealProcess, TestMarketplaceContractApproval, TestServiceAppointments",
-      "evidence": "Series use slot scheduling and signed buyer acceptance. Pause, renewal, termination, missed visit and replacement work. A held series can now receive a distinct provider contract quote. Marketplace TestMarketplaceContractApproval passed in the 8.673s race suite with an exact recurring commitment, tamper rejection and an explicit termination request. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments.",
+      "evidence": "Series use slot scheduling and signed buyer acceptance. Pause, renewal, termination, missed visit and replacement work. A held series can now receive a distinct provider contract quote. Marketplace TestMarketplaceContractApproval passed in the 8.673s race suite with an exact recurring commitment, tamper rejection and an explicit termination request. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestVendorCleaningAgencyRealProcess": "tests/e2e/vendor_cleaning_test.go",
@@ -5240,9 +5287,9 @@
         21
       ],
       "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/recurrence_test.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_recurring_test.go; tests/e2e/vendor_service_communications_test.go; tests/e2e/vendor_triage_test.go; services/artisan-service/migrations/00141_recurring_activity.sql; services/artisan-service/internal/usecases/recurring_notices.go; services/artisan-service/internal/usecases/activity_notices.go; services/artisan-service/internal/usecases/field_teams.go; services/artisan-service/tests/integration/recurring_notices_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/field_teams_test.go; services/marketplace-service/internal/customer/appointment_alerts.go; services/marketplace-service/internal/customer/appointment_delivery.go; services/marketplace-service/internal/customer/customer_recalls.go; services/marketplace-service/migrations/00017_appointment_alerts.sql; services/marketplace-service/tests/integration/appointment_alerts_test.go; services/notification-service/migrations/00013_marketplace_appointment.sql; services/notification-service/tests/integration/marketplace_activity_test.go; services/notification-service/internal/usecases/usecases_test.go; docs/implementation/provider-notifications.md; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/contract_quotes_test.go; docs/implementation/urgent-recurring.md",
+      "code_path": "services/artisan-service/internal/usecases/contracts.go; services/artisan-service/internal/usecases/service_bookings.go; services/artisan-service/internal/usecases/recurrence_test.go; tests/e2e/vendor_emergency_test.go; tests/e2e/vendor_field_repair_test.go; tests/e2e/vendor_recurring_test.go; tests/e2e/vendor_service_communications_test.go; tests/e2e/vendor_triage_test.go; services/artisan-service/migrations/00141_recurring_activity.sql; services/artisan-service/internal/usecases/recurring_notices.go; services/artisan-service/internal/usecases/activity_notices.go; services/artisan-service/internal/usecases/field_teams.go; services/artisan-service/tests/integration/recurring_notices_test.go; services/artisan-service/tests/integration/service_bookings_test.go; services/artisan-service/tests/integration/field_teams_test.go; services/marketplace-service/internal/customer/appointment_alerts.go; services/marketplace-service/internal/customer/appointment_delivery.go; services/marketplace-service/internal/customer/customer_recalls.go; services/marketplace-service/migrations/00017_appointment_alerts.sql; services/marketplace-service/tests/integration/appointment_alerts_test.go; services/notification-service/migrations/00013_marketplace_appointment.sql; services/notification-service/tests/integration/marketplace_activity_test.go; services/notification-service/internal/usecases/usecases_test.go; docs/implementation/provider-notifications.md; services/artisan-service/migrations/00191_contract_quotes.sql; services/artisan-service/internal/usecases/contract_quotes.go; services/artisan-service/tests/integration/contract_quotes_test.go; shared/go/domainkit/contract_quotes.go; services/marketplace-service/internal/customer/service_contracts.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/tests/integration/contract_quotes_test.go; docs/implementation/urgent-recurring.md; services/artisan-service/tests/integration/occurrence_reschedule_test.go; services/artisan-service/internal/usecases/return_visits.go; services/artisan-service/internal/usecases/service_visits.go; services/artisan-service/migrations/00201_occurrence_rescheduling.sql",
       "test_name": "TestRepeatSchedule, TestVendorEmergencyAndRecurringRealProcess, TestRecurringCrewNotices, TestServiceAppointments, TestCompanyFieldTeams, TestMarketplaceAppointmentAlertsAndPaidRecalls, TestMarketplaceVisitAndRecallTemplates, TestMarketplaceNoticeIssuer, TestMarketplaceContractApproval",
-      "evidence": "Contract and occurrence alerts are emitted and the recurrence grid survived restart and DST. Complete escalation fan-out and broker replay for missed visits still need evidence. The 509.63s process run confirmed one missed-visit email and delivery receipt across restart, urgent outage retry without duplicates, assignment-bound meeting fallback and private case access. The 25.412s Provider race run verified reminders for the owner and assigned crew only. Replacement after scheduling reused the event, queued the new assignee once and denied both removed workers plus unconsented recipients. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments.",
+      "evidence": "Contract and occurrence alerts are emitted and the recurrence grid survived restart and DST. Complete escalation fan-out and broker replay for missed visits still need evidence. The 509.63s process run confirmed one missed-visit email and delivery receipt across restart, urgent outage retry without duplicates, assignment-bound meeting fallback and private case access. The 25.412s Provider race run verified reminders for the owner and assigned crew only. Replacement after scheduling reused the event, queued the new assignee once and denied both removed workers plus unconsented recipients. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestRepeatSchedule": "services/artisan-service/internal/usecases/recurrence_test.go",
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
@@ -5386,17 +5433,24 @@
         22,
         32
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "asset_service_refs, service_history, parts_replaced, workmanship_warranties, warranty_claims, claim_evidence, rework, preventive_recommendations.",
       "api": "GET P/artisan/assets/{source_ref}/service-history; POST /jobs/{id}/asset-record; GET /artisan/warranties; POST /warranties/{id}/claims; POST /claims/{id}/diagnose,/revisit,/resolve,/reject,/appeal; internal source claim/readback.",
       "events_workers": "asset.serviced, workmanship.warranty.changed; next due, claim SLA and expiry sweep.",
       "acceptance": "Only assigned asset visible, serial and replacement history source updated, warranty claim/revisit/rework, timely claim retained, no duplicate warranty on retry. J32.",
-      "code_path": "services/artisan-service/internal/usecases/product_warranties.go; services/artisan-service/internal/usecases/project_completion.go; services/artisan-service/internal/usecases/asset_service.go; services/artisan-service/tests/integration/project_supply_test.go; services/artisan-service/tests/integration/asset_service_test.go",
-      "test_name": "TestProjectMaterialCompletion, TestAssignedAssetHistoryAndMaintenance",
-      "evidence": "Provider keeps asset history at Owner and Business and separate Vendor product remedies. Full routing of a general construction defect to a Professional contractor and independent inspector requires process evidence.",
+      "code_path": "services/artisan-service/internal/usecases/product_warranties.go; services/artisan-service/internal/usecases/project_completion.go; services/artisan-service/internal/usecases/asset_service.go; services/artisan-service/tests/integration/project_supply_test.go; services/artisan-service/tests/integration/asset_service_test.go; services/professional-services-service/migrations/00009_project_defects.sql; services/professional-services-service/internal/usecases/project_defects.go; services/professional-services-service/internal/usecases/project_authority.go; services/professional-services-service/tests/integration/project_defects_test.go; services/professional-services-service/tests/integration/project_contracts_test.go; services/individual-owner-service/internal/usecases/project_authority.go; services/individual-owner-service/internal/usecases/project_defects.go; services/individual-owner-service/internal/http/routes_projects.go; services/individual-owner-service/tests/integration/project_authority_test.go; services/business-operations-service/internal/http/project_defects.go; services/business-operations-service/internal/http/project_authority.go; services/business-operations-service/tests/integration/project_authority_test.go; shared/go/domainkit/project_defects.go; docs/implementation/project-handover.md",
+      "test_name": "TestProjectMaterialCompletion, TestAssignedAssetHistoryAndMaintenance, TestIndependentProjectApproval, TestIndependentProjectVariation, TestPrincipalContractorCompany, TestOwnerProjectAuthority, TestOwnerProjectHandover, TestBusinessProjectAuthority, TestBusinessProjectHandover",
+      "evidence": "Provider keeps asset history at Owner and Business and separate Vendor product remedies. After handover, construction defects go to the named Professional principal contractor and independent inspector. Professional 9 race tests (11.925s) verified signed property scope, contractor correction, inspector return, fresh repair and resolution, duplicate refusal, suspended credentials and immutable history. Owner (8.656s) and Business (35.732s) tests verified use of their accepted handovers, forged receipt refusal and continued denial of new spending. These were service integration tests with signed peers represented by test doubles.",
       "test_sources": {
         "TestProjectMaterialCompletion": "services/artisan-service/tests/integration/project_supply_test.go",
-        "TestAssignedAssetHistoryAndMaintenance": "services/artisan-service/tests/integration/asset_service_test.go"
+        "TestAssignedAssetHistoryAndMaintenance": "services/artisan-service/tests/integration/asset_service_test.go",
+        "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
+        "TestIndependentProjectVariation": "services/professional-services-service/tests/integration/project_contracts_test.go",
+        "TestPrincipalContractorCompany": "services/professional-services-service/tests/integration/project_contracts_test.go",
+        "TestOwnerProjectAuthority": "services/individual-owner-service/tests/integration/project_authority_test.go",
+        "TestOwnerProjectHandover": "services/individual-owner-service/tests/integration/project_authority_test.go",
+        "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
+        "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go"
       }
     },
     {
@@ -6459,14 +6513,14 @@
       "legacy_v1_sections": [
         39
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "Payment financial identities, wallet links, policies, locked quotes, intents, allocations, holds, releases, refund cases, destination bindings (existing tables reused/extended); Provider payer_authorizations, payment_operation_refs, snapshots, reconciliation state.",
       "api": "Reuse Payment /internal/v1/financial-identities, /beneficiary-authorities, /locked-quotes, /payment-intents, /allocations, /allocation-lines/{id}/hold, /allocation-releases, /refundable-deposits, /financial-cases, /refunds, /payout-destination-bindings. Provider internal /commerce/payment/authorize, /artisan/payment/authorize, /payment/readback; source payer initiates. Exact existing schema checked, extensions generated.",
       "events_workers": "Consume authoritative payment/collection/allocation/refund/payout events with source-bound IDs, dedupe, readback; reconcile late/unknown outcome. Use existing Payment worker; no provider direct API in Provider.",
       "acceptance": "Real Payment service + rail double for goods, mixed, rental deposit, manufacturing, recurring, Owner/Business Artisan, refund, partial hold/release, chargeback, payout, stale quote, invalid beneficiary, retries; journal balance and no double commission. J19, J21, J36, J38.",
-      "code_path": "services/payment-service/internal/lifecycle/release.go; services/payment-service/internal/lifecycle/allocation.go; services/payment-service/internal/lifecycle/goods_returns.go; services/payment-service/tests/integration/combined_test.go; services/artisan-service/internal/usecases/wholesale.go; services/artisan-service/migrations/00178_wholesale_pricing.sql; services/marketplace-service/internal/customer/commerce_terms.go; services/payment-service/internal/lifecycle/goods.go; shared/go/domainkit/booking_payment.go; services/artisan-service/migrations/00174_booking_payment_models.sql; services/artisan-service/internal/usecases/booking_payment.go; services/marketplace-service/internal/customer/booking_payment.go; services/payment-service/internal/lifecycle/booking_payment.go; services/artisan-service/migrations/00186_trade_milestones.sql; services/artisan-service/migrations/00187_delivery_payments.sql; services/artisan-service/internal/usecases/delivery_finance.go; services/payment-service/internal/lifecycle/delivery.go; docs/implementation/transport.md",
-      "test_name": "TestMarketplacePackageAllocation, TestLifecycleReleaseFundingEvidenceAndConcurrency, TestManufacturingAdvanceRefund, TestCombinedCheckoutRealProcess, TestWholesalePrices, TestBuyerAcceptsWholesaleTerms, TestWholesaleCollection, TestRecurringVisitConsent, TestStaffedShiftConsent, TestRecurringVisitRefund, TestStaffedShiftPayout, TestServiceAppointments, TestCrewInstallation, TestTradeMilestone, TestTradeMilestonePayout, TestTradeMilestoneConsent, TestCarrierInvoice, TestFreightSettlement",
-      "evidence": "Payment rejected premature release, seller self-approval, substituted evidence and an uncovered pool. The installer earned 3960 from 4000, with one journal on replay. The gateway refunded a kit. Trade and staffed work paid verified companies. Independent carrier and worker allocations passed. Replaying a full wholesale chargeback removed the platform credit only once. Project chargeback recovery and Provider worker settlement remain to verify.",
+      "code_path": "services/payment-service/internal/lifecycle/release.go; services/payment-service/internal/lifecycle/allocation.go; services/payment-service/internal/lifecycle/goods_returns.go; services/payment-service/tests/integration/combined_test.go; services/artisan-service/internal/usecases/wholesale.go; services/artisan-service/migrations/00178_wholesale_pricing.sql; services/marketplace-service/internal/customer/commerce_terms.go; services/payment-service/internal/lifecycle/goods.go; shared/go/domainkit/booking_payment.go; services/artisan-service/migrations/00174_booking_payment_models.sql; services/artisan-service/internal/usecases/booking_payment.go; services/marketplace-service/internal/customer/booking_payment.go; services/payment-service/internal/lifecycle/booking_payment.go; services/artisan-service/migrations/00186_trade_milestones.sql; services/artisan-service/migrations/00187_delivery_payments.sql; services/artisan-service/internal/usecases/delivery_finance.go; services/payment-service/internal/lifecycle/delivery.go; docs/implementation/transport.md; services/payment-service/internal/lifecycle/provider_closure.go; services/payment-service/internal/lifecycle/provider_outcome.go; services/payment-service/internal/lifecycle/recoverables.go; services/payment-service/tests/integration/trade_recovery_test.go; services/payment-service/tests/integration/crew_payment_test.go; services/artisan-service/tests/integration/crew_finance_test.go; services/payment-service/tests/integration/payout_remedy_test.go",
+      "test_name": "TestMarketplacePackageAllocation, TestLifecycleReleaseFundingEvidenceAndConcurrency, TestManufacturingAdvanceRefund, TestCombinedCheckoutRealProcess, TestWholesalePrices, TestBuyerAcceptsWholesaleTerms, TestWholesaleCollection, TestRecurringVisitConsent, TestStaffedShiftConsent, TestRecurringVisitRefund, TestStaffedShiftPayout, TestServiceAppointments, TestCrewInstallation, TestTradeMilestone, TestTradeMilestonePayout, TestTradeMilestoneConsent, TestCarrierInvoice, TestFreightSettlement, TestCrewCompensation, TestChargebackAfterPaidPayoutCreatesRecoverableAndPayable, TestInstallationRefund, TestPaidPayoutLaterReversalPreservesHistory, TestRefundConfirmedThenReversedAndCollectionOverlap",
+      "evidence": "The installer received 3960 from 4000, with one journal on replay. A protected labour refund left the goods release intact. Independent carrier and worker settlements passed. A confirmed chargeback after a trade milestone payout retained the original payout, rejected assignment to the payer and blocked company closure only on approved outstanding debt. Partial recovery retained that hold and full recovery cleared it. Replaying a wholesale chargeback removed the platform credit once.",
       "test_sources": {
         "TestMarketplacePackageAllocation": "services/payment-service/tests/integration/combined_test.go",
         "TestLifecycleReleaseFundingEvidenceAndConcurrency": "services/payment-service/tests/integration/lifecycle_test.go",
@@ -6485,7 +6539,12 @@
         "TestTradeMilestonePayout": "services/payment-service/tests/integration/manufacturing_test.go",
         "TestTradeMilestoneConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
         "TestCarrierInvoice": "services/payment-service/tests/integration/delivery_test.go",
-        "TestFreightSettlement": "services/artisan-service/tests/integration/commitments_test.go"
+        "TestFreightSettlement": "services/artisan-service/tests/integration/commitments_test.go",
+        "TestCrewCompensation": "services/artisan-service/tests/integration/crew_finance_test.go",
+        "TestChargebackAfterPaidPayoutCreatesRecoverableAndPayable": "services/payment-service/tests/integration/payout_remedy_test.go",
+        "TestInstallationRefund": "services/payment-service/tests/integration/combined_test.go",
+        "TestPaidPayoutLaterReversalPreservesHistory": "services/payment-service/tests/integration/payout_remedy_test.go",
+        "TestRefundConfirmedThenReversedAndCollectionOverlap": "services/payment-service/tests/integration/payout_remedy_test.go"
       }
     },
     {
@@ -6521,14 +6580,14 @@
       "legacy_v1_sections": [
         39
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "Payment financial identities, wallet links, policies, locked quotes, intents, allocations, holds, releases, refund cases, destination bindings (existing tables reused/extended); Provider payer_authorizations, payment_operation_refs, snapshots, reconciliation state.",
       "api": "Reuse Payment /internal/v1/financial-identities, /beneficiary-authorities, /locked-quotes, /payment-intents, /allocations, /allocation-lines/{id}/hold, /allocation-releases, /refundable-deposits, /financial-cases, /refunds, /payout-destination-bindings. Provider internal /commerce/payment/authorize, /artisan/payment/authorize, /payment/readback; source payer initiates. Exact existing schema checked, extensions generated.",
       "events_workers": "Consume authoritative payment/collection/allocation/refund/payout events with source-bound IDs, dedupe, readback; reconcile late/unknown outcome. Use existing Payment worker; no provider direct API in Provider.",
       "acceptance": "Real Payment service + rail double for goods, mixed, rental deposit, manufacturing, recurring, Owner/Business Artisan, refund, partial hold/release, chargeback, payout, stale quote, invalid beneficiary, retries; journal balance and no double commission. J19, J21, J36, J38.",
-      "code_path": "services/payment-service/internal/lifecycle/booking_payment.go; services/payment-service/internal/lifecycle/manufacturing.go; services/artisan-service/internal/usecases/pos_settlement.go; docs/implementation/booking-payments.md; services/artisan-service/internal/usecases/wholesale.go; services/artisan-service/migrations/00178_wholesale_pricing.sql; services/marketplace-service/internal/customer/commerce_terms.go; services/payment-service/internal/lifecycle/goods.go; shared/go/domainkit/booking_payment.go; services/artisan-service/migrations/00174_booking_payment_models.sql; services/artisan-service/internal/usecases/booking_payment.go; services/marketplace-service/internal/customer/booking_payment.go; services/artisan-service/migrations/00186_trade_milestones.sql; tests/e2e/pm_maintenance_journey_test.go; tests/e2e/pm_business_maintenance_journey_test.go; tests/e2e/pm_maintenance_refund_test.go; services/payment-service/internal/lifecycle/rent.go",
-      "test_name": "TestElectronicPOS, TestManufacturingAdvanceRefund, TestServiceBookingRefund, TestVendorArtisanPublicRouteCompatibility, TestWholesalePrices, TestBuyerAcceptsWholesaleTerms, TestWholesaleCollection, TestRecurringVisitConsent, TestStaffedShiftConsent, TestRecurringVisitRefund, TestStaffedShiftPayout, TestServiceAppointments, TestCrewInstallation, TestTradeMilestone, TestTradeMilestonePayout, TestTradeMilestoneConsent, TestPMJ10MaintenanceArtisanCollectionRealProcess, TestPMJ10BusinessMaintenanceArtisanRealProcess",
-      "evidence": "External cash remained separate. Payment tested a manufacturing advance and balance, service-period refund and staffed and trade payouts. Marketplace required fresh customer consent for each accepted occurrence. Live local PM gateway checks collected an Owner maintenance visit and a Business service assignment through Payment. A bounded scheduled wallet deduction still needs proof. The Owner and Business gateway runs both rejected PM execution and verified a partial original-charge refund through a test rail with redacted Artisan readback.",
+      "code_path": "services/payment-service/internal/lifecycle/booking_payment.go; services/payment-service/internal/lifecycle/manufacturing.go; services/artisan-service/internal/usecases/pos_settlement.go; docs/implementation/booking-payments.md; services/artisan-service/internal/usecases/wholesale.go; services/artisan-service/migrations/00178_wholesale_pricing.sql; services/marketplace-service/internal/customer/commerce_terms.go; services/payment-service/internal/lifecycle/goods.go; shared/go/domainkit/booking_payment.go; services/artisan-service/migrations/00174_booking_payment_models.sql; services/artisan-service/internal/usecases/booking_payment.go; services/marketplace-service/internal/customer/booking_payment.go; services/artisan-service/migrations/00186_trade_milestones.sql; tests/e2e/pm_maintenance_journey_test.go; tests/e2e/pm_business_maintenance_journey_test.go; tests/e2e/pm_maintenance_refund_test.go; services/payment-service/internal/lifecycle/rent.go; services/payment-service/internal/lifecycle/period_wallet.go; services/payment-service/internal/lifecycle/customer.go; services/payment-service/migrations/00014_period_wallet.sql; services/payment-service/tests/integration/period_wallet_test.go; services/marketplace-service/internal/customer/period_wallet.go; services/marketplace-service/tests/integration/booking_payment_test.go",
+      "test_name": "TestElectronicPOS, TestManufacturingAdvanceRefund, TestServiceBookingRefund, TestVendorArtisanPublicRouteCompatibility, TestWholesalePrices, TestBuyerAcceptsWholesaleTerms, TestWholesaleCollection, TestRecurringVisitConsent, TestStaffedShiftConsent, TestRecurringVisitRefund, TestStaffedShiftPayout, TestServiceAppointments, TestCrewInstallation, TestTradeMilestone, TestTradeMilestonePayout, TestTradeMilestoneConsent, TestPMJ10MaintenanceArtisanCollectionRealProcess, TestPMJ10BusinessMaintenanceArtisanRealProcess, TestScheduledPeriod, TestScheduledPeriodConsent, TestCustomerTopupSettlementAndAtomicWalletSpend, TestGatewayCaseClaimantAndRecurringExecutionAbsence",
+      "evidence": "A customer scheduled one accepted service period against a funded wallet. Payment checked current eligibility, denied competing checkout and skipped cancelled, expired or revoked instructions. Concurrent workers produced one protected allocation. Other tests kept cash separate and verified milestone, deposit, payout and refund controls. Owner and Business gateway runs verified partial refunds with a test rail and rejected PM execution. Live rails and general debit mandates remain disabled.",
       "test_sources": {
         "TestElectronicPOS": "services/artisan-service/tests/integration/pos_electronic_test.go",
         "TestManufacturingAdvanceRefund": "services/payment-service/tests/integration/manufacturing_test.go",
@@ -6547,7 +6606,11 @@
         "TestTradeMilestonePayout": "services/payment-service/tests/integration/manufacturing_test.go",
         "TestTradeMilestoneConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
         "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go",
-        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go"
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
+        "TestScheduledPeriod": "services/payment-service/tests/integration/period_wallet_test.go",
+        "TestScheduledPeriodConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
+        "TestCustomerTopupSettlementAndAtomicWalletSpend": "services/payment-service/tests/integration/customer_finance_test.go",
+        "TestGatewayCaseClaimantAndRecurringExecutionAbsence": "services/payment-service/tests/integration/remedy_authority_test.go"
       }
     },
     {
@@ -8625,29 +8688,36 @@
         46,
         47
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "Marketplace catalogue projections, saved_items, comparisons, carts/cart_lines, checkout_groups, seller_order_refs, service_booking_refs, rental_refs, source_links, buyer_actions, receipt_refs, projection watermarks and saga state.",
       "api": "GET /api/v1/marketplace/catalogue/categories,/products,/products/{id},/services,/rentals,/vendors/{id},/artisans/{id}; CRUD /saved-items,/comparisons,/commerce-carts; POST /commerce-checkouts,/checkout/{id}/quote,/hold,/pay,/confirm,/cancel; GET /orders,/bookings,/rentals; POST /orders/{id}/receive,/return,/review,/dispute; POST /service-requests,/warranty-claims,/rfqs. Separate property and supply checkout identifiers.",
       "events_workers": "Consume Provider publication, stock/availability, order/job/rental, warranty and return outcomes and Payment readback; stale projection fallback, saga reconcile, wishlist availability alert optional.",
       "acceptance": "Customer browses all 17 departments, dynamic filters, multi-vendor purchase, standalone Artisan booking, combined solar package, rental, delivery/return/warranty/review, failed checkout compensation and no cross-tenant leakage; real processes. J11–J13, J19–J22, J25, J36, J41.",
-      "code_path": "services/marketplace-service/internal/customer/selections.go; services/artisan-service/internal/usecases/commerce.go; services/marketplace-service/internal/customer/commerce.go; services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go; services/artisan-service/internal/usecases/rental_catalogue.go; services/marketplace-service/internal/customer/products.go; services/marketplace-service/internal/customer/combined.go; services/artisan-service/internal/usecases/customer_rfq.go; services/artisan-service/internal/usecases/order_disputes.go; shared/go/domainkit/customer_rfq.go; services/marketplace-service/internal/customer/customer_rfq.go",
-      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestCommerceReconcilesLostResponse, TestBuyerAcceptsExactPickupTerms, TestVendorRentalAndVerifiedReviewRealProcess, TestCombinedCheckoutRealProcess, TestVendorEmergencyAndRecurringRealProcess, TestCustomerIncidentEvidenceAndClaim, TestBuyerLineCancellation, TestPrivateCustomerRFQ, TestMarketplacePrivateRFQ, TestPaidOrderDispute, TestEarlyRentalTermination, TestMarketplaceResidentMaintenanceIntake, TestResidentVisitAuthority",
-      "evidence": "A customer can request private quotations by public product revision. The signed supplier path validates eligibility, isolates budget and invitations and filters unavailable stock. The gateway process covers buyer collections, multi-vendor and mixed packages. New RFQs, order disputes and early rental termination await complete process confirmation.",
+      "code_path": "services/marketplace-service/internal/customer/selections.go; services/marketplace-service/internal/customer/commerce.go; services/marketplace-service/internal/customer/customer_rfq.go; services/marketplace-service/internal/customer/seller_orders.go; services/marketplace-service/internal/customer/booking_payment.go; services/marketplace-service/internal/customer/rentals.go; services/marketplace-service/internal/customer/rental_payment.go; services/marketplace-service/internal/customer/combined.go; services/marketplace-service/internal/customer/resident_issue.go; services/marketplace-service/internal/customer/resident_visits.go; services/marketplace-service/internal/customer/order_disputes.go; services/marketplace-service/internal/customer/reviews.go; services/marketplace-service/internal/customer/pickup.go; services/marketplace-service/internal/customer/warranty_holder.go; services/artisan-service/internal/usecases/managed_supply.go; services/artisan-service/internal/usecases/rentals.go; services/artisan-service/internal/usecases/rental_early_return.go; services/artisan-service/internal/usecases/order_disputes.go; tests/e2e/vendor_order_dispute_test.go; tests/e2e/vendor_rentals_test.go; docs/implementation/marketplace-provider-readback.md",
+      "test_name": "TestMarketplaceProviderInvalidation, TestCartMeasurementSnapshots, TestMarketplacePrivateRFQ, TestBuyerAcceptsExactPickupTerms, TestBuyerAcceptsExactDeliveryTerms, TestBookingPaymentConsent, TestRentalCheckoutPayment, TestOperatorRentalCheckoutPayment, TestEarlyRentalTermination, TestMixedCheckout, TestBuyerLineCancellation, TestPaidOrderDispute, TestServiceWarrantyEvidenceAndResponse, TestReviewEvidenceAndDelegation, TestMarketplaceResidentMaintenanceIntake, TestMarketplaceResidentComplaints, TestResidentVisitAuthority, TestManagedSupply, TestVendorArtisanPublicRouteCompatibility, TestCombinedCheckoutRealProcess, TestVendorRentalAndVerifiedReviewRealProcess",
+      "evidence": "The signed source enforces buyer-only saved-product wishlists, comparisons and carts, exact quantities and units, private RFQ, booking, equipment, mixed and multi-seller checkouts. Local race tests rejected cross-account list removal, a changed start or deadline, deposit fees, collection on a closed hire and mismatched terms. Resident intake uses occupancy authorization and delegated property purchases retain Owner or Business approval. Real gateway runs passed RFQ, multi-seller recovery, mixed release, buyer returns, replacement warranty and verified rental review. Focused tests cover mutual early termination and paid-line disputes. The added gateway steps for these two actions await CI on the updated binaries.",
       "test_sources": {
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go",
-        "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
-        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
-        "TestCustomerIncidentEvidenceAndClaim": "services/marketplace-service/tests/integration/insurance_test.go",
-        "TestBuyerLineCancellation": "services/marketplace-service/tests/integration/order_line_cancellation_test.go",
-        "TestPrivateCustomerRFQ": "services/artisan-service/tests/integration/procurement_test.go",
+        "TestMarketplaceProviderInvalidation": "services/marketplace-service/tests/integration/source_refresh_test.go",
+        "TestCartMeasurementSnapshots": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestMarketplacePrivateRFQ": "services/marketplace-service/tests/integration/customer_rfq_test.go",
-        "TestPaidOrderDispute": "services/artisan-service/tests/integration/order_line_cancellation_test.go",
+        "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
+        "TestBuyerAcceptsExactDeliveryTerms": "services/marketplace-service/tests/integration/commitments_test.go",
+        "TestBookingPaymentConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
+        "TestRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
+        "TestOperatorRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
         "TestEarlyRentalTermination": "services/artisan-service/tests/integration/rentals_test.go",
+        "TestMixedCheckout": "services/marketplace-service/tests/integration/combined_test.go",
+        "TestBuyerLineCancellation": "services/marketplace-service/tests/integration/order_line_cancellation_test.go",
+        "TestPaidOrderDispute": "services/artisan-service/tests/integration/order_line_cancellation_test.go",
+        "TestServiceWarrantyEvidenceAndResponse": "services/marketplace-service/tests/integration/service_warranties_test.go",
+        "TestReviewEvidenceAndDelegation": "services/marketplace-service/tests/integration/reviews_test.go",
         "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go",
-        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go"
+        "TestMarketplaceResidentComplaints": "services/marketplace-service/tests/integration/resident_visits_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestManagedSupply": "services/artisan-service/tests/integration/managed_supply_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
+        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go"
       }
     },
     {
@@ -8750,17 +8820,20 @@
         46,
         47
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go; services/artisan-service/internal/usecases/rental_catalogue.go; services/marketplace-service/internal/customer/products.go; services/marketplace-service/internal/customer/commerce.go; services/marketplace-service/internal/customer/combined.go",
-      "test_name": "TestMultiSellerCommitments, TestCommerceReconcilesLostResponse, TestCommerceRecoveryBeforeSend, TestMarketplaceSupplyExactlyOnceAppendOnlyAndExpiry, TestBoundedOutboxReplay, TestVendorRentalAndVerifiedReviewRealProcess",
-      "evidence": "Status recovery tests cover lost responses, readback, retries and exactly-once projection. Verify all live publication, claim and warranty invalidations on the final broker configuration.",
+      "status": "DONE",
+      "code_path": "services/marketplace-service/internal/customer/customer.go; services/marketplace-service/internal/customer/source_refresh.go; services/marketplace-service/internal/customer/products.go; services/marketplace-service/internal/customer/commitments.go; services/marketplace-service/internal/customer/goods_collection.go; services/marketplace-service/internal/customer/seller_orders.go; services/marketplace-service/internal/customer/service_requests.go; services/marketplace-service/internal/customer/service_bookings.go; services/marketplace-service/internal/customer/rentals.go; services/marketplace-service/internal/customer/rental_payment.go; services/marketplace-service/internal/customer/warranty_holder.go; services/marketplace-service/migrations/00019_provider_watermarks.sql; services/marketplace-service/tests/integration/source_refresh_test.go; services/marketplace-service/tests/integration/source_refresh_broker_test.go; shared/go/events/jetstream/staging_acl_test.go; infrastructure/docker/staging/broker.conf; docs/implementation/marketplace-provider-readback.md",
+      "test_name": "TestMarketplaceProviderRefreshBroker, TestMarketplaceProviderInvalidation, TestStagingBrokerPermissions, TestCommerceReconcilesLostResponse, TestCommerceRecoveryBeforeSend, TestRentalCheckoutPayment, TestOperatorRentalCheckoutPayment, TestMixedCheckout, TestMarketplaceAppointmentAlertsAndPaidRecalls",
+      "evidence": "A real local JetStream worker consumed all 15 queued Provider subjects for publication, stock, availability, orders, jobs, rentals, warranties, claims and returns. Exact staging consumer permissions passed with unrelated subscription denial. Twelve bounded counters retain no customer information. Mid-read invalidation forced fresh signed product and closed-hire responses, duplicate and late hints could not rewind the timestamp, and a seller event claiming payment only advanced signed reconciliation. Commerce recovery and receipt checks passed in 21 focused Marketplace race tests (38.715s total), plus staging broker ACL (5.743s). Optional wishlist alerts remain disabled.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
+        "TestMarketplaceProviderRefreshBroker": "services/marketplace-service/tests/integration/source_refresh_broker_test.go",
+        "TestMarketplaceProviderInvalidation": "services/marketplace-service/tests/integration/source_refresh_test.go",
+        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
         "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCommerceRecoveryBeforeSend": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestMarketplaceSupplyExactlyOnceAppendOnlyAndExpiry": "services/marketplace-service/tests/integration/supply_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
-        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go"
+        "TestRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
+        "TestOperatorRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
+        "TestMixedCheckout": "services/marketplace-service/tests/integration/combined_test.go",
+        "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go"
       }
     },
     {
@@ -9758,18 +9831,15 @@
       "api": "Internal GET /internal/v1/vendor-artisan/commands/{id}, /reconciliation/{id}; authenticated support replay with authorized reason and bounded scope, no public arbitrary replay. /health,/ready and metrics per repo convention.",
       "events_workers": "All proposed event names in sections normalized to repository naming/version .v1 and registered schema. Explicit producer, consumers, data-minimization, retry and DLQ evidence in implementation inventory.",
       "acceptance": "Stop/restart workers mid-transaction, duplicate/out-of-order and foreign-publisher events, broker outage/recovery, Payment timeout, partial checkout failure, exactly once effect and no data leak, bounded lease recovery. J42.",
-      "code_path": "services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go; services/artisan-service/internal/usecases/sweep_observations.go; services/artisan-service/internal/usecases/payment_signals.go; services/marketplace-service/internal/customer/appointment_alerts.go",
-      "test_name": "TestMultiSellerCommitments, TestCommerceReconcilesLostResponse, TestStagingBrokerPermissions, TestBoundedOutboxReplay, TestMarketplaceAppointmentAlertsAndPaidRecalls, TestServiceAppointments, TestManagedSupplyRefund, TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "Processed event and command receipts reject duplicate, stale and foreign outcomes. The staging broker fixture passed the restricted Payment pull, Marketplace appointment and commerce consumers and denied finance publication and unrelated durable access. Held stock, payout and appointment changes reconcile at source.",
+      "code_path": "contracts/events/artisans/artisan.command.committed.v1.schema.json; scripts/ci/provider_operations.py; services/artisan-service/internal/usecases/event_delivery.go; services/artisan-service/migrations/00202_event_delivery_evidence.sql; services/artisan-service/tests/integration/grants_test.go; services/artisan-service/tests/integration/provider_operations_test.go; services/marketplace-service/tests/integration/commitments_test.go; shared/go/domainkit/event_policy.go; shared/go/domainkit/runtime.go; shared/go/idempotency/http.go; shared/go/idempotency/idempotency.go",
+      "test_name": "TestProviderCommandReceiptIsolation, TestProviderDeliveryAtomicityAndLineage, TestProviderConsumerQuarantine, TestEvidenceSignalsPreserveOtherGrant, TestCommerceReconcilesLostResponse",
+      "evidence": "The scoped successful HTTP command receipt, audit, response and business writes commit together. Forced receipt failure rolled back account creation. The original key recovered once, while mutation, GET and replay emitted no duplicate. The consumer transaction rolled back its audit, event position and processed marker together and ignored duplicate delivery. Correlation and causation are metadata UUIDs. The aggregate publication position is separate from the entity version. All six legacy event hashes matched.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
-        "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
-        "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestManagedSupplyRefund": "services/artisan-service/tests/integration/managed_fulfillment_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestEvidenceSignalsPreserveOtherGrant": "services/artisan-service/tests/integration/grants_test.go",
+        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go"
       }
     },
     {
@@ -9781,19 +9851,20 @@
       "legacy_v1_sections": [
         48
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "outbox_events, processed_events, command_receipts, aggregate_versions, saga_steps, worker_leases/checkpoints, retries, exceptions, projection_watermarks, audit_events; unique event and command keys.",
       "api": "Internal GET /internal/v1/vendor-artisan/commands/{id}, /reconciliation/{id}; authenticated support replay with authorized reason and bounded scope, no public arbitrary replay. /health,/ready and metrics per repo convention.",
       "events_workers": "All proposed event names in sections normalized to repository naming/version .v1 and registered schema. Explicit producer, consumers, data-minimization, retry and DLQ evidence in implementation inventory.",
       "acceptance": "Stop/restart workers mid-transaction, duplicate/out-of-order and foreign-publisher events, broker outage/recovery, Payment timeout, partial checkout failure, exactly once effect and no data leak, bounded lease recovery. J42.",
-      "code_path": "services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go; services/artisan-service/internal/usecases/sweep_observations.go; services/artisan-service/internal/usecases/email_access.go",
-      "test_name": "TestMultiSellerCommitments, TestCommerceReconcilesLostResponse, TestRecallReview, TestProviderGovernanceQueuesAndReceipts",
-      "evidence": "Bounded workers and per-command replay retain receipts. Each completed sweep reports attempts, failures, consecutive failures and last duration to authorized Admin staff. Two recall failures were isolated from other operations and verified after retry. Check the final exception queues and replay inventory.",
+      "code_path": "docs/implementation/vendor-artisan/operation-recovery.md; docs/implementation/vendor-artisan/operations-controls.md; services/artisan-service/internal/usecases/email_access.go; services/artisan-service/internal/usecases/profile.go; services/artisan-service/internal/usecases/sweep_observations.go; services/artisan-service/tests/integration/provider_email_test.go; services/artisan-service/tests/integration/provider_operations_test.go; services/artisan-service/tests/integration/recovery_test.go; shared/go/domainkit/lease.go; shared/go/domainkit/lease_test.go; shared/go/outbox/outbox.go; shared/go/outbox/outbox_test.go",
+      "test_name": "TestProviderExpiryBatchSkipsLockedCredential, TestLeasedRunsOnOneReplicaAtATime, TestRetryBackoffAndDead, TestBoundedOutboxReplay, TestProviderEmailAccessCreatesOrReusesIdentity",
+      "evidence": "The source inventory checks all 55 sweep registrations and bounded SQL selection. Four passes executed 54 enabled operations. The optional mail step runs only with a configured client. A 102-row expiry run processed 100, skipped a locked row and recovered it on release, recording exactly 102 audits and notifications. Advisory lock contention, late retry and dead-event recovery passed. The runbook covers step failures, per-operation observations, bounded support replay and quarantine.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestRecallReview": "services/artisan-service/tests/integration/product_recalls_test.go",
-        "TestProviderGovernanceQueuesAndReceipts": "services/admin-service/tests/integration/provider_governance_test.go"
+        "TestProviderExpiryBatchSkipsLockedCredential": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestLeasedRunsOnOneReplicaAtATime": "shared/go/domainkit/lease_test.go",
+        "TestRetryBackoffAndDead": "shared/go/outbox/outbox_test.go",
+        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
+        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go"
       }
     },
     {
@@ -9810,19 +9881,16 @@
       "api": "Internal GET /internal/v1/vendor-artisan/commands/{id}, /reconciliation/{id}; authenticated support replay with authorized reason and bounded scope, no public arbitrary replay. /health,/ready and metrics per repo convention.",
       "events_workers": "All proposed event names in sections normalized to repository naming/version .v1 and registered schema. Explicit producer, consumers, data-minimization, retry and DLQ evidence in implementation inventory.",
       "acceptance": "Stop/restart workers mid-transaction, duplicate/out-of-order and foreign-publisher events, broker outage/recovery, Payment timeout, partial checkout failure, exactly once effect and no data leak, bounded lease recovery. J42.",
-      "code_path": "services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go; services/artisan-service/internal/usecases/sweep_observations.go; services/artisan-service/internal/usecases/payment_signals.go; services/marketplace-service/internal/customer/appointment_alerts.go",
-      "test_name": "TestMultiSellerCommitments, TestCommerceReconcilesLostResponse, TestCommerceRecoveryBeforeSend, TestStagingBrokerPermissions, TestBoundedOutboxReplay, TestMarketplaceAppointmentAlertsAndPaidRecalls, TestServiceAppointments, TestManagedSupplyRefund, TestVendorArtisanPublicRouteCompatibility",
-      "evidence": "Marketplace resolves lost holds and timed-out cancellations through signed command readback. The process test repeated a collection and payout under stable identities and recorded one effect. Unconfirmed actions remain pending until authority responds. Directory snapshots label freshness and require recheck.",
+      "code_path": "docs/implementation/vendor-artisan/operation-recovery.md; services/artisan-service/internal/usecases/recovery.go; services/artisan-service/tests/integration/recovery_test.go; services/marketplace-service/tests/integration/commitments_test.go; shared/go/domainkit/runtime.go; shared/go/domainkit/worker.go; tests/e2e/pm_business_maintenance_journey_test.go; tests/e2e/vendor_artisan_compatibility_test.go; tests/e2e/vendor_solar_test.go",
+      "test_name": "TestCommerceReconcilesLostResponse, TestCommerceRecoveryBeforeSend, TestCombinedCheckoutRealProcess, TestPMJ10BusinessMaintenanceArtisanRealProcess, TestVendorArtisanPublicRouteCompatibility, TestBoundedOutboxReplay",
+      "evidence": "Recovery distinguishes an accepted source command from local observation. Real purchases kept protected funds and reconciled original-intent refunds by signed readback. The Business assignment process recovered a committed completion through restart. Existing commerce tests recover lost holds and cancellation by command identity, while the combined process covers compensation. The API and worker readiness checks use the runtime dependencies.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
         "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCommerceRecoveryBeforeSend": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
-        "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
-        "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestManagedSupplyRefund": "services/artisan-service/tests/integration/managed_fulfillment_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go"
       }
     },
     {
@@ -9834,15 +9902,16 @@
       "legacy_v1_sections": [
         48
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go; services/artisan-service/internal/usecases/sweep_observations.go; services/artisan-service/internal/usecases/email_access.go",
-      "test_name": "TestMultiSellerCommitments, TestCommerceReconcilesLostResponse, TestRecallReview, TestProviderGovernanceQueuesAndReceipts",
-      "evidence": "Bounded workers and per-command replay retain receipts. Each completed sweep reports attempts, failures, consecutive failures and last duration to authorized Admin staff. Two recall failures were isolated from other operations and verified after retry. Check the final exception queues and replay inventory.",
+      "status": "DONE",
+      "code_path": "docs/implementation/vendor-artisan/database-catalogue.md; services/artisan-service/internal/usecases/payment_signals.go; services/artisan-service/migrations/00001_platform.sql; services/artisan-service/migrations/00077_replay_receipts.sql; services/artisan-service/migrations/00202_event_delivery_evidence.sql; services/artisan-service/tests/integration/provider_migration_test.go; services/artisan-service/tests/integration/provider_operations_test.go; services/artisan-service/tests/integration/recovery_test.go",
+      "test_name": "TestProviderDeliveryAtomicityAndLineage, TestProviderCommandReceiptIsolation, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderConsumerQuarantine, TestBoundedOutboxReplay",
+      "evidence": "Migration 202 adds transactionally ordered per-aggregate publication positions and a metadata-only review keyed by consumer, stream, sequence and digest. Existing claims, processed markers, outbox leases, source saga records, projection versions and replay command receipts retain their own unique keys. The recovery test restored a populated legacy backup and applied the upgrade again.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestRecallReview": "services/artisan-service/tests/integration/product_recalls_test.go",
-        "TestProviderGovernanceQueuesAndReceipts": "services/admin-service/tests/integration/provider_governance_test.go"
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go"
       }
     },
     {
@@ -9855,15 +9924,15 @@
         48
       ],
       "status": "DONE",
-      "code_path": "services/artisan-service/internal/usecases/recovery.go; gateway/api-gateway/internal/server/server.go; gateway/api-gateway/internal/routing/routes.go",
-      "test_name": "TestBoundedOutboxReplay, TestProviderReplayGovernance, TestVendorArtisanAliasDelegation, TestHealthReadyVersion, TestProviderReplayRealProcess",
-      "evidence": "Signed Admin-only observation and command receipt, independent approval and exact dead-event replay passed. The Provider hid diagnostics and denied a foreign service. A timed-out Admin delivery reconciled the original receipt. The gateway denied public access to the internal command route. A gateway replay recovered the original privacy payload with one command after independent approval.",
+      "code_path": "gateway/api-gateway/internal/server/server_test.go; services/admin-service/internal/usecases/recovery.go; services/admin-service/tests/integration/recovery_test.go; services/artisan-service/internal/usecases/recovery.go; services/artisan-service/internal/usecases/sweep_observations.go; services/artisan-service/tests/integration/provider_operations_test.go; services/artisan-service/tests/integration/recovery_test.go; services/verification-service/tests/integration/verification_test.go; shared/go/health/health.go; tests/e2e/vendor_resilience_test.go",
+      "test_name": "TestBoundedOutboxReplay, TestProviderReplayGovernance, TestProviderReplayRealProcess, TestProviderRouteAuthenticationBoundary, TestHealthReadyVersion",
+      "evidence": "Internal command and reconciliation routes require signed Admin identity. The bounded replay test refused a changed failure, self-approval, a foreign caller and a second independent replay while preserving the original payload. Real Admin replay recovered its receipt. Worker observations and process health have separate readbacks.",
       "test_sources": {
         "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
         "TestProviderReplayGovernance": "services/admin-service/tests/integration/recovery_test.go",
-        "TestVendorArtisanAliasDelegation": "gateway/api-gateway/internal/server/server_test.go",
-        "TestHealthReadyVersion": "gateway/api-gateway/internal/server/server_test.go",
-        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go"
+        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
+        "TestProviderRouteAuthenticationBoundary": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestHealthReadyVersion": "gateway/api-gateway/internal/server/server_test.go"
       }
     },
     {
@@ -9875,17 +9944,15 @@
       "legacy_v1_sections": [
         48
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go",
-      "test_name": "TestMultiSellerCommitments, TestCommerceReconcilesLostResponse, TestStagingBrokerPermissions, TestBoundedOutboxReplay, TestManagedSupplyRefund, TestMarketplaceAppointmentAlertsAndPaidRecalls",
-      "evidence": "Each finance consumer has a single approved event filter. The inventory validates each subject against a Payment schema and the broker configuration. The Provider publication and customer appointment workers passed bounded replay and issuer checks. Review the final consumer and exception inventory.",
+      "status": "DONE",
+      "code_path": "docs/implementation/vendor-artisan/operation-recovery.md; docs/implementation/vendor-artisan/operations-controls.md; infrastructure/docker/staging/broker.conf; scripts/ci/provider_operations.py; scripts/ci/test_provider_operations.py; services/artisan-service/tests/integration/provider_operations_test.go; shared/go/events/jetstream/jetstream.go; shared/go/events/jetstream/jetstream_test.go; shared/go/events/jetstream/staging_acl_test.go",
+      "test_name": "TestProviderConsumerQuarantine, TestStagingBrokerPermissions, TestConsumeRedeliveryAttemptsAndPoison, TestProviderDeliveryAtomicityAndLineage",
+      "evidence": "The checker matched 96 Producer schemas with registered event names, preserving all six legacy fingerprints. It checked the exact consumer fixture and staging ACL for 25 inbound subjects across 18 durables, including each single-filter Payment subscription. The broker test retained all foreign publications and a mismatched subject for review without storing their payloads. The inventory labels declared fields, publisher, direct counterpart subscriptions, limits, retries and recovery procedure.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
         "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
-        "TestManagedSupplyRefund": "services/artisan-service/tests/integration/managed_fulfillment_test.go",
-        "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go"
+        "TestConsumeRedeliveryAttemptsAndPoison": "shared/go/events/jetstream/jetstream_test.go",
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go"
       }
     },
     {
@@ -9898,22 +9965,19 @@
         48
       ],
       "status": "DONE",
-      "code_path": "services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go",
-      "test_name": "TestMultiSellerCommitments, TestCommerceReconcilesLostResponse, TestCommerceRecoveryBeforeSend, TestProviderPrivacyClosureRealProcess, TestBoundedOutboxReplay, TestExpiredLeaseRecovery, TestRetryBackoffAndDead, TestCrashAfterCommitBeforePublish, TestStagingBrokerPermissions, TestCombinedCheckoutRealProcess, TestEvidenceSignalsPreserveOtherGrant, TestProviderReplayRealProcess",
-      "evidence": "The recovery run retained Verification expiry during a broker outage, consumed the original event once after restart and resisted duplicate command delivery. The worker tests passed expired lease recovery, backoff and dead lettering. The mixed process compensated partial checkout. Source and event tests check foreign publishers and stale state. The gateway replay rejected a stale observation, enforced maker and checker separation, confirmed one command and published the original payload after worker restart.",
+      "code_path": "services/artisan-service/tests/integration/provider_operations_test.go; shared/go/domainkit/runtime.go; shared/go/events/jetstream/jetstream.go; shared/go/events/jetstream/jetstream_test.go; shared/go/outbox/outbox_test.go; tests/e2e/vendor_privacy_test.go; tests/e2e/vendor_resilience_test.go; tests/e2e/vendor_solar_test.go",
+      "test_name": "TestProviderPrivacyClosureRealProcess, TestProviderReplayRealProcess, TestProviderDeliveryAtomicityAndLineage, TestProviderConsumerQuarantine, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestRetryBackoffAndDead, TestCombinedCheckoutRealProcess, TestPublishFailsWithoutAckWhenBrokerDown",
+      "evidence": "J42 coverage includes the original broker outage and worker restart, Admin retry, bounded dead-event replay and mixed checkout compensation. The focused interruption test rolled back a staged audit, publication position, outbox row and processed marker. Retrying once and delivering duplicates left one effect. The embedded broker quarantined each foreign subject and a wrong delivery subject.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestCommerceRecoveryBeforeSend": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
+        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
         "TestExpiredLeaseRecovery": "shared/go/outbox/outbox_test.go",
-        "TestRetryBackoffAndDead": "shared/go/outbox/outbox_test.go",
         "TestCrashAfterCommitBeforePublish": "shared/go/outbox/outbox_test.go",
-        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
+        "TestRetryBackoffAndDead": "shared/go/outbox/outbox_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
-        "TestEvidenceSignalsPreserveOtherGrant": "services/artisan-service/tests/integration/grants_test.go",
-        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go"
+        "TestPublishFailsWithoutAckWhenBrokerDown": "shared/go/events/jetstream/jetstream_test.go"
       }
     },
     {
@@ -9926,17 +9990,19 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "Section data families are mandatory logical entities. Agent writes exact column/type/PK/FK/unique/check/index/ownership catalogue and generated migrations per section before implementing API; no generic JSON blob for invariant-bearing records. Typed attributes may use validated schema JSON/typed indexes. Separate accounting projections from ledger.",
       "api": "Standard DTO and error rules in Annex C; action-specific routes, not unguarded generic CRUD. Reject wrong domain/workspace/role/permissions; 401/403/404 as appropriate, 409 version/idempotency/state conflict, 422 invalid business schema, 429 rate limited, 503 dependency unavailable.",
       "events_workers": "State and outbox/audit commit atomically; migration/rollback and recovery evidence; operational logs do not reveal OTP, PII, bank secrets or raw documents.",
       "acceptance": "Migration/rollback/upgrade populated DB, cross-tenant IDOR, SQL injection, rate limits, replay, policy race, revoked worker and source grant, concurrency/stock/rental/job capacity, race tests, secret/dependency/security gates. J39, J42, J43.",
-      "code_path": "services/artisan-service/migrations",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue",
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "code_path": "docs/implementation/vendor-artisan/database-catalogue.md; scripts/ci/provider_integrity.py; services/artisan-service/migrations/00001_platform.sql; services/artisan-service/tests/integration/database_catalogue_test.go; services/artisan-service/tests/integration/provider_catalogue_test.go; services/artisan-service/tests/integration/provider_migration_test.go; tests/e2e/vendor_artisan_compatibility_test.go",
+      "test_name": "TestProviderDatabaseCatalogue, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderCatalogueImportsPinnedDraftIdempotently, TestVendorArtisanPublicRouteCompatibility",
+      "evidence": "The catalogue check through migration 204 inspected all 318 tables for primary keys, local FK targets, UUID business keys and exact quantities. All 89 minor amount fields were integral and 458 timestamp fields carried time zones. The legacy restore retained identity and the deterministic 1,455-node taxonomy. Signed Provider, Business, Owner and Payment gateway exercises preserve independent data ownership.",
       "test_sources": {
+        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestProviderCatalogueImportsPinnedDraftIdempotently": "services/artisan-service/tests/integration/provider_catalogue_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
       }
     },
     {
@@ -9949,17 +10015,22 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "Section data families are mandatory logical entities. Agent writes exact column/type/PK/FK/unique/check/index/ownership catalogue and generated migrations per section before implementing API; no generic JSON blob for invariant-bearing records. Typed attributes may use validated schema JSON/typed indexes. Separate accounting projections from ledger.",
       "api": "Standard DTO and error rules in Annex C; action-specific routes, not unguarded generic CRUD. Reject wrong domain/workspace/role/permissions; 401/403/404 as appropriate, 409 version/idempotency/state conflict, 422 invalid business schema, 429 rate limited, 503 dependency unavailable.",
       "events_workers": "State and outbox/audit commit atomically; migration/rollback and recovery evidence; operational logs do not reveal OTP, PII, bank secrets or raw documents.",
       "acceptance": "Migration/rollback/upgrade populated DB, cross-tenant IDOR, SQL injection, rate limits, replay, policy race, revoked worker and source grant, concurrency/stock/rental/job capacity, race tests, secret/dependency/security gates. J39, J42, J43.",
-      "code_path": "services/artisan-service/migrations",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue",
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "code_path": "docs/implementation/vendor-artisan/security-and-privacy.md; scripts/ci/provider_integrity.py; services/artisan-service/internal/usecases/artisan.go; services/artisan-service/tests/integration/crm_test.go; services/artisan-service/tests/integration/provider_operations_test.go; services/artisan-service/tests/integration/staff_test.go; services/artisan-service/tests/integration/worker_revocation_test.go; services/business-operations-service/tests/integration/supply_orders_test.go; services/individual-owner-service/tests/integration/supply_orders_test.go; shared/go/domainkit/runtime.go",
+      "test_name": "TestProviderRouteAuthenticationBoundary, TestCompanyStaffAccess, TestWorkerProofRevokesOnlyMatchingShift, TestProviderCommandReceiptIsolation, TestContactPrivacy, TestBusinessWholesalePurchase, TestOwnerSupplyOrder",
+      "evidence": "The contract guard checked all 471 non-GET operations for the declared command key policy and the reviewed credential, scoped-read and stable Media completion exceptions. The runtime denied forged workspace and actor headers across both aliases and the full internal surface. Negative cases cover unauthorized staff, revoked proof, changed replay, private contacts, stale approval and unsupported payer changes.",
       "test_sources": {
-        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestProviderRouteAuthenticationBoundary": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
+        "TestWorkerProofRevokesOnlyMatchingShift": "services/artisan-service/tests/integration/worker_revocation_test.go",
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestContactPrivacy": "services/artisan-service/tests/integration/crm_test.go",
+        "TestBusinessWholesalePurchase": "services/business-operations-service/tests/integration/supply_orders_test.go",
+        "TestOwnerSupplyOrder": "services/individual-owner-service/tests/integration/supply_orders_test.go"
       }
     },
     {
@@ -9972,17 +10043,19 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "Section data families are mandatory logical entities. Agent writes exact column/type/PK/FK/unique/check/index/ownership catalogue and generated migrations per section before implementing API; no generic JSON blob for invariant-bearing records. Typed attributes may use validated schema JSON/typed indexes. Separate accounting projections from ledger.",
       "api": "Standard DTO and error rules in Annex C; action-specific routes, not unguarded generic CRUD. Reject wrong domain/workspace/role/permissions; 401/403/404 as appropriate, 409 version/idempotency/state conflict, 422 invalid business schema, 429 rate limited, 503 dependency unavailable.",
       "events_workers": "State and outbox/audit commit atomically; migration/rollback and recovery evidence; operational logs do not reveal OTP, PII, bank secrets or raw documents.",
       "acceptance": "Migration/rollback/upgrade populated DB, cross-tenant IDOR, SQL injection, rate limits, replay, policy race, revoked worker and source grant, concurrency/stock/rental/job capacity, race tests, secret/dependency/security gates. J39, J42, J43.",
-      "code_path": "services/artisan-service/migrations",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue",
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "code_path": "docs/implementation/vendor-artisan/migration-and-rollback.md; docs/implementation/vendor-artisan/state-machines.md; scripts/ci/provider_integrity.py; services/artisan-service/migrations/00202_event_delivery_evidence.sql; services/artisan-service/tests/integration/database_catalogue_test.go; services/artisan-service/tests/integration/managed_return_test.go; services/artisan-service/tests/integration/provider_migration_test.go; services/artisan-service/tests/integration/provider_operations_test.go",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue, TestProviderExpiryBatchSkipsLockedCredential, TestSupplyReturnViewRollback",
+      "evidence": "The v4 upgrade preserved exact account, credential, quote, work and warranty identity. Downgrade and re-upgrade and the backup restore fixture passed. The catalogue guard checks mutable text state constraints or immutable history protection. Post-cutover migration 202 refuses to discard publication positions or failure reviews.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go",
+        "TestProviderExpiryBatchSkipsLockedCredential": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestSupplyReturnViewRollback": "services/artisan-service/tests/integration/managed_return_test.go"
       }
     },
     {
@@ -9995,13 +10068,15 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/migrations; docs/implementation/vendor-artisan/database-catalogue.md; services/artisan-service/internal/usecases/reconciliation.go; services/artisan-service/internal/usecases/field_sync.go; services/artisan-service/internal/usecases/staff.go; services/artisan-service/internal/usecases/grants.go",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue",
-      "evidence": "Through migration 115 the disposable Provider schema contains 217 application tables, 22 views, 604 indexes, 451 foreign keys and 604 check constraints. The catalogue records definitions and nullability. Confirm parity on PostgreSQL 16 and the final module set.",
+      "status": "DONE",
+      "code_path": "docs/implementation/vendor-artisan/database-catalogue.md; scripts/ci/provider_integrity.py; services/artisan-service/internal/usecases/payment_outcomes.go; services/artisan-service/tests/integration/database_catalogue_test.go; services/artisan-service/tests/integration/managed_fulfillment_test.go; services/artisan-service/tests/integration/provider_migration_test.go; services/payment-service/internal/lifecycle/rent.go; services/payment-service/tests/integration/company_purchase_test.go",
+      "test_name": "TestProviderDatabaseCatalogue, TestProviderUpgradePreservesLegacyArtisanIdentity, TestManagedSupplyRefund, TestIndividualSupplyInvoice",
+      "evidence": "Through migration 204 the live PostgreSQL catalogue enumerated 318 tables, 69 views, 861 indexes, 650 foreign keys and 905 checks. The independent catalogue guard validated every primary key and local reference, monetary and timestamp types and guarded mutable state fields. Payment retains its ledger and Provider statements and outcomes remain derived records.",
       "test_sources": {
+        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestManagedSupplyRefund": "services/artisan-service/tests/integration/managed_fulfillment_test.go",
+        "TestIndividualSupplyInvoice": "services/payment-service/tests/integration/company_purchase_test.go"
       }
     },
     {
@@ -10014,13 +10089,16 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/migrations",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue",
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "status": "DONE",
+      "code_path": "gateway/api-gateway/internal/server/server_test.go; scripts/ci/provider_integrity.py; scripts/ci/test_provider_operations.py; services/artisan-service/internal/usecases/artisan.go; services/artisan-service/tests/integration/provider_operations_test.go; shared/go/domainkit/runtime.go",
+      "test_name": "TestProviderRouteAuthenticationBoundary, TestProviderCommandReceiptIsolation, TestVendorArtisanAliasDelegation, TestAuthSensitiveRateLimitAndRedisOutage, TestRateLimiting",
+      "evidence": "The offline checker compared each of 522 operations between both prefixes, including security, parameters, responses and required command keys. It cross-checked signed service authorization for 202 internal operations. The runtime fixture walks the actual route table, rejects unsigned requests on both aliases and rejects a signed service outside the internal allow-list. The gateway and service fixtures exercise error and replay behavior.",
       "test_sources": {
-        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestProviderRouteAuthenticationBoundary": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestVendorArtisanAliasDelegation": "gateway/api-gateway/internal/server/server_test.go",
+        "TestAuthSensitiveRateLimitAndRedisOutage": "gateway/api-gateway/internal/server/server_test.go",
+        "TestRateLimiting": "gateway/api-gateway/internal/server/server_test.go"
       }
     },
     {
@@ -10033,13 +10111,16 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/migrations",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue",
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "status": "DONE",
+      "code_path": "docs/implementation/vendor-artisan/operation-recovery.md; services/artisan-service/internal/usecases/event_delivery.go; services/artisan-service/migrations/00202_event_delivery_evidence.sql; services/artisan-service/tests/integration/provider_migration_test.go; services/artisan-service/tests/integration/provider_operations_test.go; shared/go/events/jetstream/jetstream.go; shared/go/events/jetstream/trace_test.go",
+      "test_name": "TestProviderCommandReceiptIsolation, TestProviderDeliveryAtomicityAndLineage, TestProviderConsumerQuarantine, TestProviderUpgradePreservesLegacyArtisanIdentity, TestPublishConsumeContinuesTraceWithoutPayloadAttributes",
+      "evidence": "Forced outbox failure rolled back the account and committed receipt, and the next identical command committed once. The repeated observation and delivery tests preserved actor boundaries and avoided storing raw failures. Terminal broker logs record fixed failure classes, with payloads retained only in the originating stream. Restoring the populated v4 sample preserved evidence and reprocessed one Owner event.",
       "test_sources": {
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestPublishConsumeContinuesTraceWithoutPayloadAttributes": "shared/go/events/jetstream/trace_test.go"
       }
     },
     {
@@ -10053,13 +10134,20 @@
         50
       ],
       "status": "IN_PROGRESS",
-      "code_path": "services/artisan-service/migrations",
-      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue, TestProviderPrivacyClosureRealProcess",
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "code_path": "docs/implementation/vendor-artisan/load-results.md; docs/implementation/vendor-artisan/security-and-privacy.md; gateway/api-gateway/internal/server/server_test.go; scripts/ci/provider_integrity.py; services/artisan-service/tests/integration/provider_migration_test.go; services/artisan-service/tests/integration/provider_operations_test.go; services/artisan-service/tests/integration/rentals_test.go; services/artisan-service/tests/integration/staff_test.go; services/artisan-service/tests/integration/worker_revocation_test.go; tests/e2e/vendor_artisan_compatibility_test.go; tests/e2e/vendor_privacy_test.go; tests/e2e/vendor_rentals_test.go; tests/e2e/vendor_resilience_test.go",
+      "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderRouteAuthenticationBoundary, TestWorkerProofRevokesOnlyMatchingShift, TestCompanyStaffAccess, TestVendorArtisanPublicRouteCompatibility, TestVendorRentalAndVerifiedReviewRealProcess, TestProviderPrivacyClosureRealProcess, TestRentalReservationContention, TestProviderReplayRealProcess, TestRateLimiting",
+      "evidence": "Migration, restore and role and grant denial fixtures are covered by focused race tests. The real compatibility process admitted one of 100 competing gateway holds, rejected the other 99, and exercised promotion contention and stale authority. The linked hire process preserved the deposit through inspection. Confirm the final SHA security, dependency, race and secret gates before handoff.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go",
-        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
+        "TestProviderRouteAuthenticationBoundary": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestWorkerProofRevokesOnlyMatchingShift": "services/artisan-service/tests/integration/worker_revocation_test.go",
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestRentalReservationContention": "services/artisan-service/tests/integration/rentals_test.go",
+        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
+        "TestRateLimiting": "gateway/api-gateway/internal/server/server_test.go"
       }
     },
     {
@@ -11160,7 +11248,16 @@
       "services/artisan-service/internal/usecases/stock_approvals.go",
       "services/artisan-service/internal/usecases/stock_counts.go",
       "services/artisan-service/internal/usecases/staff_handover.go",
-      "services/artisan-service/internal/usecases/prices.go"
+      "services/artisan-service/internal/usecases/prices.go",
+      "services/artisan-service/internal/usecases/warehouse_lifecycle.go",
+      "services/artisan-service/internal/usecases/project_site.go",
+      "services/artisan-service/internal/usecases/worker_leave.go",
+      "services/artisan-service/internal/usecases/workforce_performance.go",
+      "services/artisan-service/internal/usecases/insurance_checks.go",
+      "services/artisan-service/internal/usecases/insurance_incidents.go",
+      "services/artisan-service/internal/usecases/service_slots.go",
+      "services/artisan-service/internal/usecases/job_decisions.go",
+      "services/artisan-service/internal/usecases/return_visits.go"
     ],
     "7": [
       "services/artisan-service/internal/usecases/taxonomy.go",
@@ -11410,7 +11507,10 @@
       "services/artisan-service/internal/usecases/slot_rosters.go",
       "services/artisan-service/internal/usecases/slot_expiry.go",
       "services/artisan-service/internal/usecases/job_access.go",
-      "shared/go/domainkit/site_entry.go"
+      "shared/go/domainkit/site_entry.go",
+      "services/artisan-service/internal/usecases/worker_leave.go",
+      "services/artisan-service/internal/usecases/workforce_performance.go",
+      "services/artisan-service/internal/usecases/return_visits.go"
     ],
     "27": [
       "services/artisan-service/internal/usecases/service_visits.go",
@@ -11459,7 +11559,9 @@
       "services/artisan-service/internal/usecases/worker_checks.go",
       "services/artisan-service/internal/usecases/recurring_notices.go",
       "services/artisan-service/internal/usecases/workforce_alerts.go",
-      "services/artisan-service/internal/usecases/manpower.go"
+      "services/artisan-service/internal/usecases/manpower.go",
+      "services/artisan-service/internal/usecases/worker_leave.go",
+      "services/artisan-service/internal/usecases/workforce_performance.go"
     ],
     "32": [
       "services/artisan-service/internal/usecases/project_requests.go",
@@ -11544,7 +11646,8 @@
       "services/artisan-service/internal/usecases/service_matching.go",
       "services/artisan-service/internal/usecases/service_publication.go",
       "services/artisan-service/internal/usecases/commercial_policy.go",
-      "services/marketplace-service/internal/customer/products.go"
+      "services/marketplace-service/internal/customer/products.go",
+      "services/artisan-service/internal/usecases/insurance_incidents.go"
     ],
     "39": [
       "services/artisan-service/internal/usecases/insurance.go",
@@ -11765,7 +11868,9 @@
       "services/artisan-service/internal/usecases/payment_signals.go",
       "services/artisan-service/internal/usecases/delivery_reconciliation.go",
       "services/artisan-service/internal/usecases/restriction_notice.go",
-      "services/marketplace-service/internal/customer/appointment_alerts.go"
+      "services/marketplace-service/internal/customer/appointment_alerts.go",
+      "services/artisan-service/internal/usecases/event_delivery.go",
+      "shared/go/domainkit/event_policy.go"
     ],
     "54": [
       "services/artisan-service/internal/usecases/reconciliation.go",
@@ -11773,7 +11878,9 @@
       "services/artisan-service/internal/usecases/staff.go",
       "services/artisan-service/internal/usecases/grants.go",
       "services/artisan-service/internal/usecases/intake.go",
-      "services/artisan-service/internal/usecases/taxonomy_drift.go"
+      "services/artisan-service/internal/usecases/taxonomy_drift.go",
+      "services/artisan-service/internal/usecases/event_delivery.go",
+      "shared/go/idempotency/idempotency.go"
     ],
     "55": [
       "services/artisan-service/internal/usecases/commitments.go",

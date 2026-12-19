@@ -4,7 +4,7 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-518 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+522 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
@@ -38,6 +38,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /artisan/warranties | Account | [artisanWarranties](../../../services/artisan-service/internal/usecases/asset_service.go) | 200 | Absent |
 | GET /artisan/workforce/alerts | Account | [workforceAlerts](../../../services/artisan-service/internal/usecases/workforce_alerts.go) | 200 | Absent |
 | GET /artisan/workforce/availability | Account | [workforceAvailability](../../../services/artisan-service/internal/usecases/manpower.go) | 200 | Absent |
+| GET /artisan/workforce/leave | Account | [workerLeave](../../../services/artisan-service/internal/usecases/worker_leave.go) | 200 | Absent |
 | GET /auth/sessions | Account | [listProviderSessions](../../../services/artisan-service/internal/usecases/provider_sessions.go) | 200 | Absent |
 | GET /brands | Account | [catalogueLabels](../../../services/artisan-service/internal/usecases/category_requests.go) | 200 | Absent |
 | GET /capabilities | Account | [capabilities](../../../services/artisan-service/internal/usecases/grants.go) | 200 | Absent |
@@ -76,6 +77,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /me | Account | Shared domain runtime | 200 | Absent |
 | GET /memberships | Account | [staffList](../../../services/artisan-service/internal/usecases/staff.go) | 200 | Absent |
 | GET /memberships/{id} | Account | [staffOverview](../../../services/artisan-service/internal/usecases/staff.go) | 200 | Absent |
+| GET /memberships/{id}/performance | Account | [fieldPerformance](../../../services/artisan-service/internal/usecases/workforce_performance.go) | 200 | Absent |
 | GET /memberships/{id}/shifts | Account | [teamCalendar](../../../services/artisan-service/internal/usecases/field_teams.go) | 200 | Absent |
 | GET /notification-status | Account | [noticeStatus](../../../services/artisan-service/internal/usecases/activity_notices.go) | 200 | Absent |
 | GET /notifications/preferences | Account | [noticePreferences](../../../services/artisan-service/internal/usecases/activity_preferences.go) | 200 | Absent |
@@ -265,6 +267,8 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /artisan/slots/{id}/close | Account | [closeServiceSlot](../../../services/artisan-service/internal/usecases/service_slots.go) | 200 | Required |
 | POST /artisan/timesheets/{id}/payment | Account | [crewPayment](../../../services/artisan-service/internal/usecases/crew_finance.go) | 200 | Required |
 | POST /artisan/timesheets/{id}/review | Account | [reviewTimesheet](../../../services/artisan-service/internal/usecases/timesheets.go) | 200 | Required |
+| POST /artisan/workforce/leave | Account | [workerLeave](../../../services/artisan-service/internal/usecases/worker_leave.go) | 201 | Required |
+| POST /artisan/workforce/leave/{id}/cancel | Account | [cancelWorkerLeave](../../../services/artisan-service/internal/usecases/worker_leave.go) | 200 | Required |
 | POST /auth/email-change | Account | [mailboxRequest](../../../services/artisan-service/internal/usecases/mailbox.go) | 202 | Declared |
 | POST /auth/email-change/verify | Account | [mailboxVerify](../../../services/artisan-service/internal/usecases/mailbox.go) | 204 | Declared |
 | POST /auth/login | Public | Shared domain runtime | 200 | Declared |
@@ -750,6 +754,7 @@ Use the schema links to inspect each version. The outbox persists a stable event
 - [artisan.category.eligibility_changed.v1](../../../contracts/events/artisans/artisan.category.eligibility_changed.v1.schema.json)
 - [artisan.claim.changed.v1](../../../contracts/events/artisans/artisan.claim.changed.v1.schema.json)
 - [artisan.combined_checkout.changed.v1](../../../contracts/events/artisans/artisan.combined_checkout.changed.v1.schema.json)
+- [artisan.command.committed.v1](../../../contracts/events/artisans/artisan.command.committed.v1.schema.json)
 - [artisan.commerce_hold.updated.v1](../../../contracts/events/artisans/artisan.commerce_hold.updated.v1.schema.json)
 - [artisan.commerce_quote.updated.v1](../../../contracts/events/artisans/artisan.commerce_quote.updated.v1.schema.json)
 - [artisan.communication.changed.v1](../../../contracts/events/artisans/artisan.communication.changed.v1.schema.json)

@@ -164,6 +164,9 @@ func projectLookup(ctx context.Context, tx pgx.Tx, id, org ids.ID, write bool) (
 }
 
 func (h *Handler) projectSnapshot(ctx context.Context, id ids.ID, internal bool) (businessProject, error) {
+	return h.projectSnapshotFor(ctx, id, internal, false)
+}
+func (h *Handler) projectSnapshotFor(ctx context.Context, id ids.ID, internal, defects bool) (businessProject, error) {
 	var p businessProject
 	e := database.WithTx(ctx, h.Auth.Service.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		var t tenant
@@ -199,8 +202,17 @@ func (h *Handler) projectSnapshot(ctx context.Context, id ids.ID, internal bool)
 				return err
 			}
 		}
-		if internal && p.Receipt != nil {
+		if internal && !defects && p.Receipt != nil || defects && p.Receipt == nil {
 			return projectConflict()
+		}
+		if defects {
+			var approved bool
+			if err = tx.QueryRow(ctx, `SELECT true FROM business_project_authorizations p JOIN approval_requests a ON a.id=p.handover_approval_id AND a.organisation_id=p.organisation_id
+ WHERE p.id=$1 AND p.organisation_id=$2 AND p.state='APPROVED' AND a.state='APPROVED' AND a.consumed_at IS NOT NULL AND a.id=$3 FOR SHARE OF a`, id, t.Organisation, p.Receipt.Acceptance).Scan(&approved); errors.Is(err, pgx.ErrNoRows) {
+				return projectConflict()
+			} else if err != nil {
+				return err
+			}
 		}
 		if internal || p.Grant.State == "APPROVED" {
 			return h.checkApprovedProject(ctx, tx, t, p)

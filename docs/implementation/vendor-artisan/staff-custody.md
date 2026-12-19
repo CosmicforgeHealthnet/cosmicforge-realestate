@@ -26,3 +26,15 @@ Owners review outstanding cases at `GET /employees/handovers`. Resolve assets, r
 Use a company invitation or a named role with `VENDOR_PRICING` to delegate price book creation. The member needs a recent step-up, an active company membership, an active Vendor grant and unexpired approval for the SKU's category. The price change requires both the current product version and the preceding price book version. Wholesale terms also require an eligible, published wholesale product.
 
 The permission covers the company's approved categories. It gives no access to payouts, product publication, consolidated reports, warehouse authority or crew scheduling. A member can hold other explicitly assigned permissions. Retiring a role template prevents pending acceptance and preserves the exact permissions accepted previously. Recreating a label issues a new template ID. Revoke the individual membership to withdraw the existing authority.
+
+## Private time off
+
+Use `GET` and `POST /artisan/workforce/leave` for current and future personal leave. Supply `starts_at` and `ends_at` with an explicit UTC offset. The API accepts up to 100 open periods and collects no reason for the absence. An active field member or Artisan owner can block time across employers and solo work. Only the worker can see the dates or use `POST /artisan/workforce/leave/{id}/cancel`. Ending leave does not restore withdrawn shifts.
+
+The account row serializes time off with new shifts, direct bookings, quote acceptance and return appointments. A shift may start exactly when leave ends. An existing shift or open appointment prevents overlapping leave. Arrange a handover and withdraw the offer before retrying. An owner can view offered availability and assignments for their own company.
+
+## Attendance and review
+
+`GET /memberships/{id}/performance` returns the last 720 hours for the active field member and their business owner. Time is measured from the scheduled start. The counts cover appointments with recorded attendance and current confirmed assignments. Lead assignments, arrivals, departures and appointments that ended without an arrival have the same assignment denominator. An absent arrival record alone does not establish misconduct.
+
+Review counts distinguish pending, returned and approved submissions. A returned sheet and a corrected approval count as two submissions, one approval and one appointment. Only approved seconds contribute to the total. The response omits pay, notes, addresses, booking identifiers, receipts and other employers. Deny unrelated supervisors and co-workers, even those working the same job.

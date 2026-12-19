@@ -279,28 +279,48 @@ func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
 	handover["detail"], handover["media_id"] = "Owner inspected before collection", j.rentalMedia("handover.png", "IMAGE")
 	eventually(t, 55*time.Second, "agreed hire period begins", func() bool { return time.Now().After(start) })
 	j.request(j.owner, "POST", ownerPath+"handover", handover, 200)
+	// End custody earlier only on explicit agreement to the original two-unit
+	// price. The protected deposit and subsequent inspection remain independent.
+	early := state(8)
+	early["return_by"], early["detail"], early["agreed_rent_minor"] = start.Add(time.Hour), "Job finished ahead of schedule", 6000
+	j.request(customer, "POST", buyerPath+"request-early-return", early, 409)
+	early["agreed_rent_minor"] = 12000
+	j.request(other, "POST", buyerPath+"request-early-return", early, 404)
+	proposal := j.request(customer, "POST", buyerPath+"request-early-return", early, 200)["early_return"].(map[string]any)
+	if proposal["accepted"] != false || proposal["agreed_rent_minor"] != 12000.0 {
+		t.Fatal("unapproved early return changed hire", proposal)
+	}
+	consent := state(9)
+	consent["approve_early_return"], consent["early_return_digest"], consent["detail"] = true, digest, "Depot open for early inspection"
+	j.request(j.owner, "POST", ownerPath+"decide-early-return", consent, 409)
+	consent["early_return_digest"] = proposal["digest"]
+	changed := j.request(j.owner, "POST", ownerPath+"decide-early-return", consent, 200)
+	if changed["state"] != "OUT" || changed["digest"] != digest || changed["early_return"].(map[string]any)["accepted"] != true || changed["terms"].(map[string]any)["deposit_minor"] != 4000.0 {
+		t.Fatal("early return lost original agreed hire", changed)
+	}
+	t.Log("Seller and buyer agreed an earlier return without repricing the hire or releasing the deposit")
 	j.rentalIncidentAndAppeal(customer, other, rental, product, cover)
 	stops := j.request(j.owner, "GET", providerPrefix+"/artisan/jobs/"+operator+"/field-status", nil, 200)["open_stops"].([]any)
 	if len(stops) != 1 || stops[0].(map[string]any)["reason"] != "UNSAFE_WORK" {
 		t.Fatal("unresolved safety stop was lost on appeal")
 	}
-	returned := state(8)
+	returned := state(10)
 	returned["detail"], returned["usage_minutes"] = "Returned to original depot", 1
 	j.request(j.owner, "POST", ownerPath+"return", returned, 200)
-	inspect := state(9)
+	inspect := state(11)
 	inspect["detail"], inspect["media_id"], inspect["damage_minor"], inspect["safe"] = "Broken guard and bent blade", j.rentalMedia("inbound.png", "IMAGE"), 1500, false
 	j.request(j.owner, "POST", ownerPath+"inspect", inspect, 200)
-	dispute := state(10)
+	dispute := state(12)
 	dispute["detail"], dispute["damage_minor"] = "Please exclude pre-existing blade damage", 1500
 	j.request(customer, "POST", buyerPath+"dispute", dispute, 200)
-	j.request(j.owner, "POST", ownerPath+"close", state(11), 409)
+	j.request(j.owner, "POST", ownerPath+"close", state(13), 409)
 	inspection := j.rentalMedia("reinspection.png", "IMAGE")
-	inspect["version"], inspect["detail"], inspect["media_id"], inspect["damage_minor"] = 11, "Revised assessment for broken guard only", inspection, 1000
+	inspect["version"], inspect["detail"], inspect["media_id"], inspect["damage_minor"] = 13, "Revised assessment for broken guard only", inspection, 1000
 	j.request(j.owner, "POST", ownerPath+"inspect", inspect, 200)
-	accept := state(12)
+	accept := state(14)
 	accept["detail"], accept["damage_minor"] = "Accepted revised cost for guard", 1000
 	j.request(customer, "POST", buyerPath+"accept-damage", accept, 200)
-	remedy := state(13)
+	remedy := state(15)
 	remedy["damage_minor"], remedy["detail"] = 1000, "Please refund the balance of the deposit"
 	pending := j.request(customer, "POST", buyerPath+"remedy", remedy, 200)
 	if pending["remedy_state"] != "QUEUED" {

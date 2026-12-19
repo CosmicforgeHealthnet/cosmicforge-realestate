@@ -428,6 +428,7 @@ func (h *Handler) registerPartnerRoutes(r chi.Router) {
 		r.Use(serviceauth.RequireCaller(platform.ProfessionalServicesService))
 		r.Get("/project-authorizations/{id}", h.projectRead(true, false))
 		r.Get("/project-authorizations/{id}/schedule", h.projectRead(true, true))
+		r.Get("/project-authorizations/{id}/defect-authority", h.projectDefectAuthority)
 		r.Post("/professional-appointments/{id}/findings", h.internalProfessionalFinding)
 	})
 }

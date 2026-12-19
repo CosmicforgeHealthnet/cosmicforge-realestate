@@ -22,7 +22,7 @@ func TestRentalCheckoutPayment(t *testing.T)         { exerciseRentalCheckout(t,
 func TestOperatorRentalCheckoutPayment(t *testing.T) { exerciseRentalCheckout(t, true) }
 func exerciseRentalCheckout(t *testing.T, operator bool) {
 	id, policy, wallet, intent := ids.New(), ids.New(), ids.New(), ids.New()
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	terms := domainkit.RentalTerms{ID: id, Equipment: ids.New(), Product: ids.New(), Revision: 1, Start: now.Add(time.Hour), End: now.Add(25 * time.Hour), Units: 1, Rent: 6000, EquipmentRates: domainkit.EquipmentRates{Unit: "DAY", Rate: 6000, Currency: "NGN", Deposit: 4000}}
 	if operator {
 		b := ids.New()
@@ -135,7 +135,7 @@ func exerciseRentalCheckout(t *testing.T, operator bool) {
 			if settled {
 				state = "VERIFIED_SUCCESS"
 			}
-			reply(map[string]any{"quote": locked, "intent_id": intent, "collection_state": state, "payer_context": map[string]any{"source_domain": "marketplace", "source_account_id": buyer}})
+			reply(map[string]any{"quote": locked, "intent_id": intent, "collection_state": state, "payer_context": map[string]any{"source_domain": "marketplace", "wallet_id": wallet, "source_account_id": buyer}})
 		case "/internal/v1/payment-intents/" + intent.String():
 			reply(map[string]any{"intent_id": intent, "wallet_id": wallet, "amount_minor": 10120, "currency": "NGN", "checkout_url": "https://checkout.example.test/rental", "state": "INITIALIZED"})
 		case "/internal/v1/allocations":
@@ -177,6 +177,9 @@ func exerciseRentalCheckout(t *testing.T, operator bool) {
 		input.Operator = &spare
 		post(409)
 		input.Operator = terms.Operator
+		input.Start = terms.Start.Add(time.Hour)
+		post(409)
+		input.Start = terms.Start.Add(500 * time.Nanosecond)
 		post(200)
 	}
 	url := "/rentals/" + id.String()
@@ -226,6 +229,34 @@ func exerciseRentalCheckout(t *testing.T, operator bool) {
 	if r := k.Actor(buyer, "POST", url+"/remedy", ids.New().String(), remedy); r.Status != 200 {
 		t.Fatal(string(r.Raw))
 	}
+	// A signed but contradictory deposit, or an expired checkout after
+	// return, must never offer another collection or create an allocation.
+	syncStatus := func(want int) {
+		t.Helper()
+		r := k.Actor(buyer, "POST", url+"/sync-payment", ids.New().String(), nil)
+		if r.Status != want || r.Data()["checkout_url"] != nil {
+			t.Fatal(want, string(r.Raw))
+		}
+	}
+	mu.Lock()
+	deposit := locked["components"].([]any)[2].(map[string]any)
+	deposit["fee_minor"] = 1
+	mu.Unlock()
+	syncStatus(409)
+	mu.Lock()
+	delete(deposit, "fee_minor")
+	rental.State = "CLOSED"
+	settled = false
+	mu.Unlock()
+	syncStatus(409)
+	mu.Lock()
+	settled = true
+	mu.Unlock()
+	syncStatus(200)
+	mu.Lock()
+	rental.State = "CANCELLED"
+	mu.Unlock()
+	syncStatus(409)
 	mu.Lock()
 	defer mu.Unlock()
 	if charges != 1 || !allocated {

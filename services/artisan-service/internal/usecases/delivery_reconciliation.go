@@ -54,7 +54,9 @@ func saveFreightReceipt(ctx context.Context, db querier, version int64, b domain
 // Reconcile even after release. A timeout does not imply failure and the
 // worker cannot initiate a collection, release a line or approve a carrier.
 func (s *svc) syncFreight(ctx context.Context) error {
-	if _, e := s.rt.Pool.Exec(ctx, `UPDATE provider_delivery_payments SET state='FAILED',version=version+1 WHERE state='PREPARED' AND (terms->>'expires_at')::timestamptz<=now()`); e != nil {
+	if _, e := s.rt.Pool.Exec(ctx, `UPDATE provider_delivery_payments SET state='FAILED',version=version+1
+ WHERE id IN (SELECT id FROM provider_delivery_payments WHERE state='PREPARED' AND (terms->>'expires_at')::timestamptz<=now()
+ ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED)`); e != nil {
 		return e
 	}
 	if s.payment == nil {

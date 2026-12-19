@@ -100,7 +100,26 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 	report := domainkit.ProjectHandover{ID: ids.New(), Version: 6, State: "APPROVED", Contractor: grant.Contractor, Inspector: &grant.Inspector, Finding: "Nine bags consumed, one damaged", Summary: "Works complete", Outcome: outcome}
 	report.Digest = report.ComputeDigest()
 	var forged, unbalanced atomic.Bool
+	var defectProof, defectReport atomic.Value
 	review := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/internal/v1/professionals/project-contracts/"+grant.Contract.String()+"/defects" && r.Header.Get("Authorization") != "" {
+			a := defectProof.Load().(domainkit.DefectAuthority)
+			if r.Method == "POST" {
+				var in domainkit.ProjectDefectInput
+				if err := json.NewDecoder(r.Body).Decode(&in); err != nil || !in.Matches(a) || r.Header.Get("Idempotency-Key") == "" {
+					t.Error("unbound project defect command")
+				}
+				defectReport.Store(in)
+			}
+			if forged.Load() {
+				a.Acceptance = ids.New()
+			}
+			d := domainkit.ProjectDefect{Report: defectReport.Load().(domainkit.ProjectDefectInput), State: "REPORTED", Version: 1}
+			d.Digest = d.ComputeDigest(a)
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.ProjectDefects{Scope: a, Items: []domainkit.ProjectDefect{d}}})
+			return
+		}
 		if r.Method == "POST" && r.URL.Path == "/internal/v1/vendor-artisan/project-supply/evidence" {
 			var input domainkit.ProjectPhotoScope
 			if e := json.NewDecoder(r.Body).Decode(&input); e != nil || input.Grant == nil || *input.Grant != grant.ID || input.Photo != photo || r.Header.Get("Authorization") == "" {
@@ -183,6 +202,24 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 		if result.Acceptance == nil || result.Handover.Digest != report.Digest || result.AcceptedAt == nil || len(result.Handover.Outcome.Lines) != 2 || result.Handover.Outcome.Lines[1].Workmanship == nil || *result.Handover.Outcome.Lines[1].Workmanship != *outcome.Lines[1].Workmanship {
 			t.Fatal(result)
 		}
+		h.expect(signed(platform.ArtisanService, "/defect-authority"), 403, "")
+		r = signed(platform.ProfessionalServicesService, "/defect-authority")
+		h.expect(r, 200, "")
+		var a domainkit.DefectAuthority
+		r.data(t, &a)
+		if a.Handover != report.Digest || a.Acceptance != *result.Acceptance || a.Organization != "" {
+			t.Fatal("unbound authority")
+		}
+		defectProof.Store(a)
+		defects := final + "/defects"
+		in := domainkit.ProjectDefectInput{Reference: ids.New(), Acceptance: a.Acceptance, Handover: a.Handover, Issue: "Water enters through kitchen roof flashing"}
+		h.expect(h.post(other, defects, in), 404, "")
+		h.expect(h.post(o, defects, in), 200, "")
+		h.expect(h.get(o, defects), 200, "")
+		forged.Store(true)
+		h.expect(h.get(o, defects), 409, "")
+		forged.Store(false)
+		h.expect(signed(platform.ProfessionalServicesService, suffix), 409, "")
 		assertOwnerAftercare(t, h, o, other, p.ID, final+"/aftercare", result)
 		return
 	}

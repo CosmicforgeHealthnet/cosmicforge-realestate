@@ -13,8 +13,18 @@ type ProviderClearance struct {
 	ArtisanBlocked bool   `json:"artisan_blocked"`
 }
 
+// The assignment and the remaining debit must both refer to the current
+// allocation's wallet. A reversal alone never transfers liability.
+const assignedRecovery = `EXISTS(SELECT FROM allocation_snapshots snap
+ JOIN financial_reversals rev ON rev.intent_id=snap.intent_id
+ JOIN financial_recoverables debt ON debt.reversal_id=rev.reversal_id
+ JOIN recoverable_actions act ON act.recoverable_id=debt.recoverable_id AND act.action='ASSIGN_BENEFICIARY'
+ JOIN ledger_accounts la ON la.dimension_ref='reversal:'||rev.reversal_id::text AND la.kind='RECOVERABLE'
+ JOIN account_balances bal ON bal.account_id=la.account_id AND bal.balance_minor>0
+ WHERE snap.allocation_id=l.allocation_id AND act.wallet_id=l.wallet_id)`
+
 // This read returns only whether the authenticated beneficiary has unfinished
-// allocations or payout attempts. Never expose a balance across workspaces.
+// allocations, payouts or assigned recoveries. Never expose a balance across workspaces.
 func (s *Service) ProviderClearance(ctx context.Context, id ids.ID) (ProviderClearance, error) {
 	var out ProviderClearance
 	p, e := core.Caller(ctx)
@@ -38,7 +48,7 @@ func (s *Service) ProviderClearance(ctx context.Context, id ids.ID) (ProviderCle
  WHERE b.account_id=$1 AND b.domain='artisan' AND (a.authority_id IS NULL OR a.snapshot->>'role'=wr.role)
  AND (l.state NOT IN ('PAID_OUT','CORRECTED','REVERSED') AND l.amount_minor>l.paid_minor OR EXISTS(
  SELECT FROM payout_attempts p WHERE p.line_id=l.line_id AND p.state NOT IN ('CONFIRMED_PAID','CONFIRMED_FAILED'))
- OR EXISTS(SELECT FROM payout_attempts p JOIN financial_reversals r ON r.payout_id=p.payout_id WHERE p.line_id=l.line_id))
+ OR EXISTS(SELECT FROM payout_attempts p JOIN financial_reversals r ON r.payout_id=p.payout_id WHERE p.line_id=l.line_id) OR `+assignedRecovery+`)
  ) SELECT EXISTS(SELECT FROM pending WHERE role=$2),EXISTS(SELECT FROM pending WHERE role=$3)`, account, vendor, artisan).Scan(&out.VendorBlocked, &out.ArtisanBlocked)
 	return out, e
 }

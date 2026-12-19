@@ -71,6 +71,12 @@ class ReviewEvidenceTest(unittest.TestCase):
             self.assertEqual(measures(), ["crew", "role_pause", "stock"])
             records.append(observation("TestRentalReservationContention", "contention=rental requests=100 outcomes=map[200:1 409:99]"))
             self.assertEqual(measures(), ["crew", "rental", "role_pause", "stock"])
+            target = "services/vendor-artisan-service/tests/integration"
+            matrix = {"requirements": [], "journeys": [], "section_sources": {"1": [target + "/case_test.go"]}}
+            with patch("subprocess.check_output", return_value=json.dumps(matrix).encode()):
+                self.assertEqual(measures(), [])
+                records[:] = [row.replace(package, target) for row in records]
+                self.assertEqual(measures(), ["crew", "rental", "role_pause", "stock"])
 
 
 if __name__ == "__main__":

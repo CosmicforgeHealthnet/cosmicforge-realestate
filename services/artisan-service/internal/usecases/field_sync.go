@@ -265,9 +265,11 @@ func (s *svc) fieldReview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *svc) expireField(ctx context.Context) error {
-	_, e := s.rt.Pool.Exec(ctx, `UPDATE artisan_field_grants g SET revoked_at=now() WHERE revoked_at IS NULL AND
+	_, e := s.rt.Pool.Exec(ctx, `UPDATE artisan_field_grants SET revoked_at=now()
+ WHERE id IN (SELECT id FROM artisan_field_grants g WHERE revoked_at IS NULL AND
  (expires_at<=now() OR EXISTS(SELECT FROM artisan_crew_assignments ca WHERE ca.id=g.assignment_id AND (ca.released_at IS NOT NULL OR ca.departed_at IS NOT NULL))
- OR EXISTS(SELECT FROM artisan_service_bookings b WHERE b.id=g.booking_id AND (b.state<>'CONFIRMED' OR b.slot_id<>g.slot_id OR b.visit_state IN ('COMPLETED','SUBMITTED','NO_SHOW','ACCESS_DENIED'))))`)
+ OR EXISTS(SELECT FROM artisan_service_bookings b WHERE b.id=g.booking_id AND (b.state<>'CONFIRMED' OR b.slot_id<>g.slot_id OR b.visit_state IN ('COMPLETED','SUBMITTED','NO_SHOW','ACCESS_DENIED'))))
+ ORDER BY expires_at,id LIMIT 100 FOR UPDATE SKIP LOCKED)`)
 	if e != nil {
 		return e
 	}

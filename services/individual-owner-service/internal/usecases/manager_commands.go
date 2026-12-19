@@ -147,8 +147,11 @@ func managerActor(subj authz.Subject) (ids.ID, error) {
 // liveManagerAssignment loads the assignment for the manager and checks it
 // is ACTIVE/EXPIRING, in term and on the property.
 func (s *Service) liveManagerAssignment(ctx context.Context, q db.DBTX, manager, assignment, property ids.ID) (db.ManagerAssignment, db.ManagerPermission, error) {
+	return s.liveAssignmentForSource(ctx, q, platform.DomainPropertyManager, manager, assignment, property)
+}
+func (s *Service) liveAssignmentForSource(ctx context.Context, q db.DBTX, source platform.Domain, manager, assignment, property ids.ID) (db.ManagerAssignment, db.ManagerPermission, error) {
 	a, err := s.q.GetManagerAssignment(ctx, q, assignment)
-	if isNoRows(err) || err == nil && (a.ManagerDomain != string(platform.DomainPropertyManager) || a.ManagerRefID != manager) {
+	if isNoRows(err) || err == nil && (a.ManagerDomain != string(source) || a.ManagerRefID != manager) {
 		return a, db.ManagerPermission{}, notFound(AggAssignment)
 	}
 	if err != nil {
@@ -201,7 +204,24 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 	var out CommandReceipt
 	decision := s.InTx(ctx, func(ctx context.Context) error {
 		tx := mustTx(ctx)
-		if domainkit.ManagedAction(in.Action) {
+		// Match the direct review lock order (request, then assignment).
+		// An actor with multiple mandates cannot move a quote between them.
+		if in.Action == "MAINTENANCE_APPROVE" {
+			id, e := payloadID(in.Payload, "request_id")
+			if e != nil {
+				return e
+			}
+			var ok bool
+			e = tx.QueryRow(ctx, `SELECT true FROM maintenance_requests m JOIN manager_assignments a ON a.property_id=m.property_id
+    WHERE a.id=$1 AND a.manager_ref_id=$2 AND a.property_id=$3 AND m.id=$4 FOR UPDATE OF m`, in.AssignmentID, manager, in.PropertyID, id).Scan(&ok)
+			if isNoRows(e) {
+				return notFound(AggMaintenance)
+			}
+			if e != nil {
+				return e
+			}
+		}
+		if in.Action == "MAINTENANCE_APPROVE" || domainkit.ManagedAction(in.Action) {
 			if _, err := tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR UPDATE", in.AssignmentID); err != nil {
 				return err
 			}
@@ -381,7 +401,7 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		if err = decodePayload(p, &v); err != nil {
 			return nil, err
 		}
-		return s.ApproveMaintenance(ctx, subj, request, v)
+		return s.approveMaintenance(ctx, subj, request, v, &a.ID)
 	case "ACCESS_ISSUE":
 		var v GrantInput
 		if err := decodePayload(p, &v); err != nil {

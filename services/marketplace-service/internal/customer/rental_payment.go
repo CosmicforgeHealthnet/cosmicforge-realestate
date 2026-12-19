@@ -38,7 +38,7 @@ func (s *svc) ownRental(ctx context.Context, id ids.ID) (domainkit.Rental, error
 	if s.deps.Payment == nil || s.deps.Artisans == nil {
 		return response.Data, apperrors.Unavailable("Rental checkout unavailable.")
 	}
-	if err := s.deps.Artisans.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/rentals/" + id.String()}, &response); err != nil {
+	if err := s.sourceRead(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/rentals/" + id.String()}, &response, "rentals"); err != nil {
 		return response.Data, httpx.ToAppError(err)
 	}
 	b := response.Data
@@ -175,6 +175,40 @@ func (s *svc) beginRentalPayment(ctx context.Context, b domainkit.Rental, in ren
 	return nil
 }
 
+// Every readback is checked against the signed rental and delegated buyer.
+// A refundable deposit cannot become a vendor allocation or a fee.
+func rentalReceiptMatches(q commercePaymentQuote, b domainkit.Rental, buyer ids.ID) bool {
+	ref := b.ID.String()
+	if q.ID != b.ID || q.Business != "rental:"+ref || q.Digest != b.Digest || q.Currency != "NGN" || q.Domain != "marketplace" || q.Type != "CUSTOMER" || q.Wallet.ValidateV7() != nil || q.Policy.ValidateV7() != nil || q.Schedule != "ONE_TIME" || q.Agreement != ref || q.AgreementVersion != b.Digest || q.Party != "marketplace:"+buyer.String() || q.Consent != "rental:"+ref+":"+b.Digest || len(q.Lines) < 1 || len(q.Lines) > 3 {
+		return false
+	}
+	l := q.Lines[0]
+	if l.Ref != "rent" || l.Kind != "RENTAL" || l.Authority == nil || *l.Authority != b.ID || l.Amount != b.Terms.Rent || l.Fee < 0 || l.Fee >= l.Amount || l.Payer != q.Party || l.Recurrence != "ONE_TIME" || l.TaxBase != "" {
+		return false
+	}
+	var deposit, tax int64
+	for _, component := range q.Lines[1:] {
+		if component.Payer != q.Party || component.Authority != nil || component.Fee != 0 || component.Amount < 1 || component.Amount > 9000000000000000 {
+			return false
+		}
+		switch component.Kind {
+		case "TAX":
+			if tax != 0 || component.Ref != "tax-rent" || component.TaxBase != "rent" || component.Recurrence != "TAX" {
+				return false
+			}
+			tax = component.Amount
+		case "DEPOSIT":
+			if deposit != 0 || component.Ref != "deposit" || component.TaxBase != "" || component.Recurrence != "REFUNDABLE_DEPOSIT" {
+				return false
+			}
+			deposit = component.Amount
+		default:
+			return false
+		}
+	}
+	return deposit == b.Terms.Deposit && q.Amount == l.Amount+deposit+tax
+}
+
 func (s *svc) rentalPayment(start bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := pathID(r)
@@ -199,19 +233,31 @@ func (s *svc) rentalPayment(start bool) http.HandlerFunc {
 				if e = s.beginRentalPayment(ctx, b, input); e != nil {
 					return e
 				}
-			} else if b.State == "HELD" || b.State == "CANCELLED" || b.State == "EXPIRED" {
+				// Authorization changed HELD to PAYMENT_PENDING. Read the
+				// resulting mandate again, including a concurrent termination.
+				b, e = s.ownRental(ctx, id)
+				if e != nil {
+					return e
+				}
+				if b.Digest != input.Digest {
+					return checkoutChanged()
+				}
+			}
+			if !slices.Contains([]string{"PAYMENT_PENDING", "CONFIRMED", "OUT", "OVERDUE", "BREAKDOWN", "RETURNED", "REVIEW", "DISPUTED", "REFUND_DUE", "CLOSED"}, b.State) {
 				return checkoutChanged()
 			}
 			var receipt struct {
-				Quote       commercePaymentQuote `json:"quote"`
-				Intent      ids.ID               `json:"intent_id"`
-				State       string               `json:"collection_state"`
-				Funded      bool                 `json:"funding_confirmed"`
-				Refunded    int64                `json:"refunded_minor"`
-				Reversed    int64                `json:"reversed_minor"`
-				Review      bool                 `json:"remedy_review_required"`
-				Allocations []json.RawMessage    `json:"allocations"`
-				Payer       struct {
+				Quote         commercePaymentQuote `json:"quote"`
+				Intent        ids.ID               `json:"intent_id"`
+				State         string               `json:"collection_state"`
+				Funded        bool                 `json:"funding_confirmed"`
+				Refunded      int64                `json:"refunded_minor"`
+				PendingRefund int64                `json:"refund_pending_minor"`
+				Reversed      int64                `json:"reversed_minor"`
+				Review        bool                 `json:"remedy_review_required"`
+				Allocations   []json.RawMessage    `json:"allocations"`
+				Payer         struct {
+					Wallet  ids.ID `json:"wallet_id"`
 					Account ids.ID `json:"source_account_id"`
 					Domain  string `json:"source_domain"`
 				} `json:"payer_context"`
@@ -220,15 +266,12 @@ func (s *svc) rentalPayment(start bool) http.HandlerFunc {
 				return httpx.ToAppError(e)
 			}
 			q := receipt.Quote
-			if q.ID != id || q.Business != "rental:"+id.String() || q.Digest != b.Digest || q.Currency != "NGN" || receipt.Payer.Account != domainkit.ActorID(ctx) || receipt.Payer.Domain != "marketplace" || receipt.Intent.ValidateV7() != nil || len(q.Lines) == 0 {
+			if receipt.Payer.Wallet != q.Wallet || receipt.Payer.Account != domainkit.ActorID(ctx) || receipt.Payer.Domain != "marketplace" || receipt.Intent.ValidateV7() != nil || !rentalReceiptMatches(q, b, receipt.Payer.Account) {
 				return checkoutChanged()
 			}
 			rental := q.Lines[0]
-			if rental.Kind != "RENTAL" || rental.Authority == nil || *rental.Authority != id || rental.Amount != b.Terms.Rent || rental.Fee >= rental.Amount {
-				return checkoutChanged()
-			}
 			out = map[string]any{"id": id, "payment_quote_id": q.ID, "intent_id": receipt.Intent, "state": receipt.State, "amount_minor": q.Amount, "currency": q.Currency, "funding_confirmed": receipt.Funded, "refunded_minor": receipt.Refunded, "reversed_minor": receipt.Reversed}
-			if receipt.State == "VERIFIED_SUCCESS" && len(receipt.Allocations) == 0 && !receipt.Review && receipt.Reversed == 0 && receipt.Refunded == 0 && b.State == "PAYMENT_PENDING" {
+			if receipt.State == "VERIFIED_SUCCESS" && len(receipt.Allocations) == 0 && !receipt.Review && receipt.Reversed == 0 && receipt.Refunded == 0 && receipt.PendingRefund == 0 && b.State == "PAYMENT_PENDING" {
 				lines := []map[string]any{{"authority_id": id, "component_ref": rental.Ref, "kind": "BENEFICIARY", "amount_minor": rental.Amount - rental.Fee, "currency": q.Currency}}
 				e = s.payment(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/allocations", IdempotencyKey: "rental-allocate-" + id.String(), Body: map[string]any{"intent_id": receipt.Intent, "version": 1, "lines": lines}}, nil)
 				if e != nil {
@@ -236,6 +279,9 @@ func (s *svc) rentalPayment(start bool) http.HandlerFunc {
 				}
 			}
 			if receipt.State == "INITIALIZED" || receipt.State == "PENDING" {
+				if b.State != "PAYMENT_PENDING" || !b.Expires.After(s.rt.Now()) || !q.Expires.After(s.rt.Now()) || receipt.Review || receipt.Reversed != 0 || receipt.Refunded != 0 || receipt.PendingRefund != 0 {
+					return checkoutChanged()
+				}
 				var intent struct {
 					ID       ids.ID `json:"intent_id"`
 					Wallet   ids.ID `json:"wallet_id"`

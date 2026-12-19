@@ -36,6 +36,12 @@ func CallerKey(ctx context.Context) (callerType, callerID string, ok bool) {
 func (s *Store) ServeCommand(w http.ResponseWriter, r *http.Request, scope string, body []byte,
 	pre func(ctx context.Context) error, fn func(ctx context.Context, tx pgx.Tx) (Result, error)) {
 	ctx := r.Context()
+	if s.OnCommand != nil {
+		switch r.Method {
+		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+			ctx = context.WithValue(ctx, commandMethod{}, r.Method)
+		}
+	}
 	key := requestcontext.From(ctx).IdempotencyKey
 	if key == "" {
 		if r.Header.Get(requestcontext.HeaderIdempotencyKey) != "" {
@@ -65,3 +71,5 @@ func (s *Store) ServeCommand(w http.ResponseWriter, r *http.Request, scope strin
 	}
 	httpx.WriteRaw(w, resp.Status, resp.Body)
 }
+
+type commandMethod struct{}

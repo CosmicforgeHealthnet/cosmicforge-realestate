@@ -170,7 +170,7 @@ def register_commercial(root, schemas, route, obj, arr, ref, typ):
     for path in sorted((root/'services/business-operations-service/internal/http').glob('commercial*.go')):
         source=path.read_text(encoding='utf-8')
         for method, suffix, handler in re.findall(r'r\.(Get|Post|Put|Patch|Delete)\("([^"\n]+)",\s*h\.(\w+)\)',source):
-            if handler=='internalReservationStatus':continue
+            if handler in ('internalReservationStatus','projectDefectAuthority'):continue  # Dedicated signed read contracts
             if handler not in data:raise RuntimeError('Commercial handler lacks reviewed contract: '+handler)
             cap,request,response,status,mfa=data[handler]
             private=handler.startswith('internal');webhook=handler=='channelProviderWebhook'

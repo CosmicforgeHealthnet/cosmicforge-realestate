@@ -272,6 +272,9 @@ func exerciseBookingFinancials(t *testing.T, booking, balance, company, pos, del
 		if e != nil || len(w.Payouts) != 1 || w.Payouts[0].State != "CONFIRMED_PAID" || w.Lines[0].Paid != 10000 {
 			t.Fatalf("payout readback %v %v", w, e)
 		}
+		if policy.ContractType == "TRADE_MILESTONE" {
+			exerciseTradeRecovery(t, f, provider, marketplace, vendor, recipient.WalletID, q, i)
+		}
 		if policy.ContractType == "STAFFED_SHIFT" {
 			exerciseCrewCollection(t, f, provider, q.ID, i.ID)
 		}

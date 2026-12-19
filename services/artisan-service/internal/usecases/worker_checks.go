@@ -220,6 +220,7 @@ func (s *svc) offerShift(w http.ResponseWriter, r *http.Request) {
  SELECT $1,$2,$3,$4,$5,$6 WHERE $5::timestamptz>clock_timestamp() AND NOT EXISTS(
  SELECT FROM artisan_worker_shifts sh JOIN artisan_worker_checks wc ON wc.id=sh.qualification_id JOIN provider_staff g ON g.id=wc.membership_id
  WHERE g.account_id=$7 AND g.state='ACTIVE' AND sh.withdrawn_at IS NULL AND sh.starts_at<$5 AND sh.ends_at>$4)
+ AND NOT EXISTS(SELECT FROM artisan_worker_leave WHERE worker_id=$7 AND cancelled_at IS NULL AND starts_at<$5 AND ends_at>$4)
  AND NOT EXISTS(SELECT FROM artisan_service_slots WHERE worker_id=$7 AND closed_at IS NULL AND starts_at<$5 AND ends_at>$4)`, id, q.ID, in.Region, in.Start, in.End, until, q.Worker)
 		if err != nil {
 			return domainkit.Change{}, err

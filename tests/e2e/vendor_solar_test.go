@@ -144,4 +144,5 @@ func TestCombinedCheckoutRealProcess(t *testing.T) {
 	providerTestPolicy(t, j.crossEnv, "VENDOR_GOODS", "READY_STOCK", "GOODS", "GOODS")
 	sellerPurchase := first.exerciseSellers(second, buyer, other)
 	packagePurchase.releaseInstallation(&sellerPurchase)
+	sellerPurchase.exercisePaidDispute(first.sku)
 }

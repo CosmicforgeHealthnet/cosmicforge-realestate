@@ -4820,6 +4820,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "recovery_pending": {
+            "type": "boolean"
+          },
           "reversed": {
             "type": "boolean"
           },

@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
@@ -377,6 +378,37 @@ func (s *svc) searchArtisanDirectory(r *http.Request) ([]DirectoryEntry, error) 
 
 // expireCredentials marks lapsed credentials EXPIRED (sweep).
 func (s *svc) expireCredentials(ctx context.Context) error {
-	_, err := s.rt.Pool.Exec(ctx, `UPDATE artisan_profiles SET state='EXPIRED',version=version+1,updated_at=now() WHERE state='VERIFIED' AND expires_at IS NOT NULL AND expires_at<=now()`)
-	return err
+	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `UPDATE artisan_profiles SET state='EXPIRED',version=version+1,updated_at=now()
+ WHERE id IN (SELECT id FROM artisan_profiles WHERE state='VERIFIED' AND expires_at IS NOT NULL AND expires_at<=now()
+ ORDER BY expires_at,id LIMIT 100 FOR UPDATE SKIP LOCKED)
+ RETURNING account_id,verification_id,expires_at`)
+		if err != nil {
+			return err
+		}
+		type expired struct {
+			account, check ids.ID
+			until          time.Time
+		}
+		list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (expired, error) {
+			var v expired
+			err := row.Scan(&v.account, &v.check, &v.until)
+			return v, err
+		})
+		if err != nil {
+			return err
+		}
+		for _, v := range list {
+			event, err := s.rt.Event(ctx, "artisan.credential.updated.v1", "account", v.account, map[string]any{
+				"account_id": v.account, "state": "EXPIRED", "verification_id": v.check, "expires_at": v.until,
+			})
+			if err != nil {
+				return err
+			}
+			if err = s.rt.Commit(ctx, tx, domainkit.Change{Audit: &audit.Event{Action: "artisan.credential_expired", TargetType: "account", TargetID: v.account}, Events: []events.Envelope{event}}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }

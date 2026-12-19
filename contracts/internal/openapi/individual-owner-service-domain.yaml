@@ -2752,6 +2752,33 @@ components:
         - amount_minor
         - media_ids
       type: object
+    DefectAuthority:
+      properties:
+        acceptance_id:
+          format: uuid
+          type: string
+        contract_id:
+          format: uuid
+          type: string
+        grant_digest:
+          type: string
+        grant_id:
+          format: uuid
+          type: string
+        handover_digest:
+          type: string
+        organization_id:
+          type: string
+        schedule_digest:
+          type: string
+      required:
+        - grant_id
+        - contract_id
+        - grant_digest
+        - schedule_digest
+        - acceptance_id
+        - handover_digest
+      type: object
     DelegatedCommandInputInput:
       additionalProperties: false
       properties:
@@ -11600,6 +11627,41 @@ paths:
       security:
         - ServiceBearer: []
       summary: Professional Services only. Read current property authority and consent
+      tags:
+        - _Project authority
+  /internal/v1/owner/project-authorizations/{id}/defect-authority:
+    get:
+      operationId: readProjectDefectAuthority
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DefectAuthority'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - ServiceBearer: []
+      summary: Professional Services only. Confirm an accepted handover without spending access
       tags:
         - _Project authority
   /internal/v1/owner/project-authorizations/{id}/schedule:

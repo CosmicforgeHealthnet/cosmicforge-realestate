@@ -41,7 +41,8 @@ func returnVisit(ctx context.Context, tx pgx.Tx, id ids.ID, in domainkit.VisitIn
 			return err
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO artisan_return_visits(booking_id,version,prior_slot,starts_at,ends_at,digest,state,reschedule)
- SELECT $1,$2,$3,$4,$5,$6,'PENDING',$8 WHERE $4::timestamptz>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_service_slots WHERE worker_id=$7 AND closed_at IS NULL AND starts_at<$5 AND ends_at>$4)`, id, in.Version+1, old, start, end, security.SHA256Hex(raw), worker, reschedule)
+ SELECT $1,$2,$3,$4,$5,$6,'PENDING',$8 WHERE $4::timestamptz>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_worker_leave WHERE worker_id=$7 AND cancelled_at IS NULL AND starts_at<$5 AND ends_at>$4)
+ AND NOT EXISTS(SELECT FROM artisan_service_slots WHERE worker_id=$7 AND closed_at IS NULL AND starts_at<$5 AND ends_at>$4)`, id, in.Version+1, old, start, end, security.SHA256Hex(raw), worker, reschedule)
 		if err != nil {
 			return err
 		}
@@ -65,11 +66,16 @@ func returnVisit(ctx context.Context, tx pgx.Tx, id ids.ID, in domainkit.VisitIn
 	if !end.Before(until) {
 		return visitChanged()
 	}
+	// Serialise with the same account calendar used by shifts and leave.
+	if _, err = tx.Exec(ctx, "SELECT id FROM domain_accounts WHERE id=$1 FOR UPDATE", worker); err != nil {
+		return err
+	}
 	next := ids.New()
 	tag, err := tx.Exec(ctx, `INSERT INTO artisan_service_slots(id,service_id,service_version,worker_id,region,zone,starts_at,ends_at)
  SELECT $1,service_id,service_version,worker_id,region,zone,$2,$3 FROM artisan_service_slots WHERE id=$4 AND $2::timestamptz>clock_timestamp()
  AND NOT EXISTS(SELECT FROM artisan_worker_shifts sh JOIN artisan_worker_checks wc ON wc.id=sh.qualification_id JOIN provider_staff ps ON ps.id=wc.membership_id
  WHERE ps.account_id=$5 AND ps.state='ACTIVE' AND sh.withdrawn_at IS NULL AND sh.starts_at<$3 AND sh.ends_at>$2)
+ AND NOT EXISTS(SELECT FROM artisan_worker_leave WHERE worker_id=$5 AND cancelled_at IS NULL AND starts_at<$3 AND ends_at>$2)
  AND NOT EXISTS(SELECT FROM artisan_service_slots WHERE worker_id=$5 AND closed_at IS NULL AND starts_at<$3 AND ends_at>$2)`, next, start, end, old, worker)
 	if err != nil {
 		return err

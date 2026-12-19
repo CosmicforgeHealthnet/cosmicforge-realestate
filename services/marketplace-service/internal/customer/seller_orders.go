@@ -108,7 +108,7 @@ func (s *svc) checkoutOrders(w http.ResponseWriter, r *http.Request) {
 		}
 		read := func() error {
 			query := url.Values{"buyer_ref": {buyer.String()}, "checkout_ref": {id.String()}, "quote_digest": {c.Quote.Digest}}
-			return s.deps.Artisans.Do(ctx, httpx.Request{Method: "GET", Path: commitmentPath + c.Quote.ID.String() + "/orders", Query: query}, &result)
+			return s.sourceRead(ctx, httpx.Request{Method: "GET", Path: commitmentPath + c.Quote.ID.String() + "/orders", Query: query}, &result, "orders", "returns", "product_warranties")
 		}
 		if r.Method == "POST" {
 			if input.Acceptance != accepted || input.Digest != t.Digest {

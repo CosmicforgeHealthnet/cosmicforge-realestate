@@ -145,6 +145,7 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
  SELECT $1,$2,$3,$4,$5,$6,$7,$8 FROM provider_eligibility_reviews r WHERE r.category_case_id=$9 AND r.expires_at>$8
  AND $10::timestamptz>clock_timestamp() AND NOT EXISTS(SELECT FROM artisan_worker_shifts sh JOIN artisan_worker_checks wc ON wc.id=sh.qualification_id JOIN provider_staff ps ON ps.id=wc.membership_id
  WHERE ps.account_id=$4 AND ps.state='ACTIVE' AND sh.withdrawn_at IS NULL AND sh.starts_at<$8 AND sh.ends_at>$7)
+ AND NOT EXISTS(SELECT FROM artisan_worker_leave WHERE worker_id=$4 AND cancelled_at IS NULL AND starts_at<$8 AND ends_at>$7)
  AND NOT EXISTS(SELECT FROM artisan_service_slots WHERE worker_id=$4 AND closed_at IS NULL AND starts_at<$8 AND ends_at>$7)`,
 				slot.ID, item.ID, item.Version, active, slot.Region, slot.Zone, slot.Start, end, scope.Category, q.Until)
 			if e != nil {

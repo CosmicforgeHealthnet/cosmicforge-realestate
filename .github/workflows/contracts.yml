@@ -23,6 +23,12 @@ jobs:
         run: python scripts/ci/test_provider_evidence.py
       - name: Provider migration, API and worker inventory matches staging sources
         run: python scripts/contracts/render_provider_inventory.py --check
+      - name: Provider consumer grants, command events and bounded sweeps
+        run: python scripts/ci/provider_operations.py --check
+      - name: Provider authorization metadata and database catalogue
+        run: |
+          python scripts/ci/provider_integrity.py
+          python scripts/ci/test_provider_operations.py
       - name: Provider registered routes, signed callers and scheduled work
         run: python scripts/contracts/render_provider_operations.py --check
       - name: Provider source and named test references

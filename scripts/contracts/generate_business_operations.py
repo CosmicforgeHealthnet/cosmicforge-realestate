@@ -329,6 +329,10 @@ S['ProjectLineOutcome']=fields(workmanship='ProjectWorkmanship',hire='ProjectHir
 S['ProjectLineOutcome']['properties']['invoice_matches']=arr(ref('ProjectInvoiceMatch'))
 S['ProjectOutcome']=fields(grant_id='ids.ID',contract_id='ids.ID',schedule_digest='string',lines='[]ProjectLineOutcome',supply_total_minor='int64',currency='string',digest='string')
 S['ProjectHandover']=fields(id='ids.ID',version='int64',state='string',contractor_account_id='ids.ID',summary='string',inspector_account_id='ids.ID',finding='string',outcome='ProjectOutcome',digest='string')
+S['DefectAuthority']=fields(organization_id='string',grant_id='ids.ID',contract_id='ids.ID',grant_digest='string',schedule_digest='string',acceptance_id='ids.ID',handover_digest='string')
+S['ProjectDefectInput']=fields(reference='ids.ID',acceptance_id='ids.ID',handover_digest='string',issue='string')
+S['ProjectDefect']=fields(report='ProjectDefectInput',version='int64',state='string',remedy='*string',finding='*string',digest='string')
+S['ProjectDefects']=fields(scope='DefectAuthority',items='[]ProjectDefect')
 S['ProjectAftercareInput']=fields(acceptance_id='ids.ID',digest='string',cleaning_id='ids.ID',schedule_id='ids.ID')
 S['ProjectAftercare']=fields(project_authorization_id='ids.ID',property_id='ids.ID',linked_at='time.Time',work='ProjectAftercareInput',cleaning_state='string',schedule_state='string',interval_days='int',next_due_on='string',latest_occurrence_id='*ids.ID',latest_due_on='*string',latest_occurrence_state='*string')
 S['ProjectReceipt']=fields(handover='ProjectHandover',acceptance_id='ids.ID',accepted_at='time.Time')
@@ -427,6 +431,10 @@ route('POST',assignment+'/payment-approval','finance:approve','MaintenanceCollec
 route('POST',assignment+'/checkout','finance:write','MaintenanceCheckout','PaymentIntent',200,True,True,notes='Locks the exact maintenance approval and creates one collection via Payment.')
 route('GET',assignment+'/payment','finance:read',res='MaintenancePayment',notes='Read the assigned maintenance collection, settlement, pending refund status and confirmed refund from the signed Payment receipt.')
 authority='/project-authorizations'
+route('GET',authority+'/{id}/handover/defects','finance:read',res='ProjectDefects',notes='Read up to 100 current construction defects. Requires projects:read and a current property approval. Page using the previous last reference.')
+route('POST',authority+'/{id}/handover/defects','finance:read','ProjectDefectInput','ProjectDefects',200,True,True,notes='Report a general defect against an accepted handover. Requires projects:write and recent MFA. This does not reopen spending.')
+route('GET',authority+'/{id}/defect-authority','Signed Professional Services only',res='DefectAuthority',notes='Check live approvals for an accepted handover without reopening supply.')
+R[-1].update(path='/internal/v1/business-supply'+authority+'/{id}/defect-authority',transport='internal',handler='projectDefectAuthority')
 route('GET',authority+'/{id}/handover/aftercare','finance:read',res='ProjectAftercare',notes='Read current cleaning and preventive work including the last worker-generated occurrence. Requires projects, housekeeping and maintenance read access for this property.')
 route('POST',authority+'/{id}/handover/aftercare','finance:read','ProjectAftercareInput','ProjectAftercare',201,True,True,notes='Link the accepted handover to new DEEP_CLEAN and active preventive records for this property. Requires projects, housekeeping and maintenance write access. No spending authority is created.')
 route('POST',authority,'finance:write','ProjectAuthorityProposal','ProjectGrant',201,True,True,notes='Requires property projects:write and an active budget line for this property. Creates a pending proposal.')
@@ -556,6 +564,8 @@ for r in R:
   if path.endswith('/catalogue'):parameters += [{'name':'kind','in':'query','required':True,'schema':{'type':'string','enum':['products','services','equipment','vendors','wholesale']}},{'name':'q','in':'query','schema':typ('string')},{'name':'region','in':'query','schema':typ('string')}]
  if path in ('/internal/v1/business-supply/provider-assignments/{id}/payment','/internal/v1/business-supply/provider-assignments/{id}/asset-service'):
   parameters.append({'name':'account_id','in':'query','required':True,'schema':typ('ids.ID')})
+ if method=='GET' and path.endswith('/project-authorizations/{id}/handover/defects'):
+  parameters.append({'name':'before','in':'query','schema':typ('ids.ID')})
  if path=='/internal/v1/business-supply/project-authorizations/{id}/schedule':
   parameters.append({'name':'digest','in':'query','required':True,'schema':{'type':'string','pattern':'^[0-9a-f]{64}$'}})
  for key,kind,required in commercial_queries(r.get('handler',''))+operational_queries(r.get('handler','')):

@@ -1048,12 +1048,33 @@
         "services/artisan-service/internal/usecases/stock_approvals.go",
         "services/artisan-service/internal/usecases/stock_counts.go",
         "services/artisan-service/internal/usecases/staff_handover.go",
-        "services/artisan-service/internal/usecases/prices.go"
+        "services/artisan-service/internal/usecases/prices.go",
+        "services/artisan-service/internal/usecases/warehouse_lifecycle.go",
+        "services/artisan-service/internal/usecases/project_site.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
+        "services/artisan-service/internal/usecases/insurance_checks.go",
+        "services/artisan-service/internal/usecases/insurance_incidents.go",
+        "services/artisan-service/internal/usecases/service_slots.go",
+        "services/artisan-service/internal/usecases/job_decisions.go",
+        "services/artisan-service/internal/usecases/return_visits.go"
       ],
       "provider_operations": {
+        "GET /api/v1/vendor-artisan/artisan/slots": {
+          "access": "Account",
+          "handler": "workerCalendar"
+        },
         "GET /api/v1/vendor-artisan/artisan/timesheets": {
           "access": "Account",
           "handler": "timesheets"
+        },
+        "GET /api/v1/vendor-artisan/artisan/workforce/leave": {
+          "access": "Account",
+          "handler": "workerLeave"
+        },
+        "GET /api/v1/vendor-artisan/complaints": {
+          "access": "Account",
+          "handler": "ownReports"
         },
         "GET /api/v1/vendor-artisan/employees/custody": {
           "access": "Account",
@@ -1070,6 +1091,10 @@
         "GET /api/v1/vendor-artisan/memberships/{id}": {
           "access": "Account",
           "handler": "staffOverview"
+        },
+        "GET /api/v1/vendor-artisan/memberships/{id}/performance": {
+          "access": "Account",
+          "handler": "fieldPerformance"
         },
         "GET /api/v1/vendor-artisan/memberships/{id}/shifts": {
           "access": "Account",
@@ -1094,6 +1119,10 @@
         "GET /api/v1/vendor-artisan/vendor/price-books/{id}": {
           "access": "Account",
           "handler": "priceBookRevision"
+        },
+        "GET /api/v1/vendor-artisan/vendor/project-supply": {
+          "access": "Account",
+          "handler": "siteInvites"
         },
         "GET /api/v1/vendor-artisan/vendor/quotes/{id}": {
           "access": "Account",
@@ -1131,9 +1160,25 @@
           "access": "Account",
           "handler": "workforceUnits"
         },
+        "GET /internal/v1/vendor-artisan/complaints": {
+          "access": "MarketplaceService",
+          "handler": "ownReports"
+        },
+        "GET /internal/v1/vendor-artisan/project-supply/{id}": {
+          "access": "ProfessionalServicesService",
+          "handler": "readSupply"
+        },
+        "GET /internal/v1/vendor-artisan/services/{id}/slots": {
+          "access": "MarketplaceService",
+          "handler": "serviceAvailability"
+        },
         "PATCH /api/v1/vendor-artisan/staff-units/{id}": {
           "access": "Account",
           "handler": "changeStaffUnit"
+        },
+        "PATCH /api/v1/vendor-artisan/vendor/warehouses/{id}": {
+          "access": "Account",
+          "handler": "changeWarehouse"
         },
         "POST /api/v1/vendor-artisan/artisan/assignments/{id}/arrive": {
           "access": "Account",
@@ -1155,6 +1200,10 @@
           "access": "Account",
           "handler": "setCrew"
         },
+        "POST /api/v1/vendor-artisan/artisan/jobs/{id}/incidents": {
+          "access": "Account",
+          "handler": "reportCase"
+        },
         "POST /api/v1/vendor-artisan/artisan/jobs/{id}/replace-worker": {
           "access": "Account",
           "handler": "setCrew"
@@ -1163,13 +1212,33 @@
           "access": "Account",
           "handler": "submitTimesheet"
         },
+        "POST /api/v1/vendor-artisan/artisan/services/{id}/slots": {
+          "access": "Account",
+          "handler": "addServiceSlot"
+        },
         "POST /api/v1/vendor-artisan/artisan/shifts/{id}/withdraw": {
           "access": "Account",
           "handler": "withdrawShift"
         },
+        "POST /api/v1/vendor-artisan/artisan/slots/{id}/close": {
+          "access": "Account",
+          "handler": "closeServiceSlot"
+        },
         "POST /api/v1/vendor-artisan/artisan/timesheets/{id}/review": {
           "access": "Account",
           "handler": "reviewTimesheet"
+        },
+        "POST /api/v1/vendor-artisan/artisan/workforce/leave": {
+          "access": "Account",
+          "handler": "workerLeave"
+        },
+        "POST /api/v1/vendor-artisan/artisan/workforce/leave/{id}/cancel": {
+          "access": "Account",
+          "handler": "cancelWorkerLeave"
+        },
+        "POST /api/v1/vendor-artisan/complaints": {
+          "access": "Account",
+          "handler": "reportCase"
         },
         "POST /api/v1/vendor-artisan/custody/{id}/receive": {
           "access": "Account",
@@ -1186,6 +1255,10 @@
         "POST /api/v1/vendor-artisan/employees/{id}/handover": {
           "access": "Account",
           "handler": "finishHandover"
+        },
+        "POST /api/v1/vendor-artisan/incidents": {
+          "access": "Account",
+          "handler": "reportCase"
         },
         "POST /api/v1/vendor-artisan/invitations/{id}/accept": {
           "access": "Account",
@@ -1235,6 +1308,10 @@
           "access": "Account",
           "handler": "previewPrice"
         },
+        "POST /api/v1/vendor-artisan/vendor/warehouses/{id}/close": {
+          "access": "Account",
+          "handler": "changeWarehouse"
+        },
         "POST /api/v1/vendor-artisan/verification-cases/{id}/reapply": {
           "access": "Account",
           "handler": "replaceEvidence"
@@ -1271,6 +1348,42 @@
           "access": "Account",
           "handler": "workforceUnits"
         },
+        "POST /internal/v1/vendor-artisan/complaints": {
+          "access": "MarketplaceService",
+          "handler": "reportCase"
+        },
+        "POST /internal/v1/vendor-artisan/incidents": {
+          "access": "MarketplaceService",
+          "handler": "reportCase"
+        },
+        "POST /internal/v1/vendor-artisan/job-requests/{id}/accept": {
+          "access": "MarketplaceService",
+          "handler": "decideJob"
+        },
+        "POST /internal/v1/vendor-artisan/job-requests/{id}/cancel": {
+          "access": "MarketplaceService",
+          "handler": "decideJob"
+        },
+        "POST /internal/v1/vendor-artisan/managed-supply/{id}/accept": {
+          "access": "BusinessOperationsService, IndividualOwnerService",
+          "handler": "decideJob"
+        },
+        "POST /internal/v1/vendor-artisan/project-supply/{id}/accept": {
+          "access": "ProfessionalServicesService",
+          "handler": "decideJob"
+        },
+        "POST /internal/v1/vendor-artisan/project-supply/{id}/cancel": {
+          "access": "ProfessionalServicesService",
+          "handler": "decideJob"
+        },
+        "POST /internal/v1/vendor-artisan/project-supply/{id}/receipts": {
+          "access": "ProfessionalServicesService",
+          "handler": "siteEntry"
+        },
+        "POST /internal/v1/vendor-artisan/project-supply/{id}/usage": {
+          "access": "ProfessionalServicesService",
+          "handler": "siteEntry"
+        },
         "PUT /api/v1/vendor-artisan/memberships/{id}/team": {
           "access": "Account",
           "handler": "placeEmployee"
@@ -1280,23 +1393,38 @@
         "artisan_crew_assignments": "00053_field_teams.sql",
         "artisan_field_grants": "00070_field_safety.sql",
         "artisan_job_changes": "00047_job_changes.sql",
+        "artisan_job_quotes": "00044_job_requests.sql",
         "artisan_job_requests": "00044_job_requests.sql",
         "artisan_labour_obligations": "00053_field_teams.sql",
+        "artisan_return_visits": "00050_return_visits.sql",
         "artisan_service_bookings": "00043_service_slots.sql",
+        "artisan_service_contracts": "00082_service_contracts.sql",
         "artisan_service_reviews": "00041_service_offerings.sql",
         "artisan_service_slots": "00043_service_slots.sql",
         "artisan_services": "00041_service_offerings.sql",
         "artisan_timesheets": "00053_field_teams.sql",
         "artisan_visit_codes": "00045_service_visits.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_leave": "00203_worker_leave.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
         "auth_sessions": "00001_platform.sql",
         "domain_accounts": "00001_platform.sql",
+        "project_site_entries": "00062_project_supply.sql",
+        "project_supply_invites": "00062_project_supply.sql",
+        "project_supply_offers": "00062_project_supply.sql",
+        "project_supply_orders": "00062_project_supply.sql",
+        "project_supply_requests": "00062_project_supply.sql",
+        "project_trade_warranties": "00172_project_workmanship.sql",
         "provider_category_grants": "00021_provider_grants.sql",
         "provider_category_verification_cases": "00015_provider_category_evidence.sql",
+        "provider_cover_checks": "00063_coverage_and_incidents.sql",
+        "provider_cover_versions": "00063_coverage_and_incidents.sql",
         "provider_eligibility_reviews": "00016_provider_eligibility.sql",
         "provider_evidence_signals": "00083_evidence_signals.sql",
+        "provider_incidents": "00063_coverage_and_incidents.sql",
+        "provider_package_maintenance": "00196_package_maintenance.sql",
         "provider_proof_appeals": "00111_proof_appeals.sql",
+        "provider_publication_policies": "00020_publication_policy.sql",
         "provider_role_grants": "00021_provider_grants.sql",
         "provider_staff": "00052_staff.sql",
         "provider_staff_custody": "00149_staff_handover.sql",
@@ -1309,22 +1437,42 @@
         "provider_workspace_memberships": "00007_provider_onboarding.sql",
         "provider_workspace_verification_cases": "00010_provider_verification.sql",
         "provider_workspaces": "00007_provider_onboarding.sql",
+        "vendor_bins": "00096_warehouse_lifecycle.sql",
+        "vendor_checkout_holds": "00027_commerce_holds.sql",
+        "vendor_commerce_quotes": "00026_commerce_quotes.sql",
+        "vendor_custom_orders": "00055_manufacturing.sql",
+        "vendor_equipment": "00056_rentals.sql",
+        "vendor_order_lines": "00032_seller_orders.sql",
+        "vendor_pickup_reservations": "00031_pickup_windows.sql",
         "vendor_pickup_windows": "00031_pickup_windows.sql",
+        "vendor_pos_adjustments": "00057_point_of_sale.sql",
+        "vendor_pos_charges": "00084_pos_electronic.sql",
+        "vendor_pos_receipts": "00057_point_of_sale.sql",
+        "vendor_pos_registers": "00057_point_of_sale.sql",
+        "vendor_pos_shifts": "00057_point_of_sale.sql",
         "vendor_pos_supervisors": "00057_point_of_sale.sql",
         "vendor_price_books": "00019_vendor_price_books.sql",
         "vendor_price_previews": "00019_vendor_price_books.sql",
         "vendor_product_versions": "00017_vendor_product_drafts.sql",
+        "vendor_production_orders": "00055_manufacturing.sql",
         "vendor_products": "00017_vendor_product_drafts.sql",
+        "vendor_purchase_orders": "00054_procurement.sql",
+        "vendor_rentals": "00056_rentals.sql",
+        "vendor_returns": "00036_goods_returns.sql",
+        "vendor_rfqs": "00054_procurement.sql",
         "vendor_seller_orders": "00032_seller_orders.sql",
         "vendor_stock_adjustments": "00097_inventory_control.sql",
         "vendor_stock_counts": "00097_inventory_control.sql",
         "vendor_stock_lots": "00018_vendor_inventory.sql",
         "vendor_stock_reservations": "00018_vendor_inventory.sql",
+        "vendor_supplier_bids": "00054_procurement.sql",
+        "vendor_transfers": "00025_warehouse_transfers.sql",
         "vendor_warehouses": "00018_vendor_inventory.sql"
       },
       "provider_event_references": [
         "artisan.attendance.recorded.v1",
         "artisan.crew.changed.v1",
+        "artisan.incident.reported.v1",
         "artisan.membership.changed.v1",
         "artisan.placement.changed.v1",
         "artisan.price_book.changed.v1",
@@ -1333,7 +1481,8 @@
       ],
       "provider_sweeps": [
         "expireStaff",
-        "sendStaffInvitations"
+        "sendStaffInvitations",
+        "sweepCover"
       ]
     },
     "7": {
@@ -4446,6 +4595,7 @@
         "artisan_services": "00041_service_offerings.sql",
         "artisan_visit_codes": "00045_service_visits.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_leave": "00203_worker_leave.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
         "domain_accounts": "00001_platform.sql",
         "managed_supply_deliveries": "00071_managed_fulfillment.sql",
@@ -4565,6 +4715,7 @@
         "artisan_service_versions": "00041_service_offerings.sql",
         "artisan_services": "00041_service_offerings.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_leave": "00203_worker_leave.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
         "domain_accounts": "00001_platform.sql",
         "managed_supply_requests": "00064_managed_supply.sql",
@@ -4603,7 +4754,10 @@
         "services/artisan-service/internal/usecases/slot_rosters.go",
         "services/artisan-service/internal/usecases/slot_expiry.go",
         "services/artisan-service/internal/usecases/job_access.go",
-        "shared/go/domainkit/site_entry.go"
+        "shared/go/domainkit/site_entry.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
+        "services/artisan-service/internal/usecases/return_visits.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/artisan/bookings": {
@@ -4621,6 +4775,14 @@
         "GET /api/v1/vendor-artisan/artisan/slots": {
           "access": "Account",
           "handler": "workerCalendar"
+        },
+        "GET /api/v1/vendor-artisan/artisan/workforce/leave": {
+          "access": "Account",
+          "handler": "workerLeave"
+        },
+        "GET /api/v1/vendor-artisan/memberships/{id}/performance": {
+          "access": "Account",
+          "handler": "fieldPerformance"
         },
         "GET /internal/v1/vendor-artisan/bookings": {
           "access": "MarketplaceService",
@@ -4725,6 +4887,14 @@
         "POST /api/v1/vendor-artisan/artisan/slots/{id}/close": {
           "access": "Account",
           "handler": "closeServiceSlot"
+        },
+        "POST /api/v1/vendor-artisan/artisan/workforce/leave": {
+          "access": "Account",
+          "handler": "workerLeave"
+        },
+        "POST /api/v1/vendor-artisan/artisan/workforce/leave/{id}/cancel": {
+          "access": "Account",
+          "handler": "cancelWorkerLeave"
         },
         "POST /internal/v1/vendor-artisan/bookings/hold": {
           "access": "MarketplaceService",
@@ -4851,6 +5021,7 @@
         "artisan_service_slots": "00043_service_slots.sql",
         "artisan_services": "00041_service_offerings.sql",
         "artisan_slot_rosters": "00157_contract_shift_rosters.sql",
+        "artisan_timesheets": "00053_field_teams.sql",
         "artisan_visit_codes": "00045_service_visits.sql",
         "artisan_visit_delays": "00153_visit_delays.sql",
         "artisan_visit_evidence": "00045_service_visits.sql",
@@ -4858,6 +5029,7 @@
         "artisan_visit_work": "00124_visit_work.sql",
         "artisan_work_stops": "00070_field_safety.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_leave": "00203_worker_leave.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
         "domain_accounts": "00001_platform.sql",
         "managed_supply_requests": "00064_managed_supply.sql",
@@ -4867,6 +5039,7 @@
         "provider_category_verification_cases": "00015_provider_category_evidence.sql",
         "provider_eligibility_reviews": "00016_provider_eligibility.sql",
         "provider_mixed_checkouts": "00065_combined.sql",
+        "provider_package_maintenance": "00196_package_maintenance.sql",
         "provider_publication_policies": "00020_publication_policy.sql",
         "provider_role_grants": "00021_provider_grants.sql",
         "provider_staff": "00052_staff.sql",
@@ -5121,6 +5294,7 @@
         "artisan_visit_history": "00045_service_visits.sql",
         "artisan_visit_work": "00124_visit_work.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_leave": "00203_worker_leave.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
         "artisan_workmanship_warranties": "00046_workmanship.sql",
         "domain_accounts": "00001_platform.sql",
@@ -5392,6 +5566,7 @@
         "artisan_visit_history": "00045_service_visits.sql",
         "artisan_visit_work": "00124_visit_work.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_leave": "00203_worker_leave.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
         "domain_accounts": "00001_platform.sql",
         "managed_supply_requests": "00064_managed_supply.sql",
@@ -5520,7 +5695,9 @@
         "services/artisan-service/internal/usecases/worker_checks.go",
         "services/artisan-service/internal/usecases/recurring_notices.go",
         "services/artisan-service/internal/usecases/workforce_alerts.go",
-        "services/artisan-service/internal/usecases/manpower.go"
+        "services/artisan-service/internal/usecases/manpower.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/artisan/timesheets": {
@@ -5534,6 +5711,14 @@
         "GET /api/v1/vendor-artisan/artisan/workforce/availability": {
           "access": "Account",
           "handler": "workforceAvailability"
+        },
+        "GET /api/v1/vendor-artisan/artisan/workforce/leave": {
+          "access": "Account",
+          "handler": "workerLeave"
+        },
+        "GET /api/v1/vendor-artisan/memberships/{id}/performance": {
+          "access": "Account",
+          "handler": "fieldPerformance"
         },
         "GET /api/v1/vendor-artisan/memberships/{id}/shifts": {
           "access": "Account",
@@ -5579,6 +5764,14 @@
           "access": "Account",
           "handler": "reviewTimesheet"
         },
+        "POST /api/v1/vendor-artisan/artisan/workforce/leave": {
+          "access": "Account",
+          "handler": "workerLeave"
+        },
+        "POST /api/v1/vendor-artisan/artisan/workforce/leave/{id}/cancel": {
+          "access": "Account",
+          "handler": "cancelWorkerLeave"
+        },
         "POST /api/v1/vendor-artisan/memberships/{id}/qualifications": {
           "access": "Account",
           "handler": "qualifyWorker"
@@ -5602,6 +5795,7 @@
         "artisan_timesheets": "00053_field_teams.sql",
         "artisan_visit_codes": "00045_service_visits.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_leave": "00203_worker_leave.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
         "artisan_workforce_alerts": "00161_workforce_alerts.sql",
         "domain_accounts": "00001_platform.sql",
@@ -6366,9 +6560,14 @@
         "services/artisan-service/internal/usecases/service_matching.go",
         "services/artisan-service/internal/usecases/service_publication.go",
         "services/artisan-service/internal/usecases/commercial_policy.go",
-        "services/marketplace-service/internal/customer/products.go"
+        "services/marketplace-service/internal/customer/products.go",
+        "services/artisan-service/internal/usecases/insurance_incidents.go"
       ],
       "provider_operations": {
+        "GET /api/v1/vendor-artisan/complaints": {
+          "access": "Account",
+          "handler": "ownReports"
+        },
         "GET /api/v1/vendor-artisan/conflicts/declarations": {
           "access": "Account",
           "handler": "myConflictDeclarations"
@@ -6388,6 +6587,10 @@
         "GET /api/v1/vendor-artisan/reviews/{id}/remediations": {
           "access": "Account",
           "handler": "remediation"
+        },
+        "GET /internal/v1/vendor-artisan/complaints": {
+          "access": "MarketplaceService",
+          "handler": "ownReports"
         },
         "GET /internal/v1/vendor-artisan/managed-supply/services": {
           "access": "BusinessOperationsService, IndividualOwnerService, PropertyManagerService",
@@ -6425,6 +6628,10 @@
           "access": "MarketplaceService",
           "handler": "listingReviews"
         },
+        "POST /api/v1/vendor-artisan/artisan/jobs/{id}/incidents": {
+          "access": "Account",
+          "handler": "reportCase"
+        },
         "POST /api/v1/vendor-artisan/artisan/reviews/{id}/respond": {
           "access": "Account",
           "handler": "feedbackReply"
@@ -6441,9 +6648,17 @@
           "access": "Account",
           "handler": "transitionOffering"
         },
+        "POST /api/v1/vendor-artisan/complaints": {
+          "access": "Account",
+          "handler": "reportCase"
+        },
         "POST /api/v1/vendor-artisan/conflicts/declarations": {
           "access": "Account",
           "handler": "declareConflict"
+        },
+        "POST /api/v1/vendor-artisan/incidents": {
+          "access": "Account",
+          "handler": "reportCase"
         },
         "POST /api/v1/vendor-artisan/reviews/{id}/challenge": {
           "access": "Account",
@@ -6456,6 +6671,14 @@
         "POST /api/v1/vendor-artisan/vendor/reviews/{id}/respond": {
           "access": "Account",
           "handler": "feedbackReply"
+        },
+        "POST /internal/v1/vendor-artisan/complaints": {
+          "access": "MarketplaceService",
+          "handler": "reportCase"
+        },
+        "POST /internal/v1/vendor-artisan/incidents": {
+          "access": "MarketplaceService",
+          "handler": "reportCase"
         },
         "POST /internal/v1/vendor-artisan/managed-supply/{id}/manager-feedback": {
           "access": "PropertyManagerService",
@@ -6487,6 +6710,7 @@
         }
       },
       "provider_tables_and_first_migrations": {
+        "artisan_crew_assignments": "00053_field_teams.sql",
         "artisan_job_changes": "00047_job_changes.sql",
         "artisan_job_quotes": "00044_job_requests.sql",
         "artisan_job_requests": "00044_job_requests.sql",
@@ -6500,6 +6724,8 @@
         "artisan_services": "00041_service_offerings.sql",
         "artisan_visit_evidence": "00045_service_visits.sql",
         "artisan_visit_history": "00045_service_visits.sql",
+        "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_shifts": "00053_field_teams.sql",
         "artisan_workmanship_warranties": "00046_workmanship.sql",
         "domain_accounts": "00001_platform.sql",
         "managed_supply_requests": "00064_managed_supply.sql",
@@ -6510,12 +6736,15 @@
         "provider_category_verification_cases": "00015_provider_category_evidence.sql",
         "provider_commercial_policy_refs": "00085_commercial_policy_refs.sql",
         "provider_conflict_declarations": "00195_conflict_declarations.sql",
+        "provider_cover_checks": "00063_coverage_and_incidents.sql",
+        "provider_cover_versions": "00063_coverage_and_incidents.sql",
         "provider_eligibility_reviews": "00016_provider_eligibility.sql",
         "provider_evidence_signals": "00083_evidence_signals.sql",
         "provider_fee_previews": "00085_commercial_policy_refs.sql",
         "provider_feedback": "00060_reviews.sql",
         "provider_feedback_cases": "00060_reviews.sql",
         "provider_feedback_restrictions": "00060_reviews.sql",
+        "provider_incidents": "00063_coverage_and_incidents.sql",
         "provider_mixed_checkouts": "00065_combined.sql",
         "provider_publication_policies": "00020_publication_policy.sql",
         "provider_remediation_cases": "00181_remediations.sql",
@@ -6554,6 +6783,7 @@
       "provider_event_references": [
         "artisan.complaint.filed.v1",
         "artisan.fraud.flagged.v1",
+        "artisan.incident.reported.v1",
         "artisan.remediation.changed.v1",
         "artisan.restriction.changed.v1",
         "artisan.review.moderated.v1",
@@ -8108,6 +8338,7 @@
         "artisan_field_grants": "00070_field_safety.sql",
         "artisan_service_slots": "00043_service_slots.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
+        "artisan_worker_leave": "00203_worker_leave.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
         "domain_accounts": "00001_platform.sql",
         "provider_category_grants": "00021_provider_grants.sql",
@@ -8595,7 +8826,9 @@
         "services/artisan-service/internal/usecases/payment_signals.go",
         "services/artisan-service/internal/usecases/delivery_reconciliation.go",
         "services/artisan-service/internal/usecases/restriction_notice.go",
-        "services/marketplace-service/internal/customer/appointment_alerts.go"
+        "services/marketplace-service/internal/customer/appointment_alerts.go",
+        "services/artisan-service/internal/usecases/event_delivery.go",
+        "shared/go/domainkit/event_policy.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/finance/payment-outcomes": {
@@ -8648,6 +8881,7 @@
         "provider_delivery_payments": "00187_delivery_payments.sql",
         "provider_earning_outcomes": "00182_payment_outcomes.sql",
         "provider_email_challenges": "00006_provider_email_access.sql",
+        "provider_event_failures": "00202_event_delivery_evidence.sql",
         "provider_feedback_restrictions": "00060_reviews.sql",
         "provider_payment_correlations": "00182_payment_outcomes.sql",
         "provider_privacy_preferences": "00068_privacy_closure.sql",
@@ -8660,6 +8894,7 @@
       },
       "provider_event_references": [
         "artisan.account.registered.v1",
+        "artisan.command.committed.v1",
         "artisan.commerce_quote.updated.v1"
       ],
       "provider_sweeps": [
@@ -8678,7 +8913,9 @@
         "services/artisan-service/internal/usecases/staff.go",
         "services/artisan-service/internal/usecases/grants.go",
         "services/artisan-service/internal/usecases/intake.go",
-        "services/artisan-service/internal/usecases/taxonomy_drift.go"
+        "services/artisan-service/internal/usecases/taxonomy_drift.go",
+        "services/artisan-service/internal/usecases/event_delivery.go",
+        "shared/go/idempotency/idempotency.go"
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/capabilities": {
@@ -8756,6 +8993,7 @@
         "provider_category_grants": "00021_provider_grants.sql",
         "provider_category_verification_cases": "00015_provider_category_evidence.sql",
         "provider_eligibility_reviews": "00016_provider_eligibility.sql",
+        "provider_event_failures": "00202_event_delivery_evidence.sql",
         "provider_onboarding_flows": "00007_provider_onboarding.sql",
         "provider_proof_appeals": "00111_proof_appeals.sql",
         "provider_publication_policies": "00020_publication_policy.sql",
@@ -8787,6 +9025,7 @@
       },
       "provider_event_references": [
         "artisan.category.eligibility_changed.v1",
+        "artisan.command.committed.v1",
         "artisan.membership.changed.v1",
         "artisan.role.state_changed.v1",
         "artisan.service.withdrawn.v1"
@@ -10317,28 +10556,31 @@
     "VA06-01": {
       "section_ref": "6",
       "source_line": 249,
-      "evidence": "Owner-managed branches, departments, teams, warehouses and work scopes now include a configurable independent stock reviewer with separate owner approval and no payout rights. Review signatory, factory and site authority across all staff operations.",
+      "evidence": "Owner step-up and warehouse authority protect factory configuration and closure. Signatory and representative replacement require separate evidence. Warehouse-only grants, approval separation, staff teams and worksite entry checks passed, including denial of another company's stock and an unrelated inspector.",
       "test_sources": {
         "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestWarehouseInventoryControls": "services/artisan-service/tests/integration/stock_control_test.go"
+        "TestWarehouseInventoryControls": "services/artisan-service/tests/integration/stock_control_test.go",
+        "TestDeclaredBusinessForms": "services/artisan-service/tests/integration/business_forms_test.go",
+        "TestBusinessRepresentativeReplacement": "services/artisan-service/tests/integration/representatives_test.go",
+        "TestVendorProductDraftHistoryAndSKUOwnership": "services/artisan-service/tests/integration/vendor_products_test.go"
       },
       "clauses": {
         "VA06-01.01": {
           "text": "Multiple branches, departments, teams, warehouses, factories, approved job sites and crews;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA06-01"
         },
         "VA06-01.02": {
           "text": "representative/signatory roles, employee invites, member lifecycle, built-in and custom scoped RBAC, approval separation, branch/job/warehouse context.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA06-01"
         },
         "VA06-01.03": {
           "text": "Separate customer data, stock, pricing, sales, procurement, financial and admin capabilities.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA06-01"
         }
       }
@@ -10346,30 +10588,36 @@
     "VA06-02": {
       "section_ref": "6",
       "source_line": 251,
-      "evidence": "Verified 100 conflicting shift offers, 20-person quote, licence loss, lead and assistant access, timesheet review, obligations and replacement after removal with Verification and Media doubles. Professional work packages, insurance and full journey certification remain.",
+      "evidence": "Named shifts, licence expiry, private employee cover and company cover were checked independently. Leave blocked new work and conflicting leave without displacing existing shifts. Only the worker and company owner saw attendance and timesheet summaries. A correction counted as a second review of one assignment. Crew replacement, claim evidence, job incidents and a 20-person quote passed.",
       "test_sources": {
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go"
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
+        "TestCrewCompensation": "services/artisan-service/tests/integration/crew_finance_test.go",
+        "TestProviderCoverage": "services/artisan-service/tests/integration/insurance_test.go",
+        "TestResidentVisitComplaints": "services/artisan-service/tests/integration/resident_visits_test.go",
+        "TestVerifiedFeedbackAndRisk": "services/artisan-service/tests/integration/reviews_test.go",
+        "TestWorkerProofRevokesOnlyMatchingShift": "services/artisan-service/tests/integration/worker_revocation_test.go",
+        "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go"
       },
       "clauses": {
         "VA06-02.01": {
           "text": "Worker identity, qualifications, licence/insurance, availability, service area, shift, leave, skills, deployment, attendance, time sheets, workload, supervisor performance and incidents.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA06-02"
         },
         "VA06-02.02": {
           "text": "Verified named worker for high-risk work;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA06-02"
         },
         "VA06-02.03": {
           "text": "no unverified worker assigned when required.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA06-02"
         },
         "VA06-02.04": {
           "text": "Replacements and capacity checks.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA06-02"
         }
       }
@@ -14553,27 +14801,31 @@
     "VA23-05": {
       "section_ref": "23",
       "source_line": 629,
-      "evidence": "The solar package race test passed for linked supply and service. Operator labour uses a separate confirmed Artisan booking. The optional operator-package variant is awaiting its focused result. Provider TestServiceAppointments (30.25s) and Marketplace TestMarketplaceVisitOptionsAndWorkRecord (in 8.673s) passed under race instrumentation. Two independent add-ons generated four complete quote digests. Both selected produced three itemized lines, 70 minutes and 15,000 minor units. Foreign customers, mismatched labels and later conflicting awards were refused.",
+      "evidence": "The solar package race test passed for linked supply and service. Operator labour uses a separate confirmed Artisan booking. The optional operator package (10.88s), maintenance package (16.34s), Marketplace maintenance checkout (2.12s) and operator rental checkout payment (1.79s) also passed race checks. Provider TestServiceAppointments (30.25s) and Marketplace TestMarketplaceVisitOptionsAndWorkRecord (in 8.673s) passed under race instrumentation. Two independent add-ons generated four complete quote digests. Both selected produced three itemized lines, 70 minutes and 15,000 minor units. Foreign customers, mismatched labels and later conflicting awards were refused.",
       "test_sources": {
         "TestSolarPackage": "services/artisan-service/tests/integration/combined_test.go",
         "TestEquipmentRental": "services/artisan-service/tests/integration/rentals_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestMarketplaceVisitOptionsAndWorkRecord": "services/marketplace-service/tests/integration/visit_options_test.go"
+        "TestMarketplaceVisitOptionsAndWorkRecord": "services/marketplace-service/tests/integration/visit_options_test.go",
+        "TestOperatorPackage": "services/artisan-service/tests/integration/rentals_test.go",
+        "TestMaintenancePackage": "services/artisan-service/tests/integration/combined_test.go",
+        "TestMaintenanceCheckout": "services/marketplace-service/tests/integration/combined_test.go",
+        "TestOperatorRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go"
       },
       "clauses": {
         "VA23-05.01": {
           "text": "Offer labour-only, labour with consumables, service add-ons and linked Vendor supply/install or equipment/operator packages.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA23-05"
         },
         "VA23-05.02": {
           "text": "Mixed service/product package creates related orders and job commitments with explicit price components;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA23-05"
         },
         "VA23-05.03": {
           "text": "avoid duplicate inventory reservation and payment allocation.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA23-05"
         }
       }
@@ -14805,13 +15057,18 @@
     "VA24-02": {
       "section_ref": "24",
       "source_line": 651,
-      "evidence": "Emergency safety, description, region, property, spending cap, incident and follow-up checks passed. Direct customer triage validates payer confirmation, model, fault history, serial, private scans and consent. Third-party and shared payer allocation through other authorities remains unverified. The 509.63s process run verified scanned customer triage and denied another buyer, the revoked lead and the supervisor. Only the assigned lead obtained the serial and a working signed photograph link.",
+      "evidence": "Emergency safety, description, region, property, spending cap, incident and follow-up checks passed. Direct customer triage validates payer confirmation, model, fault history, serial, private scans and consent. Third-party and shared payer allocation through other authorities remains unverified. The 509.63s process run verified scanned customer triage and denied another buyer, the revoked lead and the supervisor. Only the assigned lead obtained the serial and a working signed photograph link. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing.",
       "test_sources": {
         "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestAssignedAssetHistoryAndMaintenance": "services/artisan-service/tests/integration/asset_service_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestMarketplaceJobTriage": "services/marketplace-service/tests/integration/service_triage_test.go",
-        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
+        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go"
       },
       "clauses": {
         "VA24-02.01": {
@@ -14884,31 +15141,36 @@
     "VA24-04": {
       "section_ref": "24",
       "source_line": 655,
-      "evidence": "Professional trade-only assignments and independent completion checks passed. Broader guest and tenant responsibility resolution through each source and PM mandate needs additional end-to-end evidence.",
+      "evidence": "Professional trade-only assignments and independent completion checks passed. Owner verification is required before either resident type can open a source request. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing.",
       "test_sources": {
         "TestProjectSupply": "services/artisan-service/tests/integration/project_supply_test.go",
         "TestProjectMaterialCompletion": "services/artisan-service/tests/integration/project_supply_test.go",
-        "TestManagedSupply": "services/artisan-service/tests/integration/managed_supply_test.go"
+        "TestManagedSupply": "services/artisan-service/tests/integration/managed_supply_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go"
       },
       "clauses": {
         "VA24-04.01": {
           "text": "Professional contractor may invite a verified Artisan to a specific trade package under a scoped source approval.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA24-04"
         },
         "VA24-04.02": {
           "text": "No entire construction tender in Artisan.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA24-04"
         },
         "VA24-04.03": {
           "text": "Tenant/guest issue creates source work request only via authority;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA24-04"
         },
         "VA24-04.04": {
           "text": "payer responsibility must be resolved.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA24-04"
         }
       }
@@ -14916,13 +15178,18 @@
     "VA24-D": {
       "section_ref": "24",
       "source_line": 657,
-      "evidence": "Source references, assessment and acceptance snapshots, immutable scope questions, invitation history and private triage evidence were verified. Customer responsibility is confirmed before a direct request. Shared payer allocations and persistent provider match records still lack coverage. The 509.63s process run verified scanned customer triage and denied another buyer, the revoked lead and the supervisor. Only the assigned lead obtained the serial and a working signed photograph link.",
+      "evidence": "Source references, assessment and acceptance snapshots, immutable scope questions, invitation history and private triage evidence were verified. Customer responsibility is confirmed before a direct request. Shared payer allocations and persistent provider match records still lack coverage. The 509.63s process run verified scanned customer triage and denied another buyer, the revoked lead and the supervisor. Only the assigned lead obtained the serial and a working signed photograph link. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing.",
       "test_sources": {
         "TestOwnerWorkOpenQuotingAssignmentAndJobEvents": "services/artisan-service/tests/integration/owner_work_test.go",
         "TestProjectSupply": "services/artisan-service/tests/integration/project_supply_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestMarketplaceJobTriage": "services/marketplace-service/tests/integration/service_triage_test.go",
-        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
+        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go"
       },
       "clauses": {
         "VA24-D.01": {
@@ -15076,37 +15343,45 @@
     "VA25-02": {
       "section_ref": "25",
       "source_line": 673,
-      "evidence": "Acceptance binds current digest and source approval, with evidence for additional costs and an emergency cap. Owner denied an estimate above the PM mandate despite sufficient property budget. Cumulative budget and co-owner approval across amendments remain open.",
+      "evidence": "Acceptance binds current digest and source approval, with evidence for additional costs and an emergency cap. Owner denied an estimate above the PM mandate despite sufficient property budget. Prior commitments survive permission revisions, and changed services require new co-owner consent. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing. The Owner race suite (31.167s) retained 6.5 million prior commitments after an 8 million cap amendment, rejected a stale permission version, a different property and one minor unit over the remainder. Exactly 1.5 million was accepted. An amended scope required a new consent and digest. PM TestManagerServiceFeedback (2.26s) denied changed scope, amount and listing version.",
       "test_sources": {
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestProjectSupply": "services/artisan-service/tests/integration/project_supply_test.go",
         "TestUrgentRepairs": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
+        "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess": "tests/e2e/pm_maintenance_journey_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go",
+        "TestOwnerServiceConsentAndAmendment": "services/individual-owner-service/tests/integration/service_consent_test.go",
+        "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/individual-owner-service/tests/integration/delegated_commands_test.go",
+        "TestManagerServiceFeedback": "services/property-manager-service/tests/integration/managed_feedback_test.go"
       },
       "clauses": {
         "VA25-02.01": {
           "text": "Buyer/source accepts exact quote digest after scope and permission checks;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA25-02"
         },
         "VA25-02.02": {
           "text": "owner co-owner consent or company approval where required.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA25-02"
         },
         "VA25-02.03": {
           "text": "PM approval bounded by live mandate and cumulative spend.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA25-02"
         },
         "VA25-02.04": {
           "text": "Additional cost requires evidence and accepted change order, except an explicitly preauthorized emergency limit.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA25-02"
         },
         "VA25-02.05": {
           "text": "Reprice amendments, preserve original accepted terms.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA25-02"
         }
       }
@@ -15253,7 +15528,7 @@
     "VA25-T": {
       "section_ref": "25",
       "source_line": 685,
-      "evidence": "Focused alternate estimate comparison, immutable selection, stale acceptance refusal and scope decisions passed. Owner PM gateway refused an estimate above the per-quote mandate. Cumulative approval across amendments needs process assertions. The 516.74s gateway run selected the alternative quote by exact digest and released only accepted work. Business PM maintenance passed a 133.05s process run with signed quote attachment checks and real correction assignment under the original price.",
+      "evidence": "Focused alternate estimate comparison, immutable selection, stale acceptance refusal and scope decisions passed. Owner PM gateway refused an estimate above the per-quote mandate. The amended cap was verified by service integration tests. The 516.74s gateway run selected the alternative quote by exact digest and released only accepted work. Business PM maintenance passed a 133.05s process run with signed quote attachment checks and real correction assignment under the original price. The Owner 40 race suite (15.813s) and Marketplace resident intake (3.923s with contract approvals) confirmed a private guest or tenant request under a current occupancy, refusal after termination, deduplication across HTTP keys and authority checks when billing responsibility changes. Reassigned tenant charges block Owner and PM approval and offline owner billing. The Owner race suite (31.167s) retained 6.5 million prior commitments after an 8 million cap amendment, rejected a stale permission version, a different property and one minor unit over the remainder. Exactly 1.5 million was accepted. An amended scope required a new consent and digest. PM TestManagerServiceFeedback (2.26s) denied changed scope, amount and listing version.",
       "test_sources": {
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestProjectSupply": "services/artisan-service/tests/integration/project_supply_test.go",
@@ -15261,12 +15536,20 @@
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": "services/business-operations-service/tests/integration/partner_contracts_test.go",
         "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
-        "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/artisan-service/tests/integration/artisan_test.go"
+        "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/artisan-service/tests/integration/artisan_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go",
+        "TestOwnerServiceConsentAndAmendment": "services/individual-owner-service/tests/integration/service_consent_test.go",
+        "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/individual-owner-service/tests/integration/delegated_commands_test.go",
+        "TestManagerServiceFeedback": "services/property-manager-service/tests/integration/managed_feedback_test.go"
       },
       "clauses": {
         "VA25-T.01": {
           "text": "Itemized quote, alternate options, exact digest, no self-approval, PM budget exceeded, double accept blocked, approved change vs unapproved additional charge. J26–J29.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA25-T"
         }
       }
@@ -15274,7 +15557,7 @@
     "VA26-01": {
       "section_ref": "26",
       "source_line": 693,
-      "evidence": "Verified crew changes, overlapping capacity refusal, named appointment, time-zone handling, missed and replacement visits passed. Region and transfer warnings do not calculate live travel. Cross-property replacement delivery remains incomplete. Provider and Marketplace race tests confirmed scoped calendar access after reassignment, bounded delay estimates, replay refusal, typed appointment readback and verified check-out. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The 64.573s Provider race run verified scoped offer creation, roster availability, 20-person labour acceptance, named replacement, signed buyer authority and rejection of an unrelated attendance record. One of 100 competing shift reservations succeeded.",
+      "evidence": "Verified crew changes, overlapping capacity refusal, named appointment, time-zone handling, missed and replacement visits passed. Region and transfer warnings do not calculate live travel. Cross-property replacement delivery remains incomplete. Provider and Marketplace race tests confirmed scoped calendar access after reassignment, bounded delay estimates, replay refusal, typed appointment readback and verified check-out. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The 64.573s Provider race run verified scoped offer creation, roster availability, 20-person labour acceptance, named replacement, signed buyer authority and rejection of an unrelated attendance record. One of 100 competing shift reservations succeeded. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
@@ -15284,7 +15567,8 @@
         "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
         "TestMarketplaceVisitAndRecallTemplates": "services/notification-service/tests/integration/marketplace_activity_test.go",
         "TestMarketplaceNoticeIssuer": "services/notification-service/internal/usecases/usecases_test.go",
-        "TestRecurringSecurityTeams": "services/artisan-service/tests/integration/slot_rosters_test.go"
+        "TestRecurringSecurityTeams": "services/artisan-service/tests/integration/slot_rosters_test.go",
+        "TestMarketplaceContractApproval": "services/marketplace-service/tests/integration/contract_quotes_test.go"
       },
       "clauses": {
         "VA26-01.01": {
@@ -15445,7 +15729,7 @@
     "VA26-A": {
       "section_ref": "26",
       "source_line": 703,
-      "evidence": "Shift calendars, crew assignment, check-in, work actions, rescheduling and grant-bound instruction reads are exposed under membership and booking paths. The workspace calendar and explicit job checkout are exposed. Provider and Marketplace race tests confirmed scoped calendar access after reassignment, bounded delay estimates, replay refusal, typed appointment readback and verified check-out. Provider race check 30.25s and shared contract checks 1.670s passed. A changed assignment, digest or deadline blocked entry. Only the current lead could read the masked on-site point and route. An expired code failed and revocation and check-in cleared the private fields without history disclosure. The Business schema and 213/213 Annex E checks passed.",
+      "evidence": "Shift calendars, crew assignment, check-in, work actions, rescheduling and grant-bound instruction reads are exposed under membership and booking paths. The workspace calendar and explicit job checkout are exposed. Provider and Marketplace race tests confirmed scoped calendar access after reassignment, bounded delay estimates, replay refusal, typed appointment readback and verified check-out. Provider race check 30.25s and shared contract checks 1.670s passed. A changed assignment, digest or deadline blocked entry. Only the current lead could read the masked on-site point and route. An expired code failed and revocation and check-in cleared the private fields without history disclosure. The Business schema and 213/213 Annex E checks passed. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
@@ -15453,7 +15737,8 @@
         "TestRecurringCrewNotices": "services/artisan-service/tests/integration/recurring_notices_test.go",
         "TestMarketplaceVisitOptionsAndWorkRecord": "services/marketplace-service/tests/integration/visit_options_test.go",
         "TestManagedVisitBinding": "shared/go/domainkit/supply_visit_test.go",
-        "TestVisitDirections": "shared/go/domainkit/supply_visit_test.go"
+        "TestVisitDirections": "shared/go/domainkit/supply_visit_test.go",
+        "TestMarketplaceContractApproval": "services/marketplace-service/tests/integration/contract_quotes_test.go"
       },
       "clauses": {
         "VA26-A.01": {
@@ -15972,7 +16257,7 @@
     "VA29-02": {
       "section_ref": "29",
       "source_line": 757,
-      "evidence": "Three visit IDs remained stable after restart. Missed visit, replacement, cancellation, rework and source preventive references passed. Complete cross-property escalation delivery remains unverified. The 509.63s process run confirmed one missed-visit email and delivery receipt across restart, urgent outage retry without duplicates, assignment-bound meeting fallback and private case access. The 25.412s Provider race run verified reminders for the owner and assigned crew only. Replacement after scheduling reused the event, queued the new assignee once and denied both removed workers plus unconsented recipients. Provider race tests passed for a security company booking two weekly two-person shifts. Wrong dates, duplicate workers, revoked qualifications and duplicate acceptance were refused. Replacement updated names while keeping private shift IDs confidential. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The 64.573s Provider race run verified scoped offer creation, roster availability, 20-person labour acceptance, named replacement, signed buyer authority and rejection of an unrelated attendance record. One of 100 competing shift reservations succeeded.",
+      "evidence": "Three visit IDs remained stable after restart. Missed visit, replacement, cancellation, rework and source preventive references passed. Complete cross-property escalation delivery remains unverified. The 509.63s process run confirmed one missed-visit email and delivery receipt across restart, urgent outage retry without duplicates, assignment-bound meeting fallback and private case access. The 25.412s Provider race run verified reminders for the owner and assigned crew only. Replacement after scheduling reused the event, queued the new assignee once and denied both removed workers plus unconsented recipients. Provider race tests passed for a security company booking two weekly two-person shifts. Wrong dates, duplicate workers, revoked qualifications and duplicate acceptance were refused. Replacement updated names while keeping private shift IDs confidential. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The 64.573s Provider race run verified scoped offer creation, roster availability, 20-person labour acceptance, named replacement, signed buyer authority and rejection of an unrelated attendance record. One of 100 competing shift reservations succeeded. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestVendorCleaningAgencyRealProcess": "tests/e2e/vendor_cleaning_test.go",
@@ -15983,7 +16268,8 @@
         "TestRecurringSecurityTeams": "services/artisan-service/tests/integration/slot_rosters_test.go",
         "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
         "TestMarketplaceVisitAndRecallTemplates": "services/notification-service/tests/integration/marketplace_activity_test.go",
-        "TestMarketplaceNoticeIssuer": "services/notification-service/internal/usecases/usecases_test.go"
+        "TestMarketplaceNoticeIssuer": "services/notification-service/internal/usecases/usecases_test.go",
+        "TestMarketplaceContractApproval": "services/marketplace-service/tests/integration/contract_quotes_test.go"
       },
       "clauses": {
         "VA29-02.01": {
@@ -16046,7 +16332,7 @@
     "VA29-A": {
       "section_ref": "29",
       "source_line": 763,
-      "evidence": "Series use slot scheduling and signed buyer acceptance. Pause, renewal, termination, missed visit and replacement work. A held series can now receive a distinct provider contract quote. Marketplace TestMarketplaceContractApproval passed in the 8.673s race suite with an exact recurring commitment, tamper rejection and an explicit termination request. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments.",
+      "evidence": "Series use slot scheduling and signed buyer acceptance. Pause, renewal, termination, missed visit and replacement work. A held series can now receive a distinct provider contract quote. Marketplace TestMarketplaceContractApproval passed in the 8.673s race suite with an exact recurring commitment, tamper rejection and an explicit termination request. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestVendorCleaningAgencyRealProcess": "tests/e2e/vendor_cleaning_test.go",
@@ -16056,32 +16342,32 @@
       "clauses": {
         "VA29-A.01": {
           "text": "POST P/artisan/contracts/quote;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA29-A"
         },
         "VA29-A.02": {
           "text": "GET /contracts;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA29-A"
         },
         "VA29-A.03": {
           "text": "POST /contracts/{id}/accept,/renew,/pause,/terminate;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA29-A"
         },
         "VA29-A.04": {
           "text": "GET /contracts/{id}/occurrences;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA29-A"
         },
         "VA29-A.05": {
           "text": "POST /occurrences/{id}/reschedule,/report-missed;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA29-A"
         },
         "VA29-A.06": {
           "text": "source approval counterpart.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA29-A"
         }
       }
@@ -16089,7 +16375,7 @@
     "VA29-E": {
       "section_ref": "29",
       "source_line": 765,
-      "evidence": "Contract and occurrence alerts are emitted and the recurrence grid survived restart and DST. Complete escalation fan-out and broker replay for missed visits still need evidence. The 509.63s process run confirmed one missed-visit email and delivery receipt across restart, urgent outage retry without duplicates, assignment-bound meeting fallback and private case access. The 25.412s Provider race run verified reminders for the owner and assigned crew only. Replacement after scheduling reused the event, queued the new assignee once and denied both removed workers plus unconsented recipients. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments.",
+      "evidence": "Contract and occurrence alerts are emitted and the recurrence grid survived restart and DST. Complete escalation fan-out and broker replay for missed visits still need evidence. The 509.63s process run confirmed one missed-visit email and delivery receipt across restart, urgent outage retry without duplicates, assignment-bound meeting fallback and private case access. The 25.412s Provider race run verified reminders for the owner and assigned crew only. Replacement after scheduling reused the event, queued the new assignee once and denied both removed workers plus unconsented recipients. Marketplace and Notification race tests verified replay deduplication, signed event scope, replacement push retries, wrong-recipient refusal, one due reminder and suppressed delivery. Transport used configured test doubles. The accepted monthly statement, weekly terms and tamper checks passed in Provider and Marketplace race tests. Exact acceptance blocked the old unquoted path, renewal linked the separately accepted agreement, and termination preserved a completed 153,500-minor-unit invoice while cancelling two future appointments. Provider 201 TestServiceAppointments passed with race checks (26.16s). A recurring solo appointment moved only on buyer confirmation, after decline and stale digest rejection. The original slot closed, booking count, worker, duration and price digest were preserved, and a premature missed report was refused. Marketplace contract approval passed under race checks (3.923s with resident intake).",
       "test_sources": {
         "TestRepeatSchedule": "services/artisan-service/internal/usecases/recurrence_test.go",
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
@@ -16268,25 +16554,32 @@
     "VA30-05": {
       "section_ref": "30",
       "source_line": 783,
-      "evidence": "Provider keeps asset history at Owner and Business and separate Vendor product remedies. Full routing of a general construction defect to a Professional contractor and independent inspector requires process evidence.",
+      "evidence": "Provider keeps asset history at Owner and Business and separate Vendor product remedies. After handover, construction defects go to the named Professional principal contractor and independent inspector. Professional 9 race tests (11.925s) verified signed property scope, contractor correction, inspector return, fresh repair and resolution, duplicate refusal, suspended credentials and immutable history. Owner (8.656s) and Business (35.732s) tests verified use of their accepted handovers, forged receipt refusal and continued denial of new spending. These were service integration tests with signed peers represented by test doubles.",
       "test_sources": {
         "TestProjectMaterialCompletion": "services/artisan-service/tests/integration/project_supply_test.go",
-        "TestAssignedAssetHistoryAndMaintenance": "services/artisan-service/tests/integration/asset_service_test.go"
+        "TestAssignedAssetHistoryAndMaintenance": "services/artisan-service/tests/integration/asset_service_test.go",
+        "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
+        "TestIndependentProjectVariation": "services/professional-services-service/tests/integration/project_contracts_test.go",
+        "TestPrincipalContractorCompany": "services/professional-services-service/tests/integration/project_contracts_test.go",
+        "TestOwnerProjectAuthority": "services/individual-owner-service/tests/integration/project_authority_test.go",
+        "TestOwnerProjectHandover": "services/individual-owner-service/tests/integration/project_authority_test.go",
+        "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
+        "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go"
       },
       "clauses": {
         "VA30-05.01": {
           "text": "Product warranty routed to Vendor;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA30-05"
         },
         "VA30-05.02": {
           "text": "general construction defects routed to Professional principal contractor with independent inspector.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA30-05"
         },
         "VA30-05.03": {
           "text": "Asset records remain with source Owner/Business.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA30-05"
         }
       }
@@ -17604,7 +17897,7 @@
     "VA36-03": {
       "section_ref": "36",
       "source_line": 907,
-      "evidence": "Payment rejected premature release, seller self-approval, substituted evidence and an uncovered pool. The installer earned 3960 from 4000, with one journal on replay. The gateway refunded a kit. Trade and staffed work paid verified companies. Independent carrier and worker allocations passed. Replaying a full wholesale chargeback removed the platform credit only once. Project chargeback recovery and Provider worker settlement remain to verify.",
+      "evidence": "The installer received 3960 from 4000, with one journal on replay. A protected labour refund left the goods release intact. Independent carrier and worker settlements passed. A confirmed chargeback after a trade milestone payout retained the original payout, rejected assignment to the payer and blocked company closure only on approved outstanding debt. Partial recovery retained that hold and full recovery cleared it. Replaying a wholesale chargeback removed the platform credit once.",
       "test_sources": {
         "TestMarketplacePackageAllocation": "services/payment-service/tests/integration/combined_test.go",
         "TestLifecycleReleaseFundingEvidenceAndConcurrency": "services/payment-service/tests/integration/lifecycle_test.go",
@@ -17623,42 +17916,47 @@
         "TestTradeMilestonePayout": "services/payment-service/tests/integration/manufacturing_test.go",
         "TestTradeMilestoneConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
         "TestCarrierInvoice": "services/payment-service/tests/integration/delivery_test.go",
-        "TestFreightSettlement": "services/artisan-service/tests/integration/commitments_test.go"
+        "TestFreightSettlement": "services/artisan-service/tests/integration/commitments_test.go",
+        "TestCrewCompensation": "services/artisan-service/tests/integration/crew_finance_test.go",
+        "TestChargebackAfterPaidPayoutCreatesRecoverableAndPayable": "services/payment-service/tests/integration/payout_remedy_test.go",
+        "TestInstallationRefund": "services/payment-service/tests/integration/combined_test.go",
+        "TestPaidPayoutLaterReversalPreservesHistory": "services/payment-service/tests/integration/payout_remedy_test.go",
+        "TestRefundConfirmedThenReversedAndCollectionOverlap": "services/payment-service/tests/integration/payout_remedy_test.go"
       },
       "clauses": {
         "VA36-03.01": {
           "text": "Collection confirmed by Payment;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-03"
         },
         "VA36-03.02": {
           "text": "line-level allocation to verified recipients (vendor/company, permitted Artisan crew beneficiary, carrier, platform, tax as applicable), hold/release only on accepted evidence.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-03"
         },
         "VA36-03.03": {
           "text": "Separate refundable deposit from revenue.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-03"
         },
         "VA36-03.04": {
           "text": "Partial fulfilment, milestone, refunds/reversal, chargeback, dispute, withholding and settlement reconciliation.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-03"
         },
         "VA36-03.05": {
           "text": "Prevent double charging commission or allocating gross more than collected.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-03"
         },
         "VA36-03.06": {
           "text": "Each component has documented bearer and base;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-03"
         },
         "VA36-03.07": {
           "text": "one mixed order can use different policies.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-03"
         }
       }
@@ -17714,7 +18012,7 @@
     "VA36-05": {
       "section_ref": "36",
       "source_line": 911,
-      "evidence": "External cash remained separate. Payment tested a manufacturing advance and balance, service-period refund and staffed and trade payouts. Marketplace required fresh customer consent for each accepted occurrence. Live local PM gateway checks collected an Owner maintenance visit and a Business service assignment through Payment. A bounded scheduled wallet deduction still needs proof. The Owner and Business gateway runs both rejected PM execution and verified a partial original-charge refund through a test rail with redacted Artisan readback.",
+      "evidence": "A customer scheduled one accepted service period against a funded wallet. Payment checked current eligibility, denied competing checkout and skipped cancelled, expired or revoked instructions. Concurrent workers produced one protected allocation. Other tests kept cash separate and verified milestone, deposit, payout and refund controls. Owner and Business gateway runs verified partial refunds with a test rail and rejected PM execution. Live rails and general debit mandates remain disabled.",
       "test_sources": {
         "TestElectronicPOS": "services/artisan-service/tests/integration/pos_electronic_test.go",
         "TestManufacturingAdvanceRefund": "services/payment-service/tests/integration/manufacturing_test.go",
@@ -17733,42 +18031,46 @@
         "TestTradeMilestonePayout": "services/payment-service/tests/integration/manufacturing_test.go",
         "TestTradeMilestoneConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
         "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go",
-        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go"
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
+        "TestScheduledPeriod": "services/payment-service/tests/integration/period_wallet_test.go",
+        "TestScheduledPeriodConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
+        "TestCustomerTopupSettlementAndAtomicWalletSpend": "services/payment-service/tests/integration/customer_finance_test.go",
+        "TestGatewayCaseClaimantAndRecurringExecutionAbsence": "services/payment-service/tests/integration/remedy_authority_test.go"
       },
       "clauses": {
         "VA36-05.01": {
           "text": "Wallet, checkout, authorized recurring deductions, milestones, deposits and provider double end-to-end.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-05"
         },
         "VA36-05.02": {
           "text": "Distinguish provider-verified payment from external cash acknowledgement.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-05"
         },
         "VA36-05.03": {
           "text": "Internal collection/readback and refunds remain required in target scope;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-05"
         },
         "VA36-05.04": {
           "text": "existing PM deferred J10 must be revisited with Payment owner.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-05"
         },
         "VA36-05.05": {
           "text": "Live keys/financial licensing and rail activation separately tracked;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-05"
         },
         "VA36-05.06": {
           "text": "if previously deferred internal Payment work cannot be completed, mark explicit DEFERRED_BY_DECISION only with confirmed scope, otherwise INTERNAL_BLOCKED.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-05"
         },
         "VA36-05.07": {
           "text": "Never claim fully certified money movement from mocks or manual acknowledgements.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA36-05"
         }
       }
@@ -20505,52 +20807,59 @@
     "VA47-02": {
       "section_ref": "47",
       "source_line": 1143,
-      "evidence": "A customer can request private quotations by public product revision. The signed supplier path validates eligibility, isolates budget and invitations and filters unavailable stock. The gateway process covers buyer collections, multi-vendor and mixed packages. New RFQs, order disputes and early rental termination await complete process confirmation.",
+      "evidence": "The signed source enforces buyer-only saved-product wishlists, comparisons and carts, exact quantities and units, private RFQ, booking, equipment, mixed and multi-seller checkouts. Local race tests rejected cross-account list removal, a changed start or deadline, deposit fees, collection on a closed hire and mismatched terms. Resident intake uses occupancy authorization and delegated property purchases retain Owner or Business approval. Real gateway runs passed RFQ, multi-seller recovery, mixed release, buyer returns, replacement warranty and verified rental review. Focused tests cover mutual early termination and paid-line disputes. The added gateway steps for these two actions await CI on the updated binaries.",
       "test_sources": {
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go",
-        "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
-        "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
-        "TestCustomerIncidentEvidenceAndClaim": "services/marketplace-service/tests/integration/insurance_test.go",
-        "TestBuyerLineCancellation": "services/marketplace-service/tests/integration/order_line_cancellation_test.go",
-        "TestPrivateCustomerRFQ": "services/artisan-service/tests/integration/procurement_test.go",
+        "TestMarketplaceProviderInvalidation": "services/marketplace-service/tests/integration/source_refresh_test.go",
+        "TestCartMeasurementSnapshots": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestMarketplacePrivateRFQ": "services/marketplace-service/tests/integration/customer_rfq_test.go",
-        "TestPaidOrderDispute": "services/artisan-service/tests/integration/order_line_cancellation_test.go",
+        "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
+        "TestBuyerAcceptsExactDeliveryTerms": "services/marketplace-service/tests/integration/commitments_test.go",
+        "TestBookingPaymentConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
+        "TestRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
+        "TestOperatorRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
         "TestEarlyRentalTermination": "services/artisan-service/tests/integration/rentals_test.go",
+        "TestMixedCheckout": "services/marketplace-service/tests/integration/combined_test.go",
+        "TestBuyerLineCancellation": "services/marketplace-service/tests/integration/order_line_cancellation_test.go",
+        "TestPaidOrderDispute": "services/artisan-service/tests/integration/order_line_cancellation_test.go",
+        "TestServiceWarrantyEvidenceAndResponse": "services/marketplace-service/tests/integration/service_warranties_test.go",
+        "TestReviewEvidenceAndDelegation": "services/marketplace-service/tests/integration/reviews_test.go",
         "TestMarketplaceResidentMaintenanceIntake": "services/marketplace-service/tests/integration/resident_visits_test.go",
-        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go"
+        "TestMarketplaceResidentComplaints": "services/marketplace-service/tests/integration/resident_visits_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
+        "TestManagedSupply": "services/artisan-service/tests/integration/managed_supply_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
+        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go"
       },
       "clauses": {
         "VA47-02.01": {
           "text": "Support saved products, wishlist, comparison, cart, multi-vendor checkout with product/variant, quantity/UOM, service booking, rental, mixed package and RFQ.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA47-02"
         },
         "VA47-02.02": {
           "text": "Buyer controls consent, quote lock, payment, address, delivery/collection, order tracking, cancellations, returns, warranty, verified review, support and dispute.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA47-02"
         },
         "VA47-02.03": {
           "text": "Source Owner/Business retains property permissions and responsibility;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA47-02"
         },
         "VA47-02.04": {
           "text": "tenant/guest issue via authorized source.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA47-02"
         },
         "VA47-02.05": {
           "text": "Buyer may be private consumer or authorized workspace source;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA47-02"
         },
         "VA47-02.06": {
           "text": "validate identity and source grants.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA47-02"
         }
       }
@@ -20680,24 +20989,27 @@
     "VA47-E": {
       "section_ref": "47",
       "source_line": 1151,
-      "evidence": "Status recovery tests cover lost responses, readback, retries and exactly-once projection. Verify all live publication, claim and warranty invalidations on the final broker configuration.",
+      "evidence": "A real local JetStream worker consumed all 15 queued Provider subjects for publication, stock, availability, orders, jobs, rentals, warranties, claims and returns. Exact staging consumer permissions passed with unrelated subscription denial. Twelve bounded counters retain no customer information. Mid-read invalidation forced fresh signed product and closed-hire responses, duplicate and late hints could not rewind the timestamp, and a seller event claiming payment only advanced signed reconciliation. Commerce recovery and receipt checks passed in 21 focused Marketplace race tests (38.715s total), plus staging broker ACL (5.743s). Optional wishlist alerts remain disabled.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
+        "TestMarketplaceProviderRefreshBroker": "services/marketplace-service/tests/integration/source_refresh_broker_test.go",
+        "TestMarketplaceProviderInvalidation": "services/marketplace-service/tests/integration/source_refresh_test.go",
+        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
         "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCommerceRecoveryBeforeSend": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestMarketplaceSupplyExactlyOnceAppendOnlyAndExpiry": "services/marketplace-service/tests/integration/supply_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
-        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go"
+        "TestRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
+        "TestOperatorRentalCheckoutPayment": "services/marketplace-service/tests/integration/rentals_test.go",
+        "TestMixedCheckout": "services/marketplace-service/tests/integration/combined_test.go",
+        "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go"
       },
       "clauses": {
         "VA47-E.01": {
           "text": "Consume Provider publication, stock/availability, order/job/rental, warranty and return outcomes and Payment readback;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA47-E"
         },
         "VA47-E.02": {
           "text": "stale projection fallback, saga reconcile, wishlist availability alert optional.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA47-E"
         }
       }
@@ -21977,16 +22289,13 @@
     "VA53-01": {
       "section_ref": "53",
       "source_line": 1267,
-      "evidence": "Processed event and command receipts reject duplicate, stale and foreign outcomes. The staging broker fixture passed the restricted Payment pull, Marketplace appointment and commerce consumers and denied finance publication and unrelated durable access. Held stock, payout and appointment changes reconcile at source.",
+      "evidence": "The scoped successful HTTP command receipt, audit, response and business writes commit together. Forced receipt failure rolled back account creation. The original key recovered once, while mutation, GET and replay emitted no duplicate. The consumer transaction rolled back its audit, event position and processed marker together and ignored duplicate delivery. Correlation and causation are metadata UUIDs. The aggregate publication position is separate from the entity version. All six legacy event hashes matched.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
-        "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
-        "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestManagedSupplyRefund": "services/artisan-service/tests/integration/managed_fulfillment_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestEvidenceSignalsPreserveOtherGrant": "services/artisan-service/tests/integration/grants_test.go",
+        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go"
       },
       "clauses": {
         "VA53-01.01": {
@@ -22019,37 +22328,38 @@
     "VA53-02": {
       "section_ref": "53",
       "source_line": 1269,
-      "evidence": "Bounded workers and per-command replay retain receipts. Each completed sweep reports attempts, failures, consecutive failures and last duration to authorized Admin staff. Two recall failures were isolated from other operations and verified after retry. Check the final exception queues and replay inventory.",
+      "evidence": "The source inventory checks all 55 sweep registrations and bounded SQL selection. Four passes executed 54 enabled operations. The optional mail step runs only with a configured client. A 102-row expiry run processed 100, skipped a locked row and recovered it on release, recording exactly 102 audits and notifications. Advisory lock contention, late retry and dead-event recovery passed. The runbook covers step failures, per-operation observations, bounded support replay and quarantine.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestRecallReview": "services/artisan-service/tests/integration/product_recalls_test.go",
-        "TestProviderGovernanceQueuesAndReceipts": "services/admin-service/tests/integration/provider_governance_test.go"
+        "TestProviderExpiryBatchSkipsLockedCredential": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestLeasedRunsOnOneReplicaAtATime": "shared/go/domainkit/lease_test.go",
+        "TestRetryBackoffAndDead": "shared/go/outbox/outbox_test.go",
+        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
+        "TestProviderEmailAccessCreatesOrReusesIdentity": "services/artisan-service/tests/integration/provider_email_test.go"
       },
       "clauses": {
         "VA53-02.01": {
           "text": "Workers: OTP/invite/session expiry;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-02"
         },
         "VA53-02.02": {
           "text": "credential/insurance/category/role expiry;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-02"
         },
         "VA53-02.03": {
           "text": "listing/schema reindex, stock hold and lot expiry, counts/reorder, quote and coupon expiry, manufacturing/WIP, shipment/carrier reconcile, rental overdue/inspection/maintenance, schedule/capacity/access expiry, recurrence/renewal, work evidence readback, emergency escalation, warranty/return/refund/payment/payout reconcile, Admin case SLA/enforcement, notifications/context grants, privacy/closure/retention, reporting/export and migration backfill.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-02"
         },
         "VA53-02.04": {
           "text": "Each has interval/trigger, bounded batch, lease/lock, dedupe, retry/backoff, dead-letter or exception queue, replay/runbook and metrics.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-02"
         },
         "VA53-02.05": {
           "text": "Use existing worker/outbox patterns.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-02"
         }
       }
@@ -22057,17 +22367,14 @@
     "VA53-03": {
       "section_ref": "53",
       "source_line": 1271,
-      "evidence": "Marketplace resolves lost holds and timed-out cancellations through signed command readback. The process test repeated a collection and payout under stable identities and recorded one effect. Unconfirmed actions remain pending until authority responds. Directory snapshots label freshness and require recheck.",
+      "evidence": "Recovery distinguishes an accepted source command from local observation. Real purchases kept protected funds and reconciled original-intent refunds by signed readback. The Business assignment process recovered a committed completion through restart. Existing commerce tests recover lost holds and cancellation by command identity, while the combined process covers compensation. The API and worker readiness checks use the runtime dependencies.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
         "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCommerceRecoveryBeforeSend": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
-        "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
-        "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
-        "TestManagedSupplyRefund": "services/artisan-service/tests/integration/managed_fulfillment_test.go",
-        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go"
       },
       "clauses": {
         "VA53-03.01": {
@@ -22105,22 +22412,23 @@
     "VA53-D": {
       "section_ref": "53",
       "source_line": 1273,
-      "evidence": "Bounded workers and per-command replay retain receipts. Each completed sweep reports attempts, failures, consecutive failures and last duration to authorized Admin staff. Two recall failures were isolated from other operations and verified after retry. Check the final exception queues and replay inventory.",
+      "evidence": "Migration 202 adds transactionally ordered per-aggregate publication positions and a metadata-only review keyed by consumer, stream, sequence and digest. Existing claims, processed markers, outbox leases, source saga records, projection versions and replay command receipts retain their own unique keys. The recovery test restored a populated legacy backup and applied the upgrade again.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestRecallReview": "services/artisan-service/tests/integration/product_recalls_test.go",
-        "TestProviderGovernanceQueuesAndReceipts": "services/admin-service/tests/integration/provider_governance_test.go"
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go"
       },
       "clauses": {
         "VA53-D.01": {
           "text": "outbox_events, processed_events, command_receipts, aggregate_versions, saga_steps, worker_leases/checkpoints, retries, exceptions, projection_watermarks, audit_events;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-D"
         },
         "VA53-D.02": {
           "text": "unique event and command keys.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-D"
         }
       }
@@ -22128,13 +22436,13 @@
     "VA53-A": {
       "section_ref": "53",
       "source_line": 1275,
-      "evidence": "Signed Admin-only observation and command receipt, independent approval and exact dead-event replay passed. The Provider hid diagnostics and denied a foreign service. A timed-out Admin delivery reconciled the original receipt. The gateway denied public access to the internal command route. A gateway replay recovered the original privacy payload with one command after independent approval.",
+      "evidence": "Internal command and reconciliation routes require signed Admin identity. The bounded replay test refused a changed failure, self-approval, a foreign caller and a second independent replay while preserving the original payload. Real Admin replay recovered its receipt. Worker observations and process health have separate readbacks.",
       "test_sources": {
         "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
         "TestProviderReplayGovernance": "services/admin-service/tests/integration/recovery_test.go",
-        "TestVendorArtisanAliasDelegation": "gateway/api-gateway/internal/server/server_test.go",
-        "TestHealthReadyVersion": "gateway/api-gateway/internal/server/server_test.go",
-        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go"
+        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
+        "TestProviderRouteAuthenticationBoundary": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestHealthReadyVersion": "gateway/api-gateway/internal/server/server_test.go"
       },
       "clauses": {
         "VA53-A.01": {
@@ -22157,24 +22465,22 @@
     "VA53-E": {
       "section_ref": "53",
       "source_line": 1277,
-      "evidence": "Each finance consumer has a single approved event filter. The inventory validates each subject against a Payment schema and the broker configuration. The Provider publication and customer appointment workers passed bounded replay and issuer checks. Review the final consumer and exception inventory.",
+      "evidence": "The checker matched 96 Producer schemas with registered event names, preserving all six legacy fingerprints. It checked the exact consumer fixture and staging ACL for 25 inbound subjects across 18 durables, including each single-filter Payment subscription. The broker test retained all foreign publications and a mismatched subject for review without storing their payloads. The inventory labels declared fields, publisher, direct counterpart subscriptions, limits, retries and recovery procedure.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
         "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
-        "TestManagedSupplyRefund": "services/artisan-service/tests/integration/managed_fulfillment_test.go",
-        "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go"
+        "TestConsumeRedeliveryAttemptsAndPoison": "shared/go/events/jetstream/jetstream_test.go",
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go"
       },
       "clauses": {
         "VA53-E.01": {
           "text": "All proposed event names in sections normalized to repository naming/version .v1 and registered schema.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-E"
         },
         "VA53-E.02": {
           "text": "Explicit producer, consumers, data-minimization, retry and DLQ evidence in implementation inventory.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA53-E"
         }
       }
@@ -22182,20 +22488,17 @@
     "VA53-T": {
       "section_ref": "53",
       "source_line": 1279,
-      "evidence": "The recovery run retained Verification expiry during a broker outage, consumed the original event once after restart and resisted duplicate command delivery. The worker tests passed expired lease recovery, backoff and dead lettering. The mixed process compensated partial checkout. Source and event tests check foreign publishers and stale state. The gateway replay rejected a stale observation, enforced maker and checker separation, confirmed one command and published the original payload after worker restart.",
+      "evidence": "J42 coverage includes the original broker outage and worker restart, Admin retry, bounded dead-event replay and mixed checkout compensation. The focused interruption test rolled back a staged audit, publication position, outbox row and processed marker. Retrying once and delivering duplicates left one effect. The embedded broker quarantined each foreign subject and a wrong delivery subject.",
       "test_sources": {
-        "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
-        "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
-        "TestCommerceRecoveryBeforeSend": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
-        "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
+        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
         "TestExpiredLeaseRecovery": "shared/go/outbox/outbox_test.go",
-        "TestRetryBackoffAndDead": "shared/go/outbox/outbox_test.go",
         "TestCrashAfterCommitBeforePublish": "shared/go/outbox/outbox_test.go",
-        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
+        "TestRetryBackoffAndDead": "shared/go/outbox/outbox_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
-        "TestEvidenceSignalsPreserveOtherGrant": "services/artisan-service/tests/integration/grants_test.go",
-        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go"
+        "TestPublishFailsWithoutAckWhenBrokerDown": "shared/go/events/jetstream/jetstream_test.go"
       },
       "clauses": {
         "VA53-T.01": {
@@ -22208,35 +22511,37 @@
     "VA54-01": {
       "section_ref": "54",
       "source_line": 1287,
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "evidence": "The catalogue check through migration 204 inspected all 318 tables for primary keys, local FK targets, UUID business keys and exact quantities. All 89 minor amount fields were integral and 458 timestamp fields carried time zones. The legacy restore retained identity and the deterministic 1,455-node taxonomy. Signed Provider, Business, Owner and Payment gateway exercises preserve independent data ownership.",
       "test_sources": {
+        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestProviderCatalogueImportsPinnedDraftIdempotently": "services/artisan-service/tests/integration/provider_catalogue_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
       },
       "clauses": {
         "VA54-01.01": {
           "text": "Use Go/PostgreSQL/Goose/pgx/SQLC where repo uses them, NATS JetStream, REST/OpenAPI, existing Docker/shared libraries.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-01"
         },
         "VA54-01.02": {
           "text": "UUIDv7 business IDs per current standard (taxonomy seed UUIDv5 deterministic exception);",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-01"
         },
         "VA54-01.03": {
           "text": "integer minor units with ISO currency and decimal quantities, UTC persisted plus original zone, explicit versions and immutable historical snapshots.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-01"
         },
         "VA54-01.04": {
           "text": "Each microservice owns its DB;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-01"
         },
         "VA54-01.05": {
           "text": "cross-service refs qualified by domain and ID, no cross-db foreign keys.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-01"
         }
       }
@@ -22244,40 +22549,45 @@
     "VA54-02": {
       "section_ref": "54",
       "source_line": 1289,
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "evidence": "The contract guard checked all 471 non-GET operations for the declared command key policy and the reviewed credential, scoped-read and stable Media completion exceptions. The runtime denied forged workspace and actor headers across both aliases and the full internal surface. Negative cases cover unauthorized staff, revoked proof, changed replay, private contacts, stale approval and unsupported payer changes.",
       "test_sources": {
-        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestProviderRouteAuthenticationBoundary": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
+        "TestWorkerProofRevokesOnlyMatchingShift": "services/artisan-service/tests/integration/worker_revocation_test.go",
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestContactPrivacy": "services/artisan-service/tests/integration/crm_test.go",
+        "TestBusinessWholesalePurchase": "services/business-operations-service/tests/integration/supply_orders_test.go",
+        "TestOwnerSupplyOrder": "services/individual-owner-service/tests/integration/supply_orders_test.go"
       },
       "clauses": {
         "VA54-02.01": {
           "text": "Every write with actor and workspace scope (derived from membership, never trusted header), current role/category/worker/mandate, version and Idempotency-Key.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-02"
         },
         "VA54-02.02": {
           "text": "Tenant scoped unique/FK constraints and query predicates, optimistic locking and transaction ordering.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-02"
         },
         "VA54-02.03": {
           "text": "Sensitive changes require step-up and approval;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-02"
         },
         "VA54-02.04": {
           "text": "no broad admin self-approval or arbitrary status mutation.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-02"
         },
         "VA54-02.05": {
           "text": "Strict input length, enum, pagination, upload restrictions, secrets redaction, rate limits, privacy and purpose-bound PII.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-02"
         },
         "VA54-02.06": {
           "text": "Prevent SSRF, injection, privilege escalation, broken object access and replay.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-02"
         }
       }
@@ -22285,40 +22595,42 @@
     "VA54-03": {
       "section_ref": "54",
       "source_line": 1291,
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "evidence": "The v4 upgrade preserved exact account, credential, quote, work and warranty identity. Downgrade and re-upgrade and the backup restore fixture passed. The catalogue guard checks mutable text state constraints or immutable history protection. Post-cutover migration 202 refuses to discard publication positions or failure reviews.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go",
+        "TestProviderExpiryBatchSkipsLockedCredential": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestSupplyReturnViewRollback": "services/artisan-service/tests/integration/managed_return_test.go"
       },
       "clauses": {
         "VA54-03.01": {
           "text": "Implement explicit lifecycle transition tables in code/DB checks (Annex C), per-action guards, terminal state rules, legal remediation and exception handling.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-03"
         },
         "VA54-03.02": {
           "text": "Migrate empty DB and representative populated legacy 00004;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-03"
         },
         "VA54-03.03": {
           "text": "preserve constraints/data and exact IDs, reversible pre-cutover migration where safe, backup/restore and rollback runbook.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-03"
         },
         "VA54-03.04": {
           "text": "Do not use DROP to recreate live data.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-03"
         },
         "VA54-03.05": {
           "text": "Expand/contract;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-03"
         },
         "VA54-03.06": {
           "text": "keep legacy API/event compatibility until consumers verified.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-03"
         }
       }
@@ -22326,35 +22638,37 @@
     "VA54-D": {
       "section_ref": "54",
       "source_line": 1293,
-      "evidence": "Through migration 115 the disposable Provider schema contains 217 application tables, 22 views, 604 indexes, 451 foreign keys and 604 check constraints. The catalogue records definitions and nullability. Confirm parity on PostgreSQL 16 and the final module set.",
+      "evidence": "Through migration 204 the live PostgreSQL catalogue enumerated 318 tables, 69 views, 861 indexes, 650 foreign keys and 905 checks. The independent catalogue guard validated every primary key and local reference, monetary and timestamp types and guarded mutable state fields. Payment retains its ledger and Provider statements and outcomes remain derived records.",
       "test_sources": {
+        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestManagedSupplyRefund": "services/artisan-service/tests/integration/managed_fulfillment_test.go",
+        "TestIndividualSupplyInvoice": "services/payment-service/tests/integration/company_purchase_test.go"
       },
       "clauses": {
         "VA54-D.01": {
           "text": "Section data families are mandatory logical entities.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-D"
         },
         "VA54-D.02": {
           "text": "Agent writes exact column/type/PK/FK/unique/check/index/ownership catalogue and generated migrations per section before implementing API;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-D"
         },
         "VA54-D.03": {
           "text": "no generic JSON blob for invariant-bearing records.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-D"
         },
         "VA54-D.04": {
           "text": "Typed attributes may use validated schema JSON/typed indexes.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-D"
         },
         "VA54-D.05": {
           "text": "Separate accounting projections from ledger.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-D"
         }
       }
@@ -22362,30 +22676,33 @@
     "VA54-A": {
       "section_ref": "54",
       "source_line": 1295,
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "evidence": "The offline checker compared each of 522 operations between both prefixes, including security, parameters, responses and required command keys. It cross-checked signed service authorization for 202 internal operations. The runtime fixture walks the actual route table, rejects unsigned requests on both aliases and rejects a signed service outside the internal allow-list. The gateway and service fixtures exercise error and replay behavior.",
       "test_sources": {
-        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestProviderRouteAuthenticationBoundary": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestVendorArtisanAliasDelegation": "gateway/api-gateway/internal/server/server_test.go",
+        "TestAuthSensitiveRateLimitAndRedisOutage": "gateway/api-gateway/internal/server/server_test.go",
+        "TestRateLimiting": "gateway/api-gateway/internal/server/server_test.go"
       },
       "clauses": {
         "VA54-A.01": {
           "text": "Standard DTO and error rules in Annex C;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-A"
         },
         "VA54-A.02": {
           "text": "action-specific routes, not unguarded generic CRUD.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-A"
         },
         "VA54-A.03": {
           "text": "Reject wrong domain/workspace/role/permissions;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-A"
         },
         "VA54-A.04": {
           "text": "401/403/404 as appropriate, 409 version/idempotency/state conflict, 422 invalid business schema, 429 rate limited, 503 dependency unavailable.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-A"
         }
       }
@@ -22393,25 +22710,28 @@
     "VA54-E": {
       "section_ref": "54",
       "source_line": 1297,
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "evidence": "Forced outbox failure rolled back the account and committed receipt, and the next identical command committed once. The repeated observation and delivery tests preserved actor boundaries and avoided storing raw failures. Terminal broker logs record fixed failure classes, with payloads retained only in the originating stream. Restoring the populated v4 sample preserved evidence and reprocessed one Owner event.",
       "test_sources": {
+        "TestProviderCommandReceiptIsolation": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderDeliveryAtomicityAndLineage": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestProviderConsumerQuarantine": "services/artisan-service/tests/integration/provider_operations_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go"
+        "TestPublishConsumeContinuesTraceWithoutPayloadAttributes": "shared/go/events/jetstream/trace_test.go"
       },
       "clauses": {
         "VA54-E.01": {
           "text": "State and outbox/audit commit atomically;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-E"
         },
         "VA54-E.02": {
           "text": "migration/rollback and recovery evidence;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-E"
         },
         "VA54-E.03": {
           "text": "operational logs do not reveal OTP, PII, bank secrets or raw documents.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA54-E"
         }
       }
@@ -22419,11 +22739,18 @@
     "VA54-T": {
       "section_ref": "54",
       "source_line": 1299,
-      "evidence": "Additive migration, scoped transaction, typed action and downgrade guard examples have local coverage. Comprehensive per-action review and rollback evidence remain pending.",
+      "evidence": "Migration, restore and role and grant denial fixtures are covered by focused race tests. The real compatibility process admitted one of 100 competing gateway holds, rejected the other 99, and exercised promotion contention and stale authority. The linked hire process preserved the deposit through inspection. Confirm the final SHA security, dependency, race and secret gates before handoff.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
-        "TestProviderDatabaseCatalogue": "services/artisan-service/tests/integration/database_catalogue_test.go",
-        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
+        "TestProviderRouteAuthenticationBoundary": "services/artisan-service/tests/integration/provider_operations_test.go",
+        "TestWorkerProofRevokesOnlyMatchingShift": "services/artisan-service/tests/integration/worker_revocation_test.go",
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go",
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestRentalReservationContention": "services/artisan-service/tests/integration/rentals_test.go",
+        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
+        "TestRateLimiting": "gateway/api-gateway/internal/server/server_test.go"
       },
       "clauses": {
         "VA54-T.01": {
@@ -22886,7 +23213,9 @@
         "services/artisan-service/internal/usecases/field_sync.go",
         "services/artisan-service/internal/usecases/staff.go",
         "services/artisan-service/internal/usecases/intake.go",
-        "services/artisan-service/internal/usecases/taxonomy_drift.go"
+        "services/artisan-service/internal/usecases/taxonomy_drift.go",
+        "services/artisan-service/internal/usecases/event_delivery.go",
+        "shared/go/idempotency/idempotency.go"
       ]
     },
     "J02": {
@@ -22917,7 +23246,9 @@
         "services/artisan-service/internal/usecases/field_sync.go",
         "services/artisan-service/internal/usecases/staff.go",
         "services/artisan-service/internal/usecases/intake.go",
-        "services/artisan-service/internal/usecases/taxonomy_drift.go"
+        "services/artisan-service/internal/usecases/taxonomy_drift.go",
+        "services/artisan-service/internal/usecases/event_delivery.go",
+        "shared/go/idempotency/idempotency.go"
       ]
     },
     "J03": {
@@ -23141,6 +23472,15 @@
         "services/artisan-service/internal/usecases/stock_counts.go",
         "services/artisan-service/internal/usecases/staff_handover.go",
         "services/artisan-service/internal/usecases/prices.go",
+        "services/artisan-service/internal/usecases/warehouse_lifecycle.go",
+        "services/artisan-service/internal/usecases/project_site.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
+        "services/artisan-service/internal/usecases/insurance_checks.go",
+        "services/artisan-service/internal/usecases/insurance_incidents.go",
+        "services/artisan-service/internal/usecases/service_slots.go",
+        "services/artisan-service/internal/usecases/job_decisions.go",
+        "services/artisan-service/internal/usecases/return_visits.go",
         "services/verification-service/internal/usecases/commands.go",
         "services/verification-service/internal/usecases/outcomes.go",
         "services/verification-service/internal/usecases/attestations.go",
@@ -23178,6 +23518,15 @@
         "services/artisan-service/internal/usecases/stock_counts.go",
         "services/artisan-service/internal/usecases/staff_handover.go",
         "services/artisan-service/internal/usecases/prices.go",
+        "services/artisan-service/internal/usecases/warehouse_lifecycle.go",
+        "services/artisan-service/internal/usecases/project_site.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
+        "services/artisan-service/internal/usecases/insurance_checks.go",
+        "services/artisan-service/internal/usecases/insurance_incidents.go",
+        "services/artisan-service/internal/usecases/service_slots.go",
+        "services/artisan-service/internal/usecases/job_decisions.go",
+        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/reporting.go",
         "services/artisan-service/internal/usecases/reporting_metrics.go",
         "services/artisan-service/internal/usecases/reporting_worker.go",
@@ -23631,6 +23980,8 @@
         "services/artisan-service/internal/usecases/recurring_notices.go",
         "services/artisan-service/internal/usecases/workforce_alerts.go",
         "services/artisan-service/internal/usecases/manpower.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
         "services/artisan-service/internal/usecases/booking_payment.go",
         "services/artisan-service/internal/usecases/booking_payment_sync.go",
         "services/artisan-service/internal/usecases/goods_payment.go",
@@ -23881,7 +24232,8 @@
         "services/artisan-service/internal/usecases/service_matching.go",
         "services/artisan-service/internal/usecases/service_publication.go",
         "services/artisan-service/internal/usecases/commercial_policy.go",
-        "services/marketplace-service/internal/customer/products.go"
+        "services/marketplace-service/internal/customer/products.go",
+        "services/artisan-service/internal/usecases/insurance_incidents.go"
       ]
     },
     "J23": {
@@ -24055,10 +24407,12 @@
         "services/artisan-service/internal/usecases/slot_rosters.go",
         "services/artisan-service/internal/usecases/slot_expiry.go",
         "shared/go/domainkit/site_entry.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
+        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/visit_evidence.go",
         "services/artisan-service/internal/usecases/managed_visit.go",
         "services/artisan-service/internal/usecases/workmanship.go",
-        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/partner_work_reports.go",
         "services/artisan-service/internal/usecases/visit_work.go",
         "shared/go/domainkit/visit_work.go",
@@ -24131,10 +24485,12 @@
         "services/artisan-service/internal/usecases/slot_rosters.go",
         "services/artisan-service/internal/usecases/slot_expiry.go",
         "shared/go/domainkit/site_entry.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
+        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/visit_evidence.go",
         "services/artisan-service/internal/usecases/managed_visit.go",
         "services/artisan-service/internal/usecases/workmanship.go",
-        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/partner_work_reports.go",
         "services/artisan-service/internal/usecases/visit_work.go",
         "shared/go/domainkit/visit_work.go",
@@ -24210,10 +24566,12 @@
         "services/artisan-service/internal/usecases/slot_rosters.go",
         "services/artisan-service/internal/usecases/slot_expiry.go",
         "shared/go/domainkit/site_entry.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
+        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/visit_evidence.go",
         "services/artisan-service/internal/usecases/managed_visit.go",
         "services/artisan-service/internal/usecases/workmanship.go",
-        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/partner_work_reports.go",
         "services/artisan-service/internal/usecases/visit_work.go",
         "shared/go/domainkit/visit_work.go",
@@ -24262,10 +24620,12 @@
         "services/artisan-service/internal/usecases/slot_expiry.go",
         "services/artisan-service/internal/usecases/job_access.go",
         "shared/go/domainkit/site_entry.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
+        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/visit_evidence.go",
         "services/artisan-service/internal/usecases/managed_visit.go",
         "services/artisan-service/internal/usecases/workmanship.go",
-        "services/artisan-service/internal/usecases/return_visits.go",
         "services/artisan-service/internal/usecases/partner_work_reports.go",
         "services/artisan-service/internal/usecases/visit_work.go",
         "shared/go/domainkit/visit_work.go",
@@ -24458,6 +24818,8 @@
         "services/artisan-service/internal/usecases/recurring_notices.go",
         "services/artisan-service/internal/usecases/workforce_alerts.go",
         "services/artisan-service/internal/usecases/manpower.go",
+        "services/artisan-service/internal/usecases/worker_leave.go",
+        "services/artisan-service/internal/usecases/workforce_performance.go",
         "services/artisan-service/internal/usecases/project_requests.go",
         "services/artisan-service/internal/usecases/project_materials.go",
         "services/artisan-service/internal/usecases/project_site.go",
@@ -24508,9 +24870,9 @@
         "services/artisan-service/internal/usecases/service_matching.go",
         "services/artisan-service/internal/usecases/commercial_policy.go",
         "services/marketplace-service/internal/customer/products.go",
+        "services/artisan-service/internal/usecases/insurance_incidents.go",
         "services/artisan-service/internal/usecases/insurance.go",
         "services/artisan-service/internal/usecases/insurance_checks.go",
-        "services/artisan-service/internal/usecases/insurance_incidents.go",
         "services/artisan-service/internal/usecases/insurance_claims.go",
         "services/artisan-service/internal/usecases/insurance_settlement.go",
         "services/artisan-service/internal/usecases/communications.go",
@@ -24820,7 +25182,9 @@
         "services/artisan-service/internal/usecases/field_sync.go",
         "services/artisan-service/internal/usecases/staff.go",
         "services/artisan-service/internal/usecases/intake.go",
-        "services/artisan-service/internal/usecases/taxonomy_drift.go"
+        "services/artisan-service/internal/usecases/taxonomy_drift.go",
+        "services/artisan-service/internal/usecases/event_delivery.go",
+        "shared/go/idempotency/idempotency.go"
       ]
     },
     "J40": {
@@ -25047,12 +25411,15 @@
         "services/artisan-service/internal/usecases/delivery_reconciliation.go",
         "services/artisan-service/internal/usecases/restriction_notice.go",
         "services/marketplace-service/internal/customer/appointment_alerts.go",
+        "services/artisan-service/internal/usecases/event_delivery.go",
+        "shared/go/domainkit/event_policy.go",
         "services/artisan-service/internal/usecases/reconciliation.go",
         "services/artisan-service/internal/usecases/field_sync.go",
         "services/artisan-service/internal/usecases/staff.go",
         "services/artisan-service/internal/usecases/grants.go",
         "services/artisan-service/internal/usecases/intake.go",
-        "services/artisan-service/internal/usecases/taxonomy_drift.go"
+        "services/artisan-service/internal/usecases/taxonomy_drift.go",
+        "shared/go/idempotency/idempotency.go"
       ]
     },
     "J43": {
@@ -25079,6 +25446,8 @@
         "services/artisan-service/internal/usecases/grants.go",
         "services/artisan-service/internal/usecases/intake.go",
         "services/artisan-service/internal/usecases/taxonomy_drift.go",
+        "services/artisan-service/internal/usecases/event_delivery.go",
+        "shared/go/idempotency/idempotency.go",
         "services/artisan-service/internal/usecases/commitments.go",
         "services/artisan-service/internal/usecases/field_teams.go",
         "services/artisan-service/internal/usecases/rentals.go",

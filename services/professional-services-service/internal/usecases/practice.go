@@ -125,6 +125,9 @@ func (s *svc) app() domainkit.App {
 			r.Get("/project-contracts/{id}/handover", s.readInspection(false))
 			r.Post("/project-contracts/{id}/handover", s.handoverProject(false))
 			r.Post("/project-contracts/{id}/handover/review", s.handoverProject(true))
+			r.Get("/project-contracts/{id}/defects", s.projectDefects("read"))
+			r.Post("/project-contracts/{id}/defects/repair", s.projectDefects("repair"))
+			r.Post("/project-contracts/{id}/defects/review", s.projectDefects("review"))
 			r.Get("/owner-engagements", s.listOwnerEngagements)
 			r.Get("/owner-engagements/{id}", s.getOwnerEngagement)
 			r.Post("/owner-engagements/{id}/updates", s.sendOwnerUpdate)
@@ -133,6 +136,8 @@ func (s *svc) app() domainkit.App {
 		Internal: func(r chi.Router) {
 			r.Get("/professionals/project-contracts/{id}/schedule", s.projectReadback)
 			r.Get("/professionals/project-contracts/{id}/handover", s.readInspection(true))
+			r.Get("/professionals/project-contracts/{id}/defects", s.projectDefects("source"))
+			r.Post("/professionals/project-contracts/{id}/defects", s.projectDefects("report"))
 			r.Get("/professionals/search", s.internalSearch)
 			r.Get("/professionals/{id}/credential", s.internalCredential)
 			r.Post("/accounts/{id}/status", s.internalAccountStatus)

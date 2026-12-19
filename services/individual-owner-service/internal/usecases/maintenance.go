@@ -728,6 +728,9 @@ type ApprovalInput struct {
 // approves only within its current spend limit (emergency rule applied for
 // EMERGENCY requests); above it the owner must approve.
 func (s *Service) ApproveMaintenance(ctx context.Context, subj authz.Subject, id ids.ID, in ApprovalInput) (MaintenanceView, error) {
+	return s.approveMaintenance(ctx, subj, id, in, nil)
+}
+func (s *Service) approveMaintenance(ctx context.Context, subj authz.Subject, id ids.ID, in ApprovalInput, expected *ids.ID) (MaintenanceView, error) {
 	if err := schema.Validate(in); err != nil {
 		return MaintenanceView{}, err
 	}
@@ -752,6 +755,23 @@ func (s *Service) ApproveMaintenance(ctx context.Context, subj authz.Subject, id
 				via, approver, assignment = "MANAGER", subj.ActorID, &d.Via.ReferenceID
 			case authz.RoleCoOwner:
 				via = "CO_OWNER"
+			}
+		}
+		if expected != nil && (assignment == nil || *assignment != *expected) {
+			return notFound(AggMaintenance)
+		}
+		var perm db.ManagerPermission
+		if assignment != nil {
+			// Refresh authority after taking the same monthly spend lock as supply commands.
+			if _, err = tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR UPDATE", *assignment); err != nil {
+				return err
+			}
+			_, perm, err = s.liveAssignmentForSource(ctx, tx, subj.ActorDomain, approver, *assignment, m.PropertyID)
+			if err != nil {
+				return err
+			}
+			if !slices.Contains(perm.Capabilities, string(authz.CapMaintenanceApprove)) {
+				return apperrors.PermissionDenied("Current maintenance approval permission required.")
 			}
 		}
 		if in.Decision == "REJECT" {
@@ -791,10 +811,6 @@ func (s *Service) ApproveMaintenance(ctx context.Context, subj authz.Subject, id
 			var limit *int64
 			emergency := m.Priority == "EMERGENCY"
 			if via == "MANAGER" {
-				perm, err := s.q.LatestManagerPermission(ctx, tx, *assignment)
-				if err != nil {
-					return err
-				}
 				l := perm.SpendLimitMinor
 				if emergency {
 					switch perm.EmergencyRule {
@@ -814,15 +830,12 @@ func (s *Service) ApproveMaintenance(ctx context.Context, subj authz.Subject, id
 				}
 				// Cumulative cap per calendar month, serialised on the assignment.
 				if perm.PeriodLimitMinor != nil {
-					if _, err := tx.Exec(ctx, `SELECT id FROM manager_assignments WHERE id=$1 FOR UPDATE`, *assignment); err != nil {
-						return err
-					}
 					var used int64
 					if err := tx.QueryRow(ctx, managedMonthlySpend, *assignment, q.Currency, now).Scan(&used); err != nil {
 						return err
 					}
-					if used+q.AmountMinor > *perm.PeriodLimitMinor {
-						return apperrors.New(http.StatusForbidden, "PERIOD_LIMIT_EXCEEDED", fmt.Sprintf("This approval would take the manager's approvals this month to %d, above the monthly cap of %d; the owner must approve.", used+q.AmountMinor, *perm.PeriodLimitMinor))
+					if used < 0 || used > *perm.PeriodLimitMinor || q.AmountMinor > *perm.PeriodLimitMinor-used {
+						return apperrors.New(http.StatusForbidden, "PERIOD_LIMIT_EXCEEDED", fmt.Sprintf("The manager has committed %d against the monthly cap of %d. This quote requires owner approval.", used, *perm.PeriodLimitMinor))
 					}
 				}
 				limit = &l

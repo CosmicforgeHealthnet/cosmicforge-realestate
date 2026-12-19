@@ -26,6 +26,7 @@ func (s *Service) ProviderOutcome(ctx context.Context, id ids.ID) (ProviderOutco
 	rows, e := s.DB.Query(ctx, `SELECT b.authority_id,b.wallet_id,q.quote_id,i.intent_id,a.allocation_id,b.snapshot->>'role',q.currency,i.state,
  EXISTS(SELECT FROM transaction_funding f WHERE f.intent_id=i.intent_id),
  EXISTS(SELECT FROM financial_reversals r WHERE r.intent_id=i.intent_id),
+ `+assignedRecovery+`,
  l.line_id,l.state,l.amount_minor,l.released_minor,l.reserved_minor,l.paid_minor,
  coalesce((SELECT sum(f.amount_minor) FROM refund_attempts f WHERE f.intent_id=i.intent_id AND f.line_id=l.line_id
  AND f.state='CONFIRMED_REFUNDED' AND NOT EXISTS(SELECT FROM financial_reversals r WHERE r.refund_id=f.refund_id)),0),
@@ -47,7 +48,7 @@ func (s *Service) ProviderOutcome(ctx context.Context, id ids.ID) (ProviderOutco
 	for rows.Next() {
 		var line domainkit.ProviderOutcomeLine
 		prev := out.Allocation
-		if e = rows.Scan(&out.Authority, &out.Wallet, &out.Quote, &out.Intent, &out.Allocation, &out.Role, &out.Currency, &out.Collection, &out.Funded, &out.Reversed,
+		if e = rows.Scan(&out.Authority, &out.Wallet, &out.Quote, &out.Intent, &out.Allocation, &out.Role, &out.Currency, &out.Collection, &out.Funded, &out.Reversed, &out.Recovery,
 			&line.ID, &line.State, &line.Allocated, &line.Released, &line.Reserved, &line.Paid, &line.Refunded, &line.Disputed, &line.PayoutReversed, &line.RefundReversed); e != nil {
 			return ProviderOutcome{}, e
 		}

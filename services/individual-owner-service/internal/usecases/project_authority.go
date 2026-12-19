@@ -148,6 +148,9 @@ func (s *Service) checkProjectDesign(ctx context.Context, owner ids.ID, g domain
 }
 
 func (s *Service) loadProject(ctx context.Context, subj authz.Subject, id ids.ID, write, revoking bool) (ownerProject, error) {
+	return s.loadProjectScope(ctx, subj, id, write, revoking, false)
+}
+func (s *Service) loadProjectScope(ctx context.Context, subj authz.Subject, id ids.ID, write, revoking, defects bool) (ownerProject, error) {
 	var p ownerProject
 	internal := subj.Kind == authz.KindService
 	if internal && (subj.Service != platform.ProfessionalServicesService || write) {
@@ -168,7 +171,7 @@ func (s *Service) loadProject(ctx context.Context, subj authz.Subject, id ids.ID
 		return p, e
 	}
 	g := p.Grant
-	if internal && closed {
+	if internal && closed != defects || defects && !closed {
 		return p, projectChanged()
 	}
 	if !internal {

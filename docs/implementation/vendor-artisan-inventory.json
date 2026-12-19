@@ -2,28 +2,28 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "DONE": 371,
-      "IN_PROGRESS": 57
+      "DONE": 392,
+      "IN_PROGRESS": 36
     },
     "journeys": {
       "DONE": 41,
       "IN_PROGRESS": 2
     },
-    "public_per_prefix": 518,
+    "public_per_prefix": 522,
     "internal": 202,
-    "event_schemas": 95,
+    "event_schemas": 96,
     "durables": 18,
     "sweep_calls": 55,
     "migration_heads": {
       "admin-service": 14,
-      "artisan-service": 201,
+      "artisan-service": 204,
       "business-operations-service": 58,
       "individual-owner-service": 40,
-      "marketplace-service": 18,
+      "marketplace-service": 19,
       "media-document-service": 2,
       "notification-service": 15,
       "payment-service": 14,
-      "professional-services-service": 8,
+      "professional-services-service": 9,
       "property-manager-service": 25,
       "verification-service": 5
     }
@@ -59,6 +59,7 @@
     "GET /api/v1/vendor-artisan/artisan/warranties",
     "GET /api/v1/vendor-artisan/artisan/workforce/alerts",
     "GET /api/v1/vendor-artisan/artisan/workforce/availability",
+    "GET /api/v1/vendor-artisan/artisan/workforce/leave",
     "GET /api/v1/vendor-artisan/auth/sessions",
     "GET /api/v1/vendor-artisan/brands",
     "GET /api/v1/vendor-artisan/capabilities",
@@ -97,6 +98,7 @@
     "GET /api/v1/vendor-artisan/me",
     "GET /api/v1/vendor-artisan/memberships",
     "GET /api/v1/vendor-artisan/memberships/{id}",
+    "GET /api/v1/vendor-artisan/memberships/{id}/performance",
     "GET /api/v1/vendor-artisan/memberships/{id}/shifts",
     "GET /api/v1/vendor-artisan/notification-status",
     "GET /api/v1/vendor-artisan/notifications/preferences",
@@ -286,6 +288,8 @@
     "POST /api/v1/vendor-artisan/artisan/slots/{id}/close",
     "POST /api/v1/vendor-artisan/artisan/timesheets/{id}/payment",
     "POST /api/v1/vendor-artisan/artisan/timesheets/{id}/review",
+    "POST /api/v1/vendor-artisan/artisan/workforce/leave",
+    "POST /api/v1/vendor-artisan/artisan/workforce/leave/{id}/cancel",
     "POST /api/v1/vendor-artisan/auth/email-change",
     "POST /api/v1/vendor-artisan/auth/email-change/verify",
     "POST /api/v1/vendor-artisan/auth/login",
@@ -763,6 +767,7 @@
     "artisan.category.eligibility_changed.v1",
     "artisan.claim.changed.v1",
     "artisan.combined_checkout.changed.v1",
+    "artisan.command.committed.v1",
     "artisan.commerce_hold.updated.v1",
     "artisan.commerce_quote.updated.v1",
     "artisan.communication.changed.v1",
@@ -2463,6 +2468,26 @@
         "file": "00201_occurrence_rescheduling.sql",
         "sha256_lf": "78667b5a6b3de518ec1d62d51b4411f7a995bf575c9b015def4fe2a1dcb14b9a",
         "tables_introduced": []
+      },
+      {
+        "file": "00202_event_delivery_evidence.sql",
+        "sha256_lf": "d9d27dc2a215ce10427d4929d4baaad73dc07398dfe6fa2bda05a07f7dbe74a4",
+        "tables_introduced": [
+          "provider_event_sequences",
+          "provider_event_failures"
+        ]
+      },
+      {
+        "file": "00203_worker_leave.sql",
+        "sha256_lf": "53d56b86a1103a4ccb55b2e82ca05b34969651ae3099abee7dca276b7b26470f",
+        "tables_introduced": [
+          "artisan_worker_leave"
+        ]
+      },
+      {
+        "file": "00204_independent_incident_reports.sql",
+        "sha256_lf": "3dfae5a261a4fbed6750877a309d2196146c6e809bbd2f2f3b2da56bd939d4cc",
+        "tables_introduced": []
       }
     ],
     "business-operations-service": [
@@ -2933,6 +2958,10 @@
       {
         "file": "00018_restriction_notices.sql",
         "sha256_lf": "b8c05a5127d91689655351dfc1b2e40eac5af740dfa05df383bef27bd3fc8b80"
+      },
+      {
+        "file": "00019_provider_watermarks.sql",
+        "sha256_lf": "292a040082959f85071e12f86cca74bffcb6239f410e3ccfe43e8c4893c38585"
       }
     ],
     "media-document-service": [
@@ -3097,6 +3126,10 @@
       {
         "file": "00008_contractor_engagements.sql",
         "sha256_lf": "9c4b26a5522d9e6a9d0cd8c9020224a7c9a0ff683562bfa76ecc2c35b11987b6"
+      },
+      {
+        "file": "00009_project_defects.sql",
+        "sha256_lf": "f996aaf1ba54e1693e009621d81ed50253f5da5a13755666efb90aeedd80cd01"
       }
     ],
     "property-manager-service": [

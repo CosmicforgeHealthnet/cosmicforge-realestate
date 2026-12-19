@@ -133,7 +133,9 @@ type bookingCheck struct {
 // Continue checking after collection. A later dispute, refund or reversal
 // changes the reconciliation result but never re-opens a second charge.
 func (s *svc) syncBookingPayments(ctx context.Context) error {
-	if _, e := s.rt.Pool.Exec(ctx, `UPDATE artisan_booking_payments SET state='EXPIRED',next_check=NULL WHERE state='READY' AND expires_at<=now()`); e != nil {
+	if _, e := s.rt.Pool.Exec(ctx, `UPDATE artisan_booking_payments SET state='EXPIRED',next_check=NULL
+ WHERE id IN (SELECT id FROM artisan_booking_payments WHERE state='READY' AND expires_at<=now()
+ ORDER BY expires_at,id LIMIT 100 FOR UPDATE SKIP LOCKED)`); e != nil {
 		return e
 	}
 	if s.payment == nil {

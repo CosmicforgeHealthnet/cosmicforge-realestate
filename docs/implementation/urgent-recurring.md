@@ -142,3 +142,23 @@ Migration 201 distinguishes a pre-visit change from a visit to correct missed or
 Acceptance preserves the booking ID, quoted terms, price, duration and worker. It releases the old slot and invalidates the old device and admission grants. A moved appointment remains cancellable under the contract. After a scheduled occurrence ends without work, the customer can report `POST /occurrences/{id}/report-missed` with `version` and `detail`. Existing return-work rules still protect incomplete obligations during termination.
 
 The earlier isolated Provider build through migration 200 passed `TestServiceAppointments` under the race detector in 30.25 seconds. It covered terminal calendar events across repeated sweeps, a held contract quote, monthly invoicing and termination, optional work, scoped source authority and protected entry directions. The matched Marketplace contract, price preview, resident complaint and visit-option tests passed together in 8.673 seconds. These results precede the future rescheduling change.
+
+## Tenant and guest maintenance intake
+
+Marketplace forwards authenticated POST `/resident-issues/{id}` requests to Individual Owner using its signed service client and `INDIVIDUAL_OWNER_SERVICE_URL`. The ID refers to a tenancy or short stay. Supply a UUIDv7 `issue_ref`, `relationship` of TENANT or GUEST, an uppercase `category` matching `^[A-Z][A-Z0-9_]{1,39}$`, a `priority` of LOW, NORMAL, HIGH or EMERGENCY and a description of 3?1500 bytes. The issue reference must stay unchanged on retries. Changing the content or occupancy with the same reference fails.
+
+Individual Owner verifies the current moved-in tenant or checked-in guest and resolves property and unit server-side. The receipt contains only the request and issue references, submission status and receipt digest. The new report starts unassigned with responsibility PENDING_REVIEW. Reporting an emergency does not authorize dispatch or a charge. Follow local emergency guidance for any immediate danger. Owner and manager quote or payment actions require current payer authority, including after a responsibility change. A tenant assignment cannot initiate an owner-funded or offline invoice.
+
+The Owner 40 race checks cover active and expired occupancy, authority changes, delegated spending limits and duplicate reports. Marketplace coverage verifies the signed actor, input constraints and redacted receipt.
+
+## Moving a recurring appointment
+
+A provider may propose a new start for one future solo visit via POST `/artisan/occurrences/{id}/reschedule`. The current customer may confirm the exact digest at POST `/occurrences/{id}/reschedule` or decline at `/occurrences/{id}/decline-reschedule`. A proposal alone holds no capacity. Confirmation rechecks eligibility and overlap, preserves the worker, region, duration, agreement and price, revokes prior entry codes and atomically closes the old slot. The booking ID stays stable. Cancellation releases a private replacement slot.
+
+Paused and cancelled series, managed assignments, allocated crews and linked maintenance commitments cannot use this solo route. A customer may report a missed occurrence only after the appointment window. Provider 201 TestServiceAppointments and Marketplace TestMarketplaceContractApproval passed under race instrumentation with duplicate command, rejected proposal, stale decision, conflicting slot and early missed-report paths.
+
+## Revised service approvals
+
+A Property Manager approval applies only to the same assignment, property, listing version, amount, scope and payload digest. Owner locks the addressed maintenance request and the assignment before checking current permission and shared monthly spend. Raising a cap preserves earlier commitments. A source order with amended terms needs its own co-owner consent where applicable. Both command and direct reviews check the same limit. A denied or stale review does not create an assignment or commit money.
+
+Focused race tests checked an amended cap of 8,000,000 minor units after 6,500,000 were committed. The source refused 1,500,001 and admitted exactly 1,500,000. Other checks refused a foreign property, stale mandate version and mismatched approval digest.

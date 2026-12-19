@@ -80,7 +80,7 @@ func exerciseIndependentProject(t *testing.T, variation, company bool) {
 	grant.Digest = grant.ComputeDigest()
 	var current atomic.Value
 	current.Store(grant)
-	var schedule, requestedDigest atomic.Value
+	var schedule, requestedDigest, defectScope atomic.Value
 	k.Owner.Reply = func(c domaintest.Call) (int, any) {
 		base := "/internal/v1/owner/project-authorizations/" + current.Load().(domainkit.ProjectGrant).ID.String()
 		if c.Method != "GET" || c.Caller != platform.ProfessionalServicesService {
@@ -88,6 +88,9 @@ func exerciseIndependentProject(t *testing.T, variation, company bool) {
 		}
 		if c.Path == base {
 			return 200, current.Load()
+		}
+		if c.Path == base+"/defect-authority" && approved.Load() {
+			return 200, defectScope.Load()
 		}
 		if c.Path == base+"/schedule" && approved.Load() {
 			p := schedule.Load().(domainkit.ProjectSchedule)
@@ -345,6 +348,7 @@ func exerciseIndependentProject(t *testing.T, variation, company bool) {
 	if r := expect(final(platform.IndividualOwnerService), 200); r["digest"] != verified["digest"] {
 		t.Fatal(r)
 	}
+	exerciseProjectDefects(t, k, p, verified["digest"].(string), &defectScope, &revoked)
 	revoked.Store(true)
 	expect(final(platform.IndividualOwnerService), 403)
 	revoked.Store(false)

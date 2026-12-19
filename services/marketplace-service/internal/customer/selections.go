@@ -39,6 +39,7 @@ func scanSelection(row pgx.Row) (selection, error) {
 func (s *svc) selections(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
+		w.Header().Set("Cache-Control", "private, no-store")
 		actor := domainkit.ActorID(ctx)
 		if r.Method == "GET" {
 			rows, err := s.rt.Pool.Query(ctx, "SELECT "+selectionFields+" FROM commerce_selections WHERE account_id=$1 AND kind=$2 ORDER BY id", actor, kind)
@@ -87,7 +88,7 @@ func (s *svc) selections(kind string) http.HandlerFunc {
 				return apperrors.Unavailable("Product catalogue unavailable.")
 			}
 			var result struct{ Data domainkit.PublicProduct }
-			if err := s.deps.Artisans.Do(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/products/" + in.Product.String()}, &result); err != nil {
+			if err := s.sourceRead(ctx, httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/products/" + in.Product.String()}, &result, "products", "stock"); err != nil {
 				return httpx.ToAppError(err)
 			}
 			p := result.Data

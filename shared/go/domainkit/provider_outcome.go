@@ -5,6 +5,7 @@ import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 // ProviderOutcome is one beneficiary's current allocation. It does not expose
 // the payer, other beneficiaries, balances, destinations or rail references.
 type ProviderOutcome struct {
+	Recovery   bool                  `json:"recovery_pending,omitempty"`
 	Authority  ids.ID                `json:"authority_id"`
 	Wallet     ids.ID                `json:"wallet_id"`
 	Quote      ids.ID                `json:"quote_id"`

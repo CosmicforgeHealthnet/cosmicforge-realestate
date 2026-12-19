@@ -37,7 +37,7 @@ func (s *svc) mixedRead(detail bool) http.HandlerFunc {
 			q.Set("before", cursor)
 		}
 		var result struct{ Data json.RawMessage }
-		if e := s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: mixedBase + path, Query: q}, &result); e != nil {
+		if e := s.sourceRead(r.Context(), httpx.Request{Method: "GET", Path: mixedBase + path, Query: q}, &result, "products", "stock", "services", "slots", "packages", "bookings", "orders"); e != nil {
 			domainkit.Fail(w, r, httpx.ToAppError(e))
 			return
 		}

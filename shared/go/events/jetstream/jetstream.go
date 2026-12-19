@@ -298,7 +298,7 @@ func (c *Conn) handle(m jetstream.Msg, cfg ConsumerConfig, h events.Handler) {
 		_ = m.Term()
 	}
 	if err != nil {
-		c.log.Error("poison event requires review", "consumer", cfg.Durable, "error", err.Error())
+		c.log.Error("poison event requires review", "consumer", cfg.Durable, "failure_class", "MALFORMED")
 		terminal("MALFORMED")
 		return
 	}
@@ -311,12 +311,12 @@ func (c *Conn) handle(m jetstream.Msg, cfg ConsumerConfig, h events.Handler) {
 		}
 	case events.IsPermanent(err):
 		c.log.Error("event permanently rejected", "consumer", cfg.Durable, "event_id", env.EventID.String(),
-			"event_type", env.EventType, "error", err.Error())
+			"event_type", env.EventType, "failure_class", "PERMANENT")
 		terminal("PERMANENT")
 	default:
 		if attempt >= uint64(cfg.MaxDeliver) {
 			c.log.Error("event exhausted deliveries", "consumer", cfg.Durable, "event_id", env.EventID.String(),
-				"attempt", attempt, "error", err.Error())
+				"attempt", attempt, "failure_class", "EXHAUSTED")
 			terminal("EXHAUSTED")
 			return
 		}

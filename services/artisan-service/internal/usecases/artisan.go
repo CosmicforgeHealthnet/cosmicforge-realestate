@@ -95,6 +95,10 @@ func NewWithVerification(rt *domainkit.Runtime, verify *httpx.Client) domainkit.
 
 func (s *svc) app() domainkit.App {
 	rt := s.rt
+	rt.EventPolicy = deliveryPolicy(rt)
+	if rt.Idem != nil {
+		rt.Idem.OnCommand = s.recordCommand
+	}
 	s.meet = loadMeeting(rt.Cfg.Loader)
 	if rt.Cfg.Loader != nil && rt.Cfg.Identity.Signer != nil {
 		if url := rt.Cfg.Loader.String("PROFESSIONAL_SERVICES_SERVICE_URL", ""); url != "" {
@@ -348,8 +352,12 @@ func (s *svc) app() domainkit.App {
 			r.Post("/memberships/{id}/qualifications", s.qualifyWorker)
 			r.Post("/memberships/{id}/shifts", s.offerShift)
 			r.Get("/memberships/{id}/shifts", s.teamCalendar(false))
+			r.Get("/memberships/{id}/performance", s.fieldPerformance)
 			r.Get("/workspaces/{id}/shifts", s.teamCalendar(true))
 			r.Post("/artisan/shifts/{id}/withdraw", s.withdrawShift)
+			r.Get("/artisan/workforce/leave", s.workerLeave)
+			r.Post("/artisan/workforce/leave", s.workerLeave)
+			r.Post("/artisan/workforce/leave/{id}/cancel", s.cancelWorkerLeave)
 			r.Post("/artisan/bookings/{id}/assign-crew", s.setCrew)
 			r.Get("/artisan/manpower/offers", s.readOfferings)
 			r.Post("/artisan/manpower/offers", s.saveOffering)
@@ -1369,7 +1377,9 @@ func (s *svc) internalAccountStatus(w http.ResponseWriter, r *http.Request) {
 
 // sweep expires lapsed warranties.
 func (s *svc) sweep(ctx context.Context) error {
-	if _, err := s.rt.Pool.Exec(ctx, `UPDATE warranties SET state='EXPIRED',version=version+1,updated_at=now() WHERE state='ACTIVE' AND expires_at<=now()`); err != nil {
+	if _, err := s.rt.Pool.Exec(ctx, `UPDATE warranties SET state='EXPIRED',version=version+1,updated_at=now()
+ WHERE id IN (SELECT id FROM warranties WHERE state='ACTIVE' AND expires_at<=now()
+ ORDER BY expires_at,id LIMIT 100 FOR UPDATE SKIP LOCKED)`); err != nil {
 		return err
 	}
 	return errors.Join(s.expireCredentials(ctx), s.reconcileWorkReports(ctx))

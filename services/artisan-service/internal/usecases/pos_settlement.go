@@ -82,7 +82,8 @@ func (s *svc) syncPOS(ctx context.Context) error {
 	// Unaccepted offers have ordinary expiring holds. Pending payments have no
 	// time-based release, even if a callback or the provider is unavailable.
 	if _, e := s.rt.Pool.Exec(ctx, `UPDATE vendor_pos_charges SET state='EXPIRED',next_check=NULL
- WHERE state IN ('AWAITING_APPROVAL','READY') AND expires_at<=now()`); e != nil {
+ WHERE id IN (SELECT id FROM vendor_pos_charges WHERE state IN ('AWAITING_APPROVAL','READY') AND expires_at<=now()
+ ORDER BY expires_at,id LIMIT 100 FOR UPDATE SKIP LOCKED)`); e != nil {
 		return e
 	}
 	if s.payment == nil {

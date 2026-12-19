@@ -67,6 +67,15 @@ func TestManagerServiceFeedback(t *testing.T) {
 		t.Fatalf("approval %d %s", approval.Status, approval.Raw)
 	}
 	path := "/mandates/" + mandate
+	for field, changed := range map[string]any{"scope": "Repair garden wall and gate", "amount_minor": 101, "listing_version": 2} {
+		old := terms[field]
+		terms[field] = changed
+		mismatch := k.Actor(mgr, "POST", path+"/service-bookings", "changed-"+field, map[string]any{"mandate_source": "OWNER", "approval_request_id": approval.Data()["id"], "payload": terms})
+		if mismatch.Status != 409 || !strings.Contains(string(mismatch.Raw), "APPROVAL_DIGEST_MISMATCH") {
+			t.Fatalf("amended %s %d %s", field, mismatch.Status, mismatch.Raw)
+		}
+		terms[field] = old
+	}
 	r := k.Actor(mgr, "POST", path+"/service-bookings", "approved-service", map[string]any{"mandate_source": "OWNER", "approval_request_id": approval.Data()["id"], "payload": terms})
 	if r.Status != 201 || r.Data()["state"] != "COMMITTED" {
 		t.Fatalf("dispatch %d %s", r.Status, r.Raw)

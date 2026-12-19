@@ -52,6 +52,8 @@ type Runtime struct {
 	// Media is media-document-service (nil when not configured).
 	Media *httpx.Client
 	Now   func() time.Time
+	// EventPolicy is opt-in. A nil policy preserves the existing wire format.
+	EventPolicy *EventPolicy
 }
 
 // Open connects the database and wires shared components.
@@ -276,7 +278,11 @@ func (rt *Runtime) Commit(ctx context.Context, tx pgx.Tx, c Change) error {
 
 // Event builds an outbox envelope produced by this service.
 func (rt *Runtime) Event(ctx context.Context, eventType, aggregate string, id ids.ID, payload any) (events.Envelope, error) {
-	return events.New(ctx, rt.Cfg.Service, eventType, aggregate, id, payload)
+	e, err := events.New(ctx, rt.Cfg.Service, eventType, aggregate, id, payload)
+	if err == nil && rt.EventPolicy != nil {
+		stampLineage(ctx, &e)
+	}
+	return e, err
 }
 
 // Handler processes one consumed event inside a transaction; the delivery is
@@ -285,14 +291,25 @@ type Handler func(ctx context.Context, tx pgx.Tx, e events.Envelope) error
 
 // Consume subscribes durable to subjects on stream with exactly-once effects.
 func (rt *Runtime) Consume(ctx context.Context, conn *jetstream.Conn, stream, durable string, subjects []string, h Handler) (*jetstream.Consumer, error) {
-	return conn.Consume(ctx, jetstream.ConsumerConfig{Stream: stream, Durable: durable, FilterSubjects: subjects, AckWait: 30 * time.Second, HandlerTimeout: 20 * time.Second, MaxDeliver: 20},
-		func(ctx context.Context, d events.Delivery) error { return rt.ApplyOnce(ctx, durable, d.Envelope, h) })
+	cfg := jetstream.ConsumerConfig{Stream: stream, Durable: durable, FilterSubjects: subjects, AckWait: 30 * time.Second, HandlerTimeout: 20 * time.Second, MaxDeliver: 20}
+	if rt.EventPolicy != nil {
+		cfg.OnFailure = rt.EventPolicy.OnFailure
+	}
+	return conn.Consume(ctx, cfg, func(ctx context.Context, d events.Delivery) error {
+		if p := rt.EventPolicy; p != nil && p.Subject != nil && p.Subject(d.Envelope) != d.Subject {
+			return events.Permanent(errors.New("event does not match delivery subject"))
+		}
+		return rt.ApplyOnce(ctx, durable, d.Envelope, h)
+	})
 }
 
 // ApplyOnce applies one delivery for durable exactly once: the
 // processed_events record and the handler's effects commit together, and a
 // repeated event id is a no-op. A handler error commits nothing.
 func (rt *Runtime) ApplyOnce(ctx context.Context, durable string, e events.Envelope, h Handler) error {
+	if rt.EventPolicy != nil {
+		ctx = withEventCause(ctx, e)
+	}
 	return database.WithTx(ctx, rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		fresh, err := events.MarkProcessed(ctx, tx, durable, e)
 		if err != nil || !fresh {

@@ -38,6 +38,19 @@ func projectRoutes() []Route {
 		Command("POST", base+"/revoke", "revokeProject", tag, "Revoke project authority without erasing commitments", 200, func(c *Call, in *usecases.ProjectDecision) (domainkit.ProjectGrant, error) {
 			return c.S.DecideProject(c.Ctx, c.Subj, c.ID("id"), *in, true)
 		}).SteppedUp(),
+		Get(base+"/defect-authority", "readProjectDefectAuthority", "_Project authority", "Professional Services only. Confirm an accepted handover without spending access", func(c *Call) (domainkit.DefectAuthority, error) {
+			return c.S.ProjectDefectAuthority(c.Ctx, c.Subj, c.ID("id"))
+		}).Internal(),
+		Get(base+"/handover/defects", "readProjectDefects", tag, "Read current principal-contractor defects and independent findings", func(c *Call) (domainkit.ProjectDefects, error) {
+			return c.S.ProjectDefects(c.Ctx, c.Subj, c.ID("id"), nil, "", c.Query("before"))
+		}).Q(Param{Name: "before"}),
+		CommandPre("POST", base+"/handover/defects", "reportProjectDefect", tag, "Report a general construction defect against the accepted handover", 200,
+			func(c *Call, in *domainkit.ProjectDefectInput) (domainkit.ProjectDefects, error) {
+				return c.S.ProjectDefects(c.Ctx, c.Subj, c.ID("id"), in, c.DownstreamKey("property-project-defect"), "")
+			},
+			func(c *Call, in *domainkit.ProjectDefectInput, out domainkit.ProjectDefects) (domainkit.ProjectDefects, error) {
+				return c.S.BindProjectDefect(c.Ctx, c.Subj, c.ID("id"), out)
+			}).SteppedUp(),
 		Get(base+"/handover/aftercare", "readProjectAftercare", tag, "Read current cleaning and preventive maintenance after acceptance", func(c *Call) (domainkit.ProjectAftercare, error) {
 			return c.S.ProjectAftercare(c.Ctx, c.Subj, c.ID("id"), nil)
 		}),

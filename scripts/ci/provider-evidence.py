@@ -22,7 +22,13 @@ def github(*args):
 def validate_manifest(sha, artifact):
     # Read configuration and catalogue inputs from the commit. Only run the
     # local checker, never executable code extracted from another revision.
-    seed = "services/artisan-service/catalogue/provider-taxonomy-1.1.0"
+    variants = ["services/artisan-service", "services/vendor-artisan-service"]
+    selected = subprocess.check_output(
+        ["git", "ls-tree", "-d", "--name-only", sha, "--", *variants],
+        cwd=CHECK.parents[2], text=True).splitlines()
+    if len(selected) != 1 or selected[0] not in variants:
+        raise SystemExit("Expected one Provider source component")
+    seed = selected[0] + "/catalogue/provider-taxonomy-1.1.0"
     inputs = ["infrastructure/docker/staging/docker-compose.yml",
               "infrastructure/docker/staging/.env.example",
               "infrastructure/docker/staging/broker.conf",
@@ -48,7 +54,9 @@ def journey_results(sha, folder, staging_check=None):
     results = {}
     timings = []
     observed = set()
-    provider_tests = "services/artisan-service/tests/integration"
+    provider_tests = ("services/vendor-artisan-service/tests/integration"
+                      if b"services/vendor-artisan-service/tests/integration/" in raw
+                      else "services/artisan-service/tests/integration")
     required_load = {
         "TestMultiSellerCommitments": ("stock", 200),
         "TestCompanyFieldTeams": ("crew", 201),
@@ -78,7 +86,7 @@ def journey_results(sha, folder, staging_check=None):
                     if match:
                         queues.append({"test": test, "service": match[1], "total": int(match[2]),
                                        "pending": int(match[3]), "dead": int(match[4])})
-                if package in ("services/artisan-service/tests/integration", "tests/e2e"):
+                if package in (provider_tests, "tests/e2e"):
                     output = record.get("Output", "")
                     if package == provider_tests and test in required_load:
                         kind, status = required_load[test]

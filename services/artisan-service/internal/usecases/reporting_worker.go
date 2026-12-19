@@ -138,7 +138,9 @@ func (s *svc) buildReports(ctx context.Context) error {
 // snapshot. Interactive views always query fresh, currently authorized data.
 func (s *svc) refreshReports(ctx context.Context) error {
 	return database.WithTx(ctx, s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		if _, e := tx.Exec(ctx, "DELETE FROM provider_metric_projections WHERE requested_at<now()-interval '24 hours'"); e != nil {
+		if _, e := tx.Exec(ctx, `DELETE FROM provider_metric_projections
+ WHERE workspace_id IN (SELECT workspace_id FROM provider_metric_projections WHERE requested_at<now()-interval '24 hours'
+ ORDER BY requested_at,workspace_id LIMIT 100 FOR UPDATE SKIP LOCKED)`); e != nil {
 			return e
 		}
 		// Invalidations belong to active dashboards only. Orphans can remain

@@ -4,6 +4,12 @@
 
 The recorded evidence covers development checkpoints. A release must have a single staging SHA with all internal requirements and journeys accepted and all five gates successful. No release, host change or activation is recorded here.
 
+## Staging checkpoint 33e340a
+
+The [checkpoint record](checkpoint-33e340a.json) binds the twelve image digests and fifteen test log hashes to [33e340a](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/33e340a475f67950d0f62b86d75c09f672c9da3e). All 1,167 top-level tests passed, including 44 process tests. The hosted Provider suite covered populated upgrade, restore and replay, Owner event consumption, routing through both prefixes and downstream work. Architecture, Backend, Security and Images passed.
+
+Contracts failed because the generated Property Manager API inventory was stale. Commit 0f52f13 regenerated it. The [Contracts run for 566dee4](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50437872041) passed. This does not change the result for 33e340a. Rental and role-pause contention were added after this checkpoint.
+
 ## Staging checkpoint 8a66df0
 
 All five workflows succeeded on [8a66df0](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/8a66df09eb62d5fc571a3f3b4b95f2cd744e9f5e). The [checkpoint record](checkpoint-8a66df0.json) covers all 12 immutable image references and 15 test artifact hashes. The 1,136 passing top-level tests include 44 process tests and the separately tagged carrier isolation test. Every test mapped in that revision had a matching result in its package. The reported outbox observations showed no pending or dead entries.

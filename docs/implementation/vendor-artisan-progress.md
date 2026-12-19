@@ -2,11 +2,14 @@
 
 ## Session handoff, 19 December 2026
 
-This is a partial implementation on `staging`. Read [the specification](../specifications/vendor-artisan-master-backend-v1.1.md), [the working matrix](vendor-artisan-requirements-matrix.json) and [the compatibility plan](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) before continuing. The [human-readable matrix](vendor-artisan-requirements-matrix.md) links all 428 groups to their source clauses. 371 groups have local evidence for the stated scope and 57 are in progress. J01, J02, J03, J04, J05, J06, J07, J08, J09, J10, J11, J12, J13, J14, J15, J16, J17, J18, J19, J20, J21, J22, J23, J24, J25, J26, J27, J28, J29, J30, J31, J32, J33, J34, J35, J36, J37, J38, J40, J41 and J42 have local acceptance evidence. The remaining 2 journeys are in progress. These counts describe the working tree and have no final CI attestation. A passing feature test does not certify a whole journey.
+This is a partial implementation on `staging`. Read [the specification](../specifications/vendor-artisan-master-backend-v1.1.md), [the working matrix](vendor-artisan-requirements-matrix.json) and [the compatibility plan](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) before continuing. The [human-readable matrix](vendor-artisan-requirements-matrix.md) links all 428 groups to their source clauses. 392 groups have local evidence for the stated scope and 36 are in progress. J01, J02, J03, J04, J05, J06, J07, J08, J09, J10, J11, J12, J13, J14, J15, J16, J17, J18, J19, J20, J21, J22, J23, J24, J25, J26, J27, J28, J29, J30, J31, J32, J33, J34, J35, J36, J37, J38, J40, J41 and J42 have local acceptance evidence. The remaining 2 journeys are in progress. These counts describe the working tree and have no final CI attestation. A passing feature test does not certify a whole journey.
 
 The canonical public prefix is `/api/v1/vendor-artisan`. Preserve the legacy prefix and service identity while J39 is open. The Provider source is in `services/artisan-service`. The two web clients are in `apps/artisan/web` and `apps/marketplace/web`. The source catalogue lives in `services/artisan-service/catalogue/provider-taxonomy-1.1.0.json`. Use the Provider migration command's `catalogue --dry-run` and `catalogue --apply` after database migrations. Production publication still requires approved Admin policy and seller eligibility.
 
 ### Staging evidence and next checks
+
+Staging revision 566dee4 reaches Provider 201, Owner 40 and Payment 14. It includes typed catalogue searches, company and individual repair refunds, private resident intake, scheduled visit payment consent, installation remedies and limits on moving an accepted visit. [The previous checkpoint](vendor-artisan/checkpoint-33e340a.json) passed Backend, Images, Security and Architecture. The failing Contracts inventory check passed on 566dee4. Hosted results are specific to their revision.
+
 
 All five workflows passed on [8a66df0](vendor-artisan/checkpoint-8a66df0.json). The 1,136 passing top-level tests included the tagged carrier check.
 

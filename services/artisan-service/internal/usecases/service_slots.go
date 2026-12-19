@@ -112,6 +112,7 @@ func (s *svc) addServiceSlot(w http.ResponseWriter, r *http.Request) {
  WHERE v.service_id=$2 AND v.version=$3 AND er.expires_at>$8 AND $7::timestamptz>clock_timestamp()
  AND NOT EXISTS(SELECT FROM artisan_worker_shifts sh JOIN artisan_worker_checks wc ON wc.id=sh.qualification_id JOIN provider_staff ps ON ps.id=wc.membership_id
  WHERE ps.account_id=$4 AND ps.state='ACTIVE' AND sh.withdrawn_at IS NULL AND sh.starts_at<$8 AND sh.ends_at>$7)
+ AND NOT EXISTS(SELECT FROM artisan_worker_leave WHERE worker_id=$4 AND cancelled_at IS NULL AND starts_at<$8 AND ends_at>$7)
  AND NOT EXISTS(SELECT FROM artisan_service_slots WHERE worker_id=$4 AND closed_at IS NULL AND starts_at<$8 AND ends_at>$7)`,
 				current.ID, id, o.Version, actor, slot.Region, slot.Zone, current.Start, current.End, group, sequence, slot.Schedule)
 			if e != nil {

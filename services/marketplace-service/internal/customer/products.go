@@ -83,7 +83,18 @@ func (s *svc) readDirectory(w http.ResponseWriter, r *http.Request, kind string,
 	result := struct {
 		Data any `json:"data"`
 	}{Data: data}
-	err := s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: path, Query: query}, &result)
+	var families []string
+	switch kind {
+	case "products":
+		families = []string{"products", "stock"}
+	case "services":
+		families = []string{"services", "slots", "bookings"}
+	case "rental-catalogue":
+		families = []string{"products", "rentals"}
+	case "storefronts":
+		families = []string{"products", "services"}
+	}
+	err := s.sourceRead(r.Context(), httpx.Request{Method: "GET", Path: path, Query: query}, &result, families...)
 	if err != nil {
 		var remote *httpx.RemoteError
 		if errors.As(err, &remote) && (remote.Status == 400 || remote.Status == 404) {

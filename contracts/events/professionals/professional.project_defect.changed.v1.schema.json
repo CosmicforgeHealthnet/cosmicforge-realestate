@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.project_defect.changed.v1.schema.json",
+  "title": "professional.project_defect.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.project_defect.changed.v1. Aggregate: project_defect.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.project_defect.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "project_defect"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "contract_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "REPORTED",
+            "REPAIRED",
+            "RETURNED",
+            "RESOLVED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "contract_id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

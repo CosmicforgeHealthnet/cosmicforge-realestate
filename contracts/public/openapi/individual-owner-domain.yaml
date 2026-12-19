@@ -4909,6 +4909,33 @@ components:
         - amount_minor
         - media_ids
       type: object
+    DefectAuthority:
+      properties:
+        acceptance_id:
+          format: uuid
+          type: string
+        contract_id:
+          format: uuid
+          type: string
+        grant_digest:
+          type: string
+        grant_id:
+          format: uuid
+          type: string
+        handover_digest:
+          type: string
+        organization_id:
+          type: string
+        schedule_digest:
+          type: string
+      required:
+        - grant_id
+        - contract_id
+        - grant_digest
+        - schedule_digest
+        - acceptance_id
+        - handover_digest
+      type: object
     DepositSettlementInputInput:
       additionalProperties: false
       properties:
@@ -10689,6 +10716,77 @@ components:
       required:
         - version
         - digest
+      type: object
+    ProjectDefect:
+      properties:
+        digest:
+          type: string
+        finding:
+          type: string
+        remedy:
+          type: string
+        report:
+          $ref: '#/components/schemas/ProjectDefectInput'
+        state:
+          type: string
+        version:
+          type: integer
+      required:
+        - report
+        - version
+        - state
+        - digest
+      type: object
+    ProjectDefectInput:
+      properties:
+        acceptance_id:
+          format: uuid
+          type: string
+        handover_digest:
+          type: string
+        issue:
+          maxLength: 1500
+          type: string
+        reference:
+          format: uuid
+          type: string
+      required:
+        - reference
+        - acceptance_id
+        - handover_digest
+        - issue
+      type: object
+    ProjectDefectInputInput:
+      additionalProperties: false
+      properties:
+        acceptance_id:
+          format: uuid
+          type: string
+        handover_digest:
+          type: string
+        issue:
+          maxLength: 1500
+          type: string
+        reference:
+          format: uuid
+          type: string
+      required:
+        - reference
+        - acceptance_id
+        - handover_digest
+        - issue
+      type: object
+    ProjectDefects:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProjectDefect'
+          type: array
+        scope:
+          $ref: '#/components/schemas/DefectAuthority'
+      required:
+        - scope
+        - items
       type: object
     ProjectEquipment:
       properties:
@@ -24889,6 +24987,95 @@ paths:
       security:
         - OwnerBearer: []
       summary: Link cleaning and preventive work opened for this property after acceptance
+      tags:
+        - Project authority
+  /api/v1/owner/project-authorizations/{id}/handover/defects:
+    get:
+      operationId: readProjectDefects
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: query
+          name: before
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectDefects'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Read current principal-contractor defects and independent findings
+      tags:
+        - Project authority
+    post:
+      description: Step-up required.
+      operationId: reportProjectDefect
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectDefectInputInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProjectDefects'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Report a general construction defect against the accepted handover
       tags:
         - Project authority
   /api/v1/owner/project-authorizations/{id}/handover/evidence:

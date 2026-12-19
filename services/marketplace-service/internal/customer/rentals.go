@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -23,7 +24,14 @@ func (s *svc) providerPage(path string) http.HandlerFunc {
 			return
 		}
 		var env struct{ Data json.RawMessage }
-		if e := s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/" + path, Query: url.Values{"before": {r.URL.Query().Get("before")}}}, &env); e != nil {
+		var families []string
+		switch path {
+		case "rentals", "equipment":
+			families = []string{"rentals"}
+		case "service-warranties":
+			families = []string{"service_warranties"}
+		}
+		if e := s.sourceRead(r.Context(), httpx.Request{Method: "GET", Path: "/internal/v1/vendor-artisan/" + path, Query: url.Values{"before": {r.URL.Query().Get("before")}}}, &env, families...); e != nil {
 			domainkit.Fail(w, r, httpx.ToAppError(e))
 			return
 		}
@@ -75,7 +83,7 @@ func (s *svc) changeRental(action string) http.HandlerFunc {
 			}
 			if b.ID.ValidateV7() != nil || b.Terms.ID != b.ID || b.Digest != b.Terms.Digest() || expected[action] == "" || expected[action] != b.State ||
 				action == "accept-replacement" && (b.CurrentEquipment == nil || *b.CurrentEquipment != in.Equipment || in.ReplacementDigest == "" || b.AcceptedReplacement != in.ReplacementDigest) ||
-				action == "quote" && (!operatorSelectionMatches(in, b.Terms) || b.Terms.Equipment != in.Equipment || (in.Destination == nil) != (b.Terms.Destination == nil) || in.Destination != nil && *in.Destination != *b.Terms.Destination || b.Terms.Units != in.Units || b.Version != 1) ||
+				action == "quote" && (!operatorSelectionMatches(in, b.Terms) || b.Terms.ContinuationOf != nil || !b.Terms.Start.Equal(in.Start.UTC().Truncate(time.Microsecond)) || !b.Terms.End.After(b.Terms.Start) || b.Terms.Equipment != in.Equipment || (in.Destination == nil) != (b.Terms.Destination == nil) || in.Destination != nil && *in.Destination != *b.Terms.Destination || b.Terms.Units != in.Units || b.Version != 1) ||
 				action != "quote" && (b.ID != id || b.Version != in.Version+1 || b.Digest != digest) {
 				return apperrors.Conflict("RENTAL_CHANGED", "Review the rental terms.")
 			}

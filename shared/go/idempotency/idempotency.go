@@ -159,6 +159,9 @@ type Store struct {
 	db    database.DB
 	lease time.Duration
 	ttl   time.Duration
+	// OnCommand can be configured at startup for a signed command receipt.
+	// It receives no key, request, response or caller-controlled path.
+	OnCommand func(context.Context, pgx.Tx, ids.ID, string, int) error
 }
 
 // NewStore returns a store. lease bounds how long a crashed executor blocks
@@ -358,6 +361,11 @@ func (s *Store) Run(ctx context.Context, k Key, requestHash string, pre func(ctx
 		}
 		if err := s.Complete(ctx, tx, claim, res.Status, body, res.ResourceType, res.ResourceID); err != nil {
 			return err
+		}
+		if method, ok := ctx.Value(commandMethod{}).(string); ok && s.OnCommand != nil && res.Status >= 200 && res.Status < 300 {
+			if err := s.OnCommand(ctx, tx, claim.ID, method, res.Status); err != nil {
+				return err
+			}
 		}
 		resp = Response{Status: res.Status, Body: body}
 		return nil

@@ -38,7 +38,7 @@ func (s *svc) bookingList(slots bool) http.HandlerFunc {
 			}{}
 		}
 		result := struct{ Data any }{data}
-		if e := s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: path}, &result); e != nil {
+		if e := s.sourceRead(r.Context(), httpx.Request{Method: "GET", Path: path}, &result, "bookings", "slots"); e != nil {
 			domainkit.Fail(w, r, httpx.ToAppError(e))
 			return
 		}

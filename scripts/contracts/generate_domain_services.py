@@ -583,8 +583,12 @@ SERVICES = {
             ("POST", "/memberships/{id}/qualifications", "account", "Submit two worker-owned VERIFICATION_DOCUMENT uploads using DOMAIN_RESTRICTED access for identity and trade credentials. Default admin-only files cannot be read by Provider.", {"identity_media_id":UUID,"credential_media_id":UUID,"category_key":S,"worker_name":S}, 202),
             ("POST", "/memberships/{id}/shifts", "account", "Offer verified time in one region. Ends within 24 hours of the start.", {"qualification_id":UUID,"starts_at":TIME,"ends_at":TIME,"region":S}, 201),
             ("GET", "/memberships/{id}/shifts", "account", "Read your current work shifts, appointments and attendance.", None, 200),
+            ("GET", "/memberships/{id}/performance", "account", "Read one active field membership's last 720 hours of assignments, attendance, reviewed submissions and approved seconds. Worker and business owner only.", None, 200),
             ("GET", "/workspaces/{id}/shifts", "account", "Read current staff availability and assignments as the company owner.", None, 200),
             ("POST", "/artisan/shifts/{id}/withdraw", "account", "Withdraw an unassigned shift.", None, 200),
+            ("GET", "/artisan/workforce/leave", "account", "List your active and upcoming private leave periods.", None, 200),
+            ("POST", "/artisan/workforce/leave", "account", "Reserve personal time across employers and solo work. Withdraw conflicting offers or arrange a handover first.", {"starts_at":TIME,"ends_at":TIME}, 201),
+            ("POST", "/artisan/workforce/leave/{id}/cancel", "account", "Cancel your own current or upcoming leave. Previously withdrawn shifts remain withdrawn.", None, 200),
             ("POST", "/artisan/bookings/{id}/assign-crew", "account", "After owner step-up, assign or replace the crew with the lead shift first. An empty list returns responsibility to the owner. Prior codes expire.", {"version":I,"reason":S,"shift_ids":{"type":"array","items":UUID,"maxItems":20,"uniqueItems":True}}, 200),
             ("GET", "/artisan/manpower/offers", "account", "Read current private manpower listings with headcount from one to twenty.", None, 200),
             ("POST", "/artisan/manpower/offers", "account", "Save a workforce listing as a service draft. Include headcount or crew_size. Existing review and publication rules apply.", SERVICE_DRAFT, 201),
@@ -1109,6 +1113,7 @@ SERVICES = {
             "artisan.privacy.changed.v1": ("privacy_request", {"id":UUID,"version":I,"state":S}, ["id","version","state"]),
             "artisan.storefront.changed.v1": ("public_profile", {"id":UUID,"state":S,"version":I}, ["id","state","version"]),
             "artisan.transport.changed.v1": ("transport_job", {"id":UUID,"shipment_id":UUID,"state":S,"version":I}, ["id","shipment_id","state","version"]),
+            "artisan.command.committed.v1": ("command", {"command_id":UUID,"method":{"enum":["POST","PUT","PATCH","DELETE"]},"status_code":{"type":"integer","minimum":200,"maximum":299}}, ["command_id","method","status_code"]),
             "artisan.field.changed.v1": ("field_record", {"id":UUID,"action":S}, ["id","action"]),
             "artisan.communication.changed.v1": ("communication_grant", {"id":UUID,"state":S}, ["id","state"]),
             "artisan.taxonomy.applied.v1": ("publication_policy", {"id":UUID,"type_id":UUID,"schema_version":I,"revision":I,"effective_at":{"type":"string","format":"date-time"},"retired":B,"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}, ["id","type_id","schema_version","revision","effective_at","retired","digest"]),
@@ -1213,6 +1218,9 @@ SERVICES = {
             ("GET", "/project-contracts", "actor", "Read your contracts, current bill of quantities and independent reviews. Use the last ID as the next cursor.", None, 200),
             ("POST", "/project-contracts", "actor", "Accept a direct individual grant as the verified principal. Company grants use the named construction tender.", {"grant_id":UUID,"source_domain":{"enum":["business-operations","individual-owner"]},"digest":S}, 201),
             ("POST", "/project-contracts/{id}/boq", "actor", "Propose materials, trade packages or a precise equipment hire. For equipment set quantity to hire duration in listing units and include tax and refundable deposit in the ceiling. To replace a specification before any invitation, include the previous approved digest and reason in variation. Renew inspector and property source approval.", {"version":I,"variation":{"type":"object","properties":{"previous_digest":S,"reason":S},"required":["previous_digest","reason"],"additionalProperties":False},"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","properties":{"id":UUID,"kind":{"enum":["MATERIAL","TRADE","EQUIPMENT"]},"equipment":{"type":"object","properties":{"equipment_id":UUID,"listing_version":I,"starts_at":TIME,"deadline":TIME,"rental_tax_minor":I,"rental_deposit_minor":I},"required":["equipment_id","listing_version","starts_at","deadline","rental_tax_minor","rental_deposit_minor"],"additionalProperties":False},"type_id":UUID,"specification":S,"unit":S,"quantity":S,"ceiling_minor":I,"invoice_required":B},"required":["id","kind","type_id","specification","unit","quantity","ceiling_minor"],"additionalProperties":False}}}, 200),
+            ("GET", "/project-contracts/{id}/defects", "actor", "Read up to 100 current construction defects as the assigned verified contractor or inspector. Use the last reference as before.", None, 200),
+            ("POST", "/project-contracts/{id}/defects/repair", "actor", "Principal contractor records a remedy against the exact report or returned finding.", {"reference":UUID,"version":I,"digest":S,"detail":S}, 200),
+            ("POST", "/project-contracts/{id}/defects/review", "actor", "Independent inspector resolves or returns the precise repair. No spending or supply access.", {"reference":UUID,"version":I,"digest":S,"detail":S,"decision":{"enum":["RESOLVED","RETURNED"]}}, 200),
             ("GET", "/project-contracts/{id}/handover", "actor", "Read current reconciled supply outcomes, contract version and handover findings as contractor or inspector.", None, 200),
             ("POST", "/project-contracts/{id}/handover", "actor", "Principal contractor proposes handover against the current contract version and live outcome digest.", {"version":I,"digest":S,"reason":S}, 200),
             ("POST", "/project-contracts/{id}/handover/review", "actor", "Independent inspector approves or returns the exact proposal with findings.", {"version":I,"digest":S,"decision":{"enum":["APPROVED","RETURNED"]},"reason":S}, 200),
@@ -1241,12 +1249,15 @@ SERVICES = {
         ],
         "internal": [
             ("GET", "/professionals/search", "Directory search of verified, listed professionals (query: profession, region, language, limit); no contact details (property-manager-service, individual-owner-service, business-operations-service)."),
+            ("GET", "/professionals/project-contracts/{id}/defects", "Matching signed property source and delegated actor only. Read post-handover findings, optionally before a reference."),
+            ("POST", "/professionals/project-contracts/{id}/defects", "Open a general defect under the matching accepted handover with reference, acceptance_id, handover_digest and issue. Requires a signed delegated property source."),
             ("GET", "/professionals/project-contracts/{id}/handover", "Only the matching signed property source can retrieve the current independently approved handover."),
             ("GET", "/professionals/project-contracts/{id}/schedule", "Read an independently reviewed schedule as its signed property source. Provider also requires live approval of the exact digest from that source."),
             ("GET", "/professionals/{id}/credential", "Credential readback (business-operations-service, admin-service, property-manager-service, individual-owner-service)."),
             ("POST", "/accounts/{id}/status", "Suspend or reactivate a professional account (business-operations-service, admin-service)."),
         ],
         "events": {
+            "professional.project_defect.changed.v1": ("project_defect", {"id":UUID,"contract_id":UUID,"version":I,"state":{"enum":["REPORTED","REPAIRED","RETURNED","RESOLVED"]}}, ["id","contract_id","version","state"]),
             "professional.project_handover.changed.v1": ("project_handover", {"id":UUID,"report_id":UUID,"version":I,"state":{"enum":["PROPOSED","RETURNED","APPROVED"]}}, ["id","report_id","version","state"]),
             "professional.project_progress.changed.v1": ("project_progress", {"id":UUID,"version":I,"state":{"enum":["IN_PROGRESS","DOCUMENTED","REVIEW","AUTHORITY_CHANGED","UNAVAILABLE","EXPIRED"]}}, ["id","version","state"]),
             "professional.contractor_engagement.changed.v1": ("contractor_engagement", {"id":UUID,"version":I,"state":{"enum":["OPEN","ACCEPTED","DECLINED"]}}, ["id","version","state"]),
@@ -1448,7 +1459,7 @@ def openapi(domain, cfg):
             params.extend({"name":name,"in":"query","schema":UUID if name=="before" else S} for name in ("before","state","role","reason","source_kind","category_key"))
         if path in ("/vendor-artisan/project-supply/contracts/{id}/completion","/vendor-artisan/project-supply/contracts/{id}/progress"):
             params.append({"name":"digest","in":"query","required":True,"schema":S})
-        if path in ("/project-contracts","/contractor-engagements","/inspection-requests") and method == "GET":
+        if path in ("/project-contracts","/contractor-engagements","/inspection-requests","/project-contracts/{id}/defects") and method == "GET":
             params.append({"name":"before","in":"query","schema":UUID})
         if path == "/vendor/pos/registers/{id}/stock":
             params.extend({"name":key,"in":"query","schema":S,"description":"Supply exactly one of sku or gtin."} for key in ("sku","gtin"))

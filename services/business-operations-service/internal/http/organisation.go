@@ -67,6 +67,8 @@ func Register(authHandler *auth.Handler, verifier verification.API, notify notif
 		r.Post("/project-authorizations/{id}/handover/evidence", h.projectPhoto)
 		r.Post("/project-authorizations/{id}/handover", h.acceptProjectHandover)
 		r.Get("/project-authorizations/{id}/handover/aftercare", h.projectAftercare)
+		r.Get("/project-authorizations/{id}/handover/defects", h.projectDefects)
+		r.Post("/project-authorizations/{id}/handover/defects", h.projectDefects)
 		r.Post("/project-authorizations/{id}/handover/aftercare", h.projectAftercare)
 		h.registerHierarchy(r)
 		h.registerInventory(r)

@@ -287,7 +287,15 @@ func TestVendorProductDraftHistoryAndSKUOwnership(t *testing.T) {
 	location("POST", base+"/close", closeBody, 409)
 	closed := request("POST", "/vendor/warehouses", map[string]any{"workspace_id": workspace, "name": "Old branch", "region": "NG-LA", "address": "Third location"}, 201)["id"].(string)
 	closedBase := "/vendor/warehouses/" + closed
-	closeBody["version"] = 1
+	configBody["version"], configBody["kind"] = 1, "FACTORY"
+	request("PATCH", closedBase, configBody, 403)
+	location("PATCH", closedBase, configBody, 200)
+	location("PATCH", closedBase, configBody, 409)
+	var kind string
+	if e := k.RT.Pool.QueryRow(t.Context(), "SELECT kind FROM vendor_warehouses WHERE id=$1 AND workspace_id=$2", closed, workspace).Scan(&kind); e != nil || kind != "FACTORY" {
+		t.Fatal(kind, e)
+	}
+	closeBody["version"] = 2
 	location("POST", closedBase+"/close", closeBody, 200)
 	request("POST", closedBase+"/bins", map[string]string{"label": "A1"}, 404)
 	receipt["warehouse_id"] = closed
