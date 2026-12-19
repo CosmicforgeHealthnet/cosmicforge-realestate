@@ -10089,7 +10089,7 @@
       ],
       "status": "DONE",
       "code_path": "services/vendor-artisan-service/tests/integration/provider_operations_test.go; shared/go/domainkit/runtime.go; shared/go/events/jetstream/jetstream.go; shared/go/events/jetstream/jetstream_test.go; shared/go/outbox/outbox_test.go; tests/e2e/vendor_privacy_test.go; tests/e2e/vendor_resilience_test.go; tests/e2e/vendor_solar_test.go; docs/implementation/vendor-artisan/operation-recovery.md",
-      "test_name": "TestProviderPrivacyClosureRealProcess, TestProviderReplayRealProcess, TestProviderDeliveryAtomicityAndLineage, TestProviderConsumerQuarantine, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestRetryBackoffAndDead, TestCombinedCheckoutRealProcess, TestPublishFailsWithoutAckWhenBrokerDown, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess",
+      "test_name": "TestProviderPrivacyClosureRealProcess, TestProviderReplayRealProcess, TestProviderDeliveryAtomicityAndLineage, TestProviderConsumerQuarantine, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestRetryBackoffAndDead, TestCombinedCheckoutRealProcess, TestPublishFailsWithoutAckWhenBrokerDown, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess, TestStreamStartupReconcilesLostResponse, TestStreamStartupFailureBoundaries, TestVendorCleaningAgencyRealProcess",
       "evidence": "J42 coverage includes the original broker outage and worker restart, Admin retry, bounded dead-event replay and mixed checkout compensation. The focused interruption test rolled back a staged audit, publication position, outbox row and processed marker. Retrying once and delivering duplicates left one effect. The embedded broker quarantined each foreign subject and a wrong delivery subject.",
       "test_sources": {
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -10103,7 +10103,10 @@
         "TestPublishFailsWithoutAckWhenBrokerDown": "shared/go/events/jetstream/jetstream_test.go",
         "TestConsumerStopAtFirstDelivery": "shared/go/events/jetstream/shutdown_test.go",
         "TestConsumerShutdownDuringDelivery": "shared/go/events/jetstream/shutdown_test.go",
-        "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
+        "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go",
+        "TestStreamStartupReconcilesLostResponse": "shared/go/events/jetstream/stream_startup_test.go",
+        "TestStreamStartupFailureBoundaries": "shared/go/events/jetstream/stream_startup_test.go",
+        "TestVendorCleaningAgencyRealProcess": "tests/e2e/vendor_cleaning_test.go"
       }
     },
     {
@@ -10450,7 +10453,7 @@
       ],
       "status": "DONE",
       "code_path": "tests/e2e/vendor_artisan_compatibility_test.go; shared/go/events/jetstream/jetstream.go; docs/implementation/vendor-artisan/operation-recovery.md; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider_operations.py",
-      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestStagingBrokerPermissions",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestStagingBrokerPermissions, TestStreamStartupReconcilesLostResponse, TestStreamStartupFailureBoundaries, TestVendorCleaningAgencyRealProcess",
       "evidence": "Replayed events preserved prior facts. Out-of-order or incompatible events were quarantined. No pending or dead entries appeared in the reported process outboxes. Worker recovery and broker permission checks passed.",
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -10462,7 +10465,10 @@
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
         "TestOwnerWorkOverRealJetStream": "services/vendor-artisan-service/tests/integration/owner_work_test.go",
-        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go"
+        "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
+        "TestStreamStartupReconcilesLostResponse": "shared/go/events/jetstream/stream_startup_test.go",
+        "TestStreamStartupFailureBoundaries": "shared/go/events/jetstream/stream_startup_test.go",
+        "TestVendorCleaningAgencyRealProcess": "tests/e2e/vendor_cleaning_test.go"
       }
     },
     {
@@ -11392,7 +11398,7 @@
       "acceptance": "Actual gateway and service auth, retries/outbox/replay/broker restart, stale source read, unauthorized actor/caller, exact generated contracts, legacy regression.",
       "status": "DONE",
       "evidence": "The 433.35 second privacy, appeal and recovery process restored the original event after a broker outage. Replayed expiry and worker restart produced a single effect. Five service outboxes had 234 entries with zero pending or dead. Alias isolation, signed command responses and expired leases passed. A second process recovered a committed event with injected terminal failure metadata. It rejected stale and duplicate proposals, denied maker approval and confirmed exactly one independent command. The worker published the unchanged event. Contracts and access checks passed on the local candidate.",
-      "test_name": "TestStagingBrokerPermissions, TestBoundedOutboxReplay, TestProviderReplayGovernance, TestCrossServiceCertificationFlows, TestProviderPrivacyClosureRealProcess, TestVendorArtisanAliasDelegation, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestMiddlewareAuthAndCapabilityPolicy, TestProviderReplayRealProcess, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess",
+      "test_name": "TestStagingBrokerPermissions, TestBoundedOutboxReplay, TestProviderReplayGovernance, TestCrossServiceCertificationFlows, TestProviderPrivacyClosureRealProcess, TestVendorArtisanAliasDelegation, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestMiddlewareAuthAndCapabilityPolicy, TestProviderReplayRealProcess, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess, TestStreamStartupReconcilesLostResponse, TestStreamStartupFailureBoundaries, TestVendorCleaningAgencyRealProcess",
       "test_sources": {
         "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
@@ -11406,7 +11412,10 @@
         "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
         "TestConsumerStopAtFirstDelivery": "shared/go/events/jetstream/shutdown_test.go",
         "TestConsumerShutdownDuringDelivery": "shared/go/events/jetstream/shutdown_test.go",
-        "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
+        "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go",
+        "TestStreamStartupReconcilesLostResponse": "shared/go/events/jetstream/stream_startup_test.go",
+        "TestStreamStartupFailureBoundaries": "shared/go/events/jetstream/stream_startup_test.go",
+        "TestVendorCleaningAgencyRealProcess": "tests/e2e/vendor_cleaning_test.go"
       }
     },
     {

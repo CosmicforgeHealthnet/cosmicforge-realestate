@@ -57,3 +57,9 @@ Use [the migration procedure](migration-and-rollback.md) for a pre-cutover rollb
 The shared JetStream consumer registers the subscription completion channel before returning control to the worker. Stop requests are idempotent and all callers wait on that same channel. A cancelled pull cannot release the database or tracing dependencies while a callback is still executing. Unprocessed deliveries stay on the durable for the next worker.
 
 `TestConsumerShutdownDuringDelivery` holds an active handler, calls Stop concurrently, publishes more work and restarts the durable. `TestConsumerStopAtFirstDelivery` closes 32 consumers as they pull an existing message. Both run under the race detector. The property maintenance process test also checks graceful worker shutdown after refund readback.
+
+## Stream creation and lost replies
+
+A worker must confirm its configured JetStream stream before it reports ready. For a timeout during the idempotent create-or-update request, the shared client retries the identical configuration at most twice. Each attempt has a five-second limit. The two delays are 200 and 400 milliseconds. Caller cancellation or a shorter deadline takes precedence. Configuration errors stop startup immediately. Unconfirmed startup fails after the final attempt.
+
+`TestStreamStartupReconcilesLostResponse` uses a real broker and reconciles a deliberately lost acknowledgement without losing the retained event. `TestStreamStartupFailureBoundaries` checks bounded retries, refusal, cancellation and timeout. The cleaning-agency process test starts the Notification worker with the other services and still requires its readiness response.

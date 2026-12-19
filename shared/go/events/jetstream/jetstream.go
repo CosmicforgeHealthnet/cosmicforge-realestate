@@ -138,7 +138,7 @@ func (c *Conn) EnsureStream(ctx context.Context, sc StreamConfig) error {
 	if sc.Replicas <= 0 {
 		sc.Replicas = 1
 	}
-	_, err := c.js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
+	config := jetstream.StreamConfig{
 		Name:       sc.Name,
 		Subjects:   sc.Subjects,
 		Storage:    jetstream.FileStorage,
@@ -146,7 +146,38 @@ func (c *Conn) EnsureStream(ctx context.Context, sc StreamConfig) error {
 		MaxAge:     sc.MaxAge,
 		Duplicates: sc.DuplicateWindow,
 		Replicas:   sc.Replicas,
+	}
+	return ensureStreamWithRetry(ctx, func(attempt context.Context) error {
+		_, err := c.js.CreateOrUpdateStream(attempt, config)
+		return err
 	})
+}
+
+// A stream may already exist when its acknowledgement times out. Reconcile
+// the same stream configuration again, never delete data or report ready
+// without confirmation. A worker signal or shorter caller deadline wins.
+func ensureStreamWithRetry(ctx context.Context, apply func(context.Context) error) error {
+	const attempts = 3
+	var err error
+	for i := range attempts {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		attempt, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err = apply(attempt)
+		cancel()
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err == nil || (!errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, nats.ErrTimeout)) || i == attempts-1 {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Duration(i+1) * 200 * time.Millisecond):
+		}
+	}
 	return err
 }
 

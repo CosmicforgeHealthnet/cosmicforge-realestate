@@ -8,6 +8,8 @@ The canonical public prefix is `/api/v1/vendor-artisan`. Preserve the legacy pre
 
 ### Staging evidence and next checks
 
+[Replacement build 1336c5c](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50456419615) passed Architecture, Security, Contracts and Images. The module tests and all 39 platform process tests passed. Notification timed out waiting for broker confirmation during cleaning-agency startup. The Backend workflow failed. Stream setup now retries only lost or late acknowledgements and still requires a successful broker response.
+
 [Pre-cutover revision 113a917](vendor-artisan/checkpoint-113a917.json) passed all five workflows. The verified tests covered the corrected role and category status during withdrawal, matching the current rental inspection in Admin and Payment, one dispute acknowledged by the buyer, and all four 100-request contention checks. The module and image were then renamed in the source tree. Runtime identity, session issuer and database stay unchanged.
 
 Use [the staging handoff](vendor-artisan-staging.md) to verify the candidate. A deployment and all external activation decisions are outside this build.
