@@ -178,7 +178,8 @@ jobs:
   processes:
     name: process suite (${{ matrix.suite }})
     runs-on: ubuntu-latest
-    needs: [test]
+    # Dedicated runner, broker, databases and fresh binaries. The final job
+    # requires every module and both suites on this exact checkout.
     strategy:
       fail-fast: false
       matrix:
@@ -234,10 +235,17 @@ jobs:
   e2e:
     name: end-to-end (all foundation components as processes)
     runs-on: ubuntu-latest
-    needs: [processes]
+    needs: [lint, architecture, sqlc, test, processes]
     if: always()
     steps:
-      - name: Require both process suites
+      - name: Require all modules and both process suites
         env:
-          RESULT: ${{ needs.processes.result }}
-        run: test "$RESULT" = success
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = json.loads(os.environ["RESULTS"])
+          expected = {"lint", "architecture", "sqlc", "test", "processes"}
+          if set(results) != expected or any(job["result"] != "success" for job in results.values()):
+              raise SystemExit("Required Backend checks failed, skipped or missing")
+          PY

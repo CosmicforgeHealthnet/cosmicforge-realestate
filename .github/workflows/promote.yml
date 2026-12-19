@@ -7,6 +7,7 @@ name: Promote to production
 on:
   workflow_dispatch:
     inputs:
+      staging_sha: {description: "Full staging commit with complete Backend evidence and twelve digests", required: true, type: string}
       api_gateway_digest: {description: "api-gateway digest (sha256:...)", required: true}
       verification_service_digest: {description: "verification-service digest", required: true}
       media_document_service_digest: {description: "media-document-service digest", required: true}
@@ -14,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   packages: write
 
 env:
@@ -24,6 +26,21 @@ jobs:
     runs-on: ubuntu-latest
     environment: production # requires reviewer approval
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require complete staging evidence before registry access
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGING_SHA: ${{ inputs.staging_sha }}
+        run: |
+          set -euo pipefail
+          python -m pip install PyYAML==6.0.3
+          python scripts/ci/provider-evidence.py "$STAGING_SHA" "$RUNNER_TEMP/verified" --require-complete
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -32,6 +49,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify and tag certified digests
         env:
+          STAGING_SHA: ${{ inputs.staging_sha }}
           D_API_GATEWAY: ${{ inputs.api_gateway_digest }}
           D_VERIFICATION_SERVICE: ${{ inputs.verification_service_digest }}
           D_MEDIA_DOCUMENT_SERVICE: ${{ inputs.media_document_service_digest }}
@@ -39,17 +57,40 @@ jobs:
         run: |
           set -euo pipefail
           out=production-digests.env
-          echo "# promoted by run ${GITHUB_RUN_ID}" > "$out"
+          manifest="$RUNNER_TEMP/verified/$STAGING_SHA.env"
+          # The collector has verified the keys and hex digests. Never source
+          # an artifact as shell code. Preserve the four operator confirmations.
+          declare -A digests=()
+          while IFS='=' read -r key digest; do
+            [[ -z "$key" || "$key" == "#"* ]] && continue
+            [[ "$key" =~ ^[A-Z_]+_DIGEST$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+            base="${key%_DIGEST}"
+            var="D_$base"
+            if [[ -v "$var" && "${!var}" != "$digest" ]]; then
+              echo "::error::Confirmation differs for $key"
+              exit 1
+            fi
+            c="$(echo "$base" | tr 'A-Z_' 'a-z-')"
+            digests["$c"]="$digest"
+          done < "$manifest"
+          [[ "${#digests[@]}" -eq 12 ]]
           for c in api-gateway verification-service media-document-service notification-service; do
-            var="D_$(echo "$c" | tr 'a-z-' 'A-Z_')"
-            digest="${!var}"
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::$c: invalid digest"; exit 1; }
+            [[ -n "${digests[$c]:-}" ]]
+          done
+          # Finish every comparison before writing the first tag.
+          for c in "${!digests[@]}"; do
+            digest="${digests[$c]}"
             image="$IMAGE_PREFIX/$c"
             docker buildx imagetools inspect "$image@$digest" > /dev/null
             staging="$(docker buildx imagetools inspect "$image:staging" --format '{{json .Manifest}}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')"
             if [ "$staging" != "$digest" ]; then
               echo "::error::$c: $digest is not the digest certified on :staging ($staging)"; exit 1
             fi
+          done
+          echo "# promoted by run ${GITHUB_RUN_ID} from $STAGING_SHA" > "$out"
+          for c in "${!digests[@]}"; do
+            image="$IMAGE_PREFIX/$c"
+            digest="${digests[$c]}"
             docker buildx imagetools create --tag "$image:production-${GITHUB_RUN_NUMBER}" "$image@$digest"
             echo "$(echo "$c" | tr 'a-z-' 'A-Z_')_DIGEST=$digest" >> "$out"
           done

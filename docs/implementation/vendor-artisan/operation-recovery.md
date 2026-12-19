@@ -51,3 +51,9 @@ LIMIT 50
 The shared worker tries the named PostgreSQL session advisory lock at startup and every 15 seconds. A second replica skips a held lease. PostgreSQL releases it when the session ends. Each step owns its business conditions, transactions and row-level retry rules. Cleanup queries skip locked rows for a later pass. Failed steps do not suppress later steps. The signed Admin worker-observations readback exposes attempts, failures, consecutive failures, duration and last success or failure time. Investigate sustained failures and overdue work at the owning workflow. Retry only through its authorized operation. A successful sweep is not proof of an external action.
 
 Use [the migration procedure](migration-and-rollback.md) for a pre-cutover rollback. Once a publication position or terminal review exists, migration 202 refuses to discard it. Retain the additive tables and trigger when rolling back binaries. Preserve the original database, outbox, broker stream, legacy IDs and review evidence before any recovery.
+
+## Consumer shutdown
+
+The shared JetStream consumer registers the subscription completion channel before returning control to the worker. Stop requests are idempotent and all callers wait on that same channel. A cancelled pull cannot release the database or tracing dependencies while a callback is still executing. Unprocessed deliveries stay on the durable for the next worker.
+
+`TestConsumerShutdownDuringDelivery` holds an active handler, calls Stop concurrently, publishes more work and restarts the durable. `TestConsumerStopAtFirstDelivery` closes 32 consumers as they pull an existing message. Both run under the race detector. The property maintenance process test also checks graceful worker shutdown after refund readback.

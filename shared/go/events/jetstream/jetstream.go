@@ -202,17 +202,15 @@ type Failure struct {
 
 // Consumer is a running consumer.
 type Consumer struct {
-	cc   jetstream.ConsumeContext
-	wg   sync.WaitGroup
-	once sync.Once
+	cc     jetstream.ConsumeContext
+	closed <-chan struct{}
+	once   sync.Once
 }
 
 // Stop stops fetching and waits for in-flight handlers.
 func (c *Consumer) Stop() {
-	c.once.Do(func() {
-		c.cc.Stop()
-		c.wg.Wait()
-	})
+	c.once.Do(c.cc.Stop)
+	<-c.closed
 }
 
 // Consume starts a durable consumer. Messages that fail to decode are
@@ -250,17 +248,16 @@ func (c *Conn) Consume(ctx context.Context, cfg ConsumerConfig, h events.Handler
 	if err != nil {
 		return nil, err
 	}
-	out := &Consumer{}
 	cc, err := cons.Consume(func(m jetstream.Msg) {
-		out.wg.Add(1)
-		defer out.wg.Done()
 		c.handle(m, cfg, h)
 	})
 	if err != nil {
 		return nil, err
 	}
-	out.cc = cc
-	return out, nil
+	// Stop requests cancellation asynchronously. Subscribe to the completion
+	// signal before exposing Stop so a delivery entering the callback cannot
+	// race a zero-count WaitGroup or use dependencies after shutdown.
+	return &Consumer{cc: cc, closed: cc.Closed()}, nil
 }
 
 func (c *Conn) handle(m jetstream.Msg, cfg ConsumerConfig, h events.Handler) {

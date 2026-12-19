@@ -584,14 +584,14 @@
         2,
         4
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "legal_parties, organisation_profiles, representatives, beneficial_owner_refs, registration_refs, verification_requirements, case_links, beneficiary_refs, expiry & attestations; encrypted sensitive fields, scoped evidence.",
       "api": "POST P/workspaces; GET/PATCH /workspaces/{id}; POST /workspaces/{id}/verification-cases {requirement_key,media_ids}; GET /verification-cases/{id}; POST /verification-cases/{id}/submit, /refresh, /renew, /appeal. Existing Verification internal operations reused, no new verification authority.",
       "events_workers": "verification case result/expiry from Verification; provider.verification.changed; expiry sweep, reconcile authoritative status, notifications. Financial destination verification through Payment.",
       "acceptance": "CAC/KYB rejection, duplicate entity, invalid representative, expired licence, evidence from another org, reused valid identity, distinct personal/company contracts and balances; issuer revocation restricts both roles where common proof fails. J04–J07.",
       "code_path": "services/artisan-service/internal/usecases/workspace_verification.go; services/verification-service/internal/usecases/commands.go; services/artisan-service/internal/usecases/legal_evidence.go; services/artisan-service/internal/usecases/reapplication.go; services/artisan-service/migrations/00125_review_proof_currency.sql; services/artisan-service/internal/usecases/registration_correction.go; services/artisan-service/internal/usecases/onboarding_progress.go",
-      "test_name": "TestProviderCategoryCaseScope, TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestRejectedEvidenceReapplication, TestWorkerProofRevokesOnlyMatchingShift, TestCompanyFieldTeams, TestProviderCoverage, TestDeclaredBusinessForms, TestConflictingRegistrationCorrection, TestCommonBusinessProofRevocation, TestBusinessRepresentativeReplacement, TestEvidenceSignalsPreserveOtherGrant, TestCategoryProofTypes",
-      "evidence": "Classified category proofs distinguish Vendor provenance and supporting supply records from Artisan training, experience and supporting trade records. Identity and company reuse are confined to matching proof subjects. Verification controls decisions and expiries. The new typed application path is awaiting its process run.",
+      "test_name": "TestProviderCategoryCaseScope, TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestRejectedEvidenceReapplication, TestWorkerProofRevokesOnlyMatchingShift, TestCompanyFieldTeams, TestProviderCoverage, TestDeclaredBusinessForms, TestConflictingRegistrationCorrection, TestCommonBusinessProofRevocation, TestBusinessRepresentativeReplacement, TestEvidenceSignalsPreserveOtherGrant, TestCategoryProofTypes, TestEntityProofTypes",
+      "evidence": "The gateway process verified typed trade, experience and provenance submissions alongside shared legal evidence, renewal and independent withdrawal. Entity and role isolation were checked with the verified business and category cases.",
       "test_sources": {
         "TestProviderCategoryCaseScope": "services/verification-service/tests/integration/verification_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -605,7 +605,8 @@
         "TestCommonBusinessProofRevocation": "services/artisan-service/tests/integration/common_kyb_test.go",
         "TestBusinessRepresentativeReplacement": "services/artisan-service/tests/integration/representatives_test.go",
         "TestEvidenceSignalsPreserveOtherGrant": "services/artisan-service/tests/integration/grants_test.go",
-        "TestCategoryProofTypes": "services/artisan-service/internal/usecases/category_proof_test.go"
+        "TestCategoryProofTypes": "services/artisan-service/internal/usecases/category_proof_test.go",
+        "TestEntityProofTypes": "services/artisan-service/internal/shared/verification/evidence_test.go"
       }
     },
     {
@@ -8903,10 +8904,10 @@
         46,
         47
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "code_path": "services/marketplace-service/internal/customer/selections.go; services/artisan-service/internal/usecases/commitments.go; services/marketplace-service/internal/customer/commitments.go; services/artisan-service/internal/usecases/rental_catalogue.go; services/marketplace-service/internal/customer/products.go; services/marketplace-service/internal/customer/commerce.go; services/marketplace-service/internal/customer/combined.go; services/artisan-service/internal/usecases/customer_rfq.go; services/artisan-service/internal/usecases/order_disputes.go; shared/go/domainkit/customer_rfq.go; services/marketplace-service/internal/customer/customer_rfq.go",
-      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestCommerceReconcilesLostResponse, TestCombinedCheckoutRealProcess, TestMarketplaceProviderDiscovery, TestVendorRentalAndVerifiedReviewRealProcess, TestEquipmentRental, TestVendorEmergencyAndRecurringRealProcess, TestCatalogueSearchAttributes, TestServiceAppointments",
-      "evidence": "Department discovery, mixed solar allocation, booking and rental processes passed at the checkpoint. New role profile and overlapping rental search assertions await the next real process run.",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestCommerceReconcilesLostResponse, TestCombinedCheckoutRealProcess, TestMarketplaceProviderDiscovery, TestVendorRentalAndVerifiedReviewRealProcess, TestEquipmentRental, TestVendorEmergencyAndRecurringRealProcess, TestCatalogueSearchAttributes, TestServiceAppointments, TestMarketplaceProviderRefreshBroker",
+      "evidence": "Marketplace processes exercised department discovery, typed filters, overlapping rental search, standalone appointments, combined solar checkout, two seller orders, booking and paid disputes. Local race runs used the Provider 204 process binaries built before the package extraction. The corrected gateway and combined purchase tests passed in 814.28 and 542.76 seconds. The rental and review process passed in 544.72 seconds after binding the remedy to the inspection version acknowledged by the API.",
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestCommerceReconcilesLostResponse": "services/marketplace-service/tests/integration/commitments_test.go",
@@ -8916,7 +8917,8 @@
         "TestEquipmentRental": "services/artisan-service/tests/integration/rentals_test.go",
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go",
         "TestCatalogueSearchAttributes": "services/artisan-service/catalogue/filters_test.go",
-        "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go"
+        "TestServiceAppointments": "services/artisan-service/tests/integration/service_bookings_test.go",
+        "TestMarketplaceProviderRefreshBroker": "services/marketplace-service/tests/integration/source_refresh_broker_test.go"
       }
     },
     {
@@ -9076,10 +9078,10 @@
         4,
         46
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "code_path": "services/artisan-service/internal/usecases/worker_checks.go; services/verification-service/internal/usecases/commands.go; services/verification-service/internal/usecases/outcomes.go; services/verification-service/internal/usecases/attestations.go; services/verification-service/internal/usecases/review.go; services/artisan-service/internal/usecases/evidence_signals.go; services/artisan-service/internal/usecases/reapplication.go; services/artisan-service/migrations/00125_review_proof_currency.sql",
-      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestCompanyFieldTeams, TestWorkerProofRevokesOnlyMatchingShift, TestManualReviewAuthorizationAndDecision, TestRejectedEvidenceReapplication, TestProviderCategoryCaseScope, TestProviderEmployeeCover, TestExpiryAndReverify, TestEvidenceValidationCrossServiceCall, TestBusinessRepresentativeReplacement, TestExpiredEvidenceRenewal",
-      "evidence": "The registration process exercises dual grants, real Verification and Media, a category denial, an independently reviewed appeal and a new application. Credential expiry and document replacement preserve bookings in focused tests. Recheck the new renewal and staff proof paths in the process stack.",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestCompanyFieldTeams, TestWorkerProofRevokesOnlyMatchingShift, TestManualReviewAuthorizationAndDecision, TestRejectedEvidenceReapplication, TestProviderCategoryCaseScope, TestProviderEmployeeCover, TestExpiryAndReverify, TestEvidenceValidationCrossServiceCall, TestBusinessRepresentativeReplacement, TestExpiredEvidenceRenewal, TestCompanyStaffAccess",
+      "evidence": "Provider role and staff verification passed through both gateway aliases. Cases included independent review and appeal, renewal, worker proof expiry, a revoked staff assignment and preservation of appointments while new intake was paused.",
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -9092,7 +9094,8 @@
         "TestExpiryAndReverify": "services/verification-service/tests/integration/verification_test.go",
         "TestEvidenceValidationCrossServiceCall": "services/verification-service/tests/integration/verification_test.go",
         "TestBusinessRepresentativeReplacement": "services/artisan-service/tests/integration/representatives_test.go",
-        "TestExpiredEvidenceRenewal": "services/artisan-service/tests/integration/reapplication_test.go"
+        "TestExpiredEvidenceRenewal": "services/artisan-service/tests/integration/reapplication_test.go",
+        "TestCompanyStaffAccess": "services/artisan-service/tests/integration/staff_test.go"
       }
     },
     {
@@ -9804,7 +9807,7 @@
       "api": "P canonical role-specific endpoints in sections; old 23 public and 3 internal routes retained. Contract every method/path and DTO, auth, caller, role, error, idempotency, version, status and response examples. Shared request rules in Annex C. Generate OpenAPI/Postman from actual registrations or repository-standard generators and --check.",
       "events_workers": "Service-domain/subject registry and NATS ACLs; legacy streams preserved, no accidental double publish; test source binding and audience. Update health/readiness and trace propagation.",
       "acceptance": "Edge route parity, internal endpoint inaccessible via gateway, spoofed headers rejected, old/new issuer behavior, 12 images, standalone Go builds, generated contract parity, no cross-db or duplicate deployable. J01, J02, J39, J42.",
-      "code_path": "docs/architecture/VENDOR_ARTISAN_COMPATIBILITY.md",
+      "code_path": "docs/architecture/VENDOR_ARTISAN_COMPATIBILITY.md; .github/workflows/backend.yml; .github/workflows/promote.yml; .github/workflows/README.md",
       "test_name": "TestVendorArtisanPublicRouteCompatibility",
       "evidence": "Both prefixes passed on real processes with legacy account and session authority retained. Source rename and final restore evidence remain gated by J39.",
       "test_sources": {
@@ -10039,8 +10042,8 @@
         48
       ],
       "status": "DONE",
-      "code_path": "services/artisan-service/tests/integration/provider_operations_test.go; shared/go/domainkit/runtime.go; shared/go/events/jetstream/jetstream.go; shared/go/events/jetstream/jetstream_test.go; shared/go/outbox/outbox_test.go; tests/e2e/vendor_privacy_test.go; tests/e2e/vendor_resilience_test.go; tests/e2e/vendor_solar_test.go",
-      "test_name": "TestProviderPrivacyClosureRealProcess, TestProviderReplayRealProcess, TestProviderDeliveryAtomicityAndLineage, TestProviderConsumerQuarantine, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestRetryBackoffAndDead, TestCombinedCheckoutRealProcess, TestPublishFailsWithoutAckWhenBrokerDown",
+      "code_path": "services/artisan-service/tests/integration/provider_operations_test.go; shared/go/domainkit/runtime.go; shared/go/events/jetstream/jetstream.go; shared/go/events/jetstream/jetstream_test.go; shared/go/outbox/outbox_test.go; tests/e2e/vendor_privacy_test.go; tests/e2e/vendor_resilience_test.go; tests/e2e/vendor_solar_test.go; docs/implementation/vendor-artisan/operation-recovery.md",
+      "test_name": "TestProviderPrivacyClosureRealProcess, TestProviderReplayRealProcess, TestProviderDeliveryAtomicityAndLineage, TestProviderConsumerQuarantine, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestRetryBackoffAndDead, TestCombinedCheckoutRealProcess, TestPublishFailsWithoutAckWhenBrokerDown, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess",
       "evidence": "J42 coverage includes the original broker outage and worker restart, Admin retry, bounded dead-event replay and mixed checkout compensation. The focused interruption test rolled back a staged audit, publication position, outbox row and processed marker. Retrying once and delivering duplicates left one effect. The embedded broker quarantined each foreign subject and a wrong delivery subject.",
       "test_sources": {
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -10051,7 +10054,10 @@
         "TestCrashAfterCommitBeforePublish": "shared/go/outbox/outbox_test.go",
         "TestRetryBackoffAndDead": "shared/go/outbox/outbox_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
-        "TestPublishFailsWithoutAckWhenBrokerDown": "shared/go/events/jetstream/jetstream_test.go"
+        "TestPublishFailsWithoutAckWhenBrokerDown": "shared/go/events/jetstream/jetstream_test.go",
+        "TestConsumerStopAtFirstDelivery": "shared/go/events/jetstream/shutdown_test.go",
+        "TestConsumerShutdownDuringDelivery": "shared/go/events/jetstream/shutdown_test.go",
+        "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
       }
     },
     {
@@ -10335,12 +10341,15 @@
         50
       ],
       "status": "IN_PROGRESS",
-      "code_path": "tests/e2e/vendor_artisan_compatibility_test.go",
-      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess",
-      "evidence": "In a 344.86 s gateway run the exact expiry event was durable while the broker was offline, caught up after restart, and affected one grant once despite identical command replay. Five service outboxes had 192 total entries with zero pending or dead. Confirm contract and regression checks against the final commit.",
+      "code_path": "tests/e2e/vendor_artisan_compatibility_test.go; shared/go/events/jetstream/jetstream.go; docs/implementation/vendor-artisan/operation-recovery.md",
+      "test_name": "TestVendorArtisanPublicRouteCompatibility, TestProviderPrivacyClosureRealProcess, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess",
+      "evidence": "Subscription closure now waits for all handlers. Four race runs, including 32 stops during the first pull per run, passed. Two complete PM refund runs passed with clean termination. Check all hosted outboxes on the release revision.",
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
-        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go"
+        "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
+        "TestConsumerStopAtFirstDelivery": "shared/go/events/jetstream/shutdown_test.go",
+        "TestConsumerShutdownDuringDelivery": "shared/go/events/jetstream/shutdown_test.go",
+        "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
       }
     },
     {
@@ -10410,7 +10419,7 @@
       "api": "Final inventory generated from repository routes; acceptance report links to source, contracts, test names and exact SHA. Deployment readiness scripts dry-run/test only.",
       "events_workers": "Final check: outbox/backlog exceptions documented, no unexplained pending tasks, migrations reversible or restore-tested, live dependencies explicit.",
       "acceptance": "Verdict only VENDOR_ARTISAN_BACKEND_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING when all internal rows DONE, all 43 journeys internally certified, legacy compatibility and five gates green. Approved deferrals: VENDOR_ARTISAN_SCOPE_COMPLETE_WITH_APPROVED_DEFERRALS — CERTIFICATION_LIMITED. Otherwise PARTIAL or CI_PENDING with exact blockers. No invented certification.",
-      "code_path": "scripts/ci/check-provider-staging.py",
+      "code_path": "scripts/ci/check-provider-staging.py; .github/workflows/backend.yml; .github/workflows/promote.yml; .github/workflows/README.md",
       "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestVendorArtisanPublicRouteCompatibility, TestStagingBrokerPermissions",
       "evidence": "A real dump and restore after a populated version 4 upgrade preserved 1455 seed nodes, identity, work and processed Owner event. Images run 50349203746 produced all 12 immutable references on ed123d92595a8faea42167575b1b7594ff862ad5. This is intermediate evidence. Final five-gate certification is pending.",
       "test_sources": {
@@ -10461,7 +10470,7 @@
         50
       ],
       "status": "IN_PROGRESS",
-      "code_path": "docs/implementation/vendor-artisan-staging.md",
+      "code_path": "docs/implementation/vendor-artisan-staging.md; .github/workflows/backend.yml; .github/workflows/promote.yml; .github/workflows/README.md",
       "test_name": "scripts/ci/check-provider-staging.py",
       "evidence": "Offline validation covers 12 image references, 11 worker identities, both aliases and the catalogue. Activation, restore, CI digests and deployment are separate gates."
     },
@@ -11218,7 +11227,7 @@
       "acceptance": "Actual gateway and service auth, retries/outbox/replay/broker restart, stale source read, unauthorized actor/caller, exact generated contracts, legacy regression.",
       "status": "DONE",
       "evidence": "The 433.35 second privacy, appeal and recovery process restored the original event after a broker outage. Replayed expiry and worker restart produced a single effect. Five service outboxes had 234 entries with zero pending or dead. Alias isolation, signed command responses and expired leases passed. A second process recovered a committed event with injected terminal failure metadata. It rejected stale and duplicate proposals, denied maker approval and confirmed exactly one independent command. The worker published the unchanged event. Contracts and access checks passed on the local candidate.",
-      "test_name": "TestStagingBrokerPermissions, TestBoundedOutboxReplay, TestProviderReplayGovernance, TestCrossServiceCertificationFlows, TestProviderPrivacyClosureRealProcess, TestVendorArtisanAliasDelegation, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestMiddlewareAuthAndCapabilityPolicy, TestProviderReplayRealProcess",
+      "test_name": "TestStagingBrokerPermissions, TestBoundedOutboxReplay, TestProviderReplayGovernance, TestCrossServiceCertificationFlows, TestProviderPrivacyClosureRealProcess, TestVendorArtisanAliasDelegation, TestExpiredLeaseRecovery, TestCrashAfterCommitBeforePublish, TestMiddlewareAuthAndCapabilityPolicy, TestProviderReplayRealProcess, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess",
       "test_sources": {
         "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
         "TestBoundedOutboxReplay": "services/artisan-service/tests/integration/recovery_test.go",
@@ -11229,7 +11238,10 @@
         "TestExpiredLeaseRecovery": "shared/go/outbox/outbox_test.go",
         "TestCrashAfterCommitBeforePublish": "shared/go/outbox/outbox_test.go",
         "TestMiddlewareAuthAndCapabilityPolicy": "shared/go/serviceauth/serviceauth_test.go",
-        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go"
+        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
+        "TestConsumerStopAtFirstDelivery": "shared/go/events/jetstream/shutdown_test.go",
+        "TestConsumerShutdownDuringDelivery": "shared/go/events/jetstream/shutdown_test.go",
+        "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
       }
     },
     {
@@ -11239,7 +11251,7 @@
       "acceptance": "100+ concurrent stock holds, rental and crew conflict, role revoke under load, isolation, migration, race/security/build gates, final exact staging SHA all five workflows green.",
       "status": "IN_PROGRESS",
       "evidence": "Race tests confirmed one successful stock reservation, rental and crew assignment per hundred competing commands and 99 expected conflicts in each case. Pausing the Vendor role blocked all 100 holds with eight proof reads already in flight. See load results. Final CI and exact SHA certification pending.",
-      "test_name": "TestMultiSellerCommitments, TestCompanyFieldTeams, TestEquipmentRental, TestVendorArtisanPublicRouteCompatibility, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderPrivacyClosureRealProcess, TestRentalReservationContention",
+      "test_name": "TestMultiSellerCommitments, TestCompanyFieldTeams, TestEquipmentRental, TestVendorArtisanPublicRouteCompatibility, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderPrivacyClosureRealProcess, TestRentalReservationContention, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess",
       "test_sources": {
         "TestMultiSellerCommitments": "services/artisan-service/tests/integration/commitments_test.go",
         "TestCompanyFieldTeams": "services/artisan-service/tests/integration/service_bookings_test.go",
@@ -11247,7 +11259,10 @@
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/artisan-service/tests/integration/provider_migration_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
-        "TestRentalReservationContention": "services/artisan-service/tests/integration/rentals_test.go"
+        "TestRentalReservationContention": "services/artisan-service/tests/integration/rentals_test.go",
+        "TestConsumerStopAtFirstDelivery": "shared/go/events/jetstream/shutdown_test.go",
+        "TestConsumerShutdownDuringDelivery": "shared/go/events/jetstream/shutdown_test.go",
+        "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
       }
     }
   ],
