@@ -1,5 +1,28 @@
 # Load and conflict results
 
+## Replacement build cff365a
+
+[Tests and artifact hashes](checkpoint-cff365a.json) cover the updated image and module name. Role pause blocked all 100 attempts while eight or more were in flight. All four scenarios passed the same evidence checks as the original component. These are measurements from isolated race-enabled runners.
+
+```text
+contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=1.796238848s requests_per_second=55.67 p50=1.676863623s p95=1.715574546s max=1.783208565s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=1.82296145s requests_per_second=54.86 p50=1.690958325s p95=1.745223193s max=1.81721656s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=crew requests=100 outcomes=map[201:1 409:99] elapsed=336.836174ms requests_per_second=296.88 p50=297.845051ms p95=324.088385ms max=334.178763ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=otp requests=12 outcomes=map[200:1 400:11] elapsed=41.424455ms requests_per_second=289.68 p50=36.670246ms p95=41.399087ms max=41.399087ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=80.865121ms requests_per_second=24.73 p50=11.411729ms p95=80.855394ms max=80.855394ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=100 outcomes=map[200:1 409:99] elapsed=1.702678966s requests_per_second=58.73 p50=1.661630836s p95=1.691104072s max=1.69878683s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=81.712456ms requests_per_second=24.48 p50=10.783593ms p95=81.702104ms max=81.702104ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=81.0702ms requests_per_second=24.67 p50=11.616722ms p95=81.047656ms max=81.047656ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=82.153082ms requests_per_second=24.34 p50=11.246892ms p95=82.119638ms max=82.119638ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=rental requests=2 outcomes=map[200:1 409:1] elapsed=88.006825ms requests_per_second=22.73 p50=11.794673ms p95=87.994368ms max=87.994368ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=emergency-follow-up requests=12 outcomes=map[200:1 409:11] elapsed=26.904667ms requests_per_second=446.02 p50=21.672138ms p95=26.822344ms max=26.822344ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=crew requests=100 outcomes=map[201:1 409:99] elapsed=347.888657ms requests_per_second=287.45 p50=304.292231ms p95=334.842511ms max=338.822777ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=stock requests=100 outcomes=map[200:1 409:99] elapsed=1.812542399s requests_per_second=55.17 p50=1.682887329s p95=1.738195729s max=1.807960207s os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=gateway_stock requests=100 outcomes=map[201:1 409:99] elapsed=532.394126ms requests_per_second=187.83 p50=514.907795ms p95=530.12387ms max=531.756939ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+contention=gateway_coupon requests=2 outcomes=map[200:1 409:1] elapsed=199.600949ms requests_per_second=10.02 p50=155.272942ms p95=199.542378ms max=199.542378ms os=linux arch=amd64 cpus=4 gomaxprocs=4
+```
+
+
 ## Staging 113a917
 
 The [same-SHA record](checkpoint-113a917.json) includes the four contention scenarios. Stock, equipment and crew each admitted one claimant and rejected the remaining 99. The role-pause run admitted none. Median, p95 and maximum duration are for the observed test machine and include contention. These results provide no estimate of production capacity.

@@ -2,11 +2,15 @@
 
 ## Session handoff, 19 December 2026
 
-This is a partial implementation on `staging`. Read [the specification](../specifications/vendor-artisan-master-backend-v1.1.md), [the working matrix](vendor-artisan-requirements-matrix.json) and [the compatibility plan](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) before continuing. The [human-readable matrix](vendor-artisan-requirements-matrix.md) links all 428 groups to their source clauses. 423 groups have local evidence for the stated scope and 5 are in progress. J01, J02, J03, J04, J05, J06, J07, J08, J09, J10, J11, J12, J13, J14, J15, J16, J17, J18, J19, J20, J21, J22, J23, J24, J25, J26, J27, J28, J29, J30, J31, J32, J33, J34, J35, J36, J37, J38, J39, J40, J41 and J42 have local acceptance evidence. J43 is still in progress. These counts describe the working tree and have no final CI attestation. A passing feature test does not certify a whole journey.
+The [staging build](vendor-artisan/checkpoint-cff365a.json) passed all 43 journeys and five workflows. The [acceptance matrix](vendor-artisan-requirements-matrix.md) records 426 of 428 groups as verified. Checking the original V5.0 bullets and issuing the final verdict remain open. See the [certification record](vendor-artisan/final-backend-certification.md) for the evidence and exact limits.
+
+Use the [specification](../specifications/vendor-artisan-master-backend-v1.1.md), [machine-readable matrix](vendor-artisan-requirements-matrix.json) and [compatibility register](../architecture/VENDOR_ARTISAN_COMPATIBILITY.md) for further review.
 
 The canonical public prefix is `/api/v1/vendor-artisan`. Preserve the legacy prefix and service identity during the compatibility window. The Provider source is in `services/vendor-artisan-service`. The two web clients are in `apps/artisan/web` and `apps/marketplace/web`. The source catalogue lives in `services/vendor-artisan-service/catalogue/provider-taxonomy-1.1.0.json`. Use the Provider migration command's `catalogue --dry-run` and `catalogue --apply` after database migrations. Production publication still requires approved Admin policy and seller eligibility.
 
 ### Staging evidence and next checks
+
+The [replacement build](vendor-artisan/checkpoint-cff365a.json) passed all five workflows with 1,266 top-level tests and all twelve matching images. The 46 process tests include the component directory check. All 43 journeys have passing test evidence. VA55-02 and VA56-T still require the original V5.0 bullet review. The strict handoff report keeps these items open. No host rollout, live integration or promotion took place.
 
 [Replacement build 1336c5c](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50456419615) passed Architecture, Security, Contracts and Images. The module tests and all 39 platform process tests passed. Notification timed out waiting for broker confirmation during cleaning-agency startup. The Backend workflow failed. Stream setup now retries only lost or late acknowledgements and still requires a successful broker response.
 

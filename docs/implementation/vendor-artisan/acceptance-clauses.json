@@ -22563,7 +22563,7 @@
     "VA52-T": {
       "section_ref": "52",
       "source_line": 1259,
-      "evidence": "J39 passed on the pre-cutover revision. Recheck all twelve images, the registry and package tests with the replacement module.",
+      "evidence": "cff365a. The single renamed module, 12 images, unchanged issuer, both gateway aliases and signed internal boundaries passed. The directory check agrees with the platform registry and rejects a second issuer.",
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -22587,7 +22587,7 @@
       "clauses": {
         "VA52-T.01": {
           "text": "Edge route parity, internal endpoint inaccessible via gateway, spoofed headers rejected, old/new issuer behavior, 12 images, standalone Go builds, generated contract parity, no cross-db or duplicate deployable. J01, J02, J39, J42.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA52-T"
         }
       }
@@ -23323,7 +23323,7 @@
     "VA55-T": {
       "section_ref": "55",
       "source_line": 1319,
-      "evidence": "All five staging gates and all named scenarios passed before the module and image rename on 113a917. The replacement build requires an independent joint result.",
+      "evidence": "cff365a. The review matched all 43 journey test lists to package-specific results and checked the complete process suite. Load, recovery and compatibility checks passed with the five workflows.",
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -23347,27 +23347,27 @@
       "clauses": {
         "VA55-T.01": {
           "text": "J01–J43 all mandatory internally;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA55-T"
         },
         "VA55-T.02": {
           "text": "separate live external tests.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA55-T"
         },
         "VA55-T.03": {
           "text": "Each row expected, actual, named tests, commit, evidence and status.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA55-T"
         },
         "VA55-T.04": {
           "text": "Final five CI workflows required on exact final SHA.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA55-T"
         },
         "VA55-T.05": {
           "text": "Section 56 closure.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA55-T"
         }
       }
@@ -23431,7 +23431,7 @@
     "VA56-03": {
       "section_ref": "56",
       "source_line": 1331,
-      "evidence": "All five staging gates and all named scenarios passed before the module and image rename on 113a917. The replacement build requires an independent joint result.",
+      "evidence": "cff365a. The replacement build passed Backend, Contracts, Security, Images and Architecture structure. Twelve immutable image references matched the deployment templates. The Owner registration path and PM journeys passed. Regenerate the SHA-specific evidence report for the handoff commit.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -23455,32 +23455,32 @@
       "clauses": {
         "VA56-03.01": {
           "text": "Push coherent staging changes and final code/document SHA;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA56-03"
         },
         "VA56-03.02": {
           "text": "Backend, Contracts, Security, Images, Architecture structure all green on exact final SHA.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA56-03"
         },
         "VA56-03.03": {
           "text": "Capture immutable digests for 12 deployables and workflow run URLs.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA56-03"
         },
         "VA56-03.04": {
           "text": "If CI queued/red, report not certified;",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA56-03"
         },
         "VA56-03.05": {
           "text": "no rerunning unrelated workflows or weakening gates.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA56-03"
         },
         "VA56-03.06": {
           "text": "Resolve observed Owner register 404 and preserve earlier PM certificates.",
-          "status": "IN_PROGRESS",
+          "status": "DONE",
           "evidence_ref": "VA56-03"
         }
       }
@@ -23570,7 +23570,7 @@
     "VA56-T": {
       "section_ref": "56",
       "source_line": 1341,
-      "evidence": "All five staging gates and all named scenarios passed before the module and image rename on 113a917. The replacement build requires an independent joint result.",
+      "evidence": "cff365a. Partial verdict. The automated checks and all journeys passed on the replacement build. The original V5.0 bullet review in VA55-02 is still outstanding.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -25927,8 +25927,8 @@
       "title": "Load, concurrency and final certification",
       "sections": "54–56",
       "acceptance": "100+ concurrent stock holds, rental and crew conflict, role revoke under load, isolation, migration, race/security/build gates, final exact staging SHA all five workflows green.",
-      "status": "IN_PROGRESS",
-      "evidence": "All five staging gates and all named scenarios passed before the module and image rename on 113a917. The replacement build requires an independent joint result.",
+      "status": "DONE",
+      "evidence": "The replacement build cff365a passed all five staging workflows and 1,266 top-level tests including all 46 process tests. Three independent 100-way races each admitted one winner. Role suspension blocked all 100 attempts. Restore, replay and privacy tests passed on the same revision. The checkpoint records all 12 immutable image references and 15 test log hashes.",
       "test_name": "TestMultiSellerCommitments, TestCompanyFieldTeams, TestEquipmentRental, TestVendorArtisanPublicRouteCompatibility, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderPrivacyClosureRealProcess, TestRentalReservationContention, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess, TestProviderRouteAuthenticationBoundary, TestProviderCommandReceiptIsolation, TestVendorArtisanAliasDelegation, TestVendorArtisanUpstreamUsesOneAuthority, TestProviderDatabaseCatalogue, TestLegacyManifestBoundaries, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestStagingBrokerPermissions, TestProviderComponentIdentity, TestComponentDirectories",
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",

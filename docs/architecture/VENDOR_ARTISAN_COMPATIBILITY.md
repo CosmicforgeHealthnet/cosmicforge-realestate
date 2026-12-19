@@ -19,7 +19,7 @@ Use the existing service and database identities for rollback of the binaries. T
 
 ## Cutover evidence
 
-The [pre-cutover record](../implementation/vendor-artisan/checkpoint-113a917.json) covers five successful workflows, including twelve images, populated upgrade and restore through migration 204, bounded replay, owner event delivery, both gateway aliases and source integration. The [registry](../../shared/go/platform/platform.go) maps the issuer to the new module. The image name is rejected as a second issuer. A separate set of five workflows must verify the renamed build before handoff.
+The [pre-cutover record](../implementation/vendor-artisan/checkpoint-113a917.json) covers five successful workflows, including twelve images, populated upgrade and restore through migration 204, bounded replay, owner event delivery, both gateway aliases and source integration. The [registry](../../shared/go/platform/platform.go) maps the issuer to the new module. The image name is rejected as a second issuer. The [replacement build](../implementation/vendor-artisan/checkpoint-cff365a.json) passed all five workflows with twelve image digests on cff365a. Repeat that verification on the final candidate.
 
 | Surface | Through 113a917 | Current source |
 | --- | --- | --- |

@@ -2,6 +2,8 @@
 
 **PARTIAL**. These checks cover source configuration and disposable tests. No host rollout, live activation or production promotion is authorized.
 
+The [replacement build](checkpoint-cff365a.json) verified the updated image and all 46 process tests. [The certification record](final-backend-certification.md) lists the outstanding original-source review. Production promotion stays disabled by the completeness check until those requirements close.
+
 ## Candidate checks
 
 Use the [staging operator guide](../vendor-artisan-staging.md) to validate Compose and collect evidence. Compare all eleven [migration histories](../vendor-artisan-inventory.json), then use the [recovery procedure](migration-and-rollback.md). A candidate needs the [five push workflows](../../../.github/workflows), matching manifest header, exactly twelve digests, the journey report and operator review of outstanding delivery and financial exceptions.

@@ -2,7 +2,13 @@
 
 **Verdict  PARTIAL**
 
-The recorded evidence covers development checkpoints. A release must have a single staging SHA with all internal requirements and journeys accepted and all five gates successful. No release, host change or activation is recorded here.
+All 43 journeys passed on staging. The matrix accepts 426 of 428 groups. Missing original source text prevents a complete historical scope review and final certification. There has been no deployment, production promotion or live activation.
+
+## Replacement build cff365a
+
+[The verified revision](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/cff365af2f98a20c48071101e747af94718dc561) built a single `vendor-artisan-service` image and kept the `artisan-service` runtime identity. [Its evidence record](checkpoint-cff365a.json) includes the five workflow URLs, twelve immutable digests, fifteen test log hashes, queue observations and load measurements. All 1,266 top-level tests passed. The 46 process tests matched the complete committed inventory. There were no skipped, failed or duplicate results.
+
+All 43 journeys have passing package-specific checks. The review accepted the rename, original route behavior, unchanged database authority, four contention scenarios and recovery tests. The status in the checkpoint reflects the original review before these results arrived.
 
 ## Pre-cutover checkpoint 113a917
 
@@ -48,4 +54,6 @@ The [collector](../../../scripts/ci/provider-evidence.py) checks push runs for B
 
 ## Conditions still open
 
-Review each incomplete group and journey, including source authority, disputed financial outcomes, branch and role isolation, field access during outages and complete project handover. Reconcile all unexpected queue entries and failures. Verify every required scenario on the final revision. Confirm alias and issuer compatibility before any service rename. No test outcome from a different SHA can replace a final failure or missing result. A green build by itself leaves open requirements unresolved.
+The v1.1 source index links all 1,531 clauses across 428 groups. Annex E1 identifies the original 21 Artisan sections but omits their individual bullets. The separate V5.0 Word document was unavailable during review. VA55-02 remains open until those bullets can be checked against the implementation and named tests. VA56-T therefore remains open. The strict collector must report those gaps until the review is complete. A passing build alone cannot certify the release.
+
+Keep the final commit's report and manifest outside the checkout. Verify all five status results again after any source or documentation change. Do not mix image manifests from the old and new repositories.

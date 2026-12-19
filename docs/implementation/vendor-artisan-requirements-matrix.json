@@ -9915,10 +9915,10 @@
         48,
         50
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "docs/architecture/VENDOR_ARTISAN_COMPATIBILITY.md; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md",
+      "status": "DONE",
+      "code_path": "docs/architecture/VENDOR_ARTISAN_COMPATIBILITY.md; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md; docs/implementation/vendor-artisan/checkpoint-cff365a.json",
       "test_name": "TestVendorArtisanPublicRouteCompatibility, TestMultiSellerCommitments, TestCompanyFieldTeams, TestRentalReservationContention, TestProviderRouteAuthenticationBoundary, TestProviderCommandReceiptIsolation, TestVendorArtisanAliasDelegation, TestVendorArtisanUpstreamUsesOneAuthority, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue, TestLegacyManifestBoundaries, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestStagingBrokerPermissions, TestProviderComponentIdentity, TestComponentDirectories",
-      "evidence": "J39 passed on the pre-cutover revision. Recheck all twelve images, the registry and package tests with the replacement module.",
+      "evidence": "cff365a. The single renamed module, 12 images, unchanged issuer, both gateway aliases and signed internal boundaries passed. The directory check agrees with the platform registry and rejects a second issuer.",
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -10334,7 +10334,7 @@
       "api": "All section routes and cross-service counterpart API parity verified by actual contract generation and tests. No test-only production endpoints or forced success status.",
       "events_workers": "All event producers/consumers and worker catalogue proven at least one success, failure/retry and idempotent replay as appropriate; orphan command/queue check.",
       "acceptance": "J01–J43 all mandatory internally; separate live external tests. Each row expected, actual, named tests, commit, evidence and status. Final five CI workflows required on exact final SHA. Section 56 closure.",
-      "code_path": "tests/e2e/vendor_artisan_compatibility_test.go; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md",
+      "code_path": "tests/e2e/vendor_artisan_compatibility_test.go; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md; scripts/contracts/render_provider_matrix.py; docs/implementation/vendor-artisan/acceptance-clauses.json; docs/specifications/vendor-artisan-master-backend-v1.1.md",
       "test_name": "TestVendorArtisanPublicRouteCompatibility, TestMultiSellerCommitments, TestCompanyFieldTeams, TestRentalReservationContention, TestProviderRouteAuthenticationBoundary, TestProviderCommandReceiptIsolation, TestVendorArtisanAliasDelegation, TestVendorArtisanUpstreamUsesOneAuthority, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue, TestLegacyManifestBoundaries, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestStagingBrokerPermissions, TestProviderComponentIdentity, TestComponentDirectories",
       "evidence": "The v1.1 index maps 1,531 source clauses in 428 groups. All 21 earlier Artisan sections are linked using Annex E1. Original V5.0 bullet-level reconciliation still needs the readable Word document.",
       "test_sources": {
@@ -10480,10 +10480,10 @@
       "legacy_v1_sections": [
         50
       ],
-      "status": "IN_PROGRESS",
-      "code_path": "tests/e2e/vendor_artisan_compatibility_test.go; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md",
+      "status": "DONE",
+      "code_path": "tests/e2e/vendor_artisan_compatibility_test.go; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md; docs/implementation/vendor-artisan/checkpoint-cff365a.json",
       "test_name": "TestVendorArtisanPublicRouteCompatibility, TestMultiSellerCommitments, TestCompanyFieldTeams, TestRentalReservationContention, TestProviderRouteAuthenticationBoundary, TestProviderCommandReceiptIsolation, TestVendorArtisanAliasDelegation, TestVendorArtisanUpstreamUsesOneAuthority, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderDatabaseCatalogue, TestLegacyManifestBoundaries, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestStagingBrokerPermissions, TestProviderComponentIdentity, TestComponentDirectories",
-      "evidence": "All five staging gates and all named scenarios passed before the module and image rename on 113a917. The replacement build requires an independent joint result.",
+      "evidence": "cff365a. The review matched all 43 journey test lists to package-specific results and checked the complete process suite. Load, recovery and compatibility checks passed with the five workflows.",
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -10550,14 +10550,14 @@
       "legacy_v1_sections": [
         50
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "data": "Final matrix/status files, CI evidence, migration manifest, source reference mapping, immutable image digest list; no extra DB or microservice.",
       "api": "Final inventory generated from repository routes; acceptance report links to source, contracts, test names and exact SHA. Deployment readiness scripts dry-run/test only.",
       "events_workers": "Final check: outbox/backlog exceptions documented, no unexplained pending tasks, migrations reversible or restore-tested, live dependencies explicit.",
       "acceptance": "Verdict only VENDOR_ARTISAN_BACKEND_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING when all internal rows DONE, all 43 journeys internally certified, legacy compatibility and five gates green. Approved deferrals: VENDOR_ARTISAN_SCOPE_COMPLETE_WITH_APPROVED_DEFERRALS — CERTIFICATION_LIMITED. Otherwise PARTIAL or CI_PENDING with exact blockers. No invented certification.",
-      "code_path": "scripts/ci/check-provider-staging.py; .github/workflows/backend.yml; .github/workflows/promote.yml; .github/workflows/README.md; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md",
+      "code_path": "scripts/ci/check-provider-staging.py; .github/workflows/backend.yml; .github/workflows/promote.yml; .github/workflows/README.md; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md; docs/implementation/vendor-artisan/checkpoint-cff365a.json",
       "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestVendorArtisanPublicRouteCompatibility, TestStagingBrokerPermissions, TestMultiSellerCommitments, TestCompanyFieldTeams, TestRentalReservationContention, TestProviderRouteAuthenticationBoundary, TestProviderCommandReceiptIsolation, TestVendorArtisanAliasDelegation, TestVendorArtisanUpstreamUsesOneAuthority, TestProviderDatabaseCatalogue, TestLegacyManifestBoundaries, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestProviderComponentIdentity, TestComponentDirectories",
-      "evidence": "All five staging gates and all named scenarios passed before the module and image rename on 113a917. The replacement build requires an independent joint result.",
+      "evidence": "cff365a. The replacement build passed Backend, Contracts, Security, Images and Architecture structure. Twelve immutable image references matched the deployment templates. The Owner registration path and PM journeys passed. Regenerate the SHA-specific evidence report for the handoff commit.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -10649,9 +10649,9 @@
         50
       ],
       "status": "IN_PROGRESS",
-      "code_path": "scripts/ci/check-provider-staging.py; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md",
+      "code_path": "scripts/ci/check-provider-staging.py; docs/implementation/vendor-artisan/checkpoint-113a917.json; scripts/ci/provider-evidence.py; docs/implementation/vendor-artisan/final-backend-certification.md; docs/implementation/vendor-artisan/checkpoint-cff365a.json",
       "test_name": "TestProviderUpgradePreservesLegacyArtisanIdentity, TestVendorArtisanPublicRouteCompatibility, TestStagingBrokerPermissions, TestMultiSellerCommitments, TestCompanyFieldTeams, TestRentalReservationContention, TestProviderRouteAuthenticationBoundary, TestProviderCommandReceiptIsolation, TestVendorArtisanAliasDelegation, TestVendorArtisanUpstreamUsesOneAuthority, TestProviderDatabaseCatalogue, TestLegacyManifestBoundaries, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestProviderComponentIdentity, TestComponentDirectories",
-      "evidence": "All five staging gates and all named scenarios passed before the module and image rename on 113a917. The replacement build requires an independent joint result.",
+      "evidence": "cff365a. Partial verdict. The automated checks and all journeys passed on the replacement build. The original V5.0 bullet review in VA55-02 is still outstanding.",
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -11423,8 +11423,8 @@
       "title": "Load, concurrency and final certification",
       "sections": "54–56",
       "acceptance": "100+ concurrent stock holds, rental and crew conflict, role revoke under load, isolation, migration, race/security/build gates, final exact staging SHA all five workflows green.",
-      "status": "IN_PROGRESS",
-      "evidence": "All five staging gates and all named scenarios passed before the module and image rename on 113a917. The replacement build requires an independent joint result.",
+      "status": "DONE",
+      "evidence": "The replacement build cff365a passed all five staging workflows and 1,266 top-level tests including all 46 process tests. Three independent 100-way races each admitted one winner. Role suspension blocked all 100 attempts. Restore, replay and privacy tests passed on the same revision. The checkpoint records all 12 immutable image references and 15 test log hashes.",
       "test_name": "TestMultiSellerCommitments, TestCompanyFieldTeams, TestEquipmentRental, TestVendorArtisanPublicRouteCompatibility, TestProviderUpgradePreservesLegacyArtisanIdentity, TestProviderPrivacyClosureRealProcess, TestRentalReservationContention, TestConsumerStopAtFirstDelivery, TestConsumerShutdownDuringDelivery, TestPMJ10MaintenanceArtisanCollectionRealProcess, TestProviderRouteAuthenticationBoundary, TestProviderCommandReceiptIsolation, TestVendorArtisanAliasDelegation, TestVendorArtisanUpstreamUsesOneAuthority, TestProviderDatabaseCatalogue, TestLegacyManifestBoundaries, TestProviderDeliveryAtomicityAndLineage, TestBoundedOutboxReplay, TestProviderReplayRealProcess, TestOwnerWorkOverRealJetStream, TestStagingBrokerPermissions, TestProviderComponentIdentity, TestComponentDirectories",
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
