@@ -88,7 +88,16 @@ func (s *svc) listJobRequests(provider bool) http.HandlerFunc {
 	}
 }
 
+func (s *svc) invitationEvent(ctx context.Context, tx pgx.Tx, id ids.ID, state string, version int64) error {
+	return s.emit(ctx, tx, "artisan.invitation.changed.v1", "job_request", id, map[string]any{"id": id, "version": version, "state": state})
+}
+
 func (s *svc) jobEvent(ctx context.Context, tx pgx.Tx, id ids.ID, state string, version int64) error {
+	if state == "OPEN" && version == 1 || state == "DECLINED" || state == "EXPIRED" || state == "WITHDRAWN" || state == "CANCELLED" {
+		if err := s.invitationEvent(ctx, tx, id, state, version); err != nil {
+			return err
+		}
+	}
 	return s.emit(ctx, tx, "artisan.job_request.changed.v1", "job_request", id, map[string]any{"id": id, "version": version, "state": state})
 }
 func (s *svc) writeJob(ctx context.Context, tx pgx.Tx, j domainkit.JobRequest) (domainkit.Change, error) {

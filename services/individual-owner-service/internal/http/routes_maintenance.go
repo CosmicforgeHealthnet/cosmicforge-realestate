@@ -27,6 +27,12 @@ func maintenanceRoutes() []Route {
 	req := authz.Do(authz.CapMaintenanceReq)
 	approve := authz.Do(authz.CapMaintenanceApprove)
 	return []Route{
+		Get("/maintenance/{request_id}/cost-share", "readMaintenanceShare", tagMaintenance, "Check the current proposed, accepted or declined tenant allocation", func(c *Call) (domainkit.MaintenanceShare, error) {
+			return c.S.OwnerShare(c.Ctx, c.Subj, mid(c), nil)
+		}),
+		Command("POST", "/maintenance/{request_id}/cost-share", "offerMaintenanceShare", tagMaintenance, "Offer an exact quote split to the current tenant who filed the report", 200, func(c *Call, in *usecases.MaintenanceShareOffer) (domainkit.MaintenanceShare, error) {
+			return c.S.OwnerShare(c.Ctx, c.Subj, mid(c), in)
+		}).SteppedUp(),
 		List("/maintenance", "listMaintenance", tagMaintenance, "Maintenance requests across my properties",
 			func(c *Call, p Page) (pagination.Response[usecases.MaintenanceView], error) {
 				pid, err := c.QueryID("property_id")
@@ -153,6 +159,12 @@ func professionalRoutes() []Route {
 
 func providerInternalRoutes() []Route {
 	return []Route{
+		Get("/resident-issues/{id}/cost-share", "readResidentMaintenanceShare", tagInternal, "Read an offer as the current reporting tenant", func(c *Call) (domainkit.MaintenanceShare, error) {
+			return c.S.ResidentShare(c.Ctx, c.Subj, c.ID("id"), nil)
+		}).Internal(),
+		Command("POST", "/resident-issues/{id}/cost-share", "decideResidentMaintenanceShare", tagInternal, "Accept or decline the exact offer as the signed reporting tenant", 200, func(c *Call, in *domainkit.MaintenanceShareDecision) (domainkit.MaintenanceShare, error) {
+			return c.S.ResidentShare(c.Ctx, c.Subj, c.ID("id"), in)
+		}).Internal(),
 		Command("POST", "/resident-issues/{id}", "reportResidentIssue", tagInternal, "Create a private maintenance report for a verified current tenant or checked-in guest", http.StatusAccepted,
 			func(c *Call, in *domainkit.ResidentIssue) (domainkit.ResidentIssueReceipt, error) {
 				return c.S.ResidentIssue(c.Ctx, c.Subj, c.ID("id"), *in)

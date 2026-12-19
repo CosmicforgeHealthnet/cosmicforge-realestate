@@ -974,6 +974,14 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(approve(buyer, "wrong"), 409)
 	expect(approve(buyer, amendment), 200)
 	expect(approve(buyer, amendment), 409)
+	var lifecycleEvents bool
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FILTER(WHERE event_type='artisan.service_quote.locked.v1' AND payload->>'state'='LOCKED')=1
+ AND count(*) FILTER(WHERE event_type='artisan.variation.changed.v1' AND payload->>'action'='propose-change')=1
+ AND count(*) FILTER(WHERE event_type='artisan.variation.changed.v1' AND payload->>'action'='approve-change')=1
+ AND bool_and(payload - 'id' - 'booking_id' - 'version' - 'action' - 'state'='{}'::jsonb)
+ FROM outbox_events WHERE aggregate_id=$1 AND event_type IN ('artisan.service_quote.locked.v1','artisan.variation.changed.v1')`, visitID).Scan(&lifecycleEvents); err != nil || !lifecycleEvents {
+		t.Fatal("locked price and variations", err)
+	}
 	expect(record("resume", 9), 200)
 	expect(record("submit", 10, before), 409)
 	checkout := domainkit.VisitInput{Version: 10, Media: []ids.ID{photo("SERVICE_AFTER")}, Detail: "Wall inspected and site cleared", Work: work}

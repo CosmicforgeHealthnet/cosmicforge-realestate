@@ -128,6 +128,11 @@ func (s *svc) clarifyJob(buyer bool, action string) http.HandlerFunc {
 			if _, e = s.writeJob(ctx, tx, j); e != nil {
 				return domainkit.Change{}, e
 			}
+			if kind == "INTEREST" || kind == "INVITATION_ACCEPTED" {
+				if e = s.invitationEvent(ctx, tx, id, kind, out.Version); e != nil {
+					return domainkit.Change{}, e
+				}
+			}
 			return domainkit.Change{Body: out, Audit: &audit.Event{Action: "job." + strings.ToLower(kind), TargetType: "job_request", TargetID: id}}, nil
 		})
 	}

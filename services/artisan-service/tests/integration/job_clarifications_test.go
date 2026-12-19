@@ -50,6 +50,14 @@ func exerciseServiceClarifications(t *testing.T, k *domaintest.Kit, owner ids.ID
 	expect(provider("interest", version(2)), 409)
 	expect(provider("accept-invitation", version(2)), 200)
 	expect(provider("accept-invitation", version(3)), 409)
+	var notices bool
+	if err := k.RT.Pool.QueryRow(t.Context(), `SELECT count(*)=3 AND count(*) FILTER(WHERE payload->>'state'='OPEN')=1
+ AND count(*) FILTER(WHERE payload->>'state'='INTEREST')=1
+ AND count(*) FILTER(WHERE payload->>'state'='INVITATION_ACCEPTED')=1
+ AND bool_and(payload - 'id' - 'version' - 'state'='{}'::jsonb)
+ FROM outbox_events WHERE aggregate_id=$1 AND event_type='artisan.invitation.changed.v1'`, request).Scan(&notices); err != nil || !notices {
+		t.Fatal("invitation outbox", err)
+	}
 	ask := domainkit.JobClarification{Version: 3, Topic: "MATERIALS", Detail: "Send details to private@example.test"}
 	expect(provider("clarify", ask), 400)
 	ask.Detail = "Will the owner supply the mortar?"

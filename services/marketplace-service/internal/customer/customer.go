@@ -209,6 +209,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Get("/service-booking-alerts", s.appointmentHistory)
 			r.Get("/risk/alerts", s.providerPage("risk/alerts"))
 			r.Post("/resident-issues/{id}", s.residentIssue)
+			r.Get("/resident-issues/{id}/cost-share", s.residentShare)
+			r.Post("/resident-issues/{id}/cost-share", s.residentShare)
 			r.Get("/resident-visits/{id}", s.residentVisits)
 			r.Post("/resident-visits/{id}", s.residentVisits)
 			r.Get("/complaints", s.providerPage("complaints"))

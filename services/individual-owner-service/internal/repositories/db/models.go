@@ -1070,6 +1070,20 @@ type MaintenanceJobEvent struct {
 	RecordedAt       time.Time
 }
 
+type MaintenancePayerReference struct {
+	ID             ids.ID
+	RequestID      ids.ID
+	RequestVersion int64
+	ClaimID        *ids.ID
+	QuoteID        *ids.ID
+	TenantRef      *ids.ID
+	Terms          []byte
+	Digest         *string
+	State          string
+	DecidedAt      *time.Time
+	CreatedAt      time.Time
+}
+
 type MaintenanceQuote struct {
 	ID                  ids.ID
 	RequestID           ids.ID

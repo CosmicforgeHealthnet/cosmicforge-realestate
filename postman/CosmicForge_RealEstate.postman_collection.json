@@ -1285,6 +1285,11 @@
       "key": "acceptance_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "cost_share_version",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -7319,6 +7324,81 @@
               ]
             },
             "description": "Read active category restrictions affecting your in-progress purchases and jobs."
+          }
+        },
+        {
+          "name": "GET /resident-issues/{id}/cost-share",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/resident-issues/{{id}}/cost-share",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "resident-issues",
+                "{{id}}",
+                "cost-share"
+              ]
+            },
+            "description": "Current reporting tenant only. Use request_id to read the exact proposed scope and split. Owner would front the full invoice."
+          }
+        },
+        {
+          "name": "POST /resident-issues/{id}/cost-share",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/resident-issues/{{id}}/cost-share",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "resident-issues",
+                "{{id}}",
+                "cost-share"
+              ]
+            },
+            "description": "Confirm or decline the current exact allocation by digest. No wallet debit or assignment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"\",\n  \"digest\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
@@ -40920,6 +41000,338 @@
                     "url": "{{individual_owner_service_url}}/internal/v1/owner/managed/properties/{{property_id}}/supply-handovers?assignment_id={{assignment_id}}"
                   },
                   "status": "Not Found"
+                }
+              ]
+            },
+            {
+              "name": "Read an offer as the current reporting tenant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));",
+                      "const pick = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);",
+                      "if (pm.response.code < 300) {",
+                      "  const body = pm.response.json();",
+                      "  if (pick(body, 'data.version') != null) pm.environment.set('cost_share_version', String(pick(body, 'data.version')));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share",
+                  "host": [
+                    "{{individual_owner_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "owner",
+                    "resident-issues",
+                    "{{id}}",
+                    "cost-share"
+                  ]
+                },
+                "description": "Read an offer as the current reporting tenant.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"currency\": \"example\",\n    \"digest\": \"example\",\n    \"expires_at\": \"2026-12-01T10:00:00Z\",\n    \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"owner_fronts_minor\": 0,\n    \"owner_minor\": 0,\n    \"quote_digest\": \"example\",\n    \"quote_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"request_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"request_version\": 0,\n    \"resident_minor\": 0,\n    \"scope\": \"example\",\n    \"state\": \"example\"\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Not Found"
+                }
+              ]
+            },
+            {
+              "name": "Accept or decline the exact offer as the signed reporting tenant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{service_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share",
+                  "host": [
+                    "{{individual_owner_service_url}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "v1",
+                    "owner",
+                    "resident-issues",
+                    "{{id}}",
+                    "cost-share"
+                  ]
+                },
+                "description": "Accept or decline the exact offer as the signed reporting tenant.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"ACCEPTED\",\n  \"digest\": \"string\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"currency\": \"example\",\n    \"digest\": \"example\",\n    \"expires_at\": \"2026-12-01T10:00:00Z\",\n    \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"owner_fronts_minor\": 0,\n    \"owner_minor\": 0,\n    \"quote_digest\": \"example\",\n    \"quote_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"request_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"request_version\": 0,\n    \"resident_minor\": 0,\n    \"scope\": \"example\",\n    \"state\": \"example\"\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{individual_owner_service_url}}/internal/v1/owner/resident-issues/{{id}}/cost-share"
+                  },
+                  "status": "Conflict"
                 }
               ]
             },
@@ -83828,6 +84240,338 @@
           "name": "Maintenance",
           "description": "Generated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
           "item": [
+            {
+              "name": "Check the current proposed, accepted or declined tenant allocation",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));",
+                      "const pick = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);",
+                      "if (pm.response.code < 300) {",
+                      "  const body = pm.response.json();",
+                      "  if (pick(body, 'data.version') != null) pm.environment.set('cost_share_version', String(pick(body, 'data.version')));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "maintenance",
+                    "{{request_id}}",
+                    "cost-share"
+                  ]
+                },
+                "description": "Check the current proposed, accepted or declined tenant allocation.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand."
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"currency\": \"example\",\n    \"digest\": \"example\",\n    \"expires_at\": \"2026-12-01T10:00:00Z\",\n    \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"owner_fronts_minor\": 0,\n    \"owner_minor\": 0,\n    \"quote_digest\": \"example\",\n    \"quote_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"request_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"request_version\": 0,\n    \"resident_minor\": 0,\n    \"scope\": \"example\",\n    \"state\": \"example\"\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Not Found"
+                }
+              ]
+            },
+            {
+              "name": "Offer an exact quote split to the current tenant who filed the report",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                      "pm.test('request id echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.be.a('string'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Request-ID",
+                    "value": "{{request_id}}"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{individual_owner_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotency_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "owner",
+                    "maintenance",
+                    "{{request_id}}",
+                    "cost-share"
+                  ]
+                },
+                "description": "Offer an exact quote split to the current tenant who filed the report. Recent session authentication required (POST /auth/step-up). Sensitive financial, ownership and access actions additionally require enrolled MFA and an independent recent second factor.\n\nRuntime integrations remain unavailable unless implemented and independently certified: real CF Meet, e-sign, external calendar/listing sync, physical smart devices, maps/geocoding, licensed financing/insurance and future Marketplace/Manager/Artisan/Professional services. Financial Core contracts do not approve custody, escrow, DVA or transfers.\n\nSaved responses illustrate the declared wire schema, not executed provider results or approved business state. Error codes depend on the violated domain rule.\n\nGenerated from the individual-owner-service route registry (cmd/apidocgen); do not edit by hand.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expires_at\": \"2026-12-01T10:00:00Z\",\n  \"owner_minor\": 1,\n  \"quote_id\": \"{{quote_id}}\",\n  \"request_version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "body": "{\n  \"data\": {\n    \"currency\": \"example\",\n    \"digest\": \"example\",\n    \"expires_at\": \"2026-12-01T10:00:00Z\",\n    \"id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"owner_fronts_minor\": 0,\n    \"owner_minor\": 0,\n    \"quote_digest\": \"example\",\n    \"quote_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"request_id\": \"019a2b3c-0000-7000-8000-000000000001\",\n    \"request_version\": 0,\n    \"resident_minor\": 0,\n    \"scope\": \"example\",\n    \"state\": \"example\"\n  }\n}",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Schema illustration — OK",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "OK"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"INVALID_REQUEST\",\n    \"message\": \"Bad Request (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Bad Request"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"AUTHENTICATION_REQUIRED\",\n    \"message\": \"Unauthorized (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Unauthorized",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Unauthorized"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Forbidden (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Forbidden",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Forbidden"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Not Found (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Not Found",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Not Found"
+                },
+                {
+                  "body": "{\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Conflict (illustrative; see domain error code)\",\n    \"request_id\": \"example-request-id\"\n  }\n}",
+                  "code": 409,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "X-Request-ID",
+                      "value": "example-request-id"
+                    }
+                  ],
+                  "name": "Error envelope illustration — Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "url": "{{base_url}}/api/v1/owner/maintenance/{{request_id}}/cost-share"
+                  },
+                  "status": "Conflict"
+                }
+              ]
+            },
             {
               "name": "Maintenance requests across my properties",
               "event": [

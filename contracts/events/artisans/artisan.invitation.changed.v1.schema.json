@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/artisans/artisan.invitation.changed.v1.schema.json",
+  "title": "artisan.invitation.changed.v1",
+  "description": "Producer: artisan-service. Subject: realestate.artisan.invitation.changed.v1. Aggregate: job_request.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "artisan.invitation.changed.v1"
+    },
+    "producer": {
+      "const": "artisan-service"
+    },
+    "aggregate_type": {
+      "const": "job_request"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "OPEN",
+            "INTEREST",
+            "INVITATION_ACCEPTED",
+            "CANCELLED",
+            "DECLINED",
+            "WITHDRAWN",
+            "EXPIRED"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "state"
+      ]
+    }
+  }
+}

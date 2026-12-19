@@ -23,10 +23,12 @@ func TestMarketplaceProviderRefreshBroker(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Each event is queued before startup. The projection retains only
-	// twelve family counters after all fifteen durables have caught up.
+	// twelve family counters after all eighteen durables have caught up.
 	send := func(topic, kind string, p map[string]any) {
 		id := ids.New()
 		switch kind {
+		case "service_visit":
+			p["booking_id"] = id
 		case "service_warranty":
 			p["warranty_id"] = id
 		case "product_warranty", "seller_order":
@@ -38,6 +40,7 @@ func TestMarketplaceProviderRefreshBroker(t *testing.T) {
 		}
 		e := domaintest.Envelope(t, platform.ArtisanService, "artisan."+topic+".v1", kind, id, p)
 		broker.Publish(t, prefix, e)
+		broker.Publish(t, prefix, e)
 	}
 	send("product.changed", "product", map[string]any{"variant_ids": []ids.ID{ids.New()}, "state": "PUBLISHED"})
 	send("inventory.changed", "stock_alert", map[string]any{"kind": "REORDER"})
@@ -46,6 +49,9 @@ func TestMarketplaceProviderRefreshBroker(t *testing.T) {
 	send("service.withdrawn", "service_offering", map[string]any{"service_type_id": ids.New()})
 	send("slot.changed", "service_slot", map[string]any{"service_id": ids.New(), "state": "LISTED"})
 	send("package.published", "mixed_package", map[string]any{})
+	send("invitation.changed", "job_request", map[string]any{"state": "INVITATION_ACCEPTED"})
+	send("service_quote.locked", "service_booking", map[string]any{"state": "LOCKED"})
+	send("variation.changed", "service_visit", map[string]any{"action": "approve-change"})
 	send("job_request.changed", "job_request", map[string]any{"state": "QUOTED"})
 	send("booking.changed", "service_booking", map[string]any{"service_id": ids.New(), "state": "CONFIRMED"})
 	send("rental.state_changed", "rental", map[string]any{"state": "CLOSED"})
@@ -59,9 +65,9 @@ func TestMarketplaceProviderRefreshBroker(t *testing.T) {
 	}
 	testkit.Eventually(t, 15*time.Second, func() bool {
 		var ok bool
-		return k.RT.Pool.QueryRow(ctx, `SELECT count(*)=12 AND sum(generation)=15
- AND bool_and(generation=CASE WHEN family IN ('stock','services','product_warranties') THEN 2 ELSE 1 END)
- AND (SELECT count(*) FROM processed_events WHERE consumer LIKE 'marketplace-refresh-%')=15
+		return k.RT.Pool.QueryRow(ctx, `SELECT count(*)=12 AND sum(generation)=18
+ AND bool_and(generation=CASE WHEN family='bookings' THEN 3 WHEN family IN ('stock','services','product_warranties','jobs') THEN 2 ELSE 1 END)
+ AND (SELECT count(*) FROM processed_events WHERE consumer LIKE 'marketplace-refresh-%')=18
  FROM customer_source_watermarks`).Scan(&ok) == nil && ok
 	}, "Provider refresh filters")
 }

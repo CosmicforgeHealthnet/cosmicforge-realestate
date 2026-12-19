@@ -54,6 +54,13 @@ func (s *svc) bookingEvent(ctx context.Context, tx pgx.Tx, b domainkit.Booking) 
 			return err
 		}
 	}
+	// Confirmation locks the exact agreement. Only a scoped booking
+	// readback can reveal the terms, payer, quote or amount.
+	if b.State == "CONFIRMED" {
+		if err := s.emit(ctx, tx, "artisan.service_quote.locked.v1", "service_booking", b.ID, map[string]any{"id": b.ID, "version": b.Version, "state": "LOCKED"}); err != nil {
+			return err
+		}
+	}
 	return s.emit(ctx, tx, "artisan.booking.changed.v1", "service_booking", b.ID, map[string]any{"id": b.ID, "version": b.Version, "state": b.State, "service_id": b.Terms.Service.ID})
 }
 func (s *svc) expireBookings(ctx context.Context) error {

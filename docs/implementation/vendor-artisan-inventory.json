@@ -2,8 +2,8 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "DONE": 392,
-      "IN_PROGRESS": 36
+      "DONE": 402,
+      "IN_PROGRESS": 26
     },
     "journeys": {
       "DONE": 41,
@@ -11,14 +11,14 @@
     },
     "public_per_prefix": 522,
     "internal": 202,
-    "event_schemas": 96,
+    "event_schemas": 98,
     "durables": 18,
     "sweep_calls": 55,
     "migration_heads": {
       "admin-service": 14,
       "artisan-service": 204,
       "business-operations-service": 58,
-      "individual-owner-service": 40,
+      "individual-owner-service": 41,
       "marketplace-service": 19,
       "media-document-service": 2,
       "notification-service": 15,
@@ -789,6 +789,7 @@
     "artisan.insurance.changed.v1",
     "artisan.inventory.changed.v1",
     "artisan.inventory.valued.v1",
+    "artisan.invitation.changed.v1",
     "artisan.invoice.issued.v1",
     "artisan.job.event_recorded.v1",
     "artisan.job_request.changed.v1",
@@ -834,6 +835,7 @@
     "artisan.seller_order.updated.v1",
     "artisan.service.published.v1",
     "artisan.service.withdrawn.v1",
+    "artisan.service_quote.locked.v1",
     "artisan.service_warranty.changed.v1",
     "artisan.session.revoked.v1",
     "artisan.shipment.changed.v1",
@@ -2884,6 +2886,10 @@
       {
         "file": "00040_resident_issues.sql",
         "sha256_lf": "7f1bf3c6447f936bda77e68bdd983e75f8f2447368093fc89b7e5884000a48b2"
+      },
+      {
+        "file": "00041_maintenance_payers.sql",
+        "sha256_lf": "d9a46fcc18ecd7a445dca32e0739641c901903353140f0163e62bf3bd7576b58"
       }
     ],
     "marketplace-service": [

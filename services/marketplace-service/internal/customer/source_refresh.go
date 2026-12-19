@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -29,6 +30,9 @@ var sourceChanges = map[string]sourceChange{
 	"artisan.service.withdrawn.v1":        {"marketplace-refresh-service-withdrawn", "service_offering", "services"},
 	"artisan.slot.changed.v1":             {"marketplace-refresh-slot-changed", "service_slot", "slots"},
 	"artisan.package.published.v1":        {"marketplace-refresh-package-published", "mixed_package", "packages"},
+	"artisan.invitation.changed.v1":       {"marketplace-refresh-invitation-changed", "job_request", "jobs"},
+	"artisan.service_quote.locked.v1":     {"marketplace-refresh-service-quote-locked", "service_booking", "bookings"},
+	"artisan.variation.changed.v1":        {"marketplace-refresh-variation-changed", "service_visit", "bookings"},
 	"artisan.job_request.changed.v1":      {"marketplace-refresh-job-request-changed", "job_request", "jobs"},
 	"artisan.booking.changed.v1":          {"marketplace-refresh-booking-changed", "service_booking", "bookings"},
 	"artisan.rental.state_changed.v1":     {"marketplace-refresh-rental-state-changed", "rental", "rentals"},
@@ -56,6 +60,8 @@ func SourceRefreshHandler() domainkit.Handler {
 		source := sourceChanges[e.EventType]
 		var p struct {
 			ID       ids.ID `json:"id"`
+			Booking  ids.ID `json:"booking_id"`
+			Action   string `json:"action"`
 			Version  int64  `json:"version"`
 			Checkout ids.ID `json:"checkout_ref"`
 			Shipment ids.ID `json:"shipment_id"`
@@ -68,6 +74,14 @@ func SourceRefreshHandler() domainkit.Handler {
 			return invalid
 		}
 		switch e.AggregateType {
+		case "service_visit":
+			if p.Booking != e.AggregateID || !slices.Contains([]string{"propose-change", "decline-change", "withdraw-change", "approve-change"}, p.Action) {
+				return invalid
+			}
+		case "job_request", "service_booking":
+			if p.ID != e.AggregateID || e.EventType == "artisan.invitation.changed.v1" && !slices.Contains([]string{"OPEN", "INTEREST", "INVITATION_ACCEPTED", "CANCELLED", "DECLINED", "WITHDRAWN", "EXPIRED"}, p.State) || e.EventType == "artisan.service_quote.locked.v1" && p.State != "LOCKED" {
+				return invalid
+			}
 		case "seller_order":
 			if p.Checkout.ValidateV7() != nil || p.State == "" {
 				return invalid

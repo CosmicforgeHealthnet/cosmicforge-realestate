@@ -169,7 +169,7 @@ func (s *svc) decideJob(action string) http.HandlerFunc {
 				if e = proposal.assign(ctx, tx, q, b.ID, active, slot.ID, item.Crew); e != nil {
 					return domainkit.Change{}, e
 				}
-				if e = s.emit(ctx, tx, "artisan.crew.changed.v1", "service_booking", b.ID, map[string]any{"id": b.ID, "version": b.Version, "crew_size": q.CrewSize}); e != nil {
+				if e = s.emit(ctx, tx, "artisan.crew.changed.v1", "service_booking", b.ID, map[string]any{"id": b.ID, "version": b.Version, "crew_size": max(q.CrewSize, item.Crew), "action": "ASSIGNED"}); e != nil {
 					return domainkit.Change{}, e
 				}
 			}

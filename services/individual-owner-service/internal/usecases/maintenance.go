@@ -405,7 +405,8 @@ func (s *Service) ListMaintenance(ctx context.Context, subj authz.Subject, prope
 // MaintenanceTriage sets priority, responsibility and budget (PATCH, If-Match).
 type MaintenanceTriage struct {
 	Priority           string  `json:"priority" v:"required,enum=LOW|NORMAL|HIGH|EMERGENCY"`
-	Responsibility     string  `json:"responsibility" v:"required,enum=PENDING_REVIEW|OWNER|TENANT|SHARED|WARRANTY"`
+	Responsibility     string  `json:"responsibility" v:"required,enum=PENDING_REVIEW|OWNER|TENANT|SHARED|WARRANTY|INSURER"`
+	InsuranceClaim     *ids.ID `json:"insurance_claim_id,omitempty" doc:"INSURER requires a current claim for this request. A claim reference cannot authorize payment."`
 	ResponsibilityNote *string `json:"responsibility_note,omitempty" v:"max=1000"`
 	BudgetMinor        *int64  `json:"budget_minor,omitempty" v:"min=1"`
 	CFMeetContextID    *string `json:"cfmeet_context_id,omitempty" v:"max=128"`
@@ -451,6 +452,9 @@ func (s *Service) TriageMaintenance(ctx context.Context, subj authz.Subject, id 
 		}
 		n, err := s.q.GetMaintenanceRequest(ctx, tx, id)
 		if err != nil {
+			return err
+		}
+		if err = s.bindMaintenancePayer(ctx, subj, n, in.InsuranceClaim); err != nil {
 			return err
 		}
 		out, err = s.maintenanceView(ctx, n)
@@ -717,6 +721,8 @@ func (s *Service) ProviderSubmitQuote(ctx context.Context, subj authz.Subject, i
 
 // ApprovalInput approves one quote (or rejects all and re-opens quoting).
 type ApprovalInput struct {
+	ShareDigest       string  `json:"share_digest,omitempty" v:"max=64" doc:"SHARED requires the exact tenant-accepted agreement digest."`
+	FrontTotal        bool    `json:"owner_fronts_total,omitempty" doc:"Explicitly agree to pay the whole contractor invoice. No tenant debit is authorized."`
 	Decision          string  `json:"decision" v:"required,enum=APPROVE|REJECT"`
 	QuoteID           *ids.ID `json:"quote_id,omitempty"`
 	PaymentCollection string  `json:"payment_collection,omitempty" v:"enum=PLATFORM|OFF_PLATFORM" doc:"PLATFORM needs payment-service; self-sourced work is OFF_PLATFORM"`
@@ -801,6 +807,9 @@ func (s *Service) approveMaintenance(ctx context.Context, subj authz.Subject, id
 			}
 			if q.Status != "SUBMITTED" || (q.ValidUntil != nil && !q.ValidUntil.After(now)) {
 				return conflict("QUOTE_NOT_AVAILABLE", "The quote is "+lower(q.Status)+" or expired.")
+			}
+			if err = s.commitShare(ctx, subj, m, q, in); err != nil {
+				return err
 			}
 			if q.Source == "OWNER_RECORDED" && in.PaymentCollection == "PLATFORM" {
 				return precondition("SELF_SOURCED_OFF_PLATFORM", "Self-sourced providers are paid off-platform.")

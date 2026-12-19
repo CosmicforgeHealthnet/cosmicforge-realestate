@@ -1437,6 +1437,9 @@ components:
         note:
           maxLength: 1000
           type: string
+        owner_fronts_total:
+          description: Explicitly agree to pay the whole contractor invoice. No tenant debit is authorized.
+          type: boolean
         payment_collection:
           description: PLATFORM needs payment-service; self-sourced work is OFF_PLATFORM
           enum:
@@ -1445,6 +1448,10 @@ components:
           type: string
         quote_id:
           format: uuid
+          type: string
+        share_digest:
+          description: SHARED requires the exact tenant-accepted agreement digest.
+          maxLength: 64
           type: string
       required:
         - decision
@@ -7903,6 +7910,74 @@ components:
         - category
         - priority
       type: object
+    MaintenanceShare:
+      properties:
+        currency:
+          type: string
+        digest:
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        owner_fronts_minor:
+          type: integer
+        owner_minor:
+          type: integer
+        quote_digest:
+          type: string
+        quote_id:
+          format: uuid
+          type: string
+        request_id:
+          format: uuid
+          type: string
+        request_version:
+          type: integer
+        resident_minor:
+          type: integer
+        scope:
+          type: string
+        state:
+          type: string
+      required:
+        - id
+        - request_id
+        - quote_id
+        - request_version
+        - scope
+        - quote_digest
+        - owner_minor
+        - resident_minor
+        - owner_fronts_minor
+        - currency
+        - expires_at
+        - state
+        - digest
+      type: object
+    MaintenanceShareOfferInput:
+      additionalProperties: false
+      properties:
+        expires_at:
+          format: date-time
+          type: string
+        owner_minor:
+          minimum: 1
+          type: integer
+        quote_id:
+          format: uuid
+          type: string
+        request_version:
+          minimum: 1
+          type: integer
+      required:
+        - quote_id
+        - request_version
+        - owner_minor
+        - expires_at
+      type: object
     MaintenanceTriageInput:
       additionalProperties: false
       properties:
@@ -7911,6 +7986,10 @@ components:
           type: integer
         cfmeet_context_id:
           maxLength: 128
+          type: string
+        insurance_claim_id:
+          description: INSURER requires a current claim for this request. A claim reference cannot authorize payment.
+          format: uuid
           type: string
         priority:
           enum:
@@ -7926,6 +8005,7 @@ components:
             - TENANT
             - SHARED
             - WARRANTY
+            - INSURER
           type: string
         responsibility_note:
           maxLength: 1000
@@ -21178,6 +21258,91 @@ paths:
       security:
         - OwnerBearer: []
       summary: Accept, rework or dispute the work
+      tags:
+        - Maintenance
+  /api/v1/owner/maintenance/{request_id}/cost-share:
+    get:
+      operationId: readMaintenanceShare
+      parameters:
+        - in: path
+          name: request_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MaintenanceShare'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Check the current proposed, accepted or declined tenant allocation
+      tags:
+        - Maintenance
+    post:
+      description: Step-up required.
+      operationId: offerMaintenanceShare
+      parameters:
+        - in: path
+          name: request_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceShareOfferInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MaintenanceShare'
+                required:
+                  - data
+                type: object
+          description: OK
+        "400":
+          $ref: '#/components/responses/Error'
+        "401":
+          $ref: '#/components/responses/Error'
+        "403":
+          $ref: '#/components/responses/Error'
+        "404":
+          $ref: '#/components/responses/Error'
+        "409":
+          $ref: '#/components/responses/Error'
+      security:
+        - OwnerBearer: []
+      summary: Offer an exact quote split to the current tenant who filed the report
       tags:
         - Maintenance
   /api/v1/owner/maintenance/{request_id}/job-events:
