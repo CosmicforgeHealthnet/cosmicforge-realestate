@@ -51,6 +51,27 @@ class ReviewEvidenceTest(unittest.TestCase):
             self.assertEqual(evidence["nonpassing_cases"], 1)
             self.assertEqual(results(("Example", "pass"), ("Example", "pass"))["nonpassing_cases"], 1)
 
+    def test_revision_report(self):
+        sha = "a" * 40
+        gates = {key: {"status": "missing"} for key in MODULE["GATES"]}
+        gates["backend"] = {"status": "in_progress", "html_url": "https://example.org/run", "run_attempt": 2}
+        data = {"sha": sha, "gates": gates, "review_gaps": ["J39"]}
+        report = MODULE["staging_report"]
+        pending = report(data)
+        self.assertIn("Backend test evidence is unavailable", pending)
+        self.assertIn("[backend](https://example.org/run) | in_progress | 2", pending)
+        self.assertNotIn("Automated evidence checks passed", pending)
+        data.update({"test_totals": dict.fromkeys(("pass", "fail", "skip", "duplicate"), 0),
+                     "nonpassing_cases": 0, "verified_load_scenarios": [], "outboxes": [],
+                     "unresolved_outboxes": [], "requirements": [], "contention": ["raw input excluded"],
+                     "journeys": [{"id": "J39", "status_in_reviewed_matrix": "IN_PROGRESS",
+                                   "reviewed_evidence_passed": False, "source_check": None,
+                                   "tests": {"TestPath": {"source": "tests/e2e/path_test.go", "result": "missing"}}}]})
+        result = report(data)
+        self.assertIn(f"/blob/{sha}/tests/e2e/path_test.go", result)
+        self.assertIn("| J39 | IN_PROGRESS | unverified |", result)
+        self.assertNotIn("raw input excluded", result)
+
     def test_measured_stress_runs(self):
         package = "services/artisan-service/tests/integration"
         def observation(test, output, source=package):

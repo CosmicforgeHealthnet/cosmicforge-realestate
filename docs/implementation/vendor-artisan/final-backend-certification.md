@@ -35,10 +35,10 @@ From a clean checkout with a read-only GitHub CLI session, run the following aga
 
 ```sh
 sha=$(git rev-parse HEAD)
-python scripts/ci/provider-evidence.py "$sha" "$EVIDENCE_DIRECTORY"
+python scripts/ci/provider-evidence.py "$sha" "$EVIDENCE_DIRECTORY" --require-complete
 ```
 
-The [collector](../../../scripts/ci/provider-evidence.py) checks push runs for Backend, Contracts, Security, Images and Architecture structure. It verifies the manifest header, compares the digest names with the committed Compose configuration and checks the catalogue checksum. It records run URLs, attempts and conclusions, the manifest checksum, twelve immutable digests and package-specific named test results from Backend artifacts when available. Preserve the resulting SHA-named JSON and digest manifest with the release record. Generating evidence outside the checkout keeps the revision unchanged.
+The [collector](../../../scripts/ci/provider-evidence.py) checks push runs for Backend, Contracts, Security, Images and Architecture structure. It verifies the manifest header, compares the digest names with the committed Compose configuration and checks the catalogue checksum. It records run URLs, attempts and conclusions, the manifest checksum, twelve immutable digests and package-specific named test results from Backend artifacts when available. Preserve the resulting SHA-named Markdown summary, JSON and digest manifest with the release record. Generating evidence outside the checkout keeps the revision unchanged.
 
 ## Conditions still open
 

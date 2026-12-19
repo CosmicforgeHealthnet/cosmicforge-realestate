@@ -161,6 +161,55 @@ def review_gaps(evidence):
     return gaps
 
 
+def staging_report(evidence):
+    """Render the same revision as the JSON without embedding raw test output."""
+    sha = evidence["sha"]
+    repo = f"https://github.com/{REPO}"
+    gaps = evidence["review_gaps"]
+    out = ["# Vendor and Artisan staging evidence", "",
+           f"[Staging revision {sha}]({repo}/commit/{sha})", "",
+           f"**{len(gaps)} open review checks**" if gaps else "**Automated evidence checks passed**",
+           "", "This report covers internal checks. Deployment and live activation require separate approval.",
+           "", "## Push workflows", "", "| Workflow | Result | Attempt |", "| --- | --- | --- |"]
+    for key in GATES:
+        gate = evidence["gates"][key]
+        label = f"[{key}]({gate['html_url']})" if gate.get("html_url") else key
+        out.append(f"| {label} | {gate.get('conclusion') or gate['status']} | {gate.get('run_attempt', '-')} |")
+    if gaps:
+        out.extend(["", "## Outstanding checks", "", ", ".join(gaps)])
+    images = evidence.get("images", {})
+    if images:
+        out.extend(["", "## Verified image manifest", "",
+                    f"Manifest SHA-256 `{evidence['image_manifest_sha256']}`", "",
+                    "| Component variable | Immutable digest |", "| --- | --- |"])
+        out.extend(f"| `{key}` | `{value}` |" for key, value in sorted(images.items()))
+    if "test_totals" not in evidence:
+        return "\n".join(out + ["", "Backend test evidence is unavailable for this revision.", ""])
+    totals = evidence["test_totals"]
+    out.extend(["", "## Backend tests", "",
+                f"{totals['pass']} passed, {totals['fail']} failed, {totals['skip']} skipped and "
+                f"{totals['duplicate']} duplicate top-level results. "
+                f"{evidence['nonpassing_cases']} nonpassing results including subtests.", "",
+                "Verified contention scenarios include " + ", ".join(evidence["verified_load_scenarios"]) + "."
+                if evidence["verified_load_scenarios"] else "No contention scenarios verified.", "",
+                f"{len(evidence['outboxes'])} outbox observations. "
+                f"{len(evidence['unresolved_outboxes'])} observations have pending or dead entries.", "",
+                "The accompanying JSON contains timings, package paths, outbox observations and individual test log hashes. "
+                "The matrix status records the review at commit time. A passing test alone does not close a requirement."])
+    for key, heading in (("journeys", "Process journeys"), ("requirements", "Requirement groups")):
+        out.extend(["", f"## {heading}", "",
+                    "| ID | Matrix status | Evidence | Named checks |", "| --- | --- | --- | --- |"])
+        for row in evidence[key]:
+            tests = [f"[{name}]({repo}/blob/{sha}/{item['source']}) ({item['result']})"
+                     for name, item in row["tests"].items()]
+            if row["source_check"]:
+                check = row["source_check"]
+                tests.append(f"[Staging configuration]({repo}/blob/{sha}/{check['source']}) ({check['result']})")
+            result = "pass" if row["reviewed_evidence_passed"] else "unverified"
+            out.append(f"| {row['id']} | {row['status_in_reviewed_matrix']} | {result} | {', '.join(tests) or 'missing'} |")
+    return "\n".join(out) + "\n"
+
+
 def collect(sha, folder, require_complete=False):
     if not re.fullmatch("[0-9a-f]{40}", sha):
         raise SystemExit("Supply the full lowercase staging SHA")
@@ -215,7 +264,10 @@ def collect(sha, folder, require_complete=False):
     evidence["review_gaps"] = review_gaps(evidence)
     path = folder / f"{sha}.json"
     path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    summary = path.with_suffix(".md")
+    summary.write_text(staging_report(evidence), encoding="utf-8", newline="\n")
     print(path)
+    print(summary)
     for workflow, gate in gates.items():
         print(workflow, gate.get("conclusion") or gate["status"], gate.get("html_url", ""))
     if require_complete and evidence["review_gaps"]:
