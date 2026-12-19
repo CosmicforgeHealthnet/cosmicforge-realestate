@@ -79,6 +79,27 @@ func (h *Handler) supplyScope(ctx context.Context, tx pgx.Tx, t tenant, rec doma
 			return e
 		}
 	}
+	if r := o.Terms.ProjectHire; r != nil {
+		if o.ResidualProjectHire() {
+			return nil
+		}
+		if e := o.CheckProjectHireSlot(ctx, tx, t.Organisation); e != nil {
+			return e
+		}
+		p, e := projectLookup(ctx, tx, r.Grant, t.Organisation, false)
+		if e != nil {
+			return e
+		}
+		if p.Receipt != nil || p.Schedule == nil || p.Budget != *o.Budget || p.Line != *rec.Line || p.Schedule.Grant.Digest != p.Grant.Digest {
+			return domainkit.SupplyConflict()
+		}
+		if _, ok := p.Schedule.MatchHire(platform.DomainBusinessOperations, o.Property, o.Terms, h.Auth.Service.Now()); !ok {
+			return domainkit.SupplyConflict()
+		}
+		// The project already reserves every approved BOQ line. Require the
+		// original unspent authority instead of adding a second commitment.
+		return h.checkApprovedProject(ctx, tx, t, p)
+	}
 	if commit {
 		ceiling, _, used, e := budgetUsage(ctx, tx, t.Organisation, *o.Budget, *rec.Line)
 		if e != nil {

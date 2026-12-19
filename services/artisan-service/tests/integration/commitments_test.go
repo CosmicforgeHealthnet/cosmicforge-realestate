@@ -139,7 +139,7 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 		exec(`INSERT INTO vendor_product_uploads(media_id,workspace_id,created_by,purpose) VALUES ($1,$2,$3,'IMAGE')`, image, workspace, owner)
 		exec(`WITH p AS (INSERT INTO vendor_products(id,workspace_id,category_type_id,state,version) VALUES($1,$2,$3,'PUBLISHED',1) RETURNING id)
  INSERT INTO vendor_product_versions(product_id,version,schema_version,schema_snapshot,payload,created_by)
- SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": title, "media_ids": []ids.ID{image}, "warranty_terms": "Factory defects", "warranty_days": 30, "allow_warranty_handover": servicing, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": unit}, "listing_modes": []string{"READY_STOCK"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
+ SELECT id,1,1,'{}',$4,$5 FROM p`, product, workspace, typ, map[string]any{"title": title, "media_ids": []ids.ID{image}, "warranty_terms": "Factory defects", "warranty_days": 30, "allow_warranty_handover": servicing, "allow_warranty_transfer": !servicing, "warranty_issuer": "Factory", "return_window_days": 14, "currency": "NGN", "attributes": map[string]any{"unit_of_sale": unit}, "listing_modes": []string{"READY_STOCK"}, "variants": []any{map[string]any{"id": sku, "price_minor": 100, "label": "A"}}}, owner)
 		exec(`INSERT INTO vendor_publication_reviews(product_id,version,policy_id,category_case_id,digest,admin_case_id,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, product, policy, c, ids.New())
 		exec(`INSERT INTO vendor_product_skus(workspace_id,product_id,sku,variant_id) VALUES($1,$2,$4,$3)`, workspace, product, sku, unit)
 		exec(`INSERT INTO vendor_warehouses(id,workspace_id,name,region,address) VALUES($1,$2,'Depot','NG-LA','Site')`, depot, workspace)
@@ -469,7 +469,28 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 			return k.Actor(seller, "POST", path, ids.New().String(), data)
 		}
 		expect(k.Actor(sellerID, "POST", path+"/shipments", ids.New().String(), pick), 404)
-		picked := post(path+"/shipments", pick)
+		var picked domaintest.Response
+		var picker, grant ids.ID
+		if outcome == "DAMAGED" {
+			picker = k.Account("warehouse.picker@example.test")
+			grant = ids.New()
+			exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", picker)
+			exec(`INSERT INTO provider_staff(id,workspace_id,invited_by,invitee_email,account_id,permissions,warehouse_id,state,notification_recipient,accepted_at)
+            SELECT $1,w.workspace_id,$2,'warehouse.picker@example.test',$3,ARRAY['VENDOR_WAREHOUSE'],w.id,'ACTIVE',$4,now() FROM vendor_warehouses w WHERE w.id=$5`, grant, seller, picker, ids.New(), depots[b.Variant])
+			payload := map[string]any{"order_id": o["id"], "line_id": pick["line_id"], "window_id": window, "quantity": "1", "version": 1}
+			expect(k.Actor(sellerID, "POST", "/vendor/pick-lists", ids.New().String(), payload), 404)
+			expect(k.Actor(picker, "POST", path+"/shipments", ids.New().String(), pick), 404)
+			key := ids.New().String()
+			picked = k.Actor(picker, "POST", "/vendor/pick-lists", key, payload)
+			expect(picked, 200)
+			replay := k.Actor(picker, "POST", "/vendor/pick-lists", key, payload)
+			expect(replay, 200)
+			if replay.Data()["shipment_id"] != picked.Data()["shipment_id"] {
+				t.Fatal("pick replay created a second shipment")
+			}
+		} else {
+			picked = post(path+"/shipments", pick)
+		}
 		expect(picked, 200)
 		expect(post(path+"/shipments", pick), 409)
 		shipment := picked.Data()["shipment_id"].(string)
@@ -480,7 +501,33 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 		if len(slip.Data()["lots"].([]any)) != 1 || strings.Contains(string(slip.Raw), buy.Buyer.String()) {
 			t.Fatal(string(slip.Raw))
 		}
-		expect(post(url+"/pack", map[string]int{"version": 2}), 200)
+		if outcome == "DAMAGED" {
+			data := map[string]any{"shipment_id": shipment, "version": 2, "packages": 0}
+			expect(k.Actor(picker, "POST", "/vendor/packings", ids.New().String(), data), 409)
+			data["packages"] = 2
+			exec("UPDATE provider_staff SET state='REVOKED',ended_at=now(),version=version+1 WHERE id=$1", grant)
+			expect(k.Actor(picker, "POST", "/vendor/packings", ids.New().String(), data), 404)
+			expect(post("/vendor/packings", data), 200)
+			expect(post("/vendor/packings", data), 409)
+		} else {
+			expect(post(url+"/pack", map[string]int{"version": 2}), 200)
+		}
+		packed := k.Actor(seller, "GET", url, "", nil)
+		expect(packed, 200)
+		receipts := packed.Data()["handling"].([]any)
+		if len(receipts) != 2 {
+			t.Fatalf("handling records %d", len(receipts))
+		}
+		first, last := receipts[0].(map[string]any), receipts[1].(map[string]any)
+		if first["operation"] != "PICKED" || last["operation"] != "PACKED" || len(first["lots"].([]any)) != 1 || last["handled_by"] != seller.String() {
+			t.Fatal("incomplete shipment record")
+		}
+		if outcome == "DAMAGED" && (first["handled_by"] != picker.String() || last["packages"] != float64(2)) {
+			t.Fatal("picker or package count missing")
+		}
+		if _, err := k.RT.Pool.Exec(ctx, "UPDATE vendor_shipment_handling SET packages=3 WHERE shipment_id=$1 AND operation='PACKED'", shipment); err == nil {
+			t.Fatal("rewrote handling record")
+		}
 		code := strings.Repeat([]string{"f", "b", "c", "d"}[i], 16)
 		proof := map[string]any{"version": 3, "code": code}
 		expect(post(url+"/record-proof", proof), 409)
@@ -513,6 +560,8 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 			}
 			if i == 1 {
 				exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now()),($3,$4,now(),now(),now()+interval '1 hour',now())", sellerSession, seller, foreignSession, sellerID)
+				// PostgreSQL stores microseconds. Use the same precision on both
+				// sides so timestamp input rounding cannot differ from pgx encoding.
 				now := time.Now().UTC().Truncate(time.Microsecond)
 				input.Site = &domainkit.SiteDelivery{DeliveryAppointment: domainkit.DeliveryAppointment{Start: now.Add(-time.Second), End: now.Add(45 * time.Minute), Loading: "VENDOR", Unloading: "RECIPIENT", Payer: "VENDOR"}, Instructions: "Meet site foreman at loading ramp 6"}
 				expect(call(buy.Buyer, "commitments/delivery", input), 400)
@@ -607,7 +656,20 @@ func exerciseCatalogue(t *testing.T, run commerceScenario, extra *extraSupplier,
 				t.Fatal("terminal transport was reopened")
 			}
 		}
-		expect(post(url+"/record-proof", proof), 200)
+		if outcome == "DAMAGED" {
+			proofPath := "/vendor/pickups/" + shipment + "/handover"
+			expect(k.Actor(sellerID, "POST", proofPath, ids.New().String(), proof), 404)
+			expect(post(proofPath, proof), 200)
+			expect(post(proofPath, proof), 409)
+			operations := k.Actor(seller, "GET", "/vendor/warehouses/"+depots[b.Variant].String()+"/operations", "", nil)
+			expect(operations, 200)
+			handling := operations.Data()["handling_last_720_hours"].(map[string]any)
+			if operations.Data()["awaiting_collection"] != float64(1) || handling["picked"] != float64(1) || handling["packed"] != float64(1) || handling["packages"] != float64(2) || handling["mean_pack_seconds"] == nil {
+				t.Fatal("missing handling measures")
+			}
+		} else {
+			expect(post(url+"/record-proof", proof), 200)
+		}
 		report := domainkit.BuyerInspection{CommerceHoldRequest: buy, PickupInspection: domainkit.PickupInspection{Shipment: ids.MustParse(shipment), Code: code, Outcome: outcome}}
 		photo, signature := ids.New(), ids.New()
 		report.Photo = &photo
@@ -979,14 +1041,42 @@ func exercisePromotion(t *testing.T, k *domaintest.Kit, owner, other, warehouse 
 	quote := func(buyer ids.ID, l domainkit.CommerceLine) domaintest.Response {
 		return call(buyer, "quotes", domainkit.QuoteRequest{Buyer: buyer, Checkout: ids.New(), Currency: "NGN", Delivery: "UNSELECTED", Lines: []domainkit.CommerceLine{l}, Coupons: map[string]string{l.Variant.String(): "off20"}})
 	}
+	issue := map[string]any{"promotion_id": campaign, "code": "TEAM20"}
+	expect(k.Actor(owner, "POST", "/vendor/coupons", ids.New().String(), issue), 403)
+	issueCode := func() domaintest.Response {
+		return k.ActorSession(owner, session, "POST", "/vendor/coupons", ids.New().String(), issue)
+	}
+	codeID := expect(issueCode(), 201)["id"].(string)
+	issue["code"] = "team20"
+	expect(issueCode(), 409)
+	private := k.Actor(owner, "GET", "/vendor/coupons", "", nil)
+	if len(private.Items()) != 2 || strings.Contains(strings.ToUpper(string(private.Raw)), "TEAM20") || strings.Contains(string(private.Raw), "digest") || len(k.Actor(other, "GET", "/vendor/coupons", "", nil).Items()) != 0 {
+		t.Fatal("coupon scope")
+	}
+	aliasBuyer := ids.New()
+	aliasQuote := func() domaintest.Response {
+		return call(aliasBuyer, "quotes", domainkit.QuoteRequest{Buyer: aliasBuyer, Checkout: ids.New(), Currency: "NGN", Delivery: "UNSELECTED", Lines: []domainkit.CommerceLine{line}, Coupons: map[string]string{line.Variant.String(): "team20"}})
+	}
+	details := expect(aliasQuote(), 200)
+	staleCoupon := domainkit.CommerceHoldRequest{Buyer: aliasBuyer, Quote: ids.MustParse(details["id"].(string)), Checkout: ids.MustParse(details["checkout_ref"].(string)), Digest: details["digest"].(string)}
+	expect(k.ActorSession(owner, session, "POST", "/vendor/coupons/"+codeID+"/retire", ids.New().String(), nil), 200)
+	expect(aliasQuote(), 409)
+	expect(call(aliasBuyer, "commitments/hold", staleCoupon), 409)
+	issue["code"] = "BRANCH20"
+	expect(issueCode(), 201)
 	forged := line
 	forged.RequestedUnit = "M3"
 	forged.RequestedQuantity = "1"
 	expect(quote(ids.New(), forged), 409)
 	var offers []domainkit.CommerceHoldRequest
-	for range 8 {
+	for index := range 8 {
 		buyer := ids.New()
-		r := quote(buyer, line)
+		var r domaintest.Response
+		if index%2 == 0 {
+			r = call(buyer, "quotes", domainkit.QuoteRequest{Buyer: buyer, Checkout: ids.New(), Currency: "NGN", Delivery: "UNSELECTED", Lines: []domainkit.CommerceLine{line}, Coupons: map[string]string{line.Variant.String(): "BRANCH20"}})
+		} else {
+			r = quote(buyer, line)
+		}
 		data := expect(r, 200)
 		if data["subtotal_minor"] != float64(80) || strings.Contains(string(r.Raw), "off20") {
 			t.Fatal(string(r.Raw))

@@ -21,6 +21,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
+func TestProjectEquipmentHire(t *testing.T)         { exerciseEquipmentRental(t, "project") }
 func TestManagedRentalInvoice(t *testing.T)         { exerciseEquipmentRental(t, "managed") }
 func TestEarlyRentalTermination(t *testing.T)       { exerciseEquipmentRental(t, "early") }
 func TestEquipmentRental(t *testing.T)              { exerciseEquipmentRental(t, "depot") }
@@ -169,6 +170,22 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	}
 	t.Setenv("PAYMENT_SERVICE_URL", verify.URL)
 	t.Setenv("VERIFICATION_SERVICE_URL", verify.URL)
+	var project *atomic.Pointer[domainkit.ProjectSchedule]
+	if mode == "project" {
+		project = &atomic.Pointer[domainkit.ProjectSchedule]{}
+		mode = "managed"
+		pro := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := project.Load()
+			if p == nil || r.Method != "GET" || r.URL.Path != "/internal/v1/professionals/project-contracts/"+p.Grant.Contract.String()+"/schedule" || r.Header.Get("Authorization") == "" {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": p})
+		}))
+		t.Cleanup(pro.Close)
+		t.Setenv("PROFESSIONAL_SERVICES_SERVICE_URL", pro.URL)
+	}
 	var offset atomic.Int64
 	k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 		rt.Now = func() time.Time { return time.Now().UTC().Add(time.Duration(offset.Load())) }
@@ -335,7 +352,7 @@ func exerciseEquipmentRental(t *testing.T, mode string) {
 	expect(call(buyer, "quote", quote), 409)
 	revoked.Store(false)
 	if mode == "managed" {
-		exerciseManagedRental(t, k, owner, ids.MustParse(equipment), start, photo, func(b domainkit.RentalBacking) { funding.Store(b) }, func() { offset.Store(int64(7 * time.Minute)) })
+		exerciseManagedRental(t, k, owner, ids.MustParse(equipment), start, photo, project, func(b domainkit.RentalBacking) { funding.Store(b) }, func() { offset.Store(int64(7 * time.Minute)) })
 		return
 	}
 	managedBusinessFixture(t, k, domainkit.ManagedRental, domainkit.ManagedTerms{SourceVersion: 1, Listing: ids.MustParse(equipment), Revision: 1, Currency: "NGN", Amount: 9000, Deadline: time.Now().UTC().Add(time.Minute), Start: &start, Duration: 1})

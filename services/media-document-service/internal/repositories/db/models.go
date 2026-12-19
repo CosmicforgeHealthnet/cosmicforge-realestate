@@ -23,6 +23,8 @@ type AccessPolicy struct {
 	GrantedByActorID     *ids.ID
 	CreatedAt            time.Time
 	RevokedAt            *time.Time
+	CaseID               *ids.ID
+	ExpiresAt            *time.Time
 }
 
 type AuditEvent struct {
@@ -90,6 +92,14 @@ type IdempotencyRecord struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	ExpiresAt      time.Time
+}
+
+type MediaCaseHold struct {
+	MediaID       ids.ID
+	CaseID        ids.ID
+	SourceService string
+	PlacedAt      time.Time
+	ReleasedAt    *time.Time
 }
 
 type MediaObject struct {

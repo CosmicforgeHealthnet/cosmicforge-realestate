@@ -230719,7 +230719,14 @@
                     "report_digest": "example",
                     "report_detail": "example",
                     "before_count": 1,
-                    "after_count": 1
+                    "after_count": 1,
+                    "delay": {
+                      "version": 1,
+                      "revision": 1,
+                      "reason": "example",
+                      "estimated_arrival": "2026-10-30T12:00:00Z",
+                      "reported_at": "2026-10-30T12:00:00Z"
+                    }
                   }
                 }
               }
@@ -236638,6 +236645,12 @@
                         "schedule_digest": "example",
                         "lines": [
                           {
+                            "hire": {
+                              "agreement_digest": "example",
+                              "invoice_digest": "example",
+                              "usage_minutes": 1,
+                              "refunded_deposit_minor": 1
+                            },
                             "line_id": "019a5fb0-0000-7000-8000-000000000001",
                             "request_id": "019a5fb0-0000-7000-8000-000000000001",
                             "amount_minor": 1,
@@ -236867,6 +236880,12 @@
                         "schedule_digest": "example",
                         "lines": [
                           {
+                            "hire": {
+                              "agreement_digest": "example",
+                              "invoice_digest": "example",
+                              "usage_minutes": 1,
+                              "refunded_deposit_minor": 1
+                            },
                             "line_id": "019a5fb0-0000-7000-8000-000000000001",
                             "request_id": "019a5fb0-0000-7000-8000-000000000001",
                             "amount_minor": 1,
@@ -252749,6 +252768,9 @@
       "ManagedTerms": {
         "type": "object",
         "properties": {
+          "project_hire": {
+            "$ref": "#/components/schemas/ProjectHireRef"
+          },
           "rental_tax_minor": {
             "type": "integer",
             "format": "int64"
@@ -262027,6 +262049,12 @@
       "ProjectAuthorityProposal": {
         "type": "object",
         "properties": {
+          "contractor_company_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
           "design_appointment_id": {
             "type": "string",
             "format": "uuid",
@@ -262096,9 +262124,57 @@
           "expires_at"
         ]
       },
+      "ProjectEquipment": {
+        "type": "object",
+        "properties": {
+          "equipment_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "listing_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-30T12:00:00Z"
+          },
+          "rental_tax_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rental_deposit_minor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "equipment_id",
+          "listing_version",
+          "starts_at",
+          "deadline",
+          "rental_tax_minor",
+          "rental_deposit_minor"
+        ]
+      },
       "ProjectGrant": {
         "type": "object",
         "properties": {
+          "contractor_company_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -262244,6 +262320,65 @@
         },
         "additionalProperties": true
       },
+      "ProjectHireReceipt": {
+        "type": "object",
+        "properties": {
+          "agreement_digest": {
+            "type": "string"
+          },
+          "invoice_digest": {
+            "type": "string"
+          },
+          "usage_minutes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refunded_deposit_minor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "agreement_digest",
+          "invoice_digest",
+          "usage_minutes",
+          "refunded_deposit_minor"
+        ]
+      },
+      "ProjectHireRef": {
+        "type": "object",
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "contract_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "example": "019a5fb0-0000-7000-8000-000000000001"
+          },
+          "schedule_digest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "grant_id",
+          "contract_id",
+          "line_id",
+          "schedule_digest"
+        ]
+      },
       "ProjectInvoiceMatch": {
         "type": "object",
         "properties": {
@@ -262278,6 +262413,9 @@
       "ProjectLine": {
         "type": "object",
         "properties": {
+          "equipment": {
+            "$ref": "#/components/schemas/ProjectEquipment"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -262324,6 +262462,9 @@
       "ProjectLineOutcome": {
         "type": "object",
         "properties": {
+          "hire": {
+            "$ref": "#/components/schemas/ProjectHireReceipt"
+          },
           "line_id": {
             "type": "string",
             "format": "uuid",
@@ -271679,6 +271820,33 @@
           "after_count": {
             "type": "integer",
             "format": "int64"
+          },
+          "delay": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "revision": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "estimated_arrival": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-10-30T12:00:00Z"
+              },
+              "reported_at": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-10-30T12:00:00Z"
+              }
+            },
+            "additionalProperties": true
           }
         },
         "additionalProperties": true

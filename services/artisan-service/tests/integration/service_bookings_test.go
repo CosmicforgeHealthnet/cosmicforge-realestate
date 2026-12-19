@@ -26,7 +26,8 @@ func TestServiceAppointments(t *testing.T)           { exerciseAppointments(t, f
 func TestUrgentRepairs(t *testing.T)                 { exerciseAppointments(t, true) }
 func TestCompanyFieldTeams(t *testing.T)             { exerciseServiceTeam(t, false, true, false) }
 func exerciseAppointments(t *testing.T, urgent bool) { exerciseServiceTeam(t, urgent, false, false) }
-func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool) {
+func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool, guards ...bool) {
+	securityCrew := len(guards) > 0 && guards[0]
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
 	var revoked, licenseLost atomic.Bool
@@ -202,6 +203,10 @@ func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool) {
 		category = "artisan/plumbing-water-sanitation/plumbing"
 		typ = ids.MustParse("f0482de1-fcd3-5848-ba56-491d87900b04")
 	}
+	if securityCrew {
+		category = "artisan/security-property-operations/security-manpower"
+		typ = ids.MustParse("710b209c-5438-5680-b419-9cc49a12a88b")
+	}
 	policy := ids.New()
 	exec(`INSERT INTO provider_publication_policies(id,type_id,schema_version,revision,effective_at,policy,digest,maker_id,checker_id)
  VALUES($1,$2,1,1,now(),'{"retired":false,"aliases":["Wall fitting"],"collections":["Finishing"]}',repeat('a',64),$3,$4)`, policy, typ, ids.New(), ids.New())
@@ -247,6 +252,10 @@ func exerciseServiceTeam(t *testing.T, urgent, team, recurringCrew bool) {
 
 	service := ids.New()
 	payload := map[string]any{"workspace_id": workspace, "service_type_id": typ, "capacity": 1, "service_areas": []string{"NG-LA"}, "price_model": "FIXED", "mode": "BOOKING", "rate_minor": 150000, "currency": "NGN", "scope": "Repairs", "attributes": map[string]any{"duration_minutes": 50, "recurring_available": true, "property_type": []string{"RESIDENTIAL"}}}
+	if securityCrew {
+		payload["mode"], payload["price_model"], payload["scope"] = "RECURRING", "RECURRING", "Two qualified guards per shift"
+		payload["attributes"] = map[string]any{"property_type": []string{"RESIDENTIAL"}, "duration_minutes": 240, "pricing_model": "RECURRING", "headcount": 2, "supervisor_required": true, "materials_included": false, "recurring_available": true, "emergency_available": false}
+	}
 	if urgent {
 		payload["mode"] = "EMERGENCY"
 		payload["price_model"] = "CALLOUT"
@@ -458,6 +467,10 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		if success != 1 {
 			t.Fatal("duplicate or missing permanent repair", success)
 		}
+		return
+	}
+	if securityCrew {
+		exerciseGuardRosters(t, k, owner, workspace.(string), category, service, buyer, &licenseLost)
 		return
 	}
 	slotPath := "/artisan/services/" + service.String() + "/slots"
@@ -799,6 +812,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	proofCode := "abcdabcd12341234"
 	expect(buyerAction("authorize", 1, proofCode), 409)
 	exec("UPDATE artisan_service_slots SET starts_at=now()-interval '1 minute' WHERE id=(SELECT slot_id FROM artisan_service_bookings WHERE id=$1)", visitID)
+	afterArrival := exerciseDelay(t, k, workspace.(string), visitID, owner, buyer)
 	arrival := func(actor ids.ID, v int, at time.Time, key string) domaintest.Response {
 		return k.Actor(actor, "POST", "/artisan/bookings/"+visitID+"/visit/report-arrival", key, map[string]any{"version": v, "observed_at": at})
 	}
@@ -820,6 +834,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 		}
 	}
 	expect(arrival(owner, 1, observed, ids.New().String()), 409)
+	afterArrival()
 	expect(buyerAction("authorize", 1, proofCode), 200)
 	access(owner, 200)
 	access(k.Account("otherworkeraccess@example.test"), 404)
@@ -899,7 +914,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(approve(buyer, amendment), 409)
 	expect(record("resume", 9), 200)
 	expect(record("submit", 10, before), 409)
-	expect(record("submit", 10, photo("SERVICE_AFTER")), 200)
+	checkout := domainkit.VisitInput{Version: 10, Media: []ids.ID{photo("SERVICE_AFTER")}, Detail: "Wall inspected and site cleared", Work: work}
+	expect(k.Actor(owner, "POST", "/artisan/jobs/"+visitID+"/check-out", ids.New().String(), checkout), 200)
+	expect(k.Actor(owner, "POST", "/artisan/jobs/"+visitID+"/check-out", ids.New().String(), checkout), 409)
 	review := func(action string, version int64, digest string) domaintest.Response {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: buyer}, "POST", "/vendor-artisan/bookings/"+visitID+"/visit/"+action, ids.New().String(), domainkit.BuyerVisit{Buyer: buyer, VisitInput: domainkit.VisitInput{Version: version, Digest: digest, Detail: "Reviewed wall repairs"}})
 	}
@@ -1079,6 +1096,9 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	expect(calendar, 200)
 	if !strings.Contains(string(calendar.Raw), "ACTIVE") || strings.Contains(string(calendar.Raw), before.String()) {
 		t.Fatal(string(calendar.Raw))
+	}
+	if !urgent {
+		exerciseInvoicePeriod(t, k, owner, nextID, buyer, workspace.(string))
 	}
 	exec("UPDATE provider_role_grants SET state='PAUSED' WHERE id=$1", role)
 	accept.Version = 2

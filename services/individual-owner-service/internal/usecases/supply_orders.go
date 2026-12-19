@@ -51,6 +51,11 @@ func (s *Service) supplyAuthority(ctx context.Context, rec domainkit.SupplyRecor
 	if e := s.checkRFQAward(ctx, rec); e != nil {
 		return e
 	}
+	if o.Terms.ProjectHire != nil && !o.ResidualProjectHire() {
+		if e := s.checkProjectHire(ctx, rec); e != nil {
+			return e
+		}
+	}
 	if consent && o.Direct {
 		ok, _, e := s.consentSatisfied(ctx, o.Property, "PROPERTY_SUPPLY", o.ID, rec.Principal)
 		if e != nil {
@@ -62,6 +67,39 @@ func (s *Service) supplyAuthority(ctx context.Context, rec domainkit.SupplyRecor
 	}
 	return nil
 }
+func (s *Service) checkProjectHire(ctx context.Context, rec domainkit.SupplyRecord) error {
+	o, tx := rec.Order, mustTx(ctx)
+	if err := o.CheckProjectHireSlot(ctx, tx, rec.Principal); err != nil {
+		return err
+	}
+	var g domainkit.ProjectGrant
+	var p domainkit.ProjectSchedule
+	e := tx.QueryRow(ctx, `SELECT a.grant_data,a.schedule FROM owner_project_authorizations a
+ JOIN owner_project_commitments c ON c.grant_id=a.id AND c.digest=a.grant_data->>'digest' AND c.amount_minor=(a.grant_data->>'budget_minor')::bigint
+ WHERE a.id=$1 AND a.authority_id=$2 AND a.owner_id=$3 AND a.authority_version=$4 AND a.schedule IS NOT NULL AND a.handover IS NULL FOR SHARE OF a,c`,
+		o.Terms.ProjectHire.Grant, rec.Authority, rec.Principal, o.Terms.SourceVersion).Scan(&g, &p)
+	if isNoRows(e) {
+		return domainkit.SupplyConflict()
+	}
+	if e != nil {
+		return e
+	}
+	if _, ok := p.MatchHire(platform.DomainIndividualOwner, o.Property, o.Terms, s.now()); !ok || !g.Valid(s.now()) || p.Grant.Digest != g.Digest {
+		return domainkit.SupplyConflict()
+	}
+	if e = s.checkProjectDesign(ctx, rec.Principal, g); e != nil {
+		return e
+	}
+	ok, _, e := s.consentSatisfied(ctx, o.Property, "PROJECT_SUPPLY", g.ID, rec.Principal)
+	if e != nil {
+		return e
+	}
+	if !ok {
+		return supplyDenied()
+	}
+	return nil
+}
+
 func (s *Service) ProposeSupply(ctx context.Context, subj authz.Subject, in domainkit.SupplyInput) (domainkit.SupplyOrder, error) {
 	var rec domainkit.SupplyRecord
 	e := s.InTx(ctx, func(ctx context.Context) error {

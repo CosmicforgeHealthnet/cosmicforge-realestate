@@ -25,7 +25,20 @@ type recallScope struct {
 }
 
 func (s *svc) recallEvent(ctx context.Context, tx pgx.Tx, rec recallScope, state string) error {
-	return s.emit(ctx, tx, "artisan.product_recall.changed.v1", "product_recall", rec.ID, map[string]any{"product_id": rec.Product, "product_version": rec.Version, "state": state})
+	event, err := s.rt.Event(ctx, "artisan.product_recall.changed.v1", "product_recall", rec.ID, map[string]any{"product_id": rec.Product, "product_version": rec.Version, "state": state})
+	if err != nil {
+		return err
+	}
+	if state == "RECALLED" {
+		tag, e := tx.Exec(ctx, `UPDATE vendor_recall_cases SET decision_event=$2 WHERE id=$1 AND state='RECALLED' AND decision_event IS NULL`, rec.ID, event.EventID)
+		if e != nil {
+			return e
+		}
+		if tag.RowsAffected() != 1 {
+			return errors.New("unbound recall event")
+		}
+	}
+	return s.rt.Outbox.Add(ctx, tx, event)
 }
 
 // Stop every version immediately, even when Admin is offline.
@@ -55,6 +68,9 @@ func (s *svc) reportRecall(w http.ResponseWriter, r *http.Request) {
 		rec := recallScope{ids.New(), id, p.Version, reason}
 		_, e = tx.Exec(ctx, `INSERT INTO vendor_recall_cases(id,product_id,product_version,reported_by,reason,state) VALUES($1,$2,$3,$4,$5,'PENDING')`, rec.ID, id, p.Version, actor, reason)
 		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if _, e = tx.Exec(ctx, "SELECT record_recall_evidence($1)", rec.ID); e != nil {
 			return domainkit.Change{}, e
 		}
 		p.Recall = "PENDING"
@@ -128,4 +144,28 @@ func checkShipmentSafety(ctx context.Context, tx pgx.Tx, order, line, shipment i
 		return shipmentConflict()
 	}
 	return err
+}
+
+// Only the confirmed decision is a customer notice. Do not expose the
+// reporter, case text, restricted evidence or the Admin review identifiers.
+func (s *svc) recallNotice(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var product, event ids.ID
+	var version int64
+	err = s.rt.Pool.QueryRow(r.Context(), `SELECT c.product_id,c.product_version,c.decision_event FROM vendor_recall_cases c
+ JOIN vendor_products p ON p.id=c.product_id AND p.recall_state='RECALLED'
+ WHERE c.id=$1 AND c.state='RECALLED' AND c.admin_case IS NOT NULL AND c.decision_event IS NOT NULL`, id).Scan(&product, &version, &event)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = apperrors.NotFound("RECALL_NOT_FOUND", "No confirmed recall.")
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	domainkit.Data(w, http.StatusOK, map[string]any{"recall_id": id, "product_id": product, "product_version": version, "state": "RECALLED", "event_id": event})
 }

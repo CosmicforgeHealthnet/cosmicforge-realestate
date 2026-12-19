@@ -12,13 +12,15 @@ import (
 	"time"
 )
 
-func (s *svc) verifyInstallation(ctx context.Context, v *domainkit.MixedVisit, goods []saleScope) error {
+func (s *svc) verifyInstallation(ctx context.Context, q domainkit.CommerceQuote, goods []saleScope) error {
+	v := q.Visit
 	svc := v.Terms.Service
 	scope, e := getBookingScope(ctx, s.rt.Pool, svc.ID, svc.Version, false)
 	if e != nil {
 		return e
 	}
-	if len(goods) != 1 || scope.Workspace != goods[0].Workspace || scope.LegalProof != goods[0].LegalProof {
+	if len(goods) != 1 || (v.Partnership == nil && (scope.Workspace != goods[0].Workspace || scope.LegalProof != goods[0].LegalProof)) ||
+		v.Partnership != nil && (scope.Workspace == goods[0].Workspace || scope.LegalProof == goods[0].LegalProof) {
 		return mixedChanged()
 	}
 	checks, e := s.verifyScopes(ctx, saleChecks{[]saleScope{scope}, s.rt.Now().AddDate(1, 0, 0)}, Role)
@@ -28,22 +30,42 @@ func (s *svc) verifyInstallation(ctx context.Context, v *domainkit.MixedVisit, g
 	if !checks.validUntil.After(v.Terms.Slot.End) {
 		return mixedChanged()
 	}
+	if svc.Crew > 1 {
+		digest, e := s.reviewInstallationCrew(ctx, v.Terms.Slot.ID, svc)
+		if e != nil {
+			return e
+		}
+		return compareInstallationCrew(ctx, s.rt.Pool, q, digest)
+	}
 	return nil
 }
 
 // Lock the same role grants, approved legal identity, service, worker and
 // category as the original quote before accepting new obligations.
-func lockInstallation(ctx context.Context, tx pgx.Tx, q domainkit.CommerceQuote) error {
+func lockInstallation(ctx context.Context, tx pgx.Tx, q domainkit.CommerceQuote, goods []saleScope) error {
 	v := q.Visit
 	svc := v.Terms.Service
 	scope, e := getBookingScope(ctx, tx, svc.ID, svc.Version, true)
 	if e != nil {
 		return e
 	}
+	if len(goods) != 1 {
+		return mixedChanged()
+	}
+	if v.Partnership != nil {
+		if e := checkPartnership(ctx, tx, v.Package, v.Partnership.Digest, scope, &goods[0], true); e != nil {
+			return e
+		}
+	} else if goods[0].Workspace != scope.Workspace || goods[0].LegalProof != scope.LegalProof {
+		return mixedChanged()
+	}
 	var ok bool
 	e = tx.QueryRow(ctx, `SELECT true FROM provider_mixed_checkouts x JOIN provider_mixed_packages p ON p.id=x.package_id
  WHERE x.quote_id=$1 AND x.service_scope=$2::jsonb AND x.package_id=$3 AND p.version=$4 AND p.workspace_id=$5 AND `+activeMixed+" FOR SHARE OF p",
-		q.ID, scope, v.Package, v.Version, scope.Workspace).Scan(&ok)
+		q.ID, scope, v.Package, v.Version, goods[0].Workspace).Scan(&ok)
+	if e == nil && svc.Crew > 1 {
+		_, e = lockInstallationCrew(ctx, tx, q)
+	}
 	return mixedError(e)
 }
 
@@ -77,6 +99,15 @@ func (s *svc) holdInstallation(ctx context.Context, tx pgx.Tx, q domainkit.Comme
 	}
 	if tag.RowsAffected() != 1 {
 		return mixedChanged()
+	}
+	if t.Service.Crew > 1 {
+		team, err := lockInstallationCrew(ctx, tx, q)
+		if err != nil {
+			return err
+		}
+		if err = insertCrew(ctx, tx, b.ID, team.Owner, team.Job, team.Shifts); err != nil {
+			return err
+		}
 	}
 	return s.bookingEvent(ctx, tx, b)
 }
@@ -164,7 +195,9 @@ func (s *svc) mixedTransaction(buyer bool) http.HandlerFunc {
  FROM provider_mixed_checkouts x JOIN provider_mixed_packages p ON p.id=x.package_id
  JOIN vendor_commerce_quotes q ON q.id=x.quote_id LEFT JOIN vendor_checkout_holds h ON h.quote_id=q.id
  LEFT JOIN vendor_seller_orders o ON o.id=x.order_id LEFT JOIN artisan_service_bookings b ON b.id=x.booking_id
- LEFT JOIN vendor_payment_operations a ON a.hold_id=h.id WHERE q.checkout_ref=$1 AND CASE WHEN $3 THEN q.buyer_ref=$2 ELSE p.created_by=$2 END`, id, actor, buyer).Scan(&raw)
+ LEFT JOIN vendor_payment_operations a ON a.hold_id=h.id WHERE q.checkout_ref=$1 AND CASE WHEN $3 THEN q.buyer_ref=$2 ELSE p.created_by=$2 OR EXISTS(
+ SELECT FROM provider_package_partners partner JOIN provider_workspaces w ON w.id=partner.installer AND w.created_by=partner.installer_owner
+ WHERE partner.package_id=p.id AND partner.installer_owner=$2) END`, id, actor, buyer).Scan(&raw)
 		if errors.Is(e, pgx.ErrNoRows) {
 			e = commitmentMissing()
 		}

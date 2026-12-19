@@ -122,6 +122,7 @@ func TestReviewedStorefront(t *testing.T) {
 		extra["showrooms"] = []string{"45 King Street"}
 		expect(post("/storefronts", input), 400)
 		extra["showrooms"] = []string{"Coastal showroom"}
+		extra["capacity"] = 12
 		extra["contact_preference"] = "IN_APP"
 		extra["logo_media_id"] = evidence
 		expect(post("/storefronts", input), 409)
@@ -174,6 +175,14 @@ func TestReviewedStorefront(t *testing.T) {
 		if len(read("/storefronts?region=NG-LA&role=VENDOR&q=coastal").Items()) != 1 {
 			t.Fatal("missing filtered result")
 		}
+		for filter, want := range map[string]int{"min_capacity=12": 1, "min_capacity=13": 0, "min_rating=1": 0} {
+			data := expect(read("/storefronts?region=NG-LA&"+filter), 200)
+			if len(data["items"].([]any)) != want || want == 0 && len(data["category_facets"].([]any)) != 0 {
+				t.Fatal("incorrect storefront filter", filter, data)
+			}
+		}
+		expect(read("/storefronts?min_capacity=0"), 400)
+		expect(read("/storefronts?min_rating=6"), 400)
 		for filter, want := range map[string]int{"min_price_minor=100&max_price_minor=100": 2, "min_price_minor=101": 0, "max_price_minor=99": 0, "min_rating=1": 0} {
 			d := expect(read("/products?q=Grey+binder&"+filter), 200)
 			if len(d["items"].([]any)) != want || want == 0 && len(d["category_facets"].([]any)) != 0 {

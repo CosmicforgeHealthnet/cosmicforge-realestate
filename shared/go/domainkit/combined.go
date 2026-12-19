@@ -2,16 +2,26 @@ package domainkit
 
 import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 
+// Separate issuers sign independent terms. The commercial digest binds
+// this revision without publishing either verification reference.
+type PackagePartnership struct {
+	Seller    string `json:"seller"`
+	Installer string `json:"installer"`
+	Terms     string `json:"installation_terms"`
+	Digest    string `json:"terms_digest"`
+}
+
 // A published package contains a product and an independently priced visit.
 // Neither its public snapshot nor the quote includes provider verification IDs.
 type MixedPackage struct {
-	ID           ids.ID        `json:"id"`
-	Version      int64         `json:"version"`
-	Name         string        `json:"name"`
-	Cancellation string        `json:"cancellation_terms"`
-	Dependency   string        `json:"dependency"`
-	Goods        QuotedLine    `json:"goods"`
-	Service      PublicService `json:"service"`
+	Partnership  *PackagePartnership `json:"partnership,omitempty"`
+	ID           ids.ID              `json:"id"`
+	Version      int64               `json:"version"`
+	Name         string              `json:"name"`
+	Cancellation string              `json:"cancellation_terms"`
+	Dependency   string              `json:"dependency"`
+	Goods        QuotedLine          `json:"goods"`
+	Service      PublicService       `json:"service"`
 }
 
 type MixedSelection struct {
@@ -28,13 +38,14 @@ type MixedQuoteRequest struct {
 }
 
 type MixedVisit struct {
-	Package      ids.ID       `json:"package_id"`
-	Version      int64        `json:"package_version"`
-	Name         string       `json:"name"`
-	Cancellation string       `json:"cancellation_terms"`
-	Dependency   string       `json:"dependency"`
-	Booking      ids.ID       `json:"booking_id"`
-	Terms        BookingTerms `json:"terms"`
+	Partnership  *PackagePartnership `json:"partnership,omitempty"`
+	Package      ids.ID              `json:"package_id"`
+	Version      int64               `json:"package_version"`
+	Name         string              `json:"name"`
+	Cancellation string              `json:"cancellation_terms"`
+	Dependency   string              `json:"dependency"`
+	Booking      ids.ID              `json:"booking_id"`
+	Terms        BookingTerms        `json:"terms"`
 }
 
 type MixedCharge struct {

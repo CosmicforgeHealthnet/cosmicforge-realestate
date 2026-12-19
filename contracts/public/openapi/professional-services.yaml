@@ -1125,6 +1125,644 @@
         }
       }
     },
+    "/api/v1/professional-services/construction-tenders": {
+      "post": {
+        "summary": "Open a private construction invitation issued to you by the property source. Company grants require current authority to act for the named company.",
+        "operationId": "professional_servicesPOST_construction_tenders",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "source_domain": {
+                    "enum": [
+                      "business-operations",
+                      "individual-owner"
+                    ]
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "grant_id",
+                  "source_domain",
+                  "digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/construction-tenders/{id}": {
+      "get": {
+        "summary": "Inspect your private invitation with live grant and credential checks.",
+        "operationId": "professional_servicesGET_construction_tenders_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/professional-services/construction-tenders/{id}/accept": {
+      "post": {
+        "summary": "Accept the unchanged invitation once and establish the approved project contract.",
+        "operationId": "professional_servicesPOST_construction_tenders_id_accept",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "source_domain": {
+                    "enum": [
+                      "business-operations",
+                      "individual-owner"
+                    ]
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "grant_id",
+                  "source_domain",
+                  "digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/construction-tenders/{id}/decline": {
+      "post": {
+        "summary": "Permanently decline an unchanged invitation without granting contract access.",
+        "operationId": "professional_servicesPOST_construction_tenders_id_decline",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "source_domain": {
+                    "enum": [
+                      "business-operations",
+                      "individual-owner"
+                    ]
+                  },
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "grant_id",
+                  "source_domain",
+                  "digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/contractor-companies": {
+      "post": {
+        "summary": "Register a contractor company dossier as its verified principal. Supply two distinct scanned restricted documents.",
+        "operationId": "professional_servicesPOST_contractor_companies",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "registered_name": {
+                    "type": "string"
+                  },
+                  "registration_media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "signatory_media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "registered_name",
+                  "registration_media_id",
+                  "signatory_media_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/contractor-companies/{id}": {
+      "get": {
+        "summary": "Read your company status from Verification. Document IDs and evidence remain private.",
+        "operationId": "professional_servicesGET_contractor_companies_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/professional-services/contractor-companies/{id}/submit": {
+      "post": {
+        "summary": "Submit an exact company dossier for business and signatory verification.",
+        "operationId": "professional_servicesPOST_contractor_companies_id_submit",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "digest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/contractor-engagements": {
+      "get": {
+        "summary": "Read your approved contractor or inspector engagements, current schedule and supply progress.",
+        "operationId": "professional_servicesGET_contractor_engagements",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/professional-services/inspection-requests": {
+      "get": {
+        "summary": "Pending BOQ or handover review references for the assigned verified inspector. Source and credential checks repeat at review.",
+        "operationId": "professional_servicesGET_inspection_requests",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/professional-services/me": {
       "get": {
         "summary": "The authenticated account of this domain.",
@@ -1740,7 +2378,7 @@
         ]
       },
       "post": {
-        "summary": "Accept the exact grant from the property source as its verified principal contractor.",
+        "summary": "Accept a direct individual grant as the verified principal. Company grants use the named construction tender.",
         "operationId": "professional_servicesPOST_project_contracts",
         "responses": {
           "201": {
@@ -1823,7 +2461,7 @@
     },
     "/api/v1/professional-services/project-contracts/{id}/boq": {
       "post": {
-        "summary": "Propose material or trade lines. To replace a specification before any invitation, include the previous approved digest and reason in variation. Renew inspector and property source approval.",
+        "summary": "Propose materials, trade packages or a precise equipment hire. For equipment set quantity to hire duration in listing units and include tax and refundable deposit in the ceiling. To replace a specification before any invitation, include the previous approved digest and reason in variation. Renew inspector and property source approval.",
         "operationId": "professional_servicesPOST_project_contracts_id_boq",
         "responses": {
           "200": {
@@ -1921,8 +2559,44 @@
                         "kind": {
                           "enum": [
                             "MATERIAL",
-                            "TRADE"
+                            "TRADE",
+                            "EQUIPMENT"
                           ]
+                        },
+                        "equipment": {
+                          "type": "object",
+                          "properties": {
+                            "equipment_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "listing_version": {
+                              "type": "integer"
+                            },
+                            "starts_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "deadline": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "rental_tax_minor": {
+                              "type": "integer"
+                            },
+                            "rental_deposit_minor": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "equipment_id",
+                            "listing_version",
+                            "starts_at",
+                            "deadline",
+                            "rental_tax_minor",
+                            "rental_deposit_minor"
+                          ],
+                          "additionalProperties": false
                         },
                         "type_id": {
                           "type": "string",
@@ -1959,7 +2633,6 @@
                 },
                 "required": [
                   "version",
-                  "variation",
                   "lines"
                 ]
               }

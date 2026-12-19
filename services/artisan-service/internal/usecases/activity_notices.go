@@ -90,7 +90,7 @@ func (s *svc) advanceNotice(ctx context.Context, t noticeTask) error {
 		e := s.rt.Pool.QueryRow(ctx, `SELECT a.email,coalesce(p.restricted,false),coalesce(p.consent,false)
  FROM provider_activity_notices n JOIN domain_accounts a ON a.id=n.recipient_id LEFT JOIN provider_privacy_preferences p ON p.account_id=a.id
  WHERE n.event_id=$1 AND n.recipient_id=$2 AND n.expires_at>clock_timestamp() AND n.state='PENDING'
- AND a.status='ACTIVE' AND a.email_verified_at IS NOT NULL`+noticeAuthority, t.Event, t.Recipient).Scan(&email, &restricted, &consent)
+ AND a.status='ACTIVE' AND a.email_verified_at IS NOT NULL`+noticeAuthority+workforceNoticeAuthority, t.Event, t.Recipient).Scan(&email, &restricted, &consent)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return s.noticeDecision(ctx, t, nil, "INACTIVE", "RECIPIENT_UNAVAILABLE")
 		}

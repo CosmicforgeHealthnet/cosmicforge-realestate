@@ -37,6 +37,7 @@ type QuoteRequest struct {
 }
 type QuotedLine struct {
 	AllowWarrantyHandover bool            `json:"allow_warranty_handover,omitempty"`
+	AllowWarrantyTransfer bool            `json:"allow_warranty_transfer,omitempty"`
 	PriceScope            string          `json:"price_scope,omitempty"`
 	Options               *ProductOptions `json:"options,omitempty"`
 	Supply                *SupplyTerms    `json:"supply,omitempty"`
@@ -251,6 +252,7 @@ type WarrantyConsent struct {
 	Accept   bool   `json:"accept"`
 }
 type BuyerWarrantyConsent struct {
+	Transfer *ids.ID `json:"beneficiary_transfer,omitempty"`
 	CommerceHoldRequest
 	WarrantyConsent
 }
@@ -285,6 +287,7 @@ type BuyerExtensionConsent struct {
 }
 
 type ProductWarranty struct {
+	Transferred bool                `json:"transferred,omitempty"`
 	OriginalEnd *time.Time          `json:"original_ends_at,omitempty"`
 	Extensions  []WarrantyExtension `json:"extensions,omitempty"`
 	Version     int64               `json:"version,omitempty"`
@@ -306,19 +309,20 @@ type ClaimEntry struct {
 	At        time.Time  `json:"at"`
 }
 type ProductClaim struct {
-	Serial    string       `json:"serial,omitempty"`
-	Due       *time.Time   `json:"response_due,omitempty"`
-	Escalated *time.Time   `json:"escalated_at,omitempty"`
-	History   []ClaimEntry `json:"history,omitempty"`
-	ID        ids.ID       `json:"id"`
-	Batch     string       `json:"batch"`
-	Issue     string       `json:"issue"`
-	State     string       `json:"state"`
-	Submitted time.Time    `json:"submitted_at"`
-	Diagnosis string       `json:"diagnosis,omitempty"`
-	Remedy    string       `json:"remedy,omitempty"`
-	Decision  string       `json:"decision,omitempty"`
-	Version   int64        `json:"version"`
+	Visits    []WarrantyVisit `json:"visits,omitempty"`
+	Serial    string          `json:"serial,omitempty"`
+	Due       *time.Time      `json:"response_due,omitempty"`
+	Escalated *time.Time      `json:"escalated_at,omitempty"`
+	History   []ClaimEntry    `json:"history,omitempty"`
+	ID        ids.ID          `json:"id"`
+	Batch     string          `json:"batch"`
+	Issue     string          `json:"issue"`
+	State     string          `json:"state"`
+	Submitted time.Time       `json:"submitted_at"`
+	Diagnosis string          `json:"diagnosis,omitempty"`
+	Remedy    string          `json:"remedy,omitempty"`
+	Decision  string          `json:"decision,omitempty"`
+	Version   int64           `json:"version"`
 }
 type ClaimInput struct {
 	Warranty ids.ID  `json:"warranty_id"`
@@ -329,7 +333,9 @@ type ClaimInput struct {
 	Version  int64   `json:"version,omitempty"`
 }
 type BuyerClaim struct {
-	Serial string `json:"serial,omitempty"`
+	Evidence []ids.ID `json:"evidence_media_ids,omitempty"`
+	Transfer *ids.ID  `json:"beneficiary_transfer,omitempty"`
+	Serial   string   `json:"serial,omitempty"`
 	CommerceHoldRequest
 	ClaimInput
 }

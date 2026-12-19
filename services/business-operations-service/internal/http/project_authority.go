@@ -19,6 +19,7 @@ import (
 )
 
 type ProjectAuthorityProposal struct {
+	Company           *ids.ID   `json:"contractor_company_id,omitempty"`
 	DesignAppointment *ids.ID   `json:"design_appointment_id,omitempty"`
 	DesignReport      *ids.ID   `json:"design_report_id,omitempty"`
 	Property          ids.ID    `json:"property_id"`
@@ -119,7 +120,7 @@ func (h *Handler) projectPropose(w http.ResponseWriter, r *http.Request) {
 		if _, _, e := h.authorize(ctx, tx, "projects:write", "PROPERTY", in.Property, true); e != nil {
 			return 0, nil, e
 		}
-		g := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainBusinessOperations, Property: in.Property, Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Contractor: in.Contractor, Inspector: in.Inspector, Version: 1, Scope: strings.TrimSpace(in.Scope), Currency: in.Currency, Budget: in.Amount, Expires: in.Expires.UTC().Truncate(time.Microsecond), State: "APPROVED"}
+		g := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainBusinessOperations, Property: in.Property, Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Company: in.Company, Contractor: in.Contractor, Inspector: in.Inspector, Version: 1, Scope: strings.TrimSpace(in.Scope), Currency: in.Currency, Budget: in.Amount, Expires: in.Expires.UTC().Truncate(time.Microsecond), State: "APPROVED"}
 		if !g.BindDesign(in.DesignAppointment, in.DesignReport) {
 			return 0, nil, apperrors.InvalidRequest("Design appointment and report identifiers must be provided together.")
 		}
@@ -202,23 +203,7 @@ func (h *Handler) projectSnapshot(ctx context.Context, id ids.ID, internal bool)
 			return projectConflict()
 		}
 		if internal || p.Grant.State == "APPROVED" {
-			if !p.Grant.Valid(h.Auth.Service.Now()) {
-				return projectConflict()
-			}
-			if err = h.checkProjectScope(ctx, tx, t, p, false); err != nil {
-				return err
-			}
-			var ok bool
-			err = tx.QueryRow(ctx, `SELECT true FROM business_project_commitments c JOIN approval_requests a ON a.organisation_id=c.organisation_id
- WHERE c.grant_id=$1 AND c.amount_minor=$2 AND c.digest=$3 AND c.released_at IS NULL AND a.id=$4 AND a.state='APPROVED' AND a.consumed_at IS NOT NULL
- AND EXISTS(SELECT FROM business_project_authorizations p WHERE p.id=c.grant_id AND p.approval_id=a.id AND
- (p.schedule IS NULL OR EXISTS(SELECT FROM approval_requests sa WHERE sa.id=p.schedule_approval_id AND sa.organisation_id=p.organisation_id AND sa.state='APPROVED' AND sa.consumed_at IS NOT NULL FOR SHARE OF sa)))
- FOR SHARE OF c,a`,
-				id, p.Grant.Budget, p.Grant.Digest, p.Grant.Approval).Scan(&ok)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return projectConflict()
-			}
-			return err
+			return h.checkApprovedProject(ctx, tx, t, p)
 		}
 		return nil
 	})
@@ -376,4 +361,24 @@ func (h *Handler) decideProject(action string) http.HandlerFunc {
 			return 200, g, h.projectEvent(ctx, tx, t, g, "PENDING", "APPROVED", g.Version)
 		})
 	}
+}
+
+func (h *Handler) checkApprovedProject(ctx context.Context, tx pgx.Tx, t tenant, p businessProject) error {
+	if !p.Grant.Valid(h.Auth.Service.Now()) {
+		return projectConflict()
+	}
+	if err := h.checkProjectScope(ctx, tx, t, p, false); err != nil {
+		return err
+	}
+	var ok bool
+	err := tx.QueryRow(ctx, `SELECT true FROM business_project_commitments c JOIN approval_requests a ON a.organisation_id=c.organisation_id
+ WHERE c.grant_id=$1 AND c.amount_minor=$2 AND c.digest=$3 AND c.released_at IS NULL AND a.id=$4 AND a.state='APPROVED' AND a.consumed_at IS NOT NULL
+ AND EXISTS(SELECT FROM business_project_authorizations p WHERE p.id=c.grant_id AND p.approval_id=a.id AND
+ (p.schedule IS NULL OR EXISTS(SELECT FROM approval_requests sa WHERE sa.id=p.schedule_approval_id AND sa.organisation_id=p.organisation_id AND sa.state='APPROVED' AND sa.consumed_at IS NOT NULL FOR SHARE OF sa)))
+ FOR SHARE OF c,a`,
+		p.Grant.ID, p.Grant.Budget, p.Grant.Digest, p.Grant.Approval).Scan(&ok)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return projectConflict()
+	}
+	return err
 }

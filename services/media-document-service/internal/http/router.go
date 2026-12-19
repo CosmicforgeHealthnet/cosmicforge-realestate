@@ -82,6 +82,7 @@ func NewRouter(cfg Config) http.Handler {
 		r.With(serviceauth.Require(pol, CapWrite)).Post("/{media_id}/complete", h.complete)
 		r.With(serviceauth.Require(pol, CapRead)).Post("/{media_id}/download-url", h.download)
 		r.With(serviceauth.Require(pol, CapWrite)).Put("/{media_id}/access-policy", h.setPolicy)
+		r.With(serviceauth.Require(pol, CapWrite)).Post("/{media_id}/case-holds", h.caseHold)
 		r.With(serviceauth.Require(pol, CapWrite)).Post("/{media_id}/deletion", h.deletion)
 	})
 	r.Route("/api/v1/media", func(r chi.Router) {
@@ -302,6 +303,21 @@ func (h *handler) setPolicy(w http.ResponseWriter, r *http.Request) {
 			return idempotency.Result{}, err
 		}
 		return data(http.StatusOK, v, id)
+	})
+}
+
+func (h *handler) caseHold(w http.ResponseWriter, r *http.Request) {
+	id, err := mediaID(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	var b usecases.HoldRequest
+	h.command(w, r, "media.case_hold", &b, nil, func(ctx context.Context, tx pgx.Tx) (idempotency.Result, error) {
+		if err := h.svc.CaseHoldTx(ctx, tx, usecases.PrincipalFrom(ctx), id, b); err != nil {
+			return idempotency.Result{}, err
+		}
+		return data(http.StatusOK, map[string]any{"media_id": id, "case_id": b.Case, "action": b.Action}, id)
 	})
 }
 

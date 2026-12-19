@@ -60,6 +60,7 @@ func (s *svc) projectGrant(ctx context.Context, source platform.Domain, id ids.I
 }
 
 type projectProofs struct {
+	company                                           companyProof
 	contractor, inspector, designer, designCredential ids.ID
 }
 type projectReader interface {
@@ -143,6 +144,19 @@ func (s *svc) projectProfiles(ctx context.Context, g domainkit.ProjectGrant) (pr
 	if e != nil {
 		return p, e
 	}
+	if g.Company != nil {
+		c, err := readContractorCompany(ctx, s.rt.Pool, *g.Company, g.Contractor)
+		if err != nil {
+			return p, err
+		}
+		p.company, err = s.currentCompany(ctx, c)
+		if err != nil {
+			return p, err
+		}
+		if p.company.Status != "VERIFIED" {
+			return p, projectDenied()
+		}
+	}
 	p.inspector, e = s.projectCredential(ctx, g.Inspector, "INSPECTOR")
 	if e == nil && g.DesignAppointment != nil {
 		var role string
@@ -155,6 +169,18 @@ func (s *svc) projectProfiles(ctx context.Context, g domainkit.ProjectGrant) (pr
 }
 func (p projectProofs) check(ctx context.Context, db projectReader, g domainkit.ProjectGrant) error {
 	var ok bool
+	if g.Company != nil {
+		c, e := readContractorCompany(ctx, db, *g.Company, g.Contractor)
+		if e != nil {
+			return e
+		}
+		if c.Verification == nil || p.company.Status != "VERIFIED" || p.company.ID != *c.Verification || p.company.Reference != c.reference() || p.company.Expires == nil {
+			return projectDenied()
+		}
+		if e = db.QueryRow(ctx, "SELECT true WHERE $1::timestamptz>clock_timestamp()", *p.company.Expires).Scan(&ok); e != nil {
+			return projectErr(e)
+		}
+	}
 	if g.DesignAppointment != nil {
 		author, _, e := designAuthor(ctx, db, g)
 		if e != nil {

@@ -107,6 +107,7 @@ func exerciseServicing(t *testing.T, original *domaintest.Kit, verify string, re
 		return d["orders"].([]any)[0].(body)["shipments"].([]any)[0].(body)["warranty"].(body)
 	}
 	prior := readWarranty()
+	expect(asBuyer(buy.Buyer, "POST", "warranty-invitations", ids.New().String(), domainkit.BuyerWarrantyInvitation{CommerceHoldRequest: buy, WarrantyInvitation: domainkit.WarrantyInvitation{Warranty: warranty, Version: 1, Recipient: ids.New()}}), 409)
 	if prior["id"] != warranty.String() || prior["handover"] != nil {
 		t.Fatal(prior)
 	}

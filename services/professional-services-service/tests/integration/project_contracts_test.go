@@ -19,13 +19,19 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func TestIndependentProjectApproval(t *testing.T)  { exerciseIndependentProject(t, false) }
-func TestIndependentProjectVariation(t *testing.T) { exerciseIndependentProject(t, true) }
-func exerciseIndependentProject(t *testing.T, variation bool) {
+func TestIndependentProjectApproval(t *testing.T)  { exerciseIndependentProject(t, false, false) }
+func TestIndependentProjectVariation(t *testing.T) { exerciseIndependentProject(t, true, false) }
+func TestPrincipalContractorCompany(t *testing.T)  { exerciseIndependentProject(t, false, true) }
+func exerciseIndependentProject(t *testing.T, variation, company bool) {
+	t.Helper()
+	business := newCompanyVerification()
 	var profiles sync.Map
 	var revoked, approved atomic.Bool
 	expires := time.Now().UTC().Truncate(time.Microsecond).Add(24 * time.Hour)
 	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if company && business.handle(t, w, r) {
+			return
+		}
 		ref := strings.TrimPrefix(r.URL.Path, "/internal/v1/verifications/")
 		account, ok := profiles.Load(ref)
 		if !ok || r.Header.Get("Authorization") == "" {
@@ -67,12 +73,16 @@ func exerciseIndependentProject(t *testing.T, variation bool) {
 	}
 	contractor, inspector := create("PRINCIPAL_CONTRACTOR"), create("INSPECTOR")
 	grant := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainIndividualOwner, Property: ids.New(), Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Contractor: contractor, Inspector: inspector, Version: 1, Scope: "Site materials and masonry", Currency: "NGN", Budget: 500000, State: "APPROVED", Expires: expires}
+	if company {
+		companyID := business.enrol(t, k, contractor, inspector)
+		grant.Company = &companyID
+	}
 	grant.Digest = grant.ComputeDigest()
 	var current atomic.Value
 	current.Store(grant)
 	var schedule, requestedDigest atomic.Value
 	k.Owner.Reply = func(c domaintest.Call) (int, any) {
-		base := "/internal/v1/owner/project-authorizations/" + grant.ID.String()
+		base := "/internal/v1/owner/project-authorizations/" + current.Load().(domainkit.ProjectGrant).ID.String()
 		if c.Method != "GET" || c.Caller != platform.ProfessionalServicesService {
 			t.Error("wrong source caller")
 		}
@@ -93,16 +103,51 @@ func exerciseIndependentProject(t *testing.T, variation bool) {
 	}
 	accept := map[string]any{"source_domain": grant.Source, "grant_id": grant.ID, "digest": grant.Digest}
 	expect(post(inspector, "", accept), 403)
-	expect(post(contractor, "", accept), 201)
+	unrelated := grant
+	unrelated.Project = ids.New()
+	current.Store(unrelated)
+	expect(post(contractor, "", accept), 403)
+	current.Store(grant)
+	if company {
+		business.tender(t, k, contractor, inspector, grant, &current)
+	} else {
+		expect(post(contractor, "", accept), 201)
+	}
 	expect(post(contractor, "", accept), 409)
 	root := "/" + grant.Contract.String()
 	lines := []domainkit.ProjectLine{{ID: ids.New(), Kind: "MATERIAL", Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Specification: "Cement in sealed bags", Quantity: "1000", Unit: "BAG", Ceiling: 400000}, {ID: ids.New(), Kind: "TRADE", Type: ids.MustParse("4dd8c099-e728-50cd-b421-e90043e61ae7"), Specification: "Repair boundary wall", Quantity: "5", Unit: "DAY", Ceiling: 100001}}
 	proposal := map[string]any{"lines": lines, "version": 1}
 	expect(post(contractor, root+"/boq", proposal), 400)
 	lines[1].Ceiling = 100000
+	if company {
+		lines[1].Ceiling = 90000
+		equipment := domainkit.ProjectEquipment{Listing: ids.New(), Revision: 1, Start: expires.Add(-8 * time.Hour), Deadline: expires.Add(-9 * time.Hour), Deposit: 2000, Tax: 300}
+		lines = append(lines, domainkit.ProjectLine{ID: ids.New(), Kind: "EQUIPMENT", Specification: "Pump hire for drainage", Unit: "HOUR", Quantity: "2", Type: ids.New(), Ceiling: 10000, Equipment: &equipment})
+		proposal["lines"] = lines
+		business.status.Store("REVOKED")
+		expect(post(contractor, root+"/boq", proposal), 403)
+		business.status.Store("VERIFIED")
+	}
 	expect(post(contractor, root+"/boq", proposal), 200)
 	p := domainkit.ProjectSchedule{Grant: grant, Version: 1, Lines: lines}
 	p.Digest = p.ComputeDigest()
+	queue := func(actor ids.ID, want int) []any {
+		t.Helper()
+		r := k.Actor(actor, "GET", "/inspection-requests", "", nil)
+		if strings.Contains(string(r.Raw), "ceiling_minor") {
+			t.Fatal("price in inspection notice")
+		}
+		body := expect(r, want)
+		if want != 200 {
+			return nil
+		}
+		items, _ := body["items"].([]any)
+		return items
+	}
+	queue(contractor, 403)
+	if pending := queue(inspector, 200); len(pending) != 1 || pending[0].(map[string]any)["digest"] != p.Digest {
+		t.Fatal("incorrect inspection version")
+	}
 	review := map[string]any{"version": 2, "decision": "APPROVED", "reason": "Quantities and scope checked", "digest": p.Digest}
 	expect(post(contractor, root+"/review", review), 403)
 	revoked.Store(true)
@@ -113,6 +158,9 @@ func exerciseIndependentProject(t *testing.T, variation bool) {
 	review["digest"] = p.Digest
 	review["decision"] = "RETURNED"
 	expect(post(inspector, root+"/review", review), 200)
+	if len(queue(inspector, 200)) != 0 {
+		t.Fatal("reviewed request remained pending")
+	}
 	proposal["version"] = 3
 	expect(post(contractor, root+"/boq", proposal), 200)
 	review["version"] = 4
@@ -233,6 +281,10 @@ func exerciseIndependentProject(t *testing.T, variation bool) {
 		{Line: lines[0].ID, Request: requestID, Amount: 400000, Evidence: strings.Repeat("a", 64), Orders: 2, Consumed: "995", Waste: "5", Loss: "0", Returned: "0"},
 		{Line: lines[1].ID, Request: ids.New(), Amount: 90000, Evidence: strings.Repeat("b", 64), Booking: &booking},
 	}}
+	if company {
+		report.Total += 8000
+		report.Lines = append(report.Lines, domainkit.ProjectLineOutcome{Line: lines[2].ID, Request: ids.New(), Amount: 8000, Evidence: strings.Repeat("c", 64), Hire: &domainkit.ProjectHireReceipt{Agreement: strings.Repeat("d", 64), Invoice: strings.Repeat("e", 64), Refund: 2000, Usage: 110}})
+	}
 	photo := domainkit.ProjectPhoto{Request: report.Lines[1].Request, Booking: booking, Digest: report.Lines[1].Evidence, Phase: "AFTER"}
 	var substitute atomic.Bool
 	k.Provider.Reply = func(c domaintest.Call) (int, any) {
@@ -326,7 +378,15 @@ func exerciseIndependentProject(t *testing.T, variation bool) {
 			}
 			candidate.Digest = candidate.ComputeDigest()
 			projected.Store(candidate)
-			return post(contractor, "", map[string]any{"source_domain": source, "grant_id": candidate.ID, "digest": candidate.Digest})
+			terms := map[string]any{"source_domain": source, "grant_id": candidate.ID, "digest": candidate.Digest}
+			if candidate.Company != nil {
+				opened := k.Actor(contractor, "POST", "/construction-tenders", ids.New().String(), terms)
+				if opened.Status != 201 {
+					return opened
+				}
+				return k.Actor(contractor, "POST", "/construction-tenders/"+candidate.Contract.String()+"/accept", ids.New().String(), terms)
+			}
+			return post(contractor, "", terms)
 		}
 		if source == platform.DomainIndividualOwner {
 			k.Owner.Reply = serve

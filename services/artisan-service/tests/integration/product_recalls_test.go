@@ -13,6 +13,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
@@ -63,6 +64,39 @@ func TestRecallReview(t *testing.T) {
 		defer authority.Close()
 		t.Setenv("ADMIN_SERVICE_URL", authority.URL)
 		k.RT.Cfg.Loader = config.New()
+		var calls atomic.Int32
+		var firstKey atomic.Value
+		evidence := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var b body
+			if r.Header.Get("Authorization") == "" || json.NewDecoder(r.Body).Decode(&b) != nil || !strings.HasSuffix(r.URL.Path, "/case-holds") {
+				t.Error("wrong media authority")
+				http.NotFound(w, r)
+				return
+			}
+			media := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/internal/v1/media/"), "/case-holds")
+			key := r.Header.Get("Idempotency-Key")
+			if key != "recall:"+b["case_id"].(string)+":"+media+":"+b["action"].(string) {
+				t.Error("unstable recall key")
+			}
+			b["media_id"] = media
+			switch calls.Add(1) {
+			case 1:
+				firstKey.Store(key)
+				b["media_id"] = ids.New().String()
+			case 2:
+				if firstKey.Load() != key {
+					t.Error("changed key on retry")
+				}
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(body{"data": b})
+		}))
+		defer evidence.Close()
+		mediaClient, err := httpx.NewClient(httpx.ClientConfig{BaseURL: evidence.URL, Audience: string(platform.MediaDocumentService), Tokens: k.RT.Cfg.Identity.Signer})
+		if err != nil {
+			t.Fatal(err)
+		}
+		k.RT.Media = mediaClient
 		worker := usecases.New(k.RT)
 		ctx := t.Context()
 		expect := func(r domaintest.Response, want int) {
@@ -90,7 +124,13 @@ func TestRecallReview(t *testing.T) {
 			if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_recall_cases SET reconcile_at=now() WHERE state='PENDING'"); e != nil {
 				t.Fatal(e)
 			}
+			if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_recall_evidence SET due_at=now() WHERE released_at IS NULL"); e != nil {
+				t.Fatal(e)
+			}
 			e := worker.Sweep(ctx)
+			if result == "self" && (e == nil || !strings.Contains(e.Error(), "mismatched recall hold receipt")) {
+				t.Fatal("wrong media receipt accepted", e)
+			}
 			if (e != nil) != invalid || invalid && !strings.Contains(e.Error(), "unmatched recall decision") {
 				t.Fatal("unexpected review result", result, e)
 			}
@@ -150,6 +190,51 @@ func TestRecallReview(t *testing.T) {
 		read(404)
 		receive(422)
 		checkSale(false)
+		if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_recall_evidence SET released_at=NULL WHERE released_at IS NOT NULL"); e == nil || !strings.Contains(e.Error(), "immutable recall receipt") {
+			t.Fatal("released receipt must be immutable", e)
+		}
+		var preserved, released int
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FILTER(WHERE c.state='RECALLED' AND e.retained_at IS NOT NULL AND e.released_at IS NULL),
+            count(*) FILTER(WHERE c.state='CLEARED' AND e.released_at IS NOT NULL)
+            FROM vendor_recall_evidence e JOIN vendor_recall_cases c ON c.id=e.recall_id`).Scan(&preserved, &released); err != nil || preserved != 1 || released != 1 || calls.Load() != 4 {
+			t.Fatalf("preserved %d released %d calls %d %v", preserved, released, calls.Load(), err)
+		}
+		rows, err := k.RT.Pool.Query(ctx, "SELECT id,state FROM vendor_recall_cases WHERE product_id=$1", line.Product)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var recall ids.ID
+			var state string
+			if err = rows.Scan(&recall, &state); err != nil {
+				t.Fatal(err)
+			}
+			lookup := "/vendor-artisan/product-recalls/" + recall.String() + "/notice"
+			expect(k.Service(platform.IndividualOwnerService, ids.Nil, "GET", lookup, "", nil), 403)
+			response := k.Service(platform.MarketplaceService, ids.Nil, "GET", lookup, "", nil)
+			if state != "RECALLED" {
+				expect(response, 404)
+				continue
+			}
+			expect(response, 200)
+			var event string
+			if err = k.RT.Pool.QueryRow(ctx, `SELECT event_id::text FROM outbox_events WHERE aggregate_id=$1 AND payload->>'state'='RECALLED'`, recall).Scan(&event); err != nil {
+				t.Fatal(err)
+			}
+			if response.Data()["event_id"] != event || response.Data()["product_id"] != line.Product.String() || strings.Contains(string(response.Raw), "Seal separated") {
+				t.Fatal("unbound buyer notice")
+			}
+		}
+		if err = rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+		if _, e := k.RT.Pool.Exec(ctx, "DELETE FROM vendor_recall_evidence WHERE released_at IS NOT NULL"); e == nil {
+			t.Fatal("deleted preservation history")
+		}
+		if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_recall_cases SET decision_event=NULL WHERE state='RECALLED'"); e == nil {
+			t.Fatal("rewrote notice authority")
+		}
 		var history bool
 		if e := k.RT.Pool.QueryRow(ctx, `SELECT count(*)=2 AND count(DISTINCT admin_case)=2
  AND count(*) FILTER(WHERE state='CLEARED')=1 AND count(*) FILTER(WHERE state='RECALLED')=1

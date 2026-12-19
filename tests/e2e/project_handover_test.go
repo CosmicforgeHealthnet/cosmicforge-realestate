@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -12,7 +13,7 @@ import (
 
 // Start while the published trade service is active. Continue with the same
 // approved schedule and property when the seller's goods are published.
-func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category string, upload func(string, string, string) ids.ID) (*bizEnv, func(string, string, string, string, string)) {
+func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category string, upload func(string, string, string) ids.ID) (*bizEnv, func(string, string, string, string, string, projectDelivery)) {
 	b := supplyBusinessProperty(t, p)
 	t.Helper()
 	const professional = "/api/v1/professional-services"
@@ -79,7 +80,7 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 	}
 	centre := create("/cost-centres", map[string]any{"property_id": b.property, "code": "WORKS", "name": "Building works", "reason": "Approved construction"})
 	period := create("/fiscal-periods", map[string]any{"code": "WORKS", "starts_on": now.AddDate(0, 0, -1).Format(time.DateOnly), "ends_on": now.AddDate(0, 1, 0).Format(time.DateOnly), "reason": "Project period"})
-	const materials int64 = 850000
+	const materials int64 = 850000 * 1000
 	amount := materials + 150000 + projectCabinetPrice
 	budget := create("/budgets", map[string]any{"cost_centre_id": centre.ID, "fiscal_period_id": period.ID, "currency": "NGN", "reason": "Property repairs", "lines": []map[string]any{{"line_no": 1, "category": "CAPEX", "amount_minor": amount, "approval_threshold_minor": 10000}}})
 	approve := func(action string, operation any) ids.ID {
@@ -115,7 +116,7 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 	pro(inspector, "POST", "/project-contracts", terms, 403)
 	pro(principal, "POST", "/project-contracts", terms, 201)
 	contract := "/project-contracts/" + grant.Contract.String()
-	line := domainkit.ProjectLine{ID: ids.New(), Kind: "MATERIAL", Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Specification: "Sealed Portland cement bag", Unit: "BAG", Quantity: "1", Ceiling: materials, InvoiceRequired: true}
+	line := domainkit.ProjectLine{ID: ids.New(), Kind: "MATERIAL", Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Specification: "Sealed Portland cement bag", Unit: "BAG", Quantity: "1000", Ceiling: materials, InvoiceRequired: true}
 	trade := domainkit.ProjectLine{ID: ids.New(), Kind: "TRADE", Type: ids.MustParse(category), Specification: "Repair garden wall", Unit: "HOUR", Quantity: "2", Ceiling: 150000}
 	cabinet := domainkit.ProjectLine{ID: ids.New(), Kind: "MATERIAL", Type: ids.MustParse(projectCabinetType), Specification: "Living room display cabinet", Unit: "PIECE", Quantity: "1", Ceiling: projectCabinetPrice, InvoiceRequired: true}
 	plan := domainkit.ProjectSchedule{Grant: grant, Version: 1, Lines: []domainkit.ProjectLine{line, trade, cabinet}}
@@ -152,47 +153,60 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 		t.Fatal("variation changed the grant or approved digest")
 	}
 	photo := exerciseProjectTrade(t, p, plan, service, seller, principal, inspector, upload)
-	return b, func(warehouse, cement, cementSKU, furniture, furnitureSKU string) {
+	return b, func(warehouse, cement, cementSKU, furniture, furnitureSKU string, additional projectDelivery) {
 		t.Helper()
 		b.stepUp(b.owner)
 		b.stepUp(b.approver)
 		now := time.Now().UTC()
 		supply := "/project-supply"
 		handover := contract + "/handover"
-		deliver := func(line domainkit.ProjectLine, product, variant, batch string) {
+		deliver := func(line domainkit.ProjectLine, deliveries ...projectDelivery) {
 			t.Helper()
-			request := domainkit.ProjectRequest{Line: line.ID, Contract: grant.Contract, Digest: plan.Digest, Listings: []ids.ID{ids.MustParse(product)}, Deadline: now.Add(12 * time.Minute)}
+			var listings []ids.ID
+			for _, d := range deliveries {
+				listings = append(listings, ids.MustParse(d.product))
+			}
+			request := domainkit.ProjectRequest{Line: line.ID, Contract: grant.Contract, Digest: plan.Digest, Listings: listings, Deadline: now.Add(12 * time.Minute)}
 			orderRequest := dataOf[reference](t, pro(principal, "POST", supply+"/requests", request, 201))
 			path := supply + "/" + orderRequest.ID.String()
 			sell := func(path string, body any, want int) response {
 				t.Helper()
 				return mustStatus(t, p.as(seller, "POST", vendor+path, body), want)
 			}
-			lot := dataOf[struct {
-				ID ids.ID `json:"lot_id"`
-			}](t, sell("/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": variant, "batch": batch, "qty": "1", "unit": line.Unit, "owner_ref": "VENDOR"}, 201))
-			offer := dataOf[reference](t, sell(path+"/bids", map[string]any{"listing_id": product, "listing_version": 1, "variant_id": variant, "lot_id": lot.ID, "quantity": "1", "amount_minor": line.Ceiling, "expires_at": now.Add(10 * time.Minute), "terms": "Same day delivery"}, 201))
-			award := dataOf[reference](t, pro(principal, "POST", path+"/awards", map[string]any{"version": 1, "offer_id": offer.ID, "amount_minor": line.Ceiling}, 201))
-			sell(path+"/dispatch", map[string]any{"version": 1, "order_id": award.ID}, 200)
+			for idx, d := range deliveries {
+				product, variant, batch := d.product, d.sku, d.batch
+				lot := dataOf[struct {
+					ID ids.ID `json:"lot_id"`
+				}](t, sell("/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": variant, "batch": batch, "qty": d.quantity, "unit": line.Unit, "owner_ref": "VENDOR"}, 201))
+				offer := dataOf[reference](t, sell(path+"/bids", map[string]any{"listing_id": product, "listing_version": 1, "variant_id": variant, "lot_id": lot.ID, "quantity": d.quantity, "amount_minor": d.price, "expires_at": now.Add(10 * time.Minute), "terms": "Same day delivery"}, 201))
+				if idx > 0 {
+					pro(principal, "POST", path+"/awards", map[string]any{"version": idx, "offer_id": offer.ID, "amount_minor": d.price}, 409)
+				}
+				award := dataOf[reference](t, pro(principal, "POST", path+"/awards", map[string]any{"version": idx + 1, "offer_id": offer.ID, "amount_minor": d.price}, 201))
+				sell(path+"/dispatch", map[string]any{"version": 1, "order_id": award.ID}, 200)
 
-			pro(principal, "GET", handover, nil, 409)
-			invoiceInput := map[string]any{"order_id": award.ID, "version": 2, "reference": ids.New(), "quantity": "1", "amount_minor": line.Ceiling + 1}
-			sell(path+"/invoices", invoiceInput, 404)
-			invoiceInput["amount_minor"] = line.Ceiling
-			invoice := dataOf[domainkit.ProjectMatchInput](t, sell(path+"/invoices", invoiceInput, 201))
-			invoice.Order = award.ID
-			pro(principal, "POST", path+"/match-invoice", invoice, 409)
-			for i, step := range []string{"receipts", "usage"} {
-				pro(principal, "POST", path+"/"+step, map[string]any{"order_id": award.ID, "version": i + 3, "reference": ids.New(), "action": []string{"RECEIVE", "CONSUME"}[i], "quantity": "1", "reason": line.Specification}, 200)
+				pro(principal, "GET", handover, nil, 409)
+				invoiceInput := map[string]any{"order_id": award.ID, "version": 2, "reference": ids.New(), "quantity": d.quantity, "amount_minor": d.price + 1}
+				sell(path+"/invoices", invoiceInput, 404)
+				invoiceInput["amount_minor"] = d.price
+				invoice := dataOf[domainkit.ProjectMatchInput](t, sell(path+"/invoices", invoiceInput, 201))
+				invoice.Order = award.ID
+				pro(principal, "POST", path+"/match-invoice", invoice, 409)
+				if len(deliveries) > 1 {
+					pro(principal, "POST", path+"/receipts", map[string]any{"order_id": award.ID, "version": 3, "reference": ids.New(), "action": "RECEIVE", "quantity": line.Quantity, "reason": "Reject quantity above this purchase order"}, 409)
+				}
+				for i, step := range []string{"receipts", "usage"} {
+					pro(principal, "POST", path+"/"+step, map[string]any{"order_id": award.ID, "version": i + 3, "reference": ids.New(), "action": []string{"RECEIVE", "CONSUME"}[i], "quantity": d.quantity, "reason": line.Specification}, 200)
+				}
+				pro(principal, "GET", handover, nil, 409)
+				invoice.Version = 5
+				pro(inspector, "POST", path+"/match-invoice", invoice, 404)
+				pro(principal, "POST", path+"/match-invoice", invoice, 200)
 			}
-			pro(principal, "GET", handover, nil, 409)
-			invoice.Version = 5
-			pro(inspector, "POST", path+"/match-invoice", invoice, 404)
-			pro(principal, "POST", path+"/match-invoice", invoice, 200)
 		}
-		deliver(line, cement, cementSKU, "SITE-REPAIR")
+		deliver(line, projectDelivery{product: cement, sku: cementSKU, batch: "SITE-REPAIR", quantity: "600", price: 600 * 850000}, additional)
 		pro(principal, "GET", handover, nil, 409)
-		deliver(cabinet, furniture, furnitureSKU, "FURNISHING")
+		deliver(cabinet, projectDelivery{product: furniture, sku: furnitureSKU, batch: "FURNISHING", quantity: "1", price: projectCabinetPrice})
 		current := dataOf[struct {
 			Version int64                    `json:"version"`
 			Outcome domainkit.ProjectOutcome `json:"outcome"`
@@ -200,6 +214,11 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 		if !current.Outcome.Valid(plan, time.Now().UTC()) || current.Outcome.Total != amount {
 			t.Fatal("unreconciled project evidence")
 		}
+		first := current.Outcome.Lines[0]
+		if first.Line != line.ID || first.Orders != 2 || len(first.Invoices) != 2 || first.Invoices[0].Order == first.Invoices[1].Order || first.Invoices[0].Invoice == first.Invoices[1].Invoice || first.Amount != materials {
+			t.Fatal("split purchase lost an order or matched invoice")
+		}
+		t.Log("J16 approved 1000 bags in two awards, checked each delivery and matched both invoices")
 		submission := dataOf[domainkit.ProjectHandover](t, pro(principal, "POST", handover, map[string]any{"version": current.Version, "digest": current.Outcome.Digest, "reason": "Wall repaired and cabinet delivered to site"}, 200))
 		review["version"], review["digest"], review["reason"] = submission.Version, submission.Digest, "Independent material usage and site inspection completed"
 		pro(principal, "POST", handover+"/review", review, 403)
@@ -220,4 +239,34 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 		}
 		exerciseProjectAftercare(t, b, source, receipt)
 	}
+}
+
+type projectDelivery struct {
+	product, sku, batch, quantity string
+	price                         int64
+}
+
+// The project needs two individually moderated products, each with a
+// separate batch and purchase order. Service tests also
+// exercise an award split across two independent seller accounts.
+func secondCementListing(t *testing.T, p *crossEnv, owner string, source map[string]any, upload func(string, string, string) ids.ID, decide func(string, string)) projectDelivery {
+	t.Helper()
+	draft := maps.Clone(source)
+	draft["title"] = "Portland cement second production line"
+	draft["description"] = "Sealed 50 kg bags for the finishing phase"
+	draft["media_ids"] = []ids.ID{upload("portland-second.png", "IMAGE", "")}
+	draft["variants"] = []map[string]any{{"sku": "CEMENT-FINISH-50", "label": "Finishing phase 50 kg bag", "price_minor": 850000}}
+	const products = platform.VendorArtisanAPIPrefix + "/vendor/products"
+	var product struct{ ID string }
+	mustStatus(t, p.as(owner, "POST", products, draft), 201).data(t, &product)
+	path := products + "/" + product.ID
+	mustStatus(t, p.as(owner, "POST", path+"/submit", map[string]int{"version": 1}), 200)
+	decide("MODERATION", "KEEP")
+	mustStatus(t, p.as(owner, "POST", path+"/publish", map[string]int{"version": 1}), 200)
+	var detail struct{ Variants []struct{ ID string } }
+	mustStatus(t, p.as("", "GET", "/api/v1/marketplace/catalogue/products/"+product.ID, nil), 200).data(t, &detail)
+	if len(detail.Variants) != 1 || detail.Variants[0].ID == "" {
+		t.Fatal("missing second cement supply option")
+	}
+	return projectDelivery{product: product.ID, sku: detail.Variants[0].ID, batch: "SITE-FINISH", quantity: "400", price: 400 * 850000}
 }

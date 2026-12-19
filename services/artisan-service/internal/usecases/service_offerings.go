@@ -74,6 +74,16 @@ func (d offeringDraft) validate() (catalogue.Node, error) {
 			return n, apperrors.InvalidRequest("Check the service attributes.")
 		}
 	}
+	if raw, ok := d.Attributes["headcount"]; ok {
+		var headcount int
+		if json.Unmarshal(raw, &headcount) != nil || headcount < 1 || headcount > 1000 || crew != 0 && crew != headcount {
+			return n, apperrors.InvalidRequest("Use the same positive headcount and crew size.")
+		}
+		crew = headcount
+	}
+	if (d.Mode == "BOOKING" || d.Mode == "RECURRING") && crew > 20 {
+		return n, apperrors.InvalidRequest("Book at most 20 workers per field team.")
+	}
 	if model != d.Model || d.Currency != "NGN" || d.Rate < 0 || d.Rate > 9000000000000000 || (d.Model == "QUOTE_ONLY") != (d.Rate == 0) ||
 		(d.Model == "PER_UNIT" || d.Model == "PER_AREA") && strings.TrimSpace(unit) == "" || duration > 10080 || crew > 1000 {
 		return n, apperrors.InvalidRequest("Choose a matching price model and rate. Quote-only services have no price. Unit rates need a unit.")
@@ -141,7 +151,11 @@ func (s *svc) readOfferings(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a workspace."))
 		return
 	}
-	rows, e := s.rt.Pool.Query(ctx, ownOffering+" AND s.workspace_id=$2 ORDER BY s.updated_at DESC,s.id LIMIT 100", actor, workspace)
+	query := ownOffering + " AND s.workspace_id=$2"
+	if manpowerPath(r) {
+		query += " AND " + manpowerListing
+	}
+	rows, e := s.rt.Pool.Query(ctx, query+" ORDER BY s.updated_at DESC,s.id LIMIT 100", actor, workspace)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return
@@ -175,6 +189,9 @@ func (s *svc) saveOffering(w http.ResponseWriter, r *http.Request) {
 		n, e = in.validate()
 		if e != nil {
 			return e
+		}
+		if manpowerPath(r) && !workforceOffer(in.offeringDraft) {
+			return apperrors.InvalidRequest("Specify a workforce headcount of 1 to 20.")
 		}
 		return s.checkServiceFiles(ctx, in.offeringDraft)
 	}

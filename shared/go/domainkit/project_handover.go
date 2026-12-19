@@ -17,6 +17,7 @@ import (
 // Line evidence references immutable site entries or a completed, accepted
 // trade report. The amount is the agreed supply price, never a payment claim.
 type ProjectLineOutcome struct {
+	Hire     *ProjectHireReceipt   `json:"hire,omitempty"`
 	Line     ids.ID                `json:"line_id"`
 	Request  ids.ID                `json:"request_id"`
 	Amount   int64                 `json:"amount_minor"`
@@ -80,7 +81,13 @@ func (p ProjectOutcome) Valid(s ProjectSchedule, now time.Time) bool {
 		if line.ID != x.Line || x.Request.ValidateV7() != nil || seen[x.Request] || x.Amount <= 0 || x.Amount > line.Ceiling || !projectDigest(x.Evidence) || !x.matched(line, matchedIDs) {
 			return false
 		}
-		if line.Kind == "TRADE" {
+		if line.Kind == "EQUIPMENT" {
+			if !x.hireMatches(line) {
+				return false
+			}
+		} else if x.Hire != nil {
+			return false
+		} else if line.Kind == "TRADE" {
 			if x.Booking == nil || x.Booking.ValidateV7() != nil || x.Orders != 0 || x.Consumed != "" || x.Waste != "" || x.Loss != "" || x.Returned != "" {
 				return false
 			}

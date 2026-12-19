@@ -15,6 +15,7 @@ import (
 )
 
 type ProjectProposal struct {
+	Company           *ids.ID   `json:"contractor_company_id,omitempty"`
 	DesignAppointment *ids.ID   `json:"design_appointment_id,omitempty"`
 	DesignReport      *ids.ID   `json:"design_report_id,omitempty"`
 	Property          ids.ID    `json:"property_id" v:"required"`
@@ -75,7 +76,7 @@ func (s *Service) projectAuthority(ctx context.Context, property, owner ids.ID) 
 }
 
 func (s *Service) ProposeProject(ctx context.Context, subj authz.Subject, in ProjectProposal) (domainkit.ProjectGrant, error) {
-	g := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainIndividualOwner, Property: in.Property, Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Contractor: in.Contractor, Inspector: in.Inspector, Version: 1, Scope: strings.TrimSpace(in.Scope), Currency: in.Currency, Budget: in.Budget, Expires: in.Expires.UTC().Truncate(time.Microsecond), State: "APPROVED"}
+	g := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainIndividualOwner, Property: in.Property, Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Company: in.Company, Contractor: in.Contractor, Inspector: in.Inspector, Version: 1, Scope: strings.TrimSpace(in.Scope), Currency: in.Currency, Budget: in.Budget, Expires: in.Expires.UTC().Truncate(time.Microsecond), State: "APPROVED"}
 	if !g.BindDesign(in.DesignAppointment, in.DesignReport) {
 		return domainkit.ProjectGrant{}, apperrors.InvalidRequest("Design appointment and report identifiers must be provided together.")
 	}

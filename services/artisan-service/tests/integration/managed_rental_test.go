@@ -3,6 +3,7 @@ package integration
 import (
 	"encoding/json"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,7 +14,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func exerciseManagedRental(t *testing.T, k *domaintest.Kit, owner, equipment ids.ID, start time.Time, photo func() ids.ID, fund func(domainkit.RentalBacking), advance func()) {
+func exerciseManagedRental(t *testing.T, k *domaintest.Kit, owner, equipment ids.ID, start time.Time, photo func() ids.ID, project *atomic.Pointer[domainkit.ProjectSchedule], fund func(domainkit.RentalBacking), advance func()) {
 	t.Helper()
 	org, command, actor, session := ids.New(), ids.New(), ids.New(), ids.New()
 	g := domainkit.ManagedGrant{Command: command, Assignment: command, Property: ids.New(), Actor: actor, Manager: actor, Approval: ids.New(), Action: domainkit.ManagedRental, Digest: strings.Repeat("b", 64),
@@ -36,6 +37,56 @@ func exerciseManagedRental(t *testing.T, k *domaintest.Kit, owner, equipment ids
 	}
 	const base = "/vendor-artisan/managed-supply"
 	dispatch := domainkit.ManagedDispatch{Source: "BUSINESS", Command: command, Organisation: &org}
+	var p domainkit.ProjectSchedule
+	var progress func(string)
+	var completion func(int) map[string]any
+	var stale func(bool)
+	if project != nil {
+		var typ ids.ID
+		if e := k.RT.Pool.QueryRow(t.Context(), "SELECT p.category_type_id FROM vendor_equipment e JOIN vendor_products p ON p.id=e.product_id WHERE e.id=$1", equipment).Scan(&typ); e != nil {
+			t.Fatal(e)
+		}
+		a := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainBusinessOperations, Property: g.Property, Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Contractor: ids.New(), Inspector: ids.New(), Version: 1, Scope: "Site landscaping equipment", Currency: "NGN", Budget: 9040, State: "APPROVED", Expires: start.AddDate(0, 0, 2)}
+		a.Digest = a.ComputeDigest()
+		l := domainkit.ProjectLine{ID: ids.New(), Kind: "EQUIPMENT", Specification: "Inspected mower", Type: typ, Quantity: "1", Unit: "DAY", Ceiling: 9040, Equipment: &domainkit.ProjectEquipment{Listing: equipment, Revision: 1, Start: start, Deadline: g.Terms.Deadline, Deposit: 5000, Tax: 40}}
+		p = domainkit.ProjectSchedule{Grant: a, Lines: []domainkit.ProjectLine{l}, Version: 1}
+		p.Digest = p.ComputeDigest()
+		project.Store(&p)
+		stale = func(change bool) {
+			if !change {
+				project.Store(&p)
+				return
+			}
+			changed := p
+			changed.Version++
+			changed.Digest = changed.ComputeDigest()
+			project.Store(&changed)
+		}
+		g.Terms.ProjectHire = &domainkit.ProjectHireRef{Grant: a.ID, Contract: a.Contract, Line: l.ID, Digest: p.Digest}
+		const prefix = "/vendor-artisan/project-supply/"
+		path := prefix + "contracts/" + a.Contract.String() + "/"
+		progress = func(state string) {
+			t.Helper()
+			r := k.Service(platform.ProfessionalServicesService, ids.Nil, "GET", path+"progress?digest="+p.Digest, "", nil)
+			data := expect(r, 200)
+			if data["lines"].([]any)[0].(map[string]any)["state"] != state || strings.Contains(string(r.Raw), org.String()) || strings.Contains(string(r.Raw), owner.String()) {
+				t.Fatal("unexpected project hire progress", data)
+			}
+		}
+		completion = func(want int) map[string]any {
+			t.Helper()
+			return expect(k.Service(platform.ProfessionalServicesService, ids.Nil, "GET", path+"completion?digest="+p.Digest, "", nil), want)
+		}
+		progress("UNREQUESTED")
+		req := domainkit.ProjectRequest{Contract: a.Contract, Line: l.ID, Digest: p.Digest, Listings: []ids.ID{equipment}, Deadline: g.Terms.Deadline}
+		expect(k.ServiceAs(platform.ProfessionalServicesService, serviceauth.Delegation{ActorDomain: platform.DomainProfessionalServices, ActorID: a.Contractor}, "POST", prefix+"requests", ids.New().String(), req), 409)
+		g.Property = ids.New()
+		expect(k.Service(platform.BusinessOperationsService, org, "POST", base, ids.New().String(), dispatch), 409)
+		g.Property = a.Property
+		stale(true)
+		expect(k.Service(platform.BusinessOperationsService, org, "POST", base, ids.New().String(), dispatch), 409)
+		stale(false)
+	}
 	hold := expect(k.Service(platform.BusinessOperationsService, org, "POST", base, ids.New().String(), dispatch), 201)
 	id := ids.MustParse(hold["id"].(string))
 	status := base + "/" + command.String() + "/status?organisation_id=" + org.String()
@@ -44,6 +95,12 @@ func exerciseManagedRental(t *testing.T, k *domaintest.Kit, owner, equipment ids
 	}
 	if read()["state"] != "HELD" {
 		t.Fatal("missing rental reservation")
+	}
+	if project != nil {
+		progress("EQUIPMENT_ACTIVE")
+		completion(409)
+		seal := domainkit.ProjectSeal{Contract: p.Grant.Contract, Revision: p.Version, Digest: p.Digest}
+		expect(k.ServiceAs(platform.ProfessionalServicesService, serviceauth.Delegation{ActorDomain: platform.DomainProfessionalServices, ActorID: p.Grant.Contractor}, "POST", "/vendor-artisan/project-supply/seal", ids.New().String(), seal), 409)
 	}
 	var digest string
 	if e := k.RT.Pool.QueryRow(t.Context(), "SELECT agreement->>'digest' FROM vendor_rentals WHERE id=$1", id).Scan(&digest); e != nil {
@@ -63,6 +120,11 @@ func exerciseManagedRental(t *testing.T, k *domaintest.Kit, owner, equipment ids
 	g.Terms.RentalDeposit = 0
 	post("earnings", 409)
 	g.Terms.RentalDeposit = 5000
+	if project != nil {
+		stale(true)
+		post("earnings", 409)
+		stale(false)
+	}
 	post("earnings", 200)
 	current := read()
 	raw, _ := json.Marshal(current["invoice"])
@@ -98,6 +160,11 @@ func exerciseManagedRental(t *testing.T, k *domaintest.Kit, owner, equipment ids
 	post("handover", 409)
 	backing.Consent = "approved:" + approval.String()
 	fund(backing)
+	if project != nil {
+		stale(true)
+		post("handover", 409)
+		stale(false)
+	}
 	post("handover", 200)
 	if read()["state"] != "OUT" {
 		t.Fatal("handover was not projected")
@@ -117,6 +184,9 @@ func exerciseManagedRental(t *testing.T, k *domaintest.Kit, owner, equipment ids
 		t.Fatal("deposit claim disappeared before settlement")
 	}
 	body = map[string]any{"version": 6, "digest": digest}
+	if project != nil {
+		completion(409)
+	}
 	post("close", 409)
 	backing.Refund, backing.Protected = 5000, false
 	fund(backing)
@@ -124,4 +194,14 @@ func exerciseManagedRental(t *testing.T, k *domaintest.Kit, owner, equipment ids
 	if read()["state"] != "CLOSED" {
 		t.Fatal("verified deposit refund failed to close hire")
 	}
+	if project != nil {
+		progress("DOCUMENTED")
+		out := completion(200)
+		var result domainkit.ProjectOutcome
+		v, _ := json.Marshal(out)
+		if e := json.Unmarshal(v, &result); e != nil || !result.Valid(p, time.Now()) || result.Total != 4040 || result.Lines[0].Hire.Refund != 5000 || result.Lines[0].Hire.Usage != 1 || result.Lines[0].Hire.Invoice != i.Digest || result.Lines[0].Hire.Agreement != digest {
+			t.Fatal("incomplete project hire receipt", out)
+		}
+	}
+
 }

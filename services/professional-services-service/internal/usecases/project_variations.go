@@ -27,7 +27,7 @@ func (s *svc) prepareProjectSchedule(ctx context.Context, g domainkit.ProjectGra
 	p.Grant, p.Lines, p.Variation = g, in.Lines, in.Variation
 	p.Digest = p.ComputeDigest()
 	if !p.Valid(s.rt.Now()) {
-		return p, apperrors.InvalidRequest("Supply distinct material or trade lines within the approved budget.")
+		return p, apperrors.InvalidRequest("Supply distinct material, trade or equipment lines within the approved budget.")
 	}
 	if state == "RETURNED" && previous != nil && previous.Variation != nil {
 		e = s.rt.Pool.QueryRow(ctx, `SELECT b.schedule FROM professional_supply_boq b JOIN professional_supply_reviews r USING(contract_id,revision)

@@ -90,6 +90,7 @@ func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award 
 	var g domainkit.ManagedGrant
 	var quote domainkit.CommerceQuote
 	var checks saleChecks
+	var hire projectHire
 	var equipment domainkit.RentalTerms
 	var eligibility rentalEligibility
 	rec := managedRecord{ManagedResult: domainkit.ManagedResult{ID: ids.New(), State: "REQUESTED", Version: 1}}
@@ -135,6 +136,12 @@ func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award 
 			equipment.Rent = equipment.Rate * int64(t.Duration)
 			if equipment.Rent+equipment.Deposit != t.Amount-t.RentalTax || t.RentalDeposit != 0 && t.RentalDeposit != equipment.Deposit {
 				return staleManaged()
+			}
+			if t.ProjectHire != nil {
+				hire, e = s.projectHire(ctx, g, in.Source, equipment)
+				if e != nil {
+					return e
+				}
 			}
 			eligibility, e = s.rentalEligibility(ctx, equipment, rec.ID)
 		}
@@ -191,6 +198,14 @@ func (s *svc) submitManagedSupply(w http.ResponseWriter, r *http.Request, award 
 		}
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, staleManaged()
+		}
+		if t.ProjectHire != nil {
+			if e = hire.record(ctx, tx, rec.ID); e != nil {
+				return domainkit.Change{}, e
+			}
+			if e = s.supplyEvent(ctx, tx, rec.ID, "equipment_reserved", 1); e != nil {
+				return domainkit.Change{}, e
+			}
 		}
 		if award {
 			a := t.RFQ

@@ -123,6 +123,8 @@ func (s *svc) offerExtension(w http.ResponseWriter, r *http.Request) {
  JOIN provider_workspaces ws ON ws.id=$5 AND ws.closed_at IS NULL JOIN domain_accounts a ON a.id=ws.created_by AND a.status='ACTIVE'
  WHERE v.id=$1 AND v.version=$2 AND v.seller=$3 AND ($7::text<>'EQUIPMENT' OR v.serialized)
  AND ($8::uuid IS NULL OR v.lot_id=$8 AND ws.created_by<>$4)
+ AND NOT EXISTS(SELECT FROM vendor_warranty_beneficiaries b WHERE b.warranty_id=v.id)
+ AND NOT EXISTS(SELECT FROM vendor_current_invitations i WHERE i.warranty_id=v.id)
  AND NOT EXISTS(SELECT FROM vendor_extension_status x WHERE x.warranty_id=v.id AND x.state IN ('OFFERED','SUPPLIER_REVIEW')))
  INSERT INTO vendor_warranty_extensions(id,warranty_id,version,scope,issuer,responsible,offered_by,source_lot,units,terms,prior_end,new_end,expires_at,terms_digest)
  SELECT $9,id,version,$7,issuer,$5,$4,$8,units,terms,ends_at,new_end,expires_at,

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
@@ -77,7 +78,7 @@ func (s *svc) withdrawShift(w http.ResponseWriter, r *http.Request) {
 		}
 		tag, err := tx.Exec(ctx, `UPDATE artisan_worker_shifts SET withdrawn_at=clock_timestamp() WHERE id=$1 AND ends_at>clock_timestamp()
  AND NOT EXISTS(SELECT FROM artisan_crew_assignments ca JOIN artisan_service_bookings b ON b.id=ca.booking_id AND b.slot_id=ca.slot_id
- WHERE ca.shift_id=$1 AND ca.released_at IS NULL AND b.state='CONFIRMED' AND b.visit_state<>'COMPLETED')`, id)
+ WHERE ca.shift_id=$1 AND ca.released_at IS NULL AND (b.state='CONFIRMED' OR b.state='HELD' AND b.expires_at>clock_timestamp()) AND b.visit_state<>'COMPLETED')`, id)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -143,14 +144,18 @@ func (s *svc) setCrew(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Version int64    `json:"version"`
-		Shifts  []ids.ID `json:"shift_ids"`
-		Reason  string   `json:"reason"`
+		Version  int64    `json:"version"`
+		Shifts   []ids.ID `json:"shift_ids"`
+		Reason   string   `json:"reason"`
+		Replaces *ids.ID  `json:"replaces_assignment_id,omitempty"`
 	}
 	var job crewJob
 	var workers []workerCheck
 	var checks saleChecks
 	pre := func(ctx context.Context) error {
+		if strings.HasSuffix(r.URL.Path, "/replace-worker") != (input.Replaces != nil) {
+			return apperrors.InvalidRequest("Identify the replaced assignment on the replacement route.")
+		}
 		if input.Shifts == nil || len(input.Shifts) > 20 || !jobText(input.Reason) {
 			return apperrors.InvalidRequest("Specify up to 20 shifts, lead first, and a reason.")
 		}
@@ -227,13 +232,18 @@ func (s *svc) setCrew(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, err
 			}
 		}
+		if input.Replaces != nil {
+			if err := checkReplacement(ctx, tx, id, job.Slot, *input.Replaces, input.Shifts); err != nil {
+				return domainkit.Change{}, err
+			}
+		}
 		if err := releaseCrew(ctx, tx, id, input.Reason); err != nil {
 			return domainkit.Change{}, err
 		}
 		if err := insertCrew(ctx, tx, id, domainkit.ActorID(ctx), job, input.Shifts); err != nil {
 			return domainkit.Change{}, err
 		}
-		body, e := s.crewChanged(ctx, tx, id, len(input.Shifts))
+		body, e := s.crewChanged(ctx, tx, id, len(input.Shifts), input.Replaces != nil)
 		return domainkit.Change{Body: body, Audit: &audit.Event{Action: "crew.assigned", TargetType: "service_booking", TargetID: id}}, e
 	})
 }
@@ -253,7 +263,7 @@ func releaseCrew(ctx context.Context, tx pgx.Tx, id ids.ID, reason string) error
 	_, err = tx.Exec(ctx, "UPDATE artisan_visit_codes SET revoked_at=clock_timestamp() WHERE booking_id=$1 AND used_at IS NULL AND revoked_at IS NULL", id)
 	return err
 }
-func (s *svc) crewChanged(ctx context.Context, tx pgx.Tx, id ids.ID, n int) (map[string]any, error) {
+func (s *svc) crewChanged(ctx context.Context, tx pgx.Tx, id ids.ID, n int, replaced bool) (map[string]any, error) {
 	var v int64
 	err := tx.QueryRow(ctx, "UPDATE artisan_service_bookings SET version=version+1 WHERE id=$1 RETURNING version", id).Scan(&v)
 	if err != nil {
@@ -264,7 +274,13 @@ func (s *svc) crewChanged(ctx context.Context, tx pgx.Tx, id ids.ID, n int) (map
 			return nil, err
 		}
 	}
-	body := map[string]any{"id": id, "version": v, "crew_size": n}
+	action := "ASSIGNED"
+	if n == 0 {
+		action = "RELEASED"
+	} else if replaced {
+		action = "REPLACED"
+	}
+	body := map[string]any{"id": id, "version": v, "crew_size": n, "action": action}
 	return body, s.emit(ctx, tx, "artisan.crew.changed.v1", "service_booking", id, body)
 }
 
@@ -292,7 +308,7 @@ func (s *svc) handoverWorker(ctx context.Context, tx pgx.Tx, member ids.ID) erro
 		if _, err = tx.Exec(ctx, `UPDATE artisan_job_changes SET state='WITHDRAWN',decision_at=clock_timestamp(),decision_note='Staff handover' WHERE booking_id=$1 AND state='PENDING'`, id); err != nil {
 			return err
 		}
-		if _, err = s.crewChanged(ctx, tx, id, 0); err != nil {
+		if _, err = s.crewChanged(ctx, tx, id, 0, false); err != nil {
 			return err
 		}
 	}
@@ -303,7 +319,7 @@ func insertCrew(ctx context.Context, tx pgx.Tx, id, owner ids.ID, job crewJob, s
 	for i, shift := range shifts {
 		tag, err := tx.Exec(ctx, `INSERT INTO artisan_crew_assignments(id,booking_id,slot_id,shift_id,lead_worker,assigned_by)
  SELECT $1,$2,$3,$4,$5,$6 WHERE NOT EXISTS(
- SELECT FROM artisan_crew_assignments ca JOIN artisan_service_bookings b ON b.id=ca.booking_id AND b.slot_id=ca.slot_id AND b.state='CONFIRMED'
+ SELECT FROM artisan_crew_assignments ca JOIN artisan_service_bookings b ON b.id=ca.booking_id AND b.slot_id=ca.slot_id AND (b.state='CONFIRMED' OR b.state='HELD' AND b.expires_at>clock_timestamp())
  JOIN artisan_service_slots t ON t.id=ca.slot_id
  WHERE ca.shift_id=$4 AND ca.released_at IS NULL AND t.starts_at<$7 AND t.ends_at>$8)`, ids.New(), id, job.Slot, shift, i == 0, owner, job.End, job.Start)
 		if err != nil {

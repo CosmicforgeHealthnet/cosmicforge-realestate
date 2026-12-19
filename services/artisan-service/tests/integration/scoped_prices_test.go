@@ -99,6 +99,16 @@ func exercisePrices(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids
 	// The register's prechecked warehouse selects the counter rate.
 	session, device := ids.New(), ids.New()
 	exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
+	coupon := obj{"variant_id": line.Variant, "product_version": 1, "code": "SAVE10", "minimum_minor": 100, "discount_minor": 10, "budget_minor": 100, "max_uses": 10, "per_buyer": 1, "starts_at": time.Now().UTC().Add(-time.Hour), "ends_at": time.Now().UTC().Add(time.Hour)}
+	expect(k.ActorSession(owner, session, "POST", "/vendor/promotions", ids.New().String(), coupon), 201)
+	for buyer, amount := range map[ids.ID]float64{known: 170, repeat: 180, first: 190} {
+		purchase := line
+		purchase.Quantity = "2"
+		response := expect(call(buyer, "quotes", domainkit.QuoteRequest{Buyer: buyer, Checkout: ids.New(), Currency: "NGN", Delivery: "UNSELECTED", Lines: []domainkit.CommerceLine{purchase}, Coupons: map[string]string{line.Variant.String(): "SAVE10"}}), 200)
+		if response["subtotal_minor"] != amount {
+			t.Fatal("coupon applied against the wrong buyer rate")
+		}
+	}
 	reg := expect(k.ActorSession(owner, session, "POST", "/vendor/pos/registers", ids.New().String(), obj{"warehouse_id": warehouse, "label": "Tiers"}), 201)["id"]
 	stockPath := "/vendor/pos/registers/" + reg.(string) + "/stock?"
 	stock := func(query string) domaintest.Response { return k.Actor(owner, "GET", stockPath+query, "", nil) }
@@ -120,7 +130,13 @@ func exercisePrices(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids
 	item["subtotal_minor"], cart["amount_minor"], cart["local_id"] = 160, 160, ids.New()
 	expect(post("/vendor/pos/sales", cart), 201)
 	body["expected_version"], body["starts_at"], body["ends_at"] = 1, time.Now().UTC().Add(time.Hour), time.Now().UTC().Add(2*time.Hour)
+	old := "/vendor/price-books/" + book.(string)
 	book = expect(post(path, body), 201)["id"]
+	expect(k.Actor(other, "GET", old, "", nil), 404)
+	revision := expect(k.Actor(owner, "GET", old, "", nil), 200)
+	if revision["version"] != float64(1) || len(revision["audiences"].([]any)) != 3 {
+		t.Fatal("price history changed")
+	}
 	expect(preview("2"), 409)
 	expect(quote(first, "2", "NGN"), 409)
 	history := expect(k.Actor(owner, "GET", "/vendor/quotes/"+saved["id"].(string), "", nil), 200)

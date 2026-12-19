@@ -43,7 +43,7 @@ func (s *svc) approvePackageBudget(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		tag, e := tx.Exec(ctx, `INSERT INTO provider_package_budgets(package_id,approved_by,goods_minor,labour_minor)
- SELECT id,created_by,$5,$6 FROM provider_mixed_packages WHERE id=$1 AND workspace_id=$2 AND version=$3 AND created_by=$4 AND published_at IS NULL
+ SELECT id,created_by,$5,$6 FROM provider_mixed_packages WHERE id=$1 AND workspace_id=$2 AND version=$3 AND created_by=$4 AND published_at IS NULL AND NOT (snapshot ? 'partnership')
  FOR UPDATE ON CONFLICT DO NOTHING`, id, in.Workspace, in.Version, domainkit.ActorID(ctx), in.Goods, in.Labour)
 		if e != nil {
 			return domainkit.Change{}, e

@@ -89,16 +89,23 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	}
 	book := "/artisan/bookings/" + path
 	assign := func(list []string) domaintest.Response {
-		return manage(book+"/assign-crew", map[string]any{"version": 2, "shift_ids": list, "reason": "Site team assigned"})
+		return manage("/artisan/jobs/"+path+"/assign-crew", map[string]any{"version": 2, "shift_ids": list, "reason": "Site team assigned"})
 	}
 	expect(assign([]string{shifts[0], shifts[0]}), 409)
 	supervisorDevice := ids.New()
 	deviceGrant := expect(post(owner, "/artisan/jobs/"+path+"/offline-grants", map[string]any{"device_id": supervisorDevice, "version": 2}), 201)
 	expect(assign(shifts[:2]), 200)
 	if recurringCrew {
+		if len(readFieldCalendar(t, k, workers[0], workspace, 200).Items()) != 1 || len(readFieldCalendar(t, k, workers[2], workspace, 200).Items()) != 0 {
+			t.Fatal("unassigned calendar access")
+		}
 		exerciseRecurringNotices(t, k, path, owner, workers, func() {
 			expect(manage("/memberships/"+members[0]+"/revoke", map[string]any{"version": 2, "reason": "Staff departed"}), 200)
 			expect(manage(book+"/assign-crew", map[string]any{"version": 4, "shift_ids": shifts[2:], "reason": "Send a replacement worker"}), 200)
+			readFieldCalendar(t, k, workers[0], workspace, 404)
+			if len(readFieldCalendar(t, k, workers[1], workspace, 200).Items()) != 0 || len(readFieldCalendar(t, k, workers[2], workspace, 200).Items()) != 1 {
+				t.Fatal("crew calendar after handover")
+			}
 		})
 		return
 	}
@@ -211,7 +218,9 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	expect(post(workers[1], assistant+"/timesheets", sheet), 409)
 	decision := map[string]any{"decision": "RETURNED", "amount_minor": 2400, "reason": "Please confirm attendance"}
 	expect(manage(review, decision), 200)
-	review = submit()
+	sheet["assignment_id"] = strings.TrimPrefix(assistant, "/artisan/assignments/")
+	expect(post(workers[1], "/artisan/jobs/"+ids.New().String()+"/timesheets", sheet), 409)
+	review = "/artisan/timesheets/" + expect(post(workers[1], field+"/timesheets", sheet), 201)["id"].(string) + "/review"
 	decision["decision"] = "APPROVED"
 	decision["amount_minor"] = 2500
 	expect(manage(review, decision), 409)
@@ -264,19 +273,22 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	checkMatches(false)
 	exec("UPDATE artisan_worker_shifts SET withdrawn_at=NULL WHERE id IN ($1,$2)", shifts[1], shifts[2])
 	root := "/artisan/job-requests/" + request
-	expect(manage(root+"/assess", map[string]any{"version": 1, "detail": "Staffed shift"}), 200)
+	labour := "/artisan/manpower/requests/" + request
+	expect(manage(labour+"/accept", map[string]any{"version": 1}), 200)
+	expect(manage(labour+"/accept", map[string]any{"version": 2}), 409)
+	expect(manage(root+"/assess", map[string]any{"version": 2, "detail": "Staffed shift"}), 200)
 	estimate := domainkit.JobEstimate{Scope: "Repair wall", Exclusions: "Painting", Warranty: "30 days", WarrantyDays: 30, Start: time.Now().UTC().Add(3 * time.Hour), Duration: 30, Zone: "Africa/Lagos", Until: time.Now().UTC().Add(30 * time.Minute), Lines: []domainkit.QuoteItem{{Kind: "LABOUR", Description: "Joint repairs", Unit: "workers", Quantity: 20, Rate: 10000}}}
-	proposal := map[string]any{"version": 2, "estimate": estimate, "shift_ids": shifts[:19]}
-	expect(manage(root+"/quotes", proposal), 409)
+	proposal := map[string]any{"version": 3, "estimate": estimate, "shift_ids": shifts[:19]}
+	expect(manage(labour+"/quote", proposal), 409)
 	proposal["shift_ids"] = shifts[:20]
-	priced := manage(root+"/quotes", proposal)
+	priced := manage(labour+"/quote", proposal)
 	checkMatches(false)
 	first := expect(priced, 200)["quotes"].([]any)[0].(map[string]any)
 	if first["crew_size"] != float64(20) || strings.Contains(string(priced.Raw), shifts[0]) {
 		t.Fatal("crew terms or privacy")
 	}
 	accept := func() domaintest.Response {
-		return job("/"+request+"/accept", domainkit.BuyerJobDecision{Buyer: buyer, JobDecision: domainkit.JobDecision{Version: 3, Digest: first["digest"].(string)}})
+		return job("/"+request+"/accept", domainkit.BuyerJobDecision{Buyer: buyer, JobDecision: domainkit.JobDecision{Version: 4, Digest: first["digest"].(string)}})
 	}
 	lost.Store(true)
 	expect(accept(), 409)
@@ -340,6 +352,7 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	trade := expect(project(contractor, "artisan/work-packages/requests", demandProject), 201)["id"].(string)
 	root = "/artisan/job-requests/" + trade
 	expect(manage(root+"/assess", map[string]any{"version": 1, "detail": "Staffed shift"}), 200)
+	proposal["version"] = 2
 	proposal["shift_ids"] = shifts[1:]
 	estimate.Start = time.Now().UTC().Add(130 * time.Minute)
 	estimate.Duration = 40

@@ -278,7 +278,8 @@ func (s *Service) download(ctx context.Context, tx pgx.Tx, p domain.Principal, i
 	if err != nil {
 		return downloadResult{denied: err}, nil
 	}
-	g, err := s.grants(ctx, tx, id)
+	var deadline time.Time
+	g, err := s.grantsFor(ctx, tx, id, purpose, &deadline)
 	if err != nil {
 		return downloadResult{}, err
 	}
@@ -297,13 +298,24 @@ func (s *Service) download(ctx context.Context, tx pgx.Tx, p domain.Principal, i
 	if m.Status != string(domain.StatusReady) {
 		return downloadResult{denied: apperrors.Conflict(domain.CodeNotReady, "The file is not available for download.")}, nil
 	}
-	url, err := s.store.CreateDownloadURL(ctx, storage.DownloadRequest{Key: m.StorageKey, Filename: m.Filename, ContentType: m.MimeType, TTL: s.opts.DownloadURLTTL})
+	ttl := s.opts.DownloadURLTTL
+	if !deadline.IsZero() {
+		// Leave room for signing and storage providers with second granularity.
+		ttl = min(ttl, min(deadline.Sub(s.now()), time.Until(deadline)).Truncate(time.Second)-time.Second)
+		if ttl < time.Second {
+			return downloadResult{denied: domain.ErrNotFound()}, nil
+		}
+	}
+	url, err := s.store.CreateDownloadURL(ctx, storage.DownloadRequest{Key: m.StorageKey, Filename: m.Filename, ContentType: m.MimeType, TTL: ttl})
 	if err != nil {
 		return downloadResult{}, err
 	}
 	now := s.now()
+	if !deadline.IsZero() && (url.ExpiresAt.IsZero() || url.ExpiresAt.After(deadline) || !url.ExpiresAt.After(now)) {
+		return downloadResult{denied: domain.ErrNotFound()}, nil
+	}
 	gp := db.InsertDownloadGrantParams{GrantID: ids.New(), MediaID: id, GranteeService: string(p.Service), Purpose: strPtr(purpose),
-		ExpiresAt: now.Add(s.opts.DownloadURLTTL), CreatedAt: now}
+		ExpiresAt: url.ExpiresAt, CreatedAt: now}
 	if p.HasActor() {
 		gp.GranteeDomain, gp.GranteeActorID = strPtr(p.ActorDomain), &p.ActorID
 	}
@@ -322,6 +334,8 @@ func (s *Service) download(ctx context.Context, tx pgx.Tx, p domain.Principal, i
 
 // GrantInput is an explicit read grant.
 type GrantInput struct {
+	CaseID      *ids.ID         `json:"case_id,omitempty"`
+	ExpiresAt   *time.Time      `json:"expires_at,omitempty"`
 	GranteeType string          `json:"grantee_type"` // SERVICE | ACTOR
 	Service     string          `json:"service,omitempty"`
 	Domain      platform.Domain `json:"domain,omitempty"`
@@ -370,7 +384,12 @@ func (s *Service) SetPolicyTx(ctx context.Context, tx pgx.Tx, p domain.Principal
 	}
 	out := PolicyView{MediaID: id, AccessClassification: string(cls), Grants: []GrantInput{}}
 	for _, g := range grants {
-		params := db.InsertGrantParams{PolicyID: ids.New(), MediaID: id, GranteeType: g.GranteeType, GrantedByService: string(p.Service), CreatedAt: now}
+		if g.CaseID != nil || g.ExpiresAt != nil {
+			if g.CaseID == nil || g.CaseID.ValidateV7() != nil || g.ExpiresAt == nil || !g.ExpiresAt.After(now.Add(2*time.Second)) || cls == domain.Public || m.Status != string(domain.StatusReady) || g.Service == string(platform.APIGateway) {
+				return PolicyView{}, apperrors.InvalidRequest("Case grants need ready restricted evidence, a case and a future expiry.")
+			}
+		}
+		params := db.InsertGrantParams{CaseID: g.CaseID, ExpiresAt: g.ExpiresAt, PolicyID: ids.New(), MediaID: id, GranteeType: g.GranteeType, GrantedByService: string(p.Service), CreatedAt: now}
 		switch g.GranteeType {
 		case "SERVICE":
 			if !platform.KnownService(g.Service) {
@@ -419,6 +438,13 @@ func (s *Service) RequestDeletionTx(ctx context.Context, tx pgx.Tx, p domain.Pri
 		return toView(m), nil
 	}
 	now := s.now()
+	var held bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM media_case_holds WHERE media_id=$1 AND released_at IS NULL)`, id).Scan(&held); err != nil {
+		return MediaView{}, err
+	}
+	if held {
+		return MediaView{}, apperrors.Conflict(domain.CodeRetentionActive, "The file is retained for an open case.")
+	}
 	if m.Status == string(domain.StatusReady) && m.RetentionUntil != nil && m.RetentionUntil.After(now) {
 		return MediaView{}, apperrors.Conflict(domain.CodeRetentionActive, "The file is within its mandatory retention period.").
 			WithDetails(apperrors.Detail{Field: "retention_until", Code: "RETENTION", Message: m.RetentionUntil.Format(time.RFC3339)})

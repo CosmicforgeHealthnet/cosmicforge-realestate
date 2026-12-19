@@ -38,7 +38,9 @@ func (s *svc) bookingEvent(ctx context.Context, tx pgx.Tx, b domainkit.Booking) 
 		if err := checkOperatorAvailability(ctx, tx, b.ID, nil, nil); err != nil {
 			return err
 		}
-		if err := releaseCrew(ctx, tx, b.ID, "CANCELLED"); err != nil {
+	}
+	if b.State == "CANCELLED" || b.State == "EXPIRED" && b.Terms.Service.Crew > 1 {
+		if err := releaseCrew(ctx, tx, b.ID, b.State); err != nil {
 			return err
 		}
 	}
@@ -76,6 +78,7 @@ func (s *svc) buyerBooking(action string) http.HandlerFunc {
 			}
 		}
 		var in domainkit.BuyerBooking
+		var rosters []scheduledRoster
 		var evidence saleChecks
 		var service ids.ID
 		var revision int64
@@ -110,6 +113,9 @@ func (s *svc) buyerBooking(action string) http.HandlerFunc {
 				return e
 			}
 			evidence, e = s.verifyScopes(ctx, saleChecks{[]saleScope{scope}, time.Now().AddDate(10, 0, 0)}, Role)
+			if e == nil && action == "accept" {
+				rosters, e = s.reviewSlotRosters(ctx, id, in.Buyer)
+			}
 			return e
 		}
 		s.rt.CommandWithPre(w, r, "booking."+action, &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
@@ -153,6 +159,11 @@ func (s *svc) buyerBooking(action string) http.HandlerFunc {
 					return domainkit.Change{}, err
 				}
 			}
+			if action == "accept" {
+				if err = assignSlotRosters(ctx, tx, b, rosters); err != nil {
+					return domainkit.Change{}, err
+				}
+			}
 			if b.State == "CANCELLED" && b.Terms.Quote != nil {
 				if _, err = tx.Exec(ctx, "UPDATE artisan_service_slots SET closed_at=now() WHERE id=$1", b.Terms.Slot.ID); err != nil {
 					return domainkit.Change{}, err
@@ -182,7 +193,7 @@ func (s *svc) holdBooking(ctx context.Context, tx pgx.Tx, id ids.ID, in domainki
 	if err != nil {
 		return b, err
 	}
-	if offer.Mode != "BOOKING" || offer.Model != "FIXED" || offer.Assessment || !slices.Contains(offer.PropertyTypes, in.Property) {
+	if !fixedVisit(offer, slot.Schedule != nil) || !slices.Contains(offer.PropertyTypes, in.Property) {
 		return b, slotChanged()
 	}
 	b.Terms.Service, b.Terms.Property = offer, in.Property
@@ -246,6 +257,7 @@ const appointmentColumns = bookingColumns + `,jsonb_build_object('worker',coales
  JOIN artisan_worker_shifts sh ON sh.id=ca.shift_id JOIN artisan_worker_checks q ON q.id=sh.qualification_id
  WHERE ca.booking_id=b.id AND ca.slot_id=t.id AND ca.released_at IS NULL AND b.state='CONFIRMED'),
  (SELECT display_name FROM domain_accounts WHERE id=t.worker_id AND coalesce((b.snapshot->'service'->>'crew_size')::int,0)<=1)),
+ 'delay',` + delayProjection + `,
  'arrival',(SELECT jsonb_build_object('observed_at',ar.observed_at,'received_at',ar.received_at,'status',CASE WHEN ar.report_id IS NULL THEN 'UNVERIFIED' ELSE coalesce(ad.status,'PENDING') END,'decided_at',ad.decided_at) FROM artisan_arrival_reports ar LEFT JOIN artisan_arrival_decisions ad ON ad.report_id=ar.report_id WHERE ar.booking_id=b.id AND ar.slot_id=t.id AND ar.worker_id=` + currentLead + `),
  'current_slot',CASE WHEN b.snapshot->'slot'->>'id'<>t.id::text THEN jsonb_build_object('id',t.id,'starts_at',t.starts_at,'ends_at',t.ends_at,'region',t.region,'time_zone',t.zone) END,
  'return_time',(SELECT jsonb_build_object('starts_at',rv.starts_at,'ends_at',rv.ends_at,'digest',rv.digest) FROM artisan_return_visits rv WHERE rv.booking_id=b.id AND rv.state='PENDING'),

@@ -41,7 +41,8 @@ func (s *svc) checkMixed(ctx context.Context, p domainkit.MixedPackage) (mixedCh
 	if e != nil {
 		return c, e
 	}
-	if len(c.goods.scopes) != 1 || scope.Workspace != c.goods.scopes[0].Workspace || scope.LegalProof != c.goods.scopes[0].LegalProof {
+	if len(c.goods.scopes) != 1 || (p.Partnership == nil && (scope.Workspace != c.goods.scopes[0].Workspace || scope.LegalProof != c.goods.scopes[0].LegalProof)) ||
+		p.Partnership != nil && (scope.Workspace == c.goods.scopes[0].Workspace || scope.LegalProof == c.goods.scopes[0].LegalProof) {
 		return c, mixedChanged()
 	}
 	c.work, e = s.verifyScopes(ctx, saleChecks{[]saleScope{scope}, s.rt.Now().AddDate(1, 0, 0)}, Role)
@@ -70,7 +71,7 @@ func (c mixedChecks) lock(ctx context.Context, tx pgx.Tx, p *domainkit.MixedPack
 	if e != nil {
 		return mixedError(e)
 	}
-	if offer.Model != "FIXED" || offer.Mode != "BOOKING" || offer.Assessment || offer.Crew > 1 || offer.Currency != "NGN" || offer.Rate <= 0 || offer.Rate > 9000000000000000 || line.Amount <= 0 || line.Amount > 9000000000000000 {
+	if !fixedVisit(offer, false) || offer.Crew > 1 && scope.Requirement != "BUSINESS_REGISTRATION" || offer.Currency != "NGN" || offer.Rate > 9000000000000000 || line.Amount <= 0 || line.Amount > 9000000000000000 {
 		return mixedChanged()
 	}
 	if !create && (!reflect.DeepEqual(line, p.Goods) || !reflect.DeepEqual(offer, p.Service)) {
@@ -82,6 +83,8 @@ func (c mixedChecks) lock(ctx context.Context, tx pgx.Tx, p *domainkit.MixedPack
 
 func (s *svc) createMixedPackage(w http.ResponseWriter, r *http.Request) {
 	var in struct {
+		Installer *ids.ID                `json:"installer_workspace_id,omitempty"`
+		WorkTerms string                 `json:"installation_terms,omitempty"`
 		Workspace ids.ID                 `json:"workspace_id"`
 		Previous  *ids.ID                `json:"previous_id,omitempty"`
 		Name      string                 `json:"name"`
@@ -100,12 +103,23 @@ func (s *svc) createMixedPackage(w http.ResponseWriter, r *http.Request) {
 			return e
 		}
 		p = domainkit.MixedPackage{ID: ids.New(), Version: 1, Name: in.Name, Cancellation: in.Terms, Dependency: "COLLECT_BEFORE_INSTALL", Goods: domainkit.QuotedLine{CommerceLine: in.Goods}, Service: domainkit.PublicService{ID: in.Service, Version: in.Revision}}
+		if in.Installer != nil {
+			if in.Installer.ValidateV7() != nil || *in.Installer == in.Workspace || !jobText(in.WorkTerms) || in.WorkTerms == in.Terms {
+				return mixedChanged()
+			}
+			if e := requireStaffStepUp(ctx, s.rt.Pool); e != nil {
+				return e
+			}
+			p.Partnership = &domainkit.PackagePartnership{Terms: in.WorkTerms}
+		} else if in.WorkTerms != "" {
+			return mixedChanged()
+		}
 		var e error
 		c, e = s.checkMixed(ctx, p)
 		if e != nil {
 			return e
 		}
-		if c.goods.scopes[0].Workspace != in.Workspace {
+		if c.goods.scopes[0].Workspace != in.Workspace || in.Installer != nil && c.work.scopes[0].Workspace != *in.Installer {
 			return mixedChanged()
 		}
 		return nil
@@ -123,10 +137,18 @@ func (s *svc) createMixedPackage(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, mixedError(e)
 			}
 		}
+		installer, e := partnershipNames(ctx, tx, c, &p)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
 		tag, e := tx.Exec(ctx, `INSERT INTO provider_mixed_packages(id,workspace_id,product_id,service_id,created_by,previous_id,version,snapshot)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`, p.ID, in.Workspace, p.Goods.Product, p.Service.ID, domainkit.ActorID(ctx), in.Previous, p.Version, p)
 		if e == nil && tag.RowsAffected() != 1 {
 			e = mixedChanged()
+		}
+		if e == nil && p.Partnership != nil {
+			_, e = tx.Exec(ctx, `INSERT INTO provider_package_partners(package_id,installer,installer_owner,seller_verification,installer_verification,terms_digest)
+ VALUES($1,$2,$3,$4,$5,$6)`, p.ID, *in.Installer, installer, c.goods.scopes[0].LegalProof, c.work.scopes[0].LegalProof, p.Partnership.Digest)
 		}
 		return domainkit.Change{Status: 201, Body: p, Audit: &audit.Event{Action: "combined.package.create", TargetType: "mixed_package", TargetID: p.ID}}, e
 	})
@@ -155,6 +177,14 @@ func (s *svc) publishMixedPackage(w http.ResponseWriter, r *http.Request) {
 		if err := c.lock(ctx, tx, &p, false); err != nil {
 			return domainkit.Change{}, err
 		}
+		if p.Partnership != nil {
+			if e := requireStaffStepUp(ctx, tx); e != nil {
+				return domainkit.Change{}, e
+			}
+			if e := checkPartnership(ctx, tx, p.ID, p.Partnership.Digest, c.work.scopes[0], &c.goods.scopes[0], true); e != nil {
+				return domainkit.Change{}, e
+			}
+		}
 		tag, err := tx.Exec(ctx, `UPDATE provider_mixed_packages SET published_at=clock_timestamp() WHERE id=$1 AND created_by=$2 AND version=$3 AND published_at IS NULL`, id, domainkit.ActorID(ctx), in.Version)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -167,7 +197,9 @@ func (s *svc) publishMixedPackage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-const activeMixed = ` p.published_at IS NOT NULL AND NOT EXISTS(SELECT FROM provider_mixed_packages n WHERE n.previous_id=p.id AND n.published_at IS NOT NULL) `
+const activeMixed = ` p.published_at IS NOT NULL AND (NOT (p.snapshot ? 'partnership') OR EXISTS(
+ SELECT FROM provider_package_partner_status a JOIN provider_workspaces w ON w.id=a.installer AND w.created_by=a.installer_owner AND w.closed_at IS NULL
+ WHERE a.package_id=p.id AND a.state='ACCEPTED' AND a.terms_digest=p.snapshot#>>'{partnership,terms_digest}')) AND NOT EXISTS(SELECT FROM provider_mixed_packages n WHERE n.previous_id=p.id AND n.published_at IS NOT NULL) `
 
 func (s *svc) mixedPackages(public bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -180,7 +212,7 @@ func (s *svc) mixedPackages(public bool) http.HandlerFunc {
 			s.privatePage(w, r, `SELECT p.id,p.snapshot FROM provider_mixed_packages p CROSS JOIN LATERAL (SELECT p.product_id,p.service_id,p.snapshot) item WHERE $1::uuid IS NOT NULL AND ($2::uuid IS NULL OR p.id<$2) AND `+activeMixed+`
  AND EXISTS(SELECT FROM vendor_products v WHERE v.id=p.product_id AND v.state='PUBLISHED' AND v.version=(p.snapshot->'goods'->>'product_version')::bigint)
  AND EXISTS(`+goodsAccess+`) AND EXISTS(`+publicOfferings+` AND s.id=item.service_id AND s.version=(item.snapshot->'service'->>'version')::bigint)
- AND (SELECT count(DISTINCT g.role) FROM provider_role_grants g WHERE g.workspace_id=p.workspace_id AND g.state='ACTIVE')=2 ORDER BY p.id DESC LIMIT 51`)
+ AND (p.snapshot ? 'partnership' OR (SELECT count(DISTINCT g.role) FROM provider_role_grants g WHERE g.workspace_id=p.workspace_id AND g.state='ACTIVE')=2) ORDER BY p.id DESC LIMIT 51`)
 			return
 		}
 		workspace, e := ids.ParseV7(r.URL.Query().Get("workspace_id"))
@@ -188,12 +220,15 @@ func (s *svc) mixedPackages(public bool) http.HandlerFunc {
 			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a workspace."))
 			return
 		}
-		s.privatePage(w, r, `SELECT id,snapshot||jsonb_build_object('published_at',published_at) FROM provider_mixed_packages WHERE created_by=$1 AND ($2::uuid IS NULL OR id<$2) AND workspace_id=$3 ORDER BY id DESC LIMIT 51`, workspace)
+		s.privatePage(w, r, `SELECT p.id,p.snapshot||jsonb_build_object('published_at',p.published_at,'partnership_state',a.state)
+ FROM provider_mixed_packages p LEFT JOIN provider_package_partner_status a ON a.package_id=p.id
+ WHERE ((p.created_by=$1 AND p.workspace_id=$3) OR (a.installer_owner=$1 AND a.installer=$3)) AND ($2::uuid IS NULL OR p.id<$2) ORDER BY p.id DESC LIMIT 51`, workspace)
 	}
 }
 
 func (s *svc) mixedQuote(w http.ResponseWriter, r *http.Request) {
 	var in domainkit.MixedQuoteRequest
+	var roster string
 	var p domainkit.MixedPackage
 	var c mixedChecks
 	pre := func(ctx context.Context) error {
@@ -205,11 +240,19 @@ func (s *svc) mixedQuote(w http.ResponseWriter, r *http.Request) {
 			return mixedError(e)
 		}
 		c, e = s.checkMixed(ctx, p)
+		if e == nil && p.Service.Crew > 1 {
+			roster, e = s.reviewInstallationCrew(ctx, in.Slot, p.Service)
+		}
 		return e
 	}
 	s.rt.CommandWithPre(w, r, "combined.quote", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		if e := c.lock(ctx, tx, &p, false); e != nil {
 			return domainkit.Change{}, e
+		}
+		if p.Partnership != nil {
+			if e := checkPartnership(ctx, tx, p.ID, p.Partnership.Digest, c.work.scopes[0], &c.goods.scopes[0], true); e != nil {
+				return domainkit.Change{}, e
+			}
 		}
 		if !slices.Contains(p.Service.PropertyTypes, in.Property) {
 			return domainkit.Change{}, mixedChanged()
@@ -226,7 +269,7 @@ func (s *svc) mixedQuote(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, mixedError(e)
 		}
 		slot.Start, slot.End = slot.Start.UTC(), slot.End.UTC()
-		q.Visit = &domainkit.MixedVisit{Package: p.ID, Version: p.Version, Name: p.Name, Cancellation: p.Cancellation, Dependency: p.Dependency, Booking: ids.New(), Terms: domainkit.BookingTerms{Service: p.Service, Slot: slot, Property: in.Property}}
+		q.Visit = &domainkit.MixedVisit{Partnership: p.Partnership, Package: p.ID, Version: p.Version, Name: p.Name, Cancellation: p.Cancellation, Dependency: p.Dependency, Booking: ids.New(), Terms: domainkit.BookingTerms{Service: p.Service, Slot: slot, Property: in.Property}}
 		raw, e := json.Marshal(q)
 		if e != nil {
 			return domainkit.Change{}, e
@@ -240,6 +283,23 @@ func (s *svc) mixedQuote(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, mixedChanged()
 		}
 		_, e = tx.Exec(ctx, `INSERT INTO provider_mixed_checkouts(quote_id,package_id,service_scope,labour_minor) VALUES($1,$2,$3,$4)`, q.ID, p.ID, c.work.scopes[0], p.Service.Rate)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if p.Service.Crew > 1 {
+			team, err := readInstallationRoster(ctx, tx, slot.ID, p.Service, true)
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			digest, err := team.digest()
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			if digest != roster {
+				return domainkit.Change{}, workerChanged()
+			}
+			_, e = tx.Exec(ctx, "INSERT INTO provider_package_crews(quote_id,slot_id,crew_size,roster_digest) VALUES($1,$2,$3,$4)", q.ID, slot.ID, p.Service.Crew, digest)
+		}
 		return domainkit.Change{Body: q, Audit: &audit.Event{Action: "combined.quote", TargetType: "commerce_quote", TargetID: q.ID}}, e
 	})
 }

@@ -30,6 +30,13 @@
         },
         "crew_size": {
           "type": "integer"
+        },
+        "action": {
+          "enum": [
+            "ASSIGNED",
+            "REPLACED",
+            "RELEASED"
+          ]
         }
       },
       "required": [

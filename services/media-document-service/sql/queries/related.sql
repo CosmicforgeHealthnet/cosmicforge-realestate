@@ -25,8 +25,8 @@ UPDATE storage_objects SET deleted_at = $2 WHERE storage_key = $1 AND deleted_at
 
 -- name: InsertGrant :one
 INSERT INTO access_policies (policy_id, media_id, grantee_type, grantee_service, grantee_domain, grantee_actor_id, permission,
-    granted_by_service, granted_by_actor_domain, granted_by_actor_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, 'READ', $7, $8, $9, $10)
+    granted_by_service, granted_by_actor_domain, granted_by_actor_id, created_at, case_id, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, 'READ', $7, $8, $9, $10, $11, $12)
 RETURNING *;
 
 -- name: RevokeAllGrants :execrows

@@ -889,7 +889,8 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			managedOrder := exerciseManagerPurchase(t, p, supply, session.AccessToken, depot.ID, product.ID, listing.Variants[0].ID)
 			cabinet, cabinetSKU := publishProjectCabinet(t, p, draft.WorkspaceID, session.AccessToken, reviewer, supervisor, mfa, uploadProof, decide)
 			exerciseFactoryPayment(t, p, session.AccessToken, client, otherClient, cabinet, cabinetSKU, acceptedJob.Booking, productInput)
-			finishProject(depot.ID, product.ID, listing.Variants[0].ID, cabinet, cabinetSKU)
+			secondBatch := secondCementListing(t, p, session.AccessToken, productInput, uploadProof, decide)
+			finishProject(depot.ID, product.ID, listing.Variants[0].ID, cabinet, cabinetSKU, secondBatch)
 			exerciseWarehouseControl(t, p, session.AccessToken, employee.AccessToken, draft.WorkspaceID, depot.ID, listing.Variants[0].ID)
 			exerciseElectronicRegister(t, p, session.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, draft.WorkspaceID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
 			var retail struct {

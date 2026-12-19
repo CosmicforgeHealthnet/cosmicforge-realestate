@@ -59,6 +59,21 @@ func TestMarketplaceVisitOptionsAndWorkRecord(t *testing.T) {
 			}
 			data = out
 		case "/internal/v1/vendor-artisan/bookings":
+			if mode := mismatch.Load(); mode >= 4 {
+				now := time.Now().UTC()
+				slot := domainkit.ServiceSlot{ID: ids.New(), Start: now.Add(time.Hour), End: now.Add(2 * time.Hour)}
+				delay := &domainkit.VisitDelay{Version: 5, Revision: 1, Reported: now, Reason: "TRAFFIC", ETA: slot.Start.Add(10 * time.Minute)}
+				switch mode {
+				case 5:
+					delay.Version--
+				case 6:
+					delay.ETA = slot.End
+				case 7:
+					delay.Reason = "Street address"
+				}
+				data = map[string]any{"items": []domainkit.Appointment{{Booking: domainkit.Booking{ID: booking, Version: 5, State: "CONFIRMED", Terms: domainkit.BookingTerms{Slot: slot}}, Visit: domainkit.Visit{State: "SCHEDULED", Delay: delay}}}}
+				break
+			}
 			work := &domainkit.VisitWork{Steps: []domainkit.WorkStep{{Name: "Inspect pipe", Status: "DONE"}}, TestResult: "No leaks", Cleanup: "Tools removed"}
 			cert := &domainkit.WorkCertificate{ID: ids.New(), Booking: booking, Kind: "ARTISAN_WORK_RECORD", ReportDigest: strings.Repeat("c", 64), BookingDigest: second.Digest, Version: 11, Authority: "marketplace", Issued: time.Now()}
 			data = map[string]any{"items": []domainkit.Appointment{{Booking: domainkit.Booking{ID: booking, Version: 11, Digest: second.Digest}, Visit: domainkit.Visit{State: "COMPLETED", ReportDigest: cert.ReportDigest, Certificate: cert, History: []domainkit.VisitEntry{{Version: 10, Work: work}}}}}}
@@ -101,5 +116,13 @@ func TestMarketplaceVisitOptionsAndWorkRecord(t *testing.T) {
 	r := k.Actor(buyer, "GET", "/service-bookings", "", nil)
 	if r.Status != 200 || !strings.Contains(string(r.Raw), `"kind":"ARTISAN_WORK_RECORD"`) || !strings.Contains(string(r.Raw), `"test_result":"No leaks"`) {
 		t.Fatalf("missing typed work readback %s", r.Raw)
+	}
+
+	for mode := int32(4); mode <= 7; mode++ {
+		mismatch.Store(mode)
+		r = k.Actor(buyer, "GET", "/service-bookings", "", nil)
+		if mode == 4 && (r.Status != 200 || !strings.Contains(string(r.Raw), `"reason":"TRAFFIC"`)) || mode > 4 && r.Status != 409 {
+			t.Fatalf("arrival estimate %d: %s", mode, r.Raw)
+		}
 	}
 }

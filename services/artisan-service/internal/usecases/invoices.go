@@ -84,6 +84,9 @@ func (s *svc) draftInvoice(w http.ResponseWriter, r *http.Request) {
 		if e = staffRole(ctx, tx, in.Workspace, role); e != nil {
 			return domainkit.Change{}, e
 		}
+		if e = snapshotInvoice(ctx, tx, id); e != nil {
+			return domainkit.Change{}, e
+		}
 		return domainkit.Change{Status: 201, Body: map[string]any{"id": id, "version": 1, "state": "DRAFT"}, Audit: &audit.Event{Action: "finance.invoice.draft", TargetType: "commercial_invoice", TargetID: id}}, nil
 	})
 }
@@ -167,7 +170,9 @@ func (s *svc) invoiceAction(credit bool) http.HandlerFunc {
 				tag, e := tx.Exec(ctx, `UPDATE provider_commercial_invoices i SET issued_at=clock_timestamp()
  FROM provider_commercial_sources s WHERE i.id=$1 AND s.workspace_id=i.workspace_id AND s.source=i.source AND s.source_id=i.source_id
  AND s.eligible AND i.amount_minor=$2 AND i.amount_minor=s.amount_minor AND i.lines=s.lines AND i.tax_minor IS NOT DISTINCT FROM s.tax_minor
- AND i.discount_minor=s.discount_minor AND i.deposit_minor=s.deposit_minor`, id, issue.Amount)
+ AND i.discount_minor=s.discount_minor AND i.deposit_minor=s.deposit_minor
+ AND NOT EXISTS(SELECT FROM provider_invoice_periods p WHERE p.source=i.source AND p.source_id=i.source_id AND
+ (p.schedule IS NULL OR p.schedule IS DISTINCT FROM (SELECT v.schedule FROM provider_invoice_versions v WHERE v.invoice_id=i.id AND v.version=i.version)))`, id, issue.Amount)
 				if e != nil {
 					return domainkit.Change{}, e
 				}

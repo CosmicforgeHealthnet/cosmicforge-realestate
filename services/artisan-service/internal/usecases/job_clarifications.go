@@ -104,8 +104,12 @@ func (s *svc) clarifyJob(buyer bool, action string) http.HandlerFunc {
 			if scope != proof.scopes[0] || !proof.validUntil.After(now) {
 				return domainkit.Change{}, jobChanged()
 			}
-			if _, e = liveJobService(ctx, tx, j.Demand); e != nil {
+			offer, e := liveJobService(ctx, tx, j.Demand)
+			if e != nil {
 				return domainkit.Change{}, e
+			}
+			if manpowerPath(r) && (offer.Crew < 1 || offer.Crew > 20) {
+				return domainkit.Change{}, workerChanged()
 			}
 			out := domainkit.JobClarificationRecord{JobClarification: in, ID: ids.New(), Request: id, Author: role, Kind: kind}
 			out.Version++

@@ -4692,6 +4692,10 @@ components:
           type:
             - string
             - "null"
+        project_hire:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectHireRef'
+            - type: "null"
         property_type:
           type: string
         quantity:
@@ -5660,6 +5664,31 @@ components:
         - version
         - created_at
       type: object
+    ProjectEquipment:
+      properties:
+        deadline:
+          format: date-time
+          type: string
+        equipment_id:
+          format: uuid
+          type: string
+        listing_version:
+          type: integer
+        rental_deposit_minor:
+          type: integer
+        rental_tax_minor:
+          type: integer
+        starts_at:
+          format: date-time
+          type: string
+      required:
+        - equipment_id
+        - listing_version
+        - starts_at
+        - deadline
+        - rental_deposit_minor
+        - rental_tax_minor
+      type: object
     ProjectGrant:
       properties:
         approval_id:
@@ -5673,6 +5702,11 @@ components:
         contractor_account_id:
           format: uuid
           type: string
+        contractor_company_id:
+          format: uuid
+          type:
+            - string
+            - "null"
         currency:
           type: string
         design_appointment_id:
@@ -5724,10 +5758,33 @@ components:
         - state
         - digest
       type: object
+    ProjectHireRef:
+      properties:
+        contract_id:
+          format: uuid
+          type: string
+        grant_id:
+          format: uuid
+          type: string
+        line_id:
+          format: uuid
+          type: string
+        schedule_digest:
+          type: string
+      required:
+        - grant_id
+        - contract_id
+        - line_id
+        - schedule_digest
+      type: object
     ProjectLine:
       properties:
         ceiling_minor:
           type: integer
+        equipment:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectEquipment'
+            - type: "null"
         id:
           format: uuid
           type: string

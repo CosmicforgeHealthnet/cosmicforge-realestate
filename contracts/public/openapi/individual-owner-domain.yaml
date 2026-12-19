@@ -8020,6 +8020,10 @@ components:
           type:
             - string
             - "null"
+        project_hire:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectHireRef'
+            - type: "null"
         property_type:
           type: string
         quantity:
@@ -8089,6 +8093,8 @@ components:
         original_command_id:
           format: uuid
           type: string
+        project_hire:
+          $ref: '#/components/schemas/ProjectHireRefInput'
         property_type:
           type: string
         quantity:
@@ -10647,6 +10653,31 @@ components:
         - version
         - digest
       type: object
+    ProjectEquipment:
+      properties:
+        deadline:
+          format: date-time
+          type: string
+        equipment_id:
+          format: uuid
+          type: string
+        listing_version:
+          type: integer
+        rental_deposit_minor:
+          type: integer
+        rental_tax_minor:
+          type: integer
+        starts_at:
+          format: date-time
+          type: string
+      required:
+        - equipment_id
+        - listing_version
+        - starts_at
+        - deadline
+        - rental_deposit_minor
+        - rental_tax_minor
+      type: object
     ProjectGrant:
       properties:
         approval_id:
@@ -10660,6 +10691,11 @@ components:
         contractor_account_id:
           format: uuid
           type: string
+        contractor_company_id:
+          format: uuid
+          type:
+            - string
+            - "null"
         currency:
           type: string
         design_appointment_id:
@@ -10745,6 +10781,56 @@ components:
         - outcome
         - digest
       type: object
+    ProjectHireReceipt:
+      properties:
+        agreement_digest:
+          type: string
+        invoice_digest:
+          type: string
+        refunded_deposit_minor:
+          type: integer
+        usage_minutes:
+          type: integer
+      required:
+        - agreement_digest
+        - invoice_digest
+        - usage_minutes
+        - refunded_deposit_minor
+      type: object
+    ProjectHireRef:
+      properties:
+        contract_id:
+          format: uuid
+          type: string
+        grant_id:
+          format: uuid
+          type: string
+        line_id:
+          format: uuid
+          type: string
+        schedule_digest:
+          type: string
+      required:
+        - grant_id
+        - contract_id
+        - line_id
+        - schedule_digest
+      type: object
+    ProjectHireRefInput:
+      additionalProperties: false
+      properties:
+        contract_id:
+          format: uuid
+          type: string
+        grant_id:
+          format: uuid
+          type: string
+        line_id:
+          format: uuid
+          type: string
+        schedule_digest:
+          type: string
+      type: object
     ProjectInvoiceMatch:
       properties:
         amount_minor:
@@ -10773,6 +10859,10 @@ components:
       properties:
         ceiling_minor:
           type: integer
+        equipment:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectEquipment'
+            - type: "null"
         id:
           format: uuid
           type: string
@@ -10811,6 +10901,10 @@ components:
           type: string
         evidence_digest:
           type: string
+        hire:
+          oneOf:
+            - $ref: '#/components/schemas/ProjectHireReceipt'
+            - type: "null"
         invoice_matches:
           items:
             $ref: '#/components/schemas/ProjectInvoiceMatch'
@@ -10889,6 +10983,9 @@ components:
           minimum: 1
           type: integer
         contractor_account_id:
+          format: uuid
+          type: string
+        contractor_company_id:
           format: uuid
           type: string
         currency:
@@ -13764,6 +13861,10 @@ components:
         command_id:
           format: uuid
           type: string
+        delay:
+          oneOf:
+            - $ref: '#/components/schemas/VisitDelay'
+            - type: "null"
         ends_at:
           format: date-time
           type: string
@@ -14886,6 +14987,27 @@ components:
         - allowed_next_statuses
         - version
         - created_at
+      type: object
+    VisitDelay:
+      properties:
+        estimated_arrival:
+          format: date-time
+          type: string
+        reason:
+          type: string
+        reported_at:
+          format: date-time
+          type: string
+        revision:
+          type: integer
+        version:
+          type: integer
+      required:
+        - version
+        - revision
+        - reason
+        - estimated_arrival
+        - reported_at
       type: object
     VisitLink:
       properties:

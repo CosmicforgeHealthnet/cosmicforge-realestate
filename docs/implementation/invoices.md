@@ -18,6 +18,14 @@ An issued invoice can include `release.released_minor` and `release.checked_at` 
 
 `POST /finance/expenses` records a referenced cost and can assign it to a compatible invoice or warehouse. Margin is reported against recorded costs when the tax and fee bases are known. Missing bases are counted explicitly. This does not constitute inventory valuation, statutory reporting, payroll or automatic tax filing.
 
+## Recurring periods and manufacturing milestones
+
+Migration 166 preserves the reviewed line items for each draft version. A recurring service uses the same `SERVICE` source as a single appointment. Supply the individual booking ID as `source_id`. Only that occurrence's completed and customer-accepted report qualifies. A booking hold, missed visit, future appointment or cancellation creates no new invoice. The schedule records its contract and booking digests, actual appointment dates, time zone and accepted report. `GET /finance/contracts/{id}/invoices` returns each occurrence and its own document and outstanding amount for the authorized workspace owner. A renewal has a distinct contract. These records grant no automatic charge authority.
+
+A manufacturing invoice remains a single commercial document. Its schedule itemizes the approved deposit and balance with each Payment reference, tax and total. Active phases must reconcile to the original accepted price. Approval of a revised installment requires review of any unissued draft based on the earlier terms.
+
+If an unissued obligation changes, fetch the invoice again and check `current_source_amount_minor`. With recent step-up, post the reviewed `amount_minor` and `version` to `/finance/invoices/{id}/refresh`. A stale version, different price or unchanged source is refused. Refresh preserves the old draft, including the original amount, and increments the version. An issued document cannot be refreshed. The readback includes prior draft totals in `draft_history`. Neither a refresh nor an invoice creates a monetary journal or payment.
+
 ## Statement downloads
 
 `POST /finance/statement-exports` requires a stepped-up owner, one workspace and role, and RFC3339 `from` and `until` values spanning up to 31 days. The worker snapshots documents issued and expenses incurred within the interval, including the start and excluding the end. Balances reflect the capture time. `GET /finance/statement-exports/{id}` returns a pending response until completion, then a JSON attachment. Access requires the original session and current step-up. The download expires after 20 minutes. The worker deletes expired snapshots.

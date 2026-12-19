@@ -29,12 +29,16 @@ func (v ProjectProgress) Check(p ProjectSchedule) (string, bool) {
 	for i, x := range v.Lines {
 		l := p.Lines[i]
 		if x.Line != l.ID || x.Orders < 0 || x.Received < 0 || x.Matched < 0 || x.Received > x.Orders || x.Matched > x.Received ||
-			!l.InvoiceRequired && x.Matched != 0 || l.Kind == "TRADE" && x.Orders != 0 {
+			!l.InvoiceRequired && x.Matched != 0 || l.Kind != "MATERIAL" && x.Orders != 0 {
 			return "", false
 		}
 		switch x.State {
 		case "UNREQUESTED", "AWAITING_AWARD":
 			if x.Orders != 0 {
+				return "", false
+			}
+		case "EQUIPMENT_ACTIVE":
+			if l.Kind != "EQUIPMENT" {
 				return "", false
 			}
 		case "TRADE_ACTIVE":

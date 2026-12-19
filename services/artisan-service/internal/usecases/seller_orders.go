@@ -24,20 +24,22 @@ const sellerOrderSQL = `SELECT o.id,coalesce((SELECT a.region FROM vendor_checko
  'handover_evidence_recorded',(SELECT count(*)=2 FROM vendor_inspection_media e WHERE e.shipment_id=s.id),
  'warranty',(SELECT jsonb_build_object('id',w.id,'issuer',w.issuer,'terms',w.terms,'version',w.version,
  'original_ends_at',coalesce((SELECT min(e.prior_end) FROM vendor_extension_status e WHERE e.warranty_id=w.id AND e.state='ACCEPTED'),w.ends_at),
+ 'transferred',EXISTS(SELECT FROM vendor_warranty_beneficiaries b WHERE b.warranty_id=w.id),
  'extensions',(SELECT jsonb_agg(e.details ORDER BY e.id) FROM vendor_extension_details e WHERE e.warranty_id=w.id AND (NOT audience.buyer OR e.scope<>'SUPPLIER' OR EXISTS(SELECT FROM vendor_warranty_extension_signatures sig WHERE sig.extension_id=e.id AND sig.party='SUPPLIER' AND sig.approved))),
 
  'handover',(SELECT jsonb_build_object('handover_id',v.handover_id,'terms_digest',v.terms_digest,'servicing_name',v.servicing_name)
- FROM vendor_warranty_proposals v WHERE audience.buyer AND v.warranty_id=w.id ORDER BY v.handover_id LIMIT 1),
+ FROM vendor_warranty_proposals v WHERE audience.buyer AND v.warranty_id=w.id AND v.buyer_ref=s.buyer_ref ORDER BY v.handover_id LIMIT 1),
  'servicing_name',(SELECT z.servicing_name FROM vendor_warranty_servicing z WHERE z.warranty_id=w.id),'starts_at',w.starts_at,'ends_at',w.ends_at,
  'state',CASE WHEN w.ends_at<=clock_timestamp() THEN 'EXPIRED' ELSE w.state END,
  'items',(SELECT jsonb_agg(jsonb_build_object('batch',i.batch,'serial',i.serial,'quantity',trim_scale(i.qty)::text) ORDER BY i.reservation_id)
  FROM vendor_warranty_items i WHERE i.warranty_id=w.id),
  'claims',(SELECT jsonb_agg(jsonb_build_object('id',c.id,'batch',c.batch,
  'serial',(SELECT sl.serial FROM vendor_stock_reservations res JOIN vendor_stock_lots sl ON sl.id=res.lot_id WHERE res.id=c.covered_reservation),
+ 'visits',(SELECT visits FROM vendor_product_visit_summaries v WHERE v.claim_id=c.id),
  'response_due',CASE WHEN c.state IN ('SUBMITTED','APPEALED') THEN c.response_due END,'escalated_at',c.escalated_at,'issue',c.issue,'state',c.state,'submitted_at',c.submitted_at,
  'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at,
  'escalated_at',(SELECT late.escalated_at FROM vendor_product_claim_escalations late WHERE late.claim_id=ch.claim_id AND late.version=ch.version)) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id),
- 'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'version',c.version) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND (audience.buyer OR c.servicing_handover IS NULL)))
+ 'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'version',c.version) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND (audience.buyer AND c.beneficiary_transfer IS NULL OR NOT audience.buyer AND c.servicing_handover IS NULL)))
  FROM vendor_product_warranties w WHERE w.shipment_id=s.id),
  'seller_amount_minor',CASE WHEN s.state='ACCEPTED' THEN (SELECT
  floor(x.net*(x.prior_qty+s.qty)/x.qty)-floor(x.net*x.prior_qty/x.qty)
@@ -214,7 +216,7 @@ func verifyHeldSale(ctx context.Context, tx pgx.Tx, q domainkit.CommerceQuote, h
 			return err
 		}
 	}
-	pricing := pricingContext{Through: q.Expires}
+	pricing := pricingContext{Through: q.Expires, Checkout: &q.Checkout}
 	if q.Visit == nil {
 		var buyer ids.ID
 		if e := tx.QueryRow(ctx, `SELECT p.buyer_ref FROM vendor_checkout_holds h JOIN vendor_commerce_quotes p ON p.id=h.quote_id WHERE h.id=$1 AND p.id=$2`, hold, q.ID).Scan(&buyer); e != nil {

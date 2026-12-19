@@ -248,6 +248,8 @@ const directoryProfiles = `SELECT f.id,f.role,cat.category_key,
  LEFT JOIN provider_listing_ratings score ON score.listing_id=v.listing_id AND score.role=f.role
  WHERE ` + publishedProfile + ` AND ($1::uuid IS NULL OR f.id=$1)
  AND ($8='' OR v.attributes->>'region'=$8) AND ($9='' OR f.role=$9)
+ AND ($10::integer=0 OR score.rating>=$10)
+ AND ($11::integer=0 OR (v.attributes->>'capacity')::integer>=$11)
  AND (d.matches OR strpos(lower(v.attributes->>'name'),lower($4))>0)
 `
 
@@ -266,7 +268,7 @@ func (s *svc) profileDirectory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out domainkit.StorefrontResults
-	if e = s.discover(r, q, directoryProfiles, &out.Items, &out.Facets, role); e != nil {
+	if e = s.discover(r, q, directoryProfiles, &out.Items, &out.Facets, role, q.MinRating, q.MinCapacity); e != nil {
 		domainkit.Fail(w, r, e)
 		return
 	}

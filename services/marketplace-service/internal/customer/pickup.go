@@ -211,9 +211,8 @@ func (s *svc) productClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		domainkit.ClaimInput
+		domainkit.ProductClaimInput
 		Coverage string `json:"coverage_type,omitempty"`
-		Serial   string `json:"serial,omitempty"`
 	}
 	var out struct {
 		Data struct {
@@ -238,11 +237,14 @@ func (s *svc) productClaim(w http.ResponseWriter, r *http.Request) {
 		var body any
 		switch input.Coverage {
 		case "", "PRODUCT":
-			body = domainkit.BuyerClaim{CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: actor, Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, ClaimInput: input.ClaimInput, Serial: input.Serial}
+			if err := s.productClaimEvidence(ctx, input.Action, input.Evidence); err != nil {
+				return err
+			}
+			body = domainkit.BuyerClaim{Evidence: input.Evidence, CommerceHoldRequest: domainkit.CommerceHoldRequest{Buyer: actor, Checkout: id, Quote: c.Quote.ID, Digest: c.Quote.Digest}, ClaimInput: input.ClaimInput, Serial: input.Serial}
 		case "WORKMANSHIP":
 			// Only the accepted installation for this purchase may be
 			// addressed. Never copy product serials to the installer.
-			if c.Quote.Visit == nil || c.Quote.Visit.Booking.ValidateV7() != nil || input.Batch != "" || input.Serial != "" {
+			if c.Quote.Visit == nil || c.Quote.Visit.Booking.ValidateV7() != nil || input.Batch != "" || input.Serial != "" || len(input.Evidence) > 0 {
 				return checkoutChanged()
 			}
 			path = "/internal/v1/vendor-artisan/bookings/" + c.Quote.Visit.Booking.String() + "/claims"

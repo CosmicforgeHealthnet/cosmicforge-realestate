@@ -26,6 +26,44 @@ const OpenSupplyCommitment = `NOT EXISTS(
  AND NOT (o.projection->'provider' ?| array['deliveries','invoice','booking_id'])
  AND NOT (o.projection ?| array['payment','payment_approval_id']))`
 
+// A returned hire must remain reconcilable after project revocation. None of
+// these states can start work, issue a new invoice or authorize pickup.
+func (o SupplyOrder) ResidualProjectHire() bool {
+	if o.Action != ManagedRental || o.Provider == nil || o.Provider.Digest != o.Digest {
+		return false
+	}
+	switch o.Provider.State {
+	case "OUT", "OVERDUE", "BREAKDOWN", "RETURNED", "REVIEW", "DISPUTED", "REFUND_DUE", "CLOSED":
+		return true
+	}
+	return false
+}
+
+// A schedule revision and line identify one authorized exposure, even when
+// two spending approvals are attempted with different idempotency keys.
+func (o SupplyOrder) CheckProjectHireSlot(ctx context.Context, tx pgx.Tx, principal ids.ID) error {
+	r := o.Terms.ProjectHire
+	if !o.Direct || o.Action != ManagedRental || r == nil || !r.valid() {
+		return SupplyConflict()
+	}
+	_, e := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1,160))", r.Contract.String()+"/"+r.Line.String())
+	if e != nil {
+		return e
+	}
+	var busy bool
+	e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM property_supply_orders WHERE principal_id=$1 AND property_id=$2 AND id<>$3
+ AND grant_data#>>'{terms,project_hire,contract_id}'=$4 AND grant_data#>>'{terms,project_hire,line_id}'=$5
+ AND grant_data#>>'{terms,project_hire,schedule_digest}'=$6 AND state NOT IN ('CANCELLED','EXPIRED'))`,
+		principal, o.Property, o.ID, r.Contract.String(), r.Line.String(), r.Digest).Scan(&busy)
+	if e != nil {
+		return e
+	}
+	if busy {
+		return SupplyConflict()
+	}
+	return nil
+}
+
 // SupplyRecord is source-local. Owner and Business each persist a private
 // ledger in their own database. Only the projection goes to clients.
 type SupplyRecord struct {

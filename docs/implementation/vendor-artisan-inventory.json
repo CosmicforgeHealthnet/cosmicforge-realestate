@@ -2,28 +2,28 @@
   "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",
   "counts": {
     "requirements": {
-      "DONE": 249,
-      "IN_PROGRESS": 179
+      "DONE": 279,
+      "IN_PROGRESS": 149
     },
     "journeys": {
-      "DONE": 31,
-      "IN_PROGRESS": 12
+      "DONE": 39,
+      "IN_PROGRESS": 4
     },
-    "public_per_prefix": 466,
-    "internal": 175,
-    "event_schemas": 88,
+    "public_per_prefix": 503,
+    "internal": 185,
+    "event_schemas": 91,
     "durables": 5,
-    "sweep_calls": 45,
+    "sweep_calls": 48,
     "migration_heads": {
       "admin-service": 12,
-      "artisan-service": 149,
+      "artisan-service": 166,
       "business-operations-service": 58,
       "individual-owner-service": 39,
-      "marketplace-service": 15,
-      "media-document-service": 1,
-      "notification-service": 12,
+      "marketplace-service": 17,
+      "media-document-service": 2,
+      "notification-service": 13,
       "payment-service": 11,
-      "professional-services-service": 7,
+      "professional-services-service": 8,
       "property-manager-service": 25,
       "verification-service": 5
     }
@@ -35,6 +35,7 @@
     "GET /api/v1/vendor-artisan/artisan/assets/{id}/service-history",
     "GET /api/v1/vendor-artisan/artisan/bookings",
     "GET /api/v1/vendor-artisan/artisan/bookings/{id}/payment",
+    "GET /api/v1/vendor-artisan/artisan/calendar",
     "GET /api/v1/vendor-artisan/artisan/contracts",
     "GET /api/v1/vendor-artisan/artisan/contracts/{id}/occurrences",
     "GET /api/v1/vendor-artisan/artisan/customers",
@@ -45,6 +46,7 @@
     "GET /api/v1/vendor-artisan/artisan/job-requests/{id}/clarifications",
     "GET /api/v1/vendor-artisan/artisan/jobs/{id}/access-instructions",
     "GET /api/v1/vendor-artisan/artisan/jobs/{id}/field-status",
+    "GET /api/v1/vendor-artisan/artisan/manpower/offers",
     "GET /api/v1/vendor-artisan/artisan/service-warranties",
     "GET /api/v1/vendor-artisan/artisan/services",
     "GET /api/v1/vendor-artisan/artisan/services/{id}",
@@ -53,6 +55,8 @@
     "GET /api/v1/vendor-artisan/artisan/timesheets",
     "GET /api/v1/vendor-artisan/artisan/trade-mappings",
     "GET /api/v1/vendor-artisan/artisan/warranties",
+    "GET /api/v1/vendor-artisan/artisan/workforce/alerts",
+    "GET /api/v1/vendor-artisan/artisan/workforce/availability",
     "GET /api/v1/vendor-artisan/auth/sessions",
     "GET /api/v1/vendor-artisan/brands",
     "GET /api/v1/vendor-artisan/capabilities",
@@ -63,6 +67,7 @@
     "GET /api/v1/vendor-artisan/collections",
     "GET /api/v1/vendor-artisan/combined/alerts",
     "GET /api/v1/vendor-artisan/combined/analytics",
+    "GET /api/v1/vendor-artisan/combined/installation-earnings",
     "GET /api/v1/vendor-artisan/combined/packages",
     "GET /api/v1/vendor-artisan/combined/transactions/{id}",
     "GET /api/v1/vendor-artisan/communications/contexts/{id}",
@@ -71,6 +76,7 @@
     "GET /api/v1/vendor-artisan/employees/custody",
     "GET /api/v1/vendor-artisan/employees/handovers",
     "GET /api/v1/vendor-artisan/finance/commercial-features",
+    "GET /api/v1/vendor-artisan/finance/contracts/{id}/invoices",
     "GET /api/v1/vendor-artisan/finance/earnings",
     "GET /api/v1/vendor-artisan/finance/expenses",
     "GET /api/v1/vendor-artisan/finance/fee-preview",
@@ -110,6 +116,7 @@
     "GET /api/v1/vendor-artisan/storefronts/{id}",
     "GET /api/v1/vendor-artisan/units",
     "GET /api/v1/vendor-artisan/vendor/analytics",
+    "GET /api/v1/vendor-artisan/vendor/coupons",
     "GET /api/v1/vendor-artisan/vendor/custom-orders",
     "GET /api/v1/vendor-artisan/vendor/custom-orders/{id}",
     "GET /api/v1/vendor-artisan/vendor/customers",
@@ -117,7 +124,11 @@
     "GET /api/v1/vendor-artisan/vendor/customers/{id}",
     "GET /api/v1/vendor-artisan/vendor/delivery-routes/{id}",
     "GET /api/v1/vendor-artisan/vendor/equipment",
+    "GET /api/v1/vendor-artisan/vendor/goods-schedules",
+    "GET /api/v1/vendor-artisan/vendor/goods-schedules/{id}",
     "GET /api/v1/vendor-artisan/vendor/inventory",
+    "GET /api/v1/vendor-artisan/vendor/inventory/alerts",
+    "GET /api/v1/vendor-artisan/vendor/inventory/conditions",
     "GET /api/v1/vendor-artisan/vendor/inventory/counterchecks",
     "GET /api/v1/vendor-artisan/vendor/inventory/counting-lots",
     "GET /api/v1/vendor-artisan/vendor/inventory/counts",
@@ -135,6 +146,7 @@
     "GET /api/v1/vendor-artisan/vendor/pos/registers/{id}/stock",
     "GET /api/v1/vendor-artisan/vendor/pos/shifts/{id}/receipts",
     "GET /api/v1/vendor-artisan/vendor/price-books",
+    "GET /api/v1/vendor-artisan/vendor/price-books/{id}",
     "GET /api/v1/vendor-artisan/vendor/procurement/purchase-orders",
     "GET /api/v1/vendor-artisan/vendor/procurement/purchase-orders/{id}/return-claims",
     "GET /api/v1/vendor-artisan/vendor/procurement/purchase-orders/{id}/warranty-extensions",
@@ -147,10 +159,12 @@
     "GET /api/v1/vendor-artisan/vendor/production-orders/{id}",
     "GET /api/v1/vendor-artisan/vendor/products",
     "GET /api/v1/vendor-artisan/vendor/products/{id}",
+    "GET /api/v1/vendor-artisan/vendor/products/{id}/links",
     "GET /api/v1/vendor-artisan/vendor/products/{id}/schema",
     "GET /api/v1/vendor-artisan/vendor/project-supply",
     "GET /api/v1/vendor-artisan/vendor/promotions",
     "GET /api/v1/vendor-artisan/vendor/quotes/{id}",
+    "GET /api/v1/vendor-artisan/vendor/receipts/{id}",
     "GET /api/v1/vendor-artisan/vendor/rentals",
     "GET /api/v1/vendor-artisan/vendor/returns",
     "GET /api/v1/vendor-artisan/vendor/returns/{id}",
@@ -166,6 +180,7 @@
     "GET /api/v1/vendor-artisan/vendor/transfers",
     "GET /api/v1/vendor-artisan/vendor/warehouses",
     "GET /api/v1/vendor-artisan/vendor/warehouses/{id}/bins",
+    "GET /api/v1/vendor-artisan/vendor/warehouses/{id}/operations",
     "GET /api/v1/vendor-artisan/vendor/warranties",
     "GET /api/v1/vendor-artisan/verification-cases/{id}",
     "GET /api/v1/vendor-artisan/verification-cases/{id}/appeal",
@@ -230,7 +245,10 @@
     "POST /api/v1/vendor-artisan/artisan/job-requests/{id}/quotes",
     "POST /api/v1/vendor-artisan/artisan/job-requests/{id}/withdraw",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/asset-record",
+    "POST /api/v1/vendor-artisan/artisan/jobs/{id}/assign-crew",
+    "POST /api/v1/vendor-artisan/artisan/jobs/{id}/check-out",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/clear-stop",
+    "POST /api/v1/vendor-artisan/artisan/jobs/{id}/delay",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/incidents",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-context",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-grants",
@@ -238,10 +256,15 @@
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-revoke",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/offline-sync",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/progress",
+    "POST /api/v1/vendor-artisan/artisan/jobs/{id}/replace-worker",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/safety-check",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/service-warranties",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/stop-work",
+    "POST /api/v1/vendor-artisan/artisan/jobs/{id}/timesheets",
     "POST /api/v1/vendor-artisan/artisan/jobs/{id}/triage-evidence",
+    "POST /api/v1/vendor-artisan/artisan/manpower/offers",
+    "POST /api/v1/vendor-artisan/artisan/manpower/requests/{id}/accept",
+    "POST /api/v1/vendor-artisan/artisan/manpower/requests/{id}/quote",
     "POST /api/v1/vendor-artisan/artisan/reviews/{id}/respond",
     "POST /api/v1/vendor-artisan/artisan/service-warranties/{id}/extend",
     "POST /api/v1/vendor-artisan/artisan/services",
@@ -269,7 +292,9 @@
     "POST /api/v1/vendor-artisan/category-requests",
     "POST /api/v1/vendor-artisan/combined/packages",
     "POST /api/v1/vendor-artisan/combined/packages/{id}/budget",
+    "POST /api/v1/vendor-artisan/combined/packages/{id}/partnership",
     "POST /api/v1/vendor-artisan/combined/packages/{id}/publish",
+    "POST /api/v1/vendor-artisan/combined/transactions/{id}/installation-earnings",
     "POST /api/v1/vendor-artisan/communications/contexts",
     "POST /api/v1/vendor-artisan/communications/contexts/{id}/participants/revoke",
     "POST /api/v1/vendor-artisan/complaints",
@@ -281,6 +306,7 @@
     "POST /api/v1/vendor-artisan/finance/invoices",
     "POST /api/v1/vendor-artisan/finance/invoices/{id}/credit-note",
     "POST /api/v1/vendor-artisan/finance/invoices/{id}/issue",
+    "POST /api/v1/vendor-artisan/finance/invoices/{id}/refresh",
     "POST /api/v1/vendor-artisan/finance/payout-requests",
     "POST /api/v1/vendor-artisan/finance/statement-exports",
     "POST /api/v1/vendor-artisan/incidents",
@@ -324,6 +350,9 @@
     "POST /api/v1/vendor-artisan/vendor/claims/{id}/inspect",
     "POST /api/v1/vendor-artisan/vendor/claims/{id}/reject",
     "POST /api/v1/vendor-artisan/vendor/claims/{id}/resolve",
+    "POST /api/v1/vendor-artisan/vendor/claims/{id}/visits",
+    "POST /api/v1/vendor-artisan/vendor/coupons",
+    "POST /api/v1/vendor-artisan/vendor/coupons/{id}/retire",
     "POST /api/v1/vendor-artisan/vendor/custom-orders",
     "POST /api/v1/vendor-artisan/vendor/custom-orders/{id}/cancel",
     "POST /api/v1/vendor-artisan/vendor/custom-orders/{id}/changes",
@@ -344,7 +373,10 @@
     "POST /api/v1/vendor-artisan/vendor/equipment",
     "POST /api/v1/vendor-artisan/vendor/equipment/{id}/inspections",
     "POST /api/v1/vendor-artisan/vendor/equipment/{id}/maintenance",
+    "POST /api/v1/vendor-artisan/vendor/goods-schedules/{id}/offer",
     "POST /api/v1/vendor-artisan/vendor/inventory/adjust",
+    "POST /api/v1/vendor-artisan/vendor/inventory/conditions",
+    "POST /api/v1/vendor-artisan/vendor/inventory/conditions/{id}/clear",
     "POST /api/v1/vendor-artisan/vendor/inventory/counterchecks",
     "POST /api/v1/vendor-artisan/vendor/inventory/counts",
     "POST /api/v1/vendor-artisan/vendor/inventory/receive",
@@ -359,8 +391,11 @@
     "POST /api/v1/vendor-artisan/vendor/orders/{id}/line-cancellations",
     "POST /api/v1/vendor-artisan/vendor/orders/{id}/notes",
     "POST /api/v1/vendor-artisan/vendor/orders/{id}/shipments",
+    "POST /api/v1/vendor-artisan/vendor/packings",
+    "POST /api/v1/vendor-artisan/vendor/pick-lists",
     "POST /api/v1/vendor-artisan/vendor/pickup-windows",
     "POST /api/v1/vendor-artisan/vendor/pickup-windows/{id}/close",
+    "POST /api/v1/vendor-artisan/vendor/pickups/{id}/handover",
     "POST /api/v1/vendor-artisan/vendor/pos/approve-cart",
     "POST /api/v1/vendor-artisan/vendor/pos/electronic",
     "POST /api/v1/vendor-artisan/vendor/pos/electronic/{id}/earnings",
@@ -415,6 +450,7 @@
     "POST /api/v1/vendor-artisan/vendor/promotions",
     "POST /api/v1/vendor-artisan/vendor/promotions/{id}/withdraw",
     "POST /api/v1/vendor-artisan/vendor/quotes/preview",
+    "POST /api/v1/vendor-artisan/vendor/receipts",
     "POST /api/v1/vendor-artisan/vendor/rentals/{id}/close",
     "POST /api/v1/vendor-artisan/vendor/rentals/{id}/continuations",
     "POST /api/v1/vendor-artisan/vendor/rentals/{id}/decide-early-return",
@@ -495,12 +531,14 @@
     "PUT /api/v1/vendor-artisan/memberships/{id}/team",
     "PUT /api/v1/vendor-artisan/notifications/preferences",
     "PUT /api/v1/vendor-artisan/onboarding/{id}/role-details/{role}",
-    "PUT /api/v1/vendor-artisan/profile"
+    "PUT /api/v1/vendor-artisan/profile",
+    "PUT /api/v1/vendor-artisan/vendor/products/{id}/links"
   ],
   "internal_operations": [
     "GET /internal/v1/artisans/search",
     "GET /internal/v1/vendor-artisan/admin/roles/{id}/oversight",
     "GET /internal/v1/vendor-artisan/artisans",
+    "GET /internal/v1/vendor-artisan/booking-activity/{id}",
     "GET /internal/v1/vendor-artisan/bookings",
     "GET /internal/v1/vendor-artisan/bookings/{id}/payment",
     "GET /internal/v1/vendor-artisan/categories",
@@ -510,6 +548,8 @@
     "GET /internal/v1/vendor-artisan/commerce/commitments/{id}",
     "GET /internal/v1/vendor-artisan/commerce/commitments/{id}/orders",
     "GET /internal/v1/vendor-artisan/commerce/commitments/{id}/pickup",
+    "GET /internal/v1/vendor-artisan/commerce/goods-schedules/{id}",
+    "GET /internal/v1/vendor-artisan/commerce/product-warranties/{id}",
     "GET /internal/v1/vendor-artisan/communications/contexts/{id}",
     "GET /internal/v1/vendor-artisan/complaints",
     "GET /internal/v1/vendor-artisan/contracts",
@@ -533,9 +573,11 @@
     "GET /internal/v1/vendor-artisan/managed-supply/{id}/visit/feedback",
     "GET /internal/v1/vendor-artisan/pos-charges/{id}",
     "GET /internal/v1/vendor-artisan/procurement/requests/{id}",
+    "GET /internal/v1/vendor-artisan/product-recalls/{id}/notice",
     "GET /internal/v1/vendor-artisan/products",
     "GET /internal/v1/vendor-artisan/products/{id}",
     "GET /internal/v1/vendor-artisan/products/{id}/image",
+    "GET /internal/v1/vendor-artisan/products/{id}/related",
     "GET /internal/v1/vendor-artisan/products/{id}/reviews",
     "GET /internal/v1/vendor-artisan/project-supply/contracts/{id}/completion",
     "GET /internal/v1/vendor-artisan/project-supply/contracts/{id}/progress",
@@ -587,6 +629,8 @@
     "POST /internal/v1/vendor-artisan/commerce/commitments/inspection",
     "POST /internal/v1/vendor-artisan/commerce/commitments/orders",
     "POST /internal/v1/vendor-artisan/commerce/commitments/pickup",
+    "POST /internal/v1/vendor-artisan/commerce/goods-schedules",
+    "POST /internal/v1/vendor-artisan/commerce/goods-schedules/actions",
     "POST /internal/v1/vendor-artisan/commerce/line-cancellations",
     "POST /internal/v1/vendor-artisan/commerce/order-disputes",
     "POST /internal/v1/vendor-artisan/commerce/quotes",
@@ -594,6 +638,9 @@
     "POST /internal/v1/vendor-artisan/commerce/returns",
     "POST /internal/v1/vendor-artisan/commerce/warranty-extensions",
     "POST /internal/v1/vendor-artisan/commerce/warranty-handover",
+    "POST /internal/v1/vendor-artisan/commerce/warranty-invitations",
+    "POST /internal/v1/vendor-artisan/commerce/warranty-transfers",
+    "POST /internal/v1/vendor-artisan/commerce/warranty-visits",
     "POST /internal/v1/vendor-artisan/communications/contexts",
     "POST /internal/v1/vendor-artisan/communications/contexts/{id}/participants/revoke",
     "POST /internal/v1/vendor-artisan/complaints",
@@ -702,6 +749,7 @@
     "artisan.fraud.flagged.v1",
     "artisan.incident.reported.v1",
     "artisan.insurance.changed.v1",
+    "artisan.inventory.changed.v1",
     "artisan.inventory.valued.v1",
     "artisan.invoice.issued.v1",
     "artisan.job.event_recorded.v1",
@@ -735,6 +783,7 @@
     "artisan.relationship.changed.v1",
     "artisan.rental.state_changed.v1",
     "artisan.report.ready.v1",
+    "artisan.reservation.expired.v1",
     "artisan.restriction.changed.v1",
     "artisan.return.changed.v1",
     "artisan.return.overdue.v1",
@@ -761,6 +810,7 @@
     "artisan.warehouse.transfer_changed.v1",
     "artisan.work_request.updated.v1",
     "artisan.workforce.changed.v1",
+    "artisan.workforce_alert.changed.v1",
     "artisan.workmanship.changed.v1",
     "artisan.workmanship_claim.changed.v1"
   ],
@@ -812,11 +862,14 @@
     "sweepRentals",
     "sweepServiceWarranties",
     "sweepTransport",
+    "sweepWorkforce",
     "syncBookingPayments",
     "syncGoodsRefunds",
     "syncManufacturing",
     "syncPOS",
-    "syncRecalls"
+    "syncRecallEvidence",
+    "syncRecalls",
+    "syncStockAlerts"
   ],
   "migration_directory": "services/{service}/migrations",
   "migrations": {
@@ -1996,6 +2049,131 @@
           "provider_staff_custody",
           "provider_staff_exit_cases"
         ]
+      },
+      {
+        "file": "00150_warranty_beneficiaries.sql",
+        "sha256_lf": "5c18869e3201ff3924e8700379913ff3466de50cd6459927d8e79e45a64b01c2",
+        "tables_introduced": [
+          "vendor_warranty_invitations",
+          "vendor_warranty_transfers",
+          "vendor_product_claim_files",
+          "vendor_warranty_visits"
+        ]
+      },
+      {
+        "file": "00151_shipment_handling.sql",
+        "sha256_lf": "1e82b373b936c50690d4ce58cf254e45f8fa72666337c0514dc5636d4da792ac",
+        "tables_introduced": [
+          "vendor_shipment_handling"
+        ]
+      },
+      {
+        "file": "00152_stock_condition.sql",
+        "sha256_lf": "78ed4a648306b27336d1016520b33a391b2e49f264793586b0fcd80393f563eb",
+        "tables_introduced": [
+          "vendor_condition_holds",
+          "vendor_condition_clearances"
+        ]
+      },
+      {
+        "file": "00153_visit_delays.sql",
+        "sha256_lf": "90b7e289dc8a53414b7a73796fefe11af038c5750bb0e50e821e7265efaa5371",
+        "tables_introduced": [
+          "artisan_visit_delays"
+        ]
+      },
+      {
+        "file": "00154_future_goods.sql",
+        "sha256_lf": "dc509659c58a5626159e8f35969095c9dac993fb632e2352a6152e8b85224b2f",
+        "tables_introduced": [
+          "vendor_goods_schedules",
+          "vendor_goods_proposals",
+          "vendor_goods_schedule_decisions",
+          "vendor_goods_releases"
+        ]
+      },
+      {
+        "file": "00155_promotion_codes.sql",
+        "sha256_lf": "580b23b520e001859dc4faaaeb52789c74002a401e8fce151b5ef11748651dda",
+        "tables_introduced": [
+          "vendor_coupon_codes",
+          "vendor_quote_coupons"
+        ]
+      },
+      {
+        "file": "00156_product_connections.sql",
+        "sha256_lf": "3a949a85a5fbabd09a0afc7288dacc7e00ac3ae3500a1f1f993d4c9aa0a1fe5c",
+        "tables_introduced": [
+          "vendor_product_connections"
+        ]
+      },
+      {
+        "file": "00157_contract_shift_rosters.sql",
+        "sha256_lf": "0285dee8adc623ff5a9d7e82530af1feca4aa68901846aaad7e34db4804b14d0",
+        "tables_introduced": [
+          "artisan_slot_rosters"
+        ]
+      },
+      {
+        "file": "00158_package_partners.sql",
+        "sha256_lf": "e5bd5e4d24bb3855eeeb85cf36ac1938bd8289075008c0683c41af5d0bb10d64",
+        "tables_introduced": [
+          "provider_package_partners",
+          "provider_package_decisions",
+          "provider_installation_authorities"
+        ]
+      },
+      {
+        "file": "00159_recall_evidence.sql",
+        "sha256_lf": "a4fce7794c727175764c8e438aaded09531ab1e208b0adc797cd809e286cd982",
+        "tables_introduced": [
+          "vendor_recall_evidence"
+        ]
+      },
+      {
+        "file": "00160_project_equipment.sql",
+        "sha256_lf": "1ecc5aa2f3bca170adc3a13f66ad8866789d59d7610886e7fc9e21e4d27f532d",
+        "tables_introduced": [
+          "project_equipment_hires"
+        ]
+      },
+      {
+        "file": "00161_workforce_alerts.sql",
+        "sha256_lf": "6b754decb8df59c64e40b14c0285ce1b82215cc59875f618d72418932ad768e2",
+        "tables_introduced": [
+          "artisan_workforce_alerts"
+        ]
+      },
+      {
+        "file": "00162_package_crews.sql",
+        "sha256_lf": "1af28f3c7559ecef0d6839c14f2c7414f72aba7b6e6facbb961bb9743b831bce",
+        "tables_introduced": [
+          "provider_package_crews"
+        ]
+      },
+      {
+        "file": "00163_recall_notifications.sql",
+        "sha256_lf": "7541f3733251dbfc3e9092d47bc7f5630515e8ba4976ed37e59d4bd63ab7bb0c",
+        "tables_introduced": []
+      },
+      {
+        "file": "00164_recall_and_condition_guards.sql",
+        "sha256_lf": "3a287eba73dbadd5d8173a034c76bfe44dc6bb7070f579362ccfc601fd2c4ced",
+        "tables_introduced": []
+      },
+      {
+        "file": "00165_stock_alerts.sql",
+        "sha256_lf": "98cb2b1799e60b06dbfe1f38d7f841e62ab1736cb7f9990a3dcded78ebb7a8f9",
+        "tables_introduced": [
+          "vendor_stock_alerts"
+        ]
+      },
+      {
+        "file": "00166_invoice_schedules.sql",
+        "sha256_lf": "08753311aee83a477fbe0f4e652ee4f1106ea5a5f982abecf52a5045a027c3fa",
+        "tables_introduced": [
+          "provider_invoice_versions"
+        ]
       }
     ],
     "business-operations-service": [
@@ -2450,12 +2628,24 @@
       {
         "file": "00015_installation_releases.sql",
         "sha256_lf": "a061520c1daabc6821718d43d5f7c4f623f12c83fe7dc142b9e633fad12d0d08"
+      },
+      {
+        "file": "00016_future_goods.sql",
+        "sha256_lf": "b049489bd89f2816c453337e78840788b5c9798517528e4f98ec494e091761ca"
+      },
+      {
+        "file": "00017_appointment_alerts.sql",
+        "sha256_lf": "fc2be57be4750296a2b2e1190dbfeb0d0d0ee7521ac455549a9eda3eeca539e5"
       }
     ],
     "media-document-service": [
       {
         "file": "00001_init.sql",
         "sha256_lf": "c95c3c8af507bf33e74a61cefaf5f388e8db87785cc678a50774cf922720872b"
+      },
+      {
+        "file": "00002_case_evidence.sql",
+        "sha256_lf": "95080cb685e0ccad5020df457c9f9c8e983e2c0abf4676e345ed93d5cc5e92af"
       }
     ],
     "notification-service": [
@@ -2506,6 +2696,10 @@
       {
         "file": "00012_provider_scoped_activity.sql",
         "sha256_lf": "fb0fbc0eb3aa2d1d56502de726bc6100bf6adf97ef3270e785774ad5547c0c14"
+      },
+      {
+        "file": "00013_marketplace_appointment.sql",
+        "sha256_lf": "63f29900daa871562a3f3d86c4c2950fc711c6858bcf22a0683bd524e7635e0d"
       }
     ],
     "payment-service": [
@@ -2582,6 +2776,10 @@
       {
         "file": "00007_project_progress.sql",
         "sha256_lf": "bf8b1501f81442f0e340dd80cedc50d4c81b79a43749e514b9f761001240fdce"
+      },
+      {
+        "file": "00008_contractor_engagements.sql",
+        "sha256_lf": "9c4b26a5522d9e6a9d0cd8c9020224a7c9a0ff683562bfa76ecc2c35b11987b6"
       }
     ],
     "property-manager-service": [

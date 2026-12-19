@@ -56,7 +56,8 @@ type Deps struct {
 	// property-manager-service (nil: serve the projection only).
 	Managers *httpx.Client
 	// Artisans reads the Provider directory and manages signed goods commitments.
-	Artisans *httpx.Client
+	Artisans      *httpx.Client
+	Notifications *httpx.Client
 }
 
 type svc struct {
@@ -78,6 +79,11 @@ func New(rt *domainkit.Runtime) domainkit.App {
 		if u := l.String("PROPERTY_MANAGER_SERVICE_URL", ""); u != "" && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
 			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.PropertyManagerService), Tokens: rt.Cfg.Identity.Signer, Timeout: 5 * time.Second, MaxAttempts: 2}); err == nil {
 				d.Managers = c
+			}
+		}
+		if u := l.String("NOTIFICATION_SERVICE_URL", ""); u != "" && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
+			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.NotificationService), Tokens: rt.Cfg.Identity.Signer, Timeout: 3 * time.Second, MaxAttempts: 1}); err == nil {
+				d.Notifications = c
 			}
 		}
 		if u := l.String("VENDOR_ARTISAN_SERVICE_URL", l.String("ARTISAN_SERVICE_URL", "")); u != "" && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
@@ -123,6 +129,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Get("/catalogue/services/{id}/reviews", s.listingReviews("services"))
 			r.Get("/catalogue/products/{id}/image", s.directoryImage("products"))
 			r.Get("/catalogue/products/{id}", s.catalogueProducts)
+			r.Get("/catalogue/products/{id}/related", s.relatedProducts)
 		},
 		Actor: func(r chi.Router) {
 			r.Use(domainkit.RequireRole(Role))
@@ -188,6 +195,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/service-contracts/{id}/resume", s.manageContract("resume"))
 			r.Post("/service-contracts/{id}/renew", s.manageContract("renew"))
 			r.Get("/service-bookings", s.bookingList(false))
+			r.Get("/product-recalls", s.customerRecalls)
+			r.Get("/service-booking-alerts", s.appointmentHistory)
 			r.Get("/risk/alerts", s.providerPage("risk/alerts"))
 			r.Get("/complaints", s.providerPage("complaints"))
 			r.Post("/complaints", s.insurance("complaints"))
@@ -258,6 +267,16 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/commerce-checkouts/{id}/line-cancellations", s.requestLineCancellation)
 			r.Post("/commerce-checkouts/{id}/warranty-extensions", s.chooseExtension)
 			r.Post("/commerce-checkouts/{id}/warranty-handover", s.acceptWarrantyHandover)
+			r.Get("/goods-schedules", s.scheduledGoods)
+			r.Post("/goods-schedules", s.scheduledGoods)
+			r.Get("/goods-schedules/{id}", s.goodsScheduleAction)
+			r.Post("/goods-schedules/{id}/actions", s.goodsScheduleAction)
+			r.Post("/commerce-checkouts/{id}/warranty-invitations", s.inviteWarrantyHolder)
+			r.Get("/product-warranties/{id}", s.readHolderWarranty)
+			r.Post("/product-warranties/{id}/transfer", s.transferWarranty)
+			r.Post("/product-warranties/{id}/visits", s.chooseWarrantyVisit)
+			r.Post("/product-warranties/{id}/claims", s.holderClaim)
+			r.Post("/product-warranties/{id}/handover", s.holderHandover)
 			r.Post("/commerce-checkouts/{id}/claims", s.productClaim)
 			r.Post("/commerce-checkouts/{id}/returns", s.requestReturn)
 			r.Post("/commerce-checkouts/{id}/delivery", s.selectDelivery)
@@ -283,6 +302,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			rt.ConsumeFrom(ctx, conn, "artisan", platform.ArtisanService, CommerceConsumer, commerceEvents, CommerceHandler())
+			rt.ConsumeFrom(ctx, conn, "artisan", platform.ArtisanService, AppointmentConsumer, appointmentTopics, AppointmentHandler())
 			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
 			rt.ConsumeFrom(ctx, conn, "property_manager", platform.PropertyManagerService, ManagerConsumer, ManagerEvents, ManagerHandler(rt))
 			return nil
@@ -1104,7 +1124,7 @@ func (s *svc) sweep(ctx context.Context) error {
 		errs = append(errs, err)
 	}
 	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx))
-	errs = append(errs, s.deliverFunnel(ctx))
+	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx))
 	return errors.Join(errs...)
 }
 

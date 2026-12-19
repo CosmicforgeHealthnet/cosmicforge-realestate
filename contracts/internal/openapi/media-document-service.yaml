@@ -116,6 +116,41 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /internal/v1/media/{media_id}/case-holds:
+    post:
+      operationId: changeCaseRetention
+      summary: Place or release the managing service's retention hold for one case
+      parameters: [{$ref: "#/components/parameters/MediaID"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [case_id, action]
+              properties:
+                case_id: {$ref: "#/components/schemas/UUIDv7"}
+                action: {enum: [PLACE, RELEASE]}
+      responses:
+        "200":
+          description: The hold changed. Releasing it leaves other case and class restrictions in force.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [media_id, case_id, action]
+                    properties:
+                      media_id: {$ref: "#/components/schemas/UUIDv7"}
+                      case_id: {$ref: "#/components/schemas/UUIDv7"}
+                      action: {enum: [PLACE, RELEASE]}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /internal/v1/media/{media_id}/access-policy:
     put:
       operationId: replaceAccessPolicy
@@ -138,6 +173,8 @@ paths:
                     type: object
                     required: [grantee_type]
                     properties:
+                      case_id: {$ref: "#/components/schemas/UUIDv7"}
+                      expires_at: {type: string, format: date-time, description: "Supply together with case_id. Only ready restricted evidence may use a case grant. A download requires the exact CASE:<uuid> purpose."}
                       grantee_type: {enum: [SERVICE, ACTOR]}
                       service: {type: string}
                       domain: {$ref: "#/components/schemas/Domain"}

@@ -94,6 +94,8 @@ func (s *svc) productWarranties(w http.ResponseWriter, r *http.Request) {
  'servicing_name',z.servicing_name,
  'claims',(SELECT jsonb_agg(jsonb_build_object('id',c.id,'version',c.version,'state',c.state,'issue',c.issue,'batch',c.batch,
  'serial',(SELECT sl.serial FROM vendor_stock_reservations res JOIN vendor_stock_lots sl ON sl.id=res.lot_id WHERE res.id=c.covered_reservation),
+ 'visits',(SELECT visits FROM vendor_product_visit_summaries v WHERE v.claim_id=c.id),
+ 'evidence_media_ids',(SELECT jsonb_agg(f.media_id ORDER BY f.version,f.media_id) FROM vendor_product_claim_files f WHERE f.claim_id=c.id),
  'diagnosis',c.diagnosis,'remedy',c.remedy,'decision',c.decision,'response_due',c.response_due,
  'history',(SELECT jsonb_agg(jsonb_build_object('state',ch.state,'detail',ch.detail,'at',ch.created_at) ORDER BY ch.version) FROM vendor_claim_history ch WHERE ch.claim_id=c.id)
  ) ORDER BY c.id) FROM vendor_warranty_claims c WHERE c.warranty_id=w.id AND c.servicing_handover IS NOT DISTINCT FROM z.handover_id),'title',ol.snapshot->>'title',
@@ -152,11 +154,19 @@ func (s *svc) buyerProductClaim(w http.ResponseWriter, r *http.Request) {
 		if !signedBuyer(ctx, in.Buyer) {
 			return domainkit.Change{}, missingWarranty()
 		}
+		if e := lockExtension(ctx, tx, in.Warranty); e != nil {
+			return domainkit.Change{}, e
+		}
+		if len(in.Evidence) > 8 || len(in.Evidence) > 0 && in.Action != "submit" && in.Action != "appeal" {
+			return domainkit.Change{}, claimConflict()
+		}
 		var current bool
 		err := tx.QueryRow(ctx, `SELECT w.state='ACTIVE' AND clock_timestamp()<w.ends_at FROM vendor_product_warranties w
  JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_seller_orders o ON o.id=s.order_id JOIN vendor_checkout_holds h ON h.id=o.hold_id
  JOIN vendor_commerce_quotes q ON q.id=h.quote_id
- WHERE w.id=$1 AND s.buyer_ref=$2 AND q.buyer_ref=$2 AND q.id=$3 AND q.checkout_ref=$4 AND q.digest=$5 FOR UPDATE OF w`, in.Warranty, in.Buyer, in.Quote, in.Checkout, in.Digest).Scan(&current)
+ LEFT JOIN vendor_warranty_beneficiaries b ON b.warranty_id=w.id
+ WHERE w.id=$1 AND ($6::uuid IS NULL AND b.id IS NULL AND s.buyer_ref=$2 AND q.buyer_ref=$2 AND q.id=$3 AND q.checkout_ref=$4 AND q.digest=$5
+ OR b.id=$6 AND b.recipient=$2) FOR UPDATE OF w`, in.Warranty, in.Buyer, in.Quote, in.Checkout, in.Digest, in.Transfer).Scan(&current)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, missingWarranty()
 		}
@@ -172,23 +182,43 @@ func (s *svc) buyerProductClaim(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, claimConflict()
 			}
 			claim := ids.New()
-			tag, e := tx.Exec(ctx, `INSERT INTO vendor_warranty_claims(id,warranty_id,batch,issue,state,covered_reservation,response_due,servicing_handover)
- SELECT $1,$2,$3,$4,'SUBMITTED',i.reservation_id,clock_timestamp()+interval '24 hours',
+			tag, e := tx.Exec(ctx, `INSERT INTO vendor_warranty_claims(id,warranty_id,batch,issue,state,covered_reservation,response_due,beneficiary_transfer,servicing_handover)
+ SELECT $1,$2,$3,$4,'SUBMITTED',i.reservation_id,clock_timestamp()+interval '24 hours',$6,
  (SELECT handover_id FROM vendor_warranty_servicing WHERE warranty_id=i.warranty_id) FROM vendor_warranty_items i
  WHERE i.warranty_id=$2 AND i.batch=$3 AND i.serial IS NOT DISTINCT FROM nullif($5::text,'')
- ORDER BY i.reservation_id LIMIT 1 ON CONFLICT DO NOTHING`, claim, in.Warranty, in.Batch, detail, in.Serial)
+ ORDER BY i.reservation_id LIMIT 1 ON CONFLICT DO NOTHING`, claim, in.Warranty, in.Batch, detail, in.Serial, in.Transfer)
 			if e != nil {
 				return domainkit.Change{}, e
 			}
 			if tag.RowsAffected() != 1 {
 				return domainkit.Change{}, claimConflict()
 			}
-			return s.claimChange(ctx, tx, in.Warranty, claim, 1, "SUBMITTED", detail)
+			return s.productClaimFiles(ctx, tx, in.Warranty, claim, 1, "SUBMITTED", detail, in.Evidence)
 		}
 		// Existing timely claims remain actionable after expiry.
 		state := map[string]string{"accept": "ACCEPTED", "appeal": "APPEALED"}[in.Action]
 		if state == "" || in.Claim == nil {
 			return domainkit.Change{}, claimConflict()
+		}
+		var active bool
+		err = tx.QueryRow(ctx, `SELECT true
+ FROM vendor_warranty_claims c WHERE c.id=$1 AND c.version=$2 AND c.warranty_id=$3 AND c.beneficiary_transfer IS NOT DISTINCT FROM $4::uuid FOR UPDATE OF c`, *in.Claim, in.Version, in.Warranty, in.Transfer).Scan(&active)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domainkit.Change{}, claimConflict()
+		}
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM vendor_product_visit_status WHERE claim_id=$1 AND status IN ('OFFERED','BOOKED'))", *in.Claim).Scan(&active); err != nil {
+			return domainkit.Change{}, err
+		}
+		if active {
+			if state == "ACCEPTED" {
+				return domainkit.Change{}, claimConflict()
+			}
+			if _, err = tx.Exec(ctx, "UPDATE vendor_warranty_visits SET state='CANCELLED',updated_at=clock_timestamp() WHERE claim_id=$1 AND state IN ('OFFERED','BOOKED') AND ends_at>clock_timestamp()", *in.Claim); err != nil {
+				return domainkit.Change{}, err
+			}
 		}
 		tag, e := tx.Exec(ctx, `UPDATE vendor_warranty_claims SET state=$4,version=version+1,
  response_due=CASE WHEN $4='APPEALED' THEN clock_timestamp()+interval '24 hours' END,
@@ -200,8 +230,28 @@ func (s *svc) buyerProductClaim(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, claimConflict()
 		}
-		return s.claimChange(ctx, tx, in.Warranty, *in.Claim, in.Version+1, state, detail)
+		return s.productClaimFiles(ctx, tx, in.Warranty, *in.Claim, in.Version+1, state, detail, in.Evidence)
 	})
+}
+
+func (s *svc) productClaimFiles(ctx context.Context, tx pgx.Tx, warranty, claim ids.ID, version int64, state, detail string, files []ids.ID) (domainkit.Change, error) {
+	c, e := s.claimChange(ctx, tx, warranty, claim, version, state, detail)
+	if e != nil {
+		return domainkit.Change{}, e
+	}
+	for _, file := range files {
+		if file.ValidateV7() != nil {
+			return domainkit.Change{}, claimConflict()
+		}
+		tag, e := tx.Exec(ctx, "INSERT INTO vendor_product_claim_files(claim_id,version,media_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING", claim, version, file)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if tag.RowsAffected() != 1 {
+			return domainkit.Change{}, claimConflict()
+		}
+	}
+	return c, nil
 }
 
 func (s *svc) decideProductClaim(action string) http.HandlerFunc {

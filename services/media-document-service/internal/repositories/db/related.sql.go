@@ -210,9 +210,9 @@ func (q *Queries) InsertDownloadGrant(ctx context.Context, db DBTX, arg InsertDo
 
 const insertGrant = `-- name: InsertGrant :one
 INSERT INTO access_policies (policy_id, media_id, grantee_type, grantee_service, grantee_domain, grantee_actor_id, permission,
-    granted_by_service, granted_by_actor_domain, granted_by_actor_id, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, 'READ', $7, $8, $9, $10)
-RETURNING policy_id, media_id, grantee_type, grantee_service, grantee_domain, grantee_actor_id, permission, granted_by_service, granted_by_actor_domain, granted_by_actor_id, created_at, revoked_at
+    granted_by_service, granted_by_actor_domain, granted_by_actor_id, created_at, case_id, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, 'READ', $7, $8, $9, $10, $11, $12)
+RETURNING policy_id, media_id, grantee_type, grantee_service, grantee_domain, grantee_actor_id, permission, granted_by_service, granted_by_actor_domain, granted_by_actor_id, created_at, revoked_at, case_id, expires_at
 `
 
 type InsertGrantParams struct {
@@ -226,6 +226,8 @@ type InsertGrantParams struct {
 	GrantedByActorDomain *string
 	GrantedByActorID     *ids.ID
 	CreatedAt            time.Time
+	CaseID               *ids.ID
+	ExpiresAt            *time.Time
 }
 
 func (q *Queries) InsertGrant(ctx context.Context, db DBTX, arg InsertGrantParams) (AccessPolicy, error) {
@@ -240,6 +242,8 @@ func (q *Queries) InsertGrant(ctx context.Context, db DBTX, arg InsertGrantParam
 		arg.GrantedByActorDomain,
 		arg.GrantedByActorID,
 		arg.CreatedAt,
+		arg.CaseID,
+		arg.ExpiresAt,
 	)
 	var i AccessPolicy
 	err := row.Scan(
@@ -255,6 +259,8 @@ func (q *Queries) InsertGrant(ctx context.Context, db DBTX, arg InsertGrantParam
 		&i.GrantedByActorID,
 		&i.CreatedAt,
 		&i.RevokedAt,
+		&i.CaseID,
+		&i.ExpiresAt,
 	)
 	return i, err
 }
@@ -322,7 +328,7 @@ func (q *Queries) InsertStorageObject(ctx context.Context, db DBTX, arg InsertSt
 }
 
 const listActiveGrants = `-- name: ListActiveGrants :many
-SELECT policy_id, media_id, grantee_type, grantee_service, grantee_domain, grantee_actor_id, permission, granted_by_service, granted_by_actor_domain, granted_by_actor_id, created_at, revoked_at FROM access_policies WHERE media_id = $1 AND revoked_at IS NULL ORDER BY created_at, policy_id
+SELECT policy_id, media_id, grantee_type, grantee_service, grantee_domain, grantee_actor_id, permission, granted_by_service, granted_by_actor_domain, granted_by_actor_id, created_at, revoked_at, case_id, expires_at FROM access_policies WHERE media_id = $1 AND revoked_at IS NULL ORDER BY created_at, policy_id
 `
 
 func (q *Queries) ListActiveGrants(ctx context.Context, db DBTX, mediaID ids.ID) ([]AccessPolicy, error) {
@@ -347,6 +353,8 @@ func (q *Queries) ListActiveGrants(ctx context.Context, db DBTX, mediaID ids.ID)
 			&i.GrantedByActorID,
 			&i.CreatedAt,
 			&i.RevokedAt,
+			&i.CaseID,
+			&i.ExpiresAt,
 		); err != nil {
 			return nil, err
 		}

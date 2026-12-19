@@ -14,6 +14,7 @@ import (
 // principal contractor and independent inspector. The owning service keeps
 // the underlying property, approval and project budget. No funds move here.
 type ProjectGrant struct {
+	Company           *ids.ID         `json:"contractor_company_id,omitempty"`
 	ID                ids.ID          `json:"id"`
 	Source            platform.Domain `json:"source_domain"`
 	Property          ids.ID          `json:"property_id"`
@@ -62,6 +63,9 @@ func (g ProjectGrant) ComputeDigest() string {
 	return security.SHA256Hex(data)
 }
 func (g ProjectGrant) Valid(now time.Time) bool {
+	if g.Company != nil && (g.Company.ValidateV7() != nil || *g.Company == g.Contractor || *g.Company == g.Inspector) {
+		return false
+	}
 	for _, id := range []ids.ID{g.ID, g.Property, g.Project, g.Approval, g.Contract, g.Contractor, g.Inspector} {
 		if id.ValidateV7() != nil {
 			return false
@@ -76,14 +80,15 @@ func (g ProjectGrant) Valid(now time.Time) bool {
 }
 
 type ProjectLine struct {
-	ID              ids.ID `json:"id"`
-	Kind            string `json:"kind"`
-	Type            ids.ID `json:"type_id"`
-	Specification   string `json:"specification"`
-	Quantity        string `json:"quantity"`
-	Unit            string `json:"unit"`
-	Ceiling         int64  `json:"ceiling_minor"`
-	InvoiceRequired bool   `json:"invoice_required,omitempty"`
+	Equipment       *ProjectEquipment `json:"equipment,omitempty"`
+	ID              ids.ID            `json:"id"`
+	Kind            string            `json:"kind"`
+	Type            ids.ID            `json:"type_id"`
+	Specification   string            `json:"specification"`
+	Quantity        string            `json:"quantity"`
+	Unit            string            `json:"unit"`
+	Ceiling         int64             `json:"ceiling_minor"`
+	InvoiceRequired bool              `json:"invoice_required,omitempty"`
 }
 type ProjectSeal struct {
 	Contract ids.ID `json:"contract_id"`
@@ -126,7 +131,7 @@ func (p ProjectSchedule) Replaces(prior *ProjectSchedule) bool {
 		if old.ID != l.ID || old.Kind != l.Kind || old.Quantity != l.Quantity || old.Unit != l.Unit || old.Ceiling != l.Ceiling || old.InvoiceRequired != l.InvoiceRequired {
 			return false
 		}
-		if old.Type != l.Type || old.Specification != l.Specification {
+		if !old.Equipment.matches(l.Equipment) || old.Type != l.Type || old.Specification != l.Specification {
 			changed = true
 		}
 	}
@@ -144,7 +149,7 @@ func (p ProjectSchedule) Valid(now time.Time) bool {
 	remaining := p.Grant.Budget
 	seen := map[ids.ID]bool{}
 	for _, line := range p.Lines {
-		if line.ID.ValidateV7() != nil || seen[line.ID] || (line.Type.Version() != 5 && line.Type.Version() != 7) || line.Kind != "MATERIAL" && line.Kind != "TRADE" ||
+		if line.ID.ValidateV7() != nil || seen[line.ID] || (line.Type.Version() != 5 && line.Type.Version() != 7) || line.Kind != "MATERIAL" && line.Kind != "TRADE" && line.Kind != "EQUIPMENT" || !line.validEquipment(p.Grant.Expires) ||
 			line.InvoiceRequired && line.Kind != "MATERIAL" || !ValidStockQuantity(line.Quantity, line.Unit) || line.Ceiling <= 0 || line.Ceiling > remaining || len(strings.TrimSpace(line.Specification)) < 3 || len(line.Specification) > 1500 {
 			return false
 		}

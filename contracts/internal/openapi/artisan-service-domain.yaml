@@ -272,6 +272,48 @@
         }
       }
     },
+    "/internal/v1/vendor-artisan/booking-activity/{id}": {
+      "get": {
+        "summary": "Marketplace worker only. Resolve a current direct service appointment alert from its authenticated outbox event ID.",
+        "operationId": "internalartisanGET_vendor_artisan_booking_activity_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/bookings": {
       "get": {
         "summary": "Read the signed buyer's commitments.",
@@ -2536,6 +2578,150 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/commerce/goods-schedules": {
+      "post": {
+        "summary": "Create a schedule for the authenticated Marketplace purchaser.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_goods_schedules",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/goods-schedules/actions": {
+      "post": {
+        "summary": "Record approval, cancellation or opening a single checkout for a scheduled occurrence.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_goods_schedules_actions",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/goods-schedules/{id}": {
+      "get": {
+        "summary": "Read an exact buyer-scoped schedule and released checkout records.",
+        "operationId": "internalartisanGET_vendor_artisan_commerce_goods_schedules_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/commerce/line-cancellations": {
       "post": {
         "summary": "Hold one unpicked order line for cancellation review as the original signed buyer.",
@@ -2633,6 +2819,48 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/product-warranties/{id}": {
+      "get": {
+        "summary": "Read coverage and holder-scoped claims with signed Marketplace identity.",
+        "operationId": "internalartisanGET_vendor_artisan_commerce_product_warranties_id",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ]
@@ -2846,6 +3074,159 @@
       "post": {
         "summary": "Authorize a pre-agreed servicing proposal as the signed Marketplace buyer.",
         "operationId": "internalartisanPOST_vendor_artisan_commerce_warranty_handover",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/warranty-invitations": {
+      "post": {
+        "summary": "Record a signed invitation for transferable purchased coverage.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_warranty_invitations",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/warranty-transfers": {
+      "post": {
+        "summary": "Accept, decline or revoke one live transfer.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_warranty_transfers",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/commerce/warranty-visits": {
+      "post": {
+        "summary": "Book, decline or cancel an exact appointment as the current holder.",
+        "operationId": "internalartisanPOST_vendor_artisan_commerce_warranty_visits",
         "security": [
           {
             "serviceToken": []
@@ -6405,6 +6786,48 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/product-recalls/{id}/notice": {
+      "get": {
+        "summary": "Marketplace confirmation of a product-wide safety notice bound to the exact decision event.",
+        "operationId": "internalartisanGET_vendor_artisan_product_recalls_id_notice",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/products": {
       "get": {
         "summary": "Marketplace listing search with effective policy, role and availability checks.",
@@ -6482,6 +6905,48 @@
       "get": {
         "summary": "Marketplace only. Resolve a scanned image of a currently approved product.",
         "operationId": "internalartisanGET_vendor_artisan_products_id_image",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/vendor-artisan/products/{id}/related": {
+      "get": {
+        "summary": "Read only currently published connections for Marketplace.",
+        "operationId": "internalartisanGET_vendor_artisan_products_id_related",
         "security": [
           {
             "serviceToken": []

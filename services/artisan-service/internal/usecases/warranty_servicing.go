@@ -145,8 +145,9 @@ func readServicingOffer(ctx context.Context, db querier, in domainkit.BuyerWarra
  JOIN domain_accounts a ON a.id=ws.created_by AND a.status='ACTIVE' AND a.email_verified_at IS NOT NULL
  JOIN vendor_shipments s ON s.id=w.shipment_id JOIN vendor_seller_orders so ON so.id=s.order_id
  JOIN vendor_checkout_holds hold ON hold.id=so.hold_id JOIN vendor_commerce_quotes q ON q.id=hold.quote_id
- WHERE v.warranty_id=$1 AND v.handover_id=$2 AND v.terms_digest=$3 AND v.buyer_ref=$4 AND q.buyer_ref=$4
- AND q.id=$5 AND q.checkout_ref=$6 AND q.digest=$7`, in.Warranty, in.ID, in.Terms, in.Buyer, in.Quote, in.Checkout, in.Digest).Scan(&o.Origin, &o.Successor, &o.Request, &o.Owner, &o.Name, &o.Version)
+ WHERE v.warranty_id=$1 AND v.handover_id=$2 AND v.terms_digest=$3 AND v.buyer_ref=$4
+ AND ($8::uuid IS NULL AND q.buyer_ref=$4 AND q.id=$5 AND q.checkout_ref=$6 AND q.digest=$7
+ OR $8 IS NOT NULL AND EXISTS(SELECT FROM vendor_warranty_beneficiaries b WHERE b.warranty_id=w.id AND b.id=$8 AND b.recipient=$4))`, in.Warranty, in.ID, in.Terms, in.Buyer, in.Quote, in.Checkout, in.Digest, in.Transfer).Scan(&o.Origin, &o.Successor, &o.Request, &o.Owner, &o.Name, &o.Version)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return o, missingWarranty()
 	}

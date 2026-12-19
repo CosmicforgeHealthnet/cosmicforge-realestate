@@ -34,7 +34,7 @@ func (s *svc) managedVisit(ctx context.Context, id ids.ID) (domainkit.SupplyVisi
 		}
 		kind, org = "BUSINESS", &d.OrganizationID
 	}
-	e = s.rt.Pool.QueryRow(ctx, `SELECT p.command_id,p.id,p.digest,b.id,b.version,b.visit_state,t.starts_at,t.ends_at,
+	e = s.rt.Pool.QueryRow(ctx, `SELECT p.command_id,p.id,p.digest,b.id,b.version,b.visit_state,t.starts_at,t.ends_at,`+delayProjection+`,
  coalesce(h.digest,''),coalesce(h.detail,''),
  (SELECT count(*) FROM artisan_visit_evidence e WHERE e.booking_id=b.id AND e.version=(SELECT max(a.version) FROM artisan_visit_history a WHERE a.booking_id=b.id AND a.action='start' AND a.version<h.version)),
  (SELECT count(*) FROM artisan_visit_evidence e WHERE e.booking_id=b.id AND e.version=h.version)
@@ -42,7 +42,7 @@ func (s *svc) managedVisit(ctx context.Context, id ids.ID) (domainkit.SupplyVisi
  JOIN artisan_service_bookings b ON b.id=j.booking_id AND b.buyer_ref=p.id AND b.state='CONFIRMED'
  JOIN artisan_service_slots t ON t.id=b.slot_id
  LEFT JOIN artisan_visit_history h ON h.booking_id=b.id AND h.action='submit' AND h.digest=b.report_digest AND b.visit_state IN ('SUBMITTED','COMPLETED','REWORK')
- WHERE b.id=$1 AND p.action='SUPPLY_SERVICE' AND p.mandate_source=$2 AND p.organisation_id IS NOT DISTINCT FROM $3::uuid`, id, kind, org).Scan(&v.Command, &v.Request, &v.SourceDigest, &v.Booking, &v.Version, &v.State, &v.Starts, &v.Ends, &v.Report, &v.Detail, &v.Before, &v.After)
+ WHERE b.id=$1 AND p.action='SUPPLY_SERVICE' AND p.mandate_source=$2 AND p.organisation_id IS NOT DISTINCT FROM $3::uuid`, id, kind, org).Scan(&v.Command, &v.Request, &v.SourceDigest, &v.Booking, &v.Version, &v.State, &v.Starts, &v.Ends, &v.Delay, &v.Report, &v.Detail, &v.Before, &v.After)
 	if errors.Is(e, pgx.ErrNoRows) {
 		e = missingBooking()
 	}

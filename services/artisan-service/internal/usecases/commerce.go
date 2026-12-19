@@ -36,7 +36,11 @@ func priceProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 		return out, err
 	}
 	index := slices.IndexFunc(p.Variants, func(v domainkit.PublicVariant) bool { return v.ID == line.Variant })
-	if index < 0 || p.Version != line.Revision || p.Unit != line.Unit || p.Currency != "NGN" || !slices.Contains(p.Modes, "READY_STOCK") {
+	model, ceiling, e := bindScheduledPrice(ctx, tx, scope, line)
+	if e != nil {
+		return out, e
+	}
+	if index < 0 || p.Version != line.Revision || p.Unit != line.Unit || p.Currency != "NGN" || (!slices.Contains(p.Modes, "READY_STOCK") && (model != "PREORDER" || !slices.Contains(p.Modes, "PREORDER"))) {
 		return out, changed
 	}
 	if line.RequestedUnit != "" || line.RequestedQuantity != "" {
@@ -93,9 +97,13 @@ func priceProduct(ctx context.Context, tx pgx.Tx, line domainkit.CommerceLine, h
 		out.Pricing = book.Mode
 	}
 	out.AllowWarrantyHandover = p.AllowWarrantyHandover
+	out.AllowWarrantyTransfer = p.AllowWarrantyTransfer
 	out.ReturnDays, out.WarrantyDays, out.Issuer = p.ReturnDays, p.WarrantyDays, p.Issuer
 	out.Title, out.Label, out.Delivery, out.Returns, out.Warranty = p.Title, v.Label, p.Delivery, p.Returns, p.Warranty
 	out.Amount, err = book.subtotal(line.Quantity)
+	if err == nil && ceiling > 0 && out.Amount > ceiling {
+		return out, changed
+	}
 	return out, err
 }
 
@@ -113,12 +121,12 @@ func (s *svc) commerceQuote(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, apperrors.InvalidRequest("Choose distinct variants and valid quantities.")
 			}
 			seen[line.Variant] = true
-			item, err := priceProduct(ctx, tx, line, nil, pricingContext{Buyer: &in.Buyer, Through: quote.Expires})
+			item, err := priceProduct(ctx, tx, line, nil, pricingContext{Buyer: &in.Buyer, Checkout: &in.Checkout, Through: quote.Expires})
 			if err != nil {
 				return domainkit.Change{}, err
 			}
 			if code, ok := in.Coupons[line.Variant.String()]; ok {
-				if err = discountLine(ctx, tx, &item, in.Buyer, code, nil, quote.Expires, nil); err != nil {
+				if err = discountLine(ctx, tx, &item, in.Buyer, code, nil, quote.Expires, nil, quote.ID); err != nil {
 					return domainkit.Change{}, err
 				}
 				applied++
@@ -143,6 +151,22 @@ func (s *svc) commerceQuote(w http.ResponseWriter, r *http.Request) {
 		}
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, apperrors.Conflict("ALREADY_QUOTED", "This checkout already has a quote.")
+		}
+		// Bind each quoted code inside the transaction that locked it. Only
+		// opaque ids survive checkout. Retiring one code cannot revoke its siblings.
+		for _, line := range quote.Lines {
+			if line.Promotion == nil {
+				continue
+			}
+			tag, err := tx.Exec(ctx, `INSERT INTO vendor_quote_coupons(quote_id,promotion_id,coupon_id)
+            SELECT $1,promotion_id,id FROM vendor_coupon_codes WHERE promotion_id=$2 AND code_digest=$3 AND retired_at IS NULL`,
+				quote.ID, line.Promotion, promoKey(in.Coupons[line.Variant.String()]))
+			if err != nil {
+				return domainkit.Change{}, err
+			}
+			if tag.RowsAffected() != 1 {
+				return domainkit.Change{}, promoChanged()
+			}
 		}
 		return domainkit.Change{Body: quote, Audit: &audit.Event{Action: "vendor.commerce.quoted", TargetType: "commerce_quote", TargetID: quote.ID}}, nil
 	})

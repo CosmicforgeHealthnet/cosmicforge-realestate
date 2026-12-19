@@ -85,27 +85,37 @@ func (s *svc) submitTimesheet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Break    *int64 `json:"break_seconds"`
-		Amount   *int64 `json:"amount_minor"`
-		Currency string `json:"currency"`
-		Note     string `json:"work_note"`
+		Assignment *ids.ID `json:"assignment_id,omitempty"`
+		Break      *int64  `json:"break_seconds"`
+		Amount     *int64  `json:"amount_minor"`
+		Currency   string  `json:"currency"`
+		Note       string  `json:"work_note"`
 	}
 	s.rt.Command(w, r, "timesheet.submit", &input, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		if !jobText(input.Note) || input.Currency != "NGN" || input.Amount == nil || *input.Amount < 0 || *input.Amount > 9000000000000000 || input.Break == nil || *input.Break < 0 || *input.Break > 86400 {
 			return domainkit.Change{}, apperrors.InvalidRequest("Include a work note, break duration and proposed NGN charge.")
 		}
+		assignment := id
+		if strings.Contains(r.URL.Path, "/artisan/jobs/") != (input.Assignment != nil) {
+			return domainkit.Change{}, apperrors.InvalidRequest("Identify the attendance entry on the job route.")
+		}
+		var job *ids.ID
+		if input.Assignment != nil {
+			assignment = *input.Assignment
+			job = &id
+		}
 		sheet := ids.New()
 		tag, e := tx.Exec(ctx, `INSERT INTO artisan_timesheets(id,assignment_id,submitted_by,work_note,break_seconds,worked_seconds,amount_minor,currency)
  SELECT $1,ca.id,$2,$3,$4,floor(extract(epoch from ca.departed_at-ca.arrived_at))::integer-$4::integer,$5,$6`+attendanceFrom+`
- WHERE ca.id=$7 AND g.account_id=$2 AND ca.departed_at IS NOT NULL AND ca.arrived_at IS NOT NULL
- AND extract(epoch from ca.departed_at-ca.arrived_at)>=$4::integer ON CONFLICT DO NOTHING`, sheet, domainkit.ActorID(ctx), input.Note, *input.Break, *input.Amount, input.Currency, id)
+ WHERE ca.id=$7 AND ($8::uuid IS NULL OR ca.booking_id=$8) AND g.account_id=$2 AND ca.departed_at IS NOT NULL AND ca.arrived_at IS NOT NULL
+ AND extract(epoch from ca.departed_at-ca.arrived_at)>=$4::integer ON CONFLICT DO NOTHING`, sheet, domainkit.ActorID(ctx), input.Note, *input.Break, *input.Amount, input.Currency, assignment, job)
 		if e != nil {
 			return domainkit.Change{}, e
 		}
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, visitChanged()
 		}
-		return s.sheetEvent(ctx, tx, sheet, id, "SUBMITTED", 201)
+		return s.sheetEvent(ctx, tx, sheet, assignment, "SUBMITTED", 201)
 	})
 }
 

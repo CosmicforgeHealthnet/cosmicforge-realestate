@@ -17,13 +17,53 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func TestSolarPackage(t *testing.T) {
+func TestSolarPackage(t *testing.T)        { exerciseInstallation(t, false, false) }
+func TestPartnerInstallation(t *testing.T) { exerciseInstallation(t, true, false) }
+
+func TestCrewInstallation(t *testing.T) { exerciseInstallation(t, true, true) }
+func seedPackageCrew(t *testing.T, k *domaintest.Kit, proofs map[string]map[string]any, owner ids.ID, workspace string, slot ids.ID, category string) (ids.ID, ids.ID) {
+	t.Helper()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := k.RT.Pool.Exec(t.Context(), sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var worker, shift ids.ID
+	for i, email := range []string{"installer-one@package.test", "installer-two@package.test"} {
+		worker = k.Account(email)
+		shift = ids.New()
+		exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", worker)
+		member, qual, doc, cert, identity, license := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+		exec(`INSERT INTO provider_staff(id,workspace_id,invited_by,invitee_email,account_id,permissions,state,notification_recipient,accepted_at) VALUES($1,$2,$3,$4,$5,ARRAY['ARTISAN_FIELD'],'ACTIVE',$6,now())`, member, workspace, owner, email, worker, ids.New())
+		exec(`INSERT INTO artisan_worker_checks(id,membership_id,category_key,worker_name,identity_media,trade_media,identity_case,trade_case) VALUES($1,$2,$3,'Installation Worker',$4,$5,$6,$7)`, qual, member, category, doc, cert, identity, license)
+		for kind, media := range map[string]ids.ID{"IDENTITY": doc, "PROFESSIONAL_CREDENTIAL": cert} {
+			ref := identity
+			if kind != "IDENTITY" {
+				ref = license
+			}
+			raw, _ := json.Marshal([]any{kind, member, worker, category, "Installation Worker", media})
+			proofs[ref.String()] = map[string]any{"verification_id": ref, "verification_type": kind, "caller_reference": "worker:" + security.SHA256Hex(raw), "subject": map[string]any{"subject_type": "USER", "subject_domain": "artisan", "subject_id": worker}}
+		}
+		exec(`INSERT INTO artisan_worker_shifts(id,qualification_id,region,starts_at,ends_at,eligible_until) VALUES($1,$2,'NG-LA',now()+interval '2 hours',now()+interval '5 hours',now()+interval '6 hours')`, shift, qual)
+		exec("INSERT INTO artisan_slot_rosters(slot_id,position,shift_id) VALUES($1,$2,$3)", slot, i+1, shift)
+	}
+	return worker, shift
+}
+
+func exerciseInstallation(t *testing.T, partner, team bool) {
 	ctx := t.Context()
 	proofs := map[string]map[string]any{}
-	var revoked atomic.Bool
+	var revoked, workerRevoked atomic.Bool
+	installerRole := "ARTISAN"
+	if team {
+		installerRole = "SERVICE_COMPANY"
+	}
+	var worker, shift ids.ID
 	verify := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/internal/v1/financial-attestations" {
 			var body map[string]any
@@ -47,18 +87,26 @@ func TestSolarPackage(t *testing.T) {
 		for key, val := range p {
 			data[key] = val
 		}
-		if revoked.Load() {
+		if revoked.Load() || workerRevoked.Load() && p["verification_type"] == "PROFESSIONAL_CREDENTIAL" {
 			data["status"] = "REVOKED"
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
 	}))
 	defer verify.Close()
-	var status atomic.Value
+	var status, partnerAccount, partnerBooking atomic.Value
 	var roles atomic.Int32
 	wallet, identity := ids.New(), ids.New()
+	installerWallet, installerIdentity := ids.New(), ids.New()
 	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		if partner && r.Method == "GET" && strings.Contains(r.URL.Path, "provider-wallets/") {
+			if !strings.HasSuffix(r.URL.Path, partnerBooking.Load().(ids.ID).String()) {
+				t.Error("wrong wallet read")
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"authority_id": partnerBooking.Load(), "account_id": partnerAccount.Load(), "wallet_id": installerWallet, "role": installerRole, "currency": "NGN", "state": "ACTIVE"}})
+			return
+		}
 		if r.Method == "GET" && strings.Contains(r.URL.Path, "goods-commitments/") {
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": status.Load()})
 			return
@@ -72,9 +120,16 @@ func TestSolarPackage(t *testing.T) {
 		case "/internal/v1/wallets/ensure":
 			b["wallet_id"] = wallet
 			b["identity_id"] = identity
+			if partner && b["role"] == installerRole {
+				b["wallet_id"] = installerWallet
+				b["identity_id"] = installerIdentity
+			}
 			b["state"] = "ACTIVE"
 		case "/internal/v1/beneficiary-authorities":
-			if (b["role"] == "VENDOR" && b["max_minor"] == 95.0) || (b["role"] == "ARTISAN" && b["max_minor"] == 198.0) {
+			if partner && (b["role"] == installerRole && b["wallet_id"] != installerWallet.String() || b["role"] == "VENDOR" && b["wallet_id"] != wallet.String()) {
+				t.Error("wrong role wallet", b)
+			}
+			if (b["role"] == "VENDOR" && b["max_minor"] == 95.0) || (b["role"] == installerRole && b["max_minor"] == 198.0) {
 				roles.Add(1)
 			} else {
 				t.Errorf("wrong authority %v", b)
@@ -146,7 +201,38 @@ func TestSolarPackage(t *testing.T) {
 	lot, slot, service := ids.New(), ids.New(), ids.New()
 	exec(`INSERT INTO vendor_stock_lots(id,workspace_id,warehouse_id,sku_id,batch,unit,owner_ref,on_hand) VALUES($1,$2,$3,$4,'kit','PIECE','VENDOR',5)`, lot, workspace, depot, sku)
 	exec(`INSERT INTO vendor_stock_movements(id,lot_id,action,qty,actor_id) VALUES($1,$2,'RECEIVE',5,$3)`, ids.New(), lot, owner)
+	installer := owner
+	installerWorkspace := workspace
+	session, installerSession := ids.New(), ids.New()
+	exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
 	{
+		owner, workspace, flow, legal, proof := owner, workspace, flow, legal, proof
+		if partner {
+			owner = k.Account("installer@package.test")
+			installer = owner
+			exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", owner)
+			legalType := "INDIVIDUAL"
+			if team {
+				legalType = "BUSINESS"
+			}
+			onboard := k.Actor(owner, "POST", "/onboarding", ids.New().String(), map[string]any{"legal_type": legalType, "roles": []string{"ARTISAN"}})
+			if onboard.Status != 201 {
+				t.Fatal(string(onboard.Raw))
+			}
+			workspace, flow = onboard.Data()["workspace_id"], onboard.Data()["id"]
+			installerWorkspace = workspace
+			legal, proof = ids.New(), ids.New()
+			if team {
+				exec("UPDATE provider_workspaces SET legal_name='Example Ltd',registration_country='NG',registration_registry='CAC',registration_number='ABC123' WHERE id=$1", workspace)
+				exec(`INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,'BUSINESS_REGISTRATION',$2,$3,$4,ARRAY[$5]::uuid[])`, legal, workspace, owner, proof, ids.New())
+				exec("INSERT INTO provider_verified_business_registrations(country,registry,registration_no,workspace_id,verification_id) VALUES('NG','CAC','ABC123',$1,$2)", workspace, proof)
+			} else {
+				exec(`INSERT INTO provider_workspace_verification_cases(id,workspace_id,requirement_key,subject_id,opened_by,verification_id,evidence_media_ids)
+ VALUES($1,$2,'IDENTITY',$3,$3,$4,ARRAY[$5]::uuid[])`, legal, workspace, owner, proof, ids.New())
+			}
+			exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", installerSession, owner)
+		}
 		const category = "artisan/electrical-energy-mechanical-services/solar-backup-power"
 		typ := ids.MustParse("bb171893-6883-5c6a-846c-5ca3b55cd73d")
 		policy := ids.New()
@@ -160,11 +246,21 @@ func TestSolarPackage(t *testing.T) {
 		exec(`INSERT INTO provider_category_grants(role_id,workspace_id,role,category_key,state,category_case_id) VALUES($1,$2,'ARTISAN',$3,'ACTIVE',$4)`, role, workspace, category, c)
 		proofs[proof.String()] = map[string]any{"verification_id": proof, "caller_reference": "provider-legal:" + legal.String(), "verification_type": "IDENTITY", "subject": map[string]any{"subject_id": owner, "subject_type": "USER", "subject_domain": "artisan"}}
 		proofs[v.String()] = map[string]any{"verification_id": v, "caller_reference": "provider-category:" + c.String(), "verification_type": "PROVIDER_CATEGORY", "subject": map[string]any{"subject_id": c, "subject_type": "PROVIDER_CATEGORY", "subject_domain": "artisan"}, "provider_category": map[string]any{"workspace_id": workspace, "role": "ARTISAN", "category_key": category}}
+		if team {
+			proofs[proof.String()]["verification_type"] = "BUSINESS"
+			proofs[proof.String()]["subject"] = map[string]any{"subject_type": "BUSINESS", "subject_domain": "artisan", "subject_id": workspace}
+		}
 		payload := map[string]any{"workspace_id": workspace, "service_type_id": typ, "capacity": 1, "service_areas": []string{"NG-LA"}, "price_model": "FIXED", "mode": "BOOKING", "rate_minor": 200, "currency": "NGN", "scope": "Install solar kit", "attributes": map[string]any{"duration_minutes": 50, "property_type": []string{"RESIDENTIAL"}}}
+		if team {
+			payload["attributes"].(map[string]any)["crew_size"] = 2
+		}
 		exec(`WITH s AS (INSERT INTO artisan_services(id,workspace_id,service_type_id,version,state) VALUES($1,$2,$3,1,'PUBLISHED') RETURNING id)
  INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_snapshot,payload,created_by) SELECT id,1,1,'{}',$4,$5 FROM s`, service, workspace, typ, payload, owner)
 		exec(`INSERT INTO artisan_service_reviews(service_id,version,policy_id,category_case_id,digest,admin_case,decision) VALUES($1,1,$2,$3,repeat('b',64),$4,'KEEP')`, service, policy, c, ids.New())
 		exec(`INSERT INTO artisan_service_slots(id,service_id,service_version,worker_id,region,zone,starts_at,ends_at) VALUES($1,$2,1,$3,'NG-LA','Africa/Lagos',now()+interval '3 hours',now()+interval '4 hours')`, slot, service, owner)
+		if team {
+			worker, shift = seedPackageCrew(t, k, proofs, owner, workspace.(string), slot, category)
+		}
 	}
 	expect := func(r domaintest.Response, want int) map[string]any {
 		t.Helper()
@@ -184,39 +280,102 @@ func TestSolarPackage(t *testing.T) {
 		return k.ServiceAs(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: id}, method, "/vendor-artisan/"+path, key, data)
 	}
 	create := map[string]any{"workspace_id": workspace, "goods": domainkit.CommerceLine{Product: product, Revision: 1, Variant: sku, Unit: "PIECE", Quantity: "1"}, "service_id": service, "service_version": 1, "name": "Solar kit with installation", "cancellation_terms": "Cancel both before payment. Returns require independent review."}
-	pkg := ids.MustParse(expect(post("/combined/packages", create), 201)["id"].(string))
-	session := ids.New()
-	exec("INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at) VALUES($1,$2,now(),now(),now()+interval '1 hour',now())", session, owner)
+	buyer := ids.New()
+	sellerPost := func(path string, data any) domaintest.Response {
+		return k.ActorSession(owner, session, "POST", path, ids.New().String(), data)
+	}
+	installerPost := func(path string, data any) domaintest.Response {
+		return k.ActorSession(installer, installerSession, "POST", path, ids.New().String(), data)
+	}
+	var pkg ids.ID
+	var proposal, partnership string
+	if partner {
+		expect(post("/combined/packages", create), 409)
+		create["installer_workspace_id"] = installerWorkspace
+		create["installation_terms"] = "Installer is responsible for a site visit, mounting and workmanship remedies."
+		expect(post("/combined/packages", create), 403)
+		detail := expect(sellerPost("/combined/packages", create), 201)
+		pkg = ids.MustParse(detail["id"].(string))
+		proposal = detail["partnership"].(map[string]any)["terms_digest"].(string)
+		partnership = "/combined/packages/" + pkg.String() + "/partnership"
+		expect(sellerPost("/combined/packages/"+pkg.String()+"/publish", map[string]int{"version": 1}), 409)
+		if r := k.Actor(installer, "GET", "/combined/packages?workspace_id="+installerWorkspace.(string), "", nil); r.Status != 200 || len(r.Items()) != 1 || !strings.Contains(string(r.Raw), proposal) {
+			t.Fatal(string(r.Raw))
+		}
+		decision := map[string]any{"terms_digest": proposal, "action": "ACCEPT"}
+		expect(sellerPost(partnership, decision), 409)
+		decision["terms_digest"] = strings.Repeat("a", 64)
+		expect(installerPost(partnership, decision), 409)
+		decision["terms_digest"] = proposal
+		expect(installerPost(partnership, decision), 200)
+		expect(installerPost(partnership, decision), 409)
+	} else {
+		pkg = ids.MustParse(expect(post("/combined/packages", create), 201)["id"].(string))
+	}
 	budget := "/combined/packages/" + pkg.String() + "/budget"
 	costs := map[string]any{"workspace_id": workspace, "version": 1, "currency": "NGN", "approve": true, "goods_cost_minor": 70, "labour_cost_minor": 130}
 	expect(post(budget, costs), 403)
-	expect(k.ActorSession(owner, session, "POST", budget, ids.New().String(), costs), 200)
+	if !partner {
+		expect(k.ActorSession(owner, session, "POST", budget, ids.New().String(), costs), 200)
+	}
 	expect(k.ActorSession(owner, session, "POST", budget, ids.New().String(), costs), 409)
 	publish := "/combined/packages/" + pkg.String() + "/publish"
 	revoked.Store(true)
 	expect(post(publish, map[string]int{"version": 1}), 409)
 	revoked.Store(false)
-	expect(post(publish, map[string]int{"version": 1}), 200)
-	buyer := ids.New()
+	expect(sellerPost(publish, map[string]int{"version": 1}), 200)
 	if r := market(buyer, "combined/packages", nil); r.Status != 200 || len(r.Items()) != 1 {
 		t.Fatal(string(r.Raw))
 	}
 	quote := func(actor ids.ID) domainkit.CommerceHoldRequest {
 		in := domainkit.MixedQuoteRequest{MixedSelection: domainkit.MixedSelection{Package: pkg, Version: 1, Slot: slot, Property: "RESIDENTIAL"}, Buyer: actor, Checkout: ids.New()}
-		data := expect(market(actor, "combined/checkout", in), 200)
+		response := market(actor, "combined/checkout", in)
+		data := expect(response, 200)
+		if team && (strings.Contains(string(response.Raw), shift.String()) || strings.Contains(string(response.Raw), worker.String()) || strings.Contains(string(response.Raw), "Installation Worker") || !strings.Contains(string(response.Raw), `"crew_size":2`)) {
+			t.Fatal("private roster or missing headcount", string(response.Raw))
+		}
 		return domainkit.CommerceHoldRequest{Checkout: in.Checkout, Buyer: actor, Quote: ids.MustParse(data["id"].(string)), Digest: data["digest"].(string)}
 	}
 	first, second := quote(ids.New()), quote(buyer)
 	hold := func(q domainkit.CommerceHoldRequest) domaintest.Response {
 		return market(q.Buyer, "commerce/commitments/hold", q)
 	}
+	crew := func(state string, n int) {
+		t.Helper()
+		var count int
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT count(*) FROM artisan_crew_assignments a JOIN artisan_service_bookings b ON b.id=a.booking_id WHERE a.released_at IS NULL AND b.state=$1`, state).Scan(&count); err != nil || count != n {
+			t.Fatal("crew reservation", state, count, err)
+		}
+	}
+	if team {
+		expired := quote(ids.New())
+		expect(hold(expired), 200)
+		crew("HELD", 2)
+		exec("UPDATE vendor_commerce_quotes SET expires_at=now()-interval '1 second' WHERE id=$1", expired.Quote)
+		if err := k.App.Sweep(ctx); err != nil {
+			t.Fatal(err)
+		}
+		crew("EXPIRED", 0)
+		crew("HELD", 0)
+	}
 	expect(hold(first), 200)
+	if team {
+		crew("HELD", 2)
+		expect(k.Actor(worker, "POST", "/artisan/shifts/"+shift.String()+"/withdraw", ids.New().String(), nil), 409)
+	}
 	expect(hold(second), 409)
 	var held int
 	if e := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM vendor_stock_reservations WHERE state='HELD'").Scan(&held); e != nil || held != 1 {
 		t.Fatal("failed booking left stock held", held, e)
 	}
 	expect(market(first.Buyer, "commerce/commitments/cancel", first), 200)
+	if team {
+		crew("CANCELLED", 0)
+		workerRevoked.Store(true)
+		expect(hold(second), 409)
+		crew("HELD", 0)
+		workerRevoked.Store(false)
+	}
 	revoked.Store(true)
 	expect(hold(second), 409)
 	revoked.Store(false)
@@ -239,6 +398,26 @@ func TestSolarPackage(t *testing.T) {
 	order := result["orders"].([]any)[0].(map[string]any)["id"].(string)
 	root := "/vendor/orders/" + order
 	expect(post(root+"/confirm", map[string]int{"version": 1}), 200)
+	if partner {
+		expect(post(root+"/earnings", map[string]int{"version": 2}), 409)
+		if roles.Load() != 0 {
+			t.Fatal("vendor initiated installer mandate")
+		}
+		if r := k.ActorSession(installer, installerSession, "GET", "/combined/installation-earnings", "", nil); r.Status != 200 || len(r.Items()) != 1 || !strings.Contains(string(r.Raw), booking.String()) || strings.Contains(string(r.Raw), buyer.String()) {
+			t.Fatal(string(r.Raw))
+		}
+		authority := "/combined/transactions/" + second.Checkout.String() + "/installation-earnings"
+		accept := map[string]any{"booking_id": booking, "terms_digest": proposal, "net_minor": 198}
+		expect(sellerPost(authority, accept), 409)
+		accept["net_minor"] = 199
+		expect(installerPost(authority, accept), 409)
+		accept["net_minor"] = 198
+		expect(installerPost(authority, accept), 200)
+		expect(installerPost(authority, accept), 409)
+		if roles.Load() != 1 {
+			t.Fatal("missing installer mandate")
+		}
+	}
 	expect(post(root+"/earnings", map[string]int{"version": 2}), 200)
 	if roles.Load() != 2 {
 		t.Fatal("missing earnings authority")
@@ -248,7 +427,15 @@ func TestSolarPackage(t *testing.T) {
 	auth.Amount = 305
 	paymentStatus := domainkit.GoodsStatus{Quote: submit.Acceptance, Business: "commerce:" + second.Checkout.String(), Digest: submit.Terms, Amount: 305, Currency: "NGN", Expires: expiry, Hold: &h, State: "READY"}
 	status.Store(paymentStatus)
+	if team {
+		workerRevoked.Store(true)
+		expect(market(buyer, "commerce/commitments/authorize", auth), 409)
+		workerRevoked.Store(false)
+	}
 	expect(market(buyer, "commerce/commitments/authorize", auth), 200)
+	if team {
+		crew("HELD", 2)
+	}
 	expect(market(buyer, "commerce/commitments/cancel", second), 409)
 	intent, allocation := ids.New(), ids.New()
 	paymentStatus.Intent = &intent
@@ -260,6 +447,40 @@ func TestSolarPackage(t *testing.T) {
 	}
 	if v := expect(market(buyer, path, nil), 200); v["order_state"] != "PAID" || v["booking_state"] != "CONFIRMED" || v["allocation_id"] != allocation.String() || v["visit_state"] == "COMPLETED" {
 		t.Fatal("incorrect mixed state", v)
+	}
+	if partner {
+		if team {
+			crew("CONFIRMED", 2)
+			partnerAccount.Store(ids.MustParse(installerWorkspace.(string)))
+		} else {
+			partnerAccount.Store(installer)
+		}
+		partnerBooking.Store(booking)
+		account := "/finance/wallet-readback?authority_id=" + booking.String() + "&workspace_id="
+		expect(k.ActorSession(owner, session, "GET", account+workspace.(string), "", nil), 404)
+		if got := expect(k.ActorSession(installer, installerSession, "GET", account+installerWorkspace.(string), "", nil), 200); got["wallet_id"] != installerWallet.String() {
+			t.Fatal(got)
+		}
+		for _, view := range []struct {
+			owner     ids.ID
+			workspace any
+			role      string
+			gross     float64
+		}{{owner, workspace, "VENDOR", 101}, {installer, installerWorkspace, "ARTISAN", 204}} {
+			r := expect(k.Actor(view.owner, "GET", "/dashboard?workspace_id="+view.workspace.(string)+"&view="+view.role, "", nil), 200)
+			if r["metrics"].(map[string]any)["financial"].(map[string]any)["gross_minor"] != view.gross {
+				t.Fatal("cross-company income", r)
+			}
+		}
+		expect(k.Actor(installer, "GET", root, "", nil), 404)
+		expect(installerPost(partnership, map[string]any{"terms_digest": proposal, "action": "WITHDRAW"}), 200)
+		if r := market(buyer, "combined/packages", nil); r.Status != 200 || len(r.Items()) != 0 {
+			t.Fatal("withdrawn offer visible", string(r.Raw))
+		}
+		if v := expect(k.Actor(installer, "GET", "/"+path, "", nil), 200); v["order_state"] != "PAID" || v["booking_state"] != "CONFIRMED" {
+			t.Fatal("lost obligations", v)
+		}
+		return
 	}
 	for view, amount := range map[string]float64{"ALL": 305, "VENDOR": 101, "ARTISAN": 204} {
 		data := expect(k.Actor(owner, "GET", "/dashboard?workspace_id="+workspace.(string)+"&view="+view, "", nil), 200)

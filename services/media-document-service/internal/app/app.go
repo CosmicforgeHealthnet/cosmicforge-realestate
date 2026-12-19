@@ -137,6 +137,9 @@ func (a *App) Worker(ctx context.Context) (func(context.Context), *jetstream.Con
 			if _, err := a.Service.PurgeRejected(ctx, 100); err != nil {
 				return err
 			}
+			if _, err := a.Service.ExpireCaseGrants(ctx); err != nil {
+				return err
+			}
 			if _, err := a.Service.ExpireUploadSessions(ctx); err != nil {
 				return err
 			}

@@ -69,7 +69,7 @@ func (s *Service) checkManagedSupply(ctx context.Context, g domainkit.ManagedGra
 
 func (s *Service) approveManagedSupply(ctx context.Context, in DelegatedCommandInput, a db.ManagerAssignment) (domainkit.ManagedGrant, error) {
 	t, valid := domainkit.ParseManagedTerms(in.Action, in.Payload, s.now())
-	if !valid || t.RFQ != nil || !in.StepUp || in.ApprovalRequestID == nil || in.PerformedBy == nil || in.PerformedBy.ValidateV7() != nil || in.PermissionVersion == nil || int64(*in.PermissionVersion) != t.SourceVersion {
+	if !valid || t.ProjectHire != nil || t.RFQ != nil || !in.StepUp || in.ApprovalRequestID == nil || in.PerformedBy == nil || in.PerformedBy.ValidateV7() != nil || in.PermissionVersion == nil || int64(*in.PermissionVersion) != t.SourceVersion {
 		return domainkit.ManagedGrant{}, supplyDenied()
 	}
 	g := domainkit.ManagedGrant{Command: in.CommandID, Assignment: a.ID, Property: a.PropertyID, Manager: a.ManagerRefID, Actor: *in.PerformedBy, Approval: *in.ApprovalRequestID, Action: in.Action, Digest: in.Digest, Terms: t}

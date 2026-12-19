@@ -100,6 +100,7 @@ const readSellingTerms = `coalesce(trim_scale(b.minimum_qty)::text,''),b.starts_
 // Either the authenticated register branch or the verified checkout payer
 // selects the price. A combined package retains its explicitly published rate.
 type pricingContext struct {
+	Checkout  *ids.ID
 	Warehouse *ids.ID
 	Buyer     *ids.ID
 	Through   time.Time

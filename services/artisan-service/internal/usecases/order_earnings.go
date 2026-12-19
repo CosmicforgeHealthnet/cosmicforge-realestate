@@ -99,7 +99,17 @@ func (s *svc) authorizeEarnings(w http.ResponseWriter, r *http.Request) {
 			}
 			legal = scope
 		}
-		if err = s.registerVendorEarnings(ctx, legal, workspace, id, expires, amount, "commerce:"+quote.Checkout.String(), "GOODS", acceptance.String(), &wallet, &proof); err != nil || quote.Visit == nil {
+		if quote.Visit != nil && quote.Visit.Partnership != nil {
+			var ready bool
+			if err = s.rt.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_installation_authorities a JOIN provider_mixed_checkouts x ON x.booking_id=a.booking_id
+ WHERE x.order_id=$1 AND x.booking_id=$2 AND x.package_id=$3 AND x.wallet_ref IS NOT NULL)`, id, quote.Visit.Booking, quote.Visit.Package).Scan(&ready); err != nil {
+				return err
+			}
+			if !ready {
+				return mixedChanged()
+			}
+		}
+		if err = s.registerVendorEarnings(ctx, legal, workspace, id, expires, amount, "commerce:"+quote.Checkout.String(), "GOODS", acceptance.String(), &wallet, &proof); err != nil || quote.Visit == nil || quote.Visit.Partnership != nil {
 			return err
 		}
 		var net int64
@@ -124,7 +134,7 @@ func (s *svc) authorizeEarnings(w http.ResponseWriter, r *http.Request) {
 		if err = verifyHeldSale(ctx, tx, quote, hold, checks, expires); err != nil {
 			return domainkit.Change{}, err
 		}
-		if quote.Visit != nil {
+		if quote.Visit != nil && quote.Visit.Partnership == nil {
 			tag, e := tx.Exec(ctx, "UPDATE provider_mixed_checkouts SET wallet_ref=$2,attestation_ref=$3 WHERE order_id=$1 AND wallet_ref IS NULL", id, labourWallet.ID, labourProof.ID)
 			if e != nil {
 				return domainkit.Change{}, e

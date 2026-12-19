@@ -120,6 +120,9 @@ func (s *Service) ValidateSend(p Principal, in *SendInput) error {
 	if err := AuthorizeRecipient(p, in.Recipient); err != nil {
 		return err
 	}
+	if (in.TemplateKey == "marketplace.product_recall" || strings.HasPrefix(in.TemplateKey, "marketplace.visit_")) && (p.Service != platform.MarketplaceService || in.Recipient.Domain != platform.DomainMarketplace) {
+		return apperrors.PermissionDenied("Only Marketplace may issue these customer notices.")
+	}
 	if strings.HasPrefix(in.TemplateKey, "artisan.provider_") && (p.Service != platform.ArtisanService || in.Recipient.Domain != platform.DomainArtisan) {
 		return apperrors.PermissionDenied("Only the Provider service may issue provider activity notices.")
 	}

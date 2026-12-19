@@ -78,7 +78,7 @@ func (s *svc) verifySale(ctx context.Context, q domainkit.CommerceQuote) (saleCh
 		return checks, err
 	}
 	if q.Visit != nil {
-		if err = s.verifyInstallation(ctx, q.Visit, scopes); err != nil {
+		if err = s.verifyInstallation(ctx, q, scopes); err != nil {
 			return checks, err
 		}
 	}
@@ -122,7 +122,7 @@ func (checks saleChecks) lock(ctx context.Context, tx pgx.Tx, q domainkit.Commer
 		return err
 	}
 	if q.Visit != nil {
-		if e := lockInstallation(ctx, tx, q); e != nil {
+		if e := lockInstallation(ctx, tx, q, scopes); e != nil {
 			return e
 		}
 	}

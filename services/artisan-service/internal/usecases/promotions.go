@@ -59,6 +59,14 @@ func (s *svc) newPromotion(w http.ResponseWriter, r *http.Request) {
 		if tag.RowsAffected() != 1 {
 			return domainkit.Change{}, promoChanged()
 		}
+		tag, e = tx.Exec(ctx, `INSERT INTO vendor_coupon_codes(id,promotion_id,variant_id,code_digest)
+        SELECT id,id,variant_id,code_digest FROM vendor_promotions WHERE id=$1 ON CONFLICT DO NOTHING`, id)
+		if e != nil {
+			return domainkit.Change{}, e
+		}
+		if tag.RowsAffected() != 1 {
+			return domainkit.Change{}, promoChanged()
+		}
 		return s.promotionChanged(ctx, tx, id, "created", 201)
 	})
 }
@@ -102,16 +110,21 @@ func (s *svc) listPromotions(w http.ResponseWriter, r *http.Request) {
  WHERE w.created_by=$1 AND ($2::uuid IS NULL OR p.id<$2) ORDER BY p.id DESC LIMIT 51`)
 }
 
-func discountLine(ctx context.Context, tx pgx.Tx, line *domainkit.QuotedLine, buyer ids.ID, code string, expected *ids.ID, until time.Time, hold *ids.ID) error {
+func discountLine(ctx context.Context, tx pgx.Tx, line *domainkit.QuotedLine, buyer ids.ID, code string, expected *ids.ID, until time.Time, hold *ids.ID, quote ids.ID) error {
 	var id ids.ID
 	var amount, budget, uses, limit int64
-	sql := `SELECT id,discount_minor,budget_minor,max_uses,per_buyer FROM vendor_promotions
- WHERE variant_id=$1 AND product_version=$2 AND minimum_minor<=$3 AND starts_at<=clock_timestamp()
- AND ends_at>=$4 AND withdrawn_at IS NULL AND (CASE WHEN $5::uuid IS NULL THEN code_digest=$6 ELSE id=$5 END)`
+	sql := `SELECT p.id,p.discount_minor,p.budget_minor,p.max_uses,p.per_buyer FROM vendor_promotions p
+ JOIN vendor_coupon_codes c ON c.promotion_id=p.id AND c.variant_id=p.variant_id
+ WHERE p.variant_id=$1 AND p.product_version=$2 AND p.minimum_minor<=$3 AND p.starts_at<=clock_timestamp()
+ AND p.ends_at>=$4 AND p.withdrawn_at IS NULL AND c.retired_at IS NULL
+ AND (CASE WHEN $5::uuid IS NULL THEN c.code_digest=$6 ELSE p.id=$5 AND c.id=coalesce(
+ (SELECT coupon_id FROM vendor_quote_coupons WHERE quote_id=$7 AND promotion_id=p.id),p.id) END)`
 	if hold != nil {
-		sql += " FOR UPDATE"
+		sql += " FOR UPDATE OF p FOR SHARE OF c"
+	} else {
+		sql += " FOR SHARE OF p,c"
 	}
-	e := tx.QueryRow(ctx, sql, line.Variant, line.Revision, line.Amount, until, expected, promoKey(code)).Scan(&id, &amount, &budget, &uses, &limit)
+	e := tx.QueryRow(ctx, sql, line.Variant, line.Revision, line.Amount, until, expected, promoKey(code), quote).Scan(&id, &amount, &budget, &uses, &limit)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return promoChanged()
 	}

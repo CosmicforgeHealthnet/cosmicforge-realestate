@@ -31,6 +31,7 @@ type productDraft struct {
 	Supply                *domainkit.SupplyTerms     `json:"supply,omitempty"`
 	ReturnDays            int                        `json:"return_window_days,omitempty"`
 	AllowWarrantyHandover bool                       `json:"allow_warranty_handover,omitempty"`
+	AllowWarrantyTransfer bool                       `json:"allow_warranty_transfer,omitempty"`
 	WarrantyDays          int                        `json:"warranty_days,omitempty"`
 	Issuer                string                     `json:"warranty_issuer,omitempty"`
 	Workspace             ids.ID                     `json:"workspace_id"`
@@ -72,7 +73,7 @@ func (d *productDraft) validate() (catalogue.Node, error) {
 		return node, apperrors.Unprocessable("INVALID_PRODUCT_ATTRIBUTES", err.Error())
 	}
 	d.Issuer = strings.TrimSpace(d.Issuer)
-	if d.AllowWarrantyHandover && d.WarrantyDays == 0 || d.ReturnDays < 0 || d.ReturnDays > 36500 || d.WarrantyDays < 0 || d.WarrantyDays > 36500 ||
+	if (d.AllowWarrantyHandover || d.AllowWarrantyTransfer) && d.WarrantyDays == 0 || d.ReturnDays < 0 || d.ReturnDays > 36500 || d.WarrantyDays < 0 || d.WarrantyDays > 36500 ||
 		(d.WarrantyDays > 0) != (d.Issuer != "") || len(d.Issuer) > 160 || d.WarrantyDays > 0 && strings.TrimSpace(d.Warranty) == "" || d.ReturnDays > 0 && strings.TrimSpace(d.Returns) == "" {
 		return node, apperrors.InvalidRequest("Specify whole days and matching terms. A dated warranty needs its issuer.")
 	}

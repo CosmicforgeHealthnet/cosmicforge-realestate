@@ -47,13 +47,24 @@ func (s *svc) shipmentChange(ctx context.Context, tx pgx.Tx, order, checkout, sh
 }
 
 func (s *svc) manageShipment(action string) http.HandlerFunc {
+	return s.shipmentCommand(action, false)
+}
+
+func (s *svc) shipmentCommand(action string, collection bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, err := pathID(r)
-		if err != nil {
-			domainkit.Fail(w, r, err)
-			return
+		var id ids.ID
+		if !collection {
+			var err error
+			id, err = pathID(r)
+			if err != nil {
+				domainkit.Fail(w, r, err)
+				return
+			}
 		}
 		var in struct {
+			Order    ids.ID `json:"order_id"`
+			Shipment ids.ID `json:"shipment_id"`
+			Packages *int   `json:"packages"`
 			Version  int64  `json:"version"`
 			Line     ids.ID `json:"line_id"`
 			Window   ids.ID `json:"window_id"`
@@ -62,9 +73,25 @@ func (s *svc) manageShipment(action string) http.HandlerFunc {
 		}
 		s.rt.Command(w, r, "shipment."+action, &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			actor := domainkit.ActorID(ctx)
+			if collection {
+				if action == "pick" {
+					id = in.Order
+				} else {
+					id = in.Shipment
+				}
+				if id.IsZero() || action == "pack" && (!in.Order.IsZero() || in.Packages == nil) || action == "pick" && !in.Shipment.IsZero() {
+					return domainkit.Change{}, shipmentConflict()
+				}
+			} else if !in.Order.IsZero() || !in.Shipment.IsZero() {
+				return domainkit.Change{}, shipmentConflict()
+			}
+			if in.Packages != nil && (action != "pack" || *in.Packages < 1 || *in.Packages > 10000) {
+				return domainkit.Change{}, shipmentConflict()
+			}
 			order := id
+			window := in.Window
 			if action != "pick" {
-				err := tx.QueryRow(ctx, "SELECT order_id FROM vendor_shipments WHERE id=$1", id).Scan(&order)
+				err := tx.QueryRow(ctx, "SELECT order_id,window_id FROM vendor_shipments WHERE id=$1", id).Scan(&order, &window)
 				if errors.Is(err, pgx.ErrNoRows) {
 					return domainkit.Change{}, missingOrder()
 				}
@@ -75,7 +102,12 @@ func (s *svc) manageShipment(action string) http.HandlerFunc {
 			var checkout, hold ids.ID
 			var version int64
 			var state string
-			err := tx.QueryRow(ctx, "SELECT q.checkout_ref,h.id,o.version,o.state"+ownedOrder+" AND h.state='PAID' FOR UPDATE OF o", order, actor).Scan(&checkout, &hold, &version, &state)
+			scope, args := ownedOrder, []any{order, actor}
+			if collection {
+				scope = handlingOrder
+				args = append(args, window)
+			}
+			err := tx.QueryRow(ctx, "SELECT q.checkout_ref,h.id,o.version,o.state"+scope+" AND h.state='PAID' FOR UPDATE OF o", args...).Scan(&checkout, &hold, &version, &state)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return domainkit.Change{}, missingOrder()
 			}
@@ -184,6 +216,11 @@ func (s *svc) manageShipment(action string) http.HandlerFunc {
 				}
 			default:
 				return domainkit.Change{}, shipmentConflict()
+			}
+			if action == "pick" || action == "pack" {
+				if err := recordHandling(ctx, tx, id, actor, state, version+1, in.Packages); err != nil {
+					return domainkit.Change{}, err
+				}
 			}
 			return s.shipmentChange(ctx, tx, order, checkout, id, state)
 		})

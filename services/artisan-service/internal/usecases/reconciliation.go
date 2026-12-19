@@ -44,6 +44,13 @@ const lotReconciliation = `WITH lot AS (
  FROM vendor_stock_movements WHERE lot_id IN (SELECT id FROM lot) AND reservation_id IS NOT NULL GROUP BY reservation_id
 ), reservations AS (
  SELECT id,qty,state,expires_at,commerce_hold FROM vendor_stock_reservations WHERE lot_id IN (SELECT id FROM lot)
+), conditions AS (
+ SELECT coalesce(sum(r.qty) FILTER (WHERE c.condition='DAMAGED' AND i.reservation_id IS NULL),0) damaged,
+ coalesce(sum(r.qty) FILTER (WHERE c.condition='QUARANTINE' AND i.reservation_id IS NULL),0) quarantine,
+ count(*) FILTER(WHERE (i.reservation_id IS NULL AND (r.state<>'HELD' OR r.expires_at<>'infinity')) OR
+ (i.reservation_id IS NOT NULL AND r.state<>'RELEASED')) inspection_mismatches
+ FROM reservations r JOIN vendor_condition_holds c ON c.reservation_id=r.id
+ LEFT JOIN vendor_condition_clearances i ON i.reservation_id=r.id
 ), reserved AS (
  SELECT coalesce(sum(balance),0) ledger,
  coalesce(sum(qty) FILTER(WHERE state='HELD'),0) open_qty,
@@ -59,8 +66,9 @@ SELECT jsonb_build_object('lot_id',id,'version',version,'unit',unit,'checked_at'
  'count_adjustment',adjustment::text,'delivered_custom',delivered::text,'site_dispatched',site_sent::text,'pos_net_sold',sold::text,'on_hand',on_hand::text,'consumed',consumed::text,'ledger_on_hand',(received+adjustment+arrived-sent-collected-consumed-delivered-sold-site_sent)::text,
  'open_reservations',open_qty::text,'ledger_reservations',ledger::text,
  'pending_expiry',overdue::text,'reservation_mismatches',mismatches,
- 'balanced',on_hand=received+adjustment+arrived-sent-collected-consumed-delivered-sold-site_sent AND ledger=open_qty AND mismatches=0 AND on_hand>=open_qty-overdue)
- FROM lot CROSS JOIN adjustments CROSS JOIN site CROSS JOIN custom CROSS JOIN till CROSS JOIN physical CROSS JOIN transfers CROSS JOIN reserved`
+ 'damaged',damaged::text,'quarantine',quarantine::text,'inspection_mismatches',inspection_mismatches,
+ 'balanced',inspection_mismatches=0 AND on_hand=received+adjustment+arrived-sent-collected-consumed-delivered-sold-site_sent AND ledger=open_qty AND mismatches=0 AND on_hand>=open_qty-overdue)
+ FROM lot CROSS JOIN adjustments CROSS JOIN site CROSS JOIN custom CROSS JOIN till CROSS JOIN physical CROSS JOIN transfers CROSS JOIN conditions CROSS JOIN reserved`
 
 func (s *svc) reconcileLot(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)

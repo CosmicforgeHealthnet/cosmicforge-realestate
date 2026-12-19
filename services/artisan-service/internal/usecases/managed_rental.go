@@ -35,6 +35,11 @@ func (s *svc) managedRentalSeller(ctx context.Context, b rentalRecord, checks re
 		len(checks.vendor.scopes) != 1 || checks.vendor.scopes[0].Workspace != b.Workspace {
 		return rentalConflict()
 	}
+	if t.ProjectHire != nil {
+		if e := s.checkProjectHire(ctx, b.ID, g, v); e != nil {
+			return e
+		}
+	}
 	f.grant = g
 	if !issue {
 		if b.State != "CONFIRMED" || b.Payment == nil || *b.Payment != g.Command || g.RentalAuthority.Allocation == nil {
@@ -110,6 +115,11 @@ func (s *svc) prepareRentalDecision(ctx context.Context, id ids.ID, g domainkit.
 	case "CONFIRM_RENTAL":
 		if rec.State != "PAYMENT_PENDING" || !rec.Terms.Start.After(s.rt.Now()) || in.Usage != 0 || a.Allocation == nil {
 			return rentalConflict()
+		}
+		if g.Terms.ProjectHire != nil {
+			if e := s.checkProjectHire(ctx, id, g, rec.Terms); e != nil {
+				return e
+			}
 		}
 		f.checks, err = s.rentalEligibility(ctx, rec.Terms, id)
 		if err != nil {

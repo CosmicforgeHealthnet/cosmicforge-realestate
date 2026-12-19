@@ -243,12 +243,24 @@ func (s *Service) get(ctx context.Context, id ids.ID) (db.MediaObject, error) {
 }
 
 func (s *Service) grants(ctx context.Context, q database.Querier, id ids.ID) ([]domain.Grant, error) {
+	return s.grantsFor(ctx, q, id, "", nil)
+}
+
+func (s *Service) grantsFor(ctx context.Context, q database.Querier, id ids.ID, purpose string, deadline *time.Time) ([]domain.Grant, error) {
 	rows, err := s.q.ListActiveGrants(ctx, q, id)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]domain.Grant, 0, len(rows))
 	for _, r := range rows {
+		if r.CaseID != nil {
+			if deadline == nil || r.ExpiresAt == nil || !r.ExpiresAt.After(s.now()) || purpose != "CASE:"+r.CaseID.String() {
+				continue
+			}
+			if deadline.IsZero() || r.ExpiresAt.Before(*deadline) {
+				*deadline = *r.ExpiresAt
+			}
+		}
 		g := domain.Grant{IsActor: r.GranteeType == "ACTOR"}
 		if r.GranteeService != nil {
 			g.Service = *r.GranteeService

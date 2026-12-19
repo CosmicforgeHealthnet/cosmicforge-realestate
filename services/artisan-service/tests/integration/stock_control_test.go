@@ -52,7 +52,9 @@ func exerciseInventoryControls(t *testing.T, k *domaintest.Kit, owner, other, wa
 	expect(post(owner, "/receive", receipt), 409)
 	delete(receipt, "serial")
 	receipt["batch"], receipt["qty"] = "Measured", "12"
-	lot := expect(post(owner, "/receive", receipt), 201)["lot_id"].(string)
+	received := expect(k.Actor(owner, "POST", "/vendor/receipts", ids.New().String(), receipt), 201)
+	lot := received["lot_id"].(string)
+	receiptPath := "/vendor/receipts/" + received["movement_id"].(string)
 	receipt["unit_cost_minor"] = 750
 	expect(post(owner, "/receive", receipt), 422)
 	delete(receipt, "unit_cost_minor")
@@ -166,4 +168,15 @@ func exerciseInventoryControls(t *testing.T, k *domaintest.Kit, owner, other, wa
 		t.Fatal("revoked employee can count")
 	}
 	assertCountedInventory(t, k, owner, workspace, warehouse, item.Variant)
+	persisted := expect(k.Actor(owner, "GET", receiptPath, "", nil), 200)
+	if persisted["qty"] != "12.000000" || persisted["lot_id"] != lot || persisted["received_by"] != owner.String() {
+		t.Fatal("receipt changed after count")
+	}
+	expect(k.Actor(other, "GET", receiptPath, "", nil), 404)
+	operations := "/vendor/warehouses/" + warehouse.String() + "/operations"
+	expect(k.Actor(other, "GET", operations, "", nil), 404)
+	summary := expect(k.Actor(owner, "GET", operations, "", nil), 200)
+	if summary["closure_blocked"] != true || len(summary["stock"].([]any)) != 4 || summary["handling_last_720_hours"].(map[string]any)["mean_pack_seconds"] != nil {
+		t.Fatal(summary)
+	}
 }

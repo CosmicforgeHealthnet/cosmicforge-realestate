@@ -311,16 +311,19 @@ from business_commercial_routes import register_commercial, commercial_examples,
 register_commercial(ROOT,S,route,obj,arr,ref,typ)
 from business_operational_routes import register_operations,operational_examples,operational_queries
 register_operations(ROOT,S,route,obj,arr,ref,typ)
-S['ProjectGrant']=fields(id='ids.ID',source_domain='string',property_id='ids.ID',project_id='ids.ID',approval_id='ids.ID',contract_id='ids.ID',contractor_account_id='ids.ID',inspector_account_id='ids.ID',version='int64',scope='string',currency='string',budget_minor='int64',expires_at='time.Time',state='string',digest='string')
+S['ProjectGrant']=fields(contractor_company_id='ids.ID',id='ids.ID',source_domain='string',property_id='ids.ID',project_id='ids.ID',approval_id='ids.ID',contract_id='ids.ID',contractor_account_id='ids.ID',inspector_account_id='ids.ID',version='int64',scope='string',currency='string',budget_minor='int64',expires_at='time.Time',state='string',digest='string')
 S['ProjectGrant']['properties']['approval_id']['type']=['string','null']
 S['ProjectGrant']['properties']['source_domain']={'const':'business-operations'}
 S['ProjectGrant']['properties']['design_appointment_id']={'type':'string','format':'uuid','example':UID}
 S['ProjectGrant']['properties']['design_digest']={'type':'string','description':'Digest of the completed design appointment and report bound to this property.'}
-S['ProjectLine']=fields(id='ids.ID',kind='string',specification='string',quantity='string',unit='string',ceiling_minor='int64')
+S['ProjectEquipment']=fields(equipment_id='ids.ID',listing_version='int64',starts_at='time.Time',deadline='time.Time',rental_tax_minor='int64',rental_deposit_minor='int64')
+S['ProjectHireRef']=fields(grant_id='ids.ID',contract_id='ids.ID',line_id='ids.ID',schedule_digest='string')
+S['ProjectHireReceipt']=fields(agreement_digest='string',invoice_digest='string',usage_minutes='int64',refunded_deposit_minor='int64')
+S['ProjectLine']=fields(equipment='ProjectEquipment',id='ids.ID',kind='string',specification='string',quantity='string',unit='string',ceiling_minor='int64')
 S['ProjectLine']['properties']['invoice_required']={'type':'boolean','description':'Require three-way matching for every material purchase order before handover.'}
 S['ProjectInvoiceMatch']=fields(order_id='ids.ID',invoice_id='ids.ID',amount_minor='int64',quantity='string',digest='string',receipt_digest='string')
 S['ProjectLine']['properties']['type_id']={'type':'string','format':'uuid','example':UID}
-S['ProjectLineOutcome']=fields(line_id='ids.ID',request_id='ids.ID',amount_minor='int64',evidence_digest='string',booking_id='ids.ID',received_orders='int',consumed='string',waste='string',loss='string',returned='string')
+S['ProjectLineOutcome']=fields(hire='ProjectHireReceipt',line_id='ids.ID',request_id='ids.ID',amount_minor='int64',evidence_digest='string',booking_id='ids.ID',received_orders='int',consumed='string',waste='string',loss='string',returned='string')
 S['ProjectLineOutcome']['properties']['invoice_matches']=arr(ref('ProjectInvoiceMatch'))
 S['ProjectOutcome']=fields(grant_id='ids.ID',contract_id='ids.ID',schedule_digest='string',lines='[]ProjectLineOutcome',supply_total_minor='int64',currency='string',digest='string')
 S['ProjectHandover']=fields(id='ids.ID',version='int64',state='string',contractor_account_id='ids.ID',summary='string',inspector_account_id='ids.ID',finding='string',outcome='ProjectOutcome',digest='string')
@@ -332,8 +335,8 @@ S['ProjectPhoto']=fields(request_id='ids.ID',booking_id='ids.ID',report_digest='
 S['ProjectPhotoLink']=fields(url='string',expires_at='time.Time')
 S['ProjectVariation']=fields(previous_digest='string',reason='string')
 S['ProjectSchedule']=fields(variation='ProjectVariation',grant='ProjectGrant',boq_version='int64',lines='[]ProjectLine',digest='string')
-for model in ('ProjectGrant','ProjectLine','ProjectVariation','ProjectSchedule'):
- S[model]['required']=[name for name in S[model]['properties'] if name not in ('variation','invoice_required','design_appointment_id','design_digest')]
+for model in ('ProjectGrant','ProjectLine','ProjectVariation','ProjectSchedule','ProjectEquipment','ProjectHireRef','ProjectHireReceipt'):
+ S[model]['required']=[name for name in S[model]['properties'] if name not in ('variation','invoice_required','equipment','contractor_company_id','design_appointment_id','design_digest')]
 S['SupplyAwardRef']=fields(request_id='ids.ID',line_id='ids.ID',request_version='int64',bid_id='ids.ID',bid_version='int64',offer_digest='string')
 S['RFQLineInput']=fields(type_id='ids.ID',specification='string',quantity='string',unit='string',allowed_brands='[]string',allowed_grades='[]string',due_at='time.Time')
 S['SupplyRFQLine']=fields(id='ids.ID',type_id='ids.ID',specification='string',quantity='string',unit='string',allowed_brands='[]string',allowed_grades='[]string',due_at='time.Time')
@@ -346,7 +349,7 @@ S['CorporateRFQ']=fields(grant='SupplyRFQ',state='string',version='int64',suppli
 S['RFQApproval']=fields(version='int64',digest='string',approval_id='ids.ID')
 for model in ('SupplyReplacement','RFQProposal','RFQApproval','SupplyAwardRef','RFQLineInput'):
  S[model]['required']=[name for name in S[model]['properties'] if name not in ('allowed_brands','allowed_grades','replacement')]
-S['ManagedTerms']=fields(rental_tax_minor='int64',rental_deposit_minor='int64',rfq='SupplyAwardRef',claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
+S['ManagedTerms']=fields(project_hire='ProjectHireRef',rental_tax_minor='int64',rental_deposit_minor='int64',rfq='SupplyAwardRef',claim_kind='string',delivery_digest='string',goods_tax_minor='int64',property_type='string',source_version='int64',unit_id='ids.ID',listing_id='ids.ID',listing_version='int64',amount_minor='int64',currency='string',deadline='time.Time',variant_id='ids.ID',unit='string',quantity='string',region='string',scope='string',starts_at='time.Time',duration_units='int64',original_command_id='ids.ID')
 S['SupplyOrigin']=fields(order_id='ids.ID',assignment_id='ids.ID',source_digest='string')
 S['SupplyRentalAuthority']=fields(principal_id='ids.ID',approval_id='ids.ID',intent_id='ids.ID',allocation_id='ids.ID',invoice_digest='string')
 S['ManagedGrant']=fields(rental_authority='SupplyRentalAuthority',command_id='ids.ID',assignment_id='ids.ID',property_id='ids.ID',manager_id='ids.ID',actor_id='ids.ID',approval_id='ids.ID',action='string',digest='string',terms='ManagedTerms')
@@ -372,6 +375,7 @@ S['SupplyHandover']=fields(assignment_id='ids.ID',manager_id='ids.ID',permission
 S['SupplyHandoverInput']=fields(version='int64',digest='string',action='string',target='SupplyHandover')
 S['SupplyOrder']=fields(handover='SupplyHandover',payment_approval_id='ids.ID',payment_digest='string',payment='SupplyPayment',id='ids.ID',version='int64',property_id='ids.ID',action='string',terms='ManagedTerms',digest='string',state='string',direct='bool',budget_id='ids.ID',provider='SupplyStatus',pending='SupplyDecision',observed_at='time.Time')
 S['SupplyVisit']=fields(command_id='ids.ID',request_id='ids.ID',booking_id='ids.ID',source_digest='string',version='int64',state='string',starts_at='time.Time',ends_at='time.Time',report_digest='string',report_detail='string',before_count='int',after_count='int')
+S['SupplyVisit']['properties']['delay']=fields(version='int64',revision='int64',reason='string',estimated_arrival='time.Time',reported_at='time.Time')
 S['SupplyFeedbackInput']=fields(kind='string',version='int64',report_digest='string',detail='string',reason='string',independent='bool',parent_id='ids.ID')
 S['SupplyFeedbackInput']['properties']['kind']['enum']=['REVIEW','COMPLAINT','APPEAL']
 S['SupplyFeedbackInput']['properties']['dimensions']={'type':'object','additionalProperties':{'type':'integer','minimum':1,'maximum':5}}

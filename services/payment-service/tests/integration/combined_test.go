@@ -14,7 +14,10 @@ import (
 	"time"
 )
 
-func TestMarketplacePackageAllocation(t *testing.T) {
+func TestMarketplacePackageAllocation(t *testing.T) { exercisePackageAllocation(t, false) }
+func TestPartnerPackageAllocation(t *testing.T)     { exercisePackageAllocation(t, true) }
+
+func exercisePackageAllocation(t *testing.T, partner bool) {
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 	// One other verified transaction still awaits settlement in this pool.
 	pending, unsettled := f.intent, f.p.charge
@@ -30,6 +33,11 @@ func TestMarketplacePackageAllocation(t *testing.T) {
 	}
 	workspace, buyer, checkout := ids.New(), ids.New(), ids.New()
 	provider := serviceauth.WithPrincipal(t.Context(), serviceauth.Principal{Service: platform.ArtisanService, Delegation: serviceauth.Delegation{ActorID: ids.New(), ActorDomain: "artisan", OrganizationID: workspace}})
+	installer, installerScope := workspace, provider
+	if partner {
+		installer = ids.New()
+		installerScope = serviceauth.WithPrincipal(t.Context(), serviceauth.Principal{Service: platform.ArtisanService, Delegation: serviceauth.Delegation{ActorID: ids.New(), ActorDomain: "artisan", OrganizationID: installer}})
+	}
 	f.user = ctx(platform.MarketplaceService, platform.DomainMarketplace, buyer)
 	payer, e := f.s.EnsureWallet(f.user, core.Provision{Domain: "marketplace", AccountID: buyer, Role: "CUSTOMER", PartyKind: "PERSON", LegalEntity: f.w.LegalEntity, Currency: "NGN", RegistrationRef: "buyer"})
 	if e != nil {
@@ -54,11 +62,13 @@ func TestMarketplacePackageAllocation(t *testing.T) {
 		if line.Kind == "TAX" {
 			continue
 		}
+		authorityOwner, authorityScope := workspace, provider
 		role := "VENDOR_COMPANY"
 		if line.Kind == "LABOUR" {
 			role = "SERVICE_COMPANY"
+			authorityOwner, authorityScope = installer, installerScope
 		}
-		wallet, e := f.s.EnsureWallet(provider, core.Provision{Domain: "artisan", AccountID: workspace, Role: role, PartyKind: "ORGANIZATION", LegalEntity: f.w.LegalEntity, Currency: "NGN", RegistrationRef: "verified-workspace"})
+		wallet, e := f.s.EnsureWallet(authorityScope, core.Provision{Domain: "artisan", AccountID: authorityOwner, Role: role, PartyKind: "ORGANIZATION", LegalEntity: f.w.LegalEntity, Currency: "NGN", RegistrationRef: "verified-workspace"})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -69,13 +79,18 @@ func TestMarketplacePackageAllocation(t *testing.T) {
 				}
 			}
 		}
+		if partner && line.Kind == "LABOUR" {
+			if e = f.s.Verification(verifier(), wallet.IdentityID, wallet.IdentityID.String(), "VERIFIED", time.Now().Add(time.Hour)); e != nil {
+				t.Fatal(e)
+			}
+		}
 		a := f.authority
 		a.ID, a.Role, a.Domain, a.OwnershipBPS = *line.Beneficiary, role, "artisan", 0
 		a.WalletID = &wallet.WalletID
-		a.LegalPartyRef = "artisan:" + workspace.String()
+		a.LegalPartyRef = "artisan:" + authorityOwner.String()
 		a.BusinessRef, a.MandateRef, a.MaxMinor = q.BusinessRef, "accepted", line.AmountMinor-line.FeeMinor
 		a.Components = []string{line.Kind}
-		if _, e = f.l.PutAuthority(provider, a); e != nil {
+		if _, e = f.l.PutAuthority(authorityScope, a); e != nil {
 			t.Fatal(e)
 		}
 		in.Lines = append(in.Lines, lifecycle.LineInput{AuthorityID: a.ID, ComponentRef: line.Ref, Kind: "BENEFICIARY", AmountMinor: a.MaxMinor, Currency: "NGN"})
@@ -121,7 +136,19 @@ func TestMarketplacePackageAllocation(t *testing.T) {
 		t.Fatal("double commission", sum)
 	}
 	for id, amount := range map[ids.ID]int64{booking: 3960, order: 5700} {
-		w, e := f.l.ProviderWallet(provider, id)
+		scope := provider
+		if id == booking {
+			scope = installerScope
+			if partner {
+				if _, e = f.l.ProviderWallet(provider, id); e == nil {
+					t.Fatal("seller read installer wallet")
+				}
+				if _, e = f.l.ProviderWallet(installerScope, order); e == nil {
+					t.Fatal("installer read seller wallet")
+				}
+			}
+		}
+		w, e := f.l.ProviderWallet(scope, id)
 		if e != nil || len(w.Lines) != 1 || w.Lines[0].Amount != amount || w.Authority != id {
 			t.Fatal("role isolation", w, e)
 		}

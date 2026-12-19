@@ -85,6 +85,11 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 	if complete && (grant.DesignAppointment == nil || grant.DesignDigest == "") {
 		t.Fatal("missing approved design")
 	}
+	if !complete {
+		schedule.Lines[0].Ceiling = 50000
+		schedule.Lines = append(schedule.Lines, domainkit.ProjectLine{ID: ids.New(), Type: ids.New(), Kind: "EQUIPMENT", Specification: "Generator for drainage tests", Quantity: "1", Unit: "HOUR", Ceiling: 10000,
+			Equipment: &domainkit.ProjectEquipment{Listing: ids.New(), Revision: 1, Deposit: 2500, Tax: 100, Start: grant.Expires.Add(-36 * time.Hour), Deadline: grant.Expires.Add(-40 * time.Hour)}})
+	}
 	schedule.Digest = schedule.ComputeDigest()
 	var liveSchedule atomic.Value
 	liveSchedule.Store(schedule)
@@ -211,6 +216,30 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 	signed(professional, suffix, 409)
 	suffix = "/schedule?digest=" + changed.Digest
 	signed(professional, suffix, 200)
+	var version int64
+	if e := c.db.Pool.QueryRow(t.Context(), "SELECT version FROM inventory_nodes WHERE id=$1", c.property.ID).Scan(&version); e != nil {
+		t.Fatal(e)
+	}
+	line := changed.Lines[2]
+	eq := line.Equipment
+	ref := domainkit.ProjectHireRef{Grant: grant.ID, Contract: grant.Contract, Line: line.ID, Digest: schedule.Digest}
+	terms := domainkit.ManagedTerms{SourceVersion: version, Listing: eq.Listing, Revision: eq.Revision, Amount: line.Ceiling, Currency: "NGN", Deadline: eq.Deadline, Start: &eq.Start, Duration: 1, RentalTax: eq.Tax, RentalDeposit: eq.Deposit, ProjectHire: &ref}
+	request := businesshttp.BusinessSupplyRequest{Budget: budget.ID, Line: 1, Property: c.property.ID, Action: domainkit.ManagedRental, Terms: terms}
+	c.must(c.owner, "POST", "/supply/purchase-requests", request, 409)
+	ref.Digest = changed.Digest
+	request.Terms.RentalTax++
+	c.must(c.owner, "POST", "/supply/purchase-requests", request, 409)
+	request.Terms = terms
+	order := commercialData[domainkit.SupplyOrder](t, c.must(c.owner, "POST", "/supply/purchase-requests", request, 201))
+	c.must(c.owner, "POST", "/supply/purchase-requests", request, 409)
+	approval := businesshttp.BusinessSupplyReview{Version: 1, Action: "AUTHORIZE", Digest: order.Digest}
+	confirm := "/supply/orders/" + order.ID.String() + "/approve"
+	c.must(c.owner, "POST", confirm, approval, 403)
+	approval.Approval = c.companyApproval("COMMERCIAL_EXPENSE_APPROVAL", "finance:approve", &terms.Amount, "NGN", map[string]any{"supply_order_id": order.ID, "digest": order.Digest, "decision": "AUTHORIZE", "version": 1})
+	c.must(c.owner, "POST", confirm, approval, 200)
+	balance := overspend
+	balance.AmountMinor = total - proposal.Amount
+	c.must(c.owner, "POST", "/expense-requests", balance, 201)
 	var historical int
 	if e := c.db.Pool.QueryRow(t.Context(), "SELECT count(*) FROM business_project_schedule_history WHERE grant_id=$1 AND schedule->>'digest'=$2 AND replaced_by=$3", grant.ID, schedule.Digest, changed.Digest).Scan(&historical); e != nil || historical != 1 {
 		t.Fatal("missing history", e)

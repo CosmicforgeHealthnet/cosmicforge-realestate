@@ -43,7 +43,28 @@ type EmergencyCapRevision struct {
 	Authorized time.Time `json:"authorized_at"`
 }
 
+type VisitDelay struct {
+	Version  int64     `json:"version"`
+	Revision int64     `json:"revision"`
+	Reason   string    `json:"reason"`
+	ETA      time.Time `json:"estimated_arrival"`
+	Reported time.Time `json:"reported_at"`
+}
+
+func (d VisitDelay) Valid(version int64, state string, start, end time.Time) bool {
+	if version < 1 || d.Version != version || state != "SCHEDULED" || d.Revision < 1 || start.IsZero() || d.Reported.IsZero() || !d.ETA.After(d.Reported) || !d.ETA.After(start) || !d.ETA.Before(end) {
+		return false
+	}
+	switch d.Reason {
+	case "TRAFFIC", "PREVIOUS_JOB", "WEATHER", "TRANSPORT":
+		return true
+	default:
+		return false
+	}
+}
+
 type Visit struct {
+	Delay         *VisitDelay            `json:"delay,omitempty"`
 	EmergencyCaps []EmergencyCapRevision `json:"emergency_caps,omitempty"`
 	Certificate   *WorkCertificate       `json:"certificate,omitempty"`
 	Current       *ServiceSlot           `json:"current_slot,omitempty"`

@@ -34,6 +34,7 @@ func (s *svc) addServiceSlot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
+		Roster  [][]ids.ID            `json:"shift_roster,omitempty"`
 		Repeat  *domainkit.RepeatRule `json:"repeat,omitempty"`
 		Version int64                 `json:"version"`
 		Start   time.Time             `json:"starts_at"`
@@ -69,7 +70,7 @@ func (s *svc) addServiceSlot(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return domainkit.Change{}, e
 		}
-		if service.Mode != "BOOKING" || service.Model != "FIXED" || service.Assessment || service.Duration <= 0 || service.Crew > 1 {
+		if !fixedVisit(service, input.Repeat != nil) {
 			return domainkit.Change{}, slotChanged()
 		}
 		start := input.Start.UTC().Truncate(time.Microsecond)
@@ -84,6 +85,16 @@ func (s *svc) addServiceSlot(w http.ResponseWriter, r *http.Request) {
 				return domainkit.Change{}, e
 			}
 			dates = slot.Schedule.Dates
+		}
+		if service.Crew > 1 {
+			if len(input.Roster) != len(dates) {
+				return domainkit.Change{}, workerChanged()
+			}
+			if e = requireStaffStepUp(ctx, tx); e != nil {
+				return domainkit.Change{}, e
+			}
+		} else if len(input.Roster) > 0 {
+			return domainkit.Change{}, workerChanged()
 		}
 		for index, date := range dates {
 			current := slot
@@ -108,6 +119,11 @@ func (s *svc) addServiceSlot(w http.ResponseWriter, r *http.Request) {
 			}
 			if tag.RowsAffected() != 1 {
 				return domainkit.Change{}, slotChanged()
+			}
+			if service.Crew > 1 {
+				if e = recordSlotRoster(ctx, tx, current, service, o.Workspace, input.Roster[index]); e != nil {
+					return domainkit.Change{}, e
+				}
 			}
 		}
 		return domainkit.Change{Body: slot, Status: 201, Audit: &audit.Event{Action: "service.slot_added", TargetType: "service_slot", TargetID: slot.ID}}, nil

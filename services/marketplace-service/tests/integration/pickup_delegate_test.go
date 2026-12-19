@@ -19,15 +19,61 @@ import (
 
 func TestPickupDelegate(t *testing.T) {
 	shipment, order, permit := ids.New(), ids.New(), ids.New()
+	warranty, invitation, file, claim, visit := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+	terms := strings.Repeat("a", 64)
 	revoked := ids.New()
 	photo, signature, foreign, unsafe, otherType, buyerPhoto, buyerSignature := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	var buyer, delegate ids.ID
 	q := domainkit.CommerceQuote{ID: ids.New(), Checkout: order, Digest: strings.Repeat("b", 64)}
 	vendor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") == "" || r.Header.Get("Idempotency-Key") == "" {
+		if r.Header.Get("Authorization") == "" || r.Method == "POST" && r.Header.Get("Idempotency-Key") == "" {
 			t.Error("unsigned command")
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/warranty-invitations") {
+			var d domainkit.BuyerWarrantyInvitation
+			if e := json.NewDecoder(r.Body).Decode(&d); e != nil || d.Checkout != order || d.Quote != q.ID || d.Digest != q.Digest || d.Buyer != buyer || d.Recipient != delegate || d.Warranty != warranty {
+				t.Error("invitation binding", e)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.WarrantyInvitationAck{WarrantyInvitation: d.WarrantyInvitation, ID: invitation, Terms: terms, Expires: time.Now().UTC().Add(time.Hour)}})
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/product-warranties/"+warranty.String()) {
+			end := time.Now().UTC().Add(24 * time.Hour)
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": domainkit.WarrantyRecord{ProductWarranty: domainkit.ProductWarranty{ID: warranty, State: "ACTIVE"}, Access: "INVITED", Invitation: &invitation, Digest: terms, Expires: &end}})
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/warranty-transfers") {
+			var d domainkit.HolderTransfer
+			if e := json.NewDecoder(r.Body).Decode(&d); e != nil || d.Actor != delegate || d.Warranty != warranty || d.ID != invitation || d.Terms != terms {
+				t.Error("wrong recipient", e)
+				return
+			}
+			if d.Decision == "DECLINE" {
+				d.Decision = "ACCEPT"
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": d})
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/warranty-visits") {
+			var d domainkit.HolderVisitChoice
+			if e := json.NewDecoder(r.Body).Decode(&d); e != nil || d.Actor != delegate || d.Warranty != warranty || d.Claim != claim || d.Visit != visit {
+				t.Error("wrong appointment", e)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": d})
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/claims") {
+			var d domainkit.BuyerClaim
+			if e := json.NewDecoder(r.Body).Decode(&d); e != nil || d.Buyer != delegate || d.Warranty != warranty || d.Transfer == nil || *d.Transfer != invitation || len(d.Evidence) != 1 || d.Evidence[0] != file || !d.Checkout.IsZero() {
+				t.Error("wrong beneficiary claim", e)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"id": claim, "state": "SUBMITTED", "warranty_id": warranty}})
+			return
+		}
 		if strings.HasSuffix(r.URL.Path, "/warranty-extensions") {
 			var d domainkit.BuyerExtensionConsent
 			if e := json.NewDecoder(r.Body).Decode(&d); e != nil || d.Checkout != order || d.Quote != q.ID || d.Digest != q.Digest || d.Buyer != buyer || !d.Valid() {
@@ -146,6 +192,23 @@ func TestPickupDelegate(t *testing.T) {
 		return 200, map[string]any{"media_id": id, "owner_domain": "marketplace", "owner_type": "USER", "owner_id": actor, "media_class": class, "access_classification": "DOMAIN_RESTRICTED", "status": "READY", "scan_status": scan}
 	}
 	prefix := "/commerce-checkouts/" + order.String()
+	invite := domainkit.WarrantyInvitation{Warranty: warranty, Recipient: ids.New(), Version: 1}
+	send(buyer, prefix+"/warranty-invitations", invite, 409)
+	invite.Recipient = delegate
+	send(buyer, prefix+"/warranty-invitations", invite, 201)
+	benefits := "/product-warranties/" + warranty.String()
+	if v := k.Actor(delegate, "GET", benefits, "", nil); v.Status != 200 || v.Data()["access"] != "INVITED" {
+		t.Fatal(string(v.Raw))
+	}
+	choice := domainkit.WarrantyTransfer{ID: invitation, Terms: terms, Decision: "DECLINE"}
+	send(delegate, benefits+"/transfer", choice, 409)
+	choice.Decision = "ACCEPT"
+	send(delegate, benefits+"/transfer", choice, 200)
+	remedy := map[string]any{"warranty_id": warranty, "invitation_id": invitation, "action": "submit", "detail": "Faulty equipment", "batch": "B", "evidence_media_ids": []ids.ID{foreign}}
+	send(delegate, benefits+"/claims", remedy, 422)
+	remedy["evidence_media_ids"] = []ids.ID{file}
+	send(delegate, benefits+"/claims", remedy, 200)
+	send(delegate, benefits+"/visits", domainkit.VisitChoice{Claim: claim, Visit: visit, Version: 3, Decision: "ACCEPT"}, 200)
 	extension := domainkit.ExtensionChoice{Warranty: ids.New(), ExtensionConsent: domainkit.ExtensionConsent{ID: ids.New(), Terms: strings.Repeat("c", 64), Decision: "ACCEPT"}}
 	send(delegate, prefix+"/warranty-extensions", extension, 404)
 	send(buyer, prefix+"/warranty-extensions", extension, 200)

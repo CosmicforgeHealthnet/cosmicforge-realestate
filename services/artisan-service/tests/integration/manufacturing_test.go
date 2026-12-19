@@ -465,6 +465,10 @@ func exerciseManufacturing(t *testing.T, variations, returned bool) {
 	if v := expect(k.Actor(owner, "GET", bill, "", nil), 200); v["state"] != "PARTIAL" || v["outstanding_minor"] != 190000.0 || v["inventory_cost_minor"] != 2550.0 {
 		t.Fatal("partial collection", v)
 	}
+	phases := expect(k.Actor(owner, "GET", bill, "", nil), 200)["schedule"].(map[string]any)["milestones"].([]any)
+	if len(phases) != 2 || phases[0].(map[string]any)["phase"] != "DEPOSIT" || phases[0].(map[string]any)["principal_minor"] != 50000.0 || phases[1].(map[string]any)["payment_id"] != paymentID.String() || phases[1].(map[string]any)["amount_minor"] != 190000.0 {
+		t.Fatal("incorrect manufacturing milestone invoice", phases)
+	}
 	// Even if the deposit refresh is due, it cannot pay the outstanding balance.
 	exec("UPDATE vendor_factory_advances SET next_check=now() WHERE payment_id=$1", order)
 	if e := k.App.Sweep(ctx); e != nil {

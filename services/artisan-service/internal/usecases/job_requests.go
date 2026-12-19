@@ -266,6 +266,9 @@ func (s *svc) respondJob(action string) http.HandlerFunc {
 				if e != nil {
 					return domainkit.Change{}, e
 				}
+				if manpowerPath(r) && (offer.Crew < 1 || offer.Crew > 20 || len(input.Shifts) > offer.Crew) {
+					return domainkit.Change{}, workerChanged()
+				}
 				if len(input.Shifts) > 20 || offer.Crew > 1 && len(input.Shifts) != offer.Crew {
 					return domainkit.Change{}, workerChanged()
 				}

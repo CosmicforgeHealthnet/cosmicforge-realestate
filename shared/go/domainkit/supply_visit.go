@@ -12,18 +12,19 @@ import (
 // SupplyVisit reports only the current job and inspection evidence. The
 // underlying buyer reference is the managed request, never a personal ID.
 type SupplyVisit struct {
-	Command      ids.ID    `json:"command_id"`
-	Request      ids.ID    `json:"request_id"`
-	Booking      ids.ID    `json:"booking_id"`
-	SourceDigest string    `json:"source_digest"`
-	Version      int64     `json:"version"`
-	State        string    `json:"state"`
-	Starts       time.Time `json:"starts_at"`
-	Ends         time.Time `json:"ends_at"`
-	Report       string    `json:"report_digest,omitempty"`
-	Detail       string    `json:"report_detail,omitempty"`
-	Before       int       `json:"before_count"`
-	After        int       `json:"after_count"`
+	Delay        *VisitDelay `json:"delay,omitempty"`
+	Command      ids.ID      `json:"command_id"`
+	Request      ids.ID      `json:"request_id"`
+	Booking      ids.ID      `json:"booking_id"`
+	SourceDigest string      `json:"source_digest"`
+	Version      int64       `json:"version"`
+	State        string      `json:"state"`
+	Starts       time.Time   `json:"starts_at"`
+	Ends         time.Time   `json:"ends_at"`
+	Report       string      `json:"report_digest,omitempty"`
+	Detail       string      `json:"report_detail,omitempty"`
+	Before       int         `json:"before_count"`
+	After        int         `json:"after_count"`
 }
 type SupplyVisitCommand struct {
 	Action  string `json:"action"`
@@ -71,7 +72,7 @@ func (o SupplyOrder) ReadVisit(ctx context.Context, c *httpx.Client) (SupplyVisi
 		return env.Data, httpx.ToAppError(e)
 	}
 	v := env.Data
-	if v.Command != o.ID || v.Request != o.Provider.ID || v.Booking != *o.Provider.Booking || v.SourceDigest != o.Digest || v.Version < 1 || v.State == "" || !v.Ends.After(v.Starts) {
+	if v.Command != o.ID || v.Request != o.Provider.ID || v.Booking != *o.Provider.Booking || v.SourceDigest != o.Digest || v.Version < 1 || v.State == "" || !v.Ends.After(v.Starts) || v.Delay != nil && !v.Delay.Valid(v.Version, v.State, v.Starts, v.Ends) {
 		return SupplyVisit{}, SupplyConflict()
 	}
 	return v, nil

@@ -180,7 +180,7 @@ func allocateCheckout(ctx context.Context, tx pgx.Tx, h domainkit.CommerceHold, 
 		return err
 	}
 	for _, line := range q.Lines {
-		pricing := pricingContext{Through: q.Expires}
+		pricing := pricingContext{Through: q.Expires, Checkout: &q.Checkout}
 		if q.Visit == nil {
 			buyer := domainkit.ActorID(ctx)
 			pricing.Buyer = &buyer
@@ -190,7 +190,7 @@ func allocateCheckout(ctx context.Context, tx pgx.Tx, h domainkit.CommerceHold, 
 			return err
 		}
 		if line.Promotion != nil {
-			if err = discountLine(ctx, tx, &current, domainkit.ActorID(ctx), "", line.Promotion, q.Expires, &h.ID); err != nil {
+			if err = discountLine(ctx, tx, &current, domainkit.ActorID(ctx), "", line.Promotion, q.Expires, &h.ID, q.ID); err != nil {
 				return err
 			}
 		}

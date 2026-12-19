@@ -8,6 +8,7 @@ import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 // owner identifiers, raw media, warehouse balances or the seller's internal SKU.
 type PublicProduct struct {
 	AllowWarrantyHandover bool            `json:"allow_warranty_handover,omitempty"`
+	AllowWarrantyTransfer bool            `json:"allow_warranty_transfer,omitempty"`
 	ImageCount            int             `json:"image_count,omitempty"`
 	Supply                *SupplyTerms    `json:"supply,omitempty"`
 	PackQuantity          string          `json:"pack_quantity,omitempty"`

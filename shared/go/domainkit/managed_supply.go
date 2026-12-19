@@ -28,6 +28,7 @@ func ManagedAction(action string) bool {
 // A service request conveys scope and region only. Entry still needs a
 // separate grant, even when the approved spending limit is sufficient.
 type ManagedTerms struct {
+	ProjectHire   *ProjectHireRef `json:"project_hire,omitempty"`
 	RentalDeposit int64           `json:"rental_deposit_minor,omitempty"`
 	RentalTax     int64           `json:"rental_tax_minor,omitempty"`
 	RFQ           *SupplyAwardRef `json:"rfq,omitempty"`
@@ -67,6 +68,9 @@ func ParseManagedTerms(action string, payload map[string]any, now time.Time) (Ma
 		return t, false
 	}
 	if t.Tax < 0 || t.Tax > 0 && (action != ManagedPurchase || t.Tax >= t.Amount) {
+		return t, false
+	}
+	if t.ProjectHire != nil && (action != ManagedRental || t.UnitID != nil || !t.ProjectHire.valid()) {
 		return t, false
 	}
 	if t.RFQ != nil && (action != ManagedPurchase || !t.RFQ.Valid()) {

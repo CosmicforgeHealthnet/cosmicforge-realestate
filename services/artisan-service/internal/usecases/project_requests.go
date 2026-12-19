@@ -87,7 +87,7 @@ func (s *svc) sealProjectSchedule(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, e
 		}
 		tag, e := tx.Exec(ctx, `INSERT INTO project_schedule_seals(contract_id,revision,digest,contractor,grant_id)
- SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS(SELECT 1 FROM project_supply_requests WHERE contract_id=$1)
+ SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS(SELECT 1 FROM project_supply_requests WHERE contract_id=$1) AND NOT EXISTS(SELECT 1 FROM project_equipment_hires WHERE contract_id=$1)
  ON CONFLICT DO NOTHING`, in.Contract, in.Revision, in.Digest, p.Grant.Contractor, p.Grant.ID)
 		if e != nil {
 			return domainkit.Change{}, e
@@ -127,7 +127,7 @@ func (s *svc) requestProject(trade bool) http.HandlerFunc {
 					break
 				}
 			}
-			if line.ID.IsZero() || trade != (line.Kind == "TRADE") || len(in.Listings) == 0 || len(in.Listings) > 20 || in.Deadline.After(p.Grant.Expires) || !in.Deadline.After(s.rt.Now()) {
+			if line.ID.IsZero() || line.Kind == "EQUIPMENT" || trade != (line.Kind == "TRADE") || len(in.Listings) == 0 || len(in.Listings) > 20 || in.Deadline.After(p.Grant.Expires) || !in.Deadline.After(s.rt.Now()) {
 				return staleProject()
 			}
 			if trade && (len(in.Listings) != 1 || !jobText(in.Access) || !regionRE.MatchString(in.Region)) {

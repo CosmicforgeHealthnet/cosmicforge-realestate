@@ -28,6 +28,9 @@ func (s *svc) invoiceByID(w http.ResponseWriter, r *http.Request) {
 	}
 	var raw json.RawMessage
 	e = s.rt.Pool.QueryRow(r.Context(), "SELECT "+invoiceSummary+` ||jsonb_build_object('lines',i.lines,
+ 'schedule',(SELECT v.schedule FROM provider_invoice_versions v WHERE v.invoice_id=i.id ORDER BY v.version DESC LIMIT 1),
+ 'draft_history',(SELECT coalesce(jsonb_agg(jsonb_build_object('version',v.version,'amount_minor',v.amount_minor,'tax_minor',v.tax_minor,'recorded_at',v.recorded_at) ORDER BY v.version),'[]'::jsonb) FROM provider_invoice_versions v WHERE v.invoice_id=i.id),
+ 'current_source_amount_minor',(SELECT s.amount_minor FROM provider_commercial_sources s WHERE s.source=i.source AND s.source_id=i.source_id AND s.workspace_id=i.workspace_id AND i.issued_at IS NULL AND s.eligible),
  'release',(SELECT jsonb_build_object('released_minor',r.released_minor,'checked_at',r.checked_at)
  FROM provider_release_readbacks r WHERE r.source=i.source AND r.source_id=i.source_id AND r.released_minor IS NOT NULL),
  'credits',coalesce((SELECT jsonb_agg(to_jsonb(n)-'created_by' ORDER BY n.id) FROM provider_credit_notes n WHERE n.invoice_id=i.id),'[]'::jsonb))

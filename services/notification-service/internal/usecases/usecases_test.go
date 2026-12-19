@@ -51,3 +51,16 @@ func TestAuthorizeRecipient(t *testing.T) {
 		t.Fatal("unknown domain")
 	}
 }
+
+func TestMarketplaceNoticeIssuer(t *testing.T) {
+	s := &Service{}
+	for _, template := range []string{"marketplace.product_recall", "marketplace.visit_team", "marketplace.visit_due"} {
+		in := SendInput{Recipient: Recipient{Domain: platform.DomainMarketplace, ID: ids.New()}, TemplateKey: template, Locale: "en"}
+		if err := s.ValidateSend(Principal{Service: platform.AdminService}, &in); err == nil {
+			t.Fatal("cross-service send", template)
+		}
+		if err := s.ValidateSend(Principal{Service: platform.MarketplaceService}, &in); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

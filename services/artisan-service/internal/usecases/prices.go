@@ -175,11 +175,7 @@ func (s *svc) listPriceBooks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	rows, err := s.rt.Pool.Query(ctx, `SELECT DISTINCT ON (b.sku_id) b.id,b.product_id,b.product_version,b.sku_id,b.version,
-		b.currency,b.mode,b.tiers,v.payload->'attributes'->>'unit_of_sale',`+readSellingTerms+`
-		FROM vendor_price_books b JOIN vendor_products p ON p.id=b.product_id
-		JOIN vendor_product_versions v ON v.product_id=b.product_id AND v.version=b.product_version
-		JOIN provider_workspace_memberships m ON p.workspace_id=m.workspace_id
+	rows, err := s.rt.Pool.Query(ctx, `SELECT DISTINCT ON (b.sku_id) `+priceBookSelect+`
 		WHERE b.product_id=$1 AND m.account_id=$2 AND m.membership='OWNER' ORDER BY b.sku_id,b.version DESC`, product, domainkit.ActorID(ctx))
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -253,4 +249,30 @@ func (s *svc) getPricePreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	domainkit.Data(w, http.StatusOK, snapshot)
+}
+
+const priceBookSelect = `b.id,b.product_id,b.product_version,b.sku_id,b.version,
+ b.currency,b.mode,b.tiers,v.payload->'attributes'->>'unit_of_sale',` + readSellingTerms + `
+		FROM vendor_price_books b JOIN vendor_products p ON p.id=b.product_id
+		JOIN vendor_product_versions v ON v.product_id=b.product_id AND v.version=b.product_version
+		JOIN provider_workspace_memberships m ON p.workspace_id=m.workspace_id
+		`
+
+func (s *svc) priceBookRevision(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var b priceBook
+	err = s.rt.Pool.QueryRow(r.Context(), `SELECT `+priceBookSelect+` WHERE b.id=$1 AND m.account_id=$2 AND m.membership='OWNER'`, id, domainkit.ActorID(r.Context())).Scan(&b.ID, &b.Product, &b.ProductVersion, &b.SKU, &b.Version, &b.Currency, &b.Mode, &b.Tiers, &b.Unit, &b.Minimum, &b.Starts, &b.Ends, &b.Audiences)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = apperrors.NotFound("PRICE_BOOK_NOT_FOUND", "Price book not found.")
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	domainkit.Data(w, http.StatusOK, b)
 }

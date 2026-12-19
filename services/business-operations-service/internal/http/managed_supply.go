@@ -72,7 +72,7 @@ func (h *Handler) checkManagedSupply(ctx context.Context, tx pgx.Tx, org ids.ID,
 }
 func (h *Handler) commitManagedSupply(ctx context.Context, tx pgx.Tx, org ids.ID, a OpsRecord, in ManagerCommandEnvelope) (domainkit.ManagedGrant, error) {
 	t, valid := domainkit.ParseManagedTerms(in.Action, in.Payload, h.Auth.Service.Now())
-	if !valid || t.RFQ != nil || !in.StepUp || in.ApprovalRequestID == nil || in.PerformedBy == nil || in.PerformedBy.ValidateV7() != nil {
+	if !valid || t.ProjectHire != nil || t.RFQ != nil || !in.StepUp || in.ApprovalRequestID == nil || in.PerformedBy == nil || in.PerformedBy.ValidateV7() != nil {
 		return domainkit.ManagedGrant{}, managedDenied()
 	}
 	g := domainkit.ManagedGrant{Command: in.CommandID, Assignment: a.ID, Property: a.ScopeID, Manager: in.AccountID, Actor: *in.PerformedBy, Approval: *in.ApprovalRequestID, Action: in.Action, Digest: in.Digest, Terms: t}

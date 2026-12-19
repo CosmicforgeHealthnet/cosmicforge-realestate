@@ -22,9 +22,10 @@ func (s *svc) bookingList(slots bool) http.HandlerFunc {
 			return
 		}
 		path := "/internal/v1/vendor-artisan/bookings"
-		var data any = &struct {
+		appointments := &struct {
 			Items []domainkit.Appointment `json:"items"`
 		}{}
+		var data any = appointments
 		if slots {
 			id, e := pathID(r)
 			if e != nil {
@@ -40,6 +41,16 @@ func (s *svc) bookingList(slots bool) http.HandlerFunc {
 		if e := s.deps.Artisans.Do(r.Context(), httpx.Request{Method: "GET", Path: path}, &result); e != nil {
 			domainkit.Fail(w, r, httpx.ToAppError(e))
 			return
+		}
+		for _, entry := range appointments.Items {
+			slot := entry.Terms.Slot
+			if entry.Visit.Current != nil {
+				slot = *entry.Visit.Current
+			}
+			if d := entry.Visit.Delay; d != nil && (entry.State != "CONFIRMED" || !d.Valid(entry.Version, entry.Visit.State, slot.Start, slot.End)) {
+				domainkit.Fail(w, r, apperrors.Conflict("VISIT_CHANGED", "Refresh the current booking and arrival estimate."))
+				return
+			}
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		domainkit.Data(w, 200, data)

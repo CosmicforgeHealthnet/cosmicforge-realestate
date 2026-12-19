@@ -155,6 +155,7 @@ func exerciseDeliveryRoute(t *testing.T, k *domaintest.Kit, owner, other, wareho
 		}
 	}
 	exerciseReturnedDelivery(t, k, owner, other, session, foreign, warehouse, shipments[0], destinations[0], orders[0])
+	exerciseWarrantyTransfer(t, k, owner, session, other, foreign, shipments[2], orders[2])
 	if _, err := k.RT.Pool.Exec(ctx, "DELETE FROM vendor_delivery_stops WHERE route_id=$1", route); err == nil {
 		t.Fatal("mutable stop order")
 	}

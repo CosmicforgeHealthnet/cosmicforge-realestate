@@ -192,6 +192,13 @@ func publicServiceDetails(item domainkit.PublicService, draft offeringDraft) (do
 			}
 		}
 	}
+	if raw, ok := draft.Attributes["headcount"]; ok {
+		var headcount int
+		if json.Unmarshal(raw, &headcount) != nil || headcount < 1 || item.Crew != 0 && headcount != item.Crew {
+			return item, changedService()
+		}
+		item.Crew = headcount
+	}
 	return item, nil
 }
 

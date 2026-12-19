@@ -59,15 +59,24 @@ func (s *svc) vendorStockList(w http.ResponseWriter, r *http.Request) {
 	if strings.HasSuffix(r.URL.Path, "/inventory") {
 		query = `SELECT jsonb_build_object('lot_id',l.id,'warehouse_id',l.warehouse_id,'sku_id',l.sku_id,'batch',l.batch,
 			'bin_id',l.bin_id,'serial',l.serial,'custody_ref',l.custody_ref,'unit_cost_minor',l.unit_cost_minor,'cost_currency',l.cost_currency,
-   'value_minor',CASE WHEN l.unit_cost_minor IS NOT NULL THEN round(l.on_hand*l.unit_cost_minor)::text END,'valued_at',now(),'owner_ref',l.owner_ref,'unit',l.unit,'on_hand',l.on_hand::text,'reserved',h.held::text,'checkout_reserved',h.checkout_qty::text,'next_checkout_expiry',h.next_expiry,'expires_at',l.expires_at,
+   'value_minor',CASE WHEN l.unit_cost_minor IS NOT NULL THEN round(l.on_hand*l.unit_cost_minor)::text END,'valued_at',now(),'owner_ref',l.owner_ref,'unit',l.unit,'on_hand',l.on_hand::text,'reserved',h.held::text,'quarantine',h.quarantine::text,'damaged',h.damaged::text,
+ 'committed',h.committed::text,'in_transit',(SELECT coalesce(sum(t.quantity),0)::text FROM vendor_transfers t WHERE t.source_lot=l.id AND t.state='IN_TRANSIT'),
+ 'return_pending',ret.pending::text,'return_quarantine',ret.isolated::text,'checkout_reserved',h.checkout_qty::text,'next_checkout_expiry',h.next_expiry,'expires_at',l.expires_at,
 			'available',CASE WHEN p.recall_state='' AND p.state<>'ARCHIVED' AND l.owner_ref='VENDOR' AND (l.expires_at IS NULL OR l.expires_at>now())
 				THEN (l.on_hand-h.held)::text ELSE '0' END,'version',l.version)
 			FROM vendor_stock_lots l JOIN provider_workspace_memberships m ON m.workspace_id=l.workspace_id
 			JOIN vendor_product_skus sk ON sk.variant_id=l.sku_id AND sk.workspace_id=l.workspace_id
             JOIN vendor_products p ON p.id=sk.product_id
-            CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held,
+            CROSS JOIN LATERAL (SELECT coalesce(sum(t.qty) FILTER(WHERE t.state='RECEIVED'),0) pending,
+ coalesce(sum(t.qty) FILTER(WHERE t.disposition='QUARANTINE'),0) isolated
+ FROM vendor_returns t JOIN vendor_stock_reservations origin ON t.reservation_id=origin.id
+ WHERE origin.lot_id=l.id AND (t.state='RECEIVED' OR t.disposition='QUARANTINE')) ret
+ CROSS JOIN LATERAL (SELECT coalesce(sum(qty),0) held,
+ coalesce(sum(qty) FILTER(WHERE c.condition='QUARANTINE'),0) quarantine,
+ coalesce(sum(qty) FILTER(WHERE c.condition='DAMAGED'),0) damaged,
+ coalesce(sum(qty) FILTER(WHERE c.reservation_id IS NULL AND NOT isfinite(expires_at)),0) committed,
                 coalesce(sum(qty) FILTER(WHERE commerce_hold IS NOT NULL),0) checkout_qty,
-                min(expires_at) FILTER(WHERE commerce_hold IS NOT NULL AND isfinite(expires_at)) next_expiry FROM vendor_stock_reservations
+                min(expires_at) FILTER(WHERE commerce_hold IS NOT NULL AND isfinite(expires_at)) next_expiry FROM vendor_stock_reservations r LEFT JOIN vendor_condition_holds c ON c.reservation_id=r.id
 				WHERE lot_id=l.id AND state='HELD' AND expires_at>now()) h
 			WHERE l.workspace_id=$1 AND m.account_id=$2 AND m.membership='OWNER' ORDER BY l.id LIMIT 500`
 	}
@@ -199,7 +208,7 @@ func (s *svc) releaseStock(w http.ResponseWriter, r *http.Request) {
 		var state string
 		err := tx.QueryRow(ctx, `SELECT h.state FROM vendor_stock_reservations h JOIN vendor_stock_lots l ON h.lot_id=l.id
 			JOIN provider_workspace_memberships m ON l.workspace_id=m.workspace_id
-			WHERE h.id=$1 AND h.commerce_hold IS NULL AND m.account_id=$2 AND m.membership='OWNER'
+			WHERE h.id=$1 AND h.commerce_hold IS NULL AND NOT EXISTS(SELECT FROM vendor_condition_holds c WHERE c.reservation_id=h.id) AND m.account_id=$2 AND m.membership='OWNER'
 			AND NOT EXISTS(SELECT FROM vendor_purchase_dispatches pd WHERE pd.id=h.id) AND NOT EXISTS(SELECT FROM vendor_pos_charge_holds pc WHERE pc.reservation_id=h.id) AND NOT EXISTS(SELECT FROM managed_supply_requests ms WHERE ms.reservation_id=h.id) AND NOT EXISTS(SELECT FROM project_supply_orders po WHERE po.reservation_id=h.id) AND NOT EXISTS(SELECT FROM vendor_production_materials pm WHERE pm.reservation_id=h.id) FOR UPDATE OF h`, id, actor).Scan(&state)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("HOLD_NOT_FOUND", "Reservation not found.")
@@ -246,6 +255,11 @@ func (s *svc) expireStock(ctx context.Context) error {
 			SELECT movement_id,lot_id,id,'EXPIRE',qty FROM closed`, due, movements)
 		if err != nil {
 			return err
+		}
+		for _, reservation := range due {
+			if e := s.emit(ctx, tx, "artisan.reservation.expired.v1", "stock_reservation", reservation, map[string]any{"id": reservation}); e != nil {
+				return e
+			}
 		}
 		return s.expireSiteOrders(ctx, tx, due)
 	})

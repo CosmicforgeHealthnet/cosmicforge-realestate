@@ -71,6 +71,11 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 	if complete && (grant.DesignAppointment == nil || grant.DesignDigest == "") {
 		t.Fatal("missing approved design")
 	}
+	if !complete {
+		schedule.Lines[0].Ceiling = 50000
+		schedule.Lines = append(schedule.Lines, domainkit.ProjectLine{ID: ids.New(), Type: ids.New(), Kind: "EQUIPMENT", Specification: "Generator for drainage tests", Quantity: "1", Unit: "HOUR", Ceiling: 10000,
+			Equipment: &domainkit.ProjectEquipment{Listing: ids.New(), Revision: 1, Deposit: 2500, Tax: 100, Start: grant.Expires.Add(-36 * time.Hour), Deadline: grant.Expires.Add(-40 * time.Hour)}})
+	}
 	schedule.Digest = schedule.ComputeDigest()
 	var liveSchedule atomic.Value
 	liveSchedule.Store(schedule)
@@ -195,10 +200,32 @@ func exerciseOwnerProject(t *testing.T, complete bool) {
 	h.expect(signed(platform.ProfessionalServicesService, suffix), 409, "")
 	suffix = "/schedule?digest=" + changed.Digest
 	h.expect(signed(platform.ProfessionalServicesService, suffix), 200, "")
+	version := int64(h.count("SELECT version FROM ownership_records WHERE property_id=$1 AND is_primary", p.ID))
+	line := changed.Lines[2]
+	eq := line.Equipment
+	ref := domainkit.ProjectHireRef{Grant: grant.ID, Contract: grant.Contract, Line: line.ID, Digest: schedule.Digest}
+	terms := domainkit.ManagedTerms{SourceVersion: version, Listing: eq.Listing, Revision: eq.Revision, Amount: line.Ceiling, Currency: "NGN", Deadline: eq.Deadline, Start: &eq.Start, Duration: 1, RentalTax: eq.Tax, RentalDeposit: eq.Deposit, ProjectHire: &ref}
+	request := domainkit.SupplyInput{Property: p.ID, Action: domainkit.ManagedRental, Terms: terms}
+	h.expect(h.post(o, "/supply/orders", request), 409, "")
+	ref.Digest = changed.Digest
+	request.Terms.Duration++
+	h.expect(h.post(o, "/supply/orders", request), 409, "")
+	request.Terms = terms
+	hire := h.post(o, "/supply/orders", request)
+	h.expect(hire, 201, "")
+	var order domainkit.SupplyOrder
+	hire.data(t, &order)
+	h.expect(h.post(o, "/supply/orders", request), 409, "")
+	h.expect(h.post(o, "/supply/orders/"+order.ID.String()+"/authorize", domainkit.SupplyReview{Version: 1, Action: "AUTHORIZE", Digest: order.Digest}), 200, "")
+	readHire := func() result {
+		return h.do(call{method: "GET", path: internal + "/managed-supply/" + order.ID.String(), as: platform.ArtisanService})
+	}
+	h.expect(readHire(), 200, "")
 	if h.count("SELECT count(*) FROM owner_project_schedule_history WHERE grant_id=$1 AND schedule->>'digest'=$2 AND replaced_by=$3", grant.ID, schedule.Digest, changed.Digest) != 1 {
 		t.Fatal("missing history")
 	}
 	h.expect(h.post(o, path+"/revoke", map[string]any{"version": grant.Version, "digest": grant.Digest, "reason": "Scope withdrawn"}), 200, "")
+	h.expect(readHire(), 409, "")
 	h.expect(signed(platform.ProfessionalServicesService, ""), 409, "")
 	h.expect(signed(platform.ProfessionalServicesService, suffix), 409, "")
 }

@@ -8,7 +8,23 @@ import (
 	"github.com/go-chi/chi/v5"
 	"net/http"
 	"net/url"
+	"strings"
+	"time"
 )
+
+func (s *svc) relatedProducts(w http.ResponseWriter, r *http.Request) {
+	var links struct {
+		Product string `json:"product_id"`
+		Version int64  `json:"product_version"`
+		Items   []struct {
+			ID      string `json:"id"`
+			Kind    string `json:"kind"`
+			Version int64  `json:"version"`
+			Title   string `json:"title"`
+		} `json:"items"`
+	}
+	s.readDirectory(w, r, "products", &links, nil, nil, "")
+}
 
 func (s *svc) catalogueProducts(w http.ResponseWriter, r *http.Request) {
 	s.directory(w, r, "products", &domainkit.PublicProduct{}, &domainkit.ProductResults{}, []string{"q", "region", "category_key", "category_type_id", "brand", "condition", "collection", "mode", "in_stock", "min_price_minor", "max_price_minor", "min_rating", "cursor", "limit"})
@@ -41,6 +57,9 @@ func (s *svc) readDirectory(w http.ResponseWriter, r *http.Request, kind string,
 			return
 		}
 		path += "/" + id.String()
+		if kind == "products" && strings.HasSuffix(r.URL.Path, "/related") {
+			path += "/related"
+		}
 		data = detail
 	} else {
 		for _, key := range keys {
@@ -68,11 +87,38 @@ func (s *svc) readDirectory(w http.ResponseWriter, r *http.Request, kind string,
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
+	// The source sorts each keyset page by listing ID, with no paid
+	// positions. Price, stock and capacity still require a fresh selection.
+	meta := directorySnapshot{ReadAt: time.Now().UTC(), Order: "ID_ASC", Recheck: true}
+	switch v := data.(type) {
+	case *domainkit.ProductResults:
+		data = struct {
+			*domainkit.ProductResults
+			directorySnapshot
+		}{v, meta}
+	case *domainkit.ServiceResults:
+		data = struct {
+			*domainkit.ServiceResults
+			directorySnapshot
+		}{v, meta}
+	case *domainkit.StorefrontResults:
+		data = struct {
+			*domainkit.StorefrontResults
+			directorySnapshot
+		}{v, meta}
+	}
 	domainkit.Data(w, http.StatusOK, data)
 }
 
+type directorySnapshot struct {
+	ReadAt    time.Time `json:"retrieved_at"`
+	Order     string    `json:"sort_order"`
+	Sponsored bool      `json:"sponsored_placements"`
+	Recheck   bool      `json:"requires_recheck"`
+}
+
 func (s *svc) storefronts(w http.ResponseWriter, r *http.Request) {
-	s.directory(w, r, "storefronts", &domainkit.Storefront{}, &domainkit.StorefrontResults{}, []string{"q", "cursor", "role", "category_key", "region", "category_type_id", "collection", "limit"})
+	s.directory(w, r, "storefronts", &domainkit.Storefront{}, &domainkit.StorefrontResults{}, []string{"q", "cursor", "role", "category_key", "region", "category_type_id", "collection", "min_capacity", "min_rating", "limit"})
 }
 
 func (s *svc) directoryImage(kind string) http.HandlerFunc {

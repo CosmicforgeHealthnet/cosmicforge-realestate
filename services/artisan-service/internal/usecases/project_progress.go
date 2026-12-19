@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"net/http"
+	"reflect"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -48,7 +49,16 @@ func (s *svc) projectProgress(w http.ResponseWriter, r *http.Request) {
   LEFT JOIN project_supplier_invoices i ON i.order_id=o.id
   LEFT JOIN project_invoice_matches m ON m.invoice_id=i.id
   WHERE b.request_id=p.id AND o.expired_at IS NULL
- ) a WHERE p.contract_id=$1 LIMIT 101`, id, g.Source, g.ID, g.Contractor, g.Inspector, plan.Digest, plan.Version)
+ ) a WHERE p.contract_id=$1
+ UNION ALL
+ SELECT h.line_id,h.item,
+ CASE WHEN h.source_domain<>$2 OR h.grant_id<>$3 OR h.contractor<>$4 OR h.inspector<>$5 OR h.digest<>$6 OR h.boq_version<>$7 THEN 'MISMATCH'
+ WHEN o.request_id IS NOT NULL THEN 'DOCUMENTED'
+ WHEN b.state IN ('CANCELLED','EXPIRED','DISPUTED','REVIEW','CLOSED','OVERDUE','BREAKDOWN') THEN 'DISCREPANCY'
+ ELSE 'EQUIPMENT_ACTIVE' END, 0,0,0
+ FROM project_equipment_hires h JOIN vendor_rentals b ON b.id=h.request_id
+ LEFT JOIN project_equipment_outcomes o ON o.request_id=h.request_id
+ WHERE h.contract_id=$1 LIMIT 101`, id, g.Source, g.ID, g.Contractor, g.Inspector, plan.Digest, plan.Version)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return
@@ -76,7 +86,7 @@ func (s *svc) projectProgress(w http.ResponseWriter, r *http.Request) {
 	for _, line := range plan.Lines {
 		status := domainkit.ProjectLineProgress{Line: line.ID, State: "UNREQUESTED"}
 		if entry, ok := byLine[line.ID]; ok {
-			if entry.item != line {
+			if !reflect.DeepEqual(entry.item, line) {
 				domainkit.Fail(w, r, staleProject())
 				return
 			}

@@ -13,7 +13,6 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -24,42 +23,6 @@ func (s *svc) projectEvent(ctx context.Context, id ids.ID, state string, version
 		return domainkit.Change{}, e
 	}
 	return domainkit.Change{Status: status, Body: body, Events: []events.Envelope{ev}, Audit: &audit.Event{Action: "project." + strings.ToLower(state), TargetType: "project_supply", TargetID: id}}, nil
-}
-
-func (s *svc) acceptProject(w http.ResponseWriter, r *http.Request) {
-	var input struct {
-		Source platform.Domain `json:"source_domain"`
-		Grant  ids.ID          `json:"grant_id"`
-		Digest string          `json:"digest"`
-	}
-	var g domainkit.ProjectGrant
-	var proofs projectProofs
-	pre := func(ctx context.Context) error {
-		var e error
-		g, e = s.projectGrant(ctx, input.Source, input.Grant)
-		if e != nil {
-			return e
-		}
-		if g.Contractor != domainkit.ActorID(ctx) || input.Digest != g.Digest {
-			return projectDenied()
-		}
-		proofs, e = s.projectProfiles(ctx, g)
-		return e
-	}
-	s.rt.CommandWithPre(w, r, "project.accept", &input, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		if e := proofs.check(ctx, tx, g); e != nil {
-			return domainkit.Change{}, e
-		}
-		tag, e := tx.Exec(ctx, `INSERT INTO professional_supply_contracts(id,source_domain,grant_id,project_id,property_id,contractor,inspector,grant_terms,grant_digest,expires_at,state)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'ACCEPTED') ON CONFLICT DO NOTHING`, g.Contract, g.Source, g.ID, g.Project, g.Property, g.Contractor, g.Inspector, g, g.Digest, g.Expires)
-		if e != nil {
-			return domainkit.Change{}, e
-		}
-		if tag.RowsAffected() != 1 {
-			return domainkit.Change{}, projectChanged()
-		}
-		return s.projectEvent(ctx, g.Contract, "ACCEPTED", 1, 201)
-	})
 }
 
 func (s *svc) projectContracts(w http.ResponseWriter, r *http.Request) {
@@ -193,4 +156,46 @@ func (s *svc) projectAction(review bool) http.HandlerFunc {
 			return s.projectEvent(ctx, id, state, input.Version+1, 200)
 		})
 	}
+}
+
+// Pending review references contain no BOQ prices or contact information.
+// Opening the evidence and acting on it still require live project authority.
+func (s *svc) inspectionRequests(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	actor := domainkit.ActorID(ctx)
+	proof, e := s.projectCredential(ctx, actor, "INSPECTOR")
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	var before *ids.ID
+	if cursor := r.URL.Query().Get("before"); cursor != "" {
+		id, err := ids.ParseV7(cursor)
+		if err != nil {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Invalid inspection cursor."))
+			return
+		}
+		before = &id
+	}
+	rows, e := s.rt.Pool.Query(ctx, `SELECT jsonb_build_object('contract_id',c.id,'version',c.version,
+ 'kind',CASE WHEN c.state='PROPOSED' THEN 'BOQ' ELSE 'HANDOVER' END,
+ 'digest',CASE WHEN c.state='PROPOSED' THEN b.digest ELSE h.digest END)
+ FROM professional_supply_contracts c
+ JOIN professional_profiles i ON i.account_id=c.inspector AND i.verification_id=$2 AND i.state='VERIFIED' AND i.expires_at>clock_timestamp()
+ JOIN professional_supply_boq b ON b.contract_id=c.id AND b.revision=c.boq_version
+ LEFT JOIN LATERAL(SELECT state,digest FROM professional_supply_handovers WHERE contract_id=c.id ORDER BY version DESC LIMIT 1) h ON true
+ WHERE c.inspector=$1 AND c.expires_at>clock_timestamp() AND ($3::uuid IS NULL OR c.id<$3)
+ AND (c.state='PROPOSED' OR (c.state='APPROVED' AND h.state='PROPOSED'))
+ ORDER BY c.id DESC LIMIT 50`, actor, proof, before)
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	items, e := pgx.CollectRows(rows, pgx.RowTo[json.RawMessage])
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": items})
 }

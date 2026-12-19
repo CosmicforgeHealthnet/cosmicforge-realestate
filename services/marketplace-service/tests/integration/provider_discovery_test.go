@@ -80,6 +80,9 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 			item["scope"] = "Fit a wall"
 			item["service_type_id"] = ids.MustParse("4dd8c099-e728-50cd-b421-e90043e61ae7")
 		case "storefronts":
+			if q.Get("min_rating") != "2" || q.Get("min_capacity") != "3" {
+				t.Error("profile filters lost")
+			}
 			if q.Get("role") != "VENDOR" || q.Get("category_type_id") != typ.String() {
 				t.Error(q)
 			}
@@ -122,12 +125,15 @@ func TestMarketplaceProviderDiscovery(t *testing.T) {
 	for name, filter := range map[string]string{
 		"products":    "min_rating=4&min_price_minor=10&max_price_minor=20&in_stock=true&mode=READY_STOCK&category_type_id=" + typ.String(),
 		"services":    "min_capacity=2&skill=fitting&min_rating=3&available=true&service_type_id=4dd8c099-e728-50cd-b421-e90043e61ae7",
-		"storefronts": "role=VENDOR&category_type_id=" + typ.String()} {
+		"storefronts": "role=VENDOR&min_rating=2&min_capacity=3&category_type_id=" + typ.String()} {
 		r := k.Actor(ids.Nil, "GET", "/catalogue/"+name+"?q=wall+fitting&limit=1&collection=Finishing&workspace_id=hidden&cursor="+cursor.String()+"&"+filter, "", nil)
 		if r.Status != 200 || strings.Contains(string(r.Raw), "private") || strings.Contains(string(r.Raw), "stock_cost") || strings.Contains(string(r.Raw), "workspace_id") {
 			t.Fatal(name, r.Status, string(r.Raw))
 		}
 		page := r.Data()
+		if page["sort_order"] != "ID_ASC" || page["retrieved_at"] == nil || page["sponsored_placements"] != false || page["requires_recheck"] != true {
+			t.Fatal("missing search disclosure", name)
+		}
 		if page["next_cursor"] != id.String() || page["category_facets"].([]any)[0].(map[string]any)["count"] != float64(8) {
 			t.Fatal(page)
 		}
