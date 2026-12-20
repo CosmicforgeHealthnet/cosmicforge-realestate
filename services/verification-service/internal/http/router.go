@@ -90,7 +90,7 @@ func NewRouter(cfg Config) http.Handler {
 	cfg.Health.Register(r)
 
 	r.Route("/internal/v1", func(r chi.Router) {
-		r.Use(serviceauth.Authenticate(cfg.Verifier, serviceauth.HeaderAuthorization))
+		r.Use(serviceauth.Authenticate(cfg.Verifier, serviceauth.HeaderAuthorization), requireOriginDelegation)
 		r.With(serviceauth.Require(h.policy, CapCreate)).Post("/verifications", h.create)
 		r.With(serviceauth.Require(h.policy, CapRead)).Get("/verifications", h.listBySubject)
 		r.With(serviceauth.Require(h.policy, CapRead)).Get("/verifications/{verification_id}", h.get)
@@ -119,6 +119,24 @@ func NewRouter(cfg Config) http.Handler {
 		r.Post("/{provider}/callbacks", h.callback)
 	})
 	return r
+}
+
+// requireOriginDelegation runs before the idempotency store can claim or
+// replay a command under an actor. A registered host account does not
+// substitute for the original subject authority. Workers may omit actors.
+func requireOriginDelegation(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p, ok := serviceauth.PrincipalFrom(r.Context())
+		if !ok {
+			httpx.WriteError(w, r, apperrors.AuthenticationRequired())
+			return
+		}
+		if p.Delegation.ActorDomain == platform.DomainPropertyOperations {
+			httpx.WriteError(w, r, apperrors.PermissionDenied("A Property Operations actor cannot delegate verification authority."))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func requireActor(next http.Handler) http.Handler {

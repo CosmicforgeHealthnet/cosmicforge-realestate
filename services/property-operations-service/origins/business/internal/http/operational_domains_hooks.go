@@ -660,6 +660,9 @@ func (h *Handler) internalDataRoomAuthorization(w http.ResponseWriter, r *http.R
 		reply(w, r, 0, nil, apperrors.PermissionDenied("Signed Media & Document or Professional Services service and organisation required."))
 		return
 	}
+	if h.professionalAppointmentGrant(w, r, p, id) {
+		return
+	}
 	rec, e := opsGet[OpsRecord](r.Context(), h.Auth.Service.Pool, "data_room_grants", p.Delegation.OrganizationID, id)
 	if e != nil {
 		reply(w, r, 0, nil, e)

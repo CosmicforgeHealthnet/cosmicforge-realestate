@@ -392,7 +392,7 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 			"PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS", string(sourceTrust),
 			"USER_TOKEN_KEY_ID", keys.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(keys.priv),
 		}
-		for _, caller := range []platform.Service{platform.PropertyManagerService, platform.MarketplaceService, platform.ArtisanService} {
+		for _, caller := range []platform.Service{platform.PropertyManagerService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService} {
 			extra[caller] = append(extra[caller], "PROPERTY_OPERATIONS_SERVICE_URL", p.internal[platform.PropertyOperationsService])
 		}
 	}

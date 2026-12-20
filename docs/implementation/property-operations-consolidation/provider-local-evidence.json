@@ -1,0 +1,56 @@
+{
+  "baseline_sha": "12ede77a2df4c784309bd038a1b513e91fbe387f",
+  "scope": "LOCAL_DEVELOPMENT",
+  "runs": [
+    {
+      "id": "candidate-process",
+      "artifact": "process-compatibility-rehearsal.md",
+      "tests": {
+        "TestCrossPlatformBootsEveryOwningService": "tests/e2e/cross_platform_test.go",
+        "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
+        "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go"
+      }
+    },
+    {
+      "id": "retained-origin-suites",
+      "artifact": "provider-evidence.md",
+      "tests": {
+        "TestBusinessExpiredSupplyGrant": "services/business-operations-service/tests/integration/supply_orders_test.go",
+        "TestBusinessManagedSupply": "services/business-operations-service/tests/integration/managed_supply_test.go",
+        "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
+        "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
+        "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
+        "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
+        "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": "services/business-operations-service/tests/integration/contracts_test.go",
+        "TestBusinessRentalApproval": "services/business-operations-service/tests/integration/supply_orders_test.go",
+        "TestBusinessSupplyOrder": "services/business-operations-service/tests/integration/supply_orders_test.go",
+        "TestBusinessSupplyVisit": "services/business-operations-service/tests/integration/supply_visit_test.go",
+        "TestBusinessWholesalePurchase": "services/business-operations-service/tests/integration/supply_orders_test.go",
+        "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/individual-owner-service/tests/integration/delegated_commands_test.go",
+        "TestMaintenanceInsurerReferral": "services/individual-owner-service/tests/integration/maintenance_payers_test.go",
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestMaintenanceSharedPayer": "services/individual-owner-service/tests/integration/maintenance_payers_test.go",
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+        "TestOwnerExpiredSupplyGrant": "services/individual-owner-service/tests/integration/supply_orders_test.go",
+        "TestOwnerManagedSupply": "services/individual-owner-service/tests/integration/managed_supply_test.go",
+        "TestOwnerProjectAuthority": "services/individual-owner-service/tests/integration/project_authority_test.go",
+        "TestOwnerProjectHandover": "services/individual-owner-service/tests/integration/project_authority_test.go",
+        "TestOwnerRFQ": "services/individual-owner-service/tests/integration/supply_rfqs_test.go",
+        "TestOwnerRentalApproval": "services/individual-owner-service/tests/integration/supply_orders_test.go",
+        "TestOwnerReturnAuthorization": "services/individual-owner-service/tests/integration/supply_payment_test.go",
+        "TestOwnerServiceConsentAndAmendment": "services/individual-owner-service/tests/integration/service_consent_test.go",
+        "TestOwnerSupplyInvoice": "services/individual-owner-service/tests/integration/supply_payment_test.go",
+        "TestOwnerSupplyOrder": "services/individual-owner-service/tests/integration/supply_orders_test.go",
+        "TestOwnerSupplyVisit": "services/individual-owner-service/tests/integration/supply_visit_test.go",
+        "TestPartnerArtisanAssetHistory": "services/business-operations-service/tests/integration/partner_contracts_test.go",
+        "TestPartnerArtisanPreventiveMaintenance": "services/business-operations-service/tests/integration/partner_contracts_test.go",
+        "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": "services/business-operations-service/tests/integration/partner_contracts_test.go",
+        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant": "services/business-operations-service/tests/integration/partner_contracts_test.go",
+        "TestProfessionalAppointmentDueDiligence": "services/individual-owner-service/tests/integration/maintenance_test.go",
+        "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go"
+      }
+    }
+  ]
+}

@@ -37,16 +37,22 @@ const Role = "PROFESSIONAL"
 const Consumer = "professional-services-service-business-practice"
 
 type svc struct {
-	rt       *domainkit.Runtime
-	verify   *httpx.Client
-	provider *httpx.Client
+	canonical bool
+	rt        *domainkit.Runtime
+	verify    *httpx.Client
+	provider  *httpx.Client
 }
 
 // New composes the professional-services service.
-func New(rt *domainkit.Runtime) domainkit.App {
-	s := &svc{rt: rt}
+func New(rt *domainkit.Runtime) domainkit.App { return newPractice(rt, false) }
+
+func newPractice(rt *domainkit.Runtime, canonical bool) domainkit.App {
+	s := &svc{rt: rt, canonical: canonical}
 	if rt.Accounts != nil {
 		rt.Accounts.DefaultRoles = []string{Role}
+	}
+	if rt.Cfg.Loader == nil || rt.Cfg.Identity == nil {
+		return s.app()
 	}
 	if url := rt.Cfg.Loader.String("VERIFICATION_SERVICE_URL", ""); url != "" && rt.Cfg.Identity.Signer != nil {
 		c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.VerificationService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3})
@@ -462,7 +468,7 @@ func (s *svc) appointmentAction(action string) http.HandlerFunc {
 				body["evidence_refs"] = []ids.ID{*in.ReportReference}
 				body["attributes"] = map[string]any{"professional_verification_reference": ref}
 			}
-			_, err = s.rt.PartnerTransition(ctx, a.OrganisationID, "professional_appointment", a.BusinessAppointmentID, domainkit.ActorID(ctx), "professional:"+a.ID.String()+":"+action, body)
+			err = s.reportAction(ctx, a.OrganisationID, "professional_appointment", a.BusinessAppointmentID, a.PropertyID, "professional:"+a.ID.String()+":"+action, spec.to, body)
 			return err
 		}
 		s.rt.CommandWithPre(w, r, "appointment."+strings.ToLower(action), &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
@@ -502,7 +508,7 @@ func (s *svc) addFinding(w http.ResponseWriter, r *http.Request) {
 	}
 	var in findingInput
 	var a Appointment
-	var record domainkit.BusinessOps
+	var record professionalRecord
 	key := r.Header.Get("Idempotency-Key")
 	pre := func(ctx context.Context) error {
 		var err error
@@ -523,6 +529,9 @@ func (s *svc) addFinding(w http.ResponseWriter, r *http.Request) {
 			map[string]any{"account_id": domainkit.ActorID(ctx), "finding_key": "pf-" + key, "kind": in.Kind, "title": in.Title, "evidence_refs": in.EvidenceRefs, "professional_verification_reference": ref, "reason": "Professional finding via professional-services-service"}, &record); err != nil {
 			return err
 		}
+		if s.canonical && !s.matchesFinding(ctx, record, a, in, key, ref) {
+			return apperrors.Unavailable("The source did not confirm this finding and evidence.")
+		}
 		if record.ID.IsZero() {
 			return apperrors.Unavailable("Business Operations returned no finding record.")
 		}
@@ -530,8 +539,17 @@ func (s *svc) addFinding(w http.ResponseWriter, r *http.Request) {
 	}
 	s.rt.CommandWithPre(w, r, "appointment.finding", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		fid := ids.New()
-		if _, err := tx.Exec(ctx, `INSERT INTO findings(id,appointment_id,business_finding_id,kind,title,evidence_refs,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (business_finding_id) DO NOTHING`, fid, a.ID, record.ID, in.Kind, in.Title, in.EvidenceRefs, domainkit.ActorID(ctx)); err != nil {
+		tag, err := tx.Exec(ctx, `INSERT INTO findings(id,appointment_id,business_finding_id,kind,title,evidence_refs,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (business_finding_id) DO NOTHING`, fid, a.ID, record.ID, in.Kind, in.Title, in.EvidenceRefs, domainkit.ActorID(ctx))
+		if err != nil {
 			return domainkit.Change{}, err
+		}
+		if tag.RowsAffected() != 1 {
+			if err = tx.QueryRow(ctx, `SELECT id FROM findings WHERE appointment_id=$1 AND business_finding_id=$2 AND kind=$3 AND title=$4 AND evidence_refs=$5 AND created_by=$6`, a.ID, record.ID, in.Kind, in.Title, in.EvidenceRefs, domainkit.ActorID(ctx)).Scan(&fid); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					err = apperrors.Conflict("FINDING_CHANGED", "Business returned a different finding.")
+				}
+				return domainkit.Change{}, err
+			}
 		}
 		return domainkit.Change{Status: http.StatusCreated, Body: map[string]any{"finding_id": fid, "business_finding_id": record.ID, "state": record.State},
 			Audit: &audit.Event{Action: "appointment.finding_recorded", TargetType: "appointment", TargetID: a.ID, Metadata: map[string]any{"business_finding_id": record.ID}}}, nil
@@ -554,8 +572,13 @@ func (s *svc) documentAuthorization(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	path := "/data-room-grants/" + grant.String() + "/authorization?account_id=" + domainkit.ActorID(r.Context()).String()
+	if s.canonical {
+		s.appointmentAuthorization(w, r, a, grant, path)
+		return
+	}
 	var out map[string]any
-	if err = s.rt.CallBusiness(r.Context(), a.OrganisationID, http.MethodGet, "/data-room-grants/"+grant.String()+"/authorization?account_id="+domainkit.ActorID(r.Context()).String(), "", nil, &out); err != nil {
+	if err = s.rt.CallBusiness(r.Context(), a.OrganisationID, http.MethodGet, path, "", nil, &out); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
@@ -665,7 +688,7 @@ func (s *svc) certificationAction(action string) http.HandlerFunc {
 				}
 				body["evidence_refs"] = in.EvidenceRefs
 			}
-			_, err = s.rt.PartnerTransition(ctx, c.OrganisationID, "progress_certification", c.BusinessCertificationID, domainkit.ActorID(ctx), "professional-cert:"+c.ID.String()+":"+action, body)
+			err = s.reportAction(ctx, c.OrganisationID, "progress_certification", c.BusinessCertificationID, c.DevelopmentID, "professional-cert:"+c.ID.String()+":"+action, spec.to, body)
 			return err
 		}
 		s.rt.CommandWithPre(w, r, "certification."+strings.ToLower(action), &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {

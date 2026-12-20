@@ -44,17 +44,32 @@ On 20 December 2026 a local comparison of the files below matched each retained 
 
 ## Evidence scope
 
-The local process snapshot uses synthetic records and test-only keys. Signed HTTP requests check service identity within the fixture. The local run record is unsigned, has no deployment provenance and does not attest the final commit. The process binaries were compiled before the additional internal Verification delegation guard. The coordinated Windows rehearsal used PostgreSQL 18, JetStream, Redis and provider doubles. `TestCrossPlatformBootsEveryOwningService` passed in 23.01 seconds and `TestVendorArtisanPublicRouteCompatibility` passed in 765.67 seconds. The manager fault-injection fixture required a corresponding change to both guarded endpoints. It needs separate rerun evidence. Final CI must run against the exact release revision and bind its process results and candidate artifacts to that revision.
+The local process snapshot uses synthetic records and test-only keys. Signed HTTP requests check service identity within the fixture. The local run record is unsigned, has no deployment provenance and does not attest the final commit. The process binaries were compiled before the additional internal Verification delegation guard. The coordinated Windows rehearsal used PostgreSQL 18, JetStream, Redis and provider doubles. `TestCrossPlatformBootsEveryOwningService` passed in 23.01 seconds and `TestVendorArtisanPublicRouteCompatibility` passed in 765.67 seconds. The corrected Manager fault-injection fixture used one shared proxy URL and passed in 79.28 seconds. It verified restoration by signed readback after restart and one confirmed refund against the original instrument. Final CI must run against the exact release revision and bind its process results and candidate artifacts to that revision.
 
 ## Fixture coverage
+
+On 20 December 2026 from 05:45 to 05:47 CET, 34 top-level Go tests passed with no skips on a Windows working copy. These focused runs used `go test -count=1 -v`, one compiler, required integration tests and a private PostgreSQL 18 cluster. Race instrumentation was off. The cluster stopped after verification.
+
+| Test target | Passed | Reported package time |
+| --- | ---: | ---: |
+| Admin use cases | 1 | 0.215 s |
+| Notification integration | 2 | 1.067 s |
+| Media integration | 5 | 2.967 s |
+| Verification integration | 8 | 4.366 s |
+| Payment integration | 14 | 13.759 s |
+| Owner payment adapter | 1 | 0.426 s |
+| Business payment adapter | 1 | 0.147 s |
+| Business verification adapter | 2 | 0.192 s |
+
+The auxiliary result counter initially included the five nested Payment schedule cases. The Go package passed in that run. Recounting only top-level tests and repeating the Payment package confirmed all 14 passed in 14.402 seconds.
 
 The following tests exercise the boundaries using temporary databases, signed loopback HTTP or controlled provider doubles. Service-level checks cannot establish migrated ledger balance equality or certify a cutover.
 
 | Boundary | Focused tests |
 | --- | --- |
 | Origin adapters | `TestWalletRegistrationSignedHTTPAdapter`, `TestExistingPaymentHTTPContractRequiresIdentityAndPropagatesContext`, `TestAuthenticatedBusinessContract`, `TestCapacityAssertionBinding` |
-| Payment caller, account and policy | `TestPropertyOriginWalletAuthority`, `TestPropertyOriginWalletCollision`, `TestOwnerSourceAuthorityReadContract`, `TestPropertyHostHasNoFinancialPolicyEntitlement`, Admin `TestPropertyOriginEvidenceServices` |
+| Payment caller, account and policy | `TestPropertyOriginWalletAuthority`, `TestPropertyOriginWalletCollision`, `TestOwnerSourceAuthorityReadContract`, `TestPropertyHostHasNoFinancialPolicyEntitlement`, `TestVerifiedPayoutReferenceReadEligibility`, `TestPolicyEffectiveDeactivationAndRentFixedSchedules`, `TestRemedyPolicyEvidenceAndDecisionAuthority`, Admin `TestPropertyOriginEvidenceServices` |
 | Personal and company purchases | `TestIndividualSupplyInvoice`, `TestBusinessSupplyInvoice`, `TestBusinessRentalInvoice`, `TestBusinessWholesaleInvoice` |
 | Unknown outcomes and recovery | `TestRoutingAndUnknownOutcomeNeverRecharges`, `TestLifecyclePayoutUnknownReservationReadbackAndRace`, `TestRefundUnknownPartialCapsAndSingleSubmission` |
-| Verification | `TestPropertyOriginCaseIsolation`, `TestVerificationRejectsHostDelegationBeforeIdempotency`, `TestCallerAllowList`, `TestEvidenceValidationCrossServiceCall`, `TestFinancialAttestationFollowsTheVerification`, `TestExpiryAndReverify` |
-| Private records | `TestPropertyOriginMediaIsolation`, `TestAccessPolicyChange`, `TestPropertyOriginRecipientIsolation`, `TestRecipientIsolationAndCallerPolicy` |
+| Verification | `TestPropertyOriginCaseIsolation`, `TestVerificationRejectsHostDelegationBeforeIdempotency`, `TestCallerAllowList`, `TestEvidenceValidationCrossServiceCall`, `TestFinancialAttestationFollowsTheVerification`, `TestExpiryAndReverify`, `TestPublicEndpointsOnlyViaGatewayForOwnSubject`, `TestOperatingCapacityTypeBoundToCapacityCode` |
+| Private records | `TestPropertyOriginMediaIsolation`, `TestAccessPolicyChange`, `TestAccessControl`, `TestCaseEvidenceAccess`, `TestPublicUploadViaGateway`, `TestPropertyOriginRecipientIsolation`, `TestRecipientIsolationAndCallerPolicy` |

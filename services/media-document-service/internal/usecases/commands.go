@@ -47,7 +47,7 @@ var (
 
 // ValidateInitiate checks the request and that p may create media for the owner.
 func (s *Service) ValidateInitiate(p domain.Principal, in *InitiateInput) error {
-	if !platform.KnownDomain(string(in.Owner.Domain)) || !ownerType.MatchString(in.Owner.Type) || in.Owner.ID.ValidateV7() != nil {
+	if !domain.SupportsOwnerDomain(in.Owner.Domain) || !ownerType.MatchString(in.Owner.Type) || in.Owner.ID.ValidateV7() != nil {
 		return apperrors.InvalidRequest("owner must have a known owner_domain, an uppercase owner_type and a UUIDv7 owner_id.")
 	}
 	policy, ok := s.opts.Policies[in.Class]
@@ -392,12 +392,12 @@ func (s *Service) SetPolicyTx(ctx context.Context, tx pgx.Tx, p domain.Principal
 		params := db.InsertGrantParams{CaseID: g.CaseID, ExpiresAt: g.ExpiresAt, PolicyID: ids.New(), MediaID: id, GranteeType: g.GranteeType, GrantedByService: string(p.Service), CreatedAt: now}
 		switch g.GranteeType {
 		case "SERVICE":
-			if !platform.KnownService(g.Service) {
+			if !domain.SupportsGrantService(g.Service) {
 				return PolicyView{}, apperrors.InvalidRequest("grant service must be a known platform service.")
 			}
 			params.GranteeService = &g.Service
 		case "ACTOR":
-			if !platform.KnownDomain(string(g.Domain)) || g.ActorID.ValidateV7() != nil {
+			if !domain.SupportsOwnerDomain(g.Domain) || g.ActorID.ValidateV7() != nil {
 				return PolicyView{}, apperrors.InvalidRequest("actor grants need a known domain and a UUIDv7 actor_id.")
 			}
 			d := string(g.Domain)

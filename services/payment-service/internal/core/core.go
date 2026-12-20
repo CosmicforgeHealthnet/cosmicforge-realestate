@@ -40,15 +40,25 @@ func Caller(ctx context.Context) (serviceauth.Principal, error) {
 	if !ok {
 		return p, apperrors.AuthenticationRequired()
 	}
+	// The host name is routable but has no wallet or evidence mandate.
+	// Delegating its account through the gateway cannot substitute for a
+	// signed origin actor either.
+	if p.Service == platform.PropertyOperationsService || p.Delegation.ActorDomain == platform.DomainPropertyOperations {
+		return serviceauth.Principal{}, Fail(403, "SOURCE_NOT_AUTHORIZED")
+	}
 	return p, nil
 }
+
+// FinancialDomain only accepts account authorities with provisionable roles.
+func FinancialDomain(d platform.Domain) bool { return len(roles[string(d)]) != 0 }
+
 func DomainCaller(ctx context.Context, domain string) error {
 	p, e := Caller(ctx)
 	if e != nil {
 		return e
 	}
 	owner, ok := platform.ServiceForDomain(platform.Domain(domain))
-	if !ok || owner != p.Service || domain == "admin" {
+	if !ok || owner != p.Service || !FinancialDomain(platform.Domain(domain)) {
 		return Fail(403, "SOURCE_NOT_AUTHORIZED")
 	}
 	return nil

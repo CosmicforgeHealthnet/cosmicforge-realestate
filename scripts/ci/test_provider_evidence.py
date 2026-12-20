@@ -6,6 +6,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+if __package__:
+    from .provider_candidate_cases import CandidateEvidenceTest  # noqa: F401
+else:
+    from provider_candidate_cases import CandidateEvidenceTest  # noqa: F401
+
 MODULE = runpy.run_path(str(Path(__file__).with_name("provider-evidence.py")))
 
 

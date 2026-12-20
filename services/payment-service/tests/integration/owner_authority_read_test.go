@@ -20,7 +20,7 @@ func TestOwnerSourceAuthorityReadContract(t *testing.T) {
 	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
-	for _, svc := range []platform.Service{platform.IndividualOwnerService, platform.PropertyManagerService} {
+	for _, svc := range []platform.Service{platform.IndividualOwnerService, platform.PropertyManagerService, platform.BusinessOperationsService, platform.PropertyOperationsService} {
 		key := testkit.SigningKey(t, string(svc))
 		if e := registry.Add(svc, key.KID, key.PublicKey()); e != nil {
 			t.Fatal(e)
@@ -52,8 +52,10 @@ func TestOwnerSourceAuthorityReadContract(t *testing.T) {
 	if w := call(platform.IndividualOwnerService); w.Code != http.StatusOK {
 		t.Fatalf("original issuer cannot read approved authority: HTTP %d", w.Code)
 	}
-	if w := call(platform.PropertyManagerService); w.Code != http.StatusForbidden {
-		t.Fatalf("unrelated source can inspect authority: HTTP %d", w.Code)
+	for _, other := range []platform.Service{platform.PropertyManagerService, platform.BusinessOperationsService, platform.PropertyOperationsService} {
+		if w := call(other); w.Code != http.StatusForbidden {
+			t.Fatalf("%s can inspect Owner authority: HTTP %d", other, w.Code)
+		}
 	}
 	if w := call(""); w.Code != http.StatusUnauthorized {
 		t.Fatalf("unsigned read: HTTP %d", w.Code)

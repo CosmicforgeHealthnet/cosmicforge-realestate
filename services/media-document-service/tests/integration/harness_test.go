@@ -96,6 +96,7 @@ type harness struct {
 }
 
 var callers = []platform.Service{
+	platform.BusinessOperationsService, platform.PropertyOperationsService,
 	platform.APIGateway, platform.IndividualOwnerService, platform.ArtisanService, platform.AdminService,
 	platform.MarketplaceService, platform.VerificationService, platform.NotificationService,
 }

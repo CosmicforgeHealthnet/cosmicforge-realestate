@@ -769,7 +769,7 @@ func (s *Service) approveMaintenance(ctx context.Context, subj authz.Subject, id
 		var perm db.ManagerPermission
 		if assignment != nil {
 			// Refresh authority after taking the same monthly spend lock as supply commands.
-			if _, err = tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR UPDATE", *assignment); err != nil {
+			if _, err = tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR NO KEY UPDATE", *assignment); err != nil {
 				return err
 			}
 			_, perm, err = s.liveAssignmentForSource(ctx, tx, subj.ActorDomain, approver, *assignment, m.PropertyID)

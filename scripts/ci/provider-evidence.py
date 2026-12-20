@@ -10,6 +10,11 @@ import sys
 import tempfile
 import zipfile
 
+try:
+    import provider_candidate as candidate
+except ModuleNotFoundError:  # imported with python -m unittest from the repository root
+    from scripts.ci import provider_candidate as candidate
+
 REPO = "CosmicforgeHealthnet/cosmicforge-realestate"
 GATES = ("backend", "contracts", "security", "images", "structure")
 CHECK = Path(__file__).with_name("check-provider-staging.py")
@@ -19,7 +24,7 @@ def github(*args):
     return subprocess.check_output(["gh", *args], text=True, encoding="utf-8")
 
 
-def validate_manifest(sha, artifact):
+def validate_manifest(sha, artifact, consolidated=False):
     # Read configuration and catalogue inputs from the commit. Only run the
     # local checker, never executable code extracted from another revision.
     variants = ["services/artisan-service", "services/vendor-artisan-service"]
@@ -34,6 +39,10 @@ def validate_manifest(sha, artifact):
               "infrastructure/docker/staging/broker.conf",
               "infrastructure/docker/service-env/*.example",
               seed + ".json", seed + ".sha256"]
+    if consolidated:
+        if selected != ["services/vendor-artisan-service"]:
+            raise SystemExit("Expected the retained Provider component")
+        inputs.extend(candidate.INPUTS)
     archive = subprocess.check_output(
         ["git", "-c", "core.autocrlf=false", "archive", "--format=zip", sha, "--", *inputs],
         cwd=CHECK.parents[2])
@@ -42,15 +51,28 @@ def validate_manifest(sha, artifact):
         local = Path(tmp) / "scripts/ci" / CHECK.name
         local.parent.mkdir(parents=True)
         local.write_bytes(CHECK.read_bytes())
-        subprocess.run([sys.executable, str(local), str(artifact.resolve())], check=True)
+        command = [sys.executable, str(local), str(artifact.resolve())]
+        if consolidated:
+            local.with_name("provider_candidate.py").write_bytes(CHECK.with_name("provider_candidate.py").read_bytes())
+            command.extend(["--property-operations", sha])
+        subprocess.run(command, check=True)
+        return candidate.layout(Path(tmp)) if consolidated else {}
 
 
-def journey_results(sha, folder, staging_check=None):
+def journey_results(sha, folder, staging_check=None, layout=None):
     # Use the test map committed on this SHA. Never treat a matching test
     # name in a different package as coverage, or copy raw logs to the report.
     source = "docs/implementation/vendor-artisan-requirements-matrix.json"
     raw = subprocess.check_output(["git", "show", f"{sha}:{source}"], cwd=CHECK.parents[2])
     matrix = json.loads(raw)
+    extra = {}
+    audit = None
+    if layout is not None:
+        audit = candidate.LogAudit(folder, layout["backend_modules"], REPO)
+        def read_source(path):
+            return subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=CHECK.parents[2]).decode()
+        extra["retained_sources_sha256"] = candidate.verify_origins(matrix, read_source)
+        extra["matrix_sha256"] = hashlib.sha256(raw).hexdigest()
     results = {}
     timings = []
     observed = set()
@@ -70,6 +92,8 @@ def journey_results(sha, folder, staging_check=None):
         with path.open(encoding="utf-8") as lines:
             for line in lines:
                 record = json.loads(line)
+                if audit:
+                    audit.observe(path, record)
                 package = record.get("Package", "").removeprefix("github.com/" + REPO + "/")
                 test = record.get("Test")
                 if not test:
@@ -99,13 +123,21 @@ def journey_results(sha, folder, staging_check=None):
                             observed.add("role_pause")
                     if "contention=" in output:
                         timings.append(output[output.index("contention="):].strip())
+    if audit:
+        extra["test_inventories_sha256"] = audit.verify()
+
     def report(rows, expectation):
         entries = []
         for row in rows:
             tests = {}
             for test, path in row.get("test_sources", {}).items():
+                original = path
+                if audit:
+                    path = candidate.origin_source(original)
                 package = Path(path).parent.as_posix()
                 tests[test] = {"source": path, **results.get((package, test), {"result": "missing"})}
+                if path != original:
+                    tests[test]["original_source"] = original
             check = None
             if not tests and row.get("test_name") == "scripts/ci/check-provider-staging.py":
                 check = staging_check or {"source": row["test_name"], "result": "missing"}
@@ -118,7 +150,7 @@ def journey_results(sha, folder, staging_check=None):
                             "all_named_tests_passed": bool(tests) and all(t["result"] == "pass" for t in tests.values())})
         return entries
 
-    return {"journeys": report(matrix["journeys"], "acceptance"),
+    return {**extra, "journeys": report(matrix["journeys"], "acceptance"),
             "legacy_v5": report(matrix.get("legacy_v5", {}).get("rows", []), "topic"),
             "legacy_document_sha256": matrix.get("legacy_v5", {}).get("sha256"),
             "requirements": report(matrix["requirements"], "requirement"),
@@ -133,9 +165,11 @@ def journey_results(sha, folder, staging_check=None):
 
 def review_gaps(evidence):
     """Report absent observations as gaps, including when a job produced no logs."""
-    gaps = []
+    consolidated = evidence.get("profile") == candidate.PROFILE
+    gaps = candidate.gaps(evidence) if consolidated else []
     if not evidence.get("five_gates_passed"):
-        gaps.append("five successful staging workflows and twelve matching images")
+        gaps.append("five successful staging workflows and eleven consolidated images" if consolidated
+                    else "five successful staging workflows and twelve matching images")
     for group, expected in (("requirements", 428), ("journeys", 43), ("legacy_v5", 133)):
         rows = evidence.get(group, [])
         if len(rows) != expected or len({r["id"] for r in rows}) != expected:
@@ -153,7 +187,7 @@ def review_gaps(evidence):
     gaps.extend("outbox " + name for name in sorted(required - {o["service"] for o in outboxes}))
     if any(o["pending"] or o["dead"] for o in outboxes):
         gaps.append("unresolved outbox deliveries")
-    expected_logs = {f"backend-tests-{index}" for index in range(13)}
+    expected_logs = {f"backend-tests-{index}" for index in range(12 if consolidated else 13)}
     expected_logs.update(("backend-tests-e2e-platform", "backend-tests-e2e-provider"))
     gaps.extend("missing passing results from " + name for name in
                 sorted(expected_logs - set(evidence.get("passing_logs", []))))
@@ -175,6 +209,10 @@ def staging_report(evidence):
            f"**{len(gaps)} open review checks**" if gaps else "**Automated evidence checks passed**",
            "", "This report covers internal checks. Deployment and live activation require separate approval.",
            "", "## Push workflows", "", "| Workflow | Result | Attempt |", "| --- | --- | --- |"]
+    if evidence.get("profile") == candidate.PROFILE:
+        out[0] += " (Property Operations candidate)"
+        out.insert(5, "This optional profile cannot authorize promotion. The ten database owners and "
+                      "retained source paths are recorded in the accompanying JSON.\n")
     for key in GATES:
         gate = evidence["gates"][key]
         label = f"[{key}]({gate['html_url']})" if gate.get("html_url") else key
@@ -218,7 +256,13 @@ def staging_report(evidence):
     return "\n".join(out) + "\n"
 
 
-def collect(sha, folder, require_complete=False):
+def collect(sha, folder, require_complete=False, profile="legacy"):
+    if profile not in ("legacy", candidate.PROFILE):
+        raise SystemExit("Unknown evidence profile")
+    consolidated = profile == candidate.PROFILE
+    if consolidated:
+        folder = folder / profile
+        require_complete = True
     if not re.fullmatch("[0-9a-f]{40}", sha):
         raise SystemExit("Supply the full lowercase staging SHA")
     folder.mkdir(parents=True, exist_ok=True)
@@ -235,6 +279,17 @@ def collect(sha, folder, require_complete=False):
         run = max(matches, key=lambda x: (x["run_number"], x["run_attempt"]))
         gates[workflow] = {key: run[key] for key in ("id", "run_attempt", "html_url", "status", "conclusion", "updated_at")}
     evidence = {"repository": REPO, "sha": sha, "branch": "staging", "gates": gates}
+    layout = None
+    if consolidated:
+        evidence["profile"] = profile
+        checked = {}
+        for file in ("provider-evidence.py", "provider_candidate.py", CHECK.name):
+            path = "scripts/ci/" + file
+            blob = subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=CHECK.parents[2])
+            if CHECK.with_name(file).read_bytes().replace(b"\r\n", b"\n") != blob:
+                raise SystemExit("Candidate checker revision mismatch: " + file)
+            checked[path] = hashlib.sha256(blob).hexdigest()
+        evidence["checker_files_sha256"] = checked
     if gates["images"].get("conclusion") == "success":
         with tempfile.TemporaryDirectory() as tmp:
             github("run", "download", str(gates["images"]["id"]), "--repo", REPO,
@@ -243,7 +298,11 @@ def collect(sha, folder, require_complete=False):
             body = artifact.read_text(encoding="utf-8")
             if body.splitlines()[:1] != [f"# staging @ {sha}"]:
                 raise SystemExit("Image manifest has a different staging commit")
-            validate_manifest(sha, artifact)
+            if consolidated:
+                layout = validate_manifest(sha, artifact, True)
+                evidence.update(layout)
+            else:
+                validate_manifest(sha, artifact)
             reviewed = subprocess.check_output(
                 ["git", "show", f"{sha}:scripts/ci/check-provider-staging.py"], cwd=CHECK.parents[2])
             local = CHECK.read_bytes().replace(b"\r\n", b"\n")
@@ -256,12 +315,13 @@ def collect(sha, folder, require_complete=False):
             evidence["images"] = dict(line.split("=", 1) for line in body.splitlines() if line and not line.startswith("#"))
             (folder / f"{sha}.env").write_bytes(artifact.read_bytes())
     passed = all(gate["status"] == "completed" and gate.get("conclusion") == "success" for gate in gates.values())
-    evidence["five_gates_passed"] = passed and len(evidence.get("images", {})) == 12
-    if gates["backend"].get("conclusion") == "success":
+    evidence["five_gates_passed"] = passed and (set(evidence.get("images", {})) == candidate.DIGESTS if consolidated
+                                                else len(evidence.get("images", {})) == 12)
+    if gates["backend"].get("conclusion") == "success" and (not consolidated or layout is not None):
         with tempfile.TemporaryDirectory() as tmp:
             github("run", "download", str(gates["backend"]["id"]), "--repo", REPO,
                    "--pattern", "backend-tests-*", "--dir", tmp)
-            evidence.update(journey_results(sha, Path(tmp), evidence.get("staging_check")))
+            evidence.update(journey_results(sha, Path(tmp), evidence.get("staging_check"), layout))
         rows = evidence["requirements"] + evidence["journeys"] + evidence["legacy_v5"]
         evidence["unverified_checks"] = [r["id"] for r in rows if not r["reviewed_evidence_passed"]]
         evidence["incomplete_scope"] = [r["id"] for r in rows if r["status_in_reviewed_matrix"] != "DONE"]
@@ -290,5 +350,10 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--require-complete", action="store_true",
                         help="Also fail on incomplete matrix rows, missing load tests, skipped tests or undrained outboxes.")
+    parser.add_argument("--profile", choices=("legacy", candidate.PROFILE), default="legacy",
+                        help="Property Operations always requires complete, revision-bound evidence.")
     args = parser.parse_args()
-    raise SystemExit(collect(args.sha, args.output, args.require_complete))
+    try:
+        raise SystemExit(collect(args.sha, args.output, args.require_complete, args.profile))
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc

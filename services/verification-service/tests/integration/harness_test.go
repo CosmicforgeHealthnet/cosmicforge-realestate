@@ -136,7 +136,7 @@ func (c *clock) advance(d time.Duration) {
 
 var callers = []platform.Service{
 	platform.APIGateway, platform.IndividualOwnerService, platform.ArtisanService, platform.AdminService,
-	platform.MarketplaceService, platform.PropertyManagerService, platform.NotificationService, platform.BusinessOperationsService,
+	platform.MarketplaceService, platform.PropertyManagerService, platform.NotificationService, platform.BusinessOperationsService, platform.PropertyOperationsService,
 }
 
 func newHarness(t *testing.T) *harness {

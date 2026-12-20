@@ -63,7 +63,15 @@ for name, service in services.items():
         for channel in ("PUSH", "EMAIL", "SMS"):
             require(config.get("NOTIFY_" + channel + "_PROVIDER") == "disabled", channel)
 
-require(len(images) == 12 and len(workers) == 11, "expected twelve deployables and eleven workers")
+candidate = "--property-operations" in sys.argv
+if candidate:
+    require(len(sys.argv) == 4 and sys.argv[2] == "--property-operations", "Expected manifest, profile and SHA")
+    import provider_candidate
+    provider_candidate.manifest(Path(sys.argv[1]).read_text(encoding="utf-8"), sys.argv[3])
+    provider_candidate.layout(root)
+    provider_candidate.compose(services, images, workers, broker, env)
+else:
+    require(len(images) == 12 and len(workers) == 11, "expected twelve deployables and eleven workers")
 gateway = services["api-gateway"]["environment"]
 for alias in ("ARTISAN", "VENDOR_ARTISAN"):
     require(gateway["GATEWAY_UPSTREAM_" + alias + "_SERVICE_URL"] == "http://artisan-api:8080", alias)
@@ -84,5 +92,5 @@ if len(sys.argv) > 1:
                 "invalid or duplicate digest entry")
         found.add(key)
     require(images == found, "incomplete image artifact")
-    print("Validated all twelve immutable image references")
+    print("Validated eleven consolidated image references" if candidate else "Validated all twelve immutable image references")
 print("Staging configuration and catalogue verified offline")

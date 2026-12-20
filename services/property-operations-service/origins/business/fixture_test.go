@@ -172,6 +172,7 @@ func exerciseBridge(t *testing.T, pool *pgxpool.Pool, api *API, registration bus
 	}
 	detailCheck(org, 200)
 	detailCheck(ids.New(), 403)
+	exerciseProfessionalGrant(t, api, execute, org, property, account)
 	manager := func(caller platform.Service, company, scope ids.ID, capability string, status int, allowed bool) {
 		t.Helper()
 		target := "/internal/v1/business-supply/manager-authorizations/" + assignment.String() + "?property_id=" + scope.String() + "&capability=" + capability

@@ -44,6 +44,14 @@ func BindInternal(r *http.Request) (context.Context, bool) {
 	return context.WithValue(r.Context(), bindingKey{}, b), true
 }
 
+// InternalBinding reports a private, already authenticated origin bridge.
+// No request parameter or unverified caller can create this marker.
+func InternalBinding(ctx context.Context) bool {
+	b, ok := ctx.Value(bindingKey{}).(binding)
+	p, signed := serviceauth.PrincipalFrom(ctx)
+	return ok && signed && b.header == serviceauth.HeaderAuthorization && p == b.caller
+}
+
 func AuthenticateService(v *serviceauth.Verifier, header string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		network := serviceauth.Authenticate(v, header)(next)

@@ -27,7 +27,7 @@ func beneficiaryContext(ctx context.Context) context.Context {
 	p, e := core.Caller(ctx)
 	if e == nil && p.Service == platform.APIGateway && p.Delegation.ActorID != ids.Nil {
 		service, ok := platform.ServiceForDomain(p.Delegation.ActorDomain)
-		if ok && p.Delegation.ActorDomain != "admin" {
+		if ok && core.FinancialDomain(p.Delegation.ActorDomain) {
 			p.Service = service
 			return serviceauth.WithPrincipal(ctx, p)
 		}

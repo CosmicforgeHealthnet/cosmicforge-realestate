@@ -1,0 +1,111 @@
+"""Verify retained Provider tests against the pre-consolidation source.
+
+Read source via git archive to avoid copying an unreviewed working directory.
+--seed creates absent files only and never overwrites a divergent fixture.
+"""
+import argparse
+import io
+import json
+from pathlib import Path
+import re
+import subprocess
+import tarfile
+
+PIN = "12ede77a2df4c784309bd038a1b513e91fbe387f"
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+PREFIX = "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/"
+HOST = PREFIX + "property-operations-service/"
+ORIGINS = {"owner": "individual-owner-service", "business": "business-operations-service"}
+MATRIX = "docs/implementation/vendor-artisan-requirements-matrix.json"
+
+
+def helper_source(text, names):
+    # The reviewed helpers use simple, unindented declaration headers.
+    imports = text.split("import (", 1)[1].split("\n)", 1)[0].splitlines()
+    declarations = []
+    remaining = set(names)
+    for block in re.split(r"(?=^(?:func |type |var |const ))", text, flags=re.M)[1:]:
+        header = re.match(r"(?:func |type |var |const )(?:\(\w+ \*?(\w+)\) )?(\w+)", block)
+        if not header:
+            continue
+        name = ".".join(x for x in header.groups() if x)
+        if name in remaining and not name.startswith("Test"):
+            remaining.remove(name)
+            declarations.append(re.sub(r"(?:\n//[^\n]*)+$", "", block.rstrip()).rstrip())
+    if remaining:
+        raise ValueError(f"unmatched fixture declarations {sorted(remaining)}")
+    body = "\n\n".join(declarations)
+    uses = []
+    for line in imports:
+        if not line.strip():
+            continue
+        alias, _, path = line.strip().partition('"')
+        parts = path.rstrip('"').split("/")
+        identifier = alias.strip() or parts[-2 if re.fullmatch("v[0-9]+", parts[-1]) else -1]
+        if re.search(r"(?:(?<![\w.])|\.\.\.)" + re.escape(identifier) + r"\.", body):
+            uses.append(line)
+    if "testkit.NewDatabase(" in body:
+        uses.append('\t"' + HOST + 'internal/originfixture"')
+    if uses:
+        body = "import (\n" + "\n".join(sorted(uses, key=lambda x: x.split('"')[1])) + "\n)\n\n" + body
+    return "package integration\n\n" + body + "\n"
+
+
+def adapt(origin, filename, text, helpers):
+    text = text.replace(PREFIX + ORIGINS[origin] + "/", HOST + "origins/" + origin + "/")
+    if helpers:
+        text = helper_source(text, helpers)
+    if origin == "owner":
+        if filename == "events_test.go":
+            text = text.replace("../../../../contracts/events/owners/", "../../../../../../contracts/events/owners/")
+        if filename == "harness_test.go":
+            text = text.replace("testkit.NewDatabase(t, migrations.FS)", 'originfixture.New(t, "po_owner", migrations.FS)')
+            text = text.replace("app.Build(context.Background(), cfg, logger, ov)", "app.BuildOnPool(cfg, logger, ov, h.db.Pool)")
+    else:
+        if filename == "contracts_test.go":
+            text = text.replace('"../../../.."', '"../../../../../.."')
+        if filename == "auth_test.go":
+            text = text.replace("testkit.NewDatabase(t, schema)", 'originfixture.New(t, "po_business", schema)')
+    return text
+
+
+def verify(origin, seed=False):
+    base = "services/" + ORIGINS[origin] + "/tests/integration/"
+    plan = json.loads((HERE / "provider-tests.v1.json").read_text(encoding="utf-8"))[origin]
+    archive = subprocess.check_output(["git", "-c", "core.autocrlf=false", "archive", PIN, base, MATRIX], cwd=REPO)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+        matrix = json.load(files.extractfile(MATRIX))
+        rows = matrix["requirements"] + matrix["journeys"] + matrix["legacy_v5"]["rows"]
+        named = {(name, path.removeprefix(base)) for row in rows
+                 for name, path in row.get("test_sources", {}).items() if path.startswith(base)}
+        if set(plan["sources"]) != {p for _, p in named} or set(plan["sources"]) & set(plan["helpers"]):
+            raise ValueError("fixture selection changed from original Provider matrix")
+        output = {}
+        for filename in plan["sources"] + list(plan["helpers"]):
+            if not re.fullmatch(r"[a-z0-9_]+_test\.go", filename):
+                raise ValueError("invalid test path")
+            text = files.extractfile(base + filename).read().decode().replace("\r\n", "\n")
+            output[filename] = adapt(origin, filename, text, plan["helpers"].get(filename))
+    package = HERE / origin / "tests/integration"
+    for filename, expected in output.items():
+        dest = package / filename
+        if seed and not dest.exists():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("x", encoding="utf-8", newline="\n") as f:
+                f.write(expected)
+        if not dest.is_file() or dest.read_text(encoding="utf-8") != expected:
+            raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
+    added = {"assignment_atomicity_test.go"} if origin == "owner" else set()
+    if {p.name for p in package.glob("*.go")} != set(output) | added:
+        raise ValueError("unexpected retained tests")
+    print(f"{origin}: {len(named)} mapped tests in {len(plan['sources'])} intact files plus {len(plan['helpers'])} fixture files")
+    return {"tests/integration/" + name for name in set(output) | added}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", action="store_true")
+    parser.add_argument("origin", choices=ORIGINS)
+    options = parser.parse_args()
+    verify(options.origin, options.seed)

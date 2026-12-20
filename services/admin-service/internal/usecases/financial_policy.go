@@ -424,9 +424,17 @@ func fromPolicy(x FinancialPolicy) draftInput {
 		EffectiveFrom: x.EffectiveFrom.UTC(), EffectiveUntil: x.EffectiveUntil, Terms: x.Terms}
 }
 
-// excludedEvidence are services that can never attest release evidence
-// (mirrors the Payment rule; Payment re-validates authoritatively).
-var excludedEvidence = []string{string(platform.PaymentService), string(platform.APIGateway), string(platform.NotificationService), string(platform.MediaDocumentService)}
+// Match Payment's release evidence authorities. Recognizing a transport
+// issuer (including Property Operations) cannot grant financial authority.
+func releaseEvidenceService(service string) bool {
+	switch platform.Service(service) {
+	case platform.IndividualOwnerService, platform.BusinessOperationsService, platform.MarketplaceService,
+		platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService,
+		platform.AdminService, platform.VerificationService:
+		return true
+	}
+	return false
+}
 
 // validate checks a draft against Payment's family readback and the
 // Payment policy rules, returning every problem (empty = valid).
@@ -483,7 +491,7 @@ func validate(d draftInput, families []paymentFamily) []apperrors.Detail {
 		add("evidence_services", "EVIDENCE_SERVICES_REQUIRED", "1-10 evidence services are required.")
 	}
 	for _, e := range t.EvidenceServices {
-		if !platform.KnownService(e) || slices.Contains(excludedEvidence, e) {
+		if !releaseEvidenceService(e) {
 			add("evidence_services", "BUSINESS_EVIDENCE_SERVICE_REQUIRED", "Service "+e+" cannot attest release evidence.")
 		}
 		if e == string(platform.BusinessOperationsService) && slices.Contains(t.Conditions, "INDEPENDENT_CERTIFICATION") && !t.AllowSelfCertification {

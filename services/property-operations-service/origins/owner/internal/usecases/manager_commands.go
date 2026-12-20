@@ -222,7 +222,7 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 			}
 		}
 		if in.Action == "MAINTENANCE_APPROVE" || domainkit.ManagedAction(in.Action) {
-			if _, err := tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR UPDATE", in.AssignmentID); err != nil {
+			if _, err := tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR NO KEY UPDATE", in.AssignmentID); err != nil {
 				return err
 			}
 		}

@@ -141,6 +141,27 @@ def authority(group, title):
     return "Keep independent Provider authority. Preserve source kind, original IDs, historical digests and idempotency."
 
 
+def provider_local_evidence(sha, tests):
+    evidence_path = OUT / "provider-local-evidence.json"
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    by_test = {}
+    if evidence["baseline_sha"] != sha:
+        return None, by_test
+    checked(evidence["scope"] == "LOCAL_DEVELOPMENT", "Provider local evidence scope")
+    run_ids = set()
+    for run in evidence["runs"]:
+        run_id = run["id"]
+        checked(run_id not in run_ids, "duplicate Provider evidence run " + run_id)
+        run_ids.add(run_id)
+        artifact = run["artifact"]
+        checked(Path(artifact).name == artifact and (OUT / artifact).is_file(),
+                "missing Provider evidence artifact " + artifact)
+        require_tests(tests, run["tests"])
+        for name, path in run["tests"].items():
+            by_test.setdefault((name, path), []).append(run_id)
+    return evidence, by_test
+
+
 def provider_map(src, sha, tests):
     original = json.loads(src[MATRIX])
     inv = json.loads(src[INVENTORY])
@@ -148,13 +169,14 @@ def provider_map(src, sha, tests):
     counts = {k: len(inv[k]) for k in keys}
     checked(list(counts.values()) == [526, 206, 98, 18, 55], "review updated Provider registry")
     checked(inv["counts"]["migration_heads"][PROVIDER] == 208, "review Provider migration head")
+    local_evidence, evidence_by_test = provider_local_evidence(sha, tests)
     special = {1, 14, 39} | set(range(16, 23)) | set(range(25, 37)) | set(range(38, 44))
     result = {
         "source_sha": sha, "source_matrix": MATRIX, "source_inventory": INVENTORY,
         "baseline_counts": counts, "image": PROVIDER, "runtime": runtime(PROVIDER),
         "database": "artisan_db", "actor_domain": "artisan", "prefixes": ["/api/v1/vendor-artisan", "/api/v1/artisan"],
         "v5_document_sha256": original["legacy_v5"]["sha256"], "certification": "OPEN", "target_sha": None,
-        "current_pass_evidence": None, "rows": [],
+        "current_pass_evidence": local_evidence, "rows": [],
     }
     out = heading("Vendor & Artisan regression map", sha)
     out += [
@@ -168,13 +190,19 @@ def provider_map(src, sha, tests):
         "journeys through the new source authority. All other checks still require reruns. Preserve both legacy module test sets in the "
         "combined log manifest and require the full 11-image certification at one SHA.", "",
     ]
+    if local_evidence:
+        out.append("## Local named observations")
+        out.append("")
+        for run in local_evidence["runs"]:
+            out.append(f"- {len(run['tests'])} passing named checks. [{run['id'].replace('-', ' ').capitalize()}]({run['artifact']})")
+        out += ["", "The local column counts observed checks for each row. Exact final staging certification remains open.", ""]
     seen = set()
     named = set()
     for key, items, count in (("requirements", original["requirements"], 428), ("journeys", original["journeys"], 43),
                               ("legacy_v5", original["legacy_v5"]["rows"], 133)):
         checked(len(items) == count, key)
         out.append(f"\n## {key.replace('_', ' ').title()} ({count})")
-        table(out, "ID", "Scope", "Consolidation check", "Named source tests", "Target")
+        table(out, "ID", "Scope", "Consolidation check", "Named source tests", "Local checks", "Target")
         for item in items:
             identity = item["id"]
             checked(identity not in seen and item["status"] == "DONE", identity)
@@ -198,8 +226,12 @@ def provider_map(src, sha, tests):
                 group["check"] += " Recheck " + ", ".join(item["requirements"]) + "."
             if key == "journeys":
                 group["priority"] = int(identity[1:]) in special
+            matches = {test: evidence_by_test[test, path] for test, path in sorted(mapping.items())
+                       if (test, path) in evidence_by_test}
+            if matches:
+                group["target_pass_evidence"] = {"scope": "LOCAL_DEVELOPMENT", "runs_by_test": matches}
             result["rows"].append(group)
-            row(out, identity, title, group["check"], ", ".join(sorted(mapping)), "OPEN")
+            row(out, identity, title, group["check"], ", ".join(sorted(mapping)), str(len(matches)), "OPEN")
     result["named_test_count"] = len(named)
     out.append(f"\n## Source tests ({len(named)} distinct name and file pairs)")
     table(out, "Test", "File at baseline")

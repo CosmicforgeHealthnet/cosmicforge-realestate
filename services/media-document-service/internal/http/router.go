@@ -238,7 +238,7 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 func (h *handler) listByOwner(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	oid, err := ids.ParseV7(q.Get("owner_id"))
-	if err != nil || !platform.KnownDomain(q.Get("owner_domain")) || q.Get("owner_type") == "" {
+	if err != nil || !domain.SupportsOwnerDomain(platform.Domain(q.Get("owner_domain"))) || q.Get("owner_type") == "" {
 		httpx.WriteError(w, r, apperrors.InvalidRequest("owner_domain, owner_type and owner_id query parameters are required."))
 		return
 	}

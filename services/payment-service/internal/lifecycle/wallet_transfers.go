@@ -38,7 +38,7 @@ func (s *Service) PutWalletTransferPolicy(ctx context.Context, in WalletTransfer
 		return fail("LOCAL_TRANSFER_POLICY_REQUIRED")
 	}
 	for _, d := range in.SourceDomains {
-		if _, ok := platform.ServiceForDomain(platform.Domain(d)); !ok || d == "admin" {
+		if !core.FinancialDomain(platform.Domain(d)) {
 			return fail("INVALID_TRANSFER_SOURCE")
 		}
 	}

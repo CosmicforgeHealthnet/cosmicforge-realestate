@@ -207,24 +207,41 @@ type MediaRef struct {
 	Classification Classification
 }
 
+// SupportsOwnerDomain mirrors the persisted ownership contract. A new
+// runtime identity alone cannot own files or receive private actor grants.
+func SupportsOwnerDomain(d platform.Domain) bool {
+	switch d {
+	case platform.DomainIndividualOwner, platform.DomainBusinessOperations, platform.DomainMarketplace,
+		platform.DomainPropertyManager, platform.DomainArtisan, platform.DomainProfessionalServices, platform.DomainAdmin:
+		return true
+	}
+	return false
+}
+
+// SupportsGrantService preserves established service grants. Canonical
+// Property Operations access needs its own checked grant contract.
+func SupportsGrantService(s string) bool {
+	return platform.KnownService(s) && platform.Service(s) != platform.PropertyOperationsService
+}
+
 // ownerService reports whether the principal is the owner's domain service
 // (acting for the domain, with or without a delegated user of that domain).
 func ownerService(m MediaRef, p Principal) bool {
 	d, ok := platform.DomainForService(p.Service)
-	return ok && d == m.Owner.Domain && (!p.HasActor() || p.ActorDomain == string(m.Owner.Domain))
+	return ok && SupportsOwnerDomain(d) && d == m.Owner.Domain && (!p.HasActor() || p.ActorDomain == string(m.Owner.Domain))
 }
 
 func ownerUser(m MediaRef, p Principal) bool {
-	return p.Service == platform.APIGateway && p.HasActor() && p.ActorDomain == string(m.Owner.Domain) &&
+	return p.Service == platform.APIGateway && p.HasActor() && SupportsOwnerDomain(m.Owner.Domain) && p.ActorDomain == string(m.Owner.Domain) &&
 		m.Owner.Type == "USER" && p.ActorID == m.Owner.ID
 }
 
 func granted(p Principal, grants []Grant) bool {
 	for _, g := range grants {
-		if !g.IsActor && g.Service == string(p.Service) {
+		if !g.IsActor && g.Service == string(p.Service) && SupportsGrantService(g.Service) {
 			return true
 		}
-		if g.IsActor && p.HasActor() && g.Domain == p.ActorDomain && g.ActorID == p.ActorID {
+		if g.IsActor && p.HasActor() && SupportsOwnerDomain(platform.Domain(g.Domain)) && g.Domain == p.ActorDomain && g.ActorID == p.ActorID {
 			return true
 		}
 	}
@@ -265,7 +282,7 @@ func CanDownload(m MediaRef, p Principal, grants []Grant) bool {
 			return true
 		}
 		for _, g := range grants {
-			if !g.IsActor && g.Service == string(p.Service) {
+			if !g.IsActor && g.Service == string(p.Service) && SupportsGrantService(g.Service) {
 				return true
 			}
 		}

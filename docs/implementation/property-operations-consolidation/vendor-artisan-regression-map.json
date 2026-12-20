@@ -8,7 +8,62 @@
     "sweep_calls": 55
   },
   "certification": "OPEN",
-  "current_pass_evidence": null,
+  "current_pass_evidence": {
+    "baseline_sha": "12ede77a2df4c784309bd038a1b513e91fbe387f",
+    "runs": [
+      {
+        "artifact": "process-compatibility-rehearsal.md",
+        "id": "candidate-process",
+        "tests": {
+          "TestCrossPlatformBootsEveryOwningService": "tests/e2e/cross_platform_test.go",
+          "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go",
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
+          "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
+        }
+      },
+      {
+        "artifact": "provider-evidence.md",
+        "id": "retained-origin-suites",
+        "tests": {
+          "TestBusinessExpiredSupplyGrant": "services/business-operations-service/tests/integration/supply_orders_test.go",
+          "TestBusinessManagedSupply": "services/business-operations-service/tests/integration/managed_supply_test.go",
+          "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
+          "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
+          "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
+          "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
+          "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": "services/business-operations-service/tests/integration/contracts_test.go",
+          "TestBusinessRentalApproval": "services/business-operations-service/tests/integration/supply_orders_test.go",
+          "TestBusinessSupplyOrder": "services/business-operations-service/tests/integration/supply_orders_test.go",
+          "TestBusinessSupplyVisit": "services/business-operations-service/tests/integration/supply_visit_test.go",
+          "TestBusinessWholesalePurchase": "services/business-operations-service/tests/integration/supply_orders_test.go",
+          "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/individual-owner-service/tests/integration/delegated_commands_test.go",
+          "TestMaintenanceInsurerReferral": "services/individual-owner-service/tests/integration/maintenance_payers_test.go",
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
+          "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
+          "TestMaintenanceSharedPayer": "services/individual-owner-service/tests/integration/maintenance_payers_test.go",
+          "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
+          "TestOwnerExpiredSupplyGrant": "services/individual-owner-service/tests/integration/supply_orders_test.go",
+          "TestOwnerManagedSupply": "services/individual-owner-service/tests/integration/managed_supply_test.go",
+          "TestOwnerProjectAuthority": "services/individual-owner-service/tests/integration/project_authority_test.go",
+          "TestOwnerProjectHandover": "services/individual-owner-service/tests/integration/project_authority_test.go",
+          "TestOwnerRFQ": "services/individual-owner-service/tests/integration/supply_rfqs_test.go",
+          "TestOwnerRentalApproval": "services/individual-owner-service/tests/integration/supply_orders_test.go",
+          "TestOwnerReturnAuthorization": "services/individual-owner-service/tests/integration/supply_payment_test.go",
+          "TestOwnerServiceConsentAndAmendment": "services/individual-owner-service/tests/integration/service_consent_test.go",
+          "TestOwnerSupplyInvoice": "services/individual-owner-service/tests/integration/supply_payment_test.go",
+          "TestOwnerSupplyOrder": "services/individual-owner-service/tests/integration/supply_orders_test.go",
+          "TestOwnerSupplyVisit": "services/individual-owner-service/tests/integration/supply_visit_test.go",
+          "TestPartnerArtisanAssetHistory": "services/business-operations-service/tests/integration/partner_contracts_test.go",
+          "TestPartnerArtisanPreventiveMaintenance": "services/business-operations-service/tests/integration/partner_contracts_test.go",
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": "services/business-operations-service/tests/integration/partner_contracts_test.go",
+          "TestPartnerProfessionalAppointmentFindingCertificationAndGrant": "services/business-operations-service/tests/integration/partner_contracts_test.go",
+          "TestProfessionalAppointmentDueDiligence": "services/individual-owner-service/tests/integration/maintenance_test.go",
+          "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go"
+        }
+      }
+    ],
+    "scope": "LOCAL_DEVELOPMENT"
+  },
   "database": "artisan_db",
   "image": "vendor-artisan-service",
   "named_test_count": 368,
@@ -26,7 +81,14 @@
       "kind": "requirements",
       "section": 1,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestLegacyManifestBoundaries": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestOwnerFunctionalJourneyWithRealServices": "tests/e2e/owner_functional_test.go",
@@ -47,7 +109,14 @@
       "kind": "requirements",
       "section": 1,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestComponentDirectories": "tests/e2e/platform_test.go",
         "TestProviderCommandReceiptIsolation": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
@@ -121,7 +190,14 @@
       "kind": "requirements",
       "section": 1,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/vendor-artisan-service/tests/integration/provider_onboarding_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
@@ -154,7 +230,14 @@
       "kind": "requirements",
       "section": 1,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestLegacyManifestBoundaries": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestProviderCommandReceiptIsolation": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
@@ -197,7 +280,14 @@
       "kind": "requirements",
       "section": 2,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/vendor-artisan-service/tests/integration/provider_email_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -308,7 +398,14 @@
       "kind": "requirements",
       "section": 3,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/vendor-artisan-service/tests/integration/provider_onboarding_test.go",
@@ -329,7 +426,14 @@
       "kind": "requirements",
       "section": 3,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/vendor-artisan-service/tests/integration/provider_onboarding_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -412,7 +516,14 @@
       "kind": "requirements",
       "section": 3,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/vendor-artisan-service/tests/integration/provider_onboarding_test.go",
@@ -431,7 +542,14 @@
       "kind": "requirements",
       "section": 4,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCategoryProofTypes": "services/vendor-artisan-service/internal/usecases/category_proof_test.go",
@@ -460,7 +578,14 @@
       "kind": "requirements",
       "section": 4,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCommonBusinessProofRevocation": "services/vendor-artisan-service/tests/integration/common_kyb_test.go",
@@ -486,7 +611,14 @@
       "kind": "requirements",
       "section": 4,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCategoryProofTypes": "services/vendor-artisan-service/internal/usecases/category_proof_test.go",
@@ -514,7 +646,14 @@
       "kind": "requirements",
       "section": 4,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCommonBusinessProofRevocation": "services/vendor-artisan-service/tests/integration/common_kyb_test.go",
@@ -537,7 +676,14 @@
       "kind": "requirements",
       "section": 4,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestExpiredEvidenceRenewal": "services/vendor-artisan-service/tests/integration/reapplication_test.go",
@@ -557,7 +703,14 @@
       "kind": "requirements",
       "section": 4,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
@@ -582,7 +735,14 @@
       "kind": "requirements",
       "section": 4,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
@@ -609,7 +769,14 @@
       "kind": "requirements",
       "section": 5,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
@@ -631,7 +798,14 @@
       "kind": "requirements",
       "section": 5,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -655,7 +829,20 @@
       "kind": "requirements",
       "section": 5,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessExpiredSupplyGrant": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerExpiredSupplyGrant": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessExpiredSupplyGrant": "services/business-operations-service/tests/integration/supply_orders_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -684,7 +871,14 @@
       "kind": "requirements",
       "section": 5,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestProviderPrivacyAndClosure": "services/vendor-artisan-service/tests/integration/privacy_test.go",
@@ -702,7 +896,14 @@
       "kind": "requirements",
       "section": 5,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -720,7 +921,14 @@
       "kind": "requirements",
       "section": 5,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestEvidenceSignalsPreserveOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
@@ -739,7 +947,14 @@
       "kind": "requirements",
       "section": 5,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -759,7 +974,14 @@
       "kind": "requirements",
       "section": 6,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -803,7 +1025,14 @@
       "kind": "requirements",
       "section": 6,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -823,7 +1052,14 @@
       "kind": "requirements",
       "section": 6,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -842,7 +1078,14 @@
       "kind": "requirements",
       "section": 6,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -860,7 +1103,14 @@
       "kind": "requirements",
       "section": 6,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -880,7 +1130,14 @@
       "kind": "requirements",
       "section": 6,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -899,7 +1156,14 @@
       "kind": "requirements",
       "section": 6,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -920,7 +1184,14 @@
       "kind": "requirements",
       "section": 7,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCanonicalAttributeSchemas": "services/vendor-artisan-service/catalogue/attributes_test.go",
         "TestCatalogueRejectsMalformedHierarchy": "services/vendor-artisan-service/catalogue/attributes_test.go",
@@ -939,7 +1210,14 @@
       "kind": "requirements",
       "section": 7,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCanonicalAttributeSchemas": "services/vendor-artisan-service/catalogue/attributes_test.go",
         "TestCatalogueRejectsMalformedHierarchy": "services/vendor-artisan-service/catalogue/attributes_test.go",
@@ -1004,7 +1282,14 @@
       "kind": "requirements",
       "section": 7,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCanonicalAttributeSchemas": "services/vendor-artisan-service/catalogue/attributes_test.go",
         "TestCatalogueRejectsMalformedHierarchy": "services/vendor-artisan-service/catalogue/attributes_test.go",
@@ -1026,7 +1311,14 @@
       "kind": "requirements",
       "section": 7,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCanonicalAttributeSchemas": "services/vendor-artisan-service/catalogue/attributes_test.go",
         "TestCatalogueRejectsMalformedHierarchy": "services/vendor-artisan-service/catalogue/attributes_test.go",
@@ -1045,7 +1337,14 @@
       "kind": "requirements",
       "section": 7,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCanonicalAttributeSchemas": "services/vendor-artisan-service/catalogue/attributes_test.go",
         "TestCatalogueRejectsMalformedHierarchy": "services/vendor-artisan-service/catalogue/attributes_test.go",
@@ -1067,7 +1366,14 @@
       "kind": "requirements",
       "section": 7,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCanonicalAttributeSchemas": "services/vendor-artisan-service/catalogue/attributes_test.go",
         "TestCatalogueRejectsMalformedHierarchy": "services/vendor-artisan-service/catalogue/attributes_test.go",
@@ -1090,7 +1396,14 @@
       "kind": "requirements",
       "section": 8,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedModerationEvidence": "services/vendor-artisan-service/tests/integration/moderation_evidence_test.go",
         "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go",
@@ -1113,7 +1426,14 @@
       "kind": "requirements",
       "section": 8,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedModerationEvidence": "services/vendor-artisan-service/tests/integration/moderation_evidence_test.go",
         "TestConditionInspectionEvidence": "services/vendor-artisan-service/internal/usecases/listing_restrictions_test.go",
@@ -1135,7 +1455,14 @@
       "kind": "requirements",
       "section": 8,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestPublicationRequiresDistinctApprovalAndForwardRevision": "services/vendor-artisan-service/tests/integration/provider_catalogue_test.go",
@@ -1153,7 +1480,14 @@
       "kind": "requirements",
       "section": 8,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1171,7 +1505,14 @@
       "kind": "requirements",
       "section": 8,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedModerationEvidence": "services/vendor-artisan-service/tests/integration/moderation_evidence_test.go",
         "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go",
@@ -1194,7 +1535,14 @@
       "kind": "requirements",
       "section": 8,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1214,7 +1562,14 @@
       "kind": "requirements",
       "section": 8,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go",
         "TestDraftPolicyGuardrails": "services/vendor-artisan-service/catalogue/attributes_test.go",
@@ -1234,7 +1589,14 @@
       "kind": "requirements",
       "section": 9,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanDirectoryFindsVerifiedListedArtisans": "services/vendor-artisan-service/tests/integration/directory_test.go",
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
@@ -1253,7 +1615,14 @@
       "kind": "requirements",
       "section": 9,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestEquipmentRental": "services/vendor-artisan-service/tests/integration/rentals_test.go",
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
@@ -1272,7 +1641,14 @@
       "kind": "requirements",
       "section": 9,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestEquipmentRental": "services/vendor-artisan-service/tests/integration/rentals_test.go",
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
@@ -1291,7 +1667,14 @@
       "kind": "requirements",
       "section": 9,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanDirectoryFindsVerifiedListedArtisans": "services/vendor-artisan-service/tests/integration/directory_test.go",
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
@@ -1309,7 +1692,14 @@
       "kind": "requirements",
       "section": 9,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
         "TestReviewedStorefront": "services/vendor-artisan-service/tests/integration/storefront_test.go",
@@ -1344,7 +1734,14 @@
       "kind": "requirements",
       "section": 9,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
         "TestReviewedStorefront": "services/vendor-artisan-service/tests/integration/storefront_test.go",
@@ -1361,7 +1758,14 @@
       "kind": "requirements",
       "section": 9,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
         "TestReviewedStorefront": "services/vendor-artisan-service/tests/integration/storefront_test.go",
@@ -1378,7 +1782,14 @@
       "kind": "requirements",
       "section": 9,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanDirectoryFindsVerifiedListedArtisans": "services/vendor-artisan-service/tests/integration/directory_test.go",
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
@@ -1396,7 +1807,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestPartnerInstallation": "services/vendor-artisan-service/tests/integration/combined_test.go",
@@ -1416,7 +1834,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCartMeasurementSnapshots": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestExactStockUnits": "shared/go/domainkit/measurements_test.go",
@@ -1436,7 +1861,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestFutureGoodsSchedules": "services/vendor-artisan-service/tests/integration/goods_schedule_test.go",
         "TestGoodsScheduleCheckout": "services/marketplace-service/tests/integration/goods_schedule_test.go",
@@ -1456,7 +1888,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMarketplaceAppointmentAlertsAndPaidRecalls": "services/marketplace-service/tests/integration/appointment_alerts_test.go",
         "TestMarketplaceNoticeIssuer": "services/notification-service/internal/usecases/usecases_test.go",
@@ -1479,7 +1918,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestEquipmentRental": "services/vendor-artisan-service/tests/integration/rentals_test.go",
         "TestFutureGoodsSchedules": "services/vendor-artisan-service/tests/integration/goods_schedule_test.go",
@@ -1499,7 +1945,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestDistinctProductConfigurations": "services/vendor-artisan-service/internal/usecases/product_options_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1517,7 +1970,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestVendorProductDraftHistoryAndSKUOwnership": "services/vendor-artisan-service/tests/integration/vendor_products_test.go"
@@ -1533,7 +1993,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestReviewedStorefront": "services/vendor-artisan-service/tests/integration/storefront_test.go",
@@ -1551,7 +2018,14 @@
       "kind": "requirements",
       "section": 10,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestRecallReview": "services/vendor-artisan-service/tests/integration/product_recalls_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -1568,7 +2042,14 @@
       "kind": "requirements",
       "section": 11,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
@@ -1597,7 +2078,14 @@
       "kind": "requirements",
       "section": 11,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestFutureGoodsSchedules": "services/vendor-artisan-service/tests/integration/goods_schedule_test.go",
@@ -1620,7 +2108,14 @@
       "kind": "requirements",
       "section": 11,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestPromotionReservations": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1639,7 +2134,14 @@
       "kind": "requirements",
       "section": 11,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
         "TestMixedCheckoutPriceBasis": "services/marketplace-service/internal/customer/commerce_policy_test.go",
@@ -1662,7 +2164,14 @@
       "kind": "requirements",
       "section": 11,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestPromotionReservations": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1681,7 +2190,14 @@
       "kind": "requirements",
       "section": 11,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestPromotionReservations": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1700,7 +2216,14 @@
       "kind": "requirements",
       "section": 11,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1720,7 +2243,14 @@
       "kind": "requirements",
       "section": 11,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestPromotionReservations": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1738,7 +2268,14 @@
       "kind": "requirements",
       "section": 12,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestStockConditionLedger": "services/vendor-artisan-service/tests/integration/stock_conditions_test.go",
@@ -1757,7 +2294,14 @@
       "kind": "requirements",
       "section": 12,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManufacturingVariations": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1778,7 +2322,14 @@
       "kind": "requirements",
       "section": 12,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAdvisoryFallback": "services/vendor-artisan-service/tests/integration/reporting_advisory_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1800,7 +2351,14 @@
       "kind": "requirements",
       "section": 12,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -1818,7 +2376,14 @@
       "kind": "requirements",
       "section": 12,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1838,7 +2403,14 @@
       "kind": "requirements",
       "section": 12,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -1857,7 +2429,14 @@
       "kind": "requirements",
       "section": 12,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
@@ -1878,7 +2457,14 @@
       "kind": "requirements",
       "section": 12,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -1896,7 +2482,14 @@
       "kind": "requirements",
       "section": 13,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -1917,7 +2510,14 @@
       "kind": "requirements",
       "section": 13,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -1941,7 +2541,14 @@
       "kind": "requirements",
       "section": 13,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -1965,7 +2572,14 @@
       "kind": "requirements",
       "section": 13,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -1988,7 +2602,14 @@
       "kind": "requirements",
       "section": 13,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -2050,7 +2671,20 @@
       "kind": "requirements",
       "section": 14,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
         "TestOwnerProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
@@ -2071,7 +2705,14 @@
       "kind": "requirements",
       "section": 14,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
@@ -2090,7 +2731,17 @@
       "kind": "requirements",
       "section": 14,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
@@ -2125,7 +2776,14 @@
       "kind": "requirements",
       "section": 14,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
         "TestProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
@@ -2159,7 +2817,14 @@
       "kind": "requirements",
       "section": 14,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
@@ -2178,7 +2843,14 @@
       "kind": "requirements",
       "section": 14,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
         "TestProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go"
@@ -2194,7 +2866,14 @@
       "kind": "requirements",
       "section": 14,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
         "TestProcurementStock": "services/vendor-artisan-service/tests/integration/procurement_test.go",
@@ -2212,7 +2891,14 @@
       "kind": "requirements",
       "section": 15,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
         "TestManufacturingPaymentConsent": "services/marketplace-service/tests/integration/manufacturing_test.go",
@@ -2245,7 +2931,14 @@
       "kind": "requirements",
       "section": 15,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
         "TestManufacturingAdvanceRefund": "services/payment-service/tests/integration/manufacturing_test.go",
@@ -2267,7 +2960,14 @@
       "kind": "requirements",
       "section": 15,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
@@ -2299,7 +2999,14 @@
       "kind": "requirements",
       "section": 15,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
         "TestManufacturingPaymentConsent": "services/marketplace-service/tests/integration/manufacturing_test.go",
@@ -2334,7 +3041,14 @@
       "kind": "requirements",
       "section": 15,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
         "TestManufacturingAdvanceRefund": "services/payment-service/tests/integration/manufacturing_test.go",
@@ -2490,7 +3204,26 @@
       "kind": "requirements",
       "section": 17,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
@@ -2561,7 +3294,14 @@
       "kind": "requirements",
       "section": 17,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerLineCancellation": "services/marketplace-service/tests/integration/order_line_cancellation_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
@@ -2809,7 +3549,14 @@
       "kind": "requirements",
       "section": 19,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
@@ -2830,7 +3577,14 @@
       "kind": "requirements",
       "section": 19,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMarketplacePackageAllocation": "services/payment-service/tests/integration/combined_test.go",
@@ -2864,7 +3618,14 @@
       "kind": "requirements",
       "section": 19,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -2897,7 +3658,14 @@
       "kind": "requirements",
       "section": 19,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMarketplacePackageAllocation": "services/payment-service/tests/integration/combined_test.go",
@@ -2954,7 +3722,14 @@
       "kind": "requirements",
       "section": 20,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestInstalledPartCoverage": "services/vendor-artisan-service/tests/integration/service_warranties_test.go",
         "TestMixedCheckout": "services/marketplace-service/tests/integration/combined_test.go",
@@ -2972,7 +3747,14 @@
       "kind": "requirements",
       "section": 20,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
@@ -2988,7 +3770,14 @@
       "kind": "requirements",
       "section": 20,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMixedCheckout": "services/marketplace-service/tests/integration/combined_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -3007,7 +3796,14 @@
       "kind": "requirements",
       "section": 20,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
@@ -3023,7 +3819,14 @@
       "kind": "requirements",
       "section": 20,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestInstalledPartCoverage": "services/vendor-artisan-service/tests/integration/service_warranties_test.go",
@@ -3043,7 +3846,14 @@
       "kind": "requirements",
       "section": 21,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestElectronicPOS": "services/vendor-artisan-service/tests/integration/pos_electronic_test.go",
         "TestPointOfSale": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -3077,7 +3887,14 @@
       "kind": "requirements",
       "section": 21,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestElectronicPOS": "services/vendor-artisan-service/tests/integration/pos_electronic_test.go",
         "TestElectronicPOSCompanyPayout": "services/payment-service/tests/integration/manufacturing_test.go",
@@ -3112,7 +3929,14 @@
       "kind": "requirements",
       "section": 21,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestElectronicPOS": "services/vendor-artisan-service/tests/integration/pos_electronic_test.go",
         "TestPointOfSale": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -3145,7 +3969,14 @@
       "kind": "requirements",
       "section": 21,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestElectronicPOS": "services/vendor-artisan-service/tests/integration/pos_electronic_test.go",
         "TestPointOfSale": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -3162,7 +3993,14 @@
       "kind": "requirements",
       "section": 22,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerOrderPreference": "services/marketplace-service/tests/integration/customer_preference_test.go",
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
@@ -3259,7 +4097,14 @@
       "kind": "requirements",
       "section": 22,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestContactPrivacy": "services/vendor-artisan-service/tests/integration/crm_test.go",
         "TestProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
@@ -3501,7 +4346,29 @@
       "kind": "requirements",
       "section": 24,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenanceInsurerReferral": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceReassignedPayer": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceSharedPayer": [
+            "retained-origin-suites"
+          ],
+          "TestManagerMonthlyCapAndExplainedEmergencyApprovals": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedAssetHistoryAndMaintenance": "services/vendor-artisan-service/tests/integration/asset_service_test.go",
         "TestEmergencySafetyQuestions": "services/marketplace-service/tests/integration/service_safety_test.go",
@@ -3549,7 +4416,29 @@
       "kind": "requirements",
       "section": 24,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceReassignedPayer": [
+            "retained-origin-suites"
+          ],
+          "TestManagerMonthlyCapAndExplainedEmergencyApprovals": [
+            "retained-origin-suites"
+          ],
+          "TestPartnerProfessionalAppointmentFindingCertificationAndGrant": [
+            "retained-origin-suites"
+          ],
+          "TestProfessionalAppointmentDueDiligence": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
         "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
@@ -3574,7 +4463,29 @@
       "kind": "requirements",
       "section": 24,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenanceInsurerReferral": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceReassignedPayer": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceSharedPayer": [
+            "retained-origin-suites"
+          ],
+          "TestManagerMonthlyCapAndExplainedEmergencyApprovals": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMaintenanceInsurerReferral": "services/individual-owner-service/tests/integration/maintenance_payers_test.go",
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
@@ -3642,7 +4553,17 @@
       "kind": "requirements",
       "section": 24,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
@@ -3688,7 +4609,29 @@
       "kind": "requirements",
       "section": 25,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceReassignedPayer": [
+            "retained-origin-suites"
+          ],
+          "TestManagerMonthlyCapAndExplainedEmergencyApprovals": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerServiceConsentAndAmendment": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/individual-owner-service/tests/integration/delegated_commands_test.go",
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
@@ -3750,7 +4693,17 @@
       "kind": "requirements",
       "section": 25,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -3769,7 +4722,17 @@
       "kind": "requirements",
       "section": 25,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestMarketplaceVisitOptionsAndWorkRecord": "services/marketplace-service/tests/integration/visit_options_test.go",
@@ -3810,7 +4773,35 @@
       "kind": "requirements",
       "section": 25,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceReassignedPayer": [
+            "retained-origin-suites"
+          ],
+          "TestManagerMonthlyCapAndExplainedEmergencyApprovals": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerServiceConsentAndAmendment": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/individual-owner-service/tests/integration/delegated_commands_test.go",
@@ -4014,7 +5005,14 @@
       "kind": "requirements",
       "section": 27,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignmentReportTimeoutReadback": "services/vendor-artisan-service/tests/integration/partner_work_reports_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -4034,7 +5032,20 @@
       "kind": "requirements",
       "section": 27,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestManagedSupply": "services/vendor-artisan-service/tests/integration/managed_supply_test.go",
@@ -4058,7 +5069,20 @@
       "kind": "requirements",
       "section": 27,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestAssignmentReportTimeoutReadback": "services/vendor-artisan-service/tests/integration/partner_work_reports_test.go",
@@ -4082,7 +5106,14 @@
       "kind": "requirements",
       "section": 27,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestAssignmentReportTimeoutReadback": "services/vendor-artisan-service/tests/integration/partner_work_reports_test.go",
@@ -4100,7 +5131,17 @@
       "kind": "requirements",
       "section": 27,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
@@ -4118,7 +5159,17 @@
       "kind": "requirements",
       "section": 27,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestAssignmentReportTimeoutReadback": "services/vendor-artisan-service/tests/integration/partner_work_reports_test.go",
@@ -4139,7 +5190,17 @@
       "kind": "requirements",
       "section": 27,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestAssignmentReportTimeoutReadback": "services/vendor-artisan-service/tests/integration/partner_work_reports_test.go",
@@ -4158,7 +5219,17 @@
       "kind": "requirements",
       "section": 27,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestAssignmentReportTimeoutReadback": "services/vendor-artisan-service/tests/integration/partner_work_reports_test.go",
@@ -4426,7 +5497,20 @@
       "kind": "requirements",
       "section": 29,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanPreventiveMaintenance": [
+            "retained-origin-suites"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit": "services/vendor-artisan-service/tests/integration/artisan_test.go",
         "TestAssignedAssetHistoryAndMaintenance": "services/vendor-artisan-service/tests/integration/asset_service_test.go",
@@ -4451,7 +5535,17 @@
       "kind": "requirements",
       "section": 30,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestPartnerArtisanAssetHistory": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedAssetHistoryAndMaintenance": "services/vendor-artisan-service/tests/integration/asset_service_test.go",
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
@@ -4499,7 +5593,14 @@
       "kind": "requirements",
       "section": 30,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestInstalledPartCoverage": "services/vendor-artisan-service/tests/integration/service_warranties_test.go",
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
@@ -4519,7 +5620,23 @@
       "kind": "requirements",
       "section": 30,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectHandover": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedAssetHistoryAndMaintenance": "services/vendor-artisan-service/tests/integration/asset_service_test.go",
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
@@ -4591,7 +5708,14 @@
       "kind": "requirements",
       "section": 30,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedAssetHistoryAndMaintenance": "services/vendor-artisan-service/tests/integration/asset_service_test.go",
         "TestInstalledPartCoverage": "services/vendor-artisan-service/tests/integration/service_warranties_test.go",
@@ -4743,7 +5867,20 @@
       "kind": "requirements",
       "section": 32,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
@@ -4761,7 +5898,14 @@
       "kind": "requirements",
       "section": 32,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProjectMaterialCompletion": "services/vendor-artisan-service/tests/integration/project_supply_test.go",
         "TestProjectSupply": "services/vendor-artisan-service/tests/integration/project_supply_test.go",
@@ -4778,7 +5922,23 @@
       "kind": "requirements",
       "section": 32,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
@@ -4820,7 +5980,14 @@
       "kind": "requirements",
       "section": 32,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
         "TestProjectSupply": "services/vendor-artisan-service/tests/integration/project_supply_test.go",
@@ -4855,7 +6022,14 @@
       "kind": "requirements",
       "section": 32,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProjectMaterialCompletion": "services/vendor-artisan-service/tests/integration/project_supply_test.go",
         "TestProjectSupply": "services/vendor-artisan-service/tests/integration/project_supply_test.go",
@@ -5137,7 +6311,14 @@
       "kind": "requirements",
       "section": 35,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCarrierInvoice": "services/payment-service/tests/integration/delivery_test.go",
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
@@ -5164,7 +6345,14 @@
       "kind": "requirements",
       "section": 35,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRentalInvoice": "services/payment-service/tests/integration/company_purchase_test.go",
         "TestCarrierInvoice": "services/payment-service/tests/integration/delivery_test.go",
@@ -5197,7 +6385,14 @@
       "kind": "requirements",
       "section": 35,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
         "TestDashboard": "services/vendor-artisan-service/tests/integration/reporting_test.go",
@@ -5253,7 +6448,14 @@
       "kind": "requirements",
       "section": 35,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRentalInvoice": "services/payment-service/tests/integration/company_purchase_test.go",
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
@@ -5295,7 +6497,14 @@
       "kind": "requirements",
       "section": 35,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
         "TestManufacturingCompanyPayout": "services/payment-service/tests/integration/manufacturing_test.go",
@@ -5424,7 +6633,17 @@
       "kind": "requirements",
       "section": 36,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsWholesaleTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCrewCompensation": "services/vendor-artisan-service/tests/integration/crew_finance_test.go",
@@ -5480,7 +6699,14 @@
       "kind": "requirements",
       "section": 36,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsWholesaleTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCarrierInvoice": "services/payment-service/tests/integration/delivery_test.go",
@@ -5592,7 +6818,17 @@
       "kind": "requirements",
       "section": 36,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRentalInvoice": "services/payment-service/tests/integration/company_purchase_test.go",
         "TestBuyerAcceptsWholesaleTerms": "services/marketplace-service/tests/integration/commitments_test.go",
@@ -5771,7 +7007,20 @@
       "kind": "requirements",
       "section": 38,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessSupplyVisit": "services/business-operations-service/tests/integration/supply_visit_test.go",
         "TestManagedSupply": "services/vendor-artisan-service/tests/integration/managed_supply_test.go",
@@ -5908,7 +7157,20 @@
       "kind": "requirements",
       "section": 38,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessSupplyVisit": "services/business-operations-service/tests/integration/supply_visit_test.go",
         "TestManagerManagedSupply": "services/property-manager-service/tests/integration/managed_supply_test.go",
@@ -5954,7 +7216,20 @@
       "kind": "requirements",
       "section": 38,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessSupplyVisit": "services/business-operations-service/tests/integration/supply_visit_test.go",
         "TestManagerManagedSupply": "services/property-manager-service/tests/integration/managed_supply_test.go",
@@ -6508,7 +7783,14 @@
       "kind": "requirements",
       "section": 43,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
         "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go",
@@ -6525,7 +7807,29 @@
       "kind": "requirements",
       "section": 43,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRentalApproval": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyInvoice": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRentalInvoice": "services/payment-service/tests/integration/company_purchase_test.go",
         "TestManagedRentalApproval": "shared/go/domainkit/supply_rental_test.go",
@@ -6551,7 +7855,29 @@
       "kind": "requirements",
       "section": 43,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagerWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyInvoice": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestManagedReturnClaim": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
@@ -6576,7 +7902,20 @@
       "kind": "requirements",
       "section": 43,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestOwnerProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyInvoice": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyOrder": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManagedReturnClaim": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
         "TestManagedWarrantyClaim": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
@@ -6595,7 +7934,26 @@
       "kind": "requirements",
       "section": 43,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestOwnerRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRentalApproval": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyInvoice": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRentalInvoice": "services/payment-service/tests/integration/company_purchase_test.go",
         "TestManagedRentalApproval": "shared/go/domainkit/supply_rental_test.go",
@@ -6620,7 +7978,26 @@
       "kind": "requirements",
       "section": 43,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestOwnerExpiredSupplyGrant": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerReturnAuthorization": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyInvoice": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManagedReturnClaim": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
         "TestManagedWarrantyClaim": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
@@ -6642,7 +8019,38 @@
       "kind": "requirements",
       "section": 43,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestOwnerExpiredSupplyGrant": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerReturnAuthorization": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyInvoice": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestIndividualSupplyInvoice": "services/payment-service/tests/integration/company_purchase_test.go",
         "TestManagedRentalInvoice": "services/vendor-artisan-service/tests/integration/rentals_test.go",
@@ -6673,7 +8081,23 @@
       "kind": "requirements",
       "section": 44,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanPreventiveMaintenance": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": "services/business-operations-service/tests/integration/contracts_test.go",
         "TestBusinessSupplyOrder": "services/business-operations-service/tests/integration/supply_orders_test.go",
@@ -6691,7 +8115,35 @@
       "kind": "requirements",
       "section": 44,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessExpiredSupplyGrant": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRentalApproval": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessWholesalePurchase": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessExpiredSupplyGrant": "services/business-operations-service/tests/integration/supply_orders_test.go",
         "TestBusinessManagedSupply": "services/business-operations-service/tests/integration/managed_supply_test.go",
@@ -6721,7 +8173,23 @@
       "kind": "requirements",
       "section": 44,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
@@ -6743,7 +8211,26 @@
       "kind": "requirements",
       "section": 44,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRentalApproval": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessSupplyVisit": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
@@ -6767,7 +8254,26 @@
       "kind": "requirements",
       "section": 44,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagerWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRentalApproval": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessSupplyOrder": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
@@ -6791,7 +8297,26 @@
       "kind": "requirements",
       "section": 44,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessExpiredSupplyGrant": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessManagerWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessSupplyOrder": [
+            "retained-origin-suites"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessExpiredSupplyGrant": "services/business-operations-service/tests/integration/supply_orders_test.go",
         "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
@@ -6814,7 +8339,29 @@
       "kind": "requirements",
       "section": 44,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessWholesalePurchase": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
@@ -6839,7 +8386,23 @@
       "kind": "requirements",
       "section": 45,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessManagerWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagedSupply": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
@@ -6860,7 +8423,20 @@
       "kind": "requirements",
       "section": 45,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagedSupply": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestManagedSupply": "services/vendor-artisan-service/tests/integration/managed_supply_test.go",
@@ -6879,7 +8455,23 @@
       "kind": "requirements",
       "section": 45,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagerWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestManagerManagedSupply": "services/property-manager-service/tests/integration/managed_supply_test.go",
@@ -6901,7 +8493,17 @@
       "kind": "requirements",
       "section": 45,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagedSupply": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestManagedReturnClaim": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
@@ -6920,7 +8522,14 @@
       "kind": "requirements",
       "section": 45,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManagedReturnClaim": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
         "TestManagedWarrantyClaim": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
@@ -6938,7 +8547,20 @@
       "kind": "requirements",
       "section": 45,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagerWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestManagerManagedSupply": "services/property-manager-service/tests/integration/managed_supply_test.go",
@@ -6957,7 +8579,32 @@
       "kind": "requirements",
       "section": 45,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessManagerWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagedSupply": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
@@ -6985,7 +8632,23 @@
       "kind": "requirements",
       "section": 46,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
@@ -7008,7 +8671,20 @@
       "kind": "requirements",
       "section": 46,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
@@ -7033,7 +8709,20 @@
       "kind": "requirements",
       "section": 46,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
@@ -7055,7 +8744,14 @@
       "kind": "requirements",
       "section": 46,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
@@ -7073,7 +8769,14 @@
       "kind": "requirements",
       "section": 46,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
         "TestIndependentProjectVariation": "services/professional-services-service/tests/integration/project_contracts_test.go",
@@ -7109,7 +8812,20 @@
       "kind": "requirements",
       "section": 46,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
@@ -7132,7 +8848,14 @@
       "kind": "requirements",
       "section": 47,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestEquipmentRental": "services/vendor-artisan-service/tests/integration/rentals_test.go",
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
@@ -7151,7 +8874,17 @@
       "kind": "requirements",
       "section": 47,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBookingPaymentConsent": "services/marketplace-service/tests/integration/booking_payment_test.go",
         "TestBuyerAcceptsExactDeliveryTerms": "services/marketplace-service/tests/integration/commitments_test.go",
@@ -7186,7 +8919,14 @@
       "kind": "requirements",
       "section": 47,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
@@ -7208,7 +8948,14 @@
       "kind": "requirements",
       "section": 47,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
         "TestCartMeasurementSnapshots": "services/marketplace-service/tests/integration/commitments_test.go",
@@ -7234,7 +8981,14 @@
       "kind": "requirements",
       "section": 47,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerLineCancellation": "services/marketplace-service/tests/integration/order_line_cancellation_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
@@ -7286,7 +9040,14 @@
       "kind": "requirements",
       "section": 47,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCatalogueSearchAttributes": "services/vendor-artisan-service/catalogue/filters_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
@@ -7310,7 +9071,14 @@
       "kind": "requirements",
       "section": 48,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestFinancialAttestationFollowsTheVerification": "services/verification-service/tests/integration/attestation_test.go",
@@ -7330,7 +9098,14 @@
       "kind": "requirements",
       "section": 48,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestExpiryAndReverify": "services/verification-service/tests/integration/verification_test.go",
@@ -7354,7 +9129,14 @@
       "kind": "requirements",
       "section": 48,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestDuplicateCallbackAndAsyncResult": "services/verification-service/tests/integration/verification_test.go",
         "TestManualReviewAuthorizationAndDecision": "services/verification-service/tests/integration/verification_test.go",
@@ -7392,7 +9174,14 @@
       "kind": "requirements",
       "section": 48,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCallerAllowList": "services/verification-service/tests/integration/verification_test.go",
         "TestEvidenceValidationCrossServiceCall": "services/verification-service/tests/integration/verification_test.go",
@@ -7430,7 +9219,14 @@
       "kind": "requirements",
       "section": 48,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessRepresentativeReplacement": "services/vendor-artisan-service/tests/integration/representatives_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -7457,7 +9253,14 @@
       "kind": "requirements",
       "section": 49,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAccessControl": "services/media-document-service/tests/integration/media_test.go",
         "TestAccessPolicyChange": "services/media-document-service/tests/integration/media_test.go",
@@ -7482,7 +9285,14 @@
       "kind": "requirements",
       "section": 49,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAccessControl": "services/media-document-service/tests/integration/media_test.go",
         "TestAccessPolicyChange": "services/media-document-service/tests/integration/media_test.go",
@@ -7508,7 +9318,17 @@
       "kind": "requirements",
       "section": 49,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAccessControl": "services/media-document-service/tests/integration/media_test.go",
         "TestAccessPolicyChange": "services/media-document-service/tests/integration/media_test.go",
@@ -7600,7 +9420,17 @@
       "kind": "requirements",
       "section": 49,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAccessControl": "services/media-document-service/tests/integration/media_test.go",
         "TestAssignedModerationEvidence": "services/vendor-artisan-service/tests/integration/moderation_evidence_test.go",
@@ -7754,7 +9584,14 @@
       "kind": "requirements",
       "section": 50,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
         "TestDuplicateCommandIsIdempotent": "services/notification-service/tests/integration/notification_test.go",
@@ -7798,7 +9635,20 @@
       "kind": "requirements",
       "section": 51,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessSupplyVisit": "services/business-operations-service/tests/integration/supply_visit_test.go",
         "TestCustomerIncidentEvidenceAndClaim": "services/marketplace-service/tests/integration/insurance_test.go",
@@ -7824,7 +9674,20 @@
       "kind": "requirements",
       "section": 51,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessSupplyVisit": "services/business-operations-service/tests/integration/supply_visit_test.go",
         "TestManagerManagedSupply": "services/property-manager-service/tests/integration/managed_supply_test.go",
@@ -7906,7 +9769,20 @@
       "kind": "requirements",
       "section": 51,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ],
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessSupplyVisit": "services/business-operations-service/tests/integration/supply_visit_test.go",
         "TestManagerManagedSupply": "services/property-manager-service/tests/integration/managed_supply_test.go",
@@ -7967,7 +9843,14 @@
       "kind": "requirements",
       "section": 52,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCalloutLimits": "services/vendor-artisan-service/internal/artisan/emergency/dispatch_test.go",
         "TestCatalogueSchemaValueAndVisibility": "services/vendor-artisan-service/internal/taxonomy/schemas/attributes_test.go",
@@ -8006,7 +9889,14 @@
       "kind": "requirements",
       "section": 52,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestEvidenceSignalsPreserveOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -8026,7 +9916,14 @@
       "kind": "requirements",
       "section": 52,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestComponentDirectories": "tests/e2e/platform_test.go",
         "TestProviderCommandReceiptIsolation": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
@@ -8048,7 +9945,14 @@
       "kind": "requirements",
       "section": 52,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestVendorArtisanAliasDelegation": "gateway/api-gateway/internal/server/server_test.go",
@@ -8066,7 +9970,14 @@
       "kind": "requirements",
       "section": 52,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderCommandReceiptIsolation": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
         "TestProviderRouteAuthenticationBoundary": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
@@ -8105,7 +10016,14 @@
       "kind": "requirements",
       "section": 52,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -8175,7 +10093,17 @@
       "kind": "requirements",
       "section": 53,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
@@ -8280,7 +10208,14 @@
       "kind": "requirements",
       "section": 54,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderCatalogueImportsPinnedDraftIdempotently": "services/vendor-artisan-service/tests/integration/provider_catalogue_test.go",
         "TestProviderDatabaseCatalogue": "services/vendor-artisan-service/tests/integration/database_catalogue_test.go",
@@ -8298,7 +10233,17 @@
       "kind": "requirements",
       "section": 54,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessWholesalePurchase": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerSupplyOrder": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessWholesalePurchase": "services/business-operations-service/tests/integration/supply_orders_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -8393,7 +10338,14 @@
       "kind": "requirements",
       "section": 54,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -8424,7 +10376,20 @@
       "kind": "requirements",
       "section": 55,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestCrossServiceCertificationFlows": [
+            "candidate-process"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go",
@@ -8452,7 +10417,14 @@
       "kind": "requirements",
       "section": 55,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAcceptedJobRouteSuggestions": "services/vendor-artisan-service/tests/integration/service_routes_test.go",
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
@@ -8489,7 +10461,14 @@
       "kind": "requirements",
       "section": 55,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestEquipmentRental": "services/vendor-artisan-service/tests/integration/rentals_test.go",
@@ -8510,7 +10489,14 @@
       "kind": "requirements",
       "section": 55,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestOwnerWorkOverRealJetStream": "services/vendor-artisan-service/tests/integration/owner_work_test.go",
@@ -8531,7 +10517,20 @@
       "kind": "requirements",
       "section": 55,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestCrossServiceCertificationFlows": [
+            "candidate-process"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go",
@@ -8563,7 +10562,14 @@
       "kind": "requirements",
       "section": 55,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestConsumerShutdownDuringDelivery": "shared/go/events/jetstream/shutdown_test.go",
@@ -8590,7 +10596,14 @@
       "kind": "requirements",
       "section": 55,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -8652,7 +10665,14 @@
       "kind": "requirements",
       "section": 56,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -8744,7 +10764,14 @@
       "kind": "requirements",
       "section": 56,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -8776,7 +10803,14 @@
       "priority": true,
       "sections": "01,52,54",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestOwnerFunctionalJourneyWithRealServices": "tests/e2e/owner_functional_test.go",
         "TestOwnerListenerCollision": "tests/e2e/listener_test.go",
@@ -8797,7 +10831,14 @@
       "priority": false,
       "sections": "01–02,54",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
@@ -8813,7 +10854,14 @@
       "priority": false,
       "sections": "02,50",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/vendor-artisan-service/tests/integration/provider_email_test.go",
@@ -8833,7 +10881,14 @@
       "priority": false,
       "sections": "03–04,48",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderOnboardingCreatesSixIsolatedDraftPaths": "services/vendor-artisan-service/tests/integration/provider_onboarding_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -8851,7 +10906,14 @@
       "priority": false,
       "sections": "03–05,48",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestEvidenceSignalsPreserveOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -8868,7 +10930,14 @@
       "priority": false,
       "sections": "05",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -8888,7 +10957,14 @@
       "priority": false,
       "sections": "04–06,48",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryExpiryPreservesOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
         "TestEvidenceSignalsPreserveOtherGrant": "services/vendor-artisan-service/tests/integration/grants_test.go",
@@ -8909,7 +10985,14 @@
       "priority": false,
       "sections": "06,34",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -8928,7 +11011,14 @@
       "priority": false,
       "sections": "07–08",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCanonicalAttributeSchemas": "services/vendor-artisan-service/catalogue/attributes_test.go",
         "TestCatalogueRejectsMalformedHierarchy": "services/vendor-artisan-service/catalogue/attributes_test.go",
@@ -8947,7 +11037,14 @@
       "priority": false,
       "sections": "07–08,48,51",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCategoryRetirementRequiresApprovedForwardRevision": "services/admin-service/tests/integration/provider_policy_retire_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -8965,7 +11062,14 @@
       "priority": false,
       "sections": "09,47",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestArtisanDirectoryFindsVerifiedListedArtisans": "services/vendor-artisan-service/tests/integration/directory_test.go",
         "TestMarketplaceProviderDiscovery": "services/marketplace-service/tests/integration/provider_discovery_test.go",
@@ -8983,7 +11087,14 @@
       "priority": false,
       "sections": "10,49",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -9004,7 +11115,14 @@
       "priority": false,
       "sections": "11,36–37",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestPromotionReservations": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -9023,7 +11141,14 @@
       "priority": true,
       "sections": "12",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
         "TestPromotionReservations": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -9042,7 +11167,14 @@
       "priority": false,
       "sections": "13",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBuyerAcceptsExactPickupTerms": "services/marketplace-service/tests/integration/commitments_test.go",
         "TestCompanyStaffAccess": "services/vendor-artisan-service/tests/integration/staff_test.go",
@@ -9063,7 +11195,20 @@
       "priority": true,
       "sections": "14,43–44",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerRFQ": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProcurement": "services/vendor-artisan-service/tests/integration/procurement_test.go",
         "TestBusinessRFQ": "services/business-operations-service/tests/integration/supply_orders_test.go",
@@ -9089,7 +11234,14 @@
       "priority": true,
       "sections": "15",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
         "TestManufacturing": "services/vendor-artisan-service/tests/integration/manufacturing_test.go",
@@ -9131,7 +11283,14 @@
       "priority": true,
       "sections": "17,36,47",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMarketplacePackageAllocation": "services/payment-service/tests/integration/combined_test.go",
@@ -9149,7 +11308,14 @@
       "priority": true,
       "sections": "18,47",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -9166,7 +11332,14 @@
       "priority": true,
       "sections": "19,36",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMarketplacePackageAllocation": "services/payment-service/tests/integration/combined_test.go",
@@ -9185,7 +11358,14 @@
       "priority": true,
       "sections": "20,38",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
@@ -9205,7 +11385,14 @@
       "priority": false,
       "sections": "21",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
         "TestElectronicPOS": "services/vendor-artisan-service/tests/integration/pos_electronic_test.go",
@@ -9224,7 +11411,14 @@
       "priority": false,
       "sections": "22,34,41",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestContactPrivacy": "services/vendor-artisan-service/tests/integration/crm_test.go",
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
@@ -9242,7 +11436,14 @@
       "priority": true,
       "sections": "23,47",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestLegacyTradeNavigationAndAgencyForms": "services/vendor-artisan-service/tests/integration/trade_mappings_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
@@ -9260,7 +11461,14 @@
       "priority": true,
       "sections": "24–27,43",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestOwnerManagedSupply": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestOwnerManagedSupply": "services/individual-owner-service/tests/integration/managed_supply_test.go",
         "TestOwnerWorkOpenQuotingAssignmentAndJobEvents": "services/vendor-artisan-service/tests/integration/owner_work_test.go",
@@ -9279,7 +11487,20 @@
       "priority": true,
       "sections": "24–27,44",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagedSupply": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignmentReportTimeoutReadback": "services/vendor-artisan-service/tests/integration/partner_work_reports_test.go",
         "TestBusinessManagedSupply": "services/business-operations-service/tests/integration/managed_supply_test.go",
@@ -9297,7 +11518,20 @@
       "priority": true,
       "sections": "24–27,45",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessManagerWarranty": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessManagerWarranty": "services/business-operations-service/tests/integration/managed_supply_test.go",
         "TestManagedSupply": "services/vendor-artisan-service/tests/integration/managed_supply_test.go",
@@ -9319,7 +11553,14 @@
       "priority": true,
       "sections": "25–27,41,49",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestMarketplaceVisitOptionsAndWorkRecord": "services/marketplace-service/tests/integration/visit_options_test.go",
@@ -9357,7 +11598,14 @@
       "priority": true,
       "sections": "29,44",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
         "TestRecurringVisitRefund": "services/payment-service/tests/integration/manufacturing_test.go",
@@ -9377,7 +11625,20 @@
       "priority": true,
       "sections": "30,43–45",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestPartnerArtisanAssetHistory": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedAssetHistoryAndMaintenance": "services/vendor-artisan-service/tests/integration/asset_service_test.go",
         "TestInstalledPartCoverage": "services/vendor-artisan-service/tests/integration/service_warranties_test.go",
@@ -9399,7 +11660,14 @@
       "priority": true,
       "sections": "31,46",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestIndependentProjectApproval": "services/professional-services-service/tests/integration/project_contracts_test.go",
@@ -9439,7 +11707,26 @@
       "priority": true,
       "sections": "32,43–46",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
@@ -9485,7 +11772,14 @@
       "priority": false,
       "sections": "34,42",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
@@ -9505,7 +11799,14 @@
       "priority": true,
       "sections": "35–37,51",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
         "TestCommercialInvoices": "services/vendor-artisan-service/tests/integration/invoices_test.go",
@@ -9530,7 +11831,14 @@
       "priority": true,
       "sections": "01,52,54",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestLegacyManifestBoundaries": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
@@ -9559,7 +11867,14 @@
       "priority": true,
       "sections": "39–42,49–50",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAdvisoryFallback": "services/vendor-artisan-service/tests/integration/reporting_advisory_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -9584,7 +11899,29 @@
       "priority": true,
       "sections": "32,43–47",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBusinessProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestBusinessProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectAuthority": [
+            "retained-origin-suites"
+          ],
+          "TestOwnerProjectHandover": [
+            "retained-origin-suites"
+          ],
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ],
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBusinessProjectAuthority": "services/business-operations-service/tests/integration/project_authority_test.go",
         "TestBusinessProjectHandover": "services/business-operations-service/tests/integration/project_authority_test.go",
@@ -9615,7 +11952,14 @@
       "priority": true,
       "sections": "52–54",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestCrossServiceCertificationFlows": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestConsumerShutdownDuringDelivery": "shared/go/events/jetstream/shutdown_test.go",
@@ -9645,7 +11989,14 @@
       "priority": true,
       "sections": "54–56",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
@@ -9688,7 +12039,14 @@
       "section": "Overview",
       "source_sha256": "d1a5d63d2566582559f934d87f05ec698aa4cbbf898da811d7fad35447ed0269",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
       },
@@ -9710,7 +12068,14 @@
       "section": "Overview",
       "source_sha256": "884cfd0463d409028c2e81a412d11c3b4ca62898a7a3912c28766d6e3f29807d",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go",
         "TestVerifiedFeedbackAndRisk": "services/vendor-artisan-service/tests/integration/reviews_test.go"
@@ -9902,7 +12267,14 @@
       "section": "Overview",
       "source_sha256": "fc57f4fe116be90c714ed26a05d7ad44dd2e529195183d49223e5345f3bb222c",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
       },
@@ -10028,7 +12400,14 @@
       "section": "Overview",
       "source_sha256": "cf9799ef49b6c4c2694eacb0544ba6945db6a96186476c15b11394c87c3e811f",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"
       },
@@ -10367,7 +12746,14 @@
       "section": "A04",
       "source_sha256": "d815bba05881014c5e30be99d24d55898c0bc1ce281ec6005bd12dc545ff969f",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestOwnerWorkOpenQuotingAssignmentAndJobEvents": "services/vendor-artisan-service/tests/integration/owner_work_test.go",
         "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
@@ -10606,7 +12992,20 @@
       "section": "A05",
       "source_sha256": "18400b33f8aeace2cdc8cfd5a9626b5fa48f23762b492da802b0a50a61709d0f",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenanceInsurerReferral": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceReassignedPayer": [
+            "retained-origin-suites"
+          ],
+          "TestMaintenanceSharedPayer": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMaintenanceInsurerReferral": "services/individual-owner-service/tests/integration/maintenance_payers_test.go",
         "TestMaintenanceReassignedPayer": "services/individual-owner-service/tests/integration/maintenance_test.go",
@@ -11042,7 +13441,14 @@
       "section": "A08",
       "source_sha256": "9f6b5f982ddf43a214e15733aceae38f5a23ce376590e161a3e7032cd03ca9f3",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": "services/business-operations-service/tests/integration/partner_contracts_test.go",
         "TestServiceAppointments": "services/vendor-artisan-service/tests/integration/service_bookings_test.go"
@@ -11084,7 +13490,14 @@
       "section": "A08",
       "source_sha256": "9039f7c8c1f552790cb6489d4fbf1d098f271691a219e6c19cb12f4102a801f9",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
         "TestManagedVisitBinding": "shared/go/domainkit/supply_visit_test.go",
@@ -11211,7 +13624,14 @@
       "section": "A09",
       "source_sha256": "6910c1e9a28e8fb331f05d2fa297531b3d2c3eaddf48f1edf23f1d82453447aa",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestManagerMonthlyCapAndExplainedEmergencyApprovals": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManagerMonthlyCapAndExplainedEmergencyApprovals": "services/individual-owner-service/tests/integration/manager_limits_test.go",
         "TestVendorEmergencyAndRecurringRealProcess": "tests/e2e/vendor_emergency_test.go"
@@ -11419,7 +13839,14 @@
       "section": "A11",
       "source_sha256": "c0bdefd1ac70fe2b8836643a95ab7e960f3cd798bfd1a3516c1a52de93c1d6ee",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPartnerArtisanAssetHistory": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAssignedAssetHistoryAndMaintenance": "services/vendor-artisan-service/tests/integration/asset_service_test.go",
         "TestPartnerArtisanAssetHistory": "services/business-operations-service/tests/integration/partner_contracts_test.go"
@@ -11481,7 +13908,14 @@
       "section": "A11",
       "source_sha256": "d459045336d3ee175a50f40c871043d788511d25f82226d1e2192ba21e85524f",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
         "TestTimelyWorkmanshipClaim": "services/vendor-artisan-service/tests/integration/asset_service_test.go"
@@ -11872,7 +14306,14 @@
       "section": "A14",
       "source_sha256": "0bf022d65e49936746dfdde138f1f7dbad411ca50d8cc8f321b434c3975a562c",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestOwnerSupplyVisit": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestManagedSupply": "services/vendor-artisan-service/tests/integration/managed_supply_test.go",
         "TestOwnerSupplyVisit": "services/individual-owner-service/tests/integration/supply_visit_test.go",
@@ -12423,7 +14864,14 @@
       "section": "A19",
       "source_sha256": "865f82106b9deb6237855e4ea232f0e2ee65fa8351d2a7b49381cb28f52cf43f",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/individual-owner-service/tests/integration/maintenance_test.go",
         "TestTimelyWorkmanshipClaim": "services/vendor-artisan-service/tests/integration/asset_service_test.go"
@@ -12445,7 +14893,14 @@
       "section": "A20",
       "source_sha256": "7effe895a2a996ab2a2de0d6bb46e9b3138b41641e506763dcd067024183cac7",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
         "TestPMJ10MaintenanceArtisanCollectionRealProcess": "tests/e2e/pm_maintenance_journey_test.go"
@@ -12467,7 +14922,14 @@
       "section": "A20",
       "source_sha256": "5b083a8ff48e7077b39f74521c21c97a1d7399f28f2926b5cda7c3e8fb2bea85",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestResidentVisitAuthority": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMarketplaceResidentComplaints": "services/marketplace-service/tests/integration/resident_visits_test.go",
         "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go",
@@ -12490,7 +14952,17 @@
       "section": "A20",
       "source_sha256": "e57d3eabbf132e0f48988009095313d8e14fe3ca92dfc13d0e1a35b058273b20",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestPartnerProfessionalAppointmentFindingCertificationAndGrant": [
+            "retained-origin-suites"
+          ],
+          "TestProfessionalAppointmentDueDiligence": [
+            "retained-origin-suites"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestOwnerEngagementProjectionAndProviderUpdates": "services/professional-services-service/tests/integration/owner_engagements_test.go",
         "TestPartnerProfessionalAppointmentFindingCertificationAndGrant": "services/business-operations-service/tests/integration/partner_contracts_test.go",
@@ -12537,7 +15009,14 @@
       "section": "A21",
       "source_sha256": "78aea3fefa03dad0d2ae6655cbb80ce441675dc89950e75d56f34998e30b3255",
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestVendorArtisanPublicRouteCompatibility": [
+            "candidate-process"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderPrivacyClosureRealProcess": "tests/e2e/vendor_privacy_test.go",
         "TestVendorArtisanPublicRouteCompatibility": "tests/e2e/vendor_artisan_compatibility_test.go"

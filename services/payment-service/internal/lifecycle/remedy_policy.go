@@ -69,7 +69,7 @@ func (s *Service) PutRemedyPolicy(ctx context.Context, in RemedyPolicy) error {
 		}
 	}
 	for _, v := range in.EvidenceServices {
-		if !platform.KnownService(v) || has([]string{string(platform.APIGateway), string(platform.PaymentService), string(platform.NotificationService)}, v) {
+		if !evidenceService(v, true) {
 			return fail("BUSINESS_EVIDENCE_SERVICE_REQUIRED")
 		}
 	}
@@ -122,7 +122,7 @@ func (s *Service) PutRemedyEvidence(ctx context.Context, in RemedyEvidence) erro
 	if e != nil {
 		return e
 	}
-	if has([]string{string(platform.APIGateway), string(platform.PaymentService), string(platform.NotificationService)}, string(p.Service)) || in.ID.ValidateV7() != nil || in.BusinessRef == "" || in.Reference == "" || in.Version == "" || in.ActorRef == "" || in.HashRef == "" || in.ObservedAt.IsZero() || in.ObservedAt.After(time.Now()) || !in.ExpiresAt.After(time.Now()) {
+	if !evidenceService(string(p.Service), true) || in.ID.ValidateV7() != nil || in.BusinessRef == "" || in.Reference == "" || in.Version == "" || in.ActorRef == "" || in.HashRef == "" || in.ObservedAt.IsZero() || in.ObservedAt.After(time.Now()) || !in.ExpiresAt.After(time.Now()) {
 		return fail("AUTHORITATIVE_EVIDENCE_REQUIRED")
 	}
 	tx, e := s.DB.Begin(ctx)

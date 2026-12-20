@@ -105,8 +105,13 @@ func NewRouter(cfg Config) http.Handler {
 
 func requireActor(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := requestcontext.ActorFrom(r.Context()); !ok {
+		actor, ok := requestcontext.ActorFrom(r.Context())
+		if !ok {
 			httpx.WriteError(w, r, apperrors.AuthenticationRequired())
+			return
+		}
+		if !usecases.SupportsRecipientDomain(platform.Domain(actor.Domain)) {
+			httpx.WriteError(w, r, apperrors.PermissionDenied("Unsupported recipient domain."))
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -121,7 +126,7 @@ func self(ctx context.Context) usecases.Recipient {
 func pathRecipient(r *http.Request) (usecases.Recipient, error) {
 	id, err := ids.ParseV7(chi.URLParam(r, "recipient_id"))
 	d := chi.URLParam(r, "recipient_domain")
-	if err != nil || !platform.KnownDomain(d) {
+	if err != nil || !usecases.SupportsRecipientDomain(platform.Domain(d)) {
 		return usecases.Recipient{}, apperrors.InvalidRequest("recipient_domain must be a known domain and recipient_id a UUIDv7.")
 	}
 	return usecases.Recipient{Domain: platform.Domain(d), ID: id}, nil

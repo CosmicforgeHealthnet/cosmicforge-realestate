@@ -1,0 +1,278 @@
+{
+  "owner": {
+    "sources": [
+      "delegated_commands_test.go",
+      "maintenance_payers_test.go",
+      "maintenance_test.go",
+      "managed_supply_test.go",
+      "manager_limits_test.go",
+      "project_authority_test.go",
+      "resident_visits_test.go",
+      "service_consent_test.go",
+      "supply_orders_test.go",
+      "supply_payment_test.go",
+      "supply_rfqs_test.go",
+      "supply_visit_test.go"
+    ],
+    "helpers": {
+      "announcements_test.go": [
+        "fakeRecipientDomain",
+        "fakeRecipientDomain.Notify"
+      ],
+      "consumers_test.go": [
+        "envelope"
+      ],
+      "events_test.go": [
+        "contracts"
+      ],
+      "fakes_test.go": [
+        "fakeESign",
+        "fakeESign.CreateEnvelope",
+        "fakeESign.GetEnvelope",
+        "fakeESign.LookupEnvelope",
+        "fakeESign.VoidEnvelope",
+        "fakeMedia",
+        "fakeMedia.DownloadURL",
+        "fakeMedia.Get",
+        "fakeMedia.ReplaceAccessPolicy",
+        "fakeMedia.Upload",
+        "fakeMedia.put",
+        "fakePayment",
+        "fakePayment.CancelIntent",
+        "fakePayment.CreateIntent",
+        "fakePayment.GetBeneficiary",
+        "fakePayment.GetIntent",
+        "fakePayment.GetRefund",
+        "fakePayment.GetRelease",
+        "fakePayment.ListStatements",
+        "fakePayment.RegisterBeneficiary",
+        "fakePayment.RequestDepositRelease",
+        "fakePayment.RequestRefund",
+        "fakePayment.init",
+        "fakePayment.settle",
+        "fakeVerification",
+        "fakeVerification.AttachEvidence",
+        "fakeVerification.Create",
+        "fakeVerification.Get",
+        "fakeVerification.Process",
+        "fakeVerification.Submit",
+        "fakeVerification.decide",
+        "fakeVerification.step",
+        "lowerStatus",
+        "newFakeMedia",
+        "newFakeVerification",
+        "verificationEvent"
+      ],
+      "harness_test.go": [
+        "adminActor",
+        "authResult",
+        "call",
+        "callers",
+        "clock",
+        "clock.advance",
+        "clock.now",
+        "fakeNotify",
+        "fakeNotify.Send",
+        "fakeNotify.lastCode",
+        "harness",
+        "harness.count",
+        "harness.do",
+        "harness.expect",
+        "harness.login",
+        "harness.register",
+        "harness.secure",
+        "harness.totpSecret",
+        "newHarness",
+        "owner",
+        "owner.apply",
+        "result",
+        "result.code",
+        "result.data",
+        "testConfig",
+        "tokenSubject"
+      ],
+      "leads_test.go": [
+        "customer",
+        "harness.asCustomer",
+        "internal"
+      ],
+      "listing_test.go": [
+        "harness.listing",
+        "harness.outboxTypes",
+        "harness.photos",
+        "harness.publishableListing",
+        "harness.validateEvents",
+        "rentPricing",
+        "selection"
+      ],
+      "manager_appointments_test.go": [
+        "raw"
+      ],
+      "mfa_test.go": [
+        "totp"
+      ],
+      "partners_test.go": [
+        "fakeFinancing",
+        "fakeFinancing.Decide",
+        "fakeFinancing.Options",
+        "fakeSmartAccess",
+        "fakeSmartAccess.LookupProvision",
+        "fakeSmartAccess.Provision",
+        "fakeSmartAccess.Revoke"
+      ],
+      "project_aftercare_test.go": [
+        "assertOwnerAftercare"
+      ],
+      "property_test.go": [
+        "address",
+        "api",
+        "harness.createProperty",
+        "harness.get",
+        "harness.outboxEnvelope",
+        "harness.post",
+        "harness.verifyIdentity",
+        "harness.verifyProperty",
+        "harness.write",
+        "key",
+        "keyMu",
+        "keySeq"
+      ],
+      "sale_test.go": [
+        "harness.liveOf",
+        "harness.offer",
+        "harness.propertyOf",
+        "harness.saleListing",
+        "salePricing"
+      ],
+      "shortlet_extension_test.go": [
+        "harness.checkIn"
+      ],
+      "shortlet_test.go": [
+        "bookingBody",
+        "dayN",
+        "fakeCalendar",
+        "fakeCalendar.Fetch",
+        "harness.booking",
+        "harness.relogin",
+        "harness.requestBooking",
+        "shortletPricing",
+        "shortletSettings"
+      ],
+      "tenancy_test.go": [
+        "day",
+        "harness.admin",
+        "harness.agreementTemplate",
+        "harness.prepareDraft",
+        "harness.runJobs",
+        "harness.signOffline",
+        "withPayment"
+      ]
+    }
+  },
+  "business": {
+    "sources": [
+      "contracts_test.go",
+      "managed_supply_test.go",
+      "partner_contracts_test.go",
+      "project_authority_test.go",
+      "supply_orders_test.go",
+      "supply_visit_test.go"
+    ],
+    "helpers": {
+      "annex_d_lifecycles_test.go": [
+        "annexD",
+        "annexDApproverCapabilities",
+        "evidence",
+        "newAnnexD"
+      ],
+      "auth_test.go": [
+        "newBusinessAuth"
+      ],
+      "business_http_harness_test.go": [
+        "businessHarness",
+        "businessHarness.call",
+        "businessHarness.secure",
+        "businessHarness.user",
+        "businessUser",
+        "newBusinessHTTP"
+      ],
+      "capacity_verification_test.go": [
+        "capacityAuthorityFake",
+        "capacityAuthorityFake.Capacity",
+        "capacityAuthorityFake.SupportsCapacity"
+      ],
+      "commercial_harness_test.go": [
+        "commercialData",
+        "commercialHarness",
+        "commercialHarness.approval",
+        "commercialHarness.approvalAt",
+        "commercialHarness.must",
+        "newCommercialHTTP",
+        "newCommercialHTTPForArrival",
+        "newCommercialHTTPWithVerificationTTL"
+      ],
+      "commercial_intake_test.go": [
+        "commercialHarness.rootCall",
+        "commercialHarness.supplySigner"
+      ],
+      "commercial_products_test.go": [
+        "commercialHarness.activateNode",
+        "commercialHarness.commercialNode"
+      ],
+      "delegated_commands_test.go": [
+        "commandDigest"
+      ],
+      "inventory_graph_test.go": [
+        "businessHarness.inventoryBranch",
+        "businessHarness.inventoryNode"
+      ],
+      "maintenance_payment_test.go": [
+        "checkMaintenancePayment",
+        "maintenancePayments",
+        "maintenancePayments.Collect",
+        "maintenancePayments.EnsureOrganisationWallet",
+        "maintenancePayments.Lock",
+        "maintenancePayments.Policy",
+        "maintenancePayments.Receipt"
+      ],
+      "maintenance_rework_test.go": [
+        "checkMaintenanceRework"
+      ],
+      "organisation_test.go": [
+        "businessVerificationFake",
+        "businessVerificationFake.AttachEvidence",
+        "businessVerificationFake.Create",
+        "businessVerificationFake.Get",
+        "businessVerificationFake.Process",
+        "businessVerificationFake.Reverify",
+        "businessVerificationFake.Submit",
+        "businessVerificationFake.set"
+      ],
+      "project_aftercare_test.go": [
+        "assertBusinessAftercare"
+      ],
+      "s13_reputation_test.go": [
+        "businessHarness.grant"
+      ],
+      "s15_finance_test.go": [
+        "commercialHarness.companyApproval",
+        "financePaymentFake",
+        "financePaymentFake.BeneficiaryAuthority",
+        "financePaymentFake.Collect",
+        "financePaymentFake.Intent",
+        "financePaymentFake.Lock",
+        "financePaymentFake.Policy",
+        "financePaymentFake.Receipt",
+        "newS15"
+      ],
+      "s16_operations_test.go": [
+        "commercialHarness.rootGet",
+        "opsMove",
+        "opsRec"
+      ],
+      "temporary_access_test.go": [
+        "businessHarness.join"
+      ]
+    }
+  }
+}

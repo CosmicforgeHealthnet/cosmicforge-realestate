@@ -1,0 +1,63 @@
+# Provider evidence for the Property Operations candidate
+
+## Which revision can pass
+
+This is an opt-in evidence profile. The default collector and promotion workflow keep the existing staging rules. The deployed topology has not changed. The current mixed source discovery and the disabled topology proposal both fail the candidate profile.
+
+After a reviewed final staging push exists, use a checkout with that exact revision and its full Git history. The following read-only collection command requires access to the matching staging push runs. No hosted collection was performed for this local rehearsal.
+
+```sh
+python scripts/ci/provider-evidence.py "$STAGING_SHA" "$OUTPUT" --profile property-operations
+```
+
+The collector always requires complete evidence in this mode. It writes under `$OUTPUT/property-operations/`, separately from the legacy report. A failed manifest or topology check aborts collection. Never pass a candidate report to promotion. These controls do not establish deployment approval or live provider readiness.
+
+## Source and artifact checks
+
+* All five runs must be successful staging push runs for one full lowercase SHA in the configured repository. The Images manifest and Backend logs come from the corresponding run IDs. The digest artifact must begin with the exact staging SHA. No code from the reviewed archive executes. The local collector, candidate rules and staging checker must match the reviewed Git blobs.
+* Only the committed Compose file, ownership document, environment examples, broker configuration and workflow matrices count. The proposal JSON has no role in release validation. The checker requires the exact eleven component names, ten database owners, ten matching workers, no residual Owner or Business runtime and active combined origin routing. Separate historical broker principals remain necessary. Gateway aliases, catalogue dependency and digest, staging isolation, internal endpoints and disabled payment and notification providers remain mandatory.
+* The Backend test matrix must contain the Gateway, `shared/go` and all ten service modules exactly once. Its ordering on that SHA determines artifact numbers 0 through 11. Both `backend-tests-e2e-platform` and `backend-tests-e2e-provider` must contain the complete matching process inventory and the correct disjoint subset of passing results. The collector records hashes for all 14 result logs and both inventories. It rejects missing logs, unexpected artifacts, package substitutions, duplicate tests, named skips, failed or incomplete runs and unmatched observations. A Go package containing no test files can never satisfy a required passing test.
+* Both main process jobs must select the consolidated fixture via `CF_E2E_PROPERTY_OPERATIONS: "1"` at job level without step overrides. An extra `property-operations-candidate.jsonl` containing three rehearsed cases alongside ordinary legacy results fails this profile. A future change to make consolidated startup unconditional will require equivalent evidence in the reviewed checker. The sole permitted repeated package invocation is Vendor's tagged `TestCarrierFixtureIsolation` after the untagged suite. It has to pass exactly once.
+* The pre-consolidation revision `12ede77a2df4c784309bd038a1b513e91fbe387f` fixes the original 428 requirements, 43 journeys, 133 V5.0 row IDs and 34 mapped test declarations. The pinned fingerprints hash sorted identifiers with an LF separator and no terminal LF. Declaration identities use the mapped source path followed by `#` and the test name. Matrix status, source hash, named checks, stock, crew, rental and role-pause contention and outbox observations remain mandatory.
+
+## Retained tests
+
+Both packages must be under the **one** `services/property-operations-service` result artifact. The relative test file path and declaration name are preserved.
+
+| Original path prefix | Retained prefix | Mapped declarations | Intact files |
+| --- | --- | ---: | ---: |
+| `services/individual-owner-service/tests/integration/` | `services/property-operations-service/origins/owner/tests/integration/` | 19 | 12 |
+| `services/business-operations-service/tests/integration/` | `services/property-operations-service/origins/business/tests/integration/` | 15 | 6 |
+
+The collector reads the original mapping at the reviewed SHA, looks for the named declaration in the retained Go file on that revision, and requires a passing result from the corresponding Go package. Same-name passes in a legacy module or another package cannot substitute. The JSON preserves original and retained paths.
+
+The two `verify_port.py` checks invoke [the pinned verifier](../../../services/property-operations-service/origins/verify_provider_tests.py). It reads the baseline archive and [fixture selection](../../../services/property-operations-service/origins/provider-tests.v1.json). All 18 original files retain their complete tests, including three extra tests beyond the 34 mapped declarations. Only package import paths and the additional two directory levels for repository contract reads change in the intact files. Separate fixtures extract named helpers with required imports and preserve their source bodies except for the database setup and Owner pool binding.
+
+[The test database helper](../../../services/property-operations-service/internal/originfixture/database.go) creates a disposable database for every test. It migrates the retained chain in its sole configured search path, checks the effective schema and origin-local Goose history and rejects a public history. Owner uses the hosted pool constructor. The Business harness uses the original domain HTTP setup against its own fixture pool. The migration and process rehearsals remain responsible for combined host startup, other schema coexistence and canonical workspace checks.
+
+## Reproduction
+
+Run these checks at repository root with the pre-consolidation commit available locally. The first three commands require no database or hosted API.
+
+```sh
+python scripts/ci/test_provider_evidence.py
+python services/property-operations-service/origins/owner/verify_port.py
+python services/property-operations-service/origins/business/verify_port.py
+cd services/property-operations-service
+export CF_REQUIRE_INTEGRATION=1 GOWORK=off GOMAXPROCS=1 GOFLAGS=-p=1 GOMEMLIMIT=320MiB
+go test -count=1 -timeout=180s -v ./origins/owner/tests/integration
+go test -count=1 -timeout=180s -v ./origins/business/tests/integration
+```
+
+Use a dedicated local PostgreSQL administrator test URL in `CF_TEST_POSTGRES_URL` for the final command. The fixtures use synthetic events and service doubles. The offline evidence unit tests create synthetic log records and never publish them.
+
+## Retained assignment lock and local regression results
+
+The retained Owner command and maintenance spend guards lock the assignment by its unchanged ID. Both use `FOR NO KEY UPDATE` on that row. The two guards still exclude competing assignment writers and each other. Approval consumption still takes its independent row lock. While a rejected command's outer transaction unwinds, the independent denial receipt can now acquire its foreign-key reference lock. The old stronger assignment lock could block the independent insert while the outer transaction was waiting for it. The Owner verifier accepts exactly one such substitution in each of `manager_commands.go` and `maintenance.go`. Neither legacy runtime was modified.
+
+On 20 December 2026 the Windows working tree passed both commands above in order against a single disposable PostgreSQL 18 instance from [the sandbox](../../../scripts/operations/property_operations/sandbox.py). It ran on loopback port 55492 with an ephemeral SCRAM secret, 24 connections, 24 MB shared buffers, JIT and parallel gather disabled, UTC and isolated databases per test. The test URL was `postgres://po_rehearsal@127.0.0.1:55492/postgres?sslmode=disable` with the password supplied only by the sandbox environment. The Owner test pool used its original 20-connection limit. The sandbox stopped and the port was closed after the tests.
+
+* Owner passed 21 top-level tests, including `TestOwnerManagedSupply` (1.99 s) and the additional `TestOriginSupplyAtomicity` (1.91 s). The latter submitted and replayed the same over-limit command. Both attempts returned 403 with a readable denial and an unused approval. Two concurrent purchases of 70,000 minor units under a 110,000 period cap produced one 201 and one 403. The database held one committed order with its used approval, two denied commands and two still-approved requests.
+* Business passed 17 top-level tests in 102.427 s. The combined 38 include the 34 mapped names, three other original tests in the same files and the new atomicity regression. The run required both processes to exit successfully with those exact counts and no skipped tests or subtests.
+
+These local checks ran without the race detector. The runner streamed verbose output and did not retain the raw logs, so no original log SHA-256 is available. The final gate still needs the complete race-enabled Property Operations module log on the exact staging revision and its associated digest. Local checks supply no release authorization.

@@ -6,6 +6,7 @@ The three composition files below intentionally use the shared service pool.
 """
 import argparse
 from pathlib import Path
+import runpy
 import subprocess
 
 
@@ -27,6 +28,12 @@ def adapt(name, data):
             (b"serviceauth.Authenticate(gateway,", b"AuthenticateService(gateway,"),
             (b'raw := r.Header.Get("Authorization")',
              b'if h.canonicalActor(w, r, next) {\n\t\t\treturn\n\t\t}\n\t\traw := r.Header.Get("Authorization")'),
+        ],
+        # Canonical Professional readbacks require the exact requesting
+        # appointment before a corporate document authorization can pass.
+        "internal/http/operational_domains_hooks.go": [
+            (b'rec, e := opsGet[OpsRecord](r.Context(), h.Auth.Service.Pool, "data_room_grants", p.Delegation.OrganizationID, id)',
+             b'if h.professionalAppointmentGrant(w, r, p, id) {\n\t\treturn\n\t}\n\trec, e := opsGet[OpsRecord](r.Context(), h.Auth.Service.Pool, "data_room_grants", p.Delegation.OrganizationID, id)'),
         ],
         "internal/http/commercial_channel_intake.go": [
             (b'"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"',
@@ -92,6 +99,7 @@ def main():
         git.stdin.close()
         if git.wait():
             raise ValueError("could not load baseline")
+    runpy.run_path(str(HERE.parent / "verify_provider_tests.py"))["verify"]("business", args.seed)
     print(SOURCE, len(files) - len(COMPOSITION), "ported files including",
           sum(f.endswith("_test.go") for f in files), "test files and 58 migrations")
 

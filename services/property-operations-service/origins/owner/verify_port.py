@@ -1,6 +1,7 @@
 """Check the retained Owner source and migrations against the staging baseline."""
 import io
 from pathlib import Path
+import runpy
 import subprocess
 import tarfile
 
@@ -41,6 +42,13 @@ def main():
             expected = original.replace((MODULE + SOURCE).encode(), (MODULE + TARGET).encode()) if path.endswith(".go") else original
             if path == "internal/apidoc/handoff_test.go":
                 expected = expected.replace(b"../../../../", b"../../../../../../")
+            if path in {"internal/usecases/manager_commands.go", "internal/usecases/maintenance.go"}:
+                # The assignment ID never changes. Continue serializing spend and approvals
+                # while allowing the denial receipt's FK check on another connection.
+                lock = b"SELECT id FROM manager_assignments WHERE id=$1 FOR UPDATE"
+                if expected.count(lock) != 1:
+                    raise SystemExit("Review the assignment lock in " + path)
+                expected = expected.replace(lock, lock.replace(b"FOR UPDATE", b"FOR NO KEY UPDATE"))
             current = normalize((HERE / path).read_bytes())
             if path not in COMPOSITION and current != expected:
                 raise SystemExit(f"Unreviewed source change at {path}")
@@ -50,7 +58,8 @@ def main():
         for file in HERE.rglob("*")
         if file.suffix in {".go", ".sql"} and file.is_file()
     }
-    if actual != covered | ADDITIONS:
+    provider = runpy.run_path(str(HERE.parent / "verify_provider_tests.py"))["verify"]("owner")
+    if actual != covered | ADDITIONS | provider:
         raise SystemExit("Owner origin file inventory differs from the pinned source port")
     if len(covered) != 233 or sum(path.endswith(".sql") for path in covered) != 41:
         raise SystemExit("Owner origin source or migration coverage changed")

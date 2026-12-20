@@ -258,6 +258,19 @@ type Policy struct {
 	SupersedesPolicyID *ids.ID `json:"supersedes_policy_id,omitempty"`
 }
 
+// Evidence authority comes from the existing business domains and the
+// independent reviewers. Media can only attest remedy evidence.
+func evidenceService(service string, remedy bool) bool {
+	switch platform.Service(service) {
+	case platform.VerificationService, platform.AdminService:
+		return true
+	case platform.MediaDocumentService:
+		return remedy
+	}
+	d, ok := platform.DomainForService(platform.Service(service))
+	return ok && core.FinancialDomain(d)
+}
+
 func (s *Service) PutPolicy(ctx context.Context, p Policy) (Policy, error) {
 	if e := core.Require(ctx, platform.AdminService); e != nil {
 		return p, e
@@ -301,13 +314,13 @@ func (s *Service) PutPolicy(ctx context.Context, p Policy) (Policy, error) {
 		if !has(f.Conditions, c) {
 			return p, fail("CATEGORY_CONDITION_MISMATCH")
 		}
-		for _, service := range p.EvidenceServices {
-			if !platform.KnownService(service) || has([]string{string(platform.PaymentService), string(platform.APIGateway), string(platform.NotificationService), string(platform.MediaDocumentService)}, service) {
-				return p, fail("BUSINESS_EVIDENCE_SERVICE_REQUIRED")
-			}
-			if has(p.Conditions, "INDEPENDENT_CERTIFICATION") && service == string(platform.BusinessOperationsService) && !p.AllowSelfCertification {
-				return p, fail("INDEPENDENT_CERTIFIER_REQUIRED")
-			}
+	}
+	for _, service := range p.EvidenceServices {
+		if !evidenceService(service, false) {
+			return p, fail("BUSINESS_EVIDENCE_SERVICE_REQUIRED")
+		}
+		if has(p.Conditions, "INDEPENDENT_CERTIFICATION") && service == string(platform.BusinessOperationsService) && !p.AllowSelfCertification {
+			return p, fail("INDEPENDENT_CERTIFIER_REQUIRED")
 		}
 	}
 	tx, e := s.DB.Begin(ctx)

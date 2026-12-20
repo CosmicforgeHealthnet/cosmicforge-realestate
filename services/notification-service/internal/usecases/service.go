@@ -132,11 +132,22 @@ var crossDomainSenders = map[platform.Service]bool{
 	platform.AdminService: true, platform.PaymentService: true, platform.VerificationService: true,
 }
 
+// SupportsRecipientDomain mirrors persisted recipient and preference scopes.
+// A canonical recipient requires a separately verified delivery contract.
+func SupportsRecipientDomain(d platform.Domain) bool {
+	switch d {
+	case platform.DomainIndividualOwner, platform.DomainBusinessOperations, platform.DomainMarketplace,
+		platform.DomainPropertyManager, platform.DomainArtisan, platform.DomainProfessionalServices, platform.DomainAdmin:
+		return true
+	}
+	return false
+}
+
 // AuthorizeRecipient enforces recipient isolation: a user (via the gateway)
 // manages only themself; a domain service addresses only its own domain's
 // users; admin, payment and verification services may address any domain.
 func AuthorizeRecipient(p Principal, r Recipient) error {
-	if !platform.KnownDomain(string(r.Domain)) || r.ID.ValidateV7() != nil {
+	if !SupportsRecipientDomain(r.Domain) || r.ID.ValidateV7() != nil {
 		return apperrors.InvalidRequest("recipient must have a known recipient_domain and a UUIDv7 recipient_id.")
 	}
 	if p.Service == platform.APIGateway {
