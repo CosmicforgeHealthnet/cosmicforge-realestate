@@ -112,10 +112,10 @@ func checkBusinessAdoption(f *fixture, rep, staff authority.Session, org, node, 
 	if _, err = store.FeatureScope(ctx, rep, workspace.ID, property.ID, authority.Business); err != authority.ErrUnavailable {
 		f.t.Fatalf("stale Business title remained authorized: %v", err)
 	}
-	f.verifyRepresentativeChange(store, rep, staff, workspace.ID, staffCandidate, expires)
+	f.verifyRepresentativeChange(store, rep, staff, workspace.ID, staffCandidate, expires, property, p)
 }
 
-func (f *fixture) verifyRepresentativeChange(store *authority.Store, former, incoming authority.Session, workspace ids.ID, source authority.WorkspaceCandidate, expires time.Time) {
+func (f *fixture) verifyRepresentativeChange(store *authority.Store, former, incoming authority.Session, workspace ids.ID, source authority.WorkspaceCandidate, expires time.Time, property authority.Property, old authority.PropertyCandidate) {
 	f.t.Helper()
 	ctx := f.t.Context()
 	f.exec("UPDATE po_business.staff_memberships SET status='ACTIVE' WHERE id=$1", source.Member)
@@ -140,6 +140,7 @@ func (f *fixture) verifyRepresentativeChange(store *authority.Store, former, inc
 			f.t.Fatalf("repeated import changed membership: %+v %v", repeat, err)
 		}
 	}
+	f.checkRepresentativeTitle(store, former, incoming, workspace, property, old, expires)
 	f.exec("UPDATE property_operations.memberships SET state='REVOKED' WHERE workspace_id=$1 AND account_id=$2", workspace, incoming.AccountID)
 	candidate, err := store.WorkspaceCandidate(ctx, incoming, authority.Business)
 	if err != nil {

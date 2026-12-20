@@ -25,3 +25,9 @@ Six focused PostgreSQL integrations passed in 15.635 seconds. The 100-request pr
 `TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation` used signed token exchange and the real import store. One canonical account could list and select distinct Owner and Business workspaces after explicit linking. An Owner-only session could not select the company. An unscoped or revoked Business proof removed company access while the linked Owner session remained active. A fresh scoped Business proof restored access. `TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate` moved the representative role to a different source account. Both canonical roles and versions updated once, with two audit events. A revoked membership stayed revoked, and the denied reimport preserved the prior legal-party expiry.
 
 The final run of both focused cases completed in 12.161 seconds. The raw local log SHA-256 is `afdfc17dc2ced6324864170b15931cbe07bc7c294d823a125087a31d2f126c54`. This run seeded synthetic source identity and KYB decisions.
+
+## Verified property authority renewal
+
+Six focused PostgreSQL integrations passed together in 15.483 seconds. The Business case verified a new representative could re-adopt the same canonical property after the old representative lost authority. Re-reading the same Verification case respected the earlier expiry. The Owner case verified renewal from a later current title case after the old one expired. A reassigned alias, mismatched stored evidence, restricted property or explicitly revoked grant rejected re-adoption without writing a refresh audit record.
+
+A targeted rerun added independent-grant coverage and passed in 7.59 seconds. The import left both the active independently authorized grant and the expired independent grant intact. The same test sent 100 concurrent adoptions and again found one canonical ID and one adoption audit event.

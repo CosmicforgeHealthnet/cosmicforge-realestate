@@ -273,7 +273,8 @@ func (f *fixture) verifyWorkspaceImport(session authority.Session, sourceAccount
 	if _, err := s.FeatureScope(ctx, session, workspace.ID, property, authority.Business); err != authority.ErrUnavailable {
 		f.t.Fatalf("Owner property mapped to Business: %v", err)
 	}
-	f.exec("UPDATE po_owner.verification_links SET status='EXPIRED' WHERE verification_id=$1", titleCase)
+	f.checkTitleRefresh(s, session, workspace.ID, property, p)
+	f.exec("UPDATE po_owner.verification_links SET status='EXPIRED' WHERE property_id=$1", sourceProperty)
 	if _, err := s.Property(ctx, session, workspace.ID, property); err != authority.ErrUnavailable {
 		f.t.Fatalf("expired title did not revoke property access: %v", err)
 	}

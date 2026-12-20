@@ -133,11 +133,15 @@ func workspaceForSession(ctx context.Context, q rowQuery, session Session, works
 // Property reads one canonical property through an active workspace and
 // an explicit grant. The property ID conveys no authority by itself.
 func (s *Store) Property(ctx context.Context, session Session, workspace, property ids.ID) (Property, error) {
+	return propertyForSession(ctx, s.pool, session, workspace, property)
+}
+
+func propertyForSession(ctx context.Context, q rowQuery, session Session, workspace, property ids.ID) (Property, error) {
 	var result Property
 	if workspace.ValidateV7() != nil || property.ValidateV7() != nil {
 		return result, ErrUnavailable
 	}
-	err := s.pool.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
  SELECT p.id,p.state,p.version FROM property_operations.properties p
  JOIN property_operations.property_workspace_grants g ON g.property_id=p.id
  WHERE p.id=$4 AND p.state IN ('DRAFT','VERIFIED') AND g.workspace_id=$3

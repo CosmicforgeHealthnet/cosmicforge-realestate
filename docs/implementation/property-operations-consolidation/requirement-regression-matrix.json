@@ -636,13 +636,23 @@
       "positive_tests": [
         "TestPropertyOperationsWorkspaceAndPropertyAuthority",
         "TestScopedPropertyReadsUnderConcurrentRequests",
-        "TestPropertyListRequiresCurrentWorkspaceGrant"
+        "TestPropertyListRequiresCurrentWorkspaceGrant",
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+      ],
       "evidence": [
         {
           "artifact": "core-test-rehearsal.md",
           "result": "Canonical imports and lists use qualified IDs and reviewed origin paths. The snapshot retained original ownership and graph rows, reported duplicate candidates and confirmed old IDs. Ambiguous or reassigned aliases fail closed."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "Canonical properties kept the same qualified IDs through a verified title renewal and a change of Business representative. Explicit revocation, expired independent grants and mismatched aliases stayed denied. Existing independent grants did not become source grants. The authorized cross-origin match review that would establish a true same-property equivalence remains open."
         }
       ]
     },
