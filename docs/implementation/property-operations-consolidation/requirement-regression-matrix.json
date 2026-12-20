@@ -1706,8 +1706,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 283
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Vendor & Artisan Provider and Property Operations source migration",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1718,9 +1718,15 @@
         "TestVendorArtisanPublicRouteCompatibility",
         "TestPMJ10BusinessMaintenanceArtisanRealProcess",
         "TestVendorRentalAndVerifiedReviewRealProcess",
-        "TestCombinedCheckoutRealProcess"
+        "TestCombinedCheckoutRealProcess",
+        "TestElectronicPOS",
+        "TestMultiSellerCommitments",
+        "offline.py rehearse --paid-supply"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestElectronicPOS",
+        "TestMultiSellerCommitments"
+      ],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
@@ -1733,6 +1739,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real two-seller and installation checkout exercised inspected goods returns, restocked qty, separate installer earnings, serialized replacement and protected access to a paid dispute. During-cutover and complete POS cases remain open."
+        },
+        {
+          "artifact": "provider-evidence.md",
+          "result": "Signed sale and return commands replayed through both Provider aliases with exact protected refund, one restock and stable finance records. Withdrawal retained warranty obligations. Synthetic paid-order migration and restore preserved all six history versions, original checkout receipt and Provider invoice, and one funded protected allocation, with no release, reversal or refund introduced. Other local process rehearsals confirmed original-instrument refund and rental deposit receipts."
         }
       ]
     },

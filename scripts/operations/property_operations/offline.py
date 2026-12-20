@@ -6,6 +6,7 @@ import shutil
 
 from catalogue import HERE, ROOT, baseline, dumps, write_catalogue
 from fixtures import canonical
+from paid_supply import seed, verify_paid
 from restore import TARGET, backup, load, prepare, verify
 from sandbox import isolated
 from snapshot import capture, read, save
@@ -107,6 +108,9 @@ def rehearse(db, spec, args, *, before_capture=None):
     if populated:
         for origin, entity in spec["origins"].items():
             fixture(db, origin, entity)
+    paid = seed(db) if getattr(args, "paid_supply", False) else None
+    if paid:
+        verify_paid(db, spec["origins"]["OWNER"]["database"], "public", paid)
     if before_capture:
         before_capture(db, spec)
     for origin, entity in spec["origins"].items():
@@ -118,6 +122,8 @@ def rehearse(db, spec, args, *, before_capture=None):
             interrupted(db, origin, entity, source, sections)
         if load(db, origin, entity, source, sections) < 1:
             raise ValueError("expected work in initial import")
+        if paid and origin == "OWNER":
+            verify_paid(db, TARGET, entity["schema"], paid)
         if load(db, origin, entity, source, sections) != 0:
             raise ValueError("non-idempotent replay")
         verify(db, TARGET, entity["schema"], origin, entity, source, "imported")
@@ -133,11 +139,17 @@ def rehearse(db, spec, args, *, before_capture=None):
     summary = audit(db, TARGET, populated)
     if summary["copied"] != sum(t["rows"] for src in imported.values() for t in src["tables"].values()):
         raise ValueError("journal total differs from source snapshot")
+    if paid:
+        verify_paid(db, TARGET, "po_owner", paid)
     backup(db, TARGET, "recovery")
     for origin, entity in spec["origins"].items():
         verify(db, "recovery", entity["schema"], origin, entity, imported[origin], "recovery")
     if audit(db, "recovery", populated) != summary:
         raise ValueError("restored journal or review queues differ")
+    if paid:
+        verify_paid(db, "recovery", "po_owner", paid)
+        print("Verified paid Owner order, Provider invoice, 6 history versions, checkout receipt and",
+              "one protected allocation through import, replay, canonical migration and restore.")
     if args.save:
         pin = save(source_dir, spec, imported)
         shutil.copytree(source_dir, args.save)
@@ -151,12 +163,13 @@ def main():
     parser.add_argument("--pg-bin", type=Path, help="directory with the PostgreSQL 18 client and server binaries")
     parser.add_argument("--port", type=int, default=0, help="unused loopback port (allocated automatically by default)")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--paid-supply", action="store_true", help="include one funded synthetic Owner order")
     mode.add_argument("--empty", action="store_true", help="migrated baseline with only migration seeds")
     mode.add_argument("--snapshot", type=Path, help="authorized COPY-only local snapshot v1 directory")
     parser.add_argument("--sha256", help="separately verified snapshot.v1.json SHA-256")
     parser.add_argument("--save", type=Path, help="export synthetic snapshot into a new directory outside the repository")
     args = parser.parse_args()
-    if args.command != "rehearse" and (args.empty or args.snapshot or args.sha256 or args.save):
+    if args.command != "rehearse" and (args.empty or args.paid_supply or args.snapshot or args.sha256 or args.save):
         parser.error("data options require rehearse")
     if bool(args.snapshot) != bool(args.sha256):
         parser.error("--snapshot and --sha256 must be supplied together")

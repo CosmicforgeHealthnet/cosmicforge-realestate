@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -110,7 +111,15 @@ func TestElectronicPOS(t *testing.T) {
 		cart := map[string]any{"local_id": ids.New(), "device_id": device, "shift_id": shift, "currency": "NGN", "mode": "ELECTRONIC", "occurred_at": time.Now().UTC(), "lines": []any{line}, "amount_minor": 100}
 		offer := map[string]any{"cart": cart, "buyer_ref": buyer}
 		expect(cash("sync", cart), 400)
-		c := expect(cash("electronic", offer), 201)
+		if k.App.ActorAlias != platform.VendorArtisanAPIPrefix {
+			t.Fatal("canonical Provider prefix missing")
+		}
+		saleKey := ids.New().String()
+		c := expect(k.Actor(actor, "POST", base+"electronic", saleKey, offer), 201)
+		replay := expect(k.ActorAliasSession(actor, ids.Nil, "POST", base+"electronic", saleKey, offer), 201)
+		if !reflect.DeepEqual(c, replay) {
+			t.Fatal("canonical sale replay lost the original charge")
+		}
 		id := ids.MustParse(c["payment_id"].(string))
 		path := "electronic/" + id.String()
 		receipt := "receipts/" + id.String()
@@ -119,6 +128,7 @@ func TestElectronicPOS(t *testing.T) {
 		expect(cash(closePath, count), 409)
 		expect(cash("electronic", offer), 200)
 		offer["buyer_ref"] = ids.New()
+		expect(k.ActorAliasSession(actor, ids.Nil, "POST", base+"electronic", saleKey, offer), 409)
 		expect(cash("electronic", offer), 409)
 		offer["buyer_ref"] = buyer
 		cart["mode"] = "CASH"
@@ -223,7 +233,16 @@ func TestElectronicPOS(t *testing.T) {
 		sale := "sales/" + id.String()
 		expect(manager(sale+"/void", adjustment), 409)
 		expect(cash(sale+"/return", adjustment), 403)
-		expect(manager(sale+"/return", adjustment), 202)
+		returnKey := ids.New().String()
+		refund := expect(k.ActorAliasSession(owner, session, "POST", base+sale+"/return", returnKey, adjustment), 202)
+		replayReturn := func() {
+			t.Helper()
+			replayed := expect(k.ActorSession(owner, session, "POST", base+sale+"/return", returnKey, adjustment), 202)
+			if !reflect.DeepEqual(refund, replayed) {
+				t.Fatal("legacy return replay changed the original response")
+			}
+		}
+		replayReturn()
 		expect(manager(sale+"/return", adjustment), 409)
 		sweep()
 		sweep()
@@ -247,6 +266,19 @@ func TestElectronicPOS(t *testing.T) {
 		sweep()
 		stock(1)
 		invoiceState("CREDITED")
+		replayReturn()
+		sweep()
+		stock(1)
+		var exact bool
+		err := k.RT.Pool.QueryRow(ctx, `SELECT
+			(SELECT count(*) FROM idempotency_records WHERE idempotency_key IN ($1,$2) AND status='COMPLETED')=2
+			AND (SELECT count(*) FROM vendor_pos_charge_holds WHERE charge_id=$3)=1
+			AND EXISTS(SELECT FROM vendor_pos_charges WHERE id=$3 AND intent_ref=$4 AND allocation_ref=$5
+			    AND state='REFUNDED' AND refunded_minor=105 AND refund_action='RETURN')`,
+			saleKey, returnKey, id, intent, alloc).Scan(&exact)
+		if err != nil || !exact || reviews.Load() != 1 {
+			t.Fatal("cross-prefix replay duplicated or changed register settlement", err)
+		}
 		r = expect(get(owner, receipt), 200)
 		if r["state"] != "RETURN" || r["payment_state"] != "REFUNDED" || r["refunded_minor"] != 105.0 {
 			t.Fatal(r)

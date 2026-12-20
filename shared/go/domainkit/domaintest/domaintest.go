@@ -52,7 +52,7 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 	db := testkit.NewDatabase(t, migrations)
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
-	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.PropertyManagerService, platform.PaymentService, svc} {
+	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.PropertyManagerService, platform.PaymentService, platform.PropertyOperationsService, svc} {
 		if signers[s] != nil {
 			continue
 		}
@@ -175,12 +175,22 @@ func (k *Kit) Actor(account ids.ID, method, path, key string, body any) Response
 
 // ActorWithHeaders is Actor with extra request headers (e.g. step-up codes).
 func (k *Kit) ActorWithHeaders(account ids.ID, method, path, key string, body any, headers map[string]string) Response {
-	return k.actorRequest(account, ids.Nil, method, path, key, body, headers)
+	return k.actorRequest(account, ids.Nil, method, "/api/v1/"+string(k.RT.Cfg.Domain)+path, key, body, headers)
 }
 
 // ActorSession signs a gateway delegation for a specific end-user session.
 func (k *Kit) ActorSession(account, session ids.ID, method, path, key string, body any) Response {
-	return k.actorRequest(account, session, method, path, key, body, nil)
+	return k.actorRequest(account, session, method, "/api/v1/"+string(k.RT.Cfg.Domain)+path, key, body, nil)
+}
+
+// ActorAliasSession uses the app's alternate public prefix and the same gateway
+// signer as ActorSession. The running service must route the alias itself.
+func (k *Kit) ActorAliasSession(account, session ids.ID, method, path, key string, body any) Response {
+	k.T.Helper()
+	if k.App.ActorAlias == "" {
+		k.T.Fatal("service has no configured actor alias")
+	}
+	return k.actorRequest(account, session, method, k.App.ActorAlias+path, key, body, nil)
 }
 
 func (k *Kit) actorRequest(account, session ids.ID, method, path, key string, body any, headers map[string]string) Response {
@@ -193,7 +203,7 @@ func (k *Kit) actorRequest(account, session ids.ID, method, path, key string, bo
 	if err != nil {
 		k.T.Fatal(err)
 	}
-	return k.do(method, "/api/v1/"+string(k.RT.Cfg.Domain)+path, serviceauth.HeaderServiceAuthorization, tok, key, body, headers)
+	return k.do(method, path, serviceauth.HeaderServiceAuthorization, tok, key, body, headers)
 }
 
 // Service calls an internal route as caller with an organisation delegation.
