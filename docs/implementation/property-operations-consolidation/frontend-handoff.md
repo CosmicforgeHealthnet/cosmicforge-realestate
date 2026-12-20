@@ -2,11 +2,11 @@
 
 For David and the design team · PO-12 · implementation review
 
-The [Flutter application](../../../apps/property-operations/mobile) provides one entry point for verified individual and business memberships. The working screens cover source sign-in and registration, secondary authentication, account linking, workspace selection, property search and details, verification information, the signed-in member’s role and appearance. Both origin apps keep their existing APIs. No real account data is bundled.
+The [Flutter application](../../../apps/property-operations/mobile) provides one entry point for verified individual and business memberships. The working screens cover source sign-in and registration, secondary authentication, account linking, workspace selection, property search and details, the scoped Business inventory, verification information, the signed-in member’s role and appearance. Both origin apps keep their existing APIs. No real account data is bundled.
 
 ## Local client checks
 
-On 20 December 2026, the app passed static analysis and all 52 tests on Windows with Flutter 3.44.2. Run these commands from `apps/property-operations/mobile` after offline dependency resolution.
+On 20 December 2026, the app passed static analysis and all 58 tests on Windows with Flutter 3.44.2. Run these commands from `apps/property-operations/mobile` after offline dependency resolution.
 
 ```powershell
 flutter --no-version-check analyze --no-pub
@@ -16,12 +16,12 @@ flutter --no-version-check test --no-pub --concurrency=1 --reporter=expanded
 | Suite | Passing tests | Test boundary |
 |---|---:|---|
 | [App](../../../apps/property-operations/mobile/test/app_test.dart) | 9 | Phone-size widgets, simulated memberships, recovery, consent, cancellation and the original Owner review |
-| [Gateway](../../../apps/property-operations/mobile/test/gateway_test.dart) | 17 | Real HTTP client with scripted loopback replies, including both source credential formats and revoked or misbound responses |
+| [Gateway](../../../apps/property-operations/mobile/test/gateway_test.dart) and [Business inventory](../../../apps/property-operations/mobile/test/business_inventory_test.dart) | 23 | Loopback HTTP client, exact inventory root and pagination, scope loss, late results and phone-size inventory navigation |
 | [Session controller](../../../apps/property-operations/mobile/test/session_controller_test.dart) | 26 | In-memory API substitute, state transitions, conflicts, revocation, expired tokens and isolation |
 
 The 11 staff-entry tests use synthetic sessions and loopback HTTP responses. They check separate invitation requests for new and existing members, rejected and stale receipts, fresh authentication, authenticator setup, one-time code handling, membership changes and refusal of representative-only property import. The separate signed journeys below exercise the Flutter API client with real invitations. They include both provisional account activation and acceptance by the same employee after the account became active.
 
-The signed Business, Owner, invited staff and linked-account rehearsals below run separately. The count of 52 excludes these process checks.
+The signed Business, Owner, invited staff and linked-account rehearsals below run separately. The count of 58 excludes these process checks. The expanded Flutter test log SHA-256 is `5f699e13c9c67807f82c26550f8f146cbd9f59d9cfcfd15d42be995aeafebb58`.
 
 ## Signed gateway rehearsal
 
@@ -38,6 +38,8 @@ The test seeds a synthetic account link, verified legal party, workspace, member
 ## Scope of the additional process checks
 
 **Extended Business check passed on 20 December 2026.** The same command now checks two distinct UUIDs for one synthetic property. A disposable Business inventory node has status `DRAFT` and verification `UNVERIFIED`. The signed canonical feature read returned the original ID in the legacy body, a matching `X-Canonical-Property-ID` for the selected canonical record and `Cache-Control: no-store`. Suspending the generated staff membership denied the same account access to the Business feature, with no mapped ID or property name in the denial. Restoring the membership allowed the same session to read the feature again. The fixture held the seeded canonical grant unchanged. This check covers the translated feature alias only. A source-backed loss of canonical membership has a separate [PostgreSQL authority test](../../../services/property-operations-service/tests/integration/business_workspace_test.go).
+
+**Signed inventory graph check passed on 20 December 2026.** The Flutter client loaded the hierarchy using the selected canonical ID and checked the same ID in the response header. The root matched the different source property ID read from the exact property detail. Staff suspension denied the hierarchy request. Reinstatement returned the same authorized root after a fresh read. The fixture used the original seeded grant and signed Gateway. Raw log SHA-256 `a4d0d2b60e71ea6da848e6d76d28c0f38195189feca0d70d7e51c8651a021ca7`.
 
 **Owner check passed on 20 December 2026.** Run the separate [Owner rehearsal](../../../scripts/operations/property_operations/owner_mobile_fixture.py) with the same tools. The Notification API and worker use an independent temporary database and private broker. The SMTP recipient accepts only the generated test address on loopback. Setup confirmed the actual email challenge, completed password step-up and enrolled TOTP. The [Flutter Owner test](../../../apps/property-operations/mobile/tool/local_owner_test.dart) used an issued recovery code in a fresh sign-in and explicitly requested first-time canonical enrollment. The test read only the Owner origin, saw no workspace memberships before or after rotation and confirmed denied account access after logout. The fixture seeded no Owner accounts, permissions, tokens or MFA records through SQL. This rehearsal covers local SMTP capture only.
 
@@ -85,7 +87,7 @@ The fixture supplies a previously submitted identity case and matching pending O
 
 - [Screen, API and permission matrix](screen-api-permission-matrix.md) covers the request sequence, response fields and access conditions. Its [operation index](screen-api-permission-index.csv) includes all 430 Owner and 1,082 Business public operations in the pinned source inventory.
 - [Device and account migration](device-account-mapping.md) describes the two sign-in proofs, workspace isolation and behavior after conflicting or expired authority.
-- [Postman examples](mobile-examples.postman_collection.json) contain 31 individual public requests for disposable local fixtures. All variables start empty. They supplement the [repository collection](../../../postman/CosmicForge_RealEstate.postman_collection.json).
+- [Postman examples](mobile-examples.postman_collection.json) contain 32 individual public requests for disposable local fixtures. All variables start empty. They supplement the [repository collection](../../../postman/CosmicForge_RealEstate.postman_collection.json).
 - [Original Owner web and mobile screen coverage](../../../apps/individual-owner/docs/SCREEN_COVERAGE.csv), [Owner API mapping](../../../apps/individual-owner/docs/API_MAPPING.md) and [implementation report](../../../apps/individual-owner/docs/IMPLEMENTATION_REPORT.md) retain their original scope. The existing web reference and mock workflows remain unchanged.
 - [Run the targets and checks](../../../apps/property-operations/mobile/README.md).
 
@@ -94,7 +96,7 @@ The fixture supplies a previously submitted identity case and matching pending O
 1. Start the regular build with no configured endpoint. Entering credentials should surface the configuration message. No sign-in method silently selects the other account source.
 2. With a disposable source fixture, choose Individual Owner or Business Operations. A challenge must be completed before exchange. The unchecked account-creation option allows first-time creation only after source verification. The app handles login challenges, Owner email confirmation and first-time Business authenticator setup. Enroll an Owner authenticator with the original service. A pending email or draft organisation is displayed separately from workspace authorization.
 3. Choose a listed workspace. On an individual membership, open Properties and filter by ID or status. Open one record to request fresh canonical state. The separate detail action requests only the corresponding personal or business feature. Compare the canonical revision to the source revision without treating them as one counter.
-4. Switch to a business membership. The previous record list, text query, detail selection, drafts and upload references disappear. Organisation displays the current role and membership revision. It cannot change staffing permissions.
+4. Switch to a business membership. The previous record list, text query, detail selection, drafts and upload references disappear. Open **View inventory** on a scoped property record and use the paging controls. The app displays relationships between items on the current page. Organisation displays the current role and membership revision. It cannot change staffing permissions.
 5. On the picker, choose **Link my other sign-in**. Complete the other sign-in and review the unchecked consent. Cancel once, then use an authorized fixture to confirm. Only a confirmed response starts a new membership read. An empty list is a valid result.
 6. For a new Business staff account, choose **Accept an invitation** from sign-in. Existing members sign in to Business first and choose the same action before selecting an organisation. Explicit acceptance requires a new Business sign-in. If the account needs an authenticator, review the setup warning, confirm the authenticator code and securely record the recovery codes. Select the invited organisation after fresh authentication, then choose **Business workspace** to request admission. Verify a staff account cannot import property or open the first workspace.
 7. In a separate debug run, open the original Owner review target, visit Properties, open a fictional record, go back and search for Insurance. The review entry is visibly marked DEMO. Its fixture IDs never enter the gateway client.

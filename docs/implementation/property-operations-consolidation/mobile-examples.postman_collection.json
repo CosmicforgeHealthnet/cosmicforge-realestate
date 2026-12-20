@@ -927,6 +927,31 @@
           "response": []
         },
         {
+          "name": "Read scoped Business inventory",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{workspace_access}}"
+              }
+            ],
+            "url": "{{gateway}}/api/v1/property-operations/business/inventory-nodes/{{property_id}}/hierarchy?offset=0",
+            "description": "Check that X-Canonical-Property-ID equals property_id and data.root_id equals the source ID from the Business property detail. Use successive offsets of 50 when the previous page has 50 nodes.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
           "name": "Import verified workspace",
           "request": {
             "method": "POST",

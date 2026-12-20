@@ -22,6 +22,7 @@ The selected source governs the credential exchange. The selected workspace gove
 | Property record | `GET P/properties/{id}` | Scoped bearer and an ID from the selected list. Require a matching ID and positive version from a fresh read. |
 | Personal detail | `GET P/personal/properties/{id}` | Selected individual workspace and approved source mapping, with Owner resource authority. Display title, status, time zone, category, type and source revision. |
 | Business detail | `GET P/business/properties/{id}` | Selected business workspace and approved source mapping, with `property:read` at the proper inventory scope. Require `kind=PROPERTY`. Display name, state, time zone, verification and source revision. |
+| Business inventory | `GET P/business/inventory-nodes/{id}/hierarchy?offset={offset}` | Selected Business property and current inventory grant. Require the exact canonical ID header and matching source root from property detail. Read up to 50 authorized nodes per page and show links only for visible items. |
 | Settings | `GET P/account` and local appearance | Require the current account ID and active state. Display linked origins and revision without revealing the account ID. A link alone grants no workspace access. |
 | Renew session | `POST P/auth/refresh` | Single-use refresh token. Verify account and rotation, then switch to reacquire the scoped bearer and compare membership revision before replaying a read. |
 | Sign out | `POST P/auth/logout` | Current canonical bearer. Clear local state first. Only 204 confirms revocation. Failed confirmation is disclosed. |
@@ -75,6 +76,12 @@ Workspace and property pages use at most 50 records. Only a supplied `next_curso
 ```
 
 An origin-specific detail may have its own identifier. If `data.id` differs, a single matching `X-Canonical-Property-ID` response header from the verified gateway is mandatory. Any conflicting header fails closed. The app retains the canonical ID, discards unneeded source fields and never displays owner contact information, raw verification evidence, account identifiers or financial data.
+
+Business hierarchy uses offsets `0`, `50`, and later multiples of 50. The header must identify the selected canonical property. In the envelope, `data.root_id` identifies the same property in Business, and `offset` and `limit` identify the requested page.
+
+```json
+{"data":{"root_id":"019a5fb0-0000-7000-8000-000000000005","items":[],"limit":50,"offset":0}}
+```
 
 ## Fixture checks
 

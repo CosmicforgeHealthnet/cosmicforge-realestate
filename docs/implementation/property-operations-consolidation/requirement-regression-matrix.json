@@ -1737,7 +1737,10 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "business_inventory_test.dart",
+        "local_gateway_test.dart"
+      ],
       "negative_tests": [],
       "evidence": [
         {
@@ -1755,6 +1758,10 @@
         {
           "artifact": "frontend-handoff.md",
           "result": "The real staff process added signed end-to-end invitation, MFA, role separation, company workspace and suspension evidence to the 52 local Flutter cases and two earlier signed origin flows. Device integration remains separate."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "All 58 Flutter tests passed. The signed local Business Gateway delivered the exact property hierarchy, rejected graph access during suspension and returned the same source root after reinstatement. Device integration remains open."
         }
       ]
     },
