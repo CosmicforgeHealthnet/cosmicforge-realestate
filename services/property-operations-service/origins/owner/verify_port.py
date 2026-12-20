@@ -20,7 +20,7 @@ COMPOSITION = {
     "internal/http/router.go",
     "internal/usecases/login.go",
 }
-ADDITIONS = {"owner.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go"}
+ADDITIONS = {"owner.go", "internal/apidoc/shortlet_contract_test.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go"}
 
 
 def normalize(data):
@@ -49,6 +49,31 @@ def main():
                 if expected.count(lock) != 1:
                     raise SystemExit("Review the assignment lock in " + path)
                 expected = expected.replace(lock, lock.replace(b"FOR UPDATE", b"FOR NO KEY UPDATE"))
+            if path == "internal/usecases/shortlet.go":
+                # POJ-22 adds one optional object, checks both historical external
+                # reference replays and new bookings before writing a reservation.
+                additions = (
+                    (b'\n}\n\n// GuestView is a guest of a booking.',
+                     b'\n\tExpectedPrice   *struct {\n'
+                     b'\t\tPricingVersionID ids.ID `json:"pricing_version_id" v:"required"`\n'
+                     b'\t\tCurrency         string `json:"currency" v:"required,format=currency"`\n'
+                     b'\t\tTotalMinor       int64  `json:"total_minor" v:"required,min=1"`\n'
+                     b'\t} `json:"expected_price,omitempty" doc:"Accept only this pricing version and upfront total for the requested dates."`\n'
+                     b'}\n\nfunc (in CustomerBookingInput) checkPrice(version ids.ID, currency string, total int64) error {\n'
+                     b'\tif price := in.ExpectedPrice; price != nil && (price.PricingVersionID != version || price.Currency != currency || price.TotalMinor != total) {\n'
+                     b'\t\treturn conflict("STAY_PRICE_CHANGED", "Refresh the price for these dates before booking.")\n'
+                     b'\t}\n\treturn nil'),
+                    (b'\t\t\t\tout, err = s.bookingView(ctx, b)\n\t\t\t\treturn err\n\t\t\t} else if !isNoRows(err) {',
+                     b'\t\t\t\tif err := in.checkPrice(b.PricingVersionID, b.Currency, b.TotalMinor); err != nil {\n'
+                     b'\t\t\t\t\treturn err\n\t\t\t\t}\n'),
+                    (b'\t\tlp, err := s.legalPolicy(ctx, l.PropertyID)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tpaymentHold, approvalTTL :=',
+                     b'\t\tif err := in.checkPrice(cost.PricingVersionID, cost.Cost.Currency, cost.Cost.UpfrontTotal); err != nil {\n'
+                     b'\t\t\treturn err\n\t\t}\n'),
+                )
+                for marker, insertion in additions:
+                    if expected.count(marker) != 1:
+                        raise SystemExit("Review the Owner personal booking price guard")
+                    expected = expected.replace(marker, insertion + marker)
             if path == "internal/usecases/consumers.go":
                 # Only the professional event precheck may use the signed report metadata read.
                 original_check = b'return s.CheckProviderEvidence(ctx, actor(p.ProfessionalRef), p.MediaRefs(), "DOCUMENT", "IMAGE")'

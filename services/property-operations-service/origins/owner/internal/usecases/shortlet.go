@@ -516,6 +516,18 @@ type CustomerBookingInput struct {
 	GuestList       []GuestInput `json:"guest_list" v:"required,max=100"`
 	ConversationRef *string      `json:"conversation_ref,omitempty" v:"max=128" doc:"CF Meet conversation (messages stay in CF Meet)"`
 	ExternalRef     *string      `json:"external_ref,omitempty" v:"max=128" doc:"Marketplace idempotency reference"`
+	ExpectedPrice   *struct {
+		PricingVersionID ids.ID `json:"pricing_version_id" v:"required"`
+		Currency         string `json:"currency" v:"required,format=currency"`
+		TotalMinor       int64  `json:"total_minor" v:"required,min=1"`
+	} `json:"expected_price,omitempty" doc:"Accept only this pricing version and upfront total for the requested dates."`
+}
+
+func (in CustomerBookingInput) checkPrice(version ids.ID, currency string, total int64) error {
+	if price := in.ExpectedPrice; price != nil && (price.PricingVersionID != version || price.Currency != currency || price.TotalMinor != total) {
+		return conflict("STAY_PRICE_CHANGED", "Refresh the price for these dates before booking.")
+	}
+	return nil
 }
 
 // GuestView is a guest of a booking.
@@ -667,6 +679,9 @@ func (s *Service) CustomerRequestBooking(ctx context.Context, subj authz.Subject
 				if b.CustomerRefID != customer {
 					return conflict("EXTERNAL_REF_IN_USE", "The external reference belongs to another booking.")
 				}
+				if err := in.checkPrice(b.PricingVersionID, b.Currency, b.TotalMinor); err != nil {
+					return err
+				}
 				out, err = s.bookingView(ctx, b)
 				return err
 			} else if !isNoRows(err) {
@@ -699,6 +714,9 @@ func (s *Service) CustomerRequestBooking(ctx context.Context, subj authz.Subject
 		}
 		cost, err := s.costPreview(ctx, l, CostPreviewInput{CheckIn: &checkIn, CheckOut: &checkOut})
 		if err != nil {
+			return err
+		}
+		if err := in.checkPrice(cost.PricingVersionID, cost.Cost.Currency, cost.Cost.UpfrontTotal); err != nil {
 			return err
 		}
 		lp, err := s.legalPolicy(ctx, l.PropertyID)

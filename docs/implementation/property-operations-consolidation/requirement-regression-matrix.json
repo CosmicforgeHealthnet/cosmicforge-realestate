@@ -1154,7 +1154,8 @@
         "TestMarketplacePersonalDiscoveryAndSourceIsolation"
       ],
       "negative_tests": [
-        "TestOwnerConsumedFamiliesLiveAcrossRealProducers"
+        "TestOwnerConsumedFamiliesLiveAcrossRealProducers",
+        "TestShortletExpectedPriceBeforeReservation"
       ],
       "evidence": [
         {
@@ -1168,6 +1169,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "Marketplace showed the personal Owner listing and exact current publication on the explicit source selector through the real signed canonical source. The projection rejected cross-source identity, stale and duplicate publication effects. The normal Business routes retained their current discovery, checkout and cancellation tests. Personal guest price lock, checkout and cancellation through Marketplace remain open. Raw log SHA-256 9ce362f78dfc10ef682a8df1ccaeeac34787993dee261ca234773d00c305943b."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "The retained Owner transaction checks a Marketplace expected price against the calculated date-specific total and exact pricing version and currency before reserving inventory. The signed PostgreSQL fixture confirmed mismatch leaves reservations, guests, audit and outbox unchanged. The candidate contract keeps original caller fields intact. Public Marketplace guest booking and cancellation remain in progress."
         }
       ]
     },

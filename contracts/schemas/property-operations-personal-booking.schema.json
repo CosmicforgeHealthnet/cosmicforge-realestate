@@ -1,0 +1,113 @@
+{
+  "$comment": "POST /internal/v1/property-operations/personal/customer-shortlet-bookings. Signed Marketplace customer only. A price mismatch returns 409 STAY_PRICE_CHANGED before reservation.",
+  "$defs": {
+    "GuestInputInput": {
+      "additionalProperties": false,
+      "properties": {
+        "customer_ref_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "display_name": {
+          "maxLength": 120,
+          "type": "string"
+        },
+        "primary": {
+          "type": "boolean"
+        },
+        "verification_ref": {
+          "description": "Customer-domain verification reference (never documents)",
+          "maxLength": 128,
+          "type": "string"
+        },
+        "verification_status": {
+          "description": "As attested by marketplace-service",
+          "enum": [
+            "NOT_PROVIDED",
+            "PENDING",
+            "VERIFIED",
+            "REJECTED",
+            "EXPIRED"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "display_name"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "check_in": {
+      "format": "date",
+      "type": "string"
+    },
+    "check_out": {
+      "format": "date",
+      "type": "string"
+    },
+    "conversation_ref": {
+      "description": "CF Meet conversation (messages stay in CF Meet)",
+      "maxLength": 128,
+      "type": "string"
+    },
+    "expected_price": {
+      "additionalProperties": false,
+      "description": "Accept only this pricing version and upfront total for the requested dates.",
+      "properties": {
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        "pricing_version_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "total_minor": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pricing_version_id",
+        "currency",
+        "total_minor"
+      ],
+      "type": "object"
+    },
+    "external_ref": {
+      "description": "Marketplace idempotency reference",
+      "maxLength": 128,
+      "type": "string"
+    },
+    "guest_list": {
+      "items": {
+        "$ref": "#/$defs/GuestInputInput"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "type": "array"
+    },
+    "guests": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "listing_id": {
+      "format": "uuid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "listing_id",
+    "check_in",
+    "check_out",
+    "guests",
+    "guest_list"
+  ],
+  "title": "Property Operations personal customer shortlet booking",
+  "type": "object"
+}
