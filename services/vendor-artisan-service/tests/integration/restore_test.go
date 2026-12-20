@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"os/exec"
@@ -15,18 +16,22 @@ import (
 	ledger "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/vendor-artisan-service/internal/legacy"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/vendor-artisan-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/vendor-artisan-service/migrations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/migrate"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 	"github.com/jackc/pgx/v5"
 )
 
 // Only the disposable testkit source and a second empty testkit database are
 // admissible. Keep credentials and the dump out of process arguments and logs.
-func restoreProvider(t *testing.T, k *domaintest.Kit, account ids.ID, snapshot, before string) {
+func restoreProvider(t *testing.T, k *domaintest.Kit, account ids.ID, snapshot, before string, login domaintest.Response) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	seed, err := catalogue.Open()
@@ -87,6 +92,7 @@ func restoreProvider(t *testing.T, k *domaintest.Kit, account ids.ID, snapshot, 
 	if err != nil || original != result {
 		t.Fatalf("restored legacy manifest mismatch: %v", err)
 	}
+	checkRestoredSession(t, k, target, account, login)
 	t.Logf("Restored v4 identity and work, %d catalogue nodes (%s) and one processed Owner event", plan.Nodes, plan.SHA256)
 }
 
@@ -129,4 +135,54 @@ func restoreProviderDatabase(t *testing.T, ctx context.Context, k *domaintest.Ki
 	run(k.RT.Cfg.DatabaseURL.Reveal(), "pg_dump", "--format=custom", "--no-owner", "--no-privileges")
 	run(target.URL, "pg_restore", "--exit-on-error", "--single-transaction", "--no-owner", "--no-privileges")
 	return target
+}
+
+// Preserve the original user-token trust configuration over the upgrade.
+// Both access tokens must verify against the pre-upgrade public key.
+func checkRestoredSession(t *testing.T, k *domaintest.Kit, target *testkit.Database, account ids.ID, login domaintest.Response) {
+	t.Helper()
+	cfg := *k.RT.Cfg
+	key := cfg.TokenKey
+	const issuer = "artisan-service"
+	verifier, err := auth.NewVerifier(auth.VerifierConfig{Issuers: []auth.TrustedIssuer{
+		{Issuer: issuer, Domain: platform.DomainArtisan, Keys: jwt.NewStaticKeys().Add(issuer, key.KID, key.PublicKey())},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var session ids.ID
+	if err = target.Pool.QueryRow(t.Context(), "SELECT id FROM auth_sessions WHERE account_id=$1 AND revoked_at IS NULL", account).Scan(&session); err != nil {
+		t.Fatal(err)
+	}
+	verify := func(r domaintest.Response) auth.Principal {
+		t.Helper()
+		token, _ := r.Data()["access_token"].(string)
+		p, err := verifier.Verify(t.Context(), token)
+		if err != nil || p.ActorID != account || p.SessionID != session || p.Domain != "artisan" || p.Issuer != issuer ||
+			r.Data()["account_id"] != account.String() || r.Data()["session_id"] != session.String() {
+			t.Fatalf("Provider identity or session changed: status %d", r.Status)
+		}
+		return p
+	}
+	old := verify(login)
+	cfg.DatabaseURL = security.NewSecret(target.URL)
+	rt, err := domainkit.Open(t.Context(), &cfg, k.RT.Log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rt.Close()
+	restored := *k
+	restored.T, restored.RT, restored.App = t, rt, usecases.New(rt)
+	restored.Server = httptest.NewServer(rt.Handler(restored.App))
+	defer restored.Server.Close()
+	refresh := login.Data()["refresh_token"]
+	updated := restored.Actor(ids.Nil, "POST", "/auth/refresh", "", map[string]any{"refresh_token": refresh})
+	current := verify(updated)
+	if old.TokenID == current.TokenID || updated.Data()["refresh_token"] == refresh {
+		t.Fatal("restored refresh did not rotate credentials")
+	}
+	if me := restored.ActorSession(current.ActorID, current.SessionID, "GET", "/me", "", nil); me.Status != 200 || me.Data()["id"] != account.String() {
+		t.Fatal("original session rejected on restored Provider")
+	}
+	t.Log("verified restored artisan-service issuer, artisan actor, original account and session, rotated credentials and signed session readback")
 }

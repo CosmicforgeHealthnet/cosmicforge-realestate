@@ -104,7 +104,7 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 	if err := migrate.Up(ctx, db, migrations.FS); err != nil {
 		t.Fatal(err)
 	}
-	t.Run("restore_and_replay", func(t *testing.T) { restoreProvider(t, k, account, snapshot, before) })
+	t.Run("restore_and_replay", func(t *testing.T) { restoreProvider(t, k, account, snapshot, before, login) })
 	later := k.Account("post-upgrade@artisan.test")
 	report, e := ledger.Verify(ctx, k.RT.Pool)
 	if e != nil || report.Accounts != 1 {

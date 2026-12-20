@@ -1622,8 +1622,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 282
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Vendor & Artisan Provider and Gateway",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1631,9 +1631,17 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCombinedCheckoutRealProcess"
+        "TestCombinedCheckoutRealProcess",
+        "TestVendorArtisanPublicRouteCompatibility",
+        "TestVendorArtisanAliasDelegation",
+        "TestProviderUpgradePreservesLegacyArtisanIdentity",
+        "TestProviderOriginRecoveryAcrossRestore",
+        "TestPropertyOperationsProviderAuthority"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestVendorArtisanPublicRouteCompatibility",
+        "TestVendorArtisanAliasDelegation"
+      ],
       "evidence": [
         {
           "result": "Both Provider aliases and independent Provider authority passed the consolidated process test. Exact final upgrade and deployment evidence remain open.",
@@ -1642,6 +1650,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real Provider dual-role case checked one transaction in each authorized projection, shared allocation integrity and separate Vendor and Artisan work. Migration and public alias compatibility tests independently exercised original IDs."
+        },
+        {
+          "artifact": "provider-evidence.md",
+          "result": "The original and restored Provider session JWTs verified under the pre-upgrade signing key. Account and session IDs, issuer and actor domain matched, the token ID rotated, the signed session readback worked and original outbox IDs and independent artisan_db ownership were retained. Both gateway aliases retained the original actor, session and organisation. Exact final staging SHA evidence is tracked in POJ-46."
         }
       ]
     },
