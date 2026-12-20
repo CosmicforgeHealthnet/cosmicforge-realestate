@@ -234,6 +234,52 @@ func TestCanonicalMaintenanceOriginFixture(t *testing.T) {
    VALUES($1,$2,'OWNER',$3,$4,$5)`, canonical, principal.OrganizationID, source, person, verification)
 	store := authority.New(pool)
 	session := authority.Session{AccountID: principal.ActorID, SessionID: principal.ActorSessionID}
+	t.Run("project_payment_scope", func(t *testing.T) {
+		// A pending project has no approved schedule. A correctly bound
+		// request reaches the Owner decision but cannot contact Payment.
+		g := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainIndividualOwner, Property: source, Project: ids.New(), Contract: ids.New(), Approval: ids.New(),
+			Inspector: ids.New(), Contractor: ids.New(), Budget: 50000, Currency: "NGN", Scope: "Roof repairs", Version: 1, State: "PENDING", Expires: time.Now().UTC().Add(time.Hour).Truncate(time.Microsecond)}
+		g.Digest = g.ComputeDigest()
+		exec(`INSERT INTO po_owner.verification_links
+            (id,verification_id,verification_type,subject_type,subject_id,account_id,status,decided_at,expires_at,last_synced_at,created_at)
+            VALUES($1,$2,'IDENTITY','USER',$3,$3,'VERIFIED',now(),now()+interval '1 hour',now(),now())`, ids.New(), ids.New(), person)
+		exec(`INSERT INTO po_owner.owner_project_authorizations
+            (id,owner_id,property_id,authority_id,authority_version,project_id,contract_id,approval_id,grant_data,state,created_at)
+            SELECT $1,claimant_account_id,property_id,id,version,$2,$3,$4,$5,'PENDING',now()
+            FROM po_owner.ownership_records WHERE id=$6`, g.ID, g.Project, g.Contract, g.Approval, g, title)
+		var originalSession ids.ID
+		if err := pool.QueryRow(ctx, "SELECT id FROM po_owner.auth_sessions WHERE account_id=$1", person).Scan(&originalSession); err != nil {
+			t.Fatal(err)
+		}
+		scope, bound, err := store.ProjectPaymentScope(ctx, session, principal.OrganizationID, g.ID, authority.Owner)
+		if err != nil || bound != canonical || scope.AccountID != person || scope.PropertyID != source || scope.OrganizationID != ids.Nil || scope.SessionID != originalSession {
+			t.Fatalf("wrong project scope %+v, property %s: %v", scope, bound, err)
+		}
+		request := func(as serviceauth.Delegation, root ids.ID, suffix string, want int) {
+			t.Helper()
+			token, err := gateway.TokenFor(string(platform.PropertyOperationsService), as)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := httptest.NewRequest(http.MethodGet, Prefix+"/personal/project-authorizations/"+root.String()+"/payments/"+suffix, nil)
+			req.Header.Set(serviceauth.HeaderServiceAuthorization, "Bearer "+token)
+			out := httptest.NewRecorder()
+			router.ServeHTTP(out, req)
+			if out.Code != want || out.Header().Get("X-Canonical-Property-ID") != "" || strings.Contains(out.Body.String(), person.String()) ||
+				(want == 409 && !strings.Contains(out.Body.String(), "PROJECT_CHARGE_CHANGED")) {
+				t.Fatalf("project payment scope returned %d, want %d: %s", out.Code, want, out.Body)
+			}
+		}
+		request(principal, g.ID, "payables", 409)
+		request(principal, g.ID, "payables?property_id="+other.String(), 400)
+		request(principal, canonical, "payables", 404)
+		request(principal, source, "payables", 404)
+		request(wrong, g.ID, "payables", 404)
+		request(limited, g.ID, "payables", 404)
+		grantRef(ids.New())
+		defer grantRef(verification)
+		request(principal, g.ID, "payables", 404)
+	})
 	denied := func() {
 		t.Helper()
 		check(principal, "utilities", 404)

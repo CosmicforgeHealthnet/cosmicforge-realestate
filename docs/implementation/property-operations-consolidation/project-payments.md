@@ -4,7 +4,7 @@ A project budget and an independently accepted bill of quantities establish what
 
 ## Source API
 
-Under either `/api/v1/owner` or `/api/v1/business`, use `/project-authorizations/{id}/payments`. The canonical paths are `/api/v1/property-operations/personal` and `/api/v1/property-operations/business` with the same suffix and a current selected workspace.
+Under either `/api/v1/owner` or `/api/v1/business`, use `/project-authorizations/{id}/payments`. The canonical paths are `/api/v1/property-operations/personal` and `/api/v1/property-operations/business` with the same suffix, the current selected workspace and a verified canonical grant for the original property.
 
 | Operation | Behavior |
 | --- | --- |
@@ -31,5 +31,9 @@ The isolated Provider cases passed exact personal and Business source and seller
 The source release and original-instrument refund clients passed 20 signed response checks, including unreadable or mismatched charge and financial case, denied release, replay and exact net readback. Raw log SHA-256 `52ab8f6a62224bb8617af8bdc76b2a0b6d67ead36c868337281544ed5d50f769`.
 
 Eight final Payment checks passed. They exercised original-instrument partial refunds on protected deposits, concurrent requests against one signed company authorization, refusal of a short final payment, exact remaining balance, rejection of external evidence before the authorization time, and verified external recording without a collection. They also checked real JetStream startup and signed API route and schema parity. Raw log SHA-256 `da8dcfb7ccf01f3e9aac99aad25b8b4c34aaebc1b8f616c08566df31494a2940`. The prior 126-test local Payment regression passed before the final-balance check. Raw log SHA-256 `79322dbf1bacba39bca822febc1c534e22f7847a538712fb28f240e7f804eefd`.
+
+The final real `TestVendorArtisanPublicRouteCompatibility` passed in 748.27 seconds. Business approved a separate 50,500-minor-unit NGN instalment against the exact accepted 600-bag project invoice. The local Payment provider verified funding and returned one protected 49,000-minor-unit supplier allocation, with 1,000 fee and 500 tax on the original authorization. A changed amount and an unrelated signed company were refused, and the approval and allocation replays retained the original IDs. Raw log SHA-256 `fdee09411691654341407f41fe1c32a601669ecf4a6e6cec3ce9dcbf8ba88920`.
+
+The real signed canonical Owner fixture selected the original property and session, reached the Owner's approval check and denied unrelated workspaces, incorrect grants and stale provenance. Raw log SHA-256 `92529d8f34ed4eee8594d53106ba2b71ee959013a3818558eda467fa431c20a7`. Twelve final Payment checks passed, including denial of cross-company and wrong-actor reads on the case, refund, and protected deposit. Raw log SHA-256 `b81d94aaa571174df6068ed52fc02f3293ac750e17918639aee7e8e30c559437`.
 
 Live provider credentials, external statement providers and production settlement activation remain pending. The local Payment fixtures use approved test routes and disposable recorded statements.

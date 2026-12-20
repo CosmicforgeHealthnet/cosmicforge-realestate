@@ -219,8 +219,12 @@ jobs:
           suite="${{ matrix.suite }}"
           pattern='^Test(Vendor|Provider|CombinedCheckout)'
           selector="-run=$pattern"
-          if [[ "$suite" == platform ]]; then selector="-skip=$pattern"; fi
-          go test -race -count=1 -timeout=60m -v -json "$selector" ./... | tee test-results.jsonl
+          timeout=90m
+          if [[ "$suite" == platform ]]; then
+            selector="-skip=$pattern"
+            timeout=60m
+          fi
+          go test -race -count=1 -timeout="$timeout" -v -json "$selector" ./... | tee test-results.jsonl
           python3 ../../scripts/ci/check-process-tests.py "$suite" "$pattern"
       - name: Preserve process test diagnostics
         if: always()

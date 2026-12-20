@@ -2030,7 +2030,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 280
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": "Business, Professional Services and Vendor & Artisan",
       "legacy_operations": [],
       "target_operations": [],
@@ -2042,14 +2042,24 @@
         "TestCrossServiceCertificationFlows",
         "TestBusinessProjectCertifiedMilestone",
         "TestBusinessProjectHandover",
-        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant"
+        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant",
+        "TestProjectChargeAuthorizationCaps",
+        "TestProjectChargeSettlement",
+        "TestProjectDepositProtectedOriginalRefund",
+        "TestProjectVerifiedExternalOnly",
+        "TestProjectControlledRelease",
+        "TestProjectOriginalInstrumentReadback",
+        "TestCanonicalMaintenanceOriginFixture/project_payment_scope"
       ],
       "negative_tests": [
         "TestBusinessProjectCertifiedMilestone",
         "TestBusinessProjectHandover",
         "TestPartnerProfessionalAppointmentFindingCertificationAndGrant",
         "TestProjectMaterialCompletion/matched_batches_cannot_issue_managed_payment_invoices",
-        "TestCompanyFieldTeams/inspected_trade_cannot_create_direct_customer_earnings"
+        "TestCompanyFieldTeams/inspected_trade_cannot_create_direct_customer_earnings",
+        "TestProjectChargeInstallmentCap",
+        "TestProjectSignedCaseAndRefundIsolation",
+        "TestCanonicalMaintenanceOriginFixture/project_payment_scope"
       ],
       "evidence": [
         {
@@ -2071,6 +2081,10 @@
         {
           "artifact": "project-payments.md",
           "result": "Local source, Provider and Payment tests exercised the distinct project approval and quote, concurrent cumulative caps, exact seller and buyer, protected deposit, original-instrument refund, release evidence, and verified external recording with duplicate guards. The complete signed process rerun shares only synthetic provider data."
+        },
+        {
+          "artifact": "project-payments.md",
+          "result": "The real consolidated Provider compatibility test passed with a separate approved project instalment, original company payer wallet, actual local signed Payment funding, and one protected allocation to the exact supplier. The same run passed all remaining process scenarios. Raw SHA-256 fdee09411691654341407f41fe1c32a601669ecf4a6e6cec3ce9dcbf8ba88920."
         }
       ]
     },

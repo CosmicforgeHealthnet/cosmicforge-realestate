@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/authority"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/legacyview"
@@ -40,6 +41,28 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 		}
 		session, workspace, ok := s.actor(w, r)
 		if !ok {
+			return
+		}
+		if grant, matched := projectPaymentGrant(route); matched {
+			if r.URL.RawQuery != "" {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Use the documented project payment parameters."))
+				return
+			}
+			target, origin := selectOrigin(route)
+			if target == nil {
+				httpx.NotFoundHandler().ServeHTTP(w, r)
+				return
+			}
+			scope, property, err := s.store.ProjectPaymentScope(r.Context(), session, workspace, grant, origin)
+			if errors.Is(err, authority.ErrUnavailable) {
+				httpx.NotFoundHandler().ServeHTTP(w, r)
+				return
+			}
+			if err != nil {
+				domainkit.Fail(w, r, err)
+				return
+			}
+			target.ServeCanonical(&propertyResponse{ResponseWriter: w, id: property}, featureRequest(r, route), scope.AccountID, scope.SessionID, scope.OrganizationID)
 			return
 		}
 		// Start with exact resource reads. A URL mapping alone does not determine
@@ -88,6 +111,17 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 	internalAuth := serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderAuthorization)(httpx.MaxBody(1 << 20)(service))
 	r.Handle("/internal/v1/property-operations/personal/*", internalAuth)
 	r.Handle("/internal/v1/property-operations/business/*", internalAuth)
+}
+
+func projectPaymentGrant(route legacyview.Route) (ids.ID, bool) {
+	_, template, found := strings.Cut(route.Template, "/project-authorizations/{id}/payments/")
+	if !found || template == "" {
+		return ids.Nil, false
+	}
+	_, legacy, found := strings.Cut(route.LegacyPath, "/project-authorizations/")
+	grant, _, separated := strings.Cut(legacy, "/payments/")
+	id, err := ids.ParseV7(grant)
+	return id, found && separated && err == nil
 }
 
 var businessInventoryFilters = []string{"limit", "offset", "state", "q", "branch_id"}

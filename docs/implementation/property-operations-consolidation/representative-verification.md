@@ -25,3 +25,5 @@ The consolidated Windows process test `TestBusinessRepresentativeHandoverRealPro
 Use an isolated, disposable PostgreSQL cluster with no existing `property_operations_db` or `business_operations_db`. The process fixture recreates fixed-name databases. In `tests/e2e`, set `CF_TEST_POSTGRES_URL` to that fixture admin URL, `CF_REQUIRE_INTEGRATION=1`, `CF_E2E_NO_RACE=1`, `CF_E2E_PROPERTY_OPERATIONS=1`, `GOWORK=off`, `CGO_ENABLED=1`, `GOMAXPROCS=1`, `GOMEMLIMIT=350MiB` and `GOFLAGS=-p=1`. Run `go test -count=1 -timeout 35m -v -run '^TestBusinessRepresentativeHandoverRealProcess$'`.
 
 The exact source adaptation check `python -X utf8 services/property-operations-service/origins/business/verify_port.py` passed. Final certification still requires the matching hosted tests and artifact on the reviewed staging commit.
+
+The complete Verification module passed 37 top-level tests on disposable PostgreSQL, with no failures or test skips. Raw JSONL SHA-256 `209b438a28295af9574869262b092fbe823384a3be4d600e10008976a1008829`.

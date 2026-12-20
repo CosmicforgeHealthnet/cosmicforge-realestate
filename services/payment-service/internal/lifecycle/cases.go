@@ -83,14 +83,22 @@ func (s *Service) caseAccess(ctx context.Context, a Allocation, line ids.ID) err
 		return nil
 	}
 	var payer ids.ID
-	if e := s.DB.QueryRow(ctx, `SELECT payer_wallet_id FROM locked_quotes WHERE quote_id=$1`, a.QuoteID).Scan(&payer); e != nil {
+	var project bool
+	if e := s.DB.QueryRow(ctx, `SELECT payer_wallet_id,snapshot ? 'project' FROM locked_quotes WHERE quote_id=$1`, a.QuoteID).Scan(&payer, &project); e != nil {
 		return e
 	}
-	if _, e := s.OwnWallet(ctx, payer); e == nil {
+	// sourceFor has already checked the signed project payer and company.
+	// A wallet match must never override that denial, including a deposit
+	// liability recorded against the payer's own wallet.
+	if project {
+		if core.Require(ctx, platform.PaymentService) == nil {
+			return nil
+		}
+	} else if _, e := s.OwnWallet(ctx, payer); e == nil {
 		return nil
 	}
 	for _, l := range a.Lines {
-		if l.ID == line && l.WalletID != nil {
+		if l.ID == line && l.WalletID != nil && (!project || l.Kind == "BENEFICIARY") {
 			if _, e := s.OwnWallet(ctx, *l.WalletID); e == nil {
 				return nil
 			}

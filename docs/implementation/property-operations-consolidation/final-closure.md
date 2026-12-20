@@ -27,14 +27,14 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Notification | Owner OTP, Business invitation, booking and approval notices reached the isolated SMTP capture. Duplicate delivery retained one acceptance, and pending approvals for stale staff were suppressed before handoff. |
 | Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and offline staging topology validation passed. |
 
-The current register records seven locally completed workstreams and seven in progress. Of the 46 consolidation journeys, forty-three meet their local completion checks and three have partial evidence. The Provider mapping still requires exact final-SHA certification.
+The current register records seven locally completed workstreams and seven in progress. Of the 46 consolidation journeys, forty-four meet their local completion checks and two await hosted evidence. The Provider mapping still requires exact final-SHA certification.
 
 ## Completion gates
 
 | Gate | State |
 | --- | --- |
 | Interactive product capabilities | Canonical promotion of further interactive operations requires per-action resource and permission proof. Original application routes remain available through the scoped origins in the candidate. |
-| Complete journey certification | The register gives the observed scope for each of the 46 journeys. Full Owner, Business, Property Manager, Provider and counterpart integration certification remains open. |
+| Complete journey certification | The register gives the observed scope for each of the 46 journeys. POJ-36 and POJ-46 require the five hosted workflows and exact commit artifacts. |
 | Release configuration | The repository staging layout verifies eleven image identities, ten database owners, retained origin identities and separate broker credentials. Actual staging inputs and writer handover remain pending. |
 | Hosted proof | The starting SHA has successful runs for all five workflows. The exact final SHA, successful workflow URLs and eleven immutable image digests are pending. |
 | Mobile | The Flutter shell has functional signed sessions, staff invitation and workspace access, with limited operation screens and a verified ARM64 debug APK. Final design, physical-device verification, push/deep-link release and remaining feature screens are pending. |

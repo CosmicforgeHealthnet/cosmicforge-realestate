@@ -348,7 +348,14 @@ func TestProjectChargeInstallmentCap(t *testing.T) {
 }
 
 func TestProjectDepositProtectedOriginalRefund(t *testing.T) {
-	f := newProjectFixture(t, false, false, false)
+	exerciseProjectDepositRefund(t, false)
+}
+func TestProjectSignedCaseAndRefundIsolation(t *testing.T) {
+	exerciseProjectDepositRefund(t, true)
+}
+
+func exerciseProjectDepositRefund(t *testing.T, business bool) {
+	f := newProjectFixture(t, business, false, false)
 	c := f.c
 	c.Phase, c.Amount = "DEPOSIT", 10000
 	q := f.approved(t, c)
@@ -369,7 +376,21 @@ func TestProjectDepositProtectedOriginalRefund(t *testing.T) {
 	line := a.Lines[0].ID
 	_, err = f.l.Release(f.user, lifecycle.Release{LineID: line, AmountMinor: 1, PolicyVersion: f.policy.Version}, "as-income")
 	projectDenied(t, err, "ALLOCATION_NOT_RELEASE_ELIGIBLE")
-	ev := f.remedy(t)
+	var ev ids.ID
+	if business {
+		pack := remedyPack(f.policy.ID)
+		pack.EvidenceServices = []string{string(platform.BusinessOperationsService)}
+		if err = f.l.PutRemedyPolicy(admin(), pack); err != nil {
+			t.Fatal(err)
+		}
+		ev = ids.New()
+		err = f.l.PutRemedyEvidence(f.user, lifecycle.RemedyEvidence{ID: ev, BusinessRef: q.BusinessRef, Reference: "inspection", Version: "v1", ActorRef: "inspector", HashRef: "sha256:fixture", ObservedAt: time.Now().Add(-time.Minute), ExpiresAt: time.Now().Add(time.Hour)})
+		if err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		ev = f.remedy(t)
+	}
 	d, err := f.l.RegisterDeposit(f.user, lifecycle.Deposit{ID: ids.New(), LineID: line, Type: "POLICY_REFUNDABLE_RESERVE", CustodyRef: "fixture-only", IngressRef: f.intent.Reference, InspectionIDs: []ids.ID{ev}})
 	if err != nil {
 		t.Fatal(err)
@@ -390,6 +411,7 @@ func TestProjectDepositProtectedOriginalRefund(t *testing.T) {
 	if r.OriginalReference != f.intent.Reference {
 		t.Fatal("refund rail changed")
 	}
+	verifyProjectCaseAccess(t, f, d, claim, r)
 	if _, err = f.l.SubmitRefund(admin(), r.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -567,5 +589,74 @@ func TestProjectSignedCompanyIntentConcurrency(t *testing.T) {
 	var count int
 	if err = f.db.Pool.QueryRow(system(), `SELECT count(*) FROM payment_intents WHERE locked_quote_id=$1`, q.ID).Scan(&count); err != nil || count != 1 {
 		t.Fatal(count, err)
+	}
+}
+
+func verifyProjectCaseAccess(t *testing.T, f *projectFixture, d lifecycle.Deposit, c lifecycle.FinancialCase, refund lifecycle.RefundAttempt) {
+	t.Helper()
+	authority, err := core.Caller(f.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := serviceauth.NewRegistry()
+	k := testkit.SigningKey(t, "case-source")
+	if err = reg.Add(authority.Service, k.KID, k.PublicKey()); err != nil {
+		t.Fatal(err)
+	}
+	signer, err := serviceauth.NewSigner(serviceauth.SignerConfig{Service: authority.Service, Key: k})
+	if err != nil {
+		t.Fatal(err)
+	}
+	verifier, err := serviceauth.NewVerifier(serviceauth.VerifierConfig{Self: platform.PaymentService, Registry: reg})
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := phttp.NewRouter(phttp.Config{Service: f.s, Verifier: verifier, Logger: f.s.Log, Health: health.New("payment-service", "test", time.Second)})
+	check := func(actor, org ids.ID, want int) {
+		t.Helper()
+		for _, path := range []string{"refundable-deposits/" + d.ID.String(), "financial-cases/" + c.ID.String(), "financial-cases/" + c.ID.String() + "/facts", "refunds/" + refund.ID.String(), "financial-cases"} {
+			token, e := signer.TokenFor(string(platform.PaymentService), serviceauth.Delegation{ActorDomain: f.c.Source, ActorID: actor, OrganizationID: org})
+			if e != nil {
+				t.Fatal(e)
+			}
+			method := http.MethodGet
+			var data []byte
+			if path == "financial-cases" {
+				// Replay the exact original deposit claim. The caller must be checked
+				// before resolving its durable idempotency key.
+				method = http.MethodPost
+				data, e = json.Marshal(c.CaseRequest)
+				if e != nil {
+					t.Fatal(e)
+				}
+			}
+			req := httptest.NewRequest(method, "/internal/v1/"+path, bytes.NewReader(data))
+			req.Header.Set("Authorization", "Bearer "+token)
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Idempotency-Key", "return")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			if w.Code != want {
+				t.Fatalf("%s %s expected %d got %d", method, path, want, w.Code)
+			}
+		}
+	}
+	check(f.c.Actor, authority.Delegation.OrganizationID, http.StatusOK)
+	check(f.c.Actor, ids.New(), http.StatusForbidden)
+	check(ids.New(), authority.Delegation.OrganizationID, http.StatusForbidden)
+	if f.c.Source == platform.DomainBusinessOperations {
+		check(f.c.Actor, ids.Nil, http.StatusForbidden)
+		// A corporate wallet is bound to the sponsor, not the human actor.
+		// A caller cannot present the company ID as that actor.
+		check(f.c.Sponsor, ids.New(), http.StatusForbidden)
+		check(f.c.Sponsor, f.c.Sponsor, http.StatusForbidden)
+	}
+	for _, privileged := range []context.Context{admin(), system()} {
+		if _, err = f.l.Case(privileged, c.ID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = f.l.Refund(privileged, refund.ID); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
