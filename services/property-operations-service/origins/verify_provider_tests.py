@@ -23,6 +23,13 @@ MATRIX = "docs/implementation/vendor-artisan-requirements-matrix.json"
 # Exact named acceptance tests ported alongside the matrix-selected helpers.
 # These names come only from the reviewed origin file at PIN.
 JOURNEY_TESTS = {
+    # POJ-13. Preserve individual source declarations without importing
+    # every pricing, distribution or automation scenario.
+    ("business", "rms_pricing_test.go"): (
+        "TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay",
+        "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
+    ),
+    ("business", "journey_rms_test.go"): ("TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",),
     ("owner", "property_test.go"): (
         "TestCoOwnersConsentAndGuardedTransfer",  # POJ-07
         "TestPropertyLifecycleOwnershipVerificationAndEvents",  # POJ-09
@@ -66,7 +73,8 @@ def helper_source(text, names, tests=()):
 
 def adapt(origin, filename, text, helpers):
     text = text.replace(PREFIX + ORIGINS[origin] + "/", HOST + "origins/" + origin + "/")
-    if helpers:
+    # An empty list selects only the named journey. None keeps a full file.
+    if helpers is not None:
         text = helper_source(text, helpers, JOURNEY_TESTS.get((origin, filename), ()))
     if origin == "owner":
         if filename == "events_test.go":
@@ -116,7 +124,7 @@ def verify(origin, seed=False):
                 f.write(expected)
         if not dest.is_file() or dest.read_text(encoding="utf-8") != expected:
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
-    added = {"assignment_atomicity_test.go"} if origin == "owner" else set()
+    added = {"assignment_atomicity_test.go", "shortlet_price_test.go"} if origin == "owner" else set()
     if {p.name for p in package.glob("*.go")} != set(output) | added:
         raise ValueError("unexpected retained tests")
     print(f"{origin}: {len(named)} mapped tests in {len(plan['sources'])} intact files plus {len(plan['helpers'])} fixture files")

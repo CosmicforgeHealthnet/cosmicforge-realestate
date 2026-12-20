@@ -201,6 +201,13 @@
         "capacityAuthorityFake.Capacity",
         "capacityAuthorityFake.SupportsCapacity"
       ],
+      "commercial_distribution_test.go": [
+        "commercialHarness.connectMarketplace",
+        "commercialHarness.publishListing",
+        "commercialSupplyConsumer",
+        "commercialSupplyConsumer.handle",
+        "newCommercialSupplyConsumer"
+      ],
       "commercial_harness_test.go": [
         "commercialData",
         "commercialHarness",
@@ -226,6 +233,12 @@
         "businessHarness.inventoryBranch",
         "businessHarness.inventoryNode"
       ],
+      "inventory_references_test.go": [
+        "inventoryMediaFake",
+        "inventoryMediaFake.DownloadURL",
+        "inventoryMediaFake.Get"
+      ],
+      "journey_rms_test.go": [],
       "maintenance_payment_test.go": [
         "checkMaintenancePayment",
         "maintenancePayments",
@@ -250,6 +263,40 @@
       ],
       "project_aftercare_test.go": [
         "assertBusinessAftercare"
+      ],
+      "reservation_payments_test.go": [
+        "reservationPaymentFake",
+        "reservationPaymentFake.Collect",
+        "reservationPaymentFake.Intent",
+        "reservationPaymentFake.Lock",
+        "reservationPaymentFake.Policy",
+        "reservationPaymentFake.Receipt",
+        "reservationPaymentProvider"
+      ],
+      "reservations_test.go": [
+        "reservationPolicyFixture"
+      ],
+      "rms_automation_test.go": [
+        "newRMSAutomationFixture",
+        "rmsAutomationFixture",
+        "rmsAutomationFixture.activate",
+        "rmsAutomationFixture.activationCommand",
+        "rmsAutomationFixture.count",
+        "rmsAutomationFixture.policy",
+        "rmsAutomationFixture.process",
+        "rmsAutomationFixture.refreshMFA",
+        "rmsAutomationFixture.runs",
+        "rmsTestLimits"
+      ],
+      "rms_observations_test.go": [
+        "rmsForecastCommand",
+        "rmsOwnedHistoryFixture"
+      ],
+      "rms_pricing_test.go": [
+        "rmsApproval",
+        "rmsDecision",
+        "rmsPolicyFixture",
+        "rmsRecommendationFixture"
       ],
       "s13_reputation_test.go": [
         "businessHarness.grant"

@@ -856,13 +856,24 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay",
+        "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
+        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay",
+        "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
+        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds"
+      ],
       "evidence": [
         {
           "result": "The consolidated process passed listing publication, Marketplace discovery, a real hold, test-instrument booking, confirmation and verified stay review. Broader supply and pricing cases remain open.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "All three original Business RMS cases passed in consolidated PostgreSQL. They verified scoped overrides, approved application and rollback, idempotency, concurrent transition refusal and unknown channel handling. The package runner uses a controlled clock and an isolated channel simulator. The owning-process rate and distribution readback remains open."
         }
       ]
     },
