@@ -91,7 +91,7 @@ def acl_plan():
         "retain_existing_acl_sha256": file_hash(STAGE / "broker.conf"),
         "retain_broker_variables": dict(accounts),
         "origin_logins": {"PROPERTY_OPERATIONS_OWNER_NATS_URL_FILE": "individual-owner-service",
-                          "PROPERTY_OPERATIONS_BUSINESS_NATS_URL": "business-operations-service"},
+                          "PROPERTY_OPERATIONS_BUSINESS_NATS_URL_FILE": "business-operations-service"},
         "additional_user": {
             "user": PO, "password_ref": "NATS_PROPERTY_OPERATIONS_PASSWORD",
             "subscribe": ["_INBOX.property-operations-service-worker.>"],
@@ -117,7 +117,7 @@ def private_inputs(mode):
     else:
         names += ["NATS_URL_FILE"]
         owner += ["NATS_URL_FILE"]
-        business += ["NATS_URL"]
+        business += ["NATS_URL_FILE"]
     return sorted(names + identity +
                   ["PROPERTY_OPERATIONS_OWNER_" + x for x in owner + identity] +
                   ["PROPERTY_OPERATIONS_BUSINESS_" + x for x in business + identity])
@@ -275,6 +275,47 @@ def workflow_plan():
                                     **{f"backend-tests-e2e-{suite}": suite for suite in suites}}}
 
 
+def pending_inputs(source):
+    compose = STAGE / "property-operations.pending.yml"
+    pending = yaml.safe_load(compose.read_text(encoding="utf-8"))["services"]
+    modes = ("api", "worker", "migrate")
+    require(set(pending) == {"property-operations-" + mode for mode in modes},
+            "pending template has unexpected services")
+    inputs = [compose]
+    urls = []
+    for mode in modes:
+        name = "property-operations-" + mode
+        unit = pending[name]
+        require(component(unit) == PO and not unit.get("ports"), f"{name}: require digest and no public port")
+        require(unit["command"] == ["/app/" + mode] + (["up"] if mode == "migrate" else []),
+                f"{name}: unexpected entry command")
+        require(unit["environment"]["APP_ENV"] == "staging" and
+                (mode == "migrate" or unit["environment"].get(ORIGIN_FLAGS[1]) == "false"),
+                f"{name}: unexpected environment or enabled origin runtime")
+        path = DOCKER / "service-env" / (name + ".env.example")
+        pairs = [line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines()
+                 if line and not line.startswith("#")]
+        env = dict(pairs)
+        require(len(env) == len(pairs) and set(private_inputs(mode)).issubset(env),
+                f"{name}: missing or duplicate template settings")
+        require(mode == "migrate" or env.get(ORIGIN_FLAGS[1]) == "false",
+                f"{name}: origins must default to disabled")
+        for key, value in env.items():
+            if key.endswith("_FILE"):
+                require(value.startswith("/run/secrets/property-operations/"),
+                        f"{name}: secret file outside the private mount")
+            elif key.endswith("_URL"):
+                endpoint = urlsplit(value)
+                require(endpoint.scheme == "http" and endpoint.hostname in source and
+                        endpoint.port == 8080 and endpoint.username is None and
+                        not (endpoint.path or endpoint.query or endpoint.fragment),
+                        f"{name}: unexpected source service endpoint")
+        urls.append(env["DATABASE_URL_FILE"])
+        inputs.append(path)
+    require(len(set(urls)) == len(modes), "runtime and migration database credentials must be distinct")
+    return {path.relative_to(ROOT).as_posix(): file_hash(path) for path in inputs}
+
+
 def proposal():
     source = yaml.safe_load((STAGE / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
     services, patch = project(source)
@@ -283,6 +324,7 @@ def proposal():
         "format": 1, "state": "REVIEW_ONLY", "activated": False, "executable": False,
         "current_compose_sha256": file_hash(STAGE / "docker-compose.yml"),
         "current_env_template_sha256": file_hash(STAGE / ".env.example"),
+        "pending_template_sha256": pending_inputs(source),
         "required_final_digest_keys": images, "final_database_owners": identities(), "final_workers": workers,
         "acl": acl_plan(), "overlay": patch, "evidence_plan": workflow_plan(),
         "retire_digest_keys": sorted(image_key(x) for x in RETIRED),

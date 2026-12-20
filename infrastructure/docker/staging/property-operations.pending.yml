@@ -1,0 +1,68 @@
+# Review input for the consolidated image. This file is separate from the active Compose stack.
+x-property-operations: &property-operations
+  image: ${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/property-operations-service@${PROPERTY_OPERATIONS_SERVICE_DIGEST:?set the certified Property Operations digest}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  user: nonroot:nonroot
+  restart: unless-stopped
+  stop_grace_period: 30s
+  networks: [backend]
+  cpus: 2
+  mem_limit: 1g
+  pids_limit: 128
+  volumes:
+    - ${SECRETS_DIR:-/etc/cosmicforge}/property-operations:/run/secrets/property-operations:ro
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+
+services:
+  property-operations-migrate:
+    <<: *property-operations
+    restart: "no"
+    command: [/app/migrate, up]
+    environment:
+      APP_ENV: staging
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/property-operations-migrate.env
+        required: true
+    healthcheck: {disable: true}
+  property-operations-api:
+    <<: *property-operations
+    command: [/app/api]
+    environment:
+      APP_ENV: staging
+      HTTP_ADDR: ":8080"
+      PROPERTY_OPERATIONS_RUN_ORIGINS: "false"
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/property-operations-api.env
+        required: true
+    healthcheck:
+      test: [CMD, /app/api, healthcheck]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      property-operations-migrate: {condition: service_completed_successfully}
+  property-operations-worker:
+    <<: *property-operations
+    command: [/app/worker]
+    environment:
+      APP_ENV: staging
+      HTTP_ADDR: ":8081"
+      PROPERTY_OPERATIONS_RUN_ORIGINS: "false"
+    env_file:
+      - path: ${SECRETS_DIR:-/etc/cosmicforge}/property-operations-worker.env
+        required: true
+    healthcheck:
+      test: [CMD, /app/worker, healthcheck]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      property-operations-migrate: {condition: service_completed_successfully}
+      nats: {condition: service_healthy}

@@ -15,7 +15,7 @@
       "user": "property-operations-service"
     },
     "origin_logins": {
-      "PROPERTY_OPERATIONS_BUSINESS_NATS_URL": "business-operations-service",
+      "PROPERTY_OPERATIONS_BUSINESS_NATS_URL_FILE": "business-operations-service",
       "PROPERTY_OPERATIONS_OWNER_NATS_URL_FILE": "individual-owner-service"
     },
     "retain_broker_variables": {
@@ -374,7 +374,7 @@
           "NATS_URL_FILE",
           "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_MFA_KEY_FILE",
           "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_MFA_KEY_ID",
-          "PROPERTY_OPERATIONS_BUSINESS_NATS_URL",
+          "PROPERTY_OPERATIONS_BUSINESS_NATS_URL_FILE",
           "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_KEY_ID",
           "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_PRIVATE_KEY_FILE",
           "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_TRUSTED_KEYS_FILE",
@@ -409,6 +409,12 @@
       "individual-owner-migrate",
       "individual-owner-worker"
     ]
+  },
+  "pending_template_sha256": {
+    "infrastructure/docker/service-env/property-operations-api.env.example": "dfc67c49e0ba89cccc5351c057514f419a8d4cfe1369bbb6726f73127a157298",
+    "infrastructure/docker/service-env/property-operations-migrate.env.example": "bc382d8cd9bc0d5a83a73a3524575fd5da4dddccce162e87a7f38b65cfb93859",
+    "infrastructure/docker/service-env/property-operations-worker.env.example": "fc79bb9f338532c139754e4db8fe7d9232db1f390980647d48d9dc8e1f9dda63",
+    "infrastructure/docker/staging/property-operations.pending.yml": "a2222d246a6ed295a04ab7e95ae32f4653c6f734d031482c70f471f56a978b59"
   },
   "preserved_webhook_alias": "business-channels=business-operations-service",
   "required_final_digest_keys": {

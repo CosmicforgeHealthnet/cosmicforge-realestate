@@ -10,6 +10,35 @@ Use `property_operations_db` with `property_operations` for the canonical author
 
 Use `(origin, source_id)` for preserved aliases. An origin marks the legal context and survives the old deployment identity. Equal UUIDs, addresses, names, email addresses and telephone numbers do not establish equivalence. Verification references and recorded review evidence are required before linking. The reconciliation output includes both missing and conflicting rows. Conflicts confer no new access.
 
+## Runtime boundaries
+
+```mermaid
+flowchart LR
+    Client["Mobile and existing clients"] --> Gateway["API Gateway"]
+    Counterparts["Marketplace, Manager, Provider and Professional"] --> API
+    Gateway --> API
+    subgraph Candidate["Property Operations"]
+        API["API with typed receiving routes"]
+        Worker["One worker process"]
+        Migrate["One migration command"]
+        subgraph Database["property_operations_db"]
+            Canonical["property_operations"]
+            Owner["po_owner"]
+            Business["po_business"]
+        end
+        API --> Canonical
+        API --> Owner
+        API --> Business
+        Migrate --> Database
+        Worker --> Database
+    end
+    Worker --> Events["JetStream with original origin streams"]
+    API --> Verification["Verification authority"]
+    API --> Payment["Payment authority"]
+```
+
+The API and worker select among scoped pools connected to the same database. The scoped startup search paths use the matching source schemas. SQL and event records retain their original source IDs and qualified origin. Each source command commits its changes and delivery record in the same transaction. The consolidated worker runs the original relays and durable consumers with their signed identities and existing receipt history.
+
 ## Compatibility and credentials
 
 Keep the existing Owner and Business issuer, actor and service audiences for the bounded compatibility window. Route a request signed for an old audience through its own verifier and storage context within the consolidated process. Policies select the authenticated receiving contract. Earlier approvals and service identities remain meaningful for historical records.
