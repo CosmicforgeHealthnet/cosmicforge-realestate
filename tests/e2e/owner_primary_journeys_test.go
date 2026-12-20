@@ -169,7 +169,8 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 		mgr := serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: ids.New()}
 		proposal := p.checked(p.asUser(tok, "POST", "/api/v1/owner/manager-proposals", map[string]any{"property_id": propertyID, "manager_domain": "property-manager", "manager_ref_id": mgr.ActorID, "manager_display_name": "TEST signed manager", "role_type": "FULL_MANAGEMENT", "fee_type": "NONE", "capabilities": []string{"property.view", "listing.pause"}}, ids.New().String()), 201)
 		now := time.Now().UTC()
-		assignment := p.checked(p.asUser(tok, "POST", "/api/v1/owner/manager-assignments", map[string]any{"proposal_id": idOf(proposal), "starts_at": now, "ends_at": now.Add(24 * time.Hour), "currency": "NGN", "spend_limit_minor": 0}, ids.New().String()), 201)
+		// Keep this mandate outside the worker's expiry window while testing permission changes and revocation.
+		assignment := p.checked(p.asUser(tok, "POST", "/api/v1/owner/manager-assignments", map[string]any{"proposal_id": idOf(proposal), "starts_at": now, "ends_at": now.AddDate(0, 1, 0), "currency": "NGN", "spend_limit_minor": 0}, ids.New().String()), 201)
 		path := "/manager-assignments/" + idOf(assignment)
 		p.checked(p.actor(platform.PropertyManagerService, mgr, "POST", path+"/respond", map[string]any{"decision": "ACCEPT"}), 200)
 		p.checked(p.actor(platform.PropertyManagerService, mgr, "GET", "/managed/properties/"+propertyID.String(), nil), 200)
