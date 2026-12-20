@@ -41,6 +41,21 @@ Only history accepts a continuation cursor here. The other personal lists preser
 
 Use `/api/v1/property-operations/business/properties/{id}` for an authorized Business property with `property:read`. The nested `/facilities`, `/room-types`, `/rooms` and `/units` collections require `structure:read`. The source session must bind to the exact organisation for the selected workspace. Inventory authorization checks the parent and each returned node. Optional `limit`, `offset`, `state`, `q` and `branch_id` narrow results within that organisation and parent. A page may contain fewer authorized items than the limit. The object under `data` contains `items`, `limit` and `offset`. These are separate from personal array pages and the canonical workspace list cursor.
 
+### Property inventory graph
+
+Use the canonical property ID from the selected Business workspace as `{id}` for both graph requests. The two endpoints share a property boundary and direct permission checks. Each request uses its own consistent, read-only snapshot of the Business inventory and membership. The result uses source node IDs inside `data` and the canonical ID in `X-Canonical-Property-ID`.
+
+| Request under `/api/v1/property-operations/business` | Response |
+| --- | --- |
+| `GET /inventory-nodes/{id}/hierarchy` | `root_id`, visible `items` sorted by source ID, `active_counts_on_page`, `limit` and `offset`. The limit defaults to 50 and ranges from 1 to 100. Offset defaults to zero and ranges from 0 to 100000. Filtering by permission precedes paging. |
+| `GET /inventory-nodes/{id}/summary` | `root_id`, `visible_count`, `counts_by_kind`, `active_counts_by_kind` and `counts_by_state` over the complete visible graph. No query parameters. |
+
+The root must be a property in the bound organisation. Its physical descendants may include buildings, floors, units, room types, rooms, facilities and equipment. A `PORTFOLIO` item means this property is a direct member. The graph never follows that portfolio to its other properties. The interactive limit is 10,000 candidates. A source portfolio, room, asset or property ID does not substitute for the canonical ID.
+
+A direct, current Business membership needs `structure:read` on every included node and `property:read` on the root. Portfolios additionally require `portfolio:read` and assets require `assets:read`. The source resolves the branch, department, team and inventory ancestors for each decision. Explicit denials still apply. Property Manager mandates, temporary delegations and emergency elevation cannot supply missing permissions for these two reads. The original Business endpoints retain their existing policy.
+
+Each visible item supplies only the source ID, kind, name, state, version and visible physical parent or room type links. A visible link can reference another results page. Hidden nodes do not contribute to counts or appear as link targets. The graph has no reservation, guest, payment or media fields. A separate [signed fixture](../../../services/property-operations-service/internal/app/graph_fixture_test.go) checks the property boundary, sibling isolation, branch mismatch, department denial, room classifications, asset scope, revocation and paging.
+
 ## Failure handling and checks
 
 Reject unknown or duplicate filters. Empty utility selectors and empty observation kinds are invalid. A malformed filter returns 400. A missing or expired canonical session requires authentication. A missing capability can return 403. An unavailable property, workspace, source grant or relationship can return 404. Treat these denials as a stop. Do not retry the same action under another workspace, source URL or service identity.

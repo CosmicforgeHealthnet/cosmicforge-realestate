@@ -93,6 +93,8 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 var businessInventoryFilters = []string{"limit", "offset", "state", "q", "branch_id"}
 
 var propertyReads = map[string][]string{
+	Prefix + "/business/inventory-nodes/{id}/hierarchy":                {"limit", "offset"},
+	Prefix + "/business/inventory-nodes/{id}/summary":                  nil,
 	Prefix + "/personal/properties/{property_id}":                      nil,
 	Prefix + "/personal/properties/{property_id}/assets":               {"include_retired"},
 	Prefix + "/personal/properties/{property_id}/history":              {"cursor", "limit"},

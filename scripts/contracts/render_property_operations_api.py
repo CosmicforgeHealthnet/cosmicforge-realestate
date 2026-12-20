@@ -102,7 +102,29 @@ def build():
         "/properties/{id}": {"get": operation("getCanonicalProperty", ref("Property"), parameters=[path_id()])},
     }
 
+    graph_root = {**UUID, "description": "Original Business property ID. Use the canonical property ID in the path."}
+    graph_counts = {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+    graph_limit = {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}
+    graph_offset = {"type": "integer", "minimum": 0, "maximum": 100000, "default": 0}
+    schemas["BusinessGraphNode"] = obj({
+        "id": UUID, "kind": {"type": "string", "enum": [
+            "PROPERTY", "BUILDING", "BLOCK", "FLOOR", "UNIT", "ROOM_TYPE", "ROOM",
+            "FACILITY", "COMMON_AREA", "ASSET", "PORTFOLIO"]},
+        "name": text, "state": text, "version": version,
+        "parent_id": {**UUID, "description": "Visible physical parent within this source property"},
+        "room_type_id": {**UUID, "description": "Visible room type within this source property"},
+    }, ["id", "kind", "name", "state", "version"])
+    schemas["BusinessGraphHierarchy"] = obj({
+        "root_id": graph_root, "items": {"type": "array", "items": ref("BusinessGraphNode")},
+        "active_counts_on_page": graph_counts, "limit": graph_limit, "offset": graph_offset,
+    }, ["root_id", "items", "active_counts_on_page", "limit", "offset"])
+    schemas["BusinessGraphSummary"] = obj({
+        "root_id": graph_root, "visible_count": {"type": "integer", "minimum": 1},
+        "counts_by_kind": graph_counts, "active_counts_by_kind": graph_counts, "counts_by_state": graph_counts,
+    }, ["root_id", "visible_count", "counts_by_kind", "active_counts_by_kind", "counts_by_state"])
     views = {
+        "/business/inventory-nodes/{id}/hierarchy": ("getBusinessInventoryHierarchy", ref("BusinessGraphHierarchy")),
+        "/business/inventory-nodes/{id}/summary": ("getBusinessInventorySummary", ref("BusinessGraphSummary")),
         "/personal/properties/{id}": ("getPersonalPropertyDetail",
              {"$ref": "./individual-owner-domain.yaml#/components/schemas/PropertyView"}),
         "/business/properties/{id}": ("getBusinessPropertyDetail",
@@ -135,6 +157,7 @@ def build():
         })
     for path, (name, body) in views.items():
         filters = {
+            "getBusinessInventoryHierarchy": {"limit": graph_limit, "offset": graph_offset},
             "listPersonalPropertyAssets": {"include_retired": boolean},
             "listPersonalPropertyUnits": {"include_archived": boolean},
             "getPersonalPropertyHistory": {"cursor": text, "limit": version},
@@ -147,6 +170,8 @@ def build():
             filters = {"limit": version, "offset": {"type": "integer", "minimum": 0},
                        "state": text, "q": text, "branch_id": UUID}
         parameters = [path_id(), *({"name": k, "in": "query", "schema": v} for k, v in filters.items())]
+        if path.startswith("/business/inventory-nodes/"):
+            parameters[0]["description"] = "Canonical property ID in the selected workspace. No arbitrary node lookup."
         paths[path] = {"get": operation(name, body, parameters=parameters,
             owner_list=path.startswith("/personal/") and path.rsplit("/", 1)[-1] in owner_lists,
             headers={"X-Canonical-Property-ID": {"description": "Verified canonical property ID", "schema": UUID}})}

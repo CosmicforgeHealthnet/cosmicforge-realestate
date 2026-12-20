@@ -35,6 +35,13 @@ def adapt(name, data):
             (b'rec, e := opsGet[OpsRecord](r.Context(), h.Auth.Service.Pool, "data_room_grants", p.Delegation.OrganizationID, id)',
              b'if h.professionalAppointmentGrant(w, r, p, id) {\n\t\treturn\n\t}\n\trec, e := opsGet[OpsRecord](r.Context(), h.Auth.Service.Pool, "data_room_grants", p.Delegation.OrganizationID, id)'),
         ],
+        # Canonical graph requests are property-rooted and recheck all
+        # visible links. The original handler remains the network default.
+        "internal/http/inventory.go": [
+            (sig := b"func (h *Handler) inventory" + name + b"(w http.ResponseWriter, r *http.Request) {",
+             sig + b"\n\tif h.canonicalInventoryGraph(w, r, " + mode + b") {\n\t\treturn\n\t}")
+            for name, mode in ((b"Hierarchy", b"false"), (b"Summary", b"true"))
+        ],
         "internal/http/commercial_channel_intake.go": [
             (b'"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"',
              b'"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"\n\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"'),

@@ -705,6 +705,160 @@
         ]
       }
     },
+    "/api/v1/property-operations/business/inventory-nodes/{id}/hierarchy": {
+      "get": {
+        "operationId": "getBusinessInventoryHierarchy",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BusinessGraphHierarchy"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Canonical property ID in the selected workspace. No arbitrary node lookup."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/business/inventory-nodes/{id}/summary": {
+      "get": {
+        "operationId": "getBusinessInventorySummary",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BusinessGraphSummary"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Canonical property ID in the selected workspace. No arbitrary node lookup."
+          }
+        ]
+      }
+    },
     "/api/v1/property-operations/personal/properties/{id}": {
       "get": {
         "operationId": "getPersonalPropertyDetail",
@@ -2274,6 +2428,145 @@
           "session_id",
           "access_token",
           "access_token_expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "BusinessGraphNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PROPERTY",
+              "BUILDING",
+              "BLOCK",
+              "FLOOR",
+              "UNIT",
+              "ROOM_TYPE",
+              "ROOM",
+              "FACILITY",
+              "COMMON_AREA",
+              "ASSET",
+              "PORTFOLIO"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Visible physical parent within this source property"
+          },
+          "room_type_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Visible room type within this source property"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "state",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "BusinessGraphHierarchy": {
+        "type": "object",
+        "properties": {
+          "root_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Original Business property ID. Use the canonical property ID in the path."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessGraphNode"
+            }
+          },
+          "active_counts_on_page": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "default": 0
+          }
+        },
+        "required": [
+          "root_id",
+          "items",
+          "active_counts_on_page",
+          "limit",
+          "offset"
+        ],
+        "additionalProperties": false
+      },
+      "BusinessGraphSummary": {
+        "type": "object",
+        "properties": {
+          "root_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Original Business property ID. Use the canonical property ID in the path."
+          },
+          "visible_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "counts_by_kind": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "active_counts_by_kind": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "counts_by_state": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "root_id",
+          "visible_count",
+          "counts_by_kind",
+          "active_counts_by_kind",
+          "counts_by_state"
         ],
         "additionalProperties": false
       }

@@ -114,7 +114,14 @@ func compile() table {
 		if _, duplicate := tab.rules[k]; duplicate || r.origin == "" || r.operation == "" {
 			panic("invalid feature mapping " + k.pattern)
 		}
+		// In the two reviewed Business graph views the root is always a
+		// canonical property, never an arbitrary inventory node.
+		graph := k.method == http.MethodGet && (k.pattern == "/api/v1/property-operations/business/inventory-nodes/{id}/hierarchy" ||
+			k.pattern == "/api/v1/property-operations/business/inventory-nodes/{id}/summary")
 		for i, part := range strings.Split(k.pattern, "/") {
+			if graph && part == "inventory-nodes" {
+				r.propertySegment = i + 1
+			}
 			if part == "properties" && (strings.Contains(k.pattern, "/properties/{property_id}") || strings.Contains(k.pattern, "/properties/{id}")) {
 				r.propertySegment = i + 1
 			}

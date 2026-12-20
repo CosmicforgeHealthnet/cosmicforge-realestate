@@ -425,6 +425,9 @@ func (h *Handler) inventoryUpdate(w http.ResponseWriter, r *http.Request, kind p
 	})
 }
 func (h *Handler) inventoryHierarchy(w http.ResponseWriter, r *http.Request) {
+	if h.canonicalInventoryGraph(w, r, false) {
+		return
+	}
 	t, n, err := h.inventoryTarget(r, "structure:read", false)
 	if err != nil {
 		reply(w, r, 0, nil, err)
@@ -488,6 +491,9 @@ func (h *Handler) inventoryHierarchy(w http.ResponseWriter, r *http.Request) {
 // Summary counts only currently authorised identities. The same 10,000-node
 // safety bound as restructuring prevents unbounded interactive graph scans.
 func (h *Handler) inventorySummary(w http.ResponseWriter, r *http.Request) {
+	if h.canonicalInventoryGraph(w, r, true) {
+		return
+	}
 	t, n, err := h.inventoryTarget(r, "structure:read", false)
 	if err != nil {
 		reply(w, r, 0, nil, err)

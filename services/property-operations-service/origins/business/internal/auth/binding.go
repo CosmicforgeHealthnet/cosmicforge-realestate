@@ -52,6 +52,13 @@ func InternalBinding(ctx context.Context) bool {
 	return ok && signed && b.header == serviceauth.HeaderAuthorization && p == b.caller
 }
 
+// GatewayBinding is available only after private in-process dispatch from
+// the canonical actor bridge. Network requests cannot set this marker.
+func GatewayBinding(ctx context.Context) bool {
+	b, ok := ctx.Value(bindingKey{}).(binding)
+	return ok && b.header == serviceauth.HeaderServiceAuthorization
+}
+
 func AuthenticateService(v *serviceauth.Verifier, header string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		network := serviceauth.Authenticate(v, header)(next)

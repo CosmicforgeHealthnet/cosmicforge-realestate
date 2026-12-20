@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/authority"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -28,8 +29,8 @@ import (
 )
 
 // Use the same short-lived, fully migrated PostgreSQL fixture as the origin
-// checks. Only the canonical route and the real in-process Owner are mounted.
-func maintenanceRouter(t *testing.T) (*pgxpool.Pool, *serviceauth.Signer, http.Handler) {
+// checks. Mount only the selected real in-process source and canonical routes.
+func propertyReadRouter(t *testing.T, origin authority.Origin) (*pgxpool.Pool, *serviceauth.Signer, http.Handler) {
 	t.Helper()
 	u, err := url.Parse(os.Getenv("PROPERTY_OPERATIONS_FIXTURE_URL"))
 	if err != nil || u.Scheme != "postgres" || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User.String() != "po_rehearsal" || u.Path != "/property_operations_db" || u.RawQuery != "sslmode=disable" || u.Fragment != "" {
@@ -40,7 +41,11 @@ func maintenanceRouter(t *testing.T) (*pgxpool.Pool, *serviceauth.Signer, http.H
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	scoped, err := pgxpool.New(t.Context(), u.String()+"&search_path="+owner.Schema)
+	schema := owner.Schema
+	if origin == authority.Business {
+		schema = business.Schema
+	}
+	scoped, err := pgxpool.New(t.Context(), u.String()+"&search_path="+schema)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,10 +64,25 @@ func maintenanceRouter(t *testing.T) (*pgxpool.Pool, *serviceauth.Signer, http.H
 		t.Fatal(err)
 	}
 	rt := &domainkit.Runtime{Pool: pool, Cfg: &domainkit.Config{Identity: &serviceauth.Identity{Verifier: verifier}}}
-	key, access := testkit.SigningKey(t, "owner"), testkit.SigningKey(t, "access")
+	key, access := testkit.SigningKey(t, "source"), testkit.SigningKey(t, "access")
 	trusted, err := json.Marshal([]map[string]any{{"service": platform.APIGateway, "keys": []map[string]string{{"kid": gw.KID, "public_key": security.EncodeEd25519PublicKey(gw.PublicKey())}}}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	mux := chi.NewRouter()
+	if origin == authority.Business {
+		loader := config.FromMap(map[string]string{
+			"APP_ENV": "test", "SERVICE_AUTH_KEY_ID": key.KID, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(key.PrivateKey),
+			"SERVICE_AUTH_TRUSTED_KEYS": string(trusted), "BUSINESS_ACCESS_KEY_ID": access.KID, "BUSINESS_ACCESS_PRIVATE_KEY": security.EncodeEd25519Seed(access.PrivateKey),
+			"BUSINESS_CODE_PEPPER": strings.Repeat("x", 40), "BUSINESS_MFA_KEY_ID": "fixture", "BUSINESS_MFA_KEY": base64.StdEncoding.EncodeToString(access.PrivateKey.Seed()),
+			"NOTIFICATION_SERVICE_URL": "http://127.0.0.1:1", "VERIFICATION_SERVICE_URL": "http://127.0.0.1:1",
+		})
+		enterprise, err := business.NewAPI(t.Context(), scoped, loader, logging.Discard())
+		if err != nil {
+			t.Fatal(err)
+		}
+		mountFeatureViews(mux, rt, nil, enterprise)
+		return pool, signer, mux
 	}
 	loader := config.FromMap(map[string]string{
 		"DATABASE_URL": u.String(), "NOTIFICATION_SERVICE_URL": "http://127.0.0.1:1",
@@ -76,13 +96,12 @@ func maintenanceRouter(t *testing.T) (*pgxpool.Pool, *serviceauth.Signer, http.H
 		t.Fatal(err)
 	}
 	t.Cleanup(personal.Close)
-	mux := chi.NewRouter()
 	mountFeatureViews(mux, rt, personal, nil)
 	return pool, signer, mux
 }
 
 func TestCanonicalMaintenanceOriginFixture(t *testing.T) {
-	pool, gateway, router := maintenanceRouter(t)
+	pool, gateway, router := propertyReadRouter(t, authority.Owner)
 	ctx := t.Context()
 	exec := func(sql string, args ...any) {
 		t.Helper()

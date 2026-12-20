@@ -719,7 +719,7 @@
         "line": 252
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Property Operations canonical Business inventory",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -727,13 +727,23 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestCanonicalBusinessPropertyGraphFixture",
+        "TestGraphNeedsDirectStructureAndResourceAuthority"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestCanonicalBusinessPropertyGraphFixture",
+        "TestBusinessGraphOnlyAcceptsCanonicalPropertyRoot",
+        "TestGraphNeedsDirectStructureAndResourceAuthority"
+      ],
       "evidence": [
         {
           "result": "Real Business inventory and policies supported published lodging supply and room assignment. Branch and department restrictions have separate evidence requirements.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "candidate-api-handoff.md",
+          "result": "Signed canonical hierarchy and summary fixture adopted a hotel in PostgreSQL 18 and verified visible room and asset links, pagination and counts. Sibling portfolio isolation, wrong branch, department denial, room-type filtering and scope revocation passed. The new routes still need an owning-process Gateway rehearsal."
         }
       ]
     },

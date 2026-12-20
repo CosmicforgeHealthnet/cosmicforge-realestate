@@ -50,7 +50,9 @@ func TestDispatchInventory(t *testing.T) {
 			if got.LegacyPath != entry.target+strings.TrimPrefix(path, entry.prefix) {
 				t.Fatal(got)
 			}
-			if strings.Contains(k.pattern, "/properties/{") {
+			if strings.Contains(k.pattern, "/properties/{") ||
+				k.method == "GET" && (k.pattern == "/api/v1/property-operations/business/inventory-nodes/{id}/hierarchy" ||
+					k.pattern == "/api/v1/property-operations/business/inventory-nodes/{id}/summary") {
 				if got.PropertyID.String() != sample {
 					t.Fatal("missing property", k.pattern)
 				}
