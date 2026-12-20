@@ -23,3 +23,5 @@ Owner binds the digest and the ordered distinct file list to the exact event. It
 - [TestPMJ11LandFitOutProfessionalRealProcess](../../../tests/e2e/pm_land_professional_journey_test.go) includes `personal_survey_report_and_owner_acceptance` in consolidated mode. It checks the private upload through the real Media scan worker, report submission, the finding and its preservation through source approval. Direct Owner-service metadata reads and download requests must stay denied. The fee remains off-platform.
 
 The full consolidated process subtest passed in 0.64 seconds without a fixture Media grant. The full command SHA-256 is `9ce362f78dfc10ef682a8df1ccaeeac34787993dee261ca234773d00c305943b`. The focused Professional package SHA-256 is `282f6b0a66a24a36a65b4a57e00b6eb10697720b2c57ad67d925d2ef000155dd`. The Owner trust subtest log SHA-256 is `0f0ac38b96fc53f23716f83bdc07af9bedac11ece7fb8d3ab6dd28237275907f`.
+
+The full Professional module passed 12 top-level tests across two test-bearing packages with zero failures or skips. Raw JSONL SHA-256 `05fdb1ddcda230cd591605d6a3d6330066eb920562b66e119fb51aeaca4b1266`.
