@@ -20,7 +20,7 @@ COMPOSITION = {
     "internal/http/router.go",
     "internal/usecases/login.go",
 }
-ADDITIONS = {"owner.go", "internal/http/routes_project_payments.go", "internal/usecases/project_payments.go",
+ADDITIONS = {"owner.go", "tests/propertyfixture/view.go", "internal/http/routes_project_payments.go", "internal/usecases/project_payments.go",
              "internal/apidoc/project_payment_contract_test.go", "internal/apidoc/shortlet_contract_test.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go"}
 
 

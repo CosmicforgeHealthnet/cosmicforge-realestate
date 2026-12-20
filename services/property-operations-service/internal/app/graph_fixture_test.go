@@ -1,5 +1,3 @@
-//go:build property_operations_fixture
-
 package app
 
 import (

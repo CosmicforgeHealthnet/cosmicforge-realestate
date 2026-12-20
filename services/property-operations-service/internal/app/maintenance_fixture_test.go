@@ -1,5 +1,3 @@
-//go:build property_operations_fixture
-
 package app
 
 import (
@@ -8,18 +6,18 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/authority"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/originfixture"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/migrations"
+	businessfixture "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/tests/propertyfixture"
+	ownerfixture "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/propertyfixture"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/logging"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/migrate"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
@@ -28,28 +26,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Use the same short-lived, fully migrated PostgreSQL fixture as the origin
-// checks. Mount only the selected real in-process source and canonical routes.
+// Each test owns a new testkit database with two separate migration histories.
+// Mount only the selected real in-process source and canonical routes.
 func propertyReadRouter(t *testing.T, origin authority.Origin) (*pgxpool.Pool, *serviceauth.Signer, http.Handler) {
 	t.Helper()
-	u, err := url.Parse(os.Getenv("PROPERTY_OPERATIONS_FIXTURE_URL"))
-	if err != nil || u.Scheme != "postgres" || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User.String() != "po_rehearsal" || u.Path != "/property_operations_db" || u.RawQuery != "sslmode=disable" || u.Fragment != "" {
-		t.Fatal("use the disposable Property Operations migration sandbox")
-	}
-	pool, err := pgxpool.New(t.Context(), u.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	schema := owner.Schema
-	if origin == authority.Business {
-		schema = business.Schema
-	}
-	scoped, err := pgxpool.New(t.Context(), u.String()+"&search_path="+schema)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(scoped.Close)
 	gw := testkit.SigningKey(t, "gateway")
 	registry := serviceauth.NewRegistry()
 	if err := registry.Add(platform.APIGateway, gw.KID, gw.PublicKey()); err != nil {
@@ -63,40 +43,63 @@ func propertyReadRouter(t *testing.T, origin authority.Origin) (*pgxpool.Pool, *
 	if err != nil {
 		t.Fatal(err)
 	}
-	rt := &domainkit.Runtime{Pool: pool, Cfg: &domainkit.Config{Identity: &serviceauth.Identity{Verifier: verifier}}}
 	key, access := testkit.SigningKey(t, "source"), testkit.SigningKey(t, "access")
 	trusted, err := json.Marshal([]map[string]any{{"service": platform.APIGateway, "keys": []map[string]string{{"kid": gw.KID, "public_key": security.EncodeEd25519PublicKey(gw.PublicKey())}}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	mux := chi.NewRouter()
-	if origin == authority.Business {
-		loader := config.FromMap(map[string]string{
-			"APP_ENV": "test", "SERVICE_AUTH_KEY_ID": key.KID, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(key.PrivateKey),
-			"SERVICE_AUTH_TRUSTED_KEYS": string(trusted), "BUSINESS_ACCESS_KEY_ID": access.KID, "BUSINESS_ACCESS_PRIVATE_KEY": security.EncodeEd25519Seed(access.PrivateKey),
-			"BUSINESS_CODE_PEPPER": strings.Repeat("x", 40), "BUSINESS_MFA_KEY_ID": "fixture", "BUSINESS_MFA_KEY": base64.StdEncoding.EncodeToString(access.PrivateKey.Seed()),
-			"NOTIFICATION_SERVICE_URL": "http://127.0.0.1:1", "VERIFICATION_SERVICE_URL": "http://127.0.0.1:1",
-		})
-		enterprise, err := business.NewAPI(t.Context(), scoped, loader, logging.Discard())
-		if err != nil {
-			t.Fatal(err)
-		}
-		mountFeatureViews(mux, rt, nil, enterprise)
-		return pool, signer, mux
+	settings := map[string]string{
+		"APP_ENV": "test", "SERVICE_AUTH_KEY_ID": key.KID, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(key.PrivateKey),
+		"SERVICE_AUTH_TRUSTED_KEYS": string(trusted), "NOTIFICATION_SERVICE_URL": "http://127.0.0.1:1",
 	}
-	loader := config.FromMap(map[string]string{
-		"DATABASE_URL": u.String(), "NOTIFICATION_SERVICE_URL": "http://127.0.0.1:1",
-		"SERVICE_AUTH_KEY_ID": key.KID, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(key.PrivateKey), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
-		"OWNER_ACCESS_TOKEN_KEY_ID": access.KID, "OWNER_ACCESS_TOKEN_PRIVATE_KEY": security.EncodeEd25519Seed(access.PrivateKey),
-		"OWNER_CODE_PEPPER": strings.Repeat("x", 40), "OWNER_MFA_ENCRYPTION_KEY_ID": "fixture",
-		"OWNER_MFA_ENCRYPTION_KEY": base64.StdEncoding.EncodeToString(access.PrivateKey.Seed()),
-	})
-	personal, err := owner.NewAPI(t.Context(), scoped, loader, logging.Discard())
+	var source *testkit.Database
+	var view originfixture.Read
+	switch origin {
+	case authority.Business:
+		settings["BUSINESS_ACCESS_KEY_ID"] = access.KID
+		settings["BUSINESS_ACCESS_PRIVATE_KEY"] = security.EncodeEd25519Seed(access.PrivateKey)
+		settings["BUSINESS_CODE_PEPPER"] = strings.Repeat("x", 40)
+		settings["BUSINESS_MFA_KEY_ID"] = "fixture"
+		settings["BUSINESS_MFA_KEY"] = base64.StdEncoding.EncodeToString(access.PrivateKey.Seed())
+		settings["VERIFICATION_SERVICE_URL"] = "http://127.0.0.1:1"
+		source, view = businessfixture.New(t, settings)
+	case authority.Owner:
+		settings["OWNER_ACCESS_TOKEN_KEY_ID"] = access.KID
+		settings["OWNER_ACCESS_TOKEN_PRIVATE_KEY"] = security.EncodeEd25519Seed(access.PrivateKey)
+		settings["OWNER_CODE_PEPPER"] = strings.Repeat("x", 40)
+		settings["OWNER_MFA_ENCRYPTION_KEY_ID"] = "fixture"
+		settings["OWNER_MFA_ENCRYPTION_KEY"] = base64.StdEncoding.EncodeToString(access.PrivateKey.Seed())
+		source, view = ownerfixture.New(t, settings)
+	default:
+		t.Fatal("unsupported fixture origin")
+	}
+	u, err := url.Parse(source.URL)
+	if err != nil {
+		t.Fatal("invalid fixture database URL")
+	}
+	q := u.Query()
+	q.Set("search_path", "public")
+	u.RawQuery = q.Encode()
+	canonical, err := migrate.Open(u.String())
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(personal.Close)
-	mountFeatureViews(mux, rt, personal, nil)
+	defer canonical.Close()
+	if err := migrate.Up(t.Context(), canonical, migrations.FS); err != nil {
+		t.Fatal(err)
+	}
+	pool, err := pgxpool.New(t.Context(), u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	rt := &domainkit.Runtime{Pool: pool, Cfg: &domainkit.Config{Identity: &serviceauth.Identity{Verifier: verifier}}}
+	mux := chi.NewRouter()
+	if origin == authority.Business {
+		mountFeatureViews(mux, rt, nil, view)
+	} else {
+		mountFeatureViews(mux, rt, view, nil)
+	}
 	return pool, signer, mux
 }
 
