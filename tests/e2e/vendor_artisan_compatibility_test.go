@@ -1292,7 +1292,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					}
 					exerciseOwnerMaterials(t, p, session.AccessToken, email, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa, policyID)
 					exerciseWholesalePrices(t, p, session.AccessToken, employee.AccessToken, product.ID, listing.Variants[0].ID, depot.ID, group.Orders[0].ID)
-					exerciseHotelWholesale(t, p, supply, session.AccessToken, product.ID, listing.Variants[0].ID, depot.ID, financeAdmins, policy)
+					exerciseHotelWholesale(t, p, supply, session.AccessToken, draft.WorkspaceID, productInput["category_type_id"].(string), product.ID, listing.Variants[0].ID, depot.ID, financeAdmins, policy)
 					exerciseSofaStock(t, p, session.AccessToken, reviewer, supervisor, mfa, uploadProof, decide, productInput, depot.ID)
 					report := map[string]any{"version": 1, "reason": "Factory seal may fail during transport"}
 					call("POST", productPath+"recall", session.AccessToken, report, ids.New().String(), 200)

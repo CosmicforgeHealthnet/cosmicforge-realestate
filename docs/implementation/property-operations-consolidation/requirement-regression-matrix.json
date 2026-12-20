@@ -1822,8 +1822,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 277
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Owner, Business, Vendor & Artisan and Payment",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1831,13 +1831,25 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestVendorArtisanPublicRouteCompatibility"
+        "TestVendorArtisanPublicRouteCompatibility",
+        "TestBusinessWholesalePurchase",
+        "TestBusinessRFQ",
+        "TestOwnerRFQ"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestVendorArtisanPublicRouteCompatibility",
+        "TestBusinessWholesalePurchase",
+        "TestBusinessRFQ",
+        "TestOwnerRFQ"
+      ],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real Provider journey reconciled a protected personal purchase and a Business hotel wholesale purchase against signed allocations. A complete original staff/budget and competition replay remains open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The full local Provider process verified personal purchase, exact approved wholesale price and private RFQ, unrelated seller and staff denials, duplicate request replay and a single protected commitment under the company budget. Signed allocation, supplier readback, return and original-instrument refund passed. Raw log SHA-256 193702d28a2c13a46e0a2996fc02a04f62a21fd70bdda30e8a246b91dc0d599b."
         }
       ]
     },
