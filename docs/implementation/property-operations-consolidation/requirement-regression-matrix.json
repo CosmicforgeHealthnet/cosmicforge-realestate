@@ -1087,13 +1087,20 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance"
+      ],
       "evidence": [
         {
           "result": "The corporate appointment subtest passed through the Professional, Verification, Media and Business processes, including independent findings and milestone approval. The personal real-process case remains open.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real personal Owner and Professional processes accepted a signed, scanned survey report after an exact document fixture grant. Unrelated owners and professionals and unsigned reports were denied. The fixture revoked the grant after receipt. Current source APIs still need a scoped metadata path that works through the normal report workflow. Raw log SHA-256 72401058fea594832a03315cbb3a13bf45ceb8b3eda755c09e6e039bf00893f6."
         }
       ]
     },

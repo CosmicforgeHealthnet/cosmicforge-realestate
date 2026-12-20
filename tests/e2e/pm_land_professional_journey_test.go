@@ -112,4 +112,97 @@ func TestPMJ11LandFitOutProfessionalRealProcess(t *testing.T) {
 	if rc := p.pmCommand(t, m, "PROFESSIONAL_DATA_ROOM_GRANT", map[string]any{"appointment_id": apptID, "version": cur["version"], "categories": []string{"SURVEY"}, "expires_in_days": 7}, ""); rc["state"] != "DENIED" || rc["reason_code"] != "NO_SALE" {
 		t.Fatalf("a data room outside sale due diligence: %v", rc)
 	}
+
+	if consolidatePropertyOperations() {
+		t.Run("personal_survey_report_and_owner_acceptance", func(t *testing.T) {
+			p.personalSurveyReport(t, m, apptID, eng["id"].(string), proTok, idleTok, proID)
+		})
+	}
+}
+
+func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appointmentID, engagementID, surveyor, otherSurveyor string, professional ids.ID) {
+	t.Helper()
+	appointment := "/api/v1/owner/professional-appointments/" + appointmentID
+	engagement := "/api/v1/professional-services/owner-engagements/" + engagementID
+	read := func() map[string]any {
+		return dataMap(t, p.asUser(m.tok, "GET", appointment, nil, ""), 200)
+	}
+	// Neither service decides the other's transitions. Wait for the exact
+	// source version, including the final response to the surveyor.
+	waitFor := func(status string) map[string]any {
+		var a map[string]any
+		testkit.Eventually(t, 45*time.Second, func() bool {
+			a = read()
+			if a["status"] != status {
+				return false
+			}
+			g := dataMap(t, p.asUser(surveyor, "GET", engagement, nil, ""), 200)["engagement"].(map[string]any)
+			return g["status"] == status && g["owner_version"] == a["version"] && g["owner_appointment_id"] == appointmentID &&
+				g["property_id"] == m.propertyID.String() && g["professional_ref"] == professional.String() && g["data_room_grant_id"] == nil
+		}, "owner and surveyor did not converge on %s", status)
+		return a
+	}
+	waitFor("APPOINTED")
+	start := map[string]any{"type": "START"}
+	mustStatus(t, p.asUser(otherSurveyor, "POST", engagement+"/updates", start, ids.New().String()), 404)
+	mustStatus(t, p.asUser(surveyor, "POST", engagement+"/updates", start, ids.New().String()), 201)
+	waitFor("IN_PROGRESS")
+
+	const finding = "Eastern fence crosses the surveyed boundary by 0.4 metres."
+	report := p.upload(t, surveyor, "DOCUMENT", "application/pdf", "SURVEY_REPORT", pdf(finding))
+	submit := map[string]any{"type": "REPORT", "report_media_id": report, "report_signed": false,
+		"findings": []map[string]any{{"ref": "east-fence", "category": "ENCROACHMENT", "severity": "HIGH", "summary": finding, "media_id": report}}}
+	mustStatus(t, p.asUser(surveyor, "POST", engagement+"/updates", submit, ids.New().String()), 412)
+	// Fixture-only service signature. Professional does not automatically
+	// issue a grant today. Owner needs the restricted file metadata to
+	// check uploader, class and scan status when consuming the report.
+	media := "/internal/v1/media/" + report.String()
+	checkAccess := func(status int) {
+		mustStatus(t, p.asService(platform.IndividualOwnerService, platform.MediaDocumentService, "GET", media, nil, ""), status)
+	}
+	policy := func(grants ...map[string]any) {
+		mustStatus(t, p.asService(platform.ProfessionalServicesService, platform.MediaDocumentService, "PUT", media+"/access-policy",
+			map[string]any{"access_classification": "DOMAIN_RESTRICTED", "grants": grants}, ids.New().String()), 200)
+	}
+	checkAccess(404)
+	policy(map[string]any{"grantee_type": "SERVICE", "service": platform.IndividualOwnerService})
+	granted := true
+	t.Cleanup(func() {
+		if granted {
+			policy()
+		}
+	})
+	checkAccess(200)
+	submit["report_signed"] = true
+	mustStatus(t, p.asUser(surveyor, "POST", engagement+"/updates", submit, ids.New().String()), 201)
+	a := waitFor("REPORT_SUBMITTED")
+	policy()
+	granted = false
+	checkAccess(404)
+	assertReport := func(a map[string]any) string {
+		t.Helper()
+		fs, ok := a["findings"].([]any)
+		if a["property_id"] != m.propertyID.String() || a["professional_ref"] != professional.String() || a["report_signed"] != true ||
+			a["report_media_id"] != report.String() || a["report_submitted_at"] == nil || a["data_room_grant_id"] != nil || !ok || len(fs) != 1 {
+			t.Fatal("source appointment lost the signed report, findings or access boundary")
+		}
+		f := fs[0].(map[string]any)
+		id, _ := f["id"].(string)
+		if id == "" || f["category"] != "ENCROACHMENT" || f["severity"] != "HIGH" || f["summary"] != finding || f["media_id"] != report.String() {
+			t.Fatal("source finding does not match the survey report")
+		}
+		return id
+	}
+	findingID := assertReport(a)
+	mustStatus(t, p.asUser(otherSurveyor, "GET", engagement, nil, ""), 404)
+	unrelated, _ := p.activeOwner(t)
+	mustStatus(t, p.asUser(unrelated, "GET", appointment, nil, ""), 404)
+	version := int64(a["version"].(float64))
+	approve := map[string]any{"action": "ACCEPT_REPORT"}
+	mustStatus(t, p.ifMatch(unrelated, "PATCH", appointment, version, approve), 404)
+	mustStatus(t, p.ifMatch(m.tok, "PATCH", appointment, version, approve), 200)
+	accepted := waitFor("ACCEPTED")
+	if int64(accepted["version"].(float64)) <= version || assertReport(accepted) != findingID {
+		t.Fatal("acceptance did not preserve the original report finding")
+	}
 }
