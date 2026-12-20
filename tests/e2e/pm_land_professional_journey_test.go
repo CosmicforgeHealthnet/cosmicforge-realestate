@@ -115,17 +115,20 @@ func TestPMJ11LandFitOutProfessionalRealProcess(t *testing.T) {
 
 	if consolidatePropertyOperations() {
 		t.Run("personal_survey_report_and_owner_acceptance", func(t *testing.T) {
-			p.personalSurveyReport(t, m, apptID, eng["id"].(string), proTok, idleTok, proID)
+			p.personalSurveyReport(t, m.tok, surveySubject{property: m.propertyID.String()}, apptID, eng["id"].(string), proTok, idleTok, proID)
+		})
+		t.Run("sale_survey_finding_and_transfer", func(t *testing.T) {
+			p.certifySurveyedSale(t, m.tok, proTok, idleTok, proID)
 		})
 	}
 }
 
-func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appointmentID, engagementID, surveyor, otherSurveyor string, professional ids.ID) {
+func (p *platformEnv) personalSurveyReport(t *testing.T, owner string, subject surveySubject, appointmentID, engagementID, surveyor, otherSurveyor string, professional ids.ID) map[string]any {
 	t.Helper()
 	appointment := "/api/v1/owner/professional-appointments/" + appointmentID
 	engagement := "/api/v1/professional-services/owner-engagements/" + engagementID
 	read := func() map[string]any {
-		return dataMap(t, p.asUser(m.tok, "GET", appointment, nil, ""), 200)
+		return dataMap(t, p.asUser(owner, "GET", appointment, nil, ""), 200)
 	}
 	// Neither service decides the other's transitions. Wait for the exact
 	// source version, including the final response to the surveyor.
@@ -138,7 +141,7 @@ func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appoi
 			}
 			g := dataMap(t, p.asUser(surveyor, "GET", engagement, nil, ""), 200)["engagement"].(map[string]any)
 			return g["status"] == status && g["owner_version"] == a["version"] && g["owner_appointment_id"] == appointmentID &&
-				g["property_id"] == m.propertyID.String() && g["professional_ref"] == professional.String() && g["data_room_grant_id"] == nil
+				subject.matches(g) && g["professional_ref"] == professional.String() && g["data_room_grant_id"] == nil
 		}, "owner and surveyor did not converge on %s", status)
 		return a
 	}
@@ -149,7 +152,7 @@ func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appoi
 	waitFor("IN_PROGRESS")
 
 	const finding = "Eastern fence crosses the surveyed boundary by 0.4 metres."
-	report := p.upload(t, surveyor, "DOCUMENT", "application/pdf", "SURVEY_REPORT", pdf(finding))
+	report := p.upload(t, surveyor, "DOCUMENT", "application/pdf", "SURVEY_REPORT", pdf(finding+" "+appointmentID))
 	submit := map[string]any{"type": "REPORT", "report_media_id": report, "report_signed": false,
 		"findings": []map[string]any{{"ref": "east-fence", "category": "ENCROACHMENT", "severity": "HIGH", "summary": finding, "media_id": report}}}
 	mustStatus(t, p.asUser(surveyor, "POST", engagement+"/updates", submit, ids.New().String()), 412)
@@ -162,7 +165,7 @@ func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appoi
 	}
 	private()
 	submit["report_signed"] = true
-	foreign := p.upload(t, otherSurveyor, "DOCUMENT", "application/pdf", "SURVEY_REPORT", pdf("another appointment"))
+	foreign := p.upload(t, otherSurveyor, "DOCUMENT", "application/pdf", "SURVEY_REPORT", pdf("another appointment "+appointmentID))
 	submit["report_media_id"] = foreign
 	mustStatus(t, p.asUser(surveyor, "POST", engagement+"/updates", submit, ids.New().String()), 422)
 	submit["report_media_id"] = report
@@ -174,7 +177,7 @@ func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appoi
 	assertReport := func(a map[string]any) string {
 		t.Helper()
 		fs, ok := a["findings"].([]any)
-		if a["property_id"] != m.propertyID.String() || a["professional_ref"] != professional.String() || a["report_signed"] != true ||
+		if !subject.matches(a) || a["professional_ref"] != professional.String() || a["report_signed"] != true ||
 			a["report_media_id"] != report.String() || a["report_submitted_at"] == nil || a["data_room_grant_id"] != nil || !ok || len(fs) != 1 {
 			t.Fatal("source appointment lost the signed report, findings or access boundary")
 		}
@@ -192,10 +195,11 @@ func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appoi
 	version := int64(a["version"].(float64))
 	approve := map[string]any{"action": "ACCEPT_REPORT"}
 	mustStatus(t, p.ifMatch(unrelated, "PATCH", appointment, version, approve), 404)
-	mustStatus(t, p.ifMatch(m.tok, "PATCH", appointment, version, approve), 200)
+	mustStatus(t, p.ifMatch(owner, "PATCH", appointment, version, approve), 200)
 	accepted := waitFor("ACCEPTED")
 	private()
 	if int64(accepted["version"].(float64)) <= version || assertReport(accepted) != findingID {
 		t.Fatal("acceptance did not preserve the original report finding")
 	}
+	return accepted["findings"].([]any)[0].(map[string]any)
 }

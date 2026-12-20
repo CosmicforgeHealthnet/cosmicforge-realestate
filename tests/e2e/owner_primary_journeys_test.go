@@ -185,61 +185,7 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 		}
 	})
 	run("14_3_land_sale_diligence_milestones_closing_and_listing_withdrawal", func() {
-		pid, lid := p.primaryListing(tok, "LAND", "LAND_PARCEL", "SALE", map[string]any{"title_document_type": "CERTIFICATE_OF_OCCUPANCY"}, map[string]any{"currency": "NGN", "base_amount_minor": 9000000000, "base_period": "TOTAL", "payment_cycle": "ONE_TIME"}, 3, deed)
-		buyer := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
-		offer := p.checked(p.actor(platform.MarketplaceService, buyer, "POST", "/sale-offers", map[string]any{"listing_id": lid, "buyer_display_name": "TEST buyer", "amount_minor": 9000000000, "currency": "NGN", "financing": "CASH", "proof_of_funds_ref": "TEST source proof only"}), 201)
-		var sales []map[string]any
-		r := p.asUser(tok, "GET", "/api/v1/owner/transactions/sales?property_id="+pid.String(), nil, "")
-		if r.status != 200 {
-			p.t.Fatalf("sales: %s", r.body)
-		}
-		r.data(p.t, &sales)
-		sp := "/transactions/sales/" + idOf(sales[0])
-		p.ownerCommand(tok, sp+"/offers/"+idOf(offer)+"/decision", map[string]any{"decision": "ACCEPT", "settlement": "OFF_PLATFORM"})
-		var completeTransfer func()
-		if consolidatePropertyOperations() {
-			completeTransfer = p.landSaleTransfer(tok, pid, idOf(sales[0]), buyer, admin)
-		}
-		p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "DUE_DILIGENCE"})
-		p.ownerCommand(tok, sp+"/data-room", nil)
-		p.ownerCommand(tok, sp+"/data-room/documents", map[string]any{"media_id": deed, "category": "TITLE", "title": "TEST title reference"})
-		room := p.ownerCommand(tok, sp+"/data-room/grants", map[string]any{"grantee_domain": "marketplace", "grantee_ref_id": buyer.ActorID, "grantee_label": "TEST buyer", "purpose": "sale.due_diligence", "categories": []string{"TITLE"}, "expires_in_days": 1})
-		docID := idOf(room["documents"].([]any)[0].(map[string]any))
-		downloadPath := "/data-rooms/" + idOf(room) + "/documents/" + docID + "/download-url"
-		p.checked(p.actor(platform.MarketplaceService, buyer, "POST", downloadPath, nil), 200)
-		if r := p.actor(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}, "POST", downloadPath, nil); r.status != 404 {
-			p.t.Fatalf("unrelated buyer read private title: %d", r.status)
-		}
-		grantID := idOf(room["grants"].([]any)[0].(map[string]any))
-		p.ownerCommand(tok, sp+"/data-room/grants/"+grantID+"/revoke", nil)
-		if r := p.actor(platform.MarketplaceService, buyer, "POST", downloadPath, nil); r.status != 404 {
-			p.t.Fatalf("revoked purpose retained access: %d", r.status)
-		}
-		dd := p.checked(p.asUser(tok, "POST", "/api/v1/owner"+sp+"/due-diligence", map[string]any{"category": "TITLE_SEARCH", "title": "TEST evidence review", "blocking": true}, ids.New().String()), 201)
-		p.checked(p.ifMatch(tok, "PATCH", "/api/v1/owner"+sp+"/due-diligence/"+idOf(dd), versionOf(dd), map[string]any{"status": "RESOLVED", "blocking": true, "finding": "TEST fixture report", "resolution_note": "Owner reviewed TEST evidence"}), 200)
-		p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "CONTRACTING"})
-		p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "CONDITIONS_PENDING"})
-		if r := p.asUser(tok, "POST", "/api/v1/owner"+sp+"/advance", map[string]any{"to": "CLOSING"}, ids.New().String()); r.status != 422 {
-			p.t.Fatalf("closing without milestones: %d", r.status)
-		}
-		for _, code := range []string{"SURVEY_CHARTING", "PURCHASE_AGREEMENT", "BALANCE_PAYMENT", "STATE_CONSENT", "POSSESSION_HANDOVER"} {
-			p.ownerCommand(tok, sp+"/milestones", map[string]any{"code": code, "action": "EVIDENCE", "evidence_media_ids": []ids.ID{deed}})
-			if code == "BALANCE_PAYMENT" {
-				p.checked(p.actor(platform.MarketplaceService, buyer, "POST", sp+"/customer-action", map[string]any{"action": "CONFIRM_MILESTONE", "milestone_code": code}), 200)
-			}
-		}
-		p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "CLOSING"})
-		p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "COMPLETED"})
-		p.restartOwner()
-		if p.checked(p.asUser(tok, "GET", "/api/v1/owner"+sp, nil, ""), 200)["status"] != "COMPLETED" {
-			p.t.Fatal("closing readback not durable")
-		}
-		if p.checked(p.asUser(tok, "GET", "/api/v1/owner/listings/"+lid.String(), nil, ""), 200)["status"] != "WITHDRAWN" {
-			p.t.Fatal("completed sale still listed")
-		}
-		if completeTransfer != nil {
-			completeTransfer()
-		}
+		p.runLandSale(tok, deed, admin, nil)
 	})
 	run("14_4_shortlet_hold_stay_access_turnover_completion", func() {
 		pid, lid := p.primaryListing(tok, "RESIDENTIAL", "APARTMENT", "SHORT_LET", map[string]any{"max_guests": 2, "min_nights": 1, "check_in_time": "00:00", "check_out_time": "11:00"}, map[string]any{"currency": "NGN", "base_amount_minor": 5000000, "base_period": "NIGHT", "payment_cycle": "PER_STAY"}, 5, deed)
@@ -317,4 +263,67 @@ func (p *platformEnv) primaryListing(tok, category, propertyType, transaction st
 	p.checked(p.ifMatch(tok, "PUT", "/api/v1/owner"+lp+"/pricing", 0, pricing), 200)
 	p.ownerCommand(tok, lp+"/publish", nil)
 	return pid, lid
+}
+
+// runLandSale retains the complete Owner closing and transfer path. A separate
+// Professional process fixture may supply an additional sale-scoped survey.
+func (p *platformEnv) runLandSale(tok string, deed ids.ID, admin serviceauth.Delegation, survey func(string)) {
+	pid, lid := p.primaryListing(tok, "LAND", "LAND_PARCEL", "SALE", map[string]any{"title_document_type": "CERTIFICATE_OF_OCCUPANCY"}, map[string]any{"currency": "NGN", "base_amount_minor": 9000000000, "base_period": "TOTAL", "payment_cycle": "ONE_TIME"}, 3, deed)
+	buyer := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
+	offer := p.checked(p.actor(platform.MarketplaceService, buyer, "POST", "/sale-offers", map[string]any{"listing_id": lid, "buyer_display_name": "TEST buyer", "amount_minor": 9000000000, "currency": "NGN", "financing": "CASH", "proof_of_funds_ref": "TEST source proof only"}), 201)
+	var sales []map[string]any
+	r := p.asUser(tok, "GET", "/api/v1/owner/transactions/sales?property_id="+pid.String(), nil, "")
+	if r.status != 200 {
+		p.t.Fatalf("sales: %s", r.body)
+	}
+	r.data(p.t, &sales)
+	sp := "/transactions/sales/" + idOf(sales[0])
+	p.ownerCommand(tok, sp+"/offers/"+idOf(offer)+"/decision", map[string]any{"decision": "ACCEPT", "settlement": "OFF_PLATFORM"})
+	var completeTransfer func()
+	if consolidatePropertyOperations() {
+		completeTransfer = p.landSaleTransfer(tok, pid, idOf(sales[0]), buyer, admin)
+	}
+	p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "DUE_DILIGENCE"})
+	p.ownerCommand(tok, sp+"/data-room", nil)
+	p.ownerCommand(tok, sp+"/data-room/documents", map[string]any{"media_id": deed, "category": "TITLE", "title": "TEST title reference"})
+	room := p.ownerCommand(tok, sp+"/data-room/grants", map[string]any{"grantee_domain": "marketplace", "grantee_ref_id": buyer.ActorID, "grantee_label": "TEST buyer", "purpose": "sale.due_diligence", "categories": []string{"TITLE"}, "expires_in_days": 1})
+	docID := idOf(room["documents"].([]any)[0].(map[string]any))
+	downloadPath := "/data-rooms/" + idOf(room) + "/documents/" + docID + "/download-url"
+	p.checked(p.actor(platform.MarketplaceService, buyer, "POST", downloadPath, nil), 200)
+	if r := p.actor(platform.MarketplaceService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}, "POST", downloadPath, nil); r.status != 404 {
+		p.t.Fatalf("unrelated buyer read private title: %d", r.status)
+	}
+	grantID := idOf(room["grants"].([]any)[0].(map[string]any))
+	p.ownerCommand(tok, sp+"/data-room/grants/"+grantID+"/revoke", nil)
+	if r := p.actor(platform.MarketplaceService, buyer, "POST", downloadPath, nil); r.status != 404 {
+		p.t.Fatalf("revoked purpose retained access: %d", r.status)
+	}
+	dd := p.checked(p.asUser(tok, "POST", "/api/v1/owner"+sp+"/due-diligence", map[string]any{"category": "TITLE_SEARCH", "title": "TEST evidence review", "blocking": true}, ids.New().String()), 201)
+	p.checked(p.ifMatch(tok, "PATCH", "/api/v1/owner"+sp+"/due-diligence/"+idOf(dd), versionOf(dd), map[string]any{"status": "RESOLVED", "blocking": true, "finding": "TEST fixture report", "resolution_note": "Owner reviewed TEST evidence"}), 200)
+	if survey != nil {
+		survey(idOf(sales[0]))
+	}
+	p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "CONTRACTING"})
+	p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "CONDITIONS_PENDING"})
+	if r := p.asUser(tok, "POST", "/api/v1/owner"+sp+"/advance", map[string]any{"to": "CLOSING"}, ids.New().String()); r.status != 422 {
+		p.t.Fatalf("closing without milestones: %d", r.status)
+	}
+	for _, code := range []string{"SURVEY_CHARTING", "PURCHASE_AGREEMENT", "BALANCE_PAYMENT", "STATE_CONSENT", "POSSESSION_HANDOVER"} {
+		p.ownerCommand(tok, sp+"/milestones", map[string]any{"code": code, "action": "EVIDENCE", "evidence_media_ids": []ids.ID{deed}})
+		if code == "BALANCE_PAYMENT" {
+			p.checked(p.actor(platform.MarketplaceService, buyer, "POST", sp+"/customer-action", map[string]any{"action": "CONFIRM_MILESTONE", "milestone_code": code}), 200)
+		}
+	}
+	p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "CLOSING"})
+	p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "COMPLETED"})
+	p.restartOwner()
+	if p.checked(p.asUser(tok, "GET", "/api/v1/owner"+sp, nil, ""), 200)["status"] != "COMPLETED" {
+		p.t.Fatal("closing readback not durable")
+	}
+	if p.checked(p.asUser(tok, "GET", "/api/v1/owner/listings/"+lid.String(), nil, ""), 200)["status"] != "WITHDRAWN" {
+		p.t.Fatal("completed sale still listed")
+	}
+	if completeTransfer != nil {
+		completeTransfer()
+	}
 }

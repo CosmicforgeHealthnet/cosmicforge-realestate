@@ -743,7 +743,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 250
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": "Owner, Admin and Professional Services",
       "legacy_operations": [],
       "target_operations": [],
@@ -754,10 +754,16 @@
       "positive_tests": [
         "TestOwnerFunctionalJourneyWithRealServices",
         "TestPMJ11LandFitOutProfessionalRealProcess",
-        "TestOwnerFunctionalJourneyWithRealServices/14_3_land_sale_diligence_milestones_closing_and_listing_withdrawal"
+        "TestOwnerFunctionalJourneyWithRealServices/14_3_land_sale_diligence_milestones_closing_and_listing_withdrawal",
+        "TestPMJ11LandFitOutProfessionalRealProcess/sale_survey_finding_and_transfer",
+        "TestSaleDiligenceFindingScope",
+        "TestProfessionalAppointmentDueDiligence"
       ],
       "negative_tests": [
-        "TestOwnerFunctionalJourneyWithRealServices/14_3_land_sale_diligence_milestones_closing_and_listing_withdrawal"
+        "TestOwnerFunctionalJourneyWithRealServices/14_3_land_sale_diligence_milestones_closing_and_listing_withdrawal",
+        "TestPMJ11LandFitOutProfessionalRealProcess/sale_survey_finding_and_transfer",
+        "TestSaleDiligenceFindingScope",
+        "TestProfessionalAppointmentDueDiligence"
       ],
       "evidence": [
         {
@@ -767,6 +773,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The local sale, listing withdrawal, verified recipient, exact transfer approval and prior-owner access loss passed. A live Professional finding still needs to be tied to the exact sale diligence case. Raw log SHA-256 9adedc8188ab37586b741a8e44eea5c4f07ac14cfd6cbfc4c2c8fca513989e9f."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The exact local sale acquired and accepted the independent signed Professional survey, attached the report to the blocking diligence item, separately recorded Owner resolution, then completed the sale and identity-verified transfer. Wrong-sale and mismatched appointment linkage were denied. Raw log SHA-256 fe55e15e39073c8713fce53d4d8979cfddacada93bb122d1b78ef7e0f5dfa4e27."
         }
       ]
     },

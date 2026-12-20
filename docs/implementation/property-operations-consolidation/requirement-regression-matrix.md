@@ -34,7 +34,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [POJ-07](../../../docs/implementation/property-operations-consolidation/master-plan.md#L247) | Co-ownership, consent, personal representative and company authorization differ; rejected unauthorized title transfer. | DONE |
 | [POJ-08](../../../docs/implementation/property-operations-consolidation/master-plan.md#L248) | Canonical property registry, unique qualified origin refs, duplicates requiring review, old property IDs, ownership/graph reconciliation. | IN_PROGRESS |
 | [POJ-09](../../../docs/implementation/property-operations-consolidation/master-plan.md#L249) | Owner property listing, leads/viewing, rental/tenancy, deposits, utility and history. | DONE |
-| [POJ-10](../../../docs/implementation/property-operations-consolidation/master-plan.md#L250) | Owner land sale/property transfer and Professional findings, source approval. | IN_PROGRESS |
+| [POJ-10](../../../docs/implementation/property-operations-consolidation/master-plan.md#L250) | Owner land sale/property transfer and Professional findings, source approval. | DONE |
 | [POJ-11](../../../docs/implementation/property-operations-consolidation/master-plan.md#L251) | Owner shortlet availability, booking, cancellation and finance; concurrent reservation. | DONE |
 | [POJ-12](../../../docs/implementation/property-operations-consolidation/master-plan.md#L252) | Business portfolio, hotel/room/asset graph, branch/department scope. | DONE |
 | [POJ-13](../../../docs/implementation/property-operations-consolidation/master-plan.md#L253) | Business commercial supply, reservations, pricing/RMS and distribution rules. | DONE |
