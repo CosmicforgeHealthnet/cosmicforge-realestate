@@ -35,7 +35,7 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Complete journey certification | The register gives the observed scope for each of the 46 journeys. Full Owner, Business, Property Manager, Provider and counterpart integration certification remains open. |
 | Release configuration | The configuration examples are pending review. Final staging requires the reviewed retirement of the two separate origin runtime entries and exact source and broker binding. |
 | Hosted proof | The starting SHA has successful runs for all five workflows. The exact final SHA, successful workflow URLs and eleven immutable image digests are pending. |
-| Mobile | The Flutter shell has functional signed sessions, staff invitation and workspace access, with limited operation screens. Final design, physical-device verification, push/deep-link release and remaining feature screens are pending. |
+| Mobile | The Flutter shell has functional signed sessions, staff invitation and workspace access, with limited operation screens and a verified ARM64 debug APK. Final design, physical-device verification, push/deep-link release and remaining feature screens are pending. |
 | Live migration and cutover | Synthetic rehearsal is recorded. Live snapshots, release approval, cutover, reconciliation and provider activation remain separate operational work. |
 
 [Workstream and journey register](requirement-regression-matrix.md) · [Test and certification report](test-and-certification-report.md) · [Staging readiness](staging-readiness.md) · [External activation register](external-activation-register.md)

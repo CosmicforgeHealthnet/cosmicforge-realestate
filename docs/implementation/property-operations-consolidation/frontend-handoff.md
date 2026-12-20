@@ -83,3 +83,9 @@ The shared theme reuses the Owner typography, light and dark palettes and compon
 Verified workspace import requires a proof bound to this session. Business staff acceptance uses the original invitation endpoint. The app accepts the code beginning with `cfbi_` only. It never follows an invitation link, exchanges the acceptance receipt or grants a role locally. The operation index records intended destinations for future work. Finance, reports, staff administration, maintenance, hospitality, evidence upload and other indexed business workflows still need scoped interactive clients. Existing fictional Owner workflows remain available for design review only.
 
 No native push transport, external sign-on, verification provider, payment rail, document upload or production entitlement has been activated. The authenticated push stream is injectable. Real device registration, message authenticity and revocation delivery still need platform integration. Property Manager remains independently authenticated through a verified mandate. No new PM sign-in or cross-domain role is implied by these screens.
+
+## Android package verification
+
+The ARM64 debug build passed on Windows using the installed Flutter, Android SDK and Java 21. Android build tools verified the APK signature and reported package `com.cosmicforge.property_operations`, version `0.1.0`, minimum SDK 24, target SDK 36 and `arm64-v8a` native code.
+
+The local artifact is `apps/property-operations/mobile/build/app/outputs/flutter-apk/app-debug.apk` (84,279,484 bytes). SHA-256 `c8b276696174626a309c9f3b05f4db8f0c624794203067dba1f50b48c02904dc`. The build log SHA-256 is `a4b231a458445c0bd091b9b2044da43da6d8e3dc8e7427e0c79280cfe16ce506`. This package verifies the Android debug build with the gateway supplied at build time when needed. Physical-device and release-signed builds are tracked separately.
