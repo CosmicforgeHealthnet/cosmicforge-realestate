@@ -20,11 +20,21 @@ import (
 // tenant declines (the tenancy stays ACTIVE); the manager drafts a termination notice (owner-approved), the
 // owner issues it and the tenant acknowledges; the manager starts the
 // move-out on that notice; the manager's report on the mandate is submitted
-// and the owner reads it in the owner app. Rent and deposit are OFF_PLATFORM
-// here: no rent Payment readback is claimed.
+// and the owner reads it in the owner app. In the consolidated topology
+// a second mandate checks the unpaid platform rent schedule and revocation.
 func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
-	p := startOwnerPlatformWith(t, nil, true, true)
+	consolidated := consolidatePropertyOperations()
+	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, consolidated)
 	m := p.managedListing(t, "j08", []string{"property.view", "agreements.manage", "tenancy.manage", "notices.issue"})
+	runManagerLease(t, p, m, "OFF_PLATFORM")
+	if consolidated {
+		platformLease := p.managedListing(t, "j08-rent", []string{"property.view", "agreements.manage", "tenancy.manage", "rent.view"})
+		runManagerLease(t, p, platformLease, "PLATFORM")
+	}
+}
+
+func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection string) {
+	t.Helper()
 	tok := m.tok
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
 	deed := p.upload(t, tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("signed lease "))
@@ -58,10 +68,14 @@ func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 	}
 	agreement := agreements[0]
 	ap := "/agreements/" + idOf(agreement)
-	tpl := p.checked(p.actor(platform.AdminService, admin, "POST", "/admin/agreement-templates", map[string]any{"code": "TEST_J08_RENT", "country": "NG", "agreement_kind": "RESIDENTIAL_LEASE",
+	code := "TEST_J08_RENT"
+	if collection == "PLATFORM" {
+		code += "_PLATFORM"
+	}
+	tpl := p.checked(p.actor(platform.AdminService, admin, "POST", "/admin/agreement-templates", map[string]any{"code": code, "country": "NG", "agreement_kind": "RESIDENTIAL_LEASE",
 		"title": "TEST fixture, not legally approved", "document_media_id": deed, "clauses": []any{}}), 201)
 	terms := agreement["current_version"].(map[string]any)["terms"].(map[string]any)
-	terms["rent_collection"], terms["deposit_handling"], terms["deposit_minor"] = "OFF_PLATFORM", "NONE", 0
+	terms["rent_collection"], terms["deposit_handling"], terms["deposit_minor"] = collection, "NONE", 0
 	p.checked(p.ifMatch(tok, "PATCH", "/api/v1/owner"+ap, versionOf(agreement), map[string]any{"terms": terms, "template_id": idOf(tpl), "document_media_id": deed}), 200)
 	p.ownerCommand(tok, ap+"/submit-review", nil)
 
@@ -78,6 +92,11 @@ func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 	}
 	p.checked(p.actor(platform.MarketplaceService, customer, "POST", ap+"/customer-action", map[string]any{"action": "CONFIRM_SIGNATURE"}), 200)
 	tenancyID := p.ownerCommand(tok, ap+"/activate", nil)["tenancy_id"].(string)
+
+	if collection == "PLATFORM" {
+		checkManagerUnpaidRent(t, p, m, tenancyID)
+		return
+	}
 
 	// The manager moves the tenant in.
 	committed("TENANCY_MOVE_IN", map[string]any{"tenancy_id": tenancyID}, "")
@@ -132,4 +151,70 @@ func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 		t.Fatalf("report read by the owner: %v", got["state"])
 	}
 	p.checked(p.asUser(tok, "POST", reports+"/"+rid+"/comments", map[string]any{"kind": "ACKNOWLEDGEMENT", "body": "Thanks, noted"}, ids.New().String()), 201)
+}
+
+// This listing has one annual period, no deposit and no collection request.
+// The Manager reads the live Owner schedule, without any Payment credentials.
+func checkManagerUnpaidRent(t *testing.T, p *platformEnv, m managedListing, tenancy string) {
+	t.Helper()
+	const rent = 360_000_000.0
+	q := "?mandate_source=OWNER&mandate_id=" + m.mandateID
+	manager := func(kind string) response {
+		t.Helper()
+		return p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/"+kind+q, nil, "")
+	}
+	live := func(kind string) map[string]any {
+		t.Helper()
+		page := dataMap(t, manager(kind), 200)
+		items, _ := page["items"].([]any)
+		if page["mandate_source"] != "OWNER" || page["mandate_id"] != m.mandateID ||
+			page["source"] != "individual-owner-service" || page["property_id"] != m.propertyID.String() || len(items) != 1 {
+			t.Fatalf("unexpected scope or count for Manager %s", kind)
+		}
+		return items[0].(map[string]any)
+	}
+	lease := live("tenancies")
+	if lease["id"] != tenancy || lease["property_id"] != m.propertyID.String() || lease["rent_collection"] != "PLATFORM" ||
+		lease["rent_minor"] != rent || lease["currency"] != "NGN" || lease["status"] != "PENDING_MOVE_IN" {
+		t.Fatal("Manager did not receive the exact pending annual tenancy")
+	}
+	var source map[string]any
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		r := p.asUser(m.tok, "GET", "/api/v1/owner/tenancies/"+tenancy+"/rent-obligations", nil, "")
+		obligations := dataOf[[]map[string]any](t, mustStatus(t, r, 200))
+		if len(obligations) != 1 {
+			t.Fatalf("expected one annual rent obligation, got %d", len(obligations))
+		}
+		source = obligations[0]
+		return source["status"] == "DUE" || source["status"] == "OVERDUE"
+	}, "Owner worker never opened the first unpaid rent obligation")
+	if source["tenancy_id"] != tenancy || source["kind"] != "RENT" || source["amount_minor"] != rent ||
+		source["currency"] != "NGN" || source["paid_minor"] != 0.0 || source["due_date"] != lease["start_date"] {
+		t.Fatal("Owner obligation did not match the unpaid lease terms")
+	}
+	delegated := live("rent-obligations")
+	for _, field := range []string{"id", "tenancy_id", "kind", "amount_minor", "currency", "due_date", "status", "refunded_minor"} {
+		if delegated[field] != source[field] {
+			t.Fatalf("Manager rent %s differed from Owner", field)
+		}
+	}
+	if _, exposed := delegated["payment_intent_ref"]; exposed || delegated["settled_minor"] != 0.0 || delegated["platform_collected"] != false || delegated["payment_readback"] != nil {
+		t.Fatal("Manager rent readback exposed a payment reference or invented collection")
+	}
+	denied := p.pmCommand(t, m, "TENANCY_MOVE_IN", map[string]any{"tenancy_id": tenancy}, "")
+	if denied["state"] != "DENIED" || denied["reason_code"] != "INITIAL_RENT_UNPAID" {
+		t.Fatalf("unpaid move-in did not receive the Owner refusal: %v", denied)
+	}
+	current := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/tenancies/"+tenancy, nil, ""), 200)
+	if current["status"] != "PENDING_MOVE_IN" || current["move_in_at"] != nil {
+		t.Fatal("unpaid move-in changed the source tenancy")
+	}
+	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke",
+		map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
+	for _, kind := range []string{"tenancies", "rent-obligations"} {
+		got := manager(kind)
+		if (got.status != 403 && got.status != 404) || bytes.Contains(got.body, []byte(tenancy)) || bytes.Contains(got.body, []byte(idOf(source))) {
+			t.Fatalf("revoked mandate returned %s (HTTP %d)", kind, got.status)
+		}
+	}
 }

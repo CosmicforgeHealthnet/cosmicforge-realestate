@@ -125,7 +125,7 @@ func (p *platformEnv) managerFeePolicy(t *testing.T) string {
 // final fee: after termination the settled fee lets the BALANCES item
 // resolve and the handover complete.
 func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
-	p := startOwnerPlatformWithPayment(t)
+	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, true)
 	p.managerFeePolicy(t)
 	m := p.activeManagedAgreement(t, "j15", map[string]any{"model": "FIXED_PER_UNIT", "currency": "NGN", "interval": "MONTHLY", "unit_amount_minor": 5000000})
 

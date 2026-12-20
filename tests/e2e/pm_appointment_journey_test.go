@@ -27,7 +27,7 @@ import (
 // account closure stay blocked; an admin-service legal hold blocks erasure
 // and is released by admin-service only, with the history retained.
 func TestPMJ03J05J06J21AppointmentToHandoverRealProcess(t *testing.T) {
-	p := startOwnerPlatformWith(t, nil, true, true)
+	p := startOwnerPlatformWith(t, map[string]string{pmCanonicalFixture: "1"}, true, true)
 	tok, _ := p.activeOwner(t)
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
 	mgrTok, mgrID := p.domainAccount(platform.DomainPropertyManager, "j06-"+ids.New().String()[24:]+"@pm.e2e")

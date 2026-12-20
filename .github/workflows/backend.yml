@@ -233,6 +233,7 @@ jobs:
           cases="$cases|TestPMJ20DelegatedCommandsAndRevocationRealProcess|TestPMJ11LandFitOutProfessionalRealProcess|TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess"
           cases="$cases|TestOwnerShortletPaymentRefundRealProcess|TestPMJ22EventResilienceAndWorkerRestartRealProcess"
           cases="$cases|TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess|TestPMJ07BusinessListingViewingApplicationRealProcess|TestPMJ08BusinessTenancyRenewalRealProcess|TestPMJ14BusinessHotelOperationsRealProcess"
+          cases="$cases|TestPMJ03J05J06J21AppointmentToHandoverRealProcess|TestPMJ08TenancyAgreementNoticeMoveOutRealProcess|TestPMJ15ManagerFeePaidByOwnerRealProcess"
           cases="$cases|TestOwnerConsumedFamiliesLiveAcrossRealProducers"
           timeout=30m
           if [[ "$PROCESS_SUITE" == provider ]]; then

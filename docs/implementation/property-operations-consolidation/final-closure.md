@@ -16,7 +16,7 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 
 | Owner | Local verification |
 | --- | --- |
-| Property Manager | Signed maintenance, restart readback and original-instrument refund passed. Corporate mandate revocation denied a new source action. |
+| Property Manager | Signed maintenance, restart readback and original-instrument refund passed. Personal appointment, funded fee release, tenancy and handover passed. Corporate mandate revocation denied a new source action. |
 | Vendor & Artisan | Both public legacy prefixes passed live local compatibility. The original four contention gates passed, and 38 Origin tests ran in the retained packages. |
 | Marketplace | Real listing discovery and a paid stay with signed Business confirmation passed. Both production web builds used their existing lockfiles. |
 | Professional Services | Exact appointment, actor, company and property scope checks passed locally. The real corporate process recorded findings, approved evidence and completed the source milestone. |
@@ -24,10 +24,10 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Verification | Real source case readback, typed isolation, expiry and authentication checks passed. Canonical import uses signed source account and organisation context. |
 | Admin | The real Business dispute proceeded through independent maker and checker to source enforcement. Focused financial authority checks passed. |
 | Media & Document | The real Professional evidence path, public listing access, private case grants and independent legal holds passed. Verification owns the legal decision. |
-| Notification | Original Owner OTP and the Business employee invitation were delivered by the real local Notification worker to the isolated SMTP capture. |
+| Notification | Original Owner OTP, the Business employee invitation and one booking email on replay reached the isolated SMTP capture through the real local Notification worker. |
 | Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and the disabled topology review passed. |
 
-The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, twenty-four meet their local completion checks and 22 have partial evidence. The Provider mapping still requires exact final-SHA certification.
+The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, twenty-six meet their local completion checks and 20 have partial evidence. The Provider mapping still requires exact final-SHA certification.
 
 ## Completion gates
 

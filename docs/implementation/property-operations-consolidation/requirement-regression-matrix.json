@@ -978,8 +978,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 257
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Owner and Property Manager",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -989,9 +989,16 @@
       "positive_tests": [
         "TestPMJ10BusinessMaintenanceArtisanRealProcess",
         "TestPMJ20DelegatedCommandsAndRevocationRealProcess",
-        "TestOwnerFunctionalJourneyWithRealServices"
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestPMJ03J05J06J21AppointmentToHandoverRealProcess",
+        "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess",
+        "TestPMJ15ManagerFeePaidByOwnerRealProcess",
+        "TestPMJ22EventResilienceAndWorkerRestartRealProcess"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess",
+        "TestPMJ22EventResilienceAndWorkerRestartRealProcess"
+      ],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
@@ -1000,6 +1007,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The consolidated Owner fixture verified personal Manager mandate changes, retained history, actual listing and maintenance commands, and denial after revocation. Full fee, expiry and handover variants remain separately tracked."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real local Owner and Manager completed independent appointment acceptance, mandate-backed action, tenancy and notice, fee allocation and release, and termination and handover. The earlier separate broker rehearsal denied an expired source command and preserved its bound outcome. Raw log SHA-256 2396acbcdd929ec96dc137e3572c4f9d9a41b9b194f8bbde8a2090484568991f."
         }
       ]
     },
@@ -1211,20 +1222,31 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 263
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Payment, Owner, Business and Property Manager",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
+      "positive_tests": [
+        "TestOwnerShortletPaymentRefundRealProcess",
+        "TestPMJ15ManagerFeePaidByOwnerRealProcess",
+        "TestVendorRentalAndVerifiedReviewRealProcess"
+      ],
+      "negative_tests": [
+        "TestOwnerShortletPaymentRefundRealProcess",
+        "TestPMJ15ManagerFeePaidByOwnerRealProcess"
+      ],
       "evidence": [
         {
           "result": "Focused Payment and counterpart tests exercised exact source wallet, policy and reference resolution. The Manager rerun confirmed one original-instrument refund. The full payment lifecycle remains pending consolidation certification.",
           "artifact": "payment-and-verification.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The signed personal and corporate wallet checks kept separate identities and payout references even with overlapping identifiers. The local Payment processes verified balanced protected funds, independent fee allocation and release, original-instrument refund replay, and the separately protected Provider rental deposit. Raw log SHA-256 2396acbcdd929ec96dc137e3572c4f9d9a41b9b194f8bbde8a2090484568991f."
         }
       ]
     },
@@ -1407,7 +1429,7 @@
         "line": 268
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Notification, Owner and Business",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1416,9 +1438,12 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestPropertyOriginRecipientIsolation",
-        "TestRecipientIsolationAndCallerPolicy"
+        "TestRecipientIsolationAndCallerPolicy",
+        "TestOwnerShortletPaymentRefundRealProcess"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestOwnerShortletPaymentRefundRealProcess"
+      ],
       "evidence": [
         {
           "artifact": "payment-and-verification.md",
@@ -1427,6 +1452,10 @@
         {
           "artifact": "frontend-handoff.md",
           "result": "The real Notification API and worker delivered the Business employee invitation to a local SMTP capture. The signed client completed activation and denied invite replay. Push and the complete booking and approval notification set remain open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Owner guest-command replay kept one dispatch. Replaying the same signed worker handoff returned the same Notification receipt, the wrong Business caller could not read it, and the host received one local email. Approval delivery proof is pending. Raw log SHA-256 2396acbcdd929ec96dc137e3572c4f9d9a41b9b194f8bbde8a2090484568991f."
         }
       ]
     },

@@ -81,6 +81,7 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 			b["check_in"] != from || b["check_out"] != to || b["guests"] != 1.0 || b["payment_collection"] != "PLATFORM" {
 			t.Fatal("Marketplace booking lost the accepted quote or replay identity")
 		}
+		p.verifyOwnerBookingNotification(t, ownerID, from)
 		bookingPath := customer + "/bookings/" + idOf(b)
 		mustStatus(t, p.asUser(otherToken, "GET", bookingPath, nil, ""), 404)
 		if current := dataMap(t, p.asUser(guestToken, "GET", bookingPath, nil, ""), 200); current["id"] != b["id"] || current["status"] != "PENDING_PAYMENT" {
@@ -120,6 +121,10 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 	wallet := post(platform.MarketplaceService, guest, "wallets/ensure", map[string]any{
 		"account_id": guestID, "domain": "marketplace", "role": "CUSTOMER", "party_kind": "PERSON", "currency": "NGN", "legal_entity": "cosmicforge-ng", "registration_ref": party,
 	})
+	var ledger func(string, string, int64)
+	if consolidatePropertyOperations() {
+		ledger = p.stayLedger(t, owner, guest, hostWallet, wallet, proof["verification_id"].(string))
+	}
 	now := time.Now().UTC()
 	policy, quote, aid := ids.New(), ids.New(), ids.New()
 	admin("financial-policies", map[string]any{
@@ -222,6 +227,9 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 	if get("/receipt")["funding_confirmed"] != false || stay()["status"] != "PENDING_PAYMENT" {
 		t.Fatal("guest confirmed from collection alone")
 	}
+	if ledger != nil {
+		ledger(intent["pool_id"].(string), "PAYMENT_PENDING", amount)
+	}
 	admin("transaction-funding", map[string]any{"intent_id": intent["intent_id"], "settlement_ref": p.paystack.settle(ref),
 		"cash_evidence_ref": "test-stay-bank", "approvers": []string{"finance-a", "finance-b"}})
 	allocation := p.ownerCommand(tok, "/financial-business/"+id+"/allocations", map[string]any{"business_type": kind, "lines": []map[string]any{
@@ -250,6 +258,9 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 		t.Fatal("funded guest booking not confirmed")
 	}
 
+	if ledger != nil {
+		ledger(intent["pool_id"].(string), "PROTECTED", amount)
+	}
 	var cancelled map[string]any
 	if consolidatePropertyOperations() {
 		cancel := func(token, key string) response {
@@ -312,6 +323,9 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 		get("/receipt")["refund_pending_minor"] != float64(amount) || stay()["refunded_minor"] != 0.0 {
 		t.Fatal("refund must remain pending on the original guest instrument")
 	}
+	if ledger != nil {
+		ledger(intent["pool_id"].(string), "REFUND_PENDING", amount)
+	}
 	refund := "refunds/" + attempt["refund_id"].(string)
 	admin(refund+"/submit", nil)
 	if admin(refund+"/resolve", nil)["state"] != "CONFIRMED_REFUNDED" {
@@ -329,6 +343,7 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 		}
 	}
 	if consolidatePropertyOperations() {
+		ledger(intent["pool_id"].(string), "REFUNDED", 0)
 		// Read-only cross-checks in the two disposable databases. One binding,
 		// credited journal, allocation and original-instrument remedy survive.
 		var preserved bool

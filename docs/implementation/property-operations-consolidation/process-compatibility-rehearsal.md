@@ -122,3 +122,16 @@ The focused Marketplace race test let two requests with different caller keys re
 `TestCrossServiceCertificationFlows/POJ13_governed_RMS` passed against the actual consolidated Business, Gateway and Marketplace processes. The fixture created a separate hotel and recorded historical empty availability through the Business inventory API. The approved RMS policy forecast demand and yielded a recommendation bounded by the current rate. A distinct authorized employee approved its application. The original request replay retained the same rate version and an independent stale request was denied. Business and Marketplace quoted the same new version after the apply. These are first-party source and distribution observations on a disposable hotel.
 
 The RMS subtest took 14.73 seconds and the parent took 40.48 seconds. The command took 134.818 seconds including builds. Raw log SHA-256 `ed686d453990d78a07286f2a3889e95e04d62dc23aa2fe3ec70fa452517c43a5`. The isolated channel simulator checks separately cover a queued unknown external outcome and a compensating rollback.
+
+## Personal manager and financial authority rehearsal
+
+The consolidated topology completed four real-process tests in 268.035 seconds. The local Payment provider, finance attestations and SMTP capture used disposable fixtures. Raw log SHA-256 `2396acbcdd929ec96dc137e3572c4f9d9a41b9b194f8bbde8a2090484568991f`.
+
+| Test | Result |
+| --- | --- |
+| `TestPMJ03J05J06J21AppointmentToHandoverRealProcess` | Owner and Manager reviewed the appointment and signed one agreement. Its source mandate governed delegated action. Termination revoked it and the handover retained the original agreement and required items. |
+| `TestPMJ08TenancyAgreementNoticeMoveOutRealProcess` | The original off-platform lease proceeded through independent signing, notice, move-out and revocation. A second platform lease used matching source and Manager property, rent and currency references. Move-in was refused before funding. |
+| `TestPMJ15ManagerFeePaidByOwnerRealProcess` | Payment collected under the accepted mandate and fee policy. Allocation used the exact beneficiary, the signed settlement permitted release to the verified Manager wallet, and the final balance allowed handover completion. |
+| `TestOwnerShortletPaymentRefundRealProcess` | The same synthetic identifier yielded separate personal and corporate legal wallets. Signed account and company checks denied cross-party balance and payout reads. The host retained the original beneficiary reference, Payment balanced each journal by pool, entity and currency through collection, protected hold and original-instrument refund, and replay preserved one host notification receipt and one captured email. |
+
+The earlier local Manager resilience run retained one denied expired command while the Manager's projection still read active. The earlier real Provider rental exercised the separately protected deposit, inspection and original-instrument partial refund.
