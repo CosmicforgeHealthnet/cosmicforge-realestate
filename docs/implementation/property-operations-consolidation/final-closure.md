@@ -27,7 +27,7 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Notification | Owner OTP, Business invitation, booking and approval notices reached the isolated SMTP capture. Duplicate delivery retained one acceptance, and pending approvals for stale staff were suppressed before handoff. |
 | Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and the disabled topology review passed. |
 
-The current register records five locally completed workstreams and nine in progress. Of the 46 consolidation journeys, thirty-eight meet their local completion checks and eight have partial evidence. The Provider mapping still requires exact final-SHA certification.
+The current register records five locally completed workstreams and nine in progress. Of the 46 consolidation journeys, thirty-nine meet their local completion checks and seven have partial evidence. The Provider mapping still requires exact final-SHA certification.
 
 ## Completion gates
 

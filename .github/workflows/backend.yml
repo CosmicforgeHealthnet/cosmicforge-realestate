@@ -232,13 +232,14 @@ jobs:
           cases="$cases|TestOwnerAccountJourneyThroughGateway|TestOwnerConsumesRealProducerEvents|TestOwnerFunctionalJourneyWithRealServices|TestOwnerRealProcessTracingAndReadinessRecovery"
           cases="$cases|TestPMJ20DelegatedCommandsAndRevocationRealProcess|TestPMJ11LandFitOutProfessionalRealProcess|TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess"
           cases="$cases|TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess|TestPMJ10MaintenanceArtisanCollectionRealProcess"
+          cases="$cases|TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess"
           cases="$cases|TestOwnerShortletPaymentRefundRealProcess|TestPMJ22EventResilienceAndWorkerRestartRealProcess"
           cases="$cases|TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess|TestPMJ07BusinessListingViewingApplicationRealProcess|TestPMJ08BusinessTenancyRenewalRealProcess|TestPMJ14BusinessHotelOperationsRealProcess"
           cases="$cases|TestPMJ03J05J06J21AppointmentToHandoverRealProcess|TestPMJ08TenancyAgreementNoticeMoveOutRealProcess|TestPMJ15ManagerFeePaidByOwnerRealProcess"
           cases="$cases|TestOwnerConsumedFamiliesLiveAcrossRealProducers"
           timeout=30m
           if [[ "$PROCESS_SUITE" == provider ]]; then
-            cases='TestVendorArtisanPublicRouteCompatibility|TestCombinedCheckoutRealProcess'
+            cases='TestVendorArtisanPublicRouteCompatibility|TestCombinedCheckoutRealProcess|TestVendorEmergencyAndRecurringRealProcess'
             timeout=45m
           fi
           go test -race -count=1 -timeout="$timeout" -v -json -run "^($cases)$" ./... \

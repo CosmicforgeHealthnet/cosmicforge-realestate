@@ -179,3 +179,9 @@ The individual process checks below passed in a combined run. The same run found
 ## Scoped staff approvals and temporary authority
 
 `TestCrossServiceCertificationFlows/POJ16_scoped_approval_and_delegation` passed against the local Business, Gateway and Notification processes. Its parent took 30.31 seconds. The company enrolled two independent employees through real invitations and MFA. The requester could not decide, one employee could not satisfy both levels, and replay preserved the first decision. A temporary branch grant did not cover a sibling and could not be delegated onward. With the direct grant withdrawn in the disposable fixture, only the separately approved emergency grant allowed the exact branch read. The requester could not review the grant. An independent reviewer revoked it and the same session lost access again.
+
+## Recurring repairs and delegated fieldwork
+
+`TestVendorEmergencyAndRecurringRealProcess` passed against the consolidated local processes in 536.01 seconds. Urgent attendance retained separate follow-up authority. A Notification outage delayed delivery and retry retained the same alert. The recurring plan handled the missed occurrence, qualified crew handover and the authorized permanent repair. An unavailable meeting provider preserved the job and its evidence. Assigned reviewers read the exact case evidence and signed resolution.
+
+`TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess` passed in 25.15 seconds. The record complements the personal maintenance result with evidence, emergency choice and offline readback. The personal source separately refused a newly accepted command after assignment expiry while preserving completed work and warranty history.
