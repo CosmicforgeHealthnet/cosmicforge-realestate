@@ -67,6 +67,22 @@ func (s *Store) SessionActive(ctx context.Context, session Session) error {
 	return err
 }
 
+// A verified membership is usable only with a live primary or attached
+// origin session for the same account and organisation.
+const workspaceSessionBinding = `
+ SELECT 1 FROM (
+   SELECT source_origin AS origin,source_account_id,source_session_id,source_workspace_id
+   FROM property_operations.sessions WHERE id=$2 AND account_id=$1
+   UNION ALL
+   SELECT origin,source_account_id,source_session_id,source_workspace_id
+   FROM property_operations.origin_session_bindings WHERE session_id=$2
+ ) b
+ WHERE b.origin=m.source_origin AND b.source_account_id=m.source_account_id
+ AND b.source_workspace_id IS NOT DISTINCT FROM m.source_organisation_id
+ AND property_operations.source_session_expiry(
+     b.origin,b.source_account_id,b.source_session_id,b.source_workspace_id,false)>statement_timestamp()
+`
+
 const permittedWorkspaces = `
  SELECT w.id,w.name,w.kind,m.role,m.version FROM property_operations.memberships m
  JOIN property_operations.workspaces w ON w.id=m.workspace_id
@@ -78,7 +94,8 @@ const permittedWorkspaces = `
      EXISTS (SELECT FROM property_operations.account_origins a WHERE a.origin=m.source_origin
          AND a.source_account_id=m.source_account_id AND a.account_id=m.account_id AND a.state='LINKED')
      AND property_operations.live_workspace_source(m.source_origin,m.source_account_id,m.source_organisation_id,
-         m.source_membership_id,m.role,p.verification_ref)))
+         m.source_membership_id,m.role,p.verification_ref)
+     AND EXISTS (` + workspaceSessionBinding + `)))
  AND EXISTS (` + liveSession + `)`
 
 func (s *Store) Workspaces(ctx context.Context, session Session, after ids.ID) ([]Workspace, error) {
@@ -98,11 +115,15 @@ func (s *Store) Workspaces(ctx context.Context, session Session, after ids.ID) (
 
 // Workspace checks the current membership and legal party in the same statement.
 func (s *Store) Workspace(ctx context.Context, session Session, workspace ids.ID) (Workspace, error) {
+	return workspaceForSession(ctx, s.pool, session, workspace)
+}
+
+func workspaceForSession(ctx context.Context, q rowQuery, session Session, workspace ids.ID) (Workspace, error) {
 	var w Workspace
 	if workspace.ValidateV7() != nil {
 		return w, ErrUnavailable
 	}
-	err := s.pool.QueryRow(ctx, permittedWorkspaces+` AND w.id=$3`, session.AccountID, session.SessionID, workspace).Scan(&w.ID, &w.Name, &w.Kind, &w.Role, &w.Version)
+	err := q.QueryRow(ctx, permittedWorkspaces+` AND w.id=$3`, session.AccountID, session.SessionID, workspace).Scan(&w.ID, &w.Name, &w.Kind, &w.Role, &w.Version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Workspace{}, ErrUnavailable
 	}

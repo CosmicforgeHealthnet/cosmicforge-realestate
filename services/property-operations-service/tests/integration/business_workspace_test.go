@@ -112,6 +112,52 @@ func checkBusinessAdoption(f *fixture, rep, staff authority.Session, org, node, 
 	if _, err = store.FeatureScope(ctx, rep, workspace.ID, property.ID, authority.Business); err != authority.ErrUnavailable {
 		f.t.Fatalf("stale Business title remained authorized: %v", err)
 	}
+	f.verifyRepresentativeChange(store, rep, staff, workspace.ID, staffCandidate, expires)
+}
+
+func (f *fixture) verifyRepresentativeChange(store *authority.Store, former, incoming authority.Session, workspace ids.ID, source authority.WorkspaceCandidate, expires time.Time) {
+	f.t.Helper()
+	ctx := f.t.Context()
+	f.exec("UPDATE po_business.staff_memberships SET status='ACTIVE' WHERE id=$1", source.Member)
+	f.exec("UPDATE po_business.organisations SET representative_account_id=$2 WHERE id=$1", source.Organization, source.SourceAccount)
+	if _, err := store.Workspace(ctx, former, workspace); err != authority.ErrUnavailable {
+		f.t.Fatalf("former representative retained stale representative access: %v", err)
+	}
+	for _, want := range []struct {
+		session authority.Session
+		role    string
+	}{{former, "STAFF"}, {incoming, "REPRESENTATIVE"}} {
+		candidate, err := store.WorkspaceCandidate(ctx, want.session, authority.Business)
+		if err != nil {
+			f.t.Fatal(err)
+		}
+		view, err := store.ImportWorkspace(ctx, want.session, candidate, &expires)
+		if err != nil || view.ID != workspace || view.Role != want.role || view.Version != 2 {
+			f.t.Fatalf("current role was not adopted for the existing workspace: %+v %v", view, err)
+		}
+		repeat, err := store.ImportWorkspace(ctx, want.session, candidate, &expires)
+		if err != nil || repeat != view {
+			f.t.Fatalf("repeated import changed membership: %+v %v", repeat, err)
+		}
+	}
+	f.exec("UPDATE property_operations.memberships SET state='REVOKED' WHERE workspace_id=$1 AND account_id=$2", workspace, incoming.AccountID)
+	candidate, err := store.WorkspaceCandidate(ctx, incoming, authority.Business)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	later := expires.Add(time.Minute)
+	if _, err = store.ImportWorkspace(ctx, incoming, candidate, &later); err != authority.ErrUnavailable {
+		f.t.Fatalf("source representative reactivated a revoked canonical membership: %v", err)
+	}
+	var audited int
+	var retainedExpiry time.Time
+	err = f.rt.Pool.QueryRow(ctx, `SELECT p.verification_expires_at,
+	 (SELECT count(*) FROM public.audit_events WHERE action='WORKSPACE_MEMBERSHIP_REFRESHED' AND target_id=$1)
+	 FROM property_operations.workspaces w JOIN property_operations.legal_parties p ON p.id=w.party_id WHERE w.id=$1`,
+		workspace).Scan(&retainedExpiry, &audited)
+	if err != nil || audited != 2 || !retainedExpiry.Equal(expires.Truncate(time.Microsecond)) {
+		f.t.Fatalf("expected two refresh audits and unchanged verification expiry after denied reimport: %v %d %v", retainedExpiry, audited, err)
+	}
 }
 
 func concurrentAdoption(f *fixture, store *authority.Store, session authority.Session, workspace ids.ID, c authority.PropertyCandidate, expiry time.Time) authority.Property {

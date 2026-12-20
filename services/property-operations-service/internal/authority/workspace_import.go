@@ -82,6 +82,7 @@ func workspaceCandidate(ctx context.Context, q rowQuery, session Session, origin
 // verification result and the exact local source evidence is read again.
 func (s *Store) ImportWorkspace(ctx context.Context, session Session, expected WorkspaceCandidate, expires *time.Time) (Workspace, error) {
 	var workspace ids.ID
+	var result Workspace
 	err := database.WithTx(ctx, s.pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		key := session.AccountID
 		if expected.Origin == Business {
@@ -133,31 +134,58 @@ func (s *Store) ImportWorkspace(ctx context.Context, session Session, expected W
 		err = tx.QueryRow(ctx, `SELECT id FROM property_operations.workspaces WHERE party_id=$1 AND kind=$2 AND state='ACTIVE'`, party, current.Kind).Scan(&workspace)
 		if errors.Is(err, pgx.ErrNoRows) {
 			workspace = ids.New()
-			_, err = tx.Exec(ctx, `INSERT INTO property_operations.workspaces
+			tag, err = tx.Exec(ctx, `INSERT INTO property_operations.workspaces
 			 (id,kind,party_id,name,state,legacy_organisation_id)
 			 SELECT $1,$2,$3,left(trim($4),160),'ACTIVE',$5
 			 WHERE NOT EXISTS(SELECT FROM property_operations.workspaces WHERE party_id=$3)`,
 				workspace, current.Kind, party, current.Name, optionalID(current.Organization))
+			if err == nil && tag.RowsAffected() == 0 {
+				return ErrUnavailable
+			}
 		}
 		if err != nil {
 			return err
 		}
-		tag, err = tx.Exec(ctx, `INSERT INTO property_operations.memberships
+		var version int64
+		err = tx.QueryRow(ctx, `INSERT INTO property_operations.memberships AS membership
 		 (workspace_id,account_id,role,state,source_origin,source_account_id,source_organisation_id,source_membership_id)
-		 VALUES($1,$2,$3,'ACTIVE',$4,$5,$6,$7) ON CONFLICT(workspace_id,account_id) DO NOTHING`,
-			workspace, session.AccountID, current.Role, current.Origin, current.SourceAccount, optionalID(current.Organization), optionalID(current.Member))
-		if err != nil || tag.RowsAffected() == 0 {
+		 VALUES($1,$2,$3,'ACTIVE',$4,$5,$6,$7)
+		 ON CONFLICT(workspace_id,account_id) DO UPDATE
+		   SET role=EXCLUDED.role,source_membership_id=EXCLUDED.source_membership_id,version=membership.version+1
+		 WHERE membership.state='ACTIVE'
+		   AND (membership.expires_at IS NULL OR membership.expires_at>statement_timestamp())
+		   AND membership.source_origin=EXCLUDED.source_origin
+		   AND membership.source_account_id=EXCLUDED.source_account_id
+		   AND membership.source_organisation_id IS NOT DISTINCT FROM EXCLUDED.source_organisation_id
+		   AND (membership.role,membership.source_membership_id) IS DISTINCT FROM
+		       (EXCLUDED.role,EXCLUDED.source_membership_id)
+		 RETURNING version`, workspace, session.AccountID, current.Role, current.Origin,
+			current.SourceAccount, optionalID(current.Organization), optionalID(current.Member)).Scan(&version)
+		if errors.Is(err, pgx.ErrNoRows) {
+			result, err = workspaceForSession(ctx, tx, session, workspace)
 			return err
+		}
+		if err != nil {
+			return err
+		}
+		action := "WORKSPACE_MEMBERSHIP_ADOPTED"
+		if version > 1 {
+			action = "WORKSPACE_MEMBERSHIP_REFRESHED"
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO public.audit_events
 		 (audit_id,occurred_at,service,action,actor_type,actor_domain,actor_id,target_type,target_id,result,metadata)
-		 VALUES($1,statement_timestamp(),'property-operations-service','WORKSPACE_MEMBERSHIP_ADOPTED',
-		  'USER','property-operations',$2,'workspace',$3,'SUCCESS',jsonb_build_object('origin',$4::text,'verification_id',$5::uuid))`,
-			ids.New(), session.AccountID, workspace, current.Origin, current.Verification)
+		 VALUES($1,statement_timestamp(),'property-operations-service',$2,
+		  'USER','property-operations',$3,'workspace',$4,'SUCCESS',
+		  jsonb_build_object('origin',$5::text,'verification_id',$6::uuid,'membership_version',$7::bigint))`,
+			ids.New(), action, session.AccountID, workspace, current.Origin, current.Verification, version)
+		if err != nil {
+			return err
+		}
+		result, err = workspaceForSession(ctx, tx, session, workspace)
 		return err
 	})
 	if err != nil {
 		return Workspace{}, err
 	}
-	return s.Workspace(ctx, session, workspace)
+	return result, nil
 }

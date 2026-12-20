@@ -17,3 +17,11 @@ A subsequent run passed the signed `TestCanonicalMaintenanceOriginFixture` and a
 ## Latest full module rerun
 
 The later full `go test -count=1 -timeout=18m -json ./...` run completed against the disposable PostgreSQL cluster with 174 top-level tests passing across 39 test-bearing packages. No test skips or failures were recorded. This run includes the 38 retained Owner and Business tests and the scoped Verification readback fix. Its raw JSONL capture has SHA-256 `75dee3993c7a1dac952ffc703f6c6acbb8724005112d2d0bae9551631933d28d`. Tagged fixtures and hosted race-instrumented process jobs have separate records.
+
+## Linked workspace session and role refresh
+
+Six focused PostgreSQL integrations passed in 15.635 seconds. The 100-request property adoption sample took 205.4367 ms and produced one canonical property and one audit event.
+
+`TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation` used signed token exchange and the real import store. One canonical account could list and select distinct Owner and Business workspaces after explicit linking. An Owner-only session could not select the company. An unscoped or revoked Business proof removed company access while the linked Owner session remained active. A fresh scoped Business proof restored access. `TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate` moved the representative role to a different source account. Both canonical roles and versions updated once, with two audit events. A revoked membership stayed revoked, and the denied reimport preserved the prior legal-party expiry.
+
+The final run of both focused cases completed in 12.161 seconds. The raw local log SHA-256 is `afdfc17dc2ced6324864170b15931cbe07bc7c294d823a125087a31d2f126c54`. This run seeded synthetic source identity and KYB decisions.

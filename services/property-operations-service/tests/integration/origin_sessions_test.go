@@ -130,7 +130,7 @@ func TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation(t *tes
 	if _, err := f.rt.Pool.Exec(t.Context(), "DELETE FROM property_operations.origin_link_decisions"); err == nil {
 		t.Fatal("account link evidence can be deleted")
 	}
-	f.verifyWorkspaceImport(authority.Session{AccountID: account, SessionID: session}, person)
+	f.verifyAttachedWorkspace(actor, person, os, bs, access)
 	refreshed := post("refresh", anonymous, map[string]any{"refresh_token": out["refresh_token"]}, 200)
 	post("refresh", anonymous, map[string]any{"refresh_token": out["refresh_token"]}, 401)
 	post("refresh", anonymous, map[string]any{"refresh_token": refreshed["refresh_token"]}, 401)
@@ -139,7 +139,76 @@ func TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation(t *tes
 	post("refresh", anonymous, map[string]any{"refresh_token": businessTokens["refresh_token"]}, 401)
 }
 
-func (f *fixture) verifyWorkspaceImport(session authority.Session, sourceAccount ids.ID) {
+func (f *fixture) verifyAttachedWorkspace(actor serviceauth.Delegation, sourceAccount, ownerSession, unscopedSession ids.ID, access func(platform.Domain, ids.ID, ids.ID, ...ids.ID) string) {
+	f.t.Helper()
+	org, role, member, kyb, scopedSession := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+	f.exec(`INSERT INTO po_business.organisations(id,representative_account_id,name,state) VALUES($1,$2,'Scoped fixture','ACTIVE')`, org, sourceAccount)
+	f.exec(`INSERT INTO po_business.role_templates(id,organisation_id,role_key,name,version) VALUES($1,$2,$3,'Fixture',1)`, role, org, ids.New())
+	f.exec(`INSERT INTO po_business.staff_memberships(id,organisation_id,account_id,role_id,kind,status,effective_at,scope_id)
+	 VALUES($1,$2,$3,$4,'OWNER','ACTIVE',now(),$2)`, member, org, sourceAccount, role)
+	f.exec(`INSERT INTO po_business.verification_links(id,organisation_id,case_id,purpose,provider_status,expires_at)
+	 VALUES($1,$2,$3,'KYB','VERIFIED',now()+interval '1 hour')`, ids.New(), org, kyb)
+	f.exec(`INSERT INTO po_business.business_sessions(id,account_id,organisation_id,created_at,expires_at,last_refreshed_at,mfa_at)
+	 VALUES($1,$2,$3,now(),now()+interval '1 hour',now(),now())`, scopedSession, sourceAccount, org)
+
+	link := func(proof string) {
+		f.t.Helper()
+		f.requestBody(http.MethodPost, app.Prefix+"/auth/link", f.gateway, actor,
+			map[string]any{"origin": "BUSINESS", "access_token": proof, "consent": true}, http.StatusNoContent)
+	}
+	link(access(platform.DomainBusinessOperations, sourceAccount, scopedSession, org))
+	ctx := f.t.Context()
+	store := authority.New(f.rt.Pool)
+	session := authority.Session{AccountID: actor.ActorID, SessionID: actor.ActorSessionID}
+	candidate, err := store.WorkspaceCandidate(ctx, session, authority.Business)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	expiry := time.Now().Add(time.Hour)
+	workspace, err := store.ImportWorkspace(ctx, session, candidate, &expiry)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	list := app.Prefix + "/workspaces"
+	switchURL := list + "/" + workspace.ID.String() + "/switch"
+	f.request(http.MethodPost, switchURL, f.gateway, actor, http.StatusOK)
+	if got := f.request(http.MethodGet, list, f.gateway, actor, http.StatusOK)["items"].([]any); len(got) != 1 {
+		f.t.Fatalf("current source proof returned %d workspaces", len(got))
+	}
+	f.verifyWorkspaceImport(session, sourceAccount, workspace.ID)
+
+	unattached := f.requestBody(http.MethodPost, app.Prefix+"/auth/exchange", f.gateway, serviceauth.Delegation{},
+		map[string]any{"origin": "OWNER", "access_token": access(platform.DomainIndividualOwner, sourceAccount, ownerSession)}, http.StatusOK)
+	if unattached["account_id"] != actor.ActorID.String() {
+		f.t.Fatal("Owner exchange created a different canonical account")
+	}
+	unattachedSession, err := ids.ParseV7(unattached["session_id"].(string))
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	unattachedActor := actor
+	unattachedActor.ActorSessionID = unattachedSession
+	f.request(http.MethodPost, switchURL, f.gateway, unattachedActor, http.StatusNotFound)
+
+	// A fresh but unscoped proof cannot maintain an earlier company selection.
+	link(access(platform.DomainBusinessOperations, sourceAccount, unscopedSession))
+	selected := actor
+	selected.OrganizationID = workspace.ID
+	f.request(http.MethodGet, list+"/"+workspace.ID.String()+"/properties", f.gateway, selected, http.StatusNotFound)
+	f.request(http.MethodPost, switchURL, f.gateway, actor, http.StatusNotFound)
+
+	link(access(platform.DomainBusinessOperations, sourceAccount, scopedSession, org))
+	f.request(http.MethodPost, switchURL, f.gateway, actor, http.StatusOK)
+	f.exec("UPDATE po_business.business_sessions SET revoked_at=now() WHERE id=$1", scopedSession)
+	f.request(http.MethodPost, switchURL, f.gateway, actor, http.StatusNotFound)
+	f.request(http.MethodGet, list+"/"+workspace.ID.String()+"/properties", f.gateway, selected, http.StatusNotFound)
+	if got := f.request(http.MethodGet, list, f.gateway, actor, http.StatusOK)["items"].([]any); len(got) != 0 {
+		f.t.Fatal("revoked source proof retained company workspace visibility")
+	}
+	f.request(http.MethodGet, app.Prefix+"/account", f.gateway, actor, http.StatusOK)
+}
+
+func (f *fixture) verifyWorkspaceImport(session authority.Session, sourceAccount, companyWorkspace ids.ID) {
 	f.t.Helper()
 	ctx := f.t.Context()
 	s := authority.New(f.rt.Pool)
@@ -163,6 +232,14 @@ func (f *fixture) verifyWorkspaceImport(session authority.Session, sourceAccount
 	if err != nil || repeat != workspace {
 		f.t.Fatalf("workspace import did not replay safely: %+v %v", repeat, err)
 	}
+	actor := serviceauth.Delegation{ActorDomain: platform.DomainPropertyOperations, ActorID: session.AccountID, ActorSessionID: session.SessionID}
+	list := app.Prefix + "/workspaces"
+	workspaces := f.request(http.MethodGet, list, f.gateway, actor, http.StatusOK)["items"].([]any)
+	if len(workspaces) != 2 || workspace.ID == companyWorkspace {
+		f.t.Fatal("verified individual and company workspaces did not remain distinct under one account")
+	}
+	f.request(http.MethodPost, list+"/"+workspace.ID.String()+"/switch", f.gateway, actor, http.StatusOK)
+	f.request(http.MethodPost, list+"/"+companyWorkspace.String()+"/switch", f.gateway, actor, http.StatusOK)
 	sourceProperty, title, titleCase := ids.New(), ids.New(), ids.New()
 	f.exec(`INSERT INTO po_owner.properties(id,owner_account_id,status,category,property_type,title,timezone,created_at,updated_at)
 	 VALUES($1,$2,'ACTIVE','RESIDENTIAL','HOUSE','Synthetic title','UTC',now(),now())`, sourceProperty, sourceAccount)
