@@ -16,6 +16,10 @@ import (
 // A successful /ready from a process that happened to bind the reserved
 // address is insufficient. Verify the advertised service before sending an OTP.
 func checkOwnerListener(base string) error {
+	return checkListener(base, platform.IndividualOwnerService)
+}
+
+func checkListener(base string, expected platform.Service) error {
 	client := http.Client{Timeout: 4 * time.Second}
 	resp, err := client.Get(base + "/ready")
 	if err != nil {
@@ -26,8 +30,8 @@ func checkOwnerListener(base string) error {
 	if err = json.NewDecoder(resp.Body).Decode(&ready); err != nil {
 		return err
 	}
-	if resp.StatusCode != 200 || ready.Service != string(platform.IndividualOwnerService) || ready.Status != "ready" {
-		return fmt.Errorf("expected ready Owner API at %s, got service %q and status %q (HTTP %d)", base, ready.Service, ready.Status, resp.StatusCode)
+	if resp.StatusCode != 200 || ready.Service != string(expected) || ready.Status != "ready" {
+		return fmt.Errorf("expected ready %s API at %s, got service %q and status %q (HTTP %d)", expected, base, ready.Service, ready.Status, resp.StatusCode)
 	}
 	return nil
 }

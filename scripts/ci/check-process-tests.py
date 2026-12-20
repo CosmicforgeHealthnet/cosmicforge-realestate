@@ -13,17 +13,21 @@ def records(path):
 
 
 def verify(suite, pattern, inventory, results):
-    if suite not in ("platform", "provider"):
+    if suite not in ("platform", "provider", "candidate"):
         raise ValueError("Unknown process suite")
+    names = set(pattern.split("|")) if suite == "candidate" else None
     selector = re.compile(pattern)
     expected = set()
     for entry in inventory:
         name = entry.get("Output", "").strip()
         if re.fullmatch(r"(?:Test|Fuzz|Example)\w*", name):
-            if bool(selector.match(name)) == (suite == "provider"):
+            selected = name in names if names is not None else bool(selector.match(name)) == (suite == "provider")
+            if selected:
                 expected.add((entry["Package"], name))
     if not expected:
         raise ValueError("Empty process test selection")
+    if names is not None and {name for _, name in expected} != names:
+        raise ValueError("A named Property Operations process test is missing from inventory")
     passed = collections.Counter()
     for entry in results:
         name = entry.get("Test")
@@ -40,4 +44,6 @@ def verify(suite, pattern, inventory, results):
 
 
 if __name__ == "__main__":
-    verify(sys.argv[1], sys.argv[2], records("test-inventory.jsonl"), records("test-results.jsonl"))
+    suite, selection = sys.argv[1:3]
+    output = "property-operations-candidate.jsonl" if suite == "candidate" else "test-results.jsonl"
+    verify(suite, selection, records("test-inventory.jsonl"), records(output))

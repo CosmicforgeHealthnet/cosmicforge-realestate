@@ -75,7 +75,7 @@ func TestOwnerRealProcessTracingAndReadinessRecovery(t *testing.T) {
 					continue
 				}
 				if record["trace_id"] == traceID && record["message"] == "http request" {
-					if pr.name == "individual-owner-service api" {
+					if pr.name == string(processService(platform.IndividualOwnerService))+" api" {
 						ownerSeen = true
 					}
 					if pr.name == "notification-service api" {
@@ -92,7 +92,7 @@ func TestOwnerRealProcessTracingAndReadinessRecovery(t *testing.T) {
 	ownerAPI := p.internal[platform.IndividualOwnerService]
 	worker := ""
 	for _, pr := range p.procs {
-		if pr.name == "individual-owner-service worker" {
+		if pr.name == string(processService(platform.IndividualOwnerService))+" worker" {
 			for _, env := range pr.cmd.Env {
 				if strings.HasPrefix(env, "HTTP_ADDR=") {
 					worker = "http://" + strings.TrimPrefix(env, "HTTP_ADDR=")

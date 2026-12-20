@@ -71,7 +71,7 @@ func versionOf(v map[string]any) int64 { return int64(v["version"].(float64)) }
 // Windows cleanup uses Kill; it is crash recovery, not graceful shutdown proof.
 func (p *platformEnv) restartOwner() {
 	for i, pr := range p.procs {
-		if pr.name != "individual-owner-service api" {
+		if pr.name != string(processService(platform.IndividualOwnerService))+" api" {
 			continue
 		}
 		_ = pr.cmd.Process.Kill()

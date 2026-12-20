@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/johannesboyne/gofakes3"
 	"github.com/johannesboyne/gofakes3/backend/s3mem"
 	"github.com/nats-io/nats.go"
@@ -68,7 +69,8 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 
 func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment, maintenanceRefund bool) *platformEnv {
 	t.Helper()
-	withProducers = withProducers || withDomains || withPayment
+	consolidated := consolidatePropertyOperations()
+	withProducers = withProducers || withDomains || withPayment || consolidated
 	testkit.PostgresAdminURL(t)
 	p := &platformEnv{t: t, internal: map[platform.Service]string{}, signers: map[platform.Service]*serviceauth.Signer{}}
 	keys := map[platform.Service]key{}
@@ -84,6 +86,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 	}
 	if withPayment {
 		services = append(services, platform.PaymentService)
+	}
+	if consolidated {
+		services = append(services, platform.BusinessOperationsService, platform.PropertyOperationsService)
 	}
 	for _, s := range services {
 		k := newKey(string(s) + "-e2e")
@@ -108,7 +113,21 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 		return m
 	}
 	dbs := map[platform.Service]string{}
+	if consolidated {
+		dsn := propertyOperationsTestDatabase(t)
+		dbs[platform.PropertyOperationsService] = dsn
+		ownerURL := originTestDatabase(t, dsn, "OWNER")
+		pool, err := pgxpool.New(context.Background(), ownerURL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(pool.Close)
+		p.ownerDB = &testkit.Database{Name: platform.PropertyOperationsDatabase, URL: ownerURL, Pool: pool}
+	}
 	for _, s := range services[1:] {
+		if consolidated && (propertyOrigin(s) != "" || s == platform.PropertyOperationsService) {
+			continue
+		}
 		if s == platform.AdminService || !withDomains && (s == platform.MarketplaceService || s == platform.PropertyManagerService) {
 			continue
 		}
@@ -131,8 +150,26 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 	// The owner's address is reserved up front so services started before it
 	// (property-manager-service sends it delegated commands) can be told.
 	reserved := map[platform.Service]string{platform.IndividualOwnerService: freeAddr(t), platform.ArtisanService: freeAddr(t), platform.ProfessionalServicesService: freeAddr(t)}
+	ownerKey := newKey("io-at-e2e")
+	var businessKey, candidateKey key
+	var sourceTrust []byte
+	issuer := func(service platform.Service, k key) map[string]any {
+		domain, _ := platform.DomainForService(service)
+		return map[string]any{"issuer": service, "domain": domain, "keys": []map[string]string{
+			{"kid": k.kid, "public_key": security.EncodeEd25519PublicKey(k.priv.Public().(ed25519.PublicKey))},
+		}}
+	}
+	if consolidated {
+		businessKey, candidateKey = newKey("business-users-owner-fixture"), newKey("po-users-owner-fixture")
+		var err error
+		sourceTrust, err = json.Marshal([]map[string]any{issuer(platform.IndividualOwnerService, ownerKey), issuer(platform.BusinessOperationsService, businessKey)})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	launch := func(s platform.Service, extra ...string) {
-		p.run(string(s)+"-migrate", map[string]string{"DATABASE_URL": dbs[s]}, "up")
+		runtimeService := processService(s)
+		p.run(string(runtimeService)+"-migrate", map[string]string{"DATABASE_URL": dbs[runtimeService]}, "up")
 		apiAddr, workerAddr := freeAddr(t), freeAddr(t)
 		if r, ok := reserved[s]; ok {
 			apiAddr = r
@@ -144,13 +181,34 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 			for i := 0; i < len(extra); i += 2 {
 				m[extra[i]] = extra[i+1]
 			}
+			if runtimeService != s {
+				host := base(runtimeService)
+				host["DATABASE_URL"], host["HTTP_ADDR"] = dbs[runtimeService], addr
+				host["USER_TOKEN_KEY_ID"], host["USER_TOKEN_PRIVATE_KEY"] = candidateKey.kid, security.EncodeEd25519Seed(candidateKey.priv)
+				host["PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS"] = string(sourceTrust)
+				host["PROPERTY_OPERATIONS_RUN_ORIGINS"] = "true"
+				scopePropertyOrigin(host, "OWNER", m)
+				business := base(platform.BusinessOperationsService)
+				business["BUSINESS_ACCESS_KEY_ID"], business["BUSINESS_ACCESS_PRIVATE_KEY"] = businessKey.kid, security.EncodeEd25519Seed(businessKey.priv)
+				business["BUSINESS_MFA_KEY_ID"], business["BUSINESS_MFA_KEY"] = "mfa-owner-fixture", base64.StdEncoding.EncodeToString(make([]byte, 32))
+				business["BUSINESS_CODE_PEPPER"] = strings.Repeat("business-owner-fixture", 2)
+				for env, peer := range map[string]platform.Service{
+					"NOTIFICATION_SERVICE_URL": platform.NotificationService,
+					"VERIFICATION_SERVICE_URL": platform.VerificationService,
+					"MEDIA_SERVICE_URL":        platform.MediaDocumentService,
+				} {
+					business[env] = p.internal[peer]
+				}
+				scopePropertyOrigin(host, "BUSINESS", business)
+				return host
+			}
 			return m
 		}
-		p.start(string(s)+" api", string(s)+"-api", env(apiAddr))
-		p.start(string(s)+" worker", string(s)+"-worker", env(workerAddr))
+		p.start(string(runtimeService)+" api", string(runtimeService)+"-api", env(apiAddr))
+		p.start(string(runtimeService)+" worker", string(runtimeService)+"-worker", env(workerAddr))
 		waitReady(t, "http://"+apiAddr)
 		if s == platform.IndividualOwnerService {
-			if err := checkOwnerListener(p.internal[s]); err != nil {
+			if err := checkListener(p.internal[s], runtimeService); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -201,8 +259,7 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 		for _, s := range domainServices {
 			d, _ := platform.DomainForService(s)
 			k := newKey(string(d) + "-users-e2e")
-			domainIssuers = append(domainIssuers, map[string]any{"issuer": s, "domain": d,
-				"keys": []map[string]string{{"kid": k.kid, "public_key": security.EncodeEd25519PublicKey(k.priv.Public().(ed25519.PublicKey))}}})
+			domainIssuers = append(domainIssuers, issuer(s, k))
 			extra := []string{"USER_TOKEN_KEY_ID", k.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv)}
 			if s == platform.ArtisanService {
 				extra = append(extra, "INDIVIDUAL_OWNER_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
@@ -244,15 +301,22 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 			gatewayUpstreams["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]
 		}
 	}
-	userKey := newKey("io-at-e2e")
 	launch(platform.IndividualOwnerService, append([]string{
 		"NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
-		"OWNER_ACCESS_TOKEN_KEY_ID", userKey.kid, "OWNER_ACCESS_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(userKey.priv),
+		"OWNER_ACCESS_TOKEN_KEY_ID", ownerKey.kid, "OWNER_ACCESS_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(ownerKey.priv),
 		"OWNER_CODE_PEPPER", strings.Repeat("e2e-pepper-", 4), "OWNER_MFA_ENCRYPTION_KEY_ID", "mfa-e2e",
 		"OWNER_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)), "CLOSURE_POLL_INTERVAL", "1s"}, append(producerEnv, managerEnv(p)...)...)...)
 
+	ownerJWKS := "/.well-known/jwks.json"
+	if consolidated {
+		ownerJWKS = "/api/v1/owner" + ownerJWKS
+		domainIssuers = append(domainIssuers,
+			issuer(platform.BusinessOperationsService, businessKey),
+			issuer(platform.PropertyOperationsService, candidateKey),
+		)
+	}
 	issuers, _ := json.Marshal(append([]map[string]any{{"issuer": platform.IndividualOwnerService, "domain": platform.DomainIndividualOwner,
-		"jwks_url": p.internal[platform.IndividualOwnerService] + "/.well-known/jwks.json"}}, domainIssuers...))
+		"jwks_url": p.internal[platform.IndividualOwnerService] + ownerJWKS}}, domainIssuers...))
 	gwAddr := freeAddr(t)
 	p.gateway = "http://" + gwAddr
 	gk := keys[platform.APIGateway]
@@ -261,6 +325,11 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 		"SERVICE_AUTH_KEY_ID": gk.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(gk.priv),
 		"GATEWAY_UPSTREAM_INDIVIDUAL_OWNER_SERVICE_URL": p.internal[platform.IndividualOwnerService],
 		"GATEWAY_UPSTREAM_NOTIFICATION_SERVICE_URL":     p.internal[platform.NotificationService]}
+	if consolidated {
+		delete(gwEnv, "GATEWAY_UPSTREAM_INDIVIDUAL_OWNER_SERVICE_URL")
+		gwEnv["GATEWAY_UPSTREAM_PROPERTY_OPERATIONS_SERVICE_URL"] = p.internal[platform.IndividualOwnerService]
+		gwEnv["GATEWAY_PROPERTY_OPERATIONS_ROUTE_ORIGINS"] = "true"
+	}
 	for k, v := range overrides {
 		gwEnv[k] = v
 	}

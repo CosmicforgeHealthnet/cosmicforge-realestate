@@ -14,7 +14,6 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"io"
 	"net"
 	"net/http"
@@ -33,6 +32,7 @@ import (
 	"github.com/johannesboyne/gofakes3/backend/s3mem"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
@@ -98,7 +98,7 @@ func TestMain(m *testing.M) {
 		if err != nil {
 			panic(err)
 		}
-		defer os.RemoveAll(dir)
+		defer cleanBuiltBinaries(dir)
 		binDir = dir
 		buildComponents := append([]component{}, components...)
 		if consolidatePropertyOperations() {
@@ -130,6 +130,20 @@ func TestMain(m *testing.M) {
 		return m.Run()
 	}()
 	os.Exit(code)
+}
+
+func cleanBuiltBinaries(dir string) {
+	err := os.RemoveAll(dir)
+	if runtime.GOOS == "windows" {
+		// A recently stopped executable can still be open briefly.
+		for delay := 100 * time.Millisecond; err != nil && delay <= 2*time.Second; delay *= 2 {
+			time.Sleep(delay)
+			err = os.RemoveAll(dir)
+		}
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "clean process binaries %s: %v\n", dir, err)
+	}
 }
 
 type key struct {

@@ -408,7 +408,8 @@ func TestOwnerConsumedFamiliesLiveAcrossRealProducers(t *testing.T) {
 	dataMap(t, p.asUser(mgrTok, "POST", "/api/v1/property-manager/owner-mandates/"+mid+"/activities", map[string]any{"activity_type": "INSPECTION_COMPLETED", "summary": "Inspection during outage"}, ids.New().String()), 201)
 	time.Sleep(2 * time.Second)
 	p.nats.Restart()
-	p.restartProcess("individual-owner-service worker", p.workerAddr("individual-owner-service worker"))
+	worker := string(processService(platform.IndividualOwnerService)) + " worker"
+	p.restartProcess(worker, p.workerAddr(worker))
 	testkit.Eventually(t, 120*time.Second, func() bool {
 		return p.ownerCount(`SELECT count(*) FROM manager_activity_refs WHERE assignment_id=$1 AND activity_type='INSPECTION_COMPLETED'`, assignmentID) == 1
 	}, "activity recorded during the broker outage never reached the owner")
