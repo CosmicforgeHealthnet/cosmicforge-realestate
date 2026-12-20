@@ -4,7 +4,6 @@ toolchain go1.26.12
 
 use (
 	./gateway/api-gateway
-	./services/individual-owner-service
 	./services/marketplace-service
 	./services/payment-service
 	./services/professional-services-service
@@ -12,7 +11,6 @@ use (
 	./services/property-operations-service
 	./services/admin-service
 	./services/vendor-artisan-service
-	./services/business-operations-service
 	./services/media-document-service
 	./services/notification-service
 	./services/verification-service

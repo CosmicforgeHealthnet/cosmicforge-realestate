@@ -132,7 +132,7 @@ def register_operations(root,s,route,obj,arr,ref,typ):
  data.update(register_rms_automation(s,obj,arr,ref,typ))
  data.update({k:v for k,v in register_sections_12_24(root,s,obj,arr,ref,typ).items() if k not in data})
  found=set()
- for p in sorted((root/'services/business-operations-service/internal/http').glob('operational*.go')):
+ for p in sorted((root/'archive/business-operations-service/internal/http').glob('operational*.go')):
   for method,path,handler in re.findall(r'r\.(Get|Post|Put|Patch|Delete)\("([^"\n]+)",\s*h\.(\w+)\)',p.read_text(encoding='utf-8')):
    if handler not in data:raise RuntimeError('Operational handler lacks reviewed contract: '+handler)
    cap,request,response,status,mfa=data[handler]

@@ -108,7 +108,7 @@ connection/pool and migration status remain unverified.
 
 ## E. APIs and handoff
 
-[Complete method/path/permission/MFA/idempotency catalogue](../../services/business-operations-service/contracts/routes.json)
+[Complete method/path/permission/MFA/idempotency catalogue](../../archive/business-operations-service/contracts/routes.json)
 contains every implemented endpoint (188 total, 92 additions). All 14 collections
 support list/create/detail/versioned metadata update. Required nested development
 phases and property units/room-types/rooms/facilities use the same canonical IDs.

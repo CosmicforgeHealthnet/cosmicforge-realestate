@@ -237,8 +237,8 @@ func TestActualOwnerFinancialCoreConsumer(t *testing.T) {
 	runCtx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, "go", "test", "-race", "-count=1", "-v", "-tags", "financial_cross_service", "-run", "^TestFinancialCoreConsumerContract$", "./tests/integration")
-	cmd.Dir = filepath.Clean("../../../individual-owner-service")
-	cmd.Env = append(os.Environ(), "CF_PAYMENT_E2E_URL="+srv.URL, "CF_PAYMENT_E2E_NATS="+broker.URL, "CF_PAYMENT_E2E_KEY="+base64.StdEncoding.EncodeToString(key.PrivateKey))
+	cmd.Dir = filepath.Clean("../../../../archive/individual-owner-service")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "CF_PAYMENT_E2E_URL="+srv.URL, "CF_PAYMENT_E2E_NATS="+broker.URL, "CF_PAYMENT_E2E_KEY="+base64.StdEncoding.EncodeToString(key.PrivateKey))
 	output, e := cmd.CombinedOutput()
 	if e != nil {
 		t.Fatalf("Owner consumer failed: %v\n%s", e, output)

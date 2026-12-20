@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVICE = ROOT / 'services/business-operations-service'
+SERVICE = ROOT / 'archive/business-operations-service'
 
 # transition: action -> (from_states, to_state, capability or None (domain write), mfa, approval, evidence, distinct)
 # approval: None | ('COMMERCIAL', action, approve_capability, bind_amount) | ('PRIVILEGE', approvals constant name)

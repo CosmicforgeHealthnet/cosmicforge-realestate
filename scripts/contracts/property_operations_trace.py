@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 SERVICE = "services/property-operations-service"
-ARCHIVES = {"owner": "services/individual-owner-service", "business": "services/business-operations-service"}
+ARCHIVES = {"owner": "archive/individual-owner-service", "business": "archive/business-operations-service"}
 PM_SERVICE = "services/property-manager-service"
 OWNER_MAP = Path("docs/product/individual-owner/IMPLEMENTATION_COVERAGE.md")
 BUSINESS_MAP = Path("docs/implementation/real-estate-final-specification-closure-matrix.md")
@@ -118,7 +118,7 @@ def source_reviews(read):
 
 def test_index(root):
     tests, files = defaultdict(list), defaultdict(list)
-    for area in ("services", "gateway/api-gateway", "shared/go", "tests/e2e"):
+    for area in ("services", *ARCHIVES.values(), "gateway/api-gateway", "shared/go", "tests/e2e"):
         for p in sorted((root / area).rglob("*_test.go"), key=lambda f: f.as_posix()):
             path = p.relative_to(root).as_posix()
             parts = path.split("/")

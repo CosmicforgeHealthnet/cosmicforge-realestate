@@ -113,7 +113,7 @@ jobs:
           GOWORK: "off"
           GOTOOLCHAIN: local
         run: |
-          docker build --tag cf-business-baseline:local -f ../../services/business-operations-service/Dockerfile ../..
+          docker build --tag cf-business-baseline:local -f ../../archive/business-operations-service/Dockerfile ../..
           go run ../../scripts/ci/business-container-smoke.go cf-business-baseline:local
       - name: Check consolidated migration API and worker from the exact image
         if: matrix.component == 'property-operations-service'

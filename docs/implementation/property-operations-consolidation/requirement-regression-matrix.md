@@ -83,7 +83,7 @@ The test column counts uniquely located declarations outside the two archived se
 The [Backend job](../../../.github/workflows/backend.yml) uses a [temporary Go overlay](../../../services/property-operations-service/origins/full_regression.py) to run the original integration sources in retained packages. See retained_overlay in JSON for the complete input inventory and source_trace.overlay_declarations for unambiguous row matches. Overlay counts include named declarations already present in the retained tree. Do not add the two counts or infer a pass from inclusion. Tagged cases require separate execution.
 
 - Owner has 145 ordinary declarations in `github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration`.
-  - [`TestFinancialCoreConsumerContract`](../../../services/individual-owner-service/tests/integration/financial_core_cross_test.go) requires `financial_cross_service`.
+  - [`TestFinancialCoreConsumerContract`](../../../archive/individual-owner-service/tests/integration/financial_core_cross_test.go) requires `financial_cross_service`.
 - Business has 275 ordinary declarations in `github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/tests/integration`.
 
 ## Individual Owner source groups

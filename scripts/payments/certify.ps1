@@ -11,22 +11,29 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Architecture self-test failed' }
     & $BashPath scripts/ci/check-architecture.sh
     if ($LASTEXITCODE -ne 0) { throw 'Architecture boundary gate failed' }
-    go test -count=1 ./services/payment-service/... ./gateway/api-gateway/... ./services/individual-owner-service/...
-    if ($LASTEXITCODE -ne 0) { throw 'Ordinary financial/regression suite failed' }
-    go test -race -count=1 ./services/payment-service/... ./gateway/api-gateway/... ./services/individual-owner-service/...
-    if ($LASTEXITCODE -ne 0) { throw 'Financial/regression race suite failed' }
-    foreach ($module in @('services/payment-service', 'services/individual-owner-service', 'gateway/api-gateway')) {
+    $ownerBaseline = 'archive/individual-owner-service'
+    foreach ($module in @('services/payment-service', $ownerBaseline, 'gateway/api-gateway')) {
         Push-Location -LiteralPath (Join-Path $taskRepoRoot $module)
         try {
             $taskPriorWork = $env:GOWORK
             $env:GOWORK = 'off'
+            # The archived unit tests retain their original module. The full
+            # integration inventory uses the retained runtime and reviewed paths.
+            $packages = @('./...')
+            if ($module -eq $ownerBaseline) {
+                $packages = @('./cmd/...', './internal/...', './migrations/...')
+            }
+            go test -count=1 @packages
+            if ($LASTEXITCODE -ne 0) { throw "Ordinary financial/regression suite failed: $module" }
+            go test -race -count=1 @packages
+            if ($LASTEXITCODE -ne 0) { throw "Financial/regression race suite failed: $module" }
             go vet ./...
             if ($LASTEXITCODE -ne 0) { throw "go vet failed: $module" }
             & $StaticcheckPath ./...
             if ($LASTEXITCODE -ne 0) { throw "staticcheck failed: $module" }
             go build ./...
             if ($LASTEXITCODE -ne 0) { throw "build failed: $module" }
-            if ($module -eq 'services/individual-owner-service') {
+            if ($module -eq $ownerBaseline) {
                 go vet -tags financial_cross_service ./tests/integration
                 if ($LASTEXITCODE -ne 0) { throw 'Tagged Owner cross-service vet failed' }
                 & $StaticcheckPath -tags financial_cross_service ./tests/integration
@@ -37,17 +44,37 @@ try {
             Pop-Location
         }
     }
+    Push-Location -LiteralPath (Join-Path $taskRepoRoot 'services/property-operations-service')
+    try {
+        $taskPriorWork = $env:GOWORK
+        $env:GOWORK = 'off'
+        & $PythonPath -B origins/full_regression.py -count=1 -timeout=90m ./origins/owner/tests/integration
+        if ($LASTEXITCODE -ne 0) { throw 'Retained Owner integration suite failed' }
+        & $PythonPath -B origins/full_regression.py -race -count=1 -timeout=90m ./origins/owner/tests/integration
+        if ($LASTEXITCODE -ne 0) { throw 'Retained Owner integration race suite failed' }
+    } finally {
+        $env:GOWORK = $taskPriorWork
+        Pop-Location
+    }
     & $SqlcPath diff -f services/payment-service/sql/sqlc.yaml
     if ($LASTEXITCODE -ne 0) { throw 'SQLC contract drift' }
-    & $SqlcPath diff -f services/individual-owner-service/sql/sqlc.yaml
+    & $SqlcPath diff -f "$ownerBaseline/sql/sqlc.yaml"
     if ($LASTEXITCODE -ne 0) { throw 'Owner SQLC contract drift' }
     $taskContractPaths = @(rg --files contracts postman | Sort-Object)
     $taskContractBefore = @{}
     foreach ($taskPath in $taskContractPaths) { $taskContractBefore[$taskPath] = (Get-FileHash -LiteralPath $taskPath).Hash }
     & $PythonPath scripts/payments/generate_contracts.py
     if ($LASTEXITCODE -ne 0) { throw 'Payment contract generator failed' }
-    go run ./services/individual-owner-service/cmd/apidocgen -root .
-    if ($LASTEXITCODE -ne 0) { throw 'Owner contract generator failed' }
+    Push-Location -LiteralPath (Join-Path $taskRepoRoot $ownerBaseline)
+    try {
+        $taskPriorWork = $env:GOWORK
+        $env:GOWORK = 'off'
+        go run ./cmd/apidocgen -root $taskRepoRoot
+        if ($LASTEXITCODE -ne 0) { throw 'Owner contract generator failed' }
+    } finally {
+        $env:GOWORK = $taskPriorWork
+        Pop-Location
+    }
     $taskContractAfterPaths = @(rg --files contracts postman | Sort-Object)
     if (@(Compare-Object $taskContractPaths $taskContractAfterPaths).Count -ne 0) { throw 'Contract file inventory drift' }
     foreach ($taskPath in $taskContractPaths) {

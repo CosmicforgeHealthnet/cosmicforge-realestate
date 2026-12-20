@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVICE = ROOT / 'services/business-operations-service'
+SERVICE = ROOT / 'archive/business-operations-service'
 spec = (ROOT / 'docs/specifications/CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0.md').read_text(encoding='utf-8')
 categories = {
     'Organisation & security': ('organisation/workforce/auth/approvals', '3'),

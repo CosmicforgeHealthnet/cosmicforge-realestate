@@ -53,9 +53,9 @@ var components = []component{
 	{"verification-service", "../../services/verification-service", []string{"api", "worker", "migrate"}},
 	{"media-document-service", "../../services/media-document-service", []string{"api", "worker", "migrate"}},
 	{"notification-service", "../../services/notification-service", []string{"api", "worker", "migrate"}},
-	{"individual-owner-service", "../../services/individual-owner-service", []string{"api", "worker", "migrate"}},
+	{"individual-owner-service", "../../archive/individual-owner-service", []string{"api", "worker", "migrate"}},
 	{"marketplace-service", "../../services/marketplace-service", []string{"api", "worker", "migrate"}},
-	{"business-operations-service", "../../services/business-operations-service", []string{"api", "worker", "migrate"}},
+	{"business-operations-service", "../../archive/business-operations-service", []string{"api", "worker", "migrate"}},
 	{"payment-service", "../../services/payment-service", []string{"api", "worker", "migrate"}},
 	{"property-manager-service", "../../services/property-manager-service", []string{"api", "worker", "migrate"}},
 	{"artisan-service", "../../services/vendor-artisan-service", []string{"api", "worker", "migrate"}},
@@ -82,6 +82,8 @@ func TestComponentDirectories(t *testing.T) {
 		root := "services"
 		if c.name == string(platform.APIGateway) {
 			root = "gateway"
+		} else if propertyOrigin(platform.Service(c.name)) != "" {
+			root = "archive"
 		}
 		if !ok || seen[name] || filepath.Clean(c.dir) != filepath.Join("..", "..", root, name) {
 			t.Fatalf("unexpected runtime or build directory for %s", c.name)
@@ -133,6 +135,10 @@ func TestMain(m *testing.M) {
 				b := exec.Command("go", args...)
 				b.Dir = c.dir
 				b.Env = append(os.Environ(), cgo)
+				if propertyOrigin(platform.Service(c.name)) != "" {
+					// Historical compatibility builds retain their original module IDs.
+					b.Env = append(b.Env, "GOWORK=off")
+				}
 				if msg, err := b.CombinedOutput(); err != nil {
 					fmt.Fprintf(os.Stderr, "build %s/%s: %v\n%s", c.name, cmd, err, msg)
 					return 1

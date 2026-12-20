@@ -5,6 +5,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+# Historical sources retain their module identities and exact migration bytes.
+ARCHIVE = ROOT / "archive"
 DOCS = ROOT / "docs" / "implementation" / "property-operations-consolidation"
 ORIGINS = {
     "OWNER": ("individual_owner_db", "individual-owner-service", "po_owner"),
@@ -27,7 +29,7 @@ def file_hash(path):
 
 
 def chain(service):
-    base = ROOT / "services" / service
+    base = ARCHIVE / service
     versions = []
     for path in sorted((base / "migrations").glob("*.sql")):
         version = int(path.name.split("_")[0])
@@ -74,7 +76,7 @@ def baseline(db):
     result = {"format": FORMAT, "postgres_major": 18, "origins": {}}
     for origin, (database, service, namespace) in ORIGINS.items():
         spec = chain(service)
-        db.migrate(database, ROOT / "services" / service)
+        db.migrate(database, ARCHIVE / service)
         validate_history(db, database, "public", len(spec["migrations"]))
         objects = inspect(db, database, "public")
         spec.update(service=service, database=database, schema=namespace,

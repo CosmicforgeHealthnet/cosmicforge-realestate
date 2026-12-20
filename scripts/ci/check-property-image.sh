@@ -24,6 +24,8 @@ DOCKER
 docker run --rm --network none --cap-drop ALL --security-opt=no-new-privileges -i \
   -v "$PWD/scripts/operations/property_operations:/repo/scripts/operations/property_operations:ro" \
   -v "$PWD/scripts/database/business-operations-runtime-grants.sql:/repo/scripts/database/business-operations-runtime-grants.sql:ro" \
+  -v "$PWD/archive/individual-owner-service:/repo/archive/individual-owner-service:ro" \
+  -v "$PWD/archive/business-operations-service:/repo/archive/business-operations-service:ro" \
   -v "$PWD/services:/repo/services:ro" -w /repo/scripts/operations/property_operations \
   cf-property-smoke:local <<'PY'
 from pathlib import Path

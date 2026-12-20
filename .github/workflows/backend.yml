@@ -77,9 +77,10 @@ jobs:
       - run: go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
       - name: sqlc diff
         run: |
-          for svc in verification-service media-document-service notification-service individual-owner-service payment-service business-operations-service; do
-            echo "== $svc"
-            (cd "services/$svc" && "$(go env GOPATH)/bin/sqlc" diff -f sql/sqlc.yaml)
+          for module in services/verification-service services/media-document-service services/notification-service \
+                        archive/individual-owner-service services/payment-service archive/business-operations-service; do
+            echo "== $module"
+            (cd "$module" && "$(go env GOPATH)/bin/sqlc" diff -f sql/sqlc.yaml)
           done
 
   test:

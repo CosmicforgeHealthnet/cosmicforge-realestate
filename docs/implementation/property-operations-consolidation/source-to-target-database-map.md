@@ -1,6 +1,6 @@
 # Property Operations database map and recovery rehearsal
 
-The starting point is staging `12ede77a2df4c784309bd038a1b513e91fbe387f`. [ADR-0015](../../adr/0015-property-operations-consolidation.md) assigns canonical authority to `property_operations`. This [machine-readable map](source-database-catalogue.v1.jsonl) is the field-by-field PO-02 preservation contract for the two private namespaces. The [offline rehearsal](../../../scripts/operations/property_operations/offline.py) exercises the PO-11 preservation and recovery path with isolated PostgreSQL 18 databases. The source services and their migrations remain unchanged.
+The starting point is staging `12ede77a2df4c784309bd038a1b513e91fbe387f`. [ADR-0015](../../adr/0015-property-operations-consolidation.md) assigns canonical authority to `property_operations`. This [machine-readable map](source-database-catalogue.v1.jsonl) is the field-by-field PO-02 preservation contract for the two private namespaces. The [offline rehearsal](../../../scripts/operations/property_operations/offline.py) exercises the PO-11 preservation and recovery path with isolated PostgreSQL 18 databases. The archived [Owner](../../../archive/individual-owner-service/) and [Business](../../../archive/business-operations-service/) modules supply the original migrations and sqlc files. The rehearsal runs both with `GOWORK=off` outside the active workspace. Their module identities, event producers and source hashes remain unchanged.
 
 ## Inventory
 

@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 from collections import Counter
 
+from legacy_source_paths import ORIGINS, checkout_path
+
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs/implementation"
 PROVIDER = ROOT / "services/vendor-artisan-service"
@@ -66,7 +68,11 @@ def catalogue_indexes():
 
 def migrations():
     result = {}
-    for folder in sorted((ROOT / "services").glob("*/migrations")):
+    active = list((ROOT / "services").glob("*/migrations"))
+    if any(p.parent.name in ORIGINS for p in active):
+        raise ValueError("Archived migration chains cannot be active database owners")
+    archived = [ROOT / "archive" / service / "migrations" for service in ORIGINS]
+    for folder in sorted(active + archived, key=lambda p: p.parent.name):
         entries = []
         for source in sorted(folder.glob("[0-9]*.sql")):
             sql = read(source)
@@ -82,7 +88,7 @@ def migrations():
         if entries:
             result[folder.parent.name] = entries
     company = "property-operations-service"
-    origins = {"individual-owner-service": "owner", "business-operations-service": "business"}
+    origins = ORIGINS
     rows = re.findall(r"^\| ([a-z-]+-service) \| ([a-z_]+_db) \|",
                       read(ROOT / "docs/architecture/DATABASE_OWNERSHIP.md"), re.M)
     owners = dict(rows)
@@ -202,13 +208,13 @@ def inventory():
         counts[key] = dict(sorted(Counter(r["status"] for r in rows).items()))
     for row in matrix["requirements"]:
         for source in row["code_path"].split(";"):
-            if not (ROOT / source.strip()).exists():
+            if not (ROOT / checkout_path(source.strip())).exists():
                 raise ValueError(f"Missing implementation path for {row['id']}")
     for row in matrix["journeys"]:
         if set(row["test_sources"]) != set(row["test_name"].split(", ")):
             raise ValueError(f"Missing journey mappings for {row['id']}")
         for name, source in row["test_sources"].items():
-            if not source.endswith("_test.go") or f"func {name}(" not in read(ROOT / source):
+            if not source.endswith("_test.go") or f"func {name}(" not in read(ROOT / checkout_path(source)):
                 raise ValueError(f"Review {row['id']} test {name}")
     return {
         "scope": "Staging source inventory. Counts describe registered interfaces and schema history, not certification.",

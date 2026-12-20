@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import re
 
+from legacy_source_paths import ORIGINS, checkout_path
+
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs/implementation"
 MATRIX = DOC / "vendor-artisan-requirements-matrix.json"
@@ -14,7 +16,7 @@ OUT = DOC / "vendor-artisan-requirements-matrix.md"
 
 def test_index():
     found = defaultdict(list)
-    for tree in ("services", "gateway", "tests/e2e", "shared/go"):
+    for tree in ("services", "gateway", "tests/e2e", "shared/go", *(f"archive/{key}" for key in ORIGINS)):
         for path in sorted((ROOT / tree).rglob("*_test.go")):
             for name in re.findall(r"^func (Test\w+)\(", path.read_text(encoding="utf-8"), re.M):
                 found[name].append(path.relative_to(ROOT).as_posix())
@@ -26,7 +28,7 @@ def verified_tests(row, index):
     # to declare the test, including when another package uses the same name.
     names = list(dict.fromkeys(re.findall(r"\bTest\w+", row["test_name"])))
     refs = row.get("test_sources", {})
-    if set(refs) != set(names) or any(refs[name] not in index[name] for name in names):
+    if set(refs) != set(names) or any(checkout_path(refs[name]) not in index[name] for name in names):
         raise ValueError(f"Stale test source for {row['id']}")
     return {name: refs[name] for name in names}
 
@@ -68,7 +70,7 @@ def cell(value):
 
 
 def link(path, label):
-    return f"[{label}](../../{path})"
+    return f"[{label}](../../{checkout_path(path)})"
 
 
 def trace_index(model, anchors, original):
@@ -91,7 +93,7 @@ def trace_index(model, anchors, original):
             raise ValueError(f"Check section sources {number}")
         filenames = set()
         for filename in paths:
-            path = ROOT / filename
+            path = ROOT / checkout_path(filename)
             if not path.is_file() or path.suffix != ".go" or path.stem.endswith("_test"):
                 raise ValueError(f"Check implementation file {filename}")
             if path.parent == SRC:
@@ -197,7 +199,7 @@ def legacy_report(model, tests):
         named = verified_tests(row, tests)
         if not named or not named.items() <= targets.items():
             raise ValueError(f"Unmapped V5 test at {number}")
-        links = ", ".join(f"[{name}](../../../{path})" for name, path in named.items())
+        links = ", ".join(f"[{name}](../../../{checkout_path(path)})" for name, path in named.items())
         content.append(f"| {number} | {row['section']} | {cell(row['topic'])} | {', '.join(refs)} | {links} |")
     return "\n".join(content) + "\n"
 
@@ -259,7 +261,7 @@ def render():
                 refs.append(key)
             if not names:
                 path = row["test_name"]
-                if not (ROOT / path).is_file():
+                if not (ROOT / checkout_path(path)).is_file():
                     raise ValueError(f"Missing check {path}")
                 refs.append(link(path, Path(path).name))
             children = trace["requirements"][row["id"]]["clauses"]

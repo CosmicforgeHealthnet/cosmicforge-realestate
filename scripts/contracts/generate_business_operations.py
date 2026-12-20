@@ -5,7 +5,7 @@ Run from repository root: python scripts/contracts/generate_business_operations.
 import json,re,sys,copy,os,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
-SERVICE=ROOT/'services/business-operations-service'
+SERVICE=ROOT/'archive/business-operations-service'
 USED_OPERATION_IDS=set()
 
 def write_contract(path,text):

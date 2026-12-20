@@ -60,7 +60,7 @@ Disposable PostgreSQL tests cover fresh/repeated migrations/status/version 4, co
 
 ## E. API / OpenAPI / Postman
 
-Complete [96-route inventory](../../services/business-operations-service/contracts/routes.json): account/auth/password/MFA/recovery/sessions/devices/organisation selection; profile/lifecycle/closure/representative/KYB/evidence/renewal/capacities/packs; regions/branches/departments/teams; staff/invitations/handover/scopes; roles/catalogue; policies/evaluation/version/activation; approvals/decisions; delegation/emergency/review/audit.
+Complete [96-route inventory](../../archive/business-operations-service/contracts/routes.json): account/auth/password/MFA/recovery/sessions/devices/organisation selection; profile/lifecycle/closure/representative/KYB/evidence/renewal/capacities/packs; regions/branches/departments/teams; staff/invitations/handover/scopes; roles/catalogue; policies/evaluation/version/activation; approvals/decisions; delegation/emergency/review/audit.
 
 Canonical `/api/v1/business/...` preserves Annex E paths. Legacy prefix and Annex D profile/verification aliases share security. Internal provider/broker operations have no frontend bypass. Auth exceptions are documented; every request requires trusted Gateway identity. Updates use current versions/locks; side-effect retries use stable idempotency where required; lists use bounded pagination/filters; shared errors and request correlation are preserved.
 

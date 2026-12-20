@@ -17,8 +17,10 @@ jobs:
           for p in \
             gateway/api-gateway \
             services/marketplace-service \
-            services/individual-owner-service \
-            services/business-operations-service \
+            archive/individual-owner-service \
+            archive/business-operations-service \
+            services/property-operations-service/origins/owner \
+            services/property-operations-service/origins/business \
             services/property-operations-service \
             services/property-manager-service \
             services/vendor-artisan-service \
@@ -41,6 +43,12 @@ jobs:
           done
 
           test ! -e services/identity-service
+          for retired in individual-owner-service business-operations-service; do
+            test ! -e "services/$retired"
+            test ! -L "services/$retired"
+            test -f "archive/$retired/go.mod"
+            test -f "archive/$retired/Dockerfile"
+          done
 
       - name: Verify Postman handoff artifacts
         shell: bash

@@ -167,7 +167,7 @@ def register_commercial(root, schemas, route, obj, arr, ref, typ):
     s['CommercialReceiptResult']['properties']['canonical_reservation_accepted']={'type':'boolean','description':'Canonical acceptance is separate from financial verification and booking confirmation.'}
     s['QuoteSnapshot']['properties']['is_reservation']={'const':False}
     found=set()
-    for path in sorted((root/'services/business-operations-service/internal/http').glob('commercial*.go')):
+    for path in sorted((root/'archive/business-operations-service/internal/http').glob('commercial*.go')):
         source=path.read_text(encoding='utf-8')
         for method, suffix, handler in re.findall(r'r\.(Get|Post|Put|Patch|Delete)\("([^"\n]+)",\s*h\.(\w+)\)',source):
             if handler in ('internalReservationStatus','projectDefectAuthority'):continue  # Dedicated signed read contracts

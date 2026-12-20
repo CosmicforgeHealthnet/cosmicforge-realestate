@@ -97,7 +97,7 @@ def adapt(origin, name, original):
 def overlay(directory):
     targets = {}
     for origin, (expected, ordinary) in SOURCES.items():
-        src = port.REPO / "services" / port.ORIGINS[origin] / "tests" / "integration"
+        src = port.REPO / "archive" / port.ORIGINS[origin] / "tests" / "integration"
         dst = port.HERE / origin / "tests" / "integration"
         files = sorted(src.glob("*_test.go"), key=lambda p: p.name)
         digest = hashlib.sha256()

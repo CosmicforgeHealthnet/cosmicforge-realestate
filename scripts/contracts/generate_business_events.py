@@ -2,7 +2,7 @@
 import json,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
-SERVICE=ROOT/'services/business-operations-service'
+SERVICE=ROOT/'archive/business-operations-service'
 uuid={'type':'string','format':'uuid','pattern':'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
 string={'type':'string'}
 events=set()

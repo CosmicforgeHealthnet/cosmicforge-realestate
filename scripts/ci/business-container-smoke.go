@@ -584,7 +584,7 @@ func run(image string) error {
 // The image must contain the exact migration sequence of its checked-out source.
 // Run from tests/e2e as documented; missing/malformed source fails before Docker.
 func businessSourceMigrationVersion() (string, error) {
-	files, err := filepath.Glob("../../services/business-operations-service/migrations/*.sql")
+	files, err := filepath.Glob("../../archive/business-operations-service/migrations/*.sql")
 	if err != nil {
 		return "", err
 	}

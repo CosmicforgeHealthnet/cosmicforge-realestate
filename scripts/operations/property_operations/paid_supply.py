@@ -2,7 +2,7 @@
 from base64 import b64encode
 import json
 
-from catalogue import HERE, ROOT, ORIGINS
+from catalogue import ARCHIVE, HERE, ORIGINS
 from sandbox import Sandbox
 
 
@@ -10,7 +10,7 @@ def seed(db):
     if not isinstance(db, Sandbox):
         raise TypeError("disposable PostgreSQL required")
     database, service, _ = ORIGINS["OWNER"]
-    raw = db.run("go", "run", str(HERE / "paid_supply_fixture.go"), cwd=ROOT / "services" / service)
+    raw = db.run("go", "run", str(HERE / "paid_supply_fixture.go"), cwd=ARCHIVE / service)
     data = json.loads(raw)
     encoded = b64encode(raw).decode("ascii")
     db.sql(database, f"""

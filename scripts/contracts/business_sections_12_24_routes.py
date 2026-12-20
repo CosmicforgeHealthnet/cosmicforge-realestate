@@ -97,7 +97,7 @@ def _bodies(text):
 
 
 def derive(root):
-    service = root / 'services/business-operations-service/internal/http'
+    service = root / 'archive/business-operations-service/internal/http'
     bodies, helpers = {}, {}
     for f in FILES:
         text = (service / f).read_text(encoding='utf-8')

@@ -1,36 +1,35 @@
 # CosmicForge Real Estate
 
-CosmicForge Real Estate is a microservice-based real-estate platform built around seven distinct product domains and four shared platform services.
+CosmicForge Real Estate is a microservice-based real-estate platform built around six domain services and four shared platform services.
 
 ## Locked backend architecture
 
-### Seven user-domain services
+### Six user-domain services
 1. `marketplace-service`
-2. `individual-owner-service`
-3. `business-operations-service`
-4. `property-manager-service`
-5. `vendor-artisan-service` (runtime identity `artisan-service`)
-6. `professional-services-service`
-7. `admin-service`
+2. [`property-operations-service`](services/property-operations-service) hosts both Owner and Business Operations
+3. `property-manager-service`
+4. `vendor-artisan-service` (runtime identity `artisan-service`)
+5. `professional-services-service`
+6. `admin-service`
 
 Each user-domain service owns its own accounts, credentials, sessions, roles and permissions inside its own database. There is **no central identity service**.
 
 ### Four shared platform services
-8. `verification-service`
-9. `payment-service`
-10. `notification-service`
-11. `media-document-service`
+7. `verification-service`
+8. `payment-service`
+9. `notification-service`
+10. `media-document-service`
 
 ### Edge
 - `api-gateway` — no business database.
 
-There are **11 database-owning microservices + 1 API gateway = 12 deployable backend components**.
+The staging topology has **10 database-owning services and one API gateway**. The original Owner and Business source trees are [archived for migration and regression tests](archive/README.md).
 
 ## Core rules
 
 - Every service owns its own PostgreSQL database and credentials.
 - No service may read or write another service's database.
-- Each of the seven user-domain services owns its own account/authentication data.
+- Each user-domain service owns its account and authentication data.
 - Shared Go packages provide reusable auth/security primitives without creating shared identity persistence.
 - UUIDv7 is the canonical persistent entity ID.
 - Synchronous cross-service communication uses authenticated internal REST APIs.

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVICE = ROOT / 'services/business-operations-service'
+SERVICE = ROOT / 'archive/business-operations-service'
 DOC = ROOT / 'docs/implementation'
 routes = json.loads((SERVICE / 'contracts/routes.json').read_text(encoding='utf-8'))
 previous = {(r['method'], r['path']): r for r in json.loads((DOC / 'business-operations-section-16-api-inventory.json').read_text(encoding='utf-8'))['routes']}

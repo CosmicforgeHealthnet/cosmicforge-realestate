@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
-# Production image for individual-owner-service (api, worker, migrate binaries).
+# Historical standalone Owner baseline for compatibility tests.
 # Build context: repository root.
-#   docker build -f services/individual-owner-service/Dockerfile \
+#   docker build -f archive/individual-owner-service/Dockerfile \
 #     --build-arg VERSION=1.0.0 --build-arg COMMIT=$(git rev-parse HEAD) -t individual-owner-service .
 # Run: /app/api (default) | /app/worker | /app/migrate up
 ARG GO_VERSION=1.26.12
@@ -10,15 +10,15 @@ FROM golang:${GO_VERSION}-alpine AS build
 ENV CGO_ENABLED=0 GOWORK=off GOTOOLCHAIN=local GOFLAGS=-trimpath
 WORKDIR /src
 COPY shared/go/go.mod shared/go/go.sum shared/go/
-COPY services/individual-owner-service/go.mod services/individual-owner-service/go.sum services/individual-owner-service/
-RUN --mount=type=cache,target=/go/pkg/mod cd services/individual-owner-service && go mod download
+COPY archive/individual-owner-service/go.mod archive/individual-owner-service/go.sum archive/individual-owner-service/
+RUN --mount=type=cache,target=/go/pkg/mod cd archive/individual-owner-service && go mod download
 COPY shared/go shared/go
-COPY services/individual-owner-service services/individual-owner-service
+COPY archive/individual-owner-service archive/individual-owner-service
 ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_TIME=
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    cd services/individual-owner-service && \
+    cd archive/individual-owner-service && \
     BI=github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/buildinfo && \
     LDFLAGS="-s -w -X ${BI}.Version=${VERSION} -X ${BI}.Commit=${COMMIT} -X ${BI}.BuildTime=${BUILD_TIME}" && \
     go build -ldflags "$LDFLAGS" -o /out/api ./cmd/api && \

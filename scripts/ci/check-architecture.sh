@@ -73,7 +73,7 @@ check() {
   fi
   # Each service reads only its own database (DATABASE_URL); another
   # service's data is reached through its signed API, never its database.
-  hits="$(grep -rIlE '"[A-Z][A-Z0-9_]*_DATABASE_URL"' --include='*.go' "$root/services" "$root/gateway" 2>/dev/null     | grep -v '_test\.go$' | grep -v '/testdata/' || true)"
+  hits="$(grep -rIlE '"[A-Z][A-Z0-9_]*_DATABASE_URL"' --include='*.go' "$root/services" "$root/gateway" "$root/archive" 2>/dev/null     | grep -v '_test\.go$' | grep -v '/testdata/' || true)"
   if [[ -n "$hits" ]]; then
     echo "VIOLATION: a second database connection is read (cross-service database access):" >&2
     echo "$hits" >&2
