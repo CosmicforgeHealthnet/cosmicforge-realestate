@@ -1,0 +1,118 @@
+"""Run the complete pinned integration sources in their retained Go packages.
+
+Invoke from services/property-operations-service with ordinary go test arguments:
+    python origins/full_regression.py -race -count=1 -json -timeout=90m ./...
+The overlay replaces partial helper files, never appends a second copy of a
+test. No persistent files, extra Go modules, or extra package runs are needed.
+"""
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+import verify_provider_tests as port
+
+
+# SHA256 over each sorted source filename, NUL, LF-normalized source and NUL.
+# Both complete directories match port.PIN. Works in a shallow CI checkout.
+SOURCES = {
+    "owner": ("5c8e68bd5440795f2b69e0dd874ae43f114161f59e9bffe978362d3b032aa73a", 145),
+    "business": ("e7fa4bbc994896769737355b9da9fb7ad89d91292d311a102afbe777081e9ab2", 275),
+}
+
+
+def replace(text, old, new, occurrences=1):
+    if text.count(old) != occurrences:
+        raise ValueError(f"review regression fixture hook: {old}")
+    return text.replace(old, new)
+
+
+# The Owner handoff test covers the original Postman and OpenAPI files.
+# Require every extension exactly once before comparing all original paths.
+# TestGeneratedFilesAreCurrent independently pins the extension inventory.
+OWNER_CONTRACT = r'''	var spec struct {
+		Operations []string `json:"x-owner-operations"`
+	}
+	data, err := os.ReadFile("../../../../../../contracts/schemas/property-operations-project-payment.schema.json")
+	if err != nil || json.Unmarshal(data, &spec) != nil || len(spec.Operations) != 10 {
+		t.Fatal("invalid Owner project payment inventory")
+	}
+	candidate := map[string]int{}
+	for _, name := range spec.Operations {
+		candidate[name] = 0
+	}
+	var legacy []testkit.Route
+	for _, r := range routes {
+		name := r.Method + " " + strings.TrimSuffix(r.Path, "/")
+		if _, ok := candidate[name]; ok {
+			candidate[name]++
+		} else {
+			legacy = append(legacy, r)
+		}
+	}
+	for name, count := range candidate {
+		if count != 1 {
+			t.Fatalf("registered %d routes for %s", count, name)
+		}
+	}
+	return legacy'''
+
+
+def adapt(origin, name, original):
+    text = port.adapt(origin, name, original, None)
+    if (origin, name) in {("owner", "harness_test.go"), ("business", "auth_test.go")}:
+        if text.count("originfixture.New(") != 1:
+            raise ValueError("the handler harness must use its private origin schema")
+        text = replace(text, "import (\n", 'import (\n\t"' + port.HOST + 'internal/originfixture"\n')
+    if origin == "owner":
+        if name == "contract_test.go":
+            text = replace(text, '"../../../../', '"../../../../../../', 2)
+            text = replace(text, '"../../../notification-service/', '"../../../../../notification-service/')
+            text = replace(text, "\treturn routes\n", OWNER_CONTRACT + "\n")
+        if name in {"lifecycle_test.go", "event_compat_test.go", "specpaths_test.go"}:
+            text = replace(text, '"../../../../', '"../../../../../../')
+    else:
+        if name in {"commercial_catalogue_test.go", "partner_webhooks_test.go", "reservation_database_security_test.go"}:
+            text = replace(text, '"../../../..', '"../../../../../..')
+    return text
+
+
+def overlay(directory):
+    targets = {}
+    for origin, (expected, ordinary) in SOURCES.items():
+        src = port.REPO / "services" / port.ORIGINS[origin] / "tests" / "integration"
+        dst = port.HERE / origin / "tests" / "integration"
+        files = sorted(src.glob("*_test.go"), key=lambda p: p.name)
+        digest = hashlib.sha256()
+        names = set()
+        for source in files:
+            text = source.read_text(encoding="utf-8")
+            digest.update(source.name.encode() + b"\0" + text.encode() + b"\0")
+            translated = adapt(origin, source.name, text)
+            tests = re.findall(r"^func (Test\w+)\(", text, re.M)
+            if re.findall(r"^func (Test\w+)\(", translated, re.M) != tests:
+                raise ValueError("test declarations changed: " + source.name)
+            if not text.startswith("//go:build "):
+                names.update(tests)
+            target = dst / source.name
+            if target.is_file() and target.read_text(encoding="utf-8") == translated:
+                continue
+            temp = directory / origin / source.name
+            temp.parent.mkdir(exist_ok=True)
+            temp.write_text(translated, encoding="utf-8", newline="\n")
+            targets[str(target)] = str(temp)
+        if digest.hexdigest() != expected or len(names) != ordinary:
+            raise ValueError("review the complete pinned test inventory for " + origin)
+    path = directory / "overlay.json"
+    path.write_text(json.dumps({"Replace": targets}), encoding="utf-8")
+    return path
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="po-origin-tests-") as tmp:
+        path = overlay(Path(tmp))
+        args = sys.argv[1:] or ["./origins/owner/tests/integration", "./origins/business/tests/integration"]
+        raise SystemExit(subprocess.call(["go", "test", "-overlay=" + str(path), *args], cwd=port.HERE.parent))

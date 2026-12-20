@@ -1,6 +1,6 @@
 # Property Operations closure record
 
-**PARTIAL. Local consolidation candidate verified in the documented scopes.**
+This record covers local verification. The [staging evidence procedure](staging-readiness.md) certifies the published commit using its hosted test results and immutable image manifest.
 
 The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on the isolated `property-operations-consolidation` branch. Live handover and external activation are pending separately.
 

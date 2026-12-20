@@ -150,8 +150,13 @@ jobs:
           echo "CF_POSTGRES_CONTAINER=$POSTGRES_CONTAINER" >> "$GITHUB_ENV"
       - name: go test -race (unit, integration, migrations, contracts)
         run: |
-          set -o pipefail
-          go test -race -json -timeout=90m -count=1 -coverprofile=coverage.out ./... | tee test-results.jsonl
+          set -euo pipefail
+          args=(-race -json -timeout=90m -count=1 -coverprofile=coverage.out ./...)
+          if [[ "${{ matrix.module }}" == services/property-operations-service ]]; then
+            python3 origins/full_regression.py "${args[@]}" | tee test-results.jsonl
+          else
+            go test "${args[@]}" | tee test-results.jsonl
+          fi
       - name: Verify the isolated test carrier without enabling it in deployed binaries
         if: matrix.module == 'services/vendor-artisan-service'
         run: |
