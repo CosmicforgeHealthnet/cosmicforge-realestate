@@ -89,3 +89,5 @@ The signed staff rehearsal reproduced HTTP 503 at the canonical workspace import
 ## Admin Business organisation scope
 
 Four Admin PostgreSQL integration tests passed in 3.978 seconds after binding Business case submissions and appeal idempotency to the signed organisation. The same organisation can read its case and replay its request. A second organisation cannot retrieve that receipt, reuse its source reference, appeal the case or withdraw it with an event. The existing maker-checker enforcement, separate Property Manager review and Property Match approval tests also passed. Raw log SHA-256 `365a52110cce9c8f6ff9c575fd3cfb2e0a0522536c9f9f20edfebb0c85e55227`. Older Business cases without a stored organisation require independent review before source readback. The original reviewer keeps access to the case record.
+
+The full Admin module then passed 10 top-level tests with zero failures or skips. This run includes signed Business case scope and the Property Match review. Raw JSONL SHA-256 `bb2d0dd12ad478caff6b6d8a06d809b24bdca35fdd3659f386781b8434b1a145`.
