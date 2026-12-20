@@ -49,6 +49,23 @@ def main():
                 if expected.count(lock) != 1:
                     raise SystemExit("Review the assignment lock in " + path)
                 expected = expected.replace(lock, lock.replace(b"FOR UPDATE", b"FOR NO KEY UPDATE"))
+            if path == "internal/usecases/applications.go":
+                # Bind the optional lead to the same signed customer and listing as a viewing.
+                marker = b"\t\tvar policyID *ids.ID\n\t\tif p, err := s.q.LatestScreeningPolicy(ctx, tx, l.PropertyID); err == nil {"
+                guard = (
+                    b"\t\tif in.InquiryID != nil {\n"
+                    b"\t\t\ti, err := s.q.GetInquiry(ctx, tx, *in.InquiryID)\n"
+                    b"\t\t\tif isNoRows(err) || (err == nil && (i.ListingID != l.ID || i.CustomerRefID != customer)) {\n"
+                    b'\t\t\t\treturn precondition("INQUIRY_INVALID", "The inquiry does not belong to this customer and listing.")\n'
+                    b"\t\t\t}\n"
+                    b"\t\t\tif err != nil {\n"
+                    b"\t\t\t\treturn err\n"
+                    b"\t\t\t}\n"
+                    b"\t\t}\n"
+                )
+                if expected.count(marker) != 1:
+                    raise SystemExit("Review the Owner application inquiry guard")
+                expected = expected.replace(marker, guard + marker)
             if path == "internal/usecases/shortlet.go":
                 # POJ-22 adds one optional object, checks both historical external
                 # reference replays and new bookings before writing a reservation.

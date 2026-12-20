@@ -24,6 +24,22 @@ def adapt(name, data):
     # Origin-only middleware. Existing network requests still use the
     # original verifier. Only ServeCanonical/ServeInternal can bind requests.
     hooks = {
+        # Approval notices keep their original recipients, templates and command
+        # checks. Bind the encrypted job to the approval and staff versions,
+        # then re-evaluate the same independent authority before sending.
+        "internal/http/approval_requests.go": [
+            (b'h.queueNotice(ctx, tx, view.RequesterID, "Approval update", "Approval "+view.ID.String()+" is "+string(view.State)+".", false)',
+             b'h.queueApprovalNotice(ctx, tx, view, view.RequesterID, "Approval update", "Approval "+view.ID.String()+" is "+string(view.State)+".")'),
+            (b'h.queueNotice(ctx, tx, member.AccountID, "Approval required", "A scoped approval request awaits your decision: "+view.ID.String()+".", false)',
+             b'h.queueApprovalNotice(ctx, tx, view, member.AccountID, "Approval required", "A scoped approval request awaits your decision: "+view.ID.String()+".")'),
+            (sig := b"func (h *Handler) decisionAuthorities(ctx context.Context, tx pgx.Tx, t tenant, target workforce.Target, v approvals.View) ([]ids.ID, error) {",
+             sig + b"\n\treturn decisionAuthoritiesAt(ctx, tx, t, target, v, h.Auth.Service.Now)\n}\n\nfunc decisionAuthoritiesAt(ctx context.Context, tx pgx.Tx, t tenant, target workforce.Target, v approvals.View, now func() time.Time) ([]ids.ID, error) {"),
+            (b"Capability: cap, Now: h.Auth.Service.Now().UTC(), MFAAt: t.MFAAt", b"Capability: cap, Now: now().UTC(), MFAAt: t.MFAAt"),
+        ],
+        "internal/workers/notifications.go": [
+            (before := b"\t// A broker envelope is not a signed user delegation.",
+             b"\tif stop, err := w.suppressApproval(ctx, event, request); stop || err != nil {\n\t\treturn err\n\t}\n" + before),
+        ],
         "internal/auth/http.go": [
             (b"serviceauth.Authenticate(gateway,", b"AuthenticateService(gateway,"),
             (b'raw := r.Header.Get("Authorization")',

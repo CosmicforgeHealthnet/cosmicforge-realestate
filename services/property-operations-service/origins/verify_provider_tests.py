@@ -143,7 +143,10 @@ def verify(origin, seed=False):
                 f.write(expected)
         if not dest.is_file() or dest.read_text(encoding="utf-8") != expected:
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
-    added = {"assignment_atomicity_test.go", "shortlet_price_test.go"} if origin == "owner" else set()
+    added = {
+        "owner": {"application_scope_test.go", "assignment_atomicity_test.go", "shortlet_price_test.go"},
+        "business": {"approval_notification_test.go"},
+    }[origin]
     if {p.name for p in package.glob("*.go")} != set(output) | added:
         raise ValueError("unexpected retained tests")
     print(f"{origin}: {len(named)} mapped tests in {len(plan['sources'])} intact files plus {len(plan['helpers'])} fixture files")

@@ -630,7 +630,7 @@ func (h *Handler) approvalEvent(ctx context.Context, tx pgx.Tx, view approvals.V
 			return err
 		}
 	}
-	if err = h.queueNotice(ctx, tx, view.RequesterID, "Approval update", "Approval "+view.ID.String()+" is "+string(view.State)+".", false); err != nil {
+	if err = h.queueApprovalNotice(ctx, tx, view, view.RequesterID, "Approval update", "Approval "+view.ID.String()+" is "+string(view.State)+"."); err != nil {
 		return err
 	}
 	if view.State != "PENDING" || view.Level >= len(view.Policy.Levels) {
@@ -675,7 +675,7 @@ func (h *Handler) approvalEvent(ctx context.Context, tx pgx.Tx, view approvals.V
 		if workforce.Authorize(member, workforce.DecisionInput{AccountID: member.AccountID, Target: target, Capability: level.Capability, Now: h.Auth.Service.Now().UTC(), AmountMinor: amount, Currency: currency}) != nil {
 			continue
 		}
-		if err = h.queueNotice(ctx, tx, member.AccountID, "Approval required", "A scoped approval request awaits your decision: "+view.ID.String()+".", false); err != nil {
+		if err = h.queueApprovalNotice(ctx, tx, view, member.AccountID, "Approval required", "A scoped approval request awaits your decision: "+view.ID.String()+"."); err != nil {
 			return err
 		}
 	}
@@ -767,6 +767,10 @@ func (h *Handler) requirePrivilegeChangeBound(ctx context.Context, tx pgx.Tx, t 
 // A requester cannot appoint a proxy to self-approve, and two proxies cannot
 // satisfy independent requirements using the same underlying authority.
 func (h *Handler) decisionAuthorities(ctx context.Context, tx pgx.Tx, t tenant, target workforce.Target, v approvals.View) ([]ids.ID, error) {
+	return decisionAuthoritiesAt(ctx, tx, t, target, v, h.Auth.Service.Now)
+}
+
+func decisionAuthoritiesAt(ctx context.Context, tx pgx.Tx, t tenant, target workforce.Target, v approvals.View, now func() time.Time) ([]ids.ID, error) {
 	if v.Level < 0 || v.Level >= len(v.Policy.Levels) {
 		return nil, apperrors.Conflict("APPROVAL_STATE_CONFLICT", "No pending approval level.")
 	}
@@ -802,7 +806,7 @@ func (h *Handler) decisionAuthorities(ctx context.Context, tx pgx.Tx, t tenant, 
 	}
 	roots := map[ids.ID]bool{t.Account: true}
 	for _, cap := range []permissions.Permission{"approvals:decide", v.Policy.Levels[v.Level].Capability} {
-		input := workforce.DecisionInput{AccountID: t.Account, Target: target, Capability: cap, Now: h.Auth.Service.Now().UTC(), MFAAt: t.MFAAt, StepUpWindow: 5 * time.Minute, AmountMinor: amount, Currency: currency}
+		input := workforce.DecisionInput{AccountID: t.Account, Target: target, Capability: cap, Now: now().UTC(), MFAAt: t.MFAAt, StepUpWindow: 5 * time.Minute, AmountMinor: amount, Currency: currency}
 		if workforce.Authorize(t.Direct, input) == nil {
 			continue
 		}

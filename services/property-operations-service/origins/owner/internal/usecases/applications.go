@@ -931,6 +931,15 @@ func (s *Service) CustomerSubmitApplication(ctx context.Context, subj authz.Subj
 			return err
 		}
 		tx, now := mustTx(ctx), s.now()
+		if in.InquiryID != nil {
+			i, err := s.q.GetInquiry(ctx, tx, *in.InquiryID)
+			if isNoRows(err) || (err == nil && (i.ListingID != l.ID || i.CustomerRefID != customer)) {
+				return precondition("INQUIRY_INVALID", "The inquiry does not belong to this customer and listing.")
+			}
+			if err != nil {
+				return err
+			}
+		}
 		var policyID *ids.ID
 		if p, err := s.q.LatestScreeningPolicy(ctx, tx, l.PropertyID); err == nil {
 			policyID = &p.ID

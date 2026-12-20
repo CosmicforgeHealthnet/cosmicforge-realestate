@@ -82,6 +82,9 @@ func (w *Notifications) Handle(ctx context.Context, delivery events.Delivery) er
 			})
 		}
 	}
+	if stop, err := w.suppressApproval(ctx, event, request); stop || err != nil {
+		return err
+	}
 	// A broker envelope is not a signed user delegation. Delivery is performed
 	// as the authenticated Business Operations service, without asserting actor.
 	ctx = requestcontext.WithActor(ctx, requestcontext.Actor{})
