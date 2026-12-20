@@ -38,3 +38,5 @@ For a retry or uncertain result, send `GET /internal/v1/cases/by-source?kind=COM
 ## Scope of verification
 
 `TestAdminCompanyWorkspaceIsReviewOnly` uses a local signed Business fixture. It covers actor and organisation isolation, altered evidence, private access, stale decisions, replay, supervisor checks and rejection of generic restrictions and appeals. The Admin integration package passed 10 top-level cases and one nested case on disposable PostgreSQL. Raw log SHA-256 `21e3544882cae9dbaaf52e60028e279c5bf319274acf06a34d1037bfa6a3b64e`. Source intake and evidence verification, enforcement and appeals of an actual hold remain open.
+
+The Admin migration executable rehearsed version 16 in a separate disposable database. It rolled back to version 15 while empty, preserved the exact prior case through a populated upgrade, then refused downgrade with a company review present. Both cases remained readable at version 16. Raw log SHA-256 `dff90ce6a428f54968e4529b3c3881547545f88de9d74895b329404121b709db`.
