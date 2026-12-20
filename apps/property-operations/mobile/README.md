@@ -54,4 +54,16 @@ python -B -X utf8 scripts/operations/property_operations/owner_mobile_fixture.py
 
 The runner verifies an email challenge through the local recipient, steps up with the temporary password and enrolls TOTP through the original Owner routes. The Flutter client must complete a fresh MFA challenge with an issued recovery code, explicitly create a canonical account, receive zero workspace memberships, rotate the token and lose access on logout. The Owner fixture makes no direct inserts of accounts or grants. This target exercises local delivery only. It cannot certify external email, phone delivery, identity verification or ownership.
 
+## Optional invited staff rehearsal
+
+Run this target separately after the same offline setup. It adds a local Verification API and its own temporary database to the Business and Notification processes. Allow several minutes for serial builds and Gateway request pacing.
+
+```sh
+python -B -X utf8 scripts/operations/property_operations/staff_mobile_fixture.py --pg-bin "<PostgreSQL 18 bin directory>"
+```
+
+An organisation representative invites a new employee. The private SMTP recipient accepts only that fixture’s address. The Flutter test uses the real invitation, enrolls an authenticator and signs in with an issued recovery code. Staff cannot establish the organisation workspace. Admission as staff requires the representative to create it first. Suspension must immediately block the active session’s property requests and workspace selection.
+
+The only injected decision is a temporary verified status on the matching Business verification case. Both Business and Property Operations still require the signed Verification API. The fixture does not test external delivery, evidence review or approval by a real verification provider.
+
 See the [handoff](../../../docs/implementation/property-operations-consolidation/frontend-handoff.md) and [request map](../../../docs/implementation/property-operations-consolidation/screen-api-permission-matrix.md) for role, origin, verification and error handling details.

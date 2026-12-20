@@ -149,27 +149,37 @@ def mobile_gateway(runtime):
 
 
 def run_flutter(env, db, source, organisation):
+    def transition(previous, desired):
+        affected = db.sql(fixture.TARGET, f"""SET search_path=po_business,public;
+            UPDATE po_business.staff_memberships
+            SET status='{desired}' WHERE account_id='{source}' AND organisation_id='{organisation}'
+            AND status='{previous}' RETURNING 1;""")
+        if affected != '1':
+            raise RuntimeError('Expected exactly one Business membership transition')
+
+    return run_checkpoints(env, db, 'tool/local_gateway_test.dart', [
+        ('suspend', lambda: transition('ACTIVE', 'SUSPENDED')),
+        ('restore', lambda: transition('SUSPENDED', 'ACTIVE')),
+    ])
+
+
+def run_checkpoints(env, db, target, transitions):
     # Markers are empty files under the freshly allocated sandbox. Only this
     # parent touches PostgreSQL. Flutter gets no database credential or peer key.
     barrier = db.base / 'mobile-checkpoints'
     barrier.mkdir(mode=0o700)
     env['PO_MOBILE_FIXTURE_CHECKPOINTS'] = str(barrier)
-    stages = iter([('suspend', 'ACTIVE', 'SUSPENDED'), ('restore', 'SUSPENDED', 'ACTIVE')])
+    stages = iter(transitions)
     stage = next(stages)
     deadline = time.monotonic() + 180
     with subprocess.Popen([binary('flutter'), '--no-version-check', 'test', '--no-pub',
-                           '--concurrency=1', '--reporter=expanded', 'tool/local_gateway_test.dart'],
+                           '--concurrency=1', '--reporter=expanded', target],
                           env=env, cwd=MOBILE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child:
         try:
             while time.monotonic() < deadline:
                 if stage and (barrier / stage[0]).exists():
-                    name, previous, desired = stage
-                    affected = db.sql(fixture.TARGET, f"""SET search_path=po_business,public;
-                        UPDATE po_business.staff_memberships
-                        SET status='{desired}' WHERE account_id='{source}' AND organisation_id='{organisation}'
-                        AND status='{previous}' RETURNING 1;""")
-                    if affected != '1':
-                        raise RuntimeError('Expected exactly one Business membership transition')
+                    name, action = stage
+                    action()
                     (barrier / (name + '.done')).touch(exist_ok=False)
                     stage = next(stages, None)
                 try:

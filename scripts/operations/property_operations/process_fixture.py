@@ -194,7 +194,7 @@ def streams(monitor):
 
 
 @contextlib.contextmanager
-def exercise(db, paths, *, owner_notification=None):
+def exercise(db, paths, *, owner_notification=None, business_admission=None):
     api, worker, broker, monitor, unused = ports(5)
     config, bootstrap, urls = configuration(db.base, broker, monitor)
     values, signing, tokens = settings(urls, f"http://127.0.0.1:{unused}")
@@ -212,6 +212,17 @@ def exercise(db, paths, *, owner_notification=None):
             if type(notify_port) is not int or not 1 <= notify_port <= 65535:
                 raise RuntimeError("expected a local Notification port")
             env["PROPERTY_OPERATIONS_OWNER_NOTIFICATION_SERVICE_URL"] = f"http://127.0.0.1:{notify_port}"
+        if business_admission is not None:
+            notify_port, verify_port = stack.enter_context(business_admission(db, paths, signing[BUSINESS][1]))
+            if not all(type(p) is int and 1 <= p <= 65535 for p in (notify_port, verify_port)):
+                raise RuntimeError("expected local Notification and Verification ports")
+            env.update({
+                "PROPERTY_OPERATIONS_BUSINESS_NOTIFICATION_SERVICE_URL": f"http://127.0.0.1:{notify_port}",
+                "PROPERTY_OPERATIONS_BUSINESS_VERIFICATION_SERVICE_URL": f"http://127.0.0.1:{verify_port}",
+                # A non-routable destination. The local mailbox extracts only
+                # the invitation fragment. The URL is never followed.
+                "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_INVITATION_ACCEPT_URL": "https://staff.fixture.invalid/accept",
+            })
         for name, port in (("api", api), ("worker", worker)):
             children[name] = stack.enter_context(process(db.base, paths[name],
                 env=env | {"HTTP_ADDR": f"127.0.0.1:{port}"}))
@@ -240,10 +251,11 @@ def exercise(db, paths, *, owner_notification=None):
 
 
 @contextlib.contextmanager
-def running(pg_bin=None, port=0, nats_bin=None, *, owner_notification=None):
+def running(pg_bin=None, port=0, nats_bin=None, *, owner_notification=None, business_admission=None):
     """Provide private in-memory runtime keys only to trusted, same-process loopback tests."""
     with isolated(pg_bin, port) as db:
-        with exercise(db, binaries(db, nats_bin), owner_notification=owner_notification) as runtime:
+        with exercise(db, binaries(db, nats_bin), owner_notification=owner_notification,
+                      business_admission=business_admission) as runtime:
             yield runtime
 
 

@@ -19,9 +19,9 @@ flutter --no-version-check test --no-pub --concurrency=1 --reporter=expanded
 | [Gateway](../../../apps/property-operations/mobile/test/gateway_test.dart) | 17 | Real HTTP client with scripted loopback replies, including both source credential formats and revoked or misbound responses |
 | [Session controller](../../../apps/property-operations/mobile/test/session_controller_test.dart) | 26 | In-memory API substitute, state transitions, conflicts, revocation, expired tokens and isolation |
 
-The 11 staff-entry tests use synthetic sessions and loopback HTTP responses. They check separate invitation requests for new and existing members, rejected and stale receipts, fresh authentication, authenticator setup, one-time code handling, membership changes and refusal of representative-only property import. The signed gateway rehearsals below do not issue a real staff invitation or certify the new staff-facing screens against a delivery provider.
+The 11 staff-entry tests use synthetic sessions and loopback HTTP responses. They check separate invitation requests for new and existing members, rejected and stale receipts, fresh authentication, authenticator setup, one-time code handling, membership changes and refusal of representative-only property import. The separate signed journey below exercises the Flutter API client with a real invitation for a new employee. Existing-account acceptance is covered by loopback and UI tests only.
 
-The signed Business and Owner rehearsals below run separately. The count of 52 excludes these process checks.
+The signed Business, Owner and invited staff rehearsals below run separately. The count of 52 excludes these process checks.
 
 ## Signed gateway rehearsal
 
@@ -44,6 +44,19 @@ The test seeds a synthetic account link, verified legal party, workspace, member
 ```powershell
 python -B -X utf8 scripts/operations/property_operations/owner_mobile_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
 ```
+
+**Invited employee check passed on 20 December 2026.** Run the [signed staff rehearsal](../../../scripts/operations/property_operations/staff_mobile_fixture.py) separately with the same tools.
+
+```powershell
+python -B -X utf8 scripts/operations/property_operations/staff_mobile_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
+```
+
+1. A Business representative authenticated with MFA and invited a new employee with one company grant for `maintenance:read`. The Notification API and worker delivered the invitation to the temporary local SMTP recipient.
+2. The [Flutter staff client](../../../apps/property-operations/mobile/tool/local_staff_test.dart) activated the provisional account, rejected the same invitation on replay, enrolled an authenticator and completed fresh sign-in with an issued recovery code. A read-only count confirmed exactly one consumed recovery code on the employee account behind the active signed Business session. The fixture observed HTTP 429 after several authentication requests shared one loopback address. Each affected request waited and retried once. The representative’s exchange verified `RATE_LIMITED` and a bounded `Retry-After` value before retrying.
+3. Before the representative established the organisation workspace, the employee’s import returned HTTP 403 `PERMISSION_DENIED` and the workspace list remained empty. The representative established it with role `REPRESENTATIVE`. The employee then joined the same workspace with role `STAFF`. The original role and grant matched the invitation. The selected session had no assigned properties.
+4. The representative suspended the membership through Business. The employee’s previous property request and workspace selection immediately lost access.
+
+**Verification fixture boundary.** Business created the original verification case through its API. The test assigned that matching disposable case a `VERIFIED` decision with a one-hour expiry in the local Verification database. Business refreshed the result through its signed API. Workspace adoption independently required the signed source identity and organisation on readback. The fixture inserted no accounts, sessions, invitations, MFA records, memberships or grants directly. It does not certify external delivery, real KYB review or a physical device.
 
 ## What to open
 

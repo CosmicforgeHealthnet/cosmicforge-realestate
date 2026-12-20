@@ -53,7 +53,7 @@ class Capture(socketserver.StreamRequestHandler):
                     return
                 parsed = email.parser.BytesParser(policy=email.policy.default).parsebytes(message)
                 body = parsed.get_body(preferencelist=('plain', 'html'))
-                if body and (code := re.search(r'\b[0-9]{6}\b', body.get_content())):
+                if body and (code := self.server.pattern.search(body.get_content())):
                     self.server.codes.put(code[0])
                 recipient = False
                 reply = b'250 TEST accepted'
@@ -66,12 +66,13 @@ class Capture(socketserver.StreamRequestHandler):
 
 
 @contextlib.contextmanager
-def local_recipient(address):
+def local_recipient(address, *, invitation=False):
     # Windows does not support NOTIFY_DEV_CAPTURE_FILE. The SMTP adapter
     # connects exclusively to this in-memory receiver at a fresh loopback port.
     with socketserver.ThreadingTCPServer(('127.0.0.1', 0), Capture) as server:
         server.daemon_threads = True
         server.recipient = address
+        server.pattern = re.compile(r'cfbi_[a-zA-Z0-9_-]{43}' if invitation else r'\b[0-9]{6}\b')
         server.codes = queue.Queue()
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -83,7 +84,7 @@ def local_recipient(address):
 
 
 @contextlib.contextmanager
-def notification(db, paths, owner_public, *, mailbox):
+def notification(db, paths, source_public, *, mailbox, caller=fixture.OWNER):
     folder = db.base / 'notification'
     folder.mkdir(mode=0o700)
     service = fixture.ROOT / 'services/notification-service'
@@ -115,7 +116,9 @@ def notification(db, paths, owner_public, *, mailbox):
         'authorization': {'user': 'notification', 'password': secret},
     }), encoding='utf8')
     private, public = fixture.signing_pair()
-    trusted = [{'service': fixture.OWNER, 'keys': [owner_public]},
+    if caller not in (fixture.OWNER, fixture.BUSINESS):
+        raise RuntimeError('invalid Notification caller')
+    trusted = [{'service': caller, 'keys': [source_public]},
                {'service': 'notification-service', 'keys': [public]}]
     env = fixture.os_defaults() | {
         'APP_ENV': 'test', 'GOMAXPROCS': '1', 'GOMEMLIMIT': '220MiB', 'DB_MAX_CONNS': '3',
