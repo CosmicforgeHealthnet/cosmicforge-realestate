@@ -42,8 +42,8 @@ The network adapter is [gateway.dart](../../../apps/property-operations/mobile/l
 | Label | Count | Interpretation |
 |---|---:|---|
 | `ORIGIN_CLIENT` | 14 | Owner and Business account operations called through their existing public paths |
-| `CANONICAL_DETAIL` | 2 | One detail read per origin, called through the matching canonical feature alias |
-| `REFERENCE_ONLY` | 1,496 | Handoff and workflow coverage awaiting interactive integration |
+| `CANONICAL_DETAIL` | 3 | One property detail per origin and the scoped Business inventory hierarchy |
+| `REFERENCE_ONLY` | 1,495 | Handoff and workflow coverage awaiting interactive integration |
 
 Canonical account, membership and basic property reads are independent of this legacy index. A legacy security label is a review pointer. The source handler still enforces the current resource relationship, role, step-up, approval, grant scope and segregation of duties. Routes with no declared bearer do not automatically become anonymous actions. Finance, reports, staff administration, partner credentials and write operations have no generic mobile dispatcher.
 
