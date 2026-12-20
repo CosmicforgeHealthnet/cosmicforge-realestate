@@ -899,8 +899,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 255
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Business operations and Professional Services",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -908,13 +908,21 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestCrossServiceCertificationFlows/6_professional_appointment_certification_evidence_and_Business_milestone_approval",
+        "TestVendorArtisanPublicRouteCompatibility"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestCrossServiceCertificationFlows/6_professional_appointment_certification_evidence_and_Business_milestone_approval"
+      ],
       "evidence": [
         {
           "result": "The real Business and Professional processes projected the appointment and development workflow, then approved a milestone on verified Media evidence. Broader project and financial authority remain separately tracked.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real Business approver was denied before independent certification, with the original milestone ID and version unchanged. The same source action succeeded after verified Professional evidence. The preserved real project and purchase request fixture separately verified the digest-bound approved procurement, independent inspector, and refusal of principal reassignment and self-review. Raw log SHA-256 9ce362f78dfc10ef682a8df1ccaeeac34787993dee261ca234773d00c305943b."
         }
       ]
     },
@@ -1090,8 +1098,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 261
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Owner, Business, Professional Services and Media",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1100,9 +1108,13 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestCrossServiceCertificationFlows",
-        "TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance"
+        "TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance",
+        "TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance",
+        "TestOwnerReportEvidenceScope",
+        "TestOwnerReportEvidenceTrust"
       ],
       "negative_tests": [
+        "TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance",
         "TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance"
       ],
       "evidence": [
@@ -1112,7 +1124,11 @@
         },
         {
           "artifact": "process-compatibility-rehearsal.md",
-          "result": "The real personal Owner and Professional processes accepted a signed, scanned survey report after an exact document fixture grant. Unrelated owners and professionals and unsigned reports were denied. The fixture revoked the grant after receipt. Current source APIs still need a scoped metadata path that works through the normal report workflow. Raw log SHA-256 72401058fea594832a03315cbb3a13bf45ceb8b3eda755c09e6e039bf00893f6."
+          "result": "The real personal Owner and Professional processes accepted a signed, scanned survey report after an exact document fixture grant. Unrelated owners and professionals and unsigned reports were denied. The fixture revoked the grant after receipt. This earlier fixture preceded the authenticated metadata readback. Raw log SHA-256 72401058fea594832a03315cbb3a13bf45ceb8b3eda755c09e6e039bf00893f6."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Personal reports now use signed readback for the exact appointment, update and private scanned document. The actual Owner accepted the reported findings through its ordinary source workflow. Separate real corporate testing approved findings and certification before completing the Business milestone. Raw log SHA-256 9ce362f78dfc10ef682a8df1ccaeeac34787993dee261ca234773d00c305943b."
         }
       ]
     },
@@ -1124,7 +1140,7 @@
         "line": 262
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Marketplace personal and commercial supply",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1133,9 +1149,13 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestCrossServiceCertificationFlows",
-        "TestCombinedCheckoutRealProcess"
+        "TestCombinedCheckoutRealProcess",
+        "TestOwnerConsumedFamiliesLiveAcrossRealProducers",
+        "TestMarketplacePersonalDiscoveryAndSourceIsolation"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestOwnerConsumedFamiliesLiveAcrossRealProducers"
+      ],
       "evidence": [
         {
           "result": "The Business supply scenario passed production-shaped Marketplace and Payment processes with test provider events. Owner supply and all replay cases still require combined evidence.",
@@ -1144,6 +1164,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "Two confirmed seller orders from one Payment capture and a mixed goods and installation order passed. Other customer routes and the complete source-specific replay set still have their own acceptance cases."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Marketplace showed the personal Owner listing and exact current publication on the explicit source selector through the real signed canonical source. The projection rejected cross-source identity, stale and duplicate publication effects. The normal Business routes retained their current discovery, checkout and cancellation tests. Personal guest price lock, checkout and cancellation through Marketplace remain open. Raw log SHA-256 9ce362f78dfc10ef682a8df1ccaeeac34787993dee261ca234773d00c305943b."
         }
       ]
     },

@@ -307,6 +307,22 @@ func (s *svc) sendOwnerUpdate(w http.ResponseWriter, r *http.Request) {
 		default:
 			return err
 		}
+		if in.Type == "REPORT" {
+			// Bound uploads are checked before opening the command transaction.
+			// The transaction rechecks ownership and state under the row lock.
+			g, err := s.ownedEngagement(ctx, s.rt.Pool, id, false)
+			if err != nil {
+				return err
+			}
+			if !slices.Contains(g.AllowedUpdates, in.Type) {
+				if g.Status == "CANCELLED" {
+					return apperrors.Conflict("ENGAGEMENT_CANCELLED", "The owner appointment was cancelled.")
+				}
+				return apperrors.Conflict("INVALID_TRANSITION", "REPORT is not allowed while the owner appointment is "+g.Status+".")
+			}
+			_, err = s.reportFiles(ctx, domainkit.ActorID(ctx), in)
+			return err
+		}
 		return nil
 	}
 	s.rt.CommandWithPre(w, r, "owner_engagement.update", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
@@ -342,6 +358,7 @@ func (s *svc) sendOwnerUpdate(w http.ResponseWriter, r *http.Request) {
 			}
 		case "REPORT":
 			payload["report_media_id"], payload["report_signed"] = *in.ReportMediaID, true
+			payload["report_proof_version"] = 1
 			if len(in.Findings) > 0 {
 				payload["findings"] = in.Findings
 			}

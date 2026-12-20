@@ -153,32 +153,24 @@ func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appoi
 	submit := map[string]any{"type": "REPORT", "report_media_id": report, "report_signed": false,
 		"findings": []map[string]any{{"ref": "east-fence", "category": "ENCROACHMENT", "severity": "HIGH", "summary": finding, "media_id": report}}}
 	mustStatus(t, p.asUser(surveyor, "POST", engagement+"/updates", submit, ids.New().String()), 412)
-	// Fixture-only service signature. Professional does not automatically
-	// issue a grant today. Owner needs the restricted file metadata to
-	// check uploader, class and scan status when consuming the report.
+	// The owner cannot read the private report at Media, including after
+	// acceptance. Professional authorizes only the attached metadata.
 	media := "/internal/v1/media/" + report.String()
-	checkAccess := func(status int) {
-		mustStatus(t, p.asService(platform.IndividualOwnerService, platform.MediaDocumentService, "GET", media, nil, ""), status)
+	private := func() {
+		mustStatus(t, p.asService(platform.IndividualOwnerService, platform.MediaDocumentService, "GET", media, nil, ""), 404)
+		mustStatus(t, p.asService(platform.IndividualOwnerService, platform.MediaDocumentService, "POST", media+"/download-url", map[string]any{"purpose": "SURVEY_REPORT"}, ""), 404)
 	}
-	policy := func(grants ...map[string]any) {
-		mustStatus(t, p.asService(platform.ProfessionalServicesService, platform.MediaDocumentService, "PUT", media+"/access-policy",
-			map[string]any{"access_classification": "DOMAIN_RESTRICTED", "grants": grants}, ids.New().String()), 200)
-	}
-	checkAccess(404)
-	policy(map[string]any{"grantee_type": "SERVICE", "service": platform.IndividualOwnerService})
-	granted := true
-	t.Cleanup(func() {
-		if granted {
-			policy()
-		}
-	})
-	checkAccess(200)
+	private()
 	submit["report_signed"] = true
-	mustStatus(t, p.asUser(surveyor, "POST", engagement+"/updates", submit, ids.New().String()), 201)
+	foreign := p.upload(t, otherSurveyor, "DOCUMENT", "application/pdf", "SURVEY_REPORT", pdf("another appointment"))
+	submit["report_media_id"] = foreign
+	mustStatus(t, p.asUser(surveyor, "POST", engagement+"/updates", submit, ids.New().String()), 422)
+	submit["report_media_id"] = report
+	update := dataMap(t, p.asUser(surveyor, "POST", engagement+"/updates", submit, ids.New().String()), 201)
+	proofPath := "/internal/v1/professionals/owner-engagements/" + engagementID + "/updates/" + update["id"].(string) + "/evidence"
+	mustStatus(t, p.asService(platform.PropertyManagerService, platform.ProfessionalServicesService, "GET", proofPath, nil, ""), 403)
 	a := waitFor("REPORT_SUBMITTED")
-	policy()
-	granted = false
-	checkAccess(404)
+	private()
 	assertReport := func(a map[string]any) string {
 		t.Helper()
 		fs, ok := a["findings"].([]any)
@@ -202,6 +194,7 @@ func (p *platformEnv) personalSurveyReport(t *testing.T, m managedListing, appoi
 	mustStatus(t, p.ifMatch(unrelated, "PATCH", appointment, version, approve), 404)
 	mustStatus(t, p.ifMatch(m.tok, "PATCH", appointment, version, approve), 200)
 	accepted := waitFor("ACCEPTED")
+	private()
 	if int64(accepted["version"].(float64)) <= version || assertReport(accepted) != findingID {
 		t.Fatal("acceptance did not preserve the original report finding")
 	}

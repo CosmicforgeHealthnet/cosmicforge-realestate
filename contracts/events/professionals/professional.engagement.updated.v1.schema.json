@@ -68,6 +68,10 @@
         "report_signed": {
           "type": "boolean"
         },
+        "report_proof_version": {
+          "type": "integer",
+          "const": 1
+        },
         "findings": {
           "type": "array",
           "maxItems": 100,

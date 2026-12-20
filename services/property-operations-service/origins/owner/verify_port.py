@@ -20,7 +20,7 @@ COMPOSITION = {
     "internal/http/router.go",
     "internal/usecases/login.go",
 }
-ADDITIONS = {"owner.go", "internal/http/canonical.go"}
+ADDITIONS = {"owner.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go"}
 
 
 def normalize(data):
@@ -49,6 +49,12 @@ def main():
                 if expected.count(lock) != 1:
                     raise SystemExit("Review the assignment lock in " + path)
                 expected = expected.replace(lock, lock.replace(b"FOR UPDATE", b"FOR NO KEY UPDATE"))
+            if path == "internal/usecases/consumers.go":
+                # Only the professional event precheck may use the signed report metadata read.
+                original_check = b'return s.CheckProviderEvidence(ctx, actor(p.ProfessionalRef), p.MediaRefs(), "DOCUMENT", "IMAGE")'
+                if expected.count(original_check) != 1:
+                    raise SystemExit("Review the Owner professional evidence consumer")
+                expected = expected.replace(original_check, b'return s.professionalReportEvidence(ctx, actor(p.ProfessionalRef), e, p)')
             if path == "internal/usecases/verification.go":
                 # Both reads in SyncMyVerification must see the command transaction.
                 # A pool read after reconciliation returns the previous decision.

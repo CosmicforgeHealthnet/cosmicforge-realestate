@@ -98,3 +98,15 @@ Five consolidated process tests passed in 299.389 seconds including builds. Raw 
 | `TestPMJ14BusinessHotelOperationsRealProcess` | The manager operated only within the Business hotel mandate. Live hospitality, assignment and source permission decisions passed through the owner and manager processes. |
 
 Earlier real-process tests separately verified delegated Business maintenance, source permission restrictions, original-instrument refund and readback after restart.
+
+## Private Professional reports and live personal listing discovery
+
+Three real-process tests passed in 282.682 seconds including builds. Raw log SHA-256 `9ce362f78dfc10ef682a8df1ccaeeac34787993dee261ca234773d00c305943b`.
+
+| Process check | Result |
+| --- | --- |
+| `TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance` | Professional read each upload through the real Media API, rejected a foreign file and issued authenticated report metadata for the exact appointment and update. The Owner worker verified that proof and accepted the report and finding. The original scan, wrong surveyor, wrong property owner and direct document access checks passed. This run used the normal integration path with the private file policy intact. |
+| `TestCrossServiceCertificationFlows/6_professional_appointment_certification_evidence_and_Business_milestone_approval` | Business refused premature certification with `PROGRESS_NOT_CERTIFIED`. The milestone ID and version held until the independent Professional certification arrived. The approved Business action then certified that milestone against its original development scope. |
+| `TestOwnerConsumedFamiliesLiveAcrossRealProducers` | Marketplace indexed the original Owner listing and used signed live canonical readback to show its public price and title on the explicit `source=OWNER` path. The default Business listing endpoint preserved its source boundary. |
+
+Six focused Marketplace tests also passed. They covered source isolation with a shared UUID, private payload filtering, duplicate delivery, stale publications and the original Business checkout path. Raw JSONL SHA-256 `104ceed0cc6241f34c2e39b9e6c3d3dbb0aee6f06233fea4e0baeaa5d1122b22`.

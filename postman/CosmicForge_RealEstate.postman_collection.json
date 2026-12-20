@@ -1734,7 +1734,7 @@
                 "listings"
               ]
             },
-            "description": "Search published listings (query: q, date_from, date_to). Availability and totals are indicative; the canonical price is the Business quote."
+            "description": "Search Business supply by default or verified personal listings with source=OWNER."
           }
         },
         {
@@ -1760,7 +1760,7 @@
                 "{{id}}"
               ]
             },
-            "description": "Listing detail with the projected availability calendar."
+            "description": "Read a Business listing and projected calendar or an Owner publication with a current signed authority check."
           }
         },
         {
@@ -782733,7 +782733,7 @@
                 "updates"
               ]
             },
-            "description": "Quote, decline, start or submit the signed report (verified credential required for REPORT; the licence reference is the Verification credential); delivered as professional.engagement.updated.v1.",
+            "description": "Quote, decline, start or submit a signed report. REPORT requires a current credential and restricted, clean document evidence from the original professional account. Owner validates each referenced file through signed metadata readback after professional.engagement.updated.v1.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"type\": \"\",\n  \"quote_amount_minor\": 1,\n  \"quote_valid_until\": \"\",\n  \"conflict_declared\": true,\n  \"conflict_note\": \"\",\n  \"report_media_id\": \"{{report_media_id}}\",\n  \"report_signed\": true,\n  \"findings\": []\n}",

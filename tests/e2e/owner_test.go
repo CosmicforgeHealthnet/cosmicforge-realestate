@@ -77,7 +77,7 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 	var registry []map[string]any
 	services := []platform.Service{platform.APIGateway, platform.NotificationService, platform.IndividualOwnerService, platform.AdminService}
 	if withProducers {
-		// marketplace-service only signs test requests (it is not implemented).
+		// With domains enabled, Marketplace also runs its API and consumers.
 		services = append(services, platform.VerificationService, platform.MediaDocumentService, platform.MarketplaceService, platform.PropertyManagerService)
 	}
 	domainServices := []platform.Service{platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.MarketplaceService}
@@ -298,16 +298,20 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 				if v := p.internal[platform.VerificationService]; v != "" {
 					extra = append(extra, "VERIFICATION_SERVICE_URL", v)
 				}
-			}
-			if s == platform.ArtisanService {
-				// Completion photos are checked and shared with the owner at Media.
+				// Both domains verify the original uploader at Media.
 				if v := p.internal[platform.MediaDocumentService]; v != "" {
 					extra = append(extra, "MEDIA_SERVICE_URL", v)
 				}
 			}
+			if consolidated && s == platform.MarketplaceService {
+				extra = append(extra, "PROPERTY_OPERATIONS_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
+			}
 			launch(s, extra...)
 			gatewayUpstreams["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]
 		}
+	}
+	if consolidated && withDomains {
+		producerEnv = append(producerEnv, "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService])
 	}
 	launch(platform.IndividualOwnerService, append([]string{
 		"NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],

@@ -142,6 +142,7 @@ func (s *svc) app() domainkit.App {
 		},
 		InternalCallers: []platform.Service{platform.ArtisanService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService},
 		Internal: func(r chi.Router) {
+			r.Get("/professionals/owner-engagements/{id}/updates/{update_id}/evidence", s.ownerReportEvidence)
 			r.Get("/professionals/project-contracts/{id}/schedule", s.projectReadback)
 			r.Get("/professionals/project-contracts/{id}/handover", s.readInspection(true))
 			r.Get("/professionals/project-contracts/{id}/defects", s.projectDefects("source"))

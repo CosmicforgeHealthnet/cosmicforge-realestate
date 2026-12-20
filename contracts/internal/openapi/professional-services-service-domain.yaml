@@ -66,6 +66,57 @@
         ]
       }
     },
+    "/internal/v1/professionals/owner-engagements/{id}/updates/{update_id}/evidence": {
+      "get": {
+        "summary": "Read the recorded report digest and freshly checked restricted file metadata. No file access grant or download. Caller individual-owner-service only.",
+        "operationId": "internalprofessional_servicesGET_professionals_owner_engagements_id_updates_update_id_evidence",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "update_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/professionals/project-contracts/{id}/defects": {
       "get": {
         "summary": "Matching signed property source and delegated actor only. Read post-handover findings, optionally before a reference.",

@@ -73,6 +73,24 @@ func TestMarketplacePropertyOperationScopes(t *testing.T) {
 		second.query != "connection_id=a%2Bb" || second.delegation.HasActor() || second.delegation.OrganizationID != org {
 		t.Fatalf("invalid company scope: %+v", second)
 	}
+	// The only personal operation without a delegated actor is a service
+	// lookup of one published listing. No organisation accompanies the lookup.
+	candidate := personalPublication{listing: ref, property: ids.New(), version: 1, title: "Public listing"}
+	if _, err = (&svc{rt: rt}).readPersonalListing(ctx, candidate); err != nil {
+		t.Fatal(err)
+	}
+	third := <-calls
+	if third.path != "/internal/v1/property-operations/personal/listings/"+ref.String() || third.query != "" ||
+		third.delegation.HasActor() || !third.delegation.OrganizationID.IsZero() || third.requestKey != "" {
+		t.Fatal("listing lookup exceeded its service scope")
+	}
+	if err = rt.CallOwner(ctx, person, "GET", "/listings/"+ref.String(), "", nil, nil); err == nil {
+		t.Fatal("delegated caller used the service-only listing operation")
+	}
+	public := context.WithValue(ctx, ownerListingReadKey{}, ref)
+	if err = rt.CallOwner(public, person, "POST", "/resident-issues/"+ref.String(), "request-once", struct{}{}, nil); err == nil {
+		t.Fatal("public listing context escalated to a resident operation")
+	}
 	if err = rt.CallBusiness(ctx, ids.Nil, "POST", "/channel-receipts", "x", struct{}{}, nil); err == nil {
 		t.Fatal("unscoped business call accepted")
 	}

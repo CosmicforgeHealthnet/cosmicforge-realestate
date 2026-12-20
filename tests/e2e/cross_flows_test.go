@@ -501,6 +501,18 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 			t.Fatalf("business appointment %+v", got)
 		}
 		mustStatus(t, p.as(pro, "POST", base+"/certifications/"+certID+"/review", map[string]any{}), 200)
+		// Business evidence and an open Professional review cannot certify progress.
+		milestone := projectBase + "/milestones/" + ms.ID.String()
+		denied := b.must(b.approver, "POST", milestone+"/transitions", map[string]any{
+			"action": "CERTIFY", "version": ms.Version, "evidence_refs": evidence, "reason": "Governed operational transition",
+		}, 409)
+		var refusal struct{ Error struct{ Code string } }
+		if json.Unmarshal(denied.body, &refusal) != nil || refusal.Error.Code != "PROGRESS_NOT_CERTIFIED" {
+			t.Fatalf("premature milestone certification: %s", denied.body)
+		}
+		if got := b.opsGet(milestone); got != ms || got.State != "CERTIFICATION_PENDING" {
+			t.Fatalf("premature certification changed milestone: before %+v after %+v", ms, got)
+		}
 		mustStatus(t, p.as(pro, "POST", base+"/certifications/"+certID+"/certify", map[string]any{"certificate_reference": "QS-CERT-2026-118", "evidence_refs": proEvidence}), 200)
 		// Business approves the milestone on the certified evidence.
 		ms = b.opsMove(b.approver, projectBase+"/milestones", ms, map[string]any{"action": "CERTIFY", "evidence_refs": evidence})

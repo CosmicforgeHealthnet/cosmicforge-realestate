@@ -110,7 +110,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		Public: func(r chi.Router) {
 			r.Get("/listings", s.search)
 			r.Get("/listings/{id}", s.listing)
-			r.Post("/listings/{id}/views", s.view)
+			r.Post("/listings/{id}/views", listingOperation("BUSINESS", s.view))
 			r.Get("/managers", s.searchManagers)
 			r.Get("/managers/{id}", s.getManager)
 			r.Get("/artisans", s.searchArtisans)
@@ -264,7 +264,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/commerce-carts", s.selections("CART"))
 			r.Patch("/commerce-carts/{id}", s.selections("CART"))
 			r.Delete("/commerce-carts/{id}", s.selections("CART"))
-			r.Post("/quotes", s.quote)
+			r.Post("/quotes", listingOperation("BUSINESS", s.quote))
 			r.Get("/commerce-checkouts", s.listCommerce)
 			r.Get("/combined/packages", s.mixedRead(false))
 			r.Post("/combined/quotes", s.mixedQuote)
@@ -314,13 +314,13 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/commerce-checkouts/{id}/pickup", s.pickup)
 			r.Post("/commerce-checkouts/{id}/hold", s.changeCommerce("hold"))
 			r.Post("/commerce-checkouts/{id}/cancel", s.changeCommerce("cancel"))
-			r.Get("/checkouts", s.listCheckouts)
-			r.Get("/checkouts/{id}", s.getCheckout)
-			r.Post("/checkouts/{id}/hold", s.hold)
-			r.Post("/checkouts/{id}/pay", s.pay)
-			r.Post("/checkouts/{id}/cancel", s.cancel)
-			r.Post("/checkouts/{id}/review", s.review)
-			r.Post("/listings/{id}/reports", s.reportListing)
+			r.Get("/checkouts", listingOperation("BUSINESS", s.listCheckouts))
+			r.Get("/checkouts/{id}", listingOperation("BUSINESS", s.getCheckout))
+			r.Post("/checkouts/{id}/hold", listingOperation("BUSINESS", s.hold))
+			r.Post("/checkouts/{id}/pay", listingOperation("BUSINESS", s.pay))
+			r.Post("/checkouts/{id}/cancel", listingOperation("BUSINESS", s.cancel))
+			r.Post("/checkouts/{id}/review", listingOperation("BUSINESS", s.review))
+			r.Post("/listings/{id}/reports", listingOperation("OWNER", s.reportListing))
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			subscribeSourceChanges(ctx, rt, conn)
@@ -450,6 +450,13 @@ func (p projection) summary() map[string]any {
 }
 
 func (s *svc) search(w http.ResponseWriter, r *http.Request) {
+	switch listingSource(w, r, "BUSINESS") {
+	case "":
+		return
+	case "OWNER":
+		s.personalListings(w, r, false)
+		return
+	}
 	q := r.URL.Query()
 	text := strings.TrimSpace(q.Get("q"))
 	if len(text) > 100 {
@@ -490,6 +497,13 @@ func (s *svc) loadListing(ctx context.Context, q database.Querier, id ids.ID) (p
 }
 
 func (s *svc) listing(w http.ResponseWriter, r *http.Request) {
+	switch listingSource(w, r, "BUSINESS") {
+	case "":
+		return
+	case "OWNER":
+		s.personalListings(w, r, true)
+		return
+	}
 	id, err := pathID(r)
 	var p projection
 	if err == nil {

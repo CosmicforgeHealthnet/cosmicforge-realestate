@@ -9253,7 +9253,7 @@
     },
     "/api/v1/marketplace/listings": {
       "get": {
-        "summary": "Search published listings (query: q, date_from, date_to). Availability and totals are indicative; the canonical price is the Business quote.",
+        "summary": "Search Business supply by default or verified personal listings with source=OWNER.",
         "operationId": "marketplaceGET_listings",
         "responses": {
           "200": {
@@ -9285,12 +9285,53 @@
             }
           }
         },
-        "security": []
+        "security": [],
+        "description": "The listing_id identifies a Business connection by default. For source=OWNER it identifies a personal listing. Owner discovery checks the current publication and returns a public summary with pricing_version_id, base_period, base_amount_minor and currency. Prices are indicative. Owner date filters, Business quotes and Business checkout are unavailable in personal discovery. Owner search checks up to 12 recent title matches. Business search retains its existing 200-record limit.",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BUSINESS",
+                "OWNER"
+              ],
+              "default": "BUSINESS"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "description": "Business only",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "description": "Business only",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
       }
     },
     "/api/v1/marketplace/listings/{id}": {
       "get": {
-        "summary": "Listing detail with the projected availability calendar.",
+        "summary": "Read a Business listing and projected calendar or an Owner publication with a current signed authority check.",
         "operationId": "marketplaceGET_listings_id",
         "responses": {
           "200": {
@@ -9323,6 +9364,7 @@
           }
         },
         "security": [],
+        "description": "The listing_id identifies a Business connection by default. For source=OWNER it identifies a personal listing. Owner discovery checks the current publication and returns a public summary with pricing_version_id, base_period, base_amount_minor and currency. Prices are indicative. Owner date filters, Business quotes and Business checkout are unavailable in personal discovery.",
         "parameters": [
           {
             "name": "id",
@@ -9331,6 +9373,18 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BUSINESS",
+                "OWNER"
+              ],
+              "default": "BUSINESS"
             }
           }
         ]

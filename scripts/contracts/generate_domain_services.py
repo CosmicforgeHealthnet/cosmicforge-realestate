@@ -148,8 +148,8 @@ SERVICES = {
         "title": "Marketplace customer API",
         "description": "Customer accounts, discovery over Marketplace's listing projection, and checkout journeys orchestrated through the owning services. Marketplace never decides price, stock, reservation, confirmation or money: quotes, holds and reservations are Business decisions, collection is a Business request to the Payment Service, and the customer pays on the Payment intent's hosted checkout (GET /api/v1/payments/payment-intents/{id}).",
         "routes": [
-            ("GET", "/listings", "public", "Search published listings (query: q, date_from, date_to). Availability and totals are indicative; the canonical price is the Business quote.", None, 200),
-            ("GET", "/listings/{id}", "public", "Listing detail with the projected availability calendar.", None, 200),
+            ("GET", "/listings", "public", "Search Business supply by default or verified personal listings with source=OWNER.", None, 200),
+            ("GET", "/listings/{id}", "public", "Read a Business listing and projected calendar or an Owner publication with a current signed authority check.", None, 200),
             ("POST", "/listings/{id}/views", "public", "Record a listing view (client UUIDv7 view_id) for delivery to Business funnel analytics.", {"view_id": UUID}, 202),
             ("GET", "/managers", "public", "Search verified property managers projected from property-manager-service (query: region_code, service_code, language, max_from_price_minor, limit). Prices are indicative 'from' prices; Marketplace never authors them.", None, 200),
             ("GET", "/saved-items", "actor", "Read private selections. Fetch current product details before checkout.", None, 200),
@@ -1264,13 +1264,14 @@ SERVICES = {
             ("POST", "/project-supply/{id}/visit/rework", "actor", "Use the visit booking ID. The contractor controls entry. Only the independent inspector can decide the submitted trade report.", {"version":I,"digest":S,"detail":S}, 200),
             ("GET", "/owner-engagements", "actor", "Individual Owner professional appointments naming this professional (owner.professional_appointment.updated.v1).", None, 200),
             ("GET", "/owner-engagements/{id}", "actor", "One owner engagement with the updates sent to the owner.", None, 200),
-            ("POST", "/owner-engagements/{id}/updates", "actor", "Quote, decline, start or submit the signed report (verified credential required for REPORT; the licence reference is the Verification credential); delivered as professional.engagement.updated.v1.", {"type": S, "quote_amount_minor": I, "quote_valid_until": TIME, "conflict_declared": B, "conflict_note": S, "report_media_id": UUID, "report_signed": B, "findings": {"type": "array", "maxItems": 100, "items": {"type": "object"}}}, 201),
+            ("POST", "/owner-engagements/{id}/updates", "actor", "Quote, decline, start or submit a signed report. REPORT requires a current credential and restricted, clean document evidence from the original professional account. Owner validates each referenced file through signed metadata readback after professional.engagement.updated.v1.", {"type": S, "quote_amount_minor": I, "quote_valid_until": TIME, "conflict_declared": B, "conflict_note": S, "report_media_id": UUID, "report_signed": B, "findings": {"type": "array", "maxItems": 100, "items": {"type": "object"}}}, 201),
         ],
         "internal": [
             ("GET", "/professionals/search", "Directory search of verified, listed professionals (query: profession, region, language, limit); no contact details (property-manager-service, individual-owner-service, business-operations-service)."),
             ("GET", "/professionals/project-contracts/{id}/defects", "Matching signed property source and delegated actor only. Read post-handover findings, optionally before a reference."),
             ("POST", "/professionals/project-contracts/{id}/defects", "Open a general defect under the matching accepted handover with reference, acceptance_id, handover_digest and issue. Requires a signed delegated property source."),
             ("GET", "/professionals/project-contracts/{id}/handover", "Only the matching signed property source can retrieve the current independently approved handover."),
+            ("GET", "/professionals/owner-engagements/{id}/updates/{update_id}/evidence", "Read the recorded report digest and freshly checked restricted file metadata. No file access grant or download. Caller individual-owner-service only."),
             ("GET", "/professionals/project-contracts/{id}/schedule", "Read an independently reviewed schedule as its signed property source. Provider also requires live approval of the exact digest from that source."),
             ("GET", "/professionals/{id}/credential", "Credential readback (business-operations-service, admin-service, property-manager-service, individual-owner-service)."),
             ("POST", "/accounts/{id}/status", "Suspend or reactivate a professional account (business-operations-service, admin-service)."),
@@ -1285,7 +1286,7 @@ SERVICES = {
             "professional.appointment.updated.v1": ("appointment", {"appointment_id": UUID, "business_appointment_id": UUID, "organisation_id": UUID, "state": S, "action": S}, ["appointment_id", "state"]),
             "professional.certification.updated.v1": ("certification_request", {"certification_request_id": UUID, "business_certification_id": UUID, "organisation_id": UUID, "state": S, "action": S}, ["certification_request_id", "state"]),
             # Consumed by individual-owner-service (owner consumer contract, event family 6).
-            "professional.engagement.updated.v1": ("owner_engagement", {"appointment_id": UUID, "professional_ref": UUID, "type": {"type": "string", "enum": ["QUOTE", "DECLINE", "START", "REPORT"]}, "external_ref": {"type": "string", "maxLength": 128}, "quote_amount_minor": {"type": "integer", "minimum": 1}, "quote_valid_until": TIME, "licence_ref": {"type": "string", "maxLength": 128}, "conflict_declared": B, "conflict_note": {"type": "string", "maxLength": 1000}, "report_media_id": UUID, "report_signed": B, "findings": {"type": "array", "maxItems": 100, "items": {"type": "object", "properties": {"ref": {"type": "string", "minLength": 1, "maxLength": 128}, "category": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,39}$"}, "severity": {"type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "BLOCKING"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "media_id": UUID}, "required": ["ref", "category", "severity", "summary"]}}}, ["appointment_id", "professional_ref", "type"]),
+            "professional.engagement.updated.v1": ("owner_engagement", {"appointment_id": UUID, "professional_ref": UUID, "type": {"type": "string", "enum": ["QUOTE", "DECLINE", "START", "REPORT"]}, "external_ref": {"type": "string", "maxLength": 128}, "quote_amount_minor": {"type": "integer", "minimum": 1}, "quote_valid_until": TIME, "licence_ref": {"type": "string", "maxLength": 128}, "conflict_declared": B, "conflict_note": {"type": "string", "maxLength": 1000}, "report_media_id": UUID, "report_signed": B, "report_proof_version": {"type":"integer","const":1}, "findings": {"type": "array", "maxItems": 100, "items": {"type": "object", "properties": {"ref": {"type": "string", "minLength": 1, "maxLength": 128}, "category": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,39}$"}, "severity": {"type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "BLOCKING"]}, "summary": {"type": "string", "minLength": 1, "maxLength": 2000}, "media_id": UUID}, "required": ["ref", "category", "severity", "summary"]}}}, ["appointment_id", "professional_ref", "type"]),
         },
     },
     "admin": {
@@ -1440,6 +1441,16 @@ def openapi(domain, cfg):
         if domain == "artisan" and status == 204:
             op["responses"]["204"].pop("content", None)
         params = [{"name": p, "in": "path", "required": True, "schema": {"type": "string", "enum": ["VENDOR", "ARTISAN"]} if p == "role" else UUID} for p in re.findall(r"\{(\w+)\}", path)]
+        if domain == "marketplace" and method == "GET" and path in ("/listings", "/listings/{id}"):
+            params.append({"name": "source", "in": "query", "schema": {"type": "string", "enum": ["BUSINESS", "OWNER"], "default": "BUSINESS"}})
+            op["description"] = ("The listing_id identifies a Business connection by default. For source=OWNER it identifies a personal listing. "
+                                 "Owner discovery checks the current publication and returns a public summary with pricing_version_id, base_period, "
+                                 "base_amount_minor and currency. Prices are indicative. Owner date filters, Business quotes and Business checkout "
+                                 "are unavailable in personal discovery.")
+            if path == "/listings":
+                op["description"] += " Owner search checks up to 12 recent title matches. Business search retains its existing 200-record limit."
+                params.append({"name": "q", "in": "query", "schema": {"type": "string", "maxLength": 100}})
+                params.extend({"name": name, "in": "query", "description": "Business only", "schema": DATE} for name in ("date_from", "date_to"))
         if method=="GET" and path=="/commerce-checkouts/{id}/aftercare-preference":
             params.append({"name":"order_id","in":"query","required":True,"schema":UUID})
         if domain == "artisan" and method == "GET" and path in ("/vendor/customers","/artisan/customers"):

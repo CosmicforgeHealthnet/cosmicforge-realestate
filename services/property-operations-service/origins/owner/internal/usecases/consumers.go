@@ -316,7 +316,7 @@ func (s *Service) ApplyProfessionalEvent(ctx context.Context, e events.Envelope)
 	}
 	return consume(s, ConsumerProfessional, platform.ProfessionalServicesService, e,
 		func(ctx context.Context, p ProfessionalUpdateEvent) (Evidence, error) {
-			return s.CheckProviderEvidence(ctx, actor(p.ProfessionalRef), p.MediaRefs(), "DOCUMENT", "IMAGE")
+			return s.professionalReportEvidence(ctx, actor(p.ProfessionalRef), e, p)
 		},
 		func(ctx context.Context, p ProfessionalUpdateEvent, ev Evidence) error {
 			_, err := s.ProviderUpdateAppointment(ctx, actor(p.ProfessionalRef), p.AppointmentID, p.ProviderAppointmentUpdate, ev)

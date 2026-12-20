@@ -78,7 +78,11 @@ func (s sourceBinding) Token(ctx context.Context, audience string) (string, erro
 		return "", serviceauth.ErrWrongAudience
 	}
 	v := requestcontext.From(ctx)
-	if s.personal {
+	if listing, ok := ctx.Value(ownerListingReadKey{}).(ids.ID); ok {
+		if !s.personal || listing.ValidateV7() != nil || !v.Actor.IsZero() || !v.OrganizationID.IsZero() {
+			return "", serviceauth.ErrBadDelegation
+		}
+	} else if s.personal {
 		if v.Actor.Domain != string(platform.DomainMarketplace) || v.Actor.ID.ValidateV7() != nil || !v.OrganizationID.IsZero() {
 			return "", serviceauth.ErrBadDelegation
 		}
@@ -90,6 +94,11 @@ func (s sourceBinding) Token(ctx context.Context, audience string) (string, erro
 
 func (s sourceBinding) RoundTrip(req *http.Request) (*http.Response, error) {
 	target, ok := s.destination(req.Method, req.URL.EscapedPath())
+	if id, public := req.Context().Value(ownerListingReadKey{}).(ids.ID); public {
+		path := "/listings/" + id.String()
+		ok = s.personal && req.Method == http.MethodGet && req.URL.EscapedPath() == domainkit.OwnerPrefix+path && req.URL.RawQuery == "" && req.Body == nil
+		target = "/internal/v1/property-operations/personal" + path
+	}
 	if !ok {
 		if req.Body != nil {
 			_ = req.Body.Close()

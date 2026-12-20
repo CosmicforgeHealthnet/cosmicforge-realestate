@@ -2047,7 +2047,7 @@
     },
     "/api/v1/professional-services/owner-engagements/{id}/updates": {
       "post": {
-        "summary": "Quote, decline, start or submit the signed report (verified credential required for REPORT; the licence reference is the Verification credential); delivered as professional.engagement.updated.v1.",
+        "summary": "Quote, decline, start or submit a signed report. REPORT requires a current credential and restricted, clean document evidence from the original professional account. Owner validates each referenced file through signed metadata readback after professional.engagement.updated.v1.",
         "operationId": "professional_servicesPOST_owner_engagements_id_updates",
         "responses": {
           "201": {

@@ -208,6 +208,27 @@ func TestOwnerConsumedFamiliesLiveAcrossRealProducers(t *testing.T) {
 		map[string]any{"currency": "NGN", "base_amount_minor": 360000000, "base_period": "YEAR", "payment_cycle": "ANNUAL", "deposit_amount_minor": 50000000}, 3, deed)
 	p.secureOwnerFixture(tok)
 
+	if consolidatePropertyOperations() {
+		// POJ-22. Search starts from an actual personal publication and must
+		// read back the same version from the shared host before displaying it.
+		testkit.Eventually(t, 45*time.Second, func() bool { return p.marketListingStatus(listingID) == "PUBLISHED" }, "personal listing never projected")
+		const public = "/api/v1/marketplace/listings"
+		search := dataMap(t, p.asUser("", "GET", public+"?source=OWNER&q=journey", nil, ""), 200)
+		items := search["items"].([]any)
+		if len(items) != 1 {
+			t.Fatalf("expected one personal publication, got %d", len(items))
+		}
+		detail := dataMap(t, p.asUser("", "GET", public+"/"+listingID.String()+"?source=OWNER", nil, ""), 200)
+		item := items[0].(map[string]any)
+		if item["listing_id"] != listingID.String() || detail["listing_id"] != item["listing_id"] || detail["title"] != "TEST complete journey" ||
+			detail["source"] != "OWNER" || detail["price_authority"] != string(platform.IndividualOwnerService) || detail["base_amount_minor"] != 360000000.0 ||
+			detail["currency"] != "NGN" || detail["base_period"] != "YEAR" || detail["pricing_version_id"] == nil ||
+			detail["pricing_version_id"] != item["pricing_version_id"] || detail["property_id"] != nil || detail["media"] != nil {
+			t.Fatal("personal discovery changed the publication, price version or public scope")
+		}
+		mustStatus(t, p.asUser("", "GET", public+"/"+listingID.String(), nil, ""), 404)
+	}
+
 	// ---- Family 4: owner mandate -> manager accept -> owner ACTIVE; activity.
 	prop := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-proposals", map[string]any{"property_id": propertyID, "manager_domain": "property-manager",
 		"manager_ref_id": mgrID, "manager_display_name": "E2E Managers", "role_type": "MAINTENANCE_ONLY", "fee_type": "NONE"}, ids.New().String()), 201)
