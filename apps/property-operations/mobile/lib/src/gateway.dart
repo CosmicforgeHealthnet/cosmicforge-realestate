@@ -47,7 +47,12 @@ String _idempotencyKey() {
 
 /// Only the configured gateway can receive credentials. Never follow a
 /// redirect or forward a workspace, account or service header from the UI.
-class Gateway implements PortalApi, EnrollmentApi, BusinessStaffApi {
+class Gateway
+    implements
+        PortalApi,
+        EnrollmentApi,
+        BusinessStaffApi,
+        BusinessInventoryApi {
   Gateway(String origin) : _client = _configure(origin);
 
   static Dio? _configure(String origin) {
@@ -94,6 +99,7 @@ class Gateway implements PortalApi, EnrollmentApi, BusinessStaffApi {
     String? after,
     int? offset,
     String? canonicalProperty,
+    bool requireCanonicalHeader = false,
     int? requiredStatus,
     Problem? authError,
   }) async {
@@ -145,10 +151,9 @@ class Gateway implements PortalApi, EnrollmentApi, BusinessStaffApi {
       }
       final data = _object(_object(response.data)['data']);
       if (canonicalProperty != null) {
-        final source = _id(data, 'id');
         final values = response.headers['x-canonical-property-id'];
         if (values == null
-            ? source != canonicalProperty
+            ? requireCanonicalHeader || _id(data, 'id') != canonicalProperty
             : values.length != 1 || values.single != canonicalProperty) {
           throw Problem.contract;
         }
@@ -671,6 +676,7 @@ class Gateway implements PortalApi, EnrollmentApi, BusinessStaffApi {
     return PropertyDetails(
       id: id,
       kind: kind,
+      sourceId: _id(data, 'id'),
       title: _text(data, personal ? 'title' : 'name'),
       status: _text(data, personal ? 'status' : 'state'),
       timezone: _text(data, 'timezone'),
@@ -681,6 +687,101 @@ class Gateway implements PortalApi, EnrollmentApi, BusinessStaffApi {
           ? null
           : _text(_object(data['verification']), 'status'),
     );
+  }
+
+  @override
+  Future<InventoryPage> inventory(
+    Session session,
+    PropertyDetails property, {
+    required int offset,
+  }) async {
+    final workspace = session.workspaceId;
+    if (workspace == null ||
+        !uuidV7.hasMatch(workspace) ||
+        property.kind != WorkspaceKind.business) {
+      throw Problem.denied;
+    }
+    final id = property.id;
+    final source = property.sourceId;
+    if (!uuidV7.hasMatch(id) ||
+        source == null ||
+        !uuidV7.hasMatch(source) ||
+        !InventoryPage.validOffset(offset)) {
+      throw Problem.invalid;
+    }
+    final data = await _request(
+      '$_po/business/inventory-nodes/$id/hierarchy',
+      method: 'GET',
+      bearer: session.accessToken,
+      canonicalProperty: id,
+      requireCanonicalHeader: true,
+      requiredStatus: 200,
+      offset: offset,
+    );
+    final items = data['items'];
+    if (_id(data, 'root_id') != source ||
+        _revision(data, 'limit') != InventoryPage.size ||
+        data['offset'] is! int ||
+        data['offset'] != offset ||
+        items is! List ||
+        items.length > InventoryPage.size) {
+      throw Problem.contract;
+    }
+    final seen = <String>{};
+    final nodes = <InventoryNode>[];
+    for (final item in items) {
+      final row = _object(item);
+      final node = _id(row, 'id');
+      final kind = _text(row, 'kind');
+      final state = _text(row, 'state');
+      final name = _text(row, 'name').trim();
+      final parent = row['parent_id'] == null ? null : _id(row, 'parent_id');
+      final roomType = row['room_type_id'] == null
+          ? null
+          : _id(row, 'room_type_id');
+      _revision(row, 'version');
+      if (!seen.add(node) ||
+          parent == node ||
+          roomType == node ||
+          name.runes.length > 200 ||
+          (node == source) != (kind == 'PROPERTY') ||
+          !const {
+            'PORTFOLIO',
+            'DEVELOPMENT',
+            'DEVELOPMENT_PHASE',
+            'PARCEL',
+            'PROPERTY',
+            'BUILDING',
+            'BLOCK',
+            'FLOOR',
+            'UNIT',
+            'ROOM_TYPE',
+            'ROOM',
+            'FACILITY',
+            'COMMON_AREA',
+            'ASSET',
+          }.contains(kind) ||
+          !const {
+            'DRAFT',
+            'ACTIVE',
+            'INACTIVE',
+            'ARCHIVED',
+            'RETIRED',
+          }.contains(state)) {
+        throw Problem.contract;
+      }
+      nodes.add(
+        InventoryNode(
+          node,
+          name,
+          kind,
+          state,
+          parentId: parent,
+          roomTypeId: roomType,
+        ),
+      );
+    }
+    return InventoryPage(id, offset, nodes);
   }
 
   @override

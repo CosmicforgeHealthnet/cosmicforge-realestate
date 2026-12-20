@@ -72,6 +72,7 @@ class PropertyDetails {
     required this.timezone,
     required this.version,
     required this.kind,
+    this.sourceId,
     this.category,
     this.propertyType,
     this.verification,
@@ -79,7 +80,43 @@ class PropertyDetails {
   final String id, title, status, timezone;
   final int version;
   final WorkspaceKind kind;
-  final String? category, propertyType, verification;
+  final String? sourceId, category, propertyType, verification;
+}
+
+class InventoryNode {
+  const InventoryNode(
+    this.id,
+    this.name,
+    this.kind,
+    this.state, {
+    this.parentId,
+    this.roomTypeId,
+  });
+  final String id, name, kind, state;
+  final String? parentId, roomTypeId;
+}
+
+class InventoryPage {
+  InventoryPage(this.propertyId, this.offset, List<InventoryNode> nodes)
+    : nodes = List.unmodifiable(nodes);
+  static const size = 50;
+  static const maxOffset = 100000;
+  static bool validOffset(int offset) =>
+      offset >= 0 && offset <= maxOffset && offset % size == 0;
+  final String propertyId;
+  final int offset;
+  final List<InventoryNode> nodes;
+  bool get hasPrevious => offset > 0;
+  bool get hasNext => nodes.length == size && offset < maxOffset;
+}
+
+/// Optional, read-only capability of a Business property details client.
+abstract interface class BusinessInventoryApi {
+  Future<InventoryPage> inventory(
+    Session session,
+    PropertyDetails property, {
+    required int offset,
+  });
 }
 
 /// Bearers live in memory only. Do not retain response or request dumps.

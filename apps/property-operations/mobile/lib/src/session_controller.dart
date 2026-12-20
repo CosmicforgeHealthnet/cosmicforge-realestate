@@ -25,6 +25,13 @@ class WorkspaceScope {
   PropertySummary? get selected => _selected;
   PropertyDetails? _details;
   PropertyDetails? get details => _details;
+  InventoryPage? _inventory;
+  InventoryPage? get inventory => _inventory;
+
+  void _clearDetails() {
+    _details = null;
+    _inventory = null;
+  }
 
   List<PropertySummary>? get properties => _properties;
   String get query => _query;
@@ -43,7 +50,7 @@ class WorkspaceScope {
     _closed = true;
     _properties = null;
     _selected = null;
-    _details = null;
+    _clearDetails();
     _query = '';
     _drafts.clear();
     _uploads.clear();
@@ -693,7 +700,7 @@ class SessionController extends ChangeNotifier {
       _account = status;
     }
     scope._selected = null;
-    scope._details = null;
+    scope._clearDetails();
     if (area == Area.properties) {
       scope._properties = null;
       _emit();
@@ -718,7 +725,7 @@ class SessionController extends ChangeNotifier {
       throw Problem.denied;
     }
     scope._selected = null;
-    scope._details = null;
+    scope._clearDetails();
     final item = await _authorized(epoch, (s) => _api.property(s, id));
     _guard(epoch);
     if (item.id != id) throw Problem.contract;
@@ -787,7 +794,7 @@ class SessionController extends ChangeNotifier {
         _session?.workspaceId != active.id) {
       throw Problem.denied;
     }
-    scope._details = null;
+    scope._clearDetails();
     _emit();
     final next = await _authorized(
       epoch,
@@ -798,6 +805,42 @@ class SessionController extends ChangeNotifier {
       throw Problem.contract;
     }
     scope._details = next;
+  });
+
+  bool get supportsInventory =>
+      _api is BusinessInventoryApi && _current?.kind == WorkspaceKind.business;
+
+  Future<void> readInventory({int offset = 0}) => _run((epoch) async {
+    final active = _current;
+    final scope = _scope;
+    final details = scope?.details;
+    if (!supportsInventory ||
+        active == null ||
+        scope == null ||
+        details == null ||
+        _area != Area.properties ||
+        !active.allows(Area.properties) ||
+        scope.workspaceId != active.id ||
+        _session?.workspaceId != active.id ||
+        scope.selected?.id != details.id ||
+        details.kind != active.kind) {
+      throw Problem.denied;
+    }
+    if (!InventoryPage.validOffset(offset)) throw Problem.invalid;
+    scope._inventory = null;
+    _emit();
+    final page = await _authorized(
+      epoch,
+      (s) =>
+          (_api as BusinessInventoryApi).inventory(s, details, offset: offset),
+    );
+    _guard(epoch);
+    if (page.propertyId != details.id ||
+        page.offset != offset ||
+        page.nodes.length > InventoryPage.size) {
+      throw Problem.contract;
+    }
+    scope._inventory = page;
   });
 
   void search(String value) {

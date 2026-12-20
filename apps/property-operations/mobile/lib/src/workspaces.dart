@@ -285,6 +285,76 @@ class WorkspacePanel extends StatelessWidget {
   }
 }
 
+class _BusinessInventory extends StatelessWidget {
+  const _BusinessInventory({required this.session});
+  final SessionController session;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = session.scope!.inventory;
+    if (page == null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: OutlinedButton(
+          onPressed: session.busy ? null : () => session.readInventory(),
+          child: const Text('View inventory'),
+        ),
+      );
+    }
+    // A linked item may be out of scope or on another page. Avoid fetching
+    // extra nodes or exposing the source identifiers in those cases.
+    final names = {for (final node in page.nodes) node.id: node.name};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: 32),
+        Text(
+          'Property inventory',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        Semantics(
+          liveRegion: true,
+          child: Text('Page ${page.offset ~/ InventoryPage.size + 1}'),
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: session.busy || !page.hasPrevious
+                  ? null
+                  : () => session.readInventory(
+                      offset: page.offset - InventoryPage.size,
+                    ),
+              child: const Text('Previous page'),
+            ),
+            OutlinedButton(
+              onPressed: session.busy || !page.hasNext
+                  ? null
+                  : () => session.readInventory(
+                      offset: page.offset + InventoryPage.size,
+                    ),
+              child: const Text('Next page'),
+            ),
+          ],
+        ),
+        if (page.nodes.isEmpty) const Text('No inventory on this page.'),
+        for (final node in page.nodes)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(node.name),
+            subtitle: Text(
+              [
+                '${node.kind.replaceAll('_', ' ')} \u00b7 ${node.state}',
+                if (names[node.parentId] case final parent?) 'In $parent',
+                if (names[node.roomTypeId] case final type?) 'Room type $type',
+              ].join('\n'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class PropertyPanel extends StatelessWidget {
   const PropertyPanel({super.key, required this.session});
   final SessionController session;
@@ -326,6 +396,8 @@ class PropertyPanel extends StatelessWidget {
               const SizedBox(height: 16),
               Text('Property verification', style: text.labelLarge),
               Text(record.verification!),
+              if (session.supportsInventory)
+                _BusinessInventory(session: session),
             ],
           ],
           const SizedBox(height: 20),

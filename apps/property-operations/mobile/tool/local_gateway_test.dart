@@ -163,6 +163,19 @@ void main() {
         expect(node.timezone, 'Europe/Rome');
         expect(node.status, 'DRAFT');
         expect(node.verification, 'UNVERIFIED');
+        debugPrint('PO_FIXTURE_PHASE hierarchy');
+        final graph = await api.inventory(current, node, offset: 0);
+        expect(graph.propertyId == property, isTrue);
+        expect(graph.nodes, hasLength(1));
+        final entry = graph.nodes.single;
+        expect(
+          entry.id == fixture('INVENTORY') && entry.id != property,
+          isTrue,
+        );
+        expect(entry.kind, 'PROPERTY');
+        expect(entry.name, node.title);
+        expect(entry.state, node.status);
+        expect(graph.hasNext || graph.hasPrevious, isFalse);
         debugPrint('PO_FIXTURE_PHASE suspend');
         await transition('suspend');
         await verifyBinding(origin, current, property, active: false);
@@ -171,12 +184,18 @@ void main() {
           api.details(current, expected.kind, property),
           throwsA(anyOf(Problem.revoked, Problem.expired, Problem.denied)),
         );
+        await expectLater(
+          api.inventory(current, node, offset: 0),
+          throwsA(anyOf(Problem.revoked, Problem.expired, Problem.denied)),
+        );
         debugPrint('PO_FIXTURE_PHASE restore');
         await transition('restore');
         expect(
           (await api.details(current, expected.kind, property)).id == property,
           isTrue,
         );
+        final restored = await api.inventory(current, node, offset: 0);
+        expect(restored.nodes.single.id == entry.id, isTrue);
       }
       debugPrint('PO_FIXTURE_PHASE logout');
       await api.logout(current);

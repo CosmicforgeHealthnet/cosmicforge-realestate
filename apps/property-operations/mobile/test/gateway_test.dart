@@ -446,6 +446,7 @@ void main() {
         home,
       );
       expect(mapped.id, home);
+      expect(mapped.sourceId, office);
       binding = office;
       reply(node);
       await expectLater(
@@ -462,6 +463,106 @@ void main() {
         api.details(fixture.session(personal), WorkspaceKind.individual, home),
         throwsA(Problem.denied),
       );
+    },
+  );
+
+  test(
+    'Business inventory requires the canonical header and matching source root',
+    () async {
+      final session = FakeApi().session(business);
+      const details = PropertyDetails(
+        id: home,
+        sourceId: office,
+        title: 'Block',
+        status: 'ACTIVE',
+        timezone: 'Africa/Lagos',
+        version: 1,
+        kind: WorkspaceKind.business,
+      );
+      const room = {
+        'id': personal,
+        'name': 'Room 12',
+        'kind': 'ROOM',
+        'state': 'ACTIVE',
+        'version': 3,
+        'parent_id': office,
+        'room_type_id': account,
+        'attributes': {'private': 'must not be retained'},
+      };
+      const page = {
+        'root_id': office,
+        'items': [room],
+        'offset': 50,
+        'limit': 50,
+        'active_counts_on_page': {'ROOM': 1},
+      };
+      Future<InventoryPage> read() =>
+          api.inventory(session, details, offset: 50);
+      binding = home;
+      reply(page);
+      final result = await read();
+      expect(
+        calls.single.path,
+        'GET $prefix/business/inventory-nodes/$home/hierarchy?offset=50',
+      );
+      expect(calls.single.auth, 'Bearer token-0-$business');
+      expect(calls.single.body, isEmpty);
+      expect(result.propertyId, home);
+      expect(result.offset, 50);
+      expect(result.nodes.single.name, 'Room 12');
+      expect(result.nodes.single.parentId, office);
+      expect(result.nodes.single.roomTypeId, account);
+      expect(result.hasNext, isFalse);
+      expect(result.hasPrevious, isTrue);
+      expect(() => result.nodes.clear(), throwsUnsupportedError);
+
+      // Detail's same-ID compatibility fallback must not apply to a graph.
+      reply({...page, 'id': home});
+      await expectLater(read(), throwsA(Problem.contract));
+      binding = office;
+      reply(page);
+      await expectLater(read(), throwsA(Problem.contract));
+      for (final patch in <Json>[
+        {'root_id': home},
+        {'root_id': 3},
+        {'offset': 0},
+        {'offset': 50.0},
+        {'limit': 25},
+        {
+          'items': [room, room],
+        },
+        {'items': null},
+        for (final invalid in <Json>[
+          {'id': 'bad'},
+          {'parent_id': personal},
+          {'room_type_id': false},
+          {'version': 0},
+          {'state': 'redacted'},
+          {'name': {}},
+          {'kind': 'STAFF'},
+        ])
+          {
+            'items': [
+              {...room, ...invalid},
+            ],
+          },
+      ]) {
+        binding = home;
+        reply({...page, ...patch});
+        await expectLater(read(), throwsA(Problem.contract));
+      }
+      final count = calls.length;
+      for (final offset in [-50, 1, 100050]) {
+        await expectLater(
+          api.inventory(session, details, offset: offset),
+          throwsA(Problem.invalid),
+        );
+      }
+      await expectLater(
+        api.inventory(FakeApi().session(), details, offset: 0),
+        throwsA(Problem.denied),
+      );
+      expect(calls, hasLength(count));
     },
   );
 
