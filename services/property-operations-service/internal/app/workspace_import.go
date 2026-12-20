@@ -13,6 +13,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"github.com/go-chi/chi/v5"
 )
@@ -29,9 +30,13 @@ type verifiedCase struct {
 	} `json:"subject"`
 }
 
-type caseReader func(context.Context, ids.ID) (verifiedCase, error)
+type caseReader func(ctx context.Context, caseID, sourceAccount, organization ids.ID) (verifiedCase, error)
 
 func loadCaseReader(l *config.Loader, origin platform.Service) (caseReader, error) {
+	domain, known := platform.DomainForService(origin)
+	if !known || domain != platform.DomainIndividualOwner && domain != platform.DomainBusinessOperations {
+		return nil, errors.New("verification reader requires a Property Operations source")
+	}
 	endpoint := l.String("VERIFICATION_SERVICE_URL", "")
 	if endpoint == "" {
 		return nil, nil
@@ -44,7 +49,17 @@ func loadCaseReader(l *config.Loader, origin platform.Service) (caseReader, erro
 	if err != nil {
 		return nil, err
 	}
-	return func(ctx context.Context, id ids.ID) (verifiedCase, error) {
+	return func(ctx context.Context, id, sourceAccount, organization ids.ID) (verifiedCase, error) {
+		if id.ValidateV7() != nil || sourceAccount.ValidateV7() != nil ||
+			domain == platform.DomainIndividualOwner && !organization.IsZero() ||
+			domain == platform.DomainBusinessOperations && organization.ValidateV7() != nil {
+			return verifiedCase{}, authority.ErrUnavailable
+		}
+		// The candidate was resolved from a live origin binding. Verification
+		// requires that original actor, with the original organisation scope.
+		ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(domain), ID: sourceAccount})
+		ctx = requestcontext.WithOrganization(ctx, organization)
+
 		var out struct {
 			Data verifiedCase `json:"data"`
 		}
@@ -117,7 +132,7 @@ func (s API) importWorkspace(ctx context.Context, session authority.Session, ori
 	if err != nil {
 		return authority.Workspace{}, err
 	}
-	verified, err := read(ctx, c.Verification)
+	verified, err := read(ctx, c.Verification, c.SourceAccount, c.Organization)
 	if err != nil {
 		return authority.Workspace{}, apperrors.Unavailable("Authoritative verification is unavailable.")
 	}
@@ -162,7 +177,7 @@ func propertyImporter(s API, personal, enterprise caseReader) http.HandlerFunc {
 		}
 		c, err := s.store.PropertyCandidate(r.Context(), session, workspace, in.PropertyID, in.Origin)
 		if err == nil {
-			verified, readErr := read(r.Context(), c.Verification)
+			verified, readErr := read(r.Context(), c.Verification, c.SourceAccount, c.Organization)
 			if readErr != nil {
 				err = apperrors.Unavailable("Authoritative verification is unavailable.")
 			} else if verified.ID != c.Verification || verified.Status != "VERIFIED" || verified.Type != "PROPERTY_AUTHORITY" ||

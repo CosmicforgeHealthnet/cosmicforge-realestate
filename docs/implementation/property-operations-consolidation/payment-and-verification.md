@@ -73,3 +73,9 @@ The following tests exercise the boundaries using temporary databases, signed lo
 | Unknown outcomes and recovery | `TestRoutingAndUnknownOutcomeNeverRecharges`, `TestLifecyclePayoutUnknownReservationReadbackAndRace`, `TestRefundUnknownPartialCapsAndSingleSubmission` |
 | Verification | `TestPropertyOriginCaseIsolation`, `TestVerificationRejectsHostDelegationBeforeIdempotency`, `TestCallerAllowList`, `TestEvidenceValidationCrossServiceCall`, `TestFinancialAttestationFollowsTheVerification`, `TestExpiryAndReverify`, `TestPublicEndpointsOnlyViaGatewayForOwnSubject`, `TestOperatingCapacityTypeBoundToCapacityCode` |
 | Private records | `TestPropertyOriginMediaIsolation`, `TestAccessPolicyChange`, `TestAccessControl`, `TestCaseEvidenceAccess`, `TestPublicUploadViaGateway`, `TestPropertyOriginRecipientIsolation`, `TestRecipientIsolationAndCallerPolicy` |
+
+## Canonical import readback
+
+The signed staff rehearsal reproduced HTTP 503 at the canonical workspace import. The local Verification API returned 403 because its original-origin endpoint received a canonical actor. Workspace and property import now sign the read with the source account and organisation derived from the verified origin session. The source case must still match the exact subject and evidence before the import transaction rechecks the local binding. Verification's original caller and domain checks remain active.
+
+`TestVerifiedCaseReaderSignsExactOriginActor` passed both source cases. It verified the outgoing signature, exact source actor and organisation, request correlation and the case path, and rejected invalid source organisation shapes. Log SHA-256 `eedfcbece1df2e434d9a71fff8e97ca0c4718d40168092f343007d9e7d5b3feb`.

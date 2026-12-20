@@ -8,6 +8,18 @@
 | Origin and workspace isolation | The Go module covered exact audience and issuer, fresh MFA, quarantined conflicts, optional enrollment with no grants, refresh reuse, and live revocation. Independently signed mobile and gateway tests exercised both origins and denial after staff suspension. |
 | Counterpart safety | Focused tests covered scoped service identity, exact entity and appointment references, current verification, original financial policy, no fallback on missing evidence, and separate private media and notification access. |
 
-The timings are elapsed wall time for individual loopback runs on the development machine. Test data, signed identities and providers were disposable. The successful local Windows process runs used `CF_E2E_NO_RACE=1`. The remaining stock-related and Provider contention scenarios, crew allocation, rental, role pause, other application contention and race-instrumented final process runs must retain independent evidence in the [journey register](requirement-regression-matrix.md).
+The timings are elapsed wall time for individual loopback runs on the development machine. Test data, signed identities and providers were disposable. The successful local Windows process runs used `CF_E2E_NO_RACE=1`. The four original Provider contention gates also passed in the Provider service integration package. Other application contention and race-instrumented final process checks remain in the [journey register](requirement-regression-matrix.md).
 
 [Core suite and limits](core-test-rehearsal.md) · [Real process results](process-compatibility-rehearsal.md)
+
+
+## Original Provider contention gates
+
+| Scenario and named test | Measured local result |
+| --- | --- |
+| Stock, `TestMultiSellerCommitments` | 100 requests in 1.7954331 s. One returned 200 and 99 returned 409. |
+| Crew, `TestCompanyFieldTeams` | 100 requests in 295.8395 ms. One returned 201 and 99 returned 409. |
+| Rental, `TestRentalReservationContention` | 100 requests in 1.6578923 s. One returned 200 and 99 returned 409. |
+| Role pause, `TestMultiSellerCommitments` | All 100 attempts blocked, including eight confirmed in flight. No reservation or stock movement. |
+
+These integration tests passed against real disposable PostgreSQL in 33.397 seconds for the package. Log SHA-256 `8d41b18c77e15a8c340dce139ad7362ed4b4ef49cfb9188446b7d46c4887fad4`.

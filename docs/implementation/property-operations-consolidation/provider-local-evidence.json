@@ -51,6 +51,15 @@
         "TestProfessionalAppointmentDueDiligence": "services/individual-owner-service/tests/integration/maintenance_test.go",
         "TestResidentVisitAuthority": "services/individual-owner-service/tests/integration/resident_visits_test.go"
       }
+    },
+    {
+      "id": "provider-contention",
+      "artifact": "security-and-load-results.md",
+      "tests": {
+        "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
+        "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
+        "TestRentalReservationContention": "services/vendor-artisan-service/tests/integration/rentals_test.go"
+      }
     }
   ]
 }
