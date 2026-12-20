@@ -168,6 +168,11 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 	if resp.StatusCode != 200 || !bytes.HasPrefix(body, []byte("%PDF")) {
 		t.Fatalf("report download: %d %q", resp.StatusCode, body[:min(len(body), 40)])
 	}
+	if consolidatePropertyOperations() {
+		t.Run("co_owner_consent_blocks_title_transfer", func(t *testing.T) {
+			p.verifyTitleConsent(t, tok, prop.ID)
+		})
+	}
 }
 
 // verifyPersonalWorkspace adopts the verified identity and deed from the
@@ -295,5 +300,59 @@ func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sou
 	original := dataOf[detail](t, call(tok, "GET", "/api/v1/owner/properties/"+sourceID.String(), nil, 200))
 	if original.ID != sourceID || original.Title != "Journey home" || dataOf[detail](t, alias) != original {
 		t.Fatal("legacy property identity changed")
+	}
+}
+
+func (p *platformEnv) verifyTitleConsent(t *testing.T, ownerToken string, property ids.ID) {
+	t.Helper()
+	previous := p.t
+	p.t = t
+	defer func() { p.t = previous }()
+	coOwner, _ := p.activeOwner(t)
+	representative, _ := p.activeOwner(t)
+	propertyPath := "/api/v1/owner/properties/" + property.String()
+	invite := func(token, role string, fields map[string]any) string {
+		t.Helper()
+		account := p.checked(p.asUser(token, "GET", "/api/v1/owner/me", nil, ""), 200)
+		email := account["email"].(string)
+		fields["email"], fields["party_role"], fields["display_name"] = email, role, "Title review fixture"
+		party := p.checked(p.asUser(ownerToken, "POST", propertyPath+"/co-owners", fields, ids.New().String()), 201)
+		p.checked(p.asUser(token, "POST", "/api/v1/owner/co-owner-invitations/"+idOf(party)+"/accept", nil, ids.New().String()), 200)
+		view := p.checked(p.asUser(token, "GET", propertyPath, nil, ""), 200)
+		if view["my_role"] != role {
+			t.Fatalf("expected %s on the original property", role)
+		}
+		return email
+	}
+	invite(coOwner, "CO_OWNER", map[string]any{"share_bps": 4000})
+	email := invite(representative, "AUTHORIZED_REPRESENTATIVE", map[string]any{
+		"valid_until": time.Now().UTC().Add(24 * time.Hour), "capabilities": []string{"property.view"},
+	})
+	transfer := map[string]string{"case_type": "TRANSFER", "to_email": email, "reason": "Verify source ownership consent"}
+	transferRequest := func(token string) response {
+		return p.asUser(token, "POST", propertyPath+"/ownership-transfer", transfer, ids.New().String())
+	}
+	if r := transferRequest(representative); r.status != 403 {
+		t.Fatalf("view-only representative transfer returned %d, want 403", r.status)
+	}
+	if r := transferRequest(ownerToken); r.status != 422 || !strings.Contains(string(r.body), "PROPERTY_AUTHORITY_UNVERIFIED") {
+		t.Fatalf("ownership change did not invalidate authority: %d", r.status)
+	}
+	p.checked(p.asUser(ownerToken, "POST", propertyPath+"/verification", nil, ids.New().String()), 200)
+	testkit.Eventually(t, 45*time.Second, func() bool {
+		var view struct{ Primary struct{ Status string } }
+		r := p.asUser(ownerToken, "GET", propertyPath+"/ownership", nil, "")
+		if r.status != 200 {
+			return false
+		}
+		r.data(t, &view)
+		return view.Primary.Status == "VERIFIED"
+	}, "title authority did not reverify after adding a co-owner")
+	if r := transferRequest(ownerToken); r.status != 409 || !strings.Contains(string(r.body), "CO_OWNER_CONSENT_REQUIRED") {
+		t.Fatalf("owner transfer without consent returned %d, want consent conflict", r.status)
+	}
+	view := p.checked(p.asUser(ownerToken, "GET", propertyPath, nil, ""), 200)
+	if view["status"] != "ACTIVE" {
+		t.Fatal("denied transfer changed the property state")
 	}
 }

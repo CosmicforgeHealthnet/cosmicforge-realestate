@@ -252,6 +252,14 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 		if booking["status"] != "CHECKED_OUT" && booking["status"] != "COMPLETED" {
 			p.t.Fatal("stay completion lost")
 		}
+		if consolidatePropertyOperations() {
+			p.t.Run("concurrent_reservation_and_guest_cancellation", func(t *testing.T) {
+				parent := p.t
+				p.t = t
+				defer func() { p.t = parent }()
+				p.raceOwnerShortlet(t, tok, lid, now)
+			})
+		}
 	})
 	var n int
 	if err := p.ownerDB.Pool.QueryRow(context.Background(), `SELECT count(*) FROM audit_events WHERE action='tenancy.move_in' AND actor_id=$1`, ownerID).Scan(&n); err != nil || (tenancyID != "" && n != 1) {

@@ -604,8 +604,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 247
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations Owner consent and company authorization",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -614,10 +614,12 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestCanonicalMaintenanceOriginFixture",
-        "TestCoOwnersConsentAndGuardedTransfer"
+        "TestCoOwnersConsentAndGuardedTransfer",
+        "TestOwnerFunctionalJourneyWithRealServices/co_owner_consent_blocks_title_transfer"
       ],
       "negative_tests": [
-        "TestCoOwnersConsentAndGuardedTransfer"
+        "TestCoOwnersConsentAndGuardedTransfer",
+        "TestOwnerFunctionalJourneyWithRealServices/co_owner_consent_blocks_title_transfer"
       ],
       "evidence": [
         {
@@ -627,6 +629,10 @@
         {
           "artifact": "core-test-rehearsal.md",
           "result": "The exact original test ran on PostgreSQL in the retained Owner module. Verified co-owner acceptance, immutable consent, representative capability restriction, refusal before consent and scoped transfer readback passed."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real signed co-owner and personal representative invitations passed. The representative was denied title transfer, the old title became invalid when co-ownership changed, and a fresh verified title still required actual co-owner consent. The original signed test separately checked consent immutability and guarded transfer readback. The Business representative and corporate authority were exercised independently."
         }
       ]
     },
@@ -763,11 +769,13 @@
         "TestShortletBookingRaceApprovalStayAndDamageClaim",
         "TestShortletPlatformPaymentRefundsAndHoldExpiry",
         "TestShortletPropertyClockAndAccessWindow",
-        "TestShortletExternalCalendarSync"
+        "TestShortletExternalCalendarSync",
+        "TestOwnerFunctionalJourneyWithRealServices/14_4_shortlet_hold_stay_access_turnover_completion/concurrent_reservation_and_guest_cancellation"
       ],
       "negative_tests": [
         "TestShortletBookingRaceApprovalStayAndDamageClaim",
-        "TestShortletPlatformPaymentRefundsAndHoldExpiry"
+        "TestShortletPlatformPaymentRefundsAndHoldExpiry",
+        "TestOwnerFunctionalJourneyWithRealServices/14_4_shortlet_hold_stay_access_turnover_completion/concurrent_reservation_and_guest_cancellation"
       ],
       "evidence": [
         {
@@ -777,6 +785,10 @@
         {
           "artifact": "core-test-rehearsal.md",
           "result": "The exact four original shortlet tests passed in the retained Owner module. They exercised overlap conflict, platform payment/refund and hold expiry, access windows, damage handling and external calendar sync with isolated Payment and calendar doubles."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Two signed Marketplace guests raced the real Owner booking process. One held the dates, the other received the availability conflict. Only the winning guest could cancel and the dates reopened. This process case used off-platform collection. Real Owner-to-Payment collection and refund verification remains open."
         }
       ]
     },

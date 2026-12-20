@@ -27,7 +27,7 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Notification | Original Owner OTP and the Business employee invitation were delivered by the real local Notification worker to the isolated SMTP capture. |
 | Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and the disabled topology review passed. |
 
-The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, fifteen meet their local completion checks and 31 have partial evidence. The Provider mapping still requires exact final-SHA certification.
+The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, sixteen meet their local completion checks and 30 have partial evidence. The Provider mapping still requires exact final-SHA certification.
 
 ## Completion gates
 
