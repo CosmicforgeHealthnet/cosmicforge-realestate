@@ -74,3 +74,7 @@ The extended fixture passed on Windows from 11:28:10 to 11:29:44 CET using the c
 This checks SQL privileges, lease selection and real broker replay on synthetic data. The lease-extension attempt is a direct SQL probe. It does not simulate a running legacy publisher or a production broker credential handoff.
 
 The LF-normalized fixture SHA-256 was `275481e3f689aaa594510274ca7a6a6d79113f84e893acb4089f872dc8b34a49`. The fence SQL retained its earlier hash. The local redacted output `worker-lease-handover.log` had SHA-256 `46247C146F78BA16A3F23EDBABD7C12BDCBF6AFAA61B74F78B4116EB15F77C2E`.
+
+## Recovery with the retained Business permissions
+
+The final local PostgreSQL 18 drill restored 409 rows across 16 batches, recovered both injected interruptions and replayed zero batches. The restricted target worker preserved the original leases and recovered both JetStream streams after restart. Once a target write committed, the drill fenced both writers and recovered from the latest target snapshot. Canonical migration 7 and all 99 origin migrations were present. The raw local rehearsal log had SHA-256 `cc5ca5679f121d69149c5149028c51729cd19c516cf2c43ccf44133030cb0866`.
