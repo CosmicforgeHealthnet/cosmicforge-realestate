@@ -2013,7 +2013,9 @@
       "negative_tests": [
         "TestBusinessProjectCertifiedMilestone",
         "TestBusinessProjectHandover",
-        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant"
+        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant",
+        "TestProjectMaterialCompletion/matched_batches_cannot_issue_managed_payment_invoices",
+        "TestCompanyFieldTeams/inspected_trade_cannot_create_direct_customer_earnings"
       ],
       "evidence": [
         {
@@ -2023,6 +2025,10 @@
         {
           "artifact": "test-and-certification-report.md",
           "result": "The retained Business integration verified the exact approved development and independently certified milestone on a property-bound handover, denied mismatched scope and stale revisions, and preserved the original payment boundary on replay. Actual accepted material and trade Payments for that same project remain pending. Raw log SHA-256 e5299ced7ba01e976dd9ac3190a82fd21384d50f3f5f1d4481afbeec389aea05."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Exact matched project material invoices and an accepted trade visit cannot initiate unrelated managed or direct-customer collections. The ordinary managed delivery and trade milestone still passed. Four focused signed Provider cases passed. Raw log SHA-256 1b496a2c46bf5ada207ad2cd30df67565a578d6c3b31eac314e8fa00e93de52c."
         }
       ]
     },

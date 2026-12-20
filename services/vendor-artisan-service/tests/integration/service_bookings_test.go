@@ -212,7 +212,10 @@ func exerciseVisitModel(t *testing.T, urgent, team, recurringCrew, trade, compen
 			t.Fatal(err)
 		}
 		rt.Cfg.Loader = config.New()
-		if !team {
+		// A completed project trade must reach the actual payment eligibility
+		// check. Keep verification-only worker and roster scenarios isolated.
+		projectTrade := team && !recurringCrew && !compensation && !rostered
+		if !team || projectTrade {
 			return usecases.New(rt)
 		}
 		return usecases.NewWithVerification(rt, client)

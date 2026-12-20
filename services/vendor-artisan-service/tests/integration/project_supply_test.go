@@ -79,6 +79,15 @@ func exerciseSupplyProject(t *testing.T, complete bool, conflicts ...bool) {
 		lines = append(lines, domainkit.ProjectLine{ID: ids.New(), Type: furniture.Type, Kind: "MATERIAL", Unit: furniture.Unit, Specification: furniture.Title, Quantity: "1", Ceiling: 100, InvoiceRequired: true})
 	}
 	p, changed := projectFixture(t, lines...)
+	var finance []http.Handler
+	if complete {
+		// Configure the payment client so that a missing integration cannot mask
+		// an incorrectly authorized collection from a project purchase order.
+		finance = append(finance, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			t.Error("project matching invoked a payment or earnings endpoint")
+			w.WriteHeader(http.StatusForbidden)
+		}))
+	}
 	exerciseSupplierCatalogue(t, func(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {
 		ctx := t.Context()
 		expect := func(r domaintest.Response, want int) map[string]any {
@@ -270,6 +279,44 @@ func exerciseSupplyProject(t *testing.T, complete bool, conflicts ...bool) {
 			if len(lineOutcome["invoice_matches"].([]any)) != 2 || result["supply_total_minor"] != float64(100100) || lineOutcome["consumed"] != "995" || lineOutcome["waste"] != "5" || lineOutcome["received_orders"] != float64(2) {
 				t.Fatal(result)
 			}
+			t.Run("matched_batches_cannot_issue_managed_payment_invoices", func(t *testing.T) {
+				for _, batch := range []struct {
+					seller     ids.ID
+					order      string
+					invoice    map[string]any
+					qty, gross int
+				}{{owner, order, firstInvoice, 600, 60000}, {other, undelivered, secondInvoice, 400, 40000}} {
+					var current int64
+					err := k.RT.Pool.QueryRow(ctx, `SELECT o.version
+ FROM project_supply_orders o JOIN project_supply_offers b ON b.id=o.offer_id
+ JOIN project_supply_requests r ON r.id=b.request_id
+ JOIN project_supplier_invoices i ON i.order_id=o.id AND i.seller=b.seller
+ JOIN project_invoice_matches m ON m.invoice_id=i.id AND m.principal=r.contractor
+ WHERE r.contract_id=$1 AND r.grant_id=$2 AND r.digest=$3 AND r.line_id=$4 AND r.id=$5
+ AND o.id=$6 AND i.id=$7 AND i.digest=$8 AND b.seller=$9 AND i.quantity=$10 AND i.amount=$11
+ AND o.received=i.quantity AND b.qty=i.quantity AND b.amount=i.amount AND length(m.receipt_digest)=64`,
+						p.Grant.Contract, p.Grant.ID, p.Digest, item.ID, id, batch.order, batch.invoice["invoice_id"], batch.invoice["digest"], batch.seller, batch.qty, batch.gross).Scan(&current)
+					if err != nil {
+						t.Fatalf("unmatched project batch: %v", err)
+					}
+					session := ids.New()
+					if _, err = k.RT.Pool.Exec(ctx, `INSERT INTO auth_sessions(id,account_id,created_at,last_refreshed_at,expires_at,provider_step_up_at)
+ VALUES($1,$2,now(),now(),now()+interval '1 hour',now())`, session, batch.seller); err != nil {
+						t.Fatal(err)
+					}
+					for _, ref := range []string{batch.order, batch.invoice["invoice_id"].(string)} {
+						path := "/vendor/managed-supply/" + ref + "/invoice"
+						denied := k.ActorSession(batch.seller, session, "POST", path, ids.New().String(), map[string]int64{"version": current})
+						if denied.Status != 409 || !strings.Contains(string(denied.Raw), "SUPPLY_CHANGED") {
+							t.Fatalf("project batch treated as accepted managed order: HTTP %d %s", denied.Status, denied.Raw)
+						}
+					}
+				}
+				var count int
+				if err := k.RT.Pool.QueryRow(ctx, "SELECT count(*) FROM managed_supply_invoices").Scan(&count); err != nil || count != 0 {
+					t.Fatalf("unexpected managed payment invoice count %d: %v", count, err)
+				}
+			})
 			return
 		}
 		if _, e := k.RT.Pool.Exec(ctx, "UPDATE vendor_stock_reservations SET expires_at=now()-interval '1 second' WHERE id=(SELECT reservation_id FROM project_supply_orders WHERE id=$1)", undelivered); e != nil {
@@ -289,5 +336,5 @@ func exerciseSupplyProject(t *testing.T, complete bool, conflicts ...bool) {
 		if expect(k.Actor(owner, "GET", "/vendor/inventory/"+lot.String()+"/reconciliation", "", nil), 200)["balanced"] != true {
 			t.Fatal("unbalanced")
 		}
-	}, furniture)
+	}, furniture, finance...)
 }

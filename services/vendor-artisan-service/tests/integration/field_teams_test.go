@@ -543,5 +543,26 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	if evidence["booking_id"] != tradeBooking || evidence["evidence_digest"] != report.Digest {
 		t.Fatal(final)
 	}
+	t.Run("inspected_trade_cannot_create_direct_customer_earnings", func(t *testing.T) {
+		// Use the accepted version and the stepped-up owner. The inspector's
+		// acceptance is evidence for the source, not a buyer's payment consent.
+		var version int64
+		err := k.RT.Pool.QueryRow(ctx, `SELECT b.version FROM project_supply_requests p
+ JOIN artisan_job_requests j ON j.id=p.job_id JOIN artisan_service_bookings b ON b.id=j.booking_id
+ WHERE p.contract_id=$1 AND p.grant_id=$2 AND p.digest=$3 AND p.line_id=$4 AND p.inspector=$5
+ AND p.kind='TRADE' AND b.id=$6 AND b.visit_state='COMPLETED' AND b.report_digest=$7`,
+			plan.Grant.Contract, plan.Grant.ID, plan.Digest, plan.Lines[0].ID, inspector, tradeBooking, report.Digest).Scan(&version)
+		if err != nil {
+			t.Fatalf("missing accepted project trade: %v", err)
+		}
+		denied := manage("/artisan/bookings/"+tradeBooking+"/earnings", map[string]int64{"version": version})
+		if denied.Status != 409 || !strings.Contains(string(denied.Raw), "BOOKING_PAYMENT_CHANGED") {
+			t.Fatalf("project booking treated as direct payment: HTTP %d %s", denied.Status, denied.Raw)
+		}
+		var charged bool
+		if err = k.RT.Pool.QueryRow(ctx, "SELECT EXISTS(SELECT FROM artisan_booking_payments WHERE booking_id=$1)", tradeBooking).Scan(&charged); err != nil || charged {
+			t.Fatalf("unexpected project booking earnings %v: %v", charged, err)
+		}
+	})
 
 }
