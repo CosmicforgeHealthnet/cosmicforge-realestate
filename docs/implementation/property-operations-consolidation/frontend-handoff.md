@@ -19,7 +19,7 @@ flutter --no-version-check test --no-pub --concurrency=1 --reporter=expanded
 | [Gateway](../../../apps/property-operations/mobile/test/gateway_test.dart) | 17 | Real HTTP client with scripted loopback replies, including both source credential formats and revoked or misbound responses |
 | [Session controller](../../../apps/property-operations/mobile/test/session_controller_test.dart) | 26 | In-memory API substitute, state transitions, conflicts, revocation, expired tokens and isolation |
 
-The 11 staff-entry tests use synthetic sessions and loopback HTTP responses. They check separate invitation requests for new and existing members, rejected and stale receipts, fresh authentication, authenticator setup, one-time code handling, membership changes and refusal of representative-only property import. The separate signed journey below exercises the Flutter API client with a real invitation for a new employee. Existing-account acceptance is covered by loopback and UI tests only.
+The 11 staff-entry tests use synthetic sessions and loopback HTTP responses. They check separate invitation requests for new and existing members, rejected and stale receipts, fresh authentication, authenticator setup, one-time code handling, membership changes and refusal of representative-only property import. The separate signed journeys below exercise the Flutter API client with real invitations. They include both provisional account activation and acceptance by the same employee after the account became active.
 
 The signed Business, Owner and invited staff rehearsals below run separately. The count of 52 excludes these process checks.
 
@@ -57,6 +57,17 @@ python -B -X utf8 scripts/operations/property_operations/staff_mobile_fixture.py
 4. The representative suspended the membership through Business. The employee’s previous property request and workspace selection immediately lost access.
 
 **Verification fixture boundary.** Business created the original verification case through its API. The test assigned that matching disposable case a `VERIFIED` decision with a one-hour expiry in the local Verification database. Business refreshed the result through its signed API. Workspace adoption independently required the signed source identity and organisation on readback. The fixture inserted no accounts, sessions, invitations, MFA records, memberships or grants directly. It does not certify external delivery, real KYB review or a physical device.
+
+**Two-company staff check passed on 20 December 2026.** This optional extension keeps the same fixture boundary. It issues separate invitations from two Business representatives to one employee. Each temporary Business case receives its own synthetic KYB decision. Run it at the repository root.
+
+```powershell
+python -B -X utf8 scripts/operations/property_operations/staff_mobile_fixture.py --multiple-companies --pg-bin "C:\Program Files\PostgreSQL\18\bin"
+```
+
+- Business refused selection of the second company while its invitation was pending. The employee accepted with an unscoped, MFA-verified Business sign-in and signed in again. Both active memberships appeared in the source chooser. The fixture used three one-time recovery codes for three fresh employee logins.
+- The [branch checks](../../../apps/property-operations/mobile/tool/staff_scope_checks.dart) called the original Business routes with the second company’s bearer. The assigned `hierarchy:read` branch was the only listed branch. Its detail returned 200, a sibling returned 403, a branch in the first company returned 404 and creating a branch returned 403. These are signed authorization tests. Branch administration has no interactive mobile screen.
+- Each company had its own selected Business session and canonical exchange for the same account. Each listed only its own workspace. In both directions an attempt to switch using the other company’s workspace returned 404. Reading the other company’s property list returned 403. The account held only `STAFF` memberships.
+- The first representative’s suspension blocked that session immediately. The second remained usable until logout, then lost access to both properties and the workspace list.
 
 ## What to open
 

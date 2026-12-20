@@ -90,22 +90,38 @@ def request(port, route, bearer, body=None, *, status=200, method='POST', canoni
         connection.close()
 
 
-def invite(port, mailbox):
-    account, org, owner = mobile.setup_source(port)
+def invite(port, mailbox, *, branch_reader=False, foreign_branch=False):
+    account, org, owner = mobile.setup_source(
+        port, organisation_name='Branch fixture' if branch_reader else 'Local mobile fixture')
     login = mobile.post(port, 'login', {
         'email': owner['EMAIL'], 'password': owner['PASSWORD'], 'organisation_id': str(org),
     })
     proof = mobile.post(port, 'mfa/verify', {
         'mfa_token': login['mfa_token'], 'code': owner['CODE'], 'recovery': True,
     })['access_token']
-    roles = request(port, '/roles', proof, method='GET')['items']
-    options = [r for r in roles if 'maintenance:read' in (r['capabilities'] or [])]
-    role = UUID(min(options, key=lambda r: len(r['capabilities']))['role_id'])
+    branches = []
+    if foreign_branch:
+        foreign = request(port, '/branches', proof, {'name': 'Original company'}, status=201)
+        branches.append(str(UUID(foreign['id'])))
+    if branch_reader:
+        for name in ('Assigned branch', 'Other branch'):
+            branch = request(port, '/branches', proof, {'name': name}, status=201)
+            branches.append(str(UUID(branch['id'])))
+        role = UUID(request(port, '/roles', proof, {
+            'name': 'Branch reader', 'capabilities': ['hierarchy:read'],
+        }, status=201)['role_id'])
+        scope = {'scope_kind': 'BRANCH', 'scope_id': branches[0]}
+        capability = 'hierarchy:read'
+    else:
+        roles = request(port, '/roles', proof, method='GET')['items']
+        options = [r for r in roles if 'maintenance:read' in (r['capabilities'] or [])]
+        role = UUID(min(options, key=lambda r: len(r['capabilities']))['role_id'])
+        scope = {'scope_kind': 'COMPANY', 'scope_id': str(org)}
+        capability = 'maintenance:read'
     receipt = request(port, '/staff', proof, {
-        'email': mailbox.recipient, 'role_id': str(role), 'kind': 'EMPLOYEE',
-        'grants': [{'capability': 'maintenance:read', 'scope_kind': 'COMPANY',
-                    'scope_id': str(org), 'inherit': True}],
-        'reason': 'Local read-only maintenance staff rehearsal',
+        'email': mailbox.recipient, 'role_id': str(role), 'kind': 'EMPLOYEE', **scope,
+        'grants': [{'capability': capability, **scope, 'inherit': True}],
+        'reason': 'Local read-only staff rehearsal',
     }, status=201)
     if (receipt['status'] != 'INVITED' or receipt['notification_status'] != 'QUEUED'
             or account == UUID(receipt['account_id'])):
@@ -115,12 +131,13 @@ def invite(port, mailbox):
     except queue.Empty:
         raise RuntimeError('No Business invitation reached the private SMTP recipient') from None
     print('Received real staff invitation through loopback Notification', flush=True)
-    return org, proof, UUID(receipt['staff_id']), role, invitation
+    return org, proof, UUID(receipt['staff_id']), role, invitation, UUID(receipt['account_id']), branches
 
 
-def verify_business(db, port, proof, org):
+def verify_business(db, port, proof, org, *, second=False):
     request(port, '/organisation', proof, {
-        'version': 1, 'registered_name': 'Local mobile fixture Ltd', 'registration_number': 'RC1234567',
+        'version': 1, 'registered_name': 'Branch fixture Ltd' if second else 'Local mobile fixture Ltd',
+        'registration_number': 'RC7654321' if second else 'RC1234567',
         'jurisdiction': 'NG',
     }, method='PATCH')
     case = request(port, '/organisation/verification', proof, {}, status=202)
@@ -144,19 +161,19 @@ def verify_business(db, port, proof, org):
     print('Business refreshed a synthetic KYB decision using the real Verification API', flush=True)
 
 
-def adopt(db, port, proof):
+def adopt(db, port, proof, *, file='workspace'):
     session = request(port, '/auth/exchange', None,
                       {'origin': 'BUSINESS', 'access_token': proof, 'create_account': True}, canonical=True, paced=True)
     ws = request(port, '/workspaces/import-origin', session['access_token'], {'origin': 'BUSINESS'}, canonical=True)
     if ws['role'] != 'REPRESENTATIVE' or ws['kind'] != 'BUSINESS':
         raise RuntimeError('Workspace was not established by its verified representative')
     # Only the workspace UUID issued by the API crosses this barrier.
-    (db.base / 'mobile-checkpoints/workspace').write_text(str(UUID(ws['id'])), encoding='ascii')
+    (db.base / 'mobile-checkpoints' / file).write_text(str(UUID(ws['id'])), encoding='ascii')
 
 
-def suspend(db, port, proof, member, org, role):
-    # No code hashes or token values leave the database. Confirm exactly one
-    # consumed recovery code on the employee account behind the active session.
+def suspend(db, port, proof, member, org, role, logins):
+    # One consumed recovery code per fresh employee login. No code hashes or
+    # token values leave the database. The selected membership must still be live.
     matches = db.sql(fixture.TARGET, f"""SELECT count(*)
         FROM po_business.staff_memberships m
         JOIN po_business.business_mfa_methods a ON a.account_id=m.account_id AND a.status='ACTIVE'
@@ -168,9 +185,9 @@ def suspend(db, port, proof, member, org, role):
           AND b.account_id=m.account_id AND b.mfa_at IS NOT NULL AND b.revoked_at IS NULL
         WHERE m.id='{member}' AND active.role='STAFF' AND active.state='ACTIVE' AND m.status='ACTIVE'
           AND s.revoked_at IS NULL AND s.source_origin='BUSINESS' AND b.organisation_id=m.organisation_id;""")
-    if matches != '1':
-        raise RuntimeError('Expected one consumed recovery code in the signed staff session')
-    print('Verified one consumed recovery code on the active employee session', flush=True)
+    if matches != str(logins):
+        raise RuntimeError('Expected one consumed recovery code per signed employee login')
+    print(f'Verified {logins} consumed employee recovery codes for {logins} fresh logins', flush=True)
     current = request(port, f'/staff/{member}', proof, method='GET')
     if (current['status'] != 'ACTIVE' or current['kind'] != 'EMPLOYEE'
             or current['role_id'] != str(role) or current['staff_id'] != str(member)
@@ -189,19 +206,36 @@ def suspend(db, port, proof, member, org, role):
         raise RuntimeError('Original membership was not suspended')
 
 
-def run(runtime, mailbox):
+def run(runtime, mailbox, multiple):
     db = runtime['db']
     with mobile.mobile_gateway(runtime) as port:
-        org, proof, member, role, invitation = invite(port, mailbox)
+        org, proof, member, role, invitation, staff, original = invite(port, mailbox, foreign_branch=multiple)
         inputs = {'EMAIL': mailbox.recipient, 'PASSWORD': secrets.token_urlsafe(27) + 'z9#M',
                   'ORGANISATION': str(org), 'INVITATION': invitation}
-        result = mobile.run_checkpoints(mobile.flutter_env(port, inputs), db, 'tool/local_staff_test.dart', [
-            ('verification', lambda: verify_business(db, port, proof, org)),
-            ('representative', lambda: adopt(db, port, proof)),
-            ('suspend', lambda: suspend(db, port, proof, member, org, role)),
-        ])
-        for steps in re.findall(rb'PO_STAFF_LIMIT (confirm|login|recovery|select|exchange)', result.stdout):
+        steps = [('verification', lambda: verify_business(db, port, proof, org)),
+                 ('representative', lambda: adopt(db, port, proof))]
+        if multiple:
+            # Both representatives share loopback. Reserve the next two slots
+            # before six sensitive requests for the second company (10/min).
+            time.sleep(13)
+            other, rep, other_member, branch_role, token, employee, branches = invite(
+                port, mailbox, branch_reader=True)
+            if staff != employee or org == other or member == other_member or invitation == token:
+                raise RuntimeError('Invitations must bind one employee to distinct memberships')
+            inputs.update(SECOND=str(other), SECOND_INVITATION=token, BRANCH_ROLE=str(branch_role),
+                          BRANCH=branches[0], SIBLING=branches[1], FOREIGN=original[0])
+            def establish_other():
+                verify_business(db, port, rep, other, second=True)
+                adopt(db, port, rep, file='other')
+            steps.append(('other_representative', establish_other))
+        steps.append(('suspend', lambda: suspend(db, port, proof, member, org, role, 3 if multiple else 1)))
+        result = mobile.run_checkpoints(mobile.flutter_env(port, inputs), db, 'tool/local_staff_test.dart', steps)
+        for steps in re.findall(rb'PO_STAFF_LIMIT (accept|replay|enroll|confirm|login|recovery|select|exchange|logout)', result.stdout):
             print(f'Flutter observed HTTP 429 at {steps.decode()}. Waited before retry.', flush=True)
+        for action, code in re.findall(rb'PO_STAFF_BRANCH (self|list|read|sibling|foreign|write) ([1-5][0-9]{2})', result.stdout):
+            print(f'Business branch test {action.decode()} returned HTTP {code.decode()}', flush=True)
+        for action, code in re.findall(rb'PO_STAFF_CROSS (properties|switch) ([1-5][0-9]{2})', result.stdout):
+            print(f'Cross-company {action.decode()} returned HTTP {code.decode()}', flush=True)
         for status in re.findall(rb'PO_STAFF_IMPORT ([1-5][0-9]{2})', result.stdout):
             print(f'First staff import returned HTTP {status.decode()}', flush=True)
         for marker in re.findall(rb'PO_STAFF_CODE ([A-Z_]{1,32})', result.stdout):
@@ -228,7 +262,7 @@ def run(runtime, mailbox):
                 if err in {b'denied', b'contract', b'revoked', b'expired', b'unavailable', b'limited', b'conflict'}:
                     print(f'Flutter observed {err.decode()}', flush=True)
             phases = re.findall(rb'PO_STAFF_PHASE (accept|replay|verify|login|enroll|confirm|mfa|recovery|select|exchange|'
-                                rb'first|representative|join|scope|suspend|denied)', result.stdout)
+                                rb'first|representative|join|scope|suspend|denied|existing|companies|branch|cross|isolated|logout)', result.stdout)
             stage = phases[-1].decode() if phases else 'startup'
             raise RuntimeError(f'Staff mobile rehearsal failed at {stage}')
 
@@ -237,6 +271,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pg-bin', type=Path)
     parser.add_argument('--nats-bin', type=Path)
+    parser.add_argument('--multiple-companies', action='store_true',
+                        help='Also exercise existing-account admission and signed branch isolation')
     args = parser.parse_args()
     if not (mobile.MOBILE / '.dart_tool/package_config.json').is_file():
         parser.error('Resolve the mobile app dependencies offline first')
@@ -250,7 +286,10 @@ def main():
                     yield notify, verify
 
         with fixture.running(pg_bin=args.pg_bin, nats_bin=args.nats_bin, business_admission=services) as runtime:
-            run(runtime, mailbox)
+            run(runtime, mailbox, args.multiple_companies)
+    if args.multiple_companies:
+        print('Flutter passed two company memberships, branch filtering, sibling, foreign and write denials, '
+              'cross-workspace refusal, isolated suspension and logout revocation.', flush=True)
     print('Flutter passed staff acceptance, replay denial, MFA, denied first workspace, role-bound admission, '
           'and immediate suspension denial.', flush=True)
 

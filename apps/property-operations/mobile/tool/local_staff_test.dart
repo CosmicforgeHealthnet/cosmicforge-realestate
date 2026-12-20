@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixture_support.dart';
+import 'staff_scope_checks.dart';
 
 // Test authenticator using only the ephemeral enrollment key issued to this
 // disposable account. Keep it in memory and out of the parent process.
@@ -96,6 +97,9 @@ void main() {
     () async {
       final origin = Uri.tryParse(fixture('URL'));
       final email = fixture('EMAIL');
+      final multiple = Platform.environment.containsKey(
+        'PO_MOBILE_FIXTURE_SECOND',
+      );
       final organisation = fixture('ORGANISATION');
       if (origin == null ||
           origin.scheme != 'http' ||
@@ -120,39 +124,78 @@ void main() {
         password,
       );
       debugPrint('PO_STAFF_PHASE accept');
-      await api.acceptStaffInvite(invitation);
+      await _budget('accept', () => api.acceptStaffInvite(invitation));
       debugPrint('PO_STAFF_PHASE replay');
       await expectLater(
-        api.acceptStaffInvite(invitation),
+        _budget('replay', () => api.acceptStaffInvite(invitation)),
         throwsA(Problem.invitation),
       );
       debugPrint('PO_STAFF_PHASE verify');
       await transition('verification');
       debugPrint('PO_STAFF_PHASE login');
       final first =
-          await api.signIn(Origin.business, email, password) as OriginProof;
+          await _budget(
+                'login',
+                () => api.signIn(Origin.business, email, password),
+              )
+              as OriginProof;
       debugPrint('PO_STAFF_PHASE enroll');
-      final enrollment = await api.startAuthenticator(first, password);
+      final enrollment = await _budget(
+        'enroll',
+        () => api.startAuthenticator(first, password),
+      );
       debugPrint('PO_STAFF_PHASE confirm');
       final recovery = await _budget(
         'confirm',
         () => api.confirmAuthenticator(first, _authenticatorCode(enrollment)),
       );
+      var nextCode = 0;
+      Future<OriginProof> freshLogin() async {
+        final challenge =
+            await _budget(
+                  'login',
+                  () => api.signIn(Origin.business, email, password),
+                )
+                as Challenge;
+        final code = recovery[nextCode++];
+        return _budget(
+          'recovery',
+          () => api.verify(challenge, 'RECOVERY_CODE', code),
+        );
+      }
+
+      if (multiple) {
+        debugPrint('PO_STAFF_PHASE existing');
+        final accepting = await freshLogin();
+        await expectLater(
+          _budget(
+            'select',
+            () => api.selectOrganisation(accepting, fixture('SECOND')),
+          ),
+          throwsA(Problem.denied),
+        );
+        expect(
+          (await api.organisations(accepting)).single.id == organisation,
+          isTrue,
+        );
+        // The second invitation was issued to the same provisional account.
+        // It is now active. Only an unscoped, signed acceptance is permitted.
+        await _budget(
+          'accept',
+          () => api.acceptStaffInvite(
+            StaffInvite.existing(fixture('SECOND_INVITATION')),
+            existing: accepting,
+          ),
+        );
+      }
       debugPrint('PO_STAFF_PHASE mfa');
-      final login =
-          await _budget(
-                'login',
-                () => api.signIn(Origin.business, email, password),
-              )
-              as Challenge;
-      debugPrint('PO_STAFF_PHASE recovery');
-      final verified = await _budget(
-        'recovery',
-        () => api.verify(login, 'RECOVERY_CODE', recovery.first),
-      );
+      final verified = await freshLogin();
       debugPrint('PO_STAFF_PHASE select');
       final memberships = await api.organisations(verified);
-      expect(memberships.single.id == organisation, isTrue);
+      final companies = memberships.map((m) => m.id).toSet();
+      expect(companies.length, multiple ? 2 : 1);
+      expect(companies.contains(organisation), isTrue);
+      if (multiple) expect(companies.contains(fixture('SECOND')), isTrue);
       final bound = await _budget(
         'select',
         () => api.selectOrganisation(verified, organisation),
@@ -187,6 +230,57 @@ void main() {
       final selected = await api.switchTo(session, workspace.id);
       expect(selected.workspace.role, 'STAFF');
       expect(await api.properties(selected.session), isEmpty);
+      Selection? other;
+      if (multiple) {
+        debugPrint('PO_STAFF_PHASE companies');
+        await transition('other_representative');
+        final secondWorkspace = await File.fromUri(
+          Directory(fixture('CHECKPOINTS')).uri.resolve('other'),
+        ).readAsString();
+        expect(secondWorkspace != workspace.id, isTrue);
+
+        final secondary = await freshLogin();
+        final company = fixture('SECOND');
+        final proof = await _budget(
+          'select',
+          () => api.selectOrganisation(secondary, company),
+        );
+        debugPrint('PO_STAFF_PHASE branch');
+        await checkBranchAccess(origin, proof);
+
+        debugPrint('PO_STAFF_PHASE cross');
+        final independent = await _budget(
+          'exchange',
+          () => api.exchange(proof),
+        );
+        expect(independent.accountId == session.accountId, isTrue);
+        expect(independent.id != session.id, isTrue);
+        expect(await api.workspaces(independent), isEmpty);
+        final second = await api.importWorkspace(independent, Origin.business);
+        expect(second.role, 'STAFF');
+        expect(second.id == secondWorkspace, isTrue);
+        other = await api.switchTo(independent, second.id);
+        expect(other.workspace.role, 'STAFF');
+        expect(
+          (await api.workspaces(independent)).single.id == second.id,
+          isTrue,
+        );
+        expect(
+          (await api.workspaces(session)).single.id == workspace.id,
+          isTrue,
+        );
+        await expectLater(
+          api.switchTo(session, second.id),
+          throwsA(Problem.denied),
+        );
+        await expectLater(
+          api.switchTo(independent, workspace.id),
+          throwsA(Problem.denied),
+        );
+        expect(await api.properties(other.session), isEmpty);
+        await checkCrossScope(origin, selected, other.workspace);
+        await checkCrossScope(origin, other, selected.workspace);
+      }
       debugPrint('PO_STAFF_PHASE suspend');
       await transition('suspend');
       debugPrint('PO_STAFF_PHASE denied');
@@ -195,7 +289,20 @@ void main() {
       );
       await expectLater(api.properties(selected.session), denied);
       await expectLater(api.switchTo(session, workspace.id), denied);
+      if (other != null) {
+        debugPrint('PO_STAFF_PHASE isolated');
+        final remaining = other.session;
+        expect(
+          (await api.workspaces(remaining)).single.id == other.workspace.id,
+          isTrue,
+        );
+        expect(await api.properties(remaining), isEmpty);
+        debugPrint('PO_STAFF_PHASE logout');
+        await _budget('logout', () => api.logout(remaining));
+        await expectLater(api.properties(remaining), denied);
+        await expectLater(api.workspaces(remaining), denied);
+      }
     },
-    timeout: const Timeout(Duration(seconds: 120)),
+    timeout: const Timeout(Duration(seconds: 170)),
   );
 }

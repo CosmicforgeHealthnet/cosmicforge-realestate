@@ -64,6 +64,8 @@ python -B -X utf8 scripts/operations/property_operations/staff_mobile_fixture.py
 
 An organisation representative invites a new employee. The private SMTP recipient accepts only that fixture’s address. The Flutter test uses the real invitation, enrolls an authenticator and signs in with an issued recovery code. Staff cannot establish the organisation workspace. Admission as staff requires the representative to create it first. Suspension must immediately block the active session’s property requests and workspace selection.
 
+Pass `--multiple-companies` to extend this rehearsal with a second representative, an existing-account invitation and a branch reader. Both representatives establish their own verified workspaces. Independent employee logins check sibling and foreign branch denials, denied branch creation, company-bound lists and selection, isolated suspension and logout. Allow time for the Gateway’s shared loopback authentication limit.
+
 The only injected decision is a temporary verified status on the matching Business verification case. Both Business and Property Operations still require the signed Verification API. The fixture does not test external delivery, evidence review or approval by a real verification provider.
 
 See the [handoff](../../../docs/implementation/property-operations-consolidation/frontend-handoff.md) and [request map](../../../docs/implementation/property-operations-consolidation/screen-api-permission-matrix.md) for role, origin, verification and error handling details.

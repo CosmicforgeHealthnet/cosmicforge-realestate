@@ -501,11 +501,13 @@
         "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
         "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+      ],
       "evidence": [
         {
           "artifact": "core-test-rehearsal.md",
-          "result": "Signed workspace import and current origin membership passed. Person and company authority remain separate and consent-based source linking was verified. A complete mobile dual-workspace journey remains open."
+          "result": "Signed exchange and PostgreSQL import selected distinct personal and corporate workspaces on one explicitly linked canonical account. Owner-only, unscoped Business and revoked Business proofs denied company access. The mobile real-process dual-workspace journey remains open."
         }
       ]
     },
@@ -524,8 +526,12 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
+      "positive_tests": [
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+      ],
+      "negative_tests": [
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+      ],
       "evidence": [
         {
           "result": "Fresh verified origin link, conflict quarantine, token replay and source session revocation passed in PostgreSQL. Separate real recovery and operator review coverage remains open.",
@@ -540,24 +546,30 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 246
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations mobile and Business workforce",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
+      "positive_tests": [
+        "issued staff invitation requires MFA and an existing representative workspace",
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate"
+      ],
+      "negative_tests": [
+        "issued staff invitation requires MFA and an existing representative workspace",
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+      ],
       "evidence": [
         {
           "artifact": "frontend-handoff.md",
-          "result": "The Flutter client tests cover guided acceptance, new staff MFA setup, existing account acceptance and mandatory relogin, exact company and membership version, denial of property import and suspension. Earlier real-process sessions verify source membership readback, with first invitation delivery tracked separately."
+          "result": "The signed Flutter fixture ran with --multiple-companies against the real Gateway, Business, Verification and Notification processes. It verified two SMTP invitations, existing employee acceptance, fresh MFA, scoped branch read, sibling and foreign denial, forbidden branch creation, old-workspace rejection, suspension isolation and logout. Both KYB decisions were synthetic. Raw log SHA-256 20397a699c223f1e23ae6559e96a0391791828b34df655211e75263c60b9cf3f."
         },
         {
-          "artifact": "frontend-handoff.md",
-          "result": "The signed staff rehearsal passed actual SMTP invitation, fresh MFA with one consumed recovery code, staff bootstrap denial, representative workspace creation, exact source role and grants, and suspension denial. The complete multi-company and branch combinations remain separate."
+          "artifact": "core-test-rehearsal.md",
+          "result": "A verified change in representative updated each active canonical role exactly once. Canonical revocation blocked reimport."
         }
       ]
     },

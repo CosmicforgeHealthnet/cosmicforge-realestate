@@ -51,11 +51,11 @@ def post(port, endpoint, payload, bearer=None):
         conn.close()
 
 
-def setup_source(port):
+def setup_source(port, *, organisation_name='Local mobile fixture'):
     """Enroll a real synthetic TOTP method. Flutter then consumes one issued recovery code."""
     creds = {'email': f'mobile-{secrets.token_hex(8)}@fixture.invalid',
              'password': secrets.token_urlsafe(27) + 'a7!D'}
-    reg = post(port, 'register', creds | {'display_name': 'Fixture staff', 'organisation_name': 'Local mobile fixture'})
+    reg = post(port, 'register', creds | {'display_name': 'Fixture staff', 'organisation_name': organisation_name})
     session = post(port, 'login', creds)['tokens']['access_token']
     seed = post(port, 'mfa/enrol', {'password': creds['password'], 'kind': 'TOTP'}, session)['secret']
     totp = TOTP(base64.b32decode(seed), 6, hashes.SHA1(), 30)
