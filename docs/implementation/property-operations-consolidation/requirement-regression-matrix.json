@@ -651,11 +651,13 @@
         "TestPropertyListRequiresCurrentWorkspaceGrant",
         "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
         "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
-        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph"
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph",
+        "TestAdminPropertyMatchIsReviewOnly"
       ],
       "negative_tests": [
         "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
-        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
+        "TestAdminPropertyMatchIsReviewOnly"
       ],
       "evidence": [
         {
@@ -665,6 +667,10 @@
         {
           "artifact": "core-test-rehearsal.md",
           "result": "Canonical properties kept the same qualified IDs through a verified title renewal and a change of Business representative. Explicit revocation, expired independent grants and mismatched aliases stayed denied. Existing independent grants did not become source grants. The authorized cross-origin match review that would establish a true same-property equivalence remains open."
+        },
+        {
+          "artifact": "property-match-review.md",
+          "result": "The Admin decision binds one property pair, distinct title cases, specific comparison evidence and both versions to an immutable digest. Scoped intake, reviewer proposal, distinct supervisor approval with fresh MFA and signed decision readback passed in PostgreSQL. Property Operations comparison evidence and audited application of the decision remain open."
         }
       ]
     },

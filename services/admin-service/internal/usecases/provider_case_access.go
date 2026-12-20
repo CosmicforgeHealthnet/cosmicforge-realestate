@@ -9,7 +9,10 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func (c Case) privateProviderCase() bool {
+func (c Case) privateCase() bool {
+	if c.Kind == propertyMatch {
+		return true
+	}
 	if c.SourceService != string(platform.ArtisanService) {
 		return false
 	}
@@ -20,7 +23,7 @@ func (c Case) privateProviderCase() bool {
 // Keep private evidence, free text and rationales out of lists and replayable
 // staff command receipts. The originating service still sees its signed case.
 func (c Case) staffReceipt() Case {
-	if !c.privateProviderCase() {
+	if !c.privateCase() {
 		return c
 	}
 	return Case{ID: c.ID, Kind: c.Kind, SourceService: c.SourceService, SourceReference: c.SourceReference,
@@ -32,7 +35,7 @@ func (c Case) staffReceipt() Case {
 // The reviewer must claim this exact case first. A supervisor can inspect
 // a submitted proposal, then only its actual checker retains checker access.
 func (c Case) authorizeEvidence(ctx context.Context) error {
-	if !c.privateProviderCase() {
+	if !c.privateCase() {
 		return nil
 	}
 	a, ok := domainkit.AccountFrom(ctx)

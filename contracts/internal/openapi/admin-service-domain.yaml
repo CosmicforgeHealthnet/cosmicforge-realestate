@@ -8,7 +8,7 @@
   "paths": {
     "/internal/v1/cases": {
       "post": {
-        "summary": "Open a review case by source reference. Provider alone may submit PROVIDER_ELIGIBILITY with verification references , a nonfinancial ORDER_DISPUTE bound to a paid order, line and digest, or a PROVIDER_REMEDIATION bound to a confirmed report and corrected draft for independent verification.",
+        "summary": "Open a review case by source reference. Only undelegated property-operations-service may submit PROPERTY_MATCH for evidence review. It cannot open other kinds. The decision never merges records or transfers rights. Provider alone may submit PROVIDER_ELIGIBILITY with verification references , a nonfinancial ORDER_DISPUTE bound to a paid order, line and digest, or a PROVIDER_REMEDIATION bound to a confirmed report and corrected draft for independent verification.",
         "operationId": "internaladminPOST_cases",
         "security": [
           {
@@ -59,7 +59,7 @@
     },
     "/internal/v1/cases/by-source": {
       "get": {
-        "summary": "Authoritative case readback for the raising service (query: kind, reference).",
+        "summary": "Authoritative case readback for the raising service (query: kind, reference). PROPERTY_MATCH accepts only undelegated property-operations-service and an exact property-match reference.",
         "operationId": "internaladminGET_cases_by_source",
         "security": [
           {

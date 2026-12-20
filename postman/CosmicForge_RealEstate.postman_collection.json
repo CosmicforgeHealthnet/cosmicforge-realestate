@@ -783216,10 +783216,10 @@
                 "propose"
               ]
             },
-            "description": "Assigned reviewer proposes an outcome.",
+            "description": "Assigned reviewer proposes an outcome. PROPERTY_MATCH requires the exact version and evidence_digest from the claimed case.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"outcome\": \"\",\n  \"rationale\": \"\"\n}",
+              "raw": "{\n  \"version\": 1,\n  \"outcome\": \"\",\n  \"rationale\": \"\",\n  \"evidence_digest\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -784399,10 +784399,10 @@
                 "decide"
               ]
             },
-            "description": "Distinct supervisor decides (X-MFA-Code).",
+            "description": "Distinct supervisor decides (X-MFA-Code). PROPERTY_MATCH requires the exact version and evidence_digest from the submitted case.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"rationale\": \"\"\n}",
+              "raw": "{\n  \"version\": 1,\n  \"rationale\": \"\",\n  \"evidence_digest\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
