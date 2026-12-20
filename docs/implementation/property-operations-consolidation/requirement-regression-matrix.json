@@ -1,7 +1,7 @@
 {
   "baseline_sha": "12ede77a2df4c784309bd038a1b513e91fbe387f",
   "source_sha256": {
-    "docs/implementation/property-operations-consolidation/master-plan.md": "060b1eed8f7ce55b408a973f47d1afde2abd8f67f45bd508013c8b64c027e6ae",
+    "docs/implementation/property-operations-consolidation/master-plan.md": "722a90149c538e36f55caf66a3888f938dc941708e1e6bc1af61b7cfdbdb2b6f",
     "docs/product/individual-owner/CosmicForge_Real_Estate_Individual_Owner_Backend_Implementation_Spec_v1.0.txt": "9372ba7258d04526dffd5a0c35141928da9ac70ab06837370ccfd08c933bc678",
     "docs/specifications/CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0.md": "f1da4e850e417e4d96244c5f8643ab2a6f028a50fb2e832b0ff21c1cc7dcb468",
     "docs/implementation/property-manager-requirements-matrix.json": "fa91524f73849834982389d9ca5ddbd85445f270c121a6769576926c6904364c"
@@ -94,7 +94,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 142
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -108,6 +108,10 @@
         {
           "result": "Origin exchange and linked identities were tested with real PostgreSQL, including replay, MFA, quarantined conflict and revocation.",
           "artifact": "identity-linking-and-authz-model.md"
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "Verified personal and Business authority, explicit account linking, conflicting aliases, staff invitation, workspace switching, MFA recovery and stale-token denial passed. The real signed Business handover applied the existing Verification case and company approval and rejected mismatches. Raw SHA-256 0769bdf42f79e34a6d722855fffb48842f042ae9a0aa238792688c39b6f01701."
         }
       ]
     },
@@ -118,7 +122,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 146
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -136,6 +140,10 @@
         {
           "artifact": "candidate-api-handoff.md",
           "result": "Exact origin readback checks bind imported property grants to their verification, source account, workspace and source property alias. Six focused authority integrations passed, including 100 simultaneous reads and 100 convergent adoptions."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "The paid-supply snapshot preserved two origins with the same property UUID and display name, co-ownership, disputed title and original graph records. Replay and restore retained all records and granted no authority. Raw SHA-256 9aa1499c9232b450a13a4eed78ba28f1345fb42cbd7162e22d88bc58e2440c5a."
         }
       ]
     },
@@ -687,6 +695,10 @@
         {
           "artifact": "core-test-rehearsal.md",
           "result": "Four current scoped tests passed including 100 company property adoptions with a pre-existing Owner property sharing the source UUID. The signed, tagged graph fixture independently checked original links and scope. Raw SHA-256 0f059ee03e69da548820fa96f2e9bf108bf5290a423de6560a76ec8f87dd8423 and dffe8e0a4dcd566845a0cc6880a51a8c8be3568a793155d84a908b54b01c277d."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "A fresh paid-supply snapshot preserved both origin records with the same property UUID and title, the contested personal claim and its co-owner, and original references across import, replay and restore. Raw SHA-256 9aa1499c9232b450a13a4eed78ba28f1345fb42cbd7162e22d88bc58e2440c5a."
         }
       ]
     },
@@ -1375,7 +1387,7 @@
     },
     {
       "id": "POJ-25",
-      "description": "Verification legal person/company/title expiry and restriction, current representative membership, and migration verification gates.",
+      "description": "Verification legal person/company/title expiry and restriction, exact change of the company representative through existing Verification and company authorization, and migration verification gates.",
       "source": {
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 265
@@ -1397,14 +1409,18 @@
         "TestBusinessTitleEvidenceBindsCompanyAndProperty",
         "TestCrossServiceCertificationFlows/POJ25_company_title_and_KYB_expiry",
         "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
-        "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard"
+        "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard",
+        "TestBusinessRepresentativeHandover",
+        "TestBusinessRepresentativeHandoverRealProcess"
       ],
       "negative_tests": [
         "TestCompanyEvidenceScopeAndReplay",
         "TestVerificationRejectsHostDelegationBeforeIdempotency",
         "TestBusinessTitleEvidenceBindsCompanyAndProperty",
         "TestCrossServiceCertificationFlows/POJ25_company_title_and_KYB_expiry",
-        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate"
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
+        "TestBusinessRepresentativeEvidenceScope",
+        "TestBusinessRepresentativeHandoverRealProcess"
       ],
       "evidence": [
         {
@@ -1438,6 +1454,10 @@
         {
           "artifact": "core-test-rehearsal.md",
           "result": "A current, valid source representative can refresh company access and property authority. Stale membership and revoked source evidence are denied, while the independent personal session remains usable. The populated rollback guard also passed. Raw SHA-256 0f059ee03e69da548820fa96f2e9bf108bf5290a423de6560a76ec8f87dd8423."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "The real Property Operations candidate changed the exact verified company representative through existing Verification and independent company authorization. Altered and absent proofs failed, and successful change and replay preserved the scoped history. Raw SHA-256 0769bdf42f79e34a6d722855fffb48842f042ae9a0aa238792688c39b6f01701."
         }
       ]
     },
@@ -1448,7 +1468,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 266
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": "Admin, Owner, Business and Vendor & Artisan",
       "legacy_operations": [],
       "target_operations": [],
@@ -1461,14 +1481,16 @@
         "TestAdminBusinessCaseIsolation",
         "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release",
         "TestOwnerFunctionalJourneyWithRealServices/source_account_restriction_revokes_personal_workspace",
-        "TestAdminCompanyWorkspaceIsReviewOnly"
+        "TestAdminCompanyWorkspaceIsReviewOnly",
+        "TestPOJ26CompanyWorkspaceReviewRealProcess"
       ],
       "negative_tests": [
         "TestAdminBusinessCaseIsolation",
         "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release",
         "TestOwnerFunctionalJourneyWithRealServices/source_account_restriction_revokes_personal_workspace",
         "TestCrossServiceCertificationFlows",
-        "TestAdminCompanyWorkspaceIsReviewOnly"
+        "TestAdminCompanyWorkspaceIsReviewOnly",
+        "TestPOJ26CompanyWorkspaceReviewRealProcess"
       ],
       "evidence": [
         {
@@ -1490,6 +1512,10 @@
         {
           "artifact": "company-workspace-review.md",
           "result": "The company-workspace Admin review preserved exact signed representative and organisation references, independent maker/checker, immutable evidence digest and replay. The Business source owns any suspension action. Current Admin log SHA-256 94aa2feabcf96ab9bb72ca3bbc5792111e16181ae5d53816f65673a713370c9f."
+        },
+        {
+          "artifact": "company-workspace-review.md",
+          "result": "The local Gateway, Business and Admin processes completed exact advisory case decision and a separately authorized voluntary company suspension. A stale case, unrelated company and wrong representative were denied. The linked personal workspace and unrelated company stayed active. Raw SHA-256 8adead1817cf2df435d37a6cc8f2a934f5127de8bf23fbd59b09ccb48f0077d7."
         }
       ]
     },
@@ -1970,7 +1996,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 279
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1979,19 +2005,27 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
+        "TestVendorRentalAndVerifiedReviewRealProcess",
+        "TestBusinessRentalApproval",
+        "TestOwnerRentalApproval"
+      ],
+      "negative_tests": [
         "TestVendorRentalAndVerifiedReviewRealProcess"
       ],
-      "negative_tests": [],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "Signed real Provider rental verified operator binding, protected deposit, approved early return, incident and appeal, inspection dispute, partial deposit refund, private verified review and direct Owner hire. Other corporate and Manager-delegated variations remain separate."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Consolidated processes passed verified Marketplace operator, protected deposit and original return, separate directly paid Owner collection and return, and independent Business and Manager approved holds and cancellation. An altered approval or window was denied. Raw SHA-256 eb6c722359f867c4b401ef0f62917373e3217ef43694c6db76f4ab58ce9d1e67."
         }
       ]
     },
     {
       "id": "POJ-40",
-      "description": "Project procurement and land-to-home journey: Professional principal contractor and independent inspector, approved BOQ/trade package, Vendor supply and Artisan execution, evidence and milestones, accepted payments and completion against canonical property and project references.",
+      "description": "Project procurement and land-to-home journey: Professional principal contractor and independent inspector, approved BOQ/trade package, Vendor supply and Artisan execution, evidence and milestones, separately approved charges against exact property and project references, limits, deposits, instalments, partial payments, refunds, settlement, and duplicate-safe verified external payment recording.",
       "source": {
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 280
@@ -2029,6 +2063,14 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "Exact matched project material invoices and an accepted trade visit cannot initiate unrelated managed or direct-customer collections. The ordinary managed delivery and trade milestone still passed. Four focused signed Provider cases passed. Raw log SHA-256 1b496a2c46bf5ada207ad2cd30df67565a578d6c3b31eac314e8fa00e93de52c."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The integrated Provider process matched the original material batches, certified the exact Business development milestone with the same independent Inspector and retained the source handover receipt and canonical property linkage. Raw SHA-256 904a6d9b6acde327b4f91a432ab46223218438325d4974b69b83d0f1b7d84a6c."
+        },
+        {
+          "artifact": "project-payments.md",
+          "result": "Local source, Provider and Payment tests exercised the distinct project approval and quote, concurrent cumulative caps, exact seller and buyer, protected deposit, original-instrument refund, release evidence, and verified external recording with duplicate guards. The complete signed process rerun shares only synthetic provider data."
         }
       ]
     },

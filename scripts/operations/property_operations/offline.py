@@ -32,8 +32,17 @@ def audit(db, database, populated):
         'accounts',(SELECT count(*) FROM po_import.account_refs),
         'account_reviews',(SELECT count(*) FROM po_import.account_refs WHERE state='QUARANTINED'),
         'properties',(SELECT count(*) FROM po_import.property_refs),
-        'property_reviews',(SELECT count(*) FROM po_import.property_refs WHERE state='QUARANTINED'),
-        'link_errors',(SELECT count(*) FROM po_import.property_refs WHERE source_workspace_id IS NULL),
+        'shared_property_refs',(SELECT count(*) FROM po_import.property_refs WHERE shared_source_id AND state='UNLINKED'),
+        'link_errors',(SELECT count(*) FROM po_import.property_refs WHERE state='INVALID_SCOPE'),
+        'qualified_conflict_fixture',EXISTS(SELECT FROM po_owner.properties p
+          JOIN po_business.inventory_nodes b ON b.id=p.id AND b.kind='PROPERTY' AND b.name=p.title
+          JOIN po_import.property_refs a ON a.origin='OWNER' AND a.source_property_id=p.id
+          JOIN po_import.property_refs c ON c.origin='BUSINESS' AND c.source_property_id=b.id
+          JOIN po_owner.ownership_records o ON o.property_id=p.id AND o.is_primary AND o.status='CONFLICT'
+          JOIN po_owner.ownership_parties s ON s.ownership_record_id=o.id AND s.party_role='CO_OWNER' AND s.share_bps=4000
+          WHERE a.state='UNLINKED' AND c.state='UNLINKED' AND a.shared_source_id AND c.shared_source_id
+            AND a.source_workspace_id=p.owner_account_id AND c.source_workspace_id=b.organisation_id
+            AND property_operations.verified_property_source('OWNER',p.owner_account_id,NULL::uuid,p.id) IS NULL),
         'legacy_public',(SELECT count(*) FROM pg_tables WHERE schemaname='public'
                          AND tablename NOT IN ('audit_events','goose_db_version','idempotency_records',
                                                'outbox_events','processed_events')),
@@ -73,10 +82,11 @@ def audit(db, database, populated):
     expected = {"sealed": 2, "pending": 0, "public_access": 0, "legacy_public": 0,
                 "mistaken_sessions": 0, "unexpected_effects": 0, "alias_mismatches": 0, "audit_receipts": 2}
     if populated:
-        expected.update(canonical_refs=5, accounts=5, account_reviews=4, properties=2, property_reviews=2, link_errors=0,
+        expected.update(canonical_refs=5, accounts=5, account_reviews=4, properties=2, shared_property_refs=2,
+                        qualified_conflict_fixture=True, link_errors=0,
                         failures=2, leased_events=2, published_events=2, processed_events=2, pending_commands=2)
     if any(summary[k] != v for k, v in expected.items()):
-        raise ValueError("review queue, failure journal or origin isolation mismatch")
+        raise ValueError("origin references, failure journal or isolation mismatch")
     return summary
 
 
@@ -145,7 +155,7 @@ def rehearse(db, spec, args, *, before_capture=None):
     for origin, entity in spec["origins"].items():
         verify(db, "recovery", entity["schema"], origin, entity, imported[origin], "recovery")
     if audit(db, "recovery", populated) != summary:
-        raise ValueError("restored journal or review queues differ")
+        raise ValueError("restored journal or reference counts differ")
     if paid:
         verify_paid(db, "recovery", "po_owner", paid)
         print("Verified paid Owner order, Provider invoice, 6 history versions, checkout receipt and",

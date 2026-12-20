@@ -11,7 +11,13 @@ VALUES('01900000-0000-7000-8000-000000000003','01900000-0000-7000-8000-000000000
  decode('0001fffda23b','hex'),'fixture-key',now());
 INSERT INTO properties(id,owner_account_id,status,category,property_type,title,timezone,created_at,updated_at)
 VALUES('01900000-0000-7000-8000-000000000004','01900000-0000-7000-8000-000000000001',
- 'ACTIVE','RESIDENTIAL','HOUSE','Synthetic parent','Africa/Lagos',now(),now());
+ 'ACTIVE','RESIDENTIAL','HOUSE','SiteA','Africa/Lagos',now(),now());
+INSERT INTO ownership_records(id,property_id,claimant_account_id,claim_type,status,is_primary,created_at,updated_at)
+VALUES('01900000-0000-7000-8000-0000000000f0','01900000-0000-7000-8000-000000000004',
+ '01900000-0000-7000-8000-000000000001','JOINT','CONFLICT',true,now(),now());
+INSERT INTO ownership_parties(id,ownership_record_id,property_id,party_role,account_id,display_name,share_bps,status,created_at,updated_at)
+VALUES('01900000-0000-7000-8000-0000000000f1','01900000-0000-7000-8000-0000000000f0','01900000-0000-7000-8000-000000000004',
+ 'CO_OWNER','01900000-0000-7000-8000-000000000002','Synthetic co-owner',4000,'ACTIVE',now(),now());
 INSERT INTO property_units(id,property_id,unit_type,label,parent_unit_id,created_at,updated_at)
 VALUES('01900000-0000-7000-8000-000000000005','01900000-0000-7000-8000-000000000004',
  'BUILDING','Block A',NULL,now(),now()),

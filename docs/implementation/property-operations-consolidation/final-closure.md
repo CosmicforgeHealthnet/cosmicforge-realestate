@@ -25,9 +25,9 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Admin | The real Business dispute proceeded through independent maker and checker to source enforcement. Focused financial authority checks passed. |
 | Media & Document | The real Professional evidence path, public listing access, private case grants and independent legal holds passed. Verification owns the legal decision. |
 | Notification | Owner OTP, Business invitation, booking and approval notices reached the isolated SMTP capture. Duplicate delivery retained one acceptance, and pending approvals for stale staff were suppressed before handoff. |
-| Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and the disabled topology review passed. |
+| Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and offline staging topology validation passed. |
 
-The current register records five locally completed workstreams and nine in progress. Of the 46 consolidation journeys, forty-one meet their local completion checks and five have partial evidence. The Provider mapping still requires exact final-SHA certification.
+The current register records seven locally completed workstreams and seven in progress. Of the 46 consolidation journeys, forty-three meet their local completion checks and three have partial evidence. The Provider mapping still requires exact final-SHA certification.
 
 ## Completion gates
 
@@ -35,7 +35,7 @@ The current register records five locally completed workstreams and nine in prog
 | --- | --- |
 | Interactive product capabilities | Canonical promotion of further interactive operations requires per-action resource and permission proof. Original application routes remain available through the scoped origins in the candidate. |
 | Complete journey certification | The register gives the observed scope for each of the 46 journeys. Full Owner, Business, Property Manager, Provider and counterpart integration certification remains open. |
-| Release configuration | The configuration examples are pending review. Final staging requires the reviewed retirement of the two separate origin runtime entries and exact source and broker binding. |
+| Release configuration | The repository staging layout verifies eleven image identities, ten database owners, retained origin identities and separate broker credentials. Actual staging inputs and writer handover remain pending. |
 | Hosted proof | The starting SHA has successful runs for all five workflows. The exact final SHA, successful workflow URLs and eleven immutable image digests are pending. |
 | Mobile | The Flutter shell has functional signed sessions, staff invitation and workspace access, with limited operation screens and a verified ARM64 debug APK. Final design, physical-device verification, push/deep-link release and remaining feature screens are pending. |
 | Live migration and cutover | Synthetic rehearsal is recorded. Live snapshots, release approval, cutover, reconciliation and provider activation remain separate operational work. |

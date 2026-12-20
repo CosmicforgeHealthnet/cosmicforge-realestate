@@ -1,4 +1,4 @@
--- Crosswalk for manual review only. No account, title, mandate or permission changes.
+-- Read-only account reconciliation and qualified property references.
 CREATE VIEW po_import.account_refs AS
 WITH candidates AS (
  SELECT 'OWNER' AS origin, account_id AS source_account_id,
@@ -20,7 +20,7 @@ WITH candidates AS (
  UNION ALL
  SELECT 'BUSINESS',id,organisation_id FROM po_business.properties
 )
-SELECT origin,source_property_id,source_workspace_id, CASE
- WHEN count(*) OVER (PARTITION BY source_property_id)>1 OR source_workspace_id IS NULL
- THEN 'QUARANTINED' ELSE 'UNLINKED' END AS state
+SELECT origin,source_property_id,source_workspace_id,
+ CASE WHEN source_workspace_id IS NULL THEN 'INVALID_SCOPE' ELSE 'UNLINKED' END AS state,
+ count(*) OVER (PARTITION BY source_property_id)>1 AS shared_source_id
 FROM candidates;
