@@ -7,7 +7,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | ID | Requirement | Status |
 | --- | --- | --- |
 | [PO-01](../../../docs/implementation/property-operations-consolidation/master-plan.md#L130) | Baseline and dependency inventory | DONE |
-| [PO-02](../../../docs/implementation/property-operations-consolidation/master-plan.md#L134) | Architecture and migration design | IN_PROGRESS |
+| [PO-02](../../../docs/implementation/property-operations-consolidation/master-plan.md#L134) | Architecture and migration design | DONE |
 | [PO-03](../../../docs/implementation/property-operations-consolidation/master-plan.md#L138) | Unified backend skeleton and platform registry | DONE |
 | [PO-04](../../../docs/implementation/property-operations-consolidation/master-plan.md#L142) | Accounts, legal parties, verification and roles | IN_PROGRESS |
 | [PO-05](../../../docs/implementation/property-operations-consolidation/master-plan.md#L146) | Canonical property, portfolio, inventory graph and ownership | IN_PROGRESS |
@@ -19,7 +19,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [PO-11](../../../docs/implementation/property-operations-consolidation/master-plan.md#L170) | Full data migration and recovery rehearsal | DONE |
 | [PO-12](../../../docs/implementation/property-operations-consolidation/master-plan.md#L176) | Unified mobile and frontend API handoff | IN_PROGRESS |
 | [PO-13](../../../docs/implementation/property-operations-consolidation/master-plan.md#L180) | Security, performance and certification | IN_PROGRESS |
-| [PO-14](../../../docs/implementation/property-operations-consolidation/master-plan.md#L184) | Final repository and staging readiness | OPEN |
+| [PO-14](../../../docs/implementation/property-operations-consolidation/master-plan.md#L184) | Final repository and staging readiness | IN_PROGRESS |
 
 ## Process journeys
 
@@ -40,7 +40,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [POJ-13](../../../docs/implementation/property-operations-consolidation/master-plan.md#L253) | Business commercial supply, reservations, pricing/RMS and distribution rules. | IN_PROGRESS |
 | [POJ-14](../../../docs/implementation/property-operations-consolidation/master-plan.md#L254) | Business hospitality/PMS, folio, business day, housekeeping, access, guest/CRM and offline flow. | IN_PROGRESS |
 | [POJ-15](../../../docs/implementation/property-operations-consolidation/master-plan.md#L255) | Business development/project milestones, approved PO/approval, no principal contractor authority drift. | IN_PROGRESS |
-| [POJ-16](../../../docs/implementation/property-operations-consolidation/master-plan.md#L256) | Existing employee multi-level approval, maker/checker, delegation and emergency scope; cannot self-approve. | OPEN |
+| [POJ-16](../../../docs/implementation/property-operations-consolidation/master-plan.md#L256) | Existing employee multi-level approval, maker/checker, delegation and emergency scope; cannot self-approve. | IN_PROGRESS |
 | [POJ-17](../../../docs/implementation/property-operations-consolidation/master-plan.md#L257) | PM personal owner mandate, approvals, appointments, rent/tenancy, revocation, expiry and handover. | IN_PROGRESS |
 | [POJ-18](../../../docs/implementation/property-operations-consolidation/master-plan.md#L258) | PM corporate mandate, fee, letting/tenancy, hotel and maintenance; live source cap/readback. | IN_PROGRESS |
 | [POJ-19](../../../docs/implementation/property-operations-consolidation/master-plan.md#L259) | PM transaction after revocation or expired mandate blocked despite stale projection; duplicate event/command safe. | IN_PROGRESS |
@@ -53,7 +53,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [POJ-26](../../../docs/implementation/property-operations-consolidation/master-plan.md#L266) | Admin exact account/workspace/listing case, suspension, appeal, financial case and enforcement readback. | IN_PROGRESS |
 | [POJ-27](../../../docs/implementation/property-operations-consolidation/master-plan.md#L267) | Media public listing vs private evidence, source grants, revoked access, legal holds/history. | IN_PROGRESS |
 | [POJ-28](../../../docs/implementation/property-operations-consolidation/master-plan.md#L268) | Notification OTP/MFA/invite/booking/approval, recipient mapping and event deduplication. | IN_PROGRESS |
-| [POJ-29](../../../docs/implementation/property-operations-consolidation/master-plan.md#L269) | CF Meet/adapters context grants and revocation where internally available, outage/failure with no fabricated external success. | OPEN |
+| [POJ-29](../../../docs/implementation/property-operations-consolidation/master-plan.md#L269) | CF Meet/adapters context grants and revocation where internally available, outage/failure with no fabricated external success. | DONE |
 | [POJ-30](../../../docs/implementation/property-operations-consolidation/master-plan.md#L270) | Migration empty + populated source snapshots, counts/digests, FK integrity, legacy ID lookup, pending/completed records and history, repeat importer with zero duplicate effects. | DONE |
 | [POJ-31](../../../docs/implementation/property-operations-consolidation/master-plan.md#L271) | Cutover dry run, offline snapshot/replay, worker lease fencing, interrupted import/resume/restore, rollback/recovery without lost writes. | IN_PROGRESS |
 | [POJ-32](../../../docs/implementation/property-operations-consolidation/master-plan.md#L272) | Old and canonical route equivalence, source/caller isolation, wrong issuer/audience, spoofed actor/workspace header, internal route denied. | IN_PROGRESS |
@@ -63,7 +63,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [POJ-36](../../../docs/implementation/property-operations-consolidation/master-plan.md#L276) | Full regression of all original Owner, Business, PM, Vendor & Artisan and other affected cross-service tests, generated contracts, DB/Go/security/architecture/Images; final topology and exact SHA all five workflows green. | IN_PROGRESS |
 | [POJ-37](../../../docs/implementation/property-operations-consolidation/master-plan.md#L277) | Source-specific Vendor purchase and wholesale RFQ: personal and company purchasing, staff permissions and budget approval, exact quote/policy digest, competing purchase and supplier isolation; no duplicate source commitments. | IN_PROGRESS |
 | [POJ-38](../../../docs/implementation/property-operations-consolidation/master-plan.md#L278) | Multi-vendor and mixed goods/installation checkout: real Marketplace, Provider, Property Operations and Payment processes, current price, concurrent stock holds, approval and compensation, separate seller/installer allocations, signed readback and original-instrument partial refund. | IN_PROGRESS |
-| [POJ-39](../../../docs/implementation/property-operations-consolidation/master-plan.md#L279) | Equipment rental and custody: approved personal/company and PM-delegated rent, operator assignment, delivery/collection and return inspection, deposit/charge treatment, denied mismatched scope, remedy and cancellation. | OPEN |
+| [POJ-39](../../../docs/implementation/property-operations-consolidation/master-plan.md#L279) | Equipment rental and custody: approved personal/company and PM-delegated rent, operator assignment, delivery/collection and return inspection, deposit/charge treatment, denied mismatched scope, remedy and cancellation. | IN_PROGRESS |
 | [POJ-40](../../../docs/implementation/property-operations-consolidation/master-plan.md#L280) | Project procurement and land-to-home journey: Professional principal contractor and independent inspector, approved BOQ/trade package, Vendor supply and Artisan execution, evidence and milestones, accepted payments and completion against canonical property and project references. | IN_PROGRESS |
 | [POJ-41](../../../docs/implementation/property-operations-consolidation/master-plan.md#L281) | Recurring maintenance, emergency repairs and fieldwork: different workspace authority, PM cap and mandate expiry, crew delegation, visit rescheduling, evidence, consent and warranty; revoked scope blocks new execution without losing existing work. | IN_PROGRESS |
 | [POJ-42](../../../docs/implementation/property-operations-consolidation/master-plan.md#L282) | Dual Provider roles and legacy identity: verify independent Vendor/Artisan grants, source actor signatures, canonical and legacy Provider route aliases, unchanged Provider account/session IDs, issuer, actor domain, outbox event IDs and database owner. | IN_PROGRESS |

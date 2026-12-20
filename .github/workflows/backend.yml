@@ -228,9 +228,9 @@ jobs:
           PROCESS_SUITE: ${{ matrix.suite }}
         run: |
           set -o pipefail
-          cases='TestCrossPlatformBootsEveryOwningService|TestCrossServiceCertificationFlows|TestPMJ10BusinessMaintenanceArtisanRealProcess'
+          cases='TestComponentDirectories|TestCrossPlatformBootsEveryOwningService|TestCrossServiceCertificationFlows|TestPMJ10BusinessMaintenanceArtisanRealProcess'
           cases="$cases|TestOwnerAccountJourneyThroughGateway|TestOwnerConsumesRealProducerEvents|TestOwnerFunctionalJourneyWithRealServices|TestOwnerRealProcessTracingAndReadinessRecovery"
-          cases="$cases|TestPMJ20DelegatedCommandsAndRevocationRealProcess|TestPMJ11LandFitOutProfessionalRealProcess"
+          cases="$cases|TestPMJ20DelegatedCommandsAndRevocationRealProcess|TestPMJ11LandFitOutProfessionalRealProcess|TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess"
           if [[ "$PROCESS_SUITE" == provider ]]; then
             cases='TestVendorArtisanPublicRouteCompatibility'
           fi

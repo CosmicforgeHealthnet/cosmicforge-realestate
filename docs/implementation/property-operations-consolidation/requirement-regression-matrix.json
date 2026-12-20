@@ -38,7 +38,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 134
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -52,6 +52,10 @@
         {
           "result": "Canonical registry, source schema catalogue and separated migration design recorded. Final event ownership and cutover remain open.",
           "artifact": "source-to-target-database-map.md"
+        },
+        {
+          "artifact": "cutover-and-rollback.md",
+          "result": "The reviewed canonical and source authority design, complete 99-version source map, private schema boundaries, downgrade guard and event compatibility design are documented and rehearsed locally. Execution of the final handover is tracked under its separate release gate."
         }
       ]
     },
@@ -370,7 +374,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 184
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -388,6 +392,10 @@
         {
           "result": "Both production web builds passed locally. The two origin retirements and current hosted evidence remain open.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "staging-readiness.md",
+          "result": "Disabled staging and production examples, candidate race-enabled CI selection, immutable artifact shape checks and the strict final Provider evidence profile are in the candidate. Active origin retirement and all exact-final-SHA hosted runs remain open."
         }
       ]
     }
@@ -802,7 +810,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 256
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -810,9 +818,18 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestMultiLevelSeparationAndImmutablePolicy",
+        "TestConcurrentDecisionAndExpiry",
+        "TestBusinessRentalApproval"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "The retained Business suite passed multi-level separation, denied self approval, preserved the policy version, and checked concurrent decisions, expiry and a real fixture rental approval. Complete employee emergency scope still has a separate review."
+        }
+      ]
     },
     {
       "id": "POJ-17",
@@ -974,13 +991,18 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestCombinedCheckoutRealProcess"
       ],
       "negative_tests": [],
       "evidence": [
         {
           "result": "The Business supply scenario passed production-shaped Marketplace and Payment processes with test provider events. Owner supply and all replay cases still require combined evidence.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Two confirmed seller orders from one Payment capture and a mixed goods and installation order passed. Other customer routes and the complete source-specific replay set still have their own acceptance cases."
         }
       ]
     },
@@ -1160,7 +1182,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 269
       },
-      "status": "OPEN",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1168,9 +1190,22 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestClientSpeaksPinnedCFMeetMessagingContract",
+        "TestClientConfigurationFailsClosed",
+        "TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "The hosted Business origin passed the CF Meet messaging contract against a local test endpoint, including missing participant mapping, rejected requests and transport failure. Unsupported endpoint or credential configuration fails closed."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real Property Manager process created the mandate context, enforced duplicate and revoked grants, closed the context on source revocation and delivered real local notification. CF Meet stayed explicitly pending external activation. The retained adapter checks separately covered safe transport failure."
+        }
+      ]
     },
     {
       "id": "POJ-30",
@@ -1297,7 +1332,9 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceTenantIsolationAndConcurrentInventory"
+      ],
       "negative_tests": [],
       "evidence": [
         {
@@ -1307,6 +1344,10 @@
         {
           "result": "The 100-request local fixtures checked signed authorization, one canonical property adoption and Provider stock capacity. Other contention cases remain open.",
           "artifact": "security-and-load-results.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real Gateway and consolidated services separated tenants and actor domains. Concurrent holds converged on one last-unit reservation, which remained invisible to the other tenant."
         }
       ]
     },
@@ -1415,13 +1456,18 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestVendorArtisanPublicRouteCompatibility"
+        "TestVendorArtisanPublicRouteCompatibility",
+        "TestCombinedCheckoutRealProcess"
       ],
       "negative_tests": [],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The Provider journey performed a gateway stock race and original-instrument refunds. An isolated Marketplace process also completed a paid checkout. The named multi-vendor mixed checkout process remains open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The combined test passed two seller orders under one payment, locked amounts, competing hold compensation and signed readback, separate installer earnings, partial goods wallet credit and independent paid-order dispute. Original-instrument refunds have separate passing evidence. The exact combined original-instrument partial refund remains open."
         }
       ]
     },
@@ -1432,7 +1478,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 279
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1440,9 +1486,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestVendorRentalAndVerifiedReviewRealProcess"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Signed real Provider rental verified operator binding, protected deposit, approved early return, incident and appeal, inspection dispute, partial deposit refund, private verified review and direct Owner hire. Other corporate and Manager-delegated variations remain separate."
+        }
+      ]
     },
     {
       "id": "POJ-40",
@@ -1509,12 +1562,18 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCombinedCheckoutRealProcess"
+      ],
       "negative_tests": [],
       "evidence": [
         {
           "result": "Both Provider aliases and independent Provider authority passed the consolidated process test. Exact final upgrade and deployment evidence remain open.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real Provider dual-role case checked one transaction in each authorized projection, shared allocation integrity and separate Vendor and Artisan work. Migration and public alias compatibility tests independently exercised original IDs."
         }
       ]
     },
@@ -1535,13 +1594,23 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestVendorArtisanPublicRouteCompatibility",
-        "TestPMJ10BusinessMaintenanceArtisanRealProcess"
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess",
+        "TestVendorRentalAndVerifiedReviewRealProcess",
+        "TestCombinedCheckoutRealProcess"
       ],
       "negative_tests": [],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The Provider and Manager processes verified original-instrument refunds, protected purchase and returns, warranty and one repair transfer. The full POS and during-cutover replay remain open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real rental custody and assessed damage reconciled an approved partial deposit return through Payment and Admin. The original-instrument maintenance refund and protected goods returns have separate process evidence."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real two-seller and installation checkout exercised inspected goods returns, restocked qty, separate installer earnings, serialized replacement and protected access to a paid dispute. During-cutover and complete POS cases remain open."
         }
       ]
     },
@@ -1563,13 +1632,18 @@
       "positive_tests": [
         "TestProviderUpgradePreservesLegacyArtisanIdentity",
         "TestBoundedOutboxReplay",
-        "TestOwnerWorkOverRealJetStream"
+        "TestOwnerWorkOverRealJetStream",
+        "TestProviderReplayRealProcess"
       ],
       "negative_tests": [],
       "evidence": [
         {
           "artifact": "provider-evidence.md",
           "result": "The Provider migration-208 catalogue, retained identity upgrade, restore and replay, Owner work over JetStream and bounded outbox replay all passed. A separate consolidated process test checks worker and consumer recovery across service boundaries."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The combined process fixture recovered the original Provider privacy event after a worker crash using one independently approved command. The five checked outboxes had zero pending and dead records. Separate named tests proved database upgrade and restore through migration 208."
         }
       ]
     },

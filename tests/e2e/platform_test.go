@@ -22,6 +22,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 	"syscall"
 	"testing"
@@ -86,6 +87,14 @@ func TestComponentDirectories(t *testing.T) {
 			t.Fatalf("unexpected runtime or build directory for %s", c.name)
 		}
 		seen[name] = true
+		if consolidatePropertyOperations() && binDir != "" && propertyOrigin(platform.Service(c.name)) != "" {
+			for _, cmd := range c.cmds {
+				path := binaryPath(binDir, c.name+"-"+cmd)
+				if _, err := os.Stat(path); !os.IsNotExist(err) {
+					t.Fatalf("consolidated process fixture contains retired binary %s", c.name+"-"+cmd)
+				}
+			}
+		}
 	}
 }
 
@@ -102,6 +111,9 @@ func TestMain(m *testing.M) {
 		binDir = dir
 		buildComponents := append([]component{}, components...)
 		if consolidatePropertyOperations() {
+			buildComponents = slices.DeleteFunc(buildComponents, func(c component) bool {
+				return propertyOrigin(platform.Service(c.name)) != ""
+			})
 			buildComponents = append(buildComponents, propertyOperationsComponent)
 		}
 		for _, c := range buildComponents {

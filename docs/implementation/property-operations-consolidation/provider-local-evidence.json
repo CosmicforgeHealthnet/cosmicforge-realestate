@@ -71,6 +71,16 @@
         "TestProviderRouteAuthenticationBoundary": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go"
       }
+    },
+    {
+      "id": "consolidated-checkout-and-recovery",
+      "artifact": "process-compatibility-rehearsal.md",
+      "tests": {
+        "TestCrossServiceTenantIsolationAndConcurrentInventory": "tests/e2e/cross_isolation_test.go",
+        "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go",
+        "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
+        "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go"
+      }
     }
   ]
 }
