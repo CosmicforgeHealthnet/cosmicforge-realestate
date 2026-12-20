@@ -28,3 +28,7 @@ docker build -f services/property-operations-service/Dockerfile -t property-oper
 ```
 
 The three entry commands are `/app/migrate up`, `/app/api` and `/app/worker`. The default is `/app/api`. The image build has no deployment step.
+
+For the isolated one-writer drill, run `python scripts/operations/property_operations/recovery_fixture.py`. The [handover notes](../../../docs/implementation/property-operations-consolidation/cutover-and-rollback.md) explain the frozen sources, simulated interruption and forward recovery checks.
+
+The [topology review](../../../docs/implementation/property-operations-consolidation/staging-topology-review.md) uses PyYAML. Run `python scripts/operations/property_operations/topology.py` to validate the disabled candidate projection. It performs no deployment and reads no service credentials.

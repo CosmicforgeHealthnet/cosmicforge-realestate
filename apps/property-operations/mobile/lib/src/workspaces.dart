@@ -434,7 +434,7 @@ class _PropertyImportState extends State<PropertyImport> {
   @override
   Widget build(BuildContext context) {
     final state = widget.session;
-    if (!entering)
+    if (!entering) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: OutlinedButton.icon(
@@ -443,6 +443,7 @@ class _PropertyImportState extends State<PropertyImport> {
           label: const Text('Import an existing property'),
         ),
       );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

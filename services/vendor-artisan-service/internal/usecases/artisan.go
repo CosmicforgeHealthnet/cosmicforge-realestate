@@ -1167,11 +1167,12 @@ func (s *svc) submitQuote(w http.ResponseWriter, r *http.Request) {
 	}
 	var in quoteInput
 	var q QuoteRequest
+	var property ids.ID
 	pre := func(ctx context.Context) error {
 		if in.AmountMinor < 1 || len(in.Currency) != 3 || strings.ToUpper(in.Currency) != in.Currency || len(in.EvidenceRefs) == 0 {
 			return apperrors.InvalidRequest("A positive amount, currency and the quote document evidence are required.")
 		}
-		err := s.rt.Pool.QueryRow(ctx, `SELECT id,business_quote_id,organisation_id,work_order_id,title,state,version FROM quote_requests WHERE id=$1 AND artisan_account_id=$2`, id, domainkit.ActorID(ctx)).Scan(&q.ID, &q.BusinessQuoteID, &q.OrganisationID, &q.WorkOrderID, &q.Title, &q.State, &q.Version)
+		err := s.rt.Pool.QueryRow(ctx, `SELECT id,business_quote_id,organisation_id,work_order_id,title,state,version,property_id FROM quote_requests WHERE id=$1 AND artisan_account_id=$2`, id, domainkit.ActorID(ctx)).Scan(&q.ID, &q.BusinessQuoteID, &q.OrganisationID, &q.WorkOrderID, &q.Title, &q.State, &q.Version, &property)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.NotFound("QUOTE_REQUEST_NOT_FOUND", "Quote request not found.")
 		}
@@ -1192,8 +1193,24 @@ func (s *svc) submitQuote(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		_, err = s.rt.PartnerTransition(ctx, q.OrganisationID, "vendor_quote", q.BusinessQuoteID, domainkit.ActorID(ctx), "artisan-quote:"+q.ID.String(), map[string]any{"action": "RECORD_QUOTE", "amount_minor": in.AmountMinor, "currency": in.Currency, "external_reference": "artisan-quote:" + q.ID.String(), "evidence_refs": in.EvidenceRefs, "reason": "Artisan quote submitted via artisan-service"})
-		return err
+		// The source can return an earlier RECORD_QUOTE on replay. A lost
+		// reply leaves this request open for the same stable source key.
+		actor := domainkit.ActorID(ctx)
+		ref := "artisan-quote:" + q.ID.String()
+		body := map[string]any{"account_id": actor, "action": "RECORD_QUOTE", "amount_minor": in.AmountMinor, "currency": in.Currency, "external_reference": ref, "evidence_refs": in.EvidenceRefs, "reason": "Artisan quote submitted via artisan-service"}
+		var ack assignmentReceipt
+		if err = s.rt.CallBusiness(ctx, q.OrganisationID, http.MethodPost, "/partner-records/vendor_quote/"+q.BusinessQuoteID.String()+"/transitions", ref, body, &ack); err != nil {
+			return err
+		}
+		rec := ack.Record
+		if ack.Domain != "vendor_quote" || rec.ID != q.BusinessQuoteID || rec.ParentID == nil || *rec.ParentID != q.WorkOrderID || rec.PropertyID == nil || *rec.PropertyID != property ||
+			rec.CounterpartyReference != s.rt.PartnerReference(actor) || rec.ExternalReference != ref || rec.State != "RECEIVED" || rec.LastAction != "RECORD_QUOTE" || rec.Version < 1 ||
+			rec.Attributes.Service != string(platform.ArtisanService) || rec.Attributes.Account != actor ||
+			rec.AmountMinor == nil || *rec.AmountMinor != in.AmountMinor || rec.Currency == nil || *rec.Currency != in.Currency ||
+			len(rec.Evidence) < len(in.EvidenceRefs) || !slices.Equal(rec.Evidence[len(rec.Evidence)-len(in.EvidenceRefs):], in.EvidenceRefs) {
+			return apperrors.Unavailable("Business has not confirmed the exact quote.")
+		}
+		return nil
 	}
 	s.rt.CommandWithPre(w, r, "quote.submit", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		tag, err := tx.Exec(ctx, `UPDATE quote_requests SET state='SUBMITTED',amount_minor=$2,currency=$3,version=version+1,updated_at=now() WHERE id=$1 AND state='REQUESTED'`, q.ID, in.AmountMinor, in.Currency)

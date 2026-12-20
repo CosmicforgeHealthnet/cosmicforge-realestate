@@ -169,8 +169,9 @@ class SessionController extends ChangeNotifier {
         _attaching ||
         _businessProof != null ||
         _current != null ||
-        _challenge != null)
+        _challenge != null) {
       return;
+    }
     if (choice != null &&
         (choice == Enrollment.register) != (_session == null)) {
       return;
@@ -186,8 +187,9 @@ class SessionController extends ChangeNotifier {
     if (choice == null ||
         choice == Enrollment.register ||
         choice == Enrollment.invitation ||
-        !supports(choice))
+        !supports(choice)) {
       return;
+    }
     final personal = choice == Enrollment.personal;
     await _run((epoch) async {
       final result = await _authorized(
@@ -201,8 +203,9 @@ class SessionController extends ChangeNotifier {
       _guard(epoch);
       if (result.kind !=
               (personal ? WorkspaceKind.individual : WorkspaceKind.business) ||
-          !result.active)
+          !result.active) {
         throw Problem.contract;
+      }
       _workspaces = const [];
       _enroll = null;
       _receipt = null;
@@ -210,8 +213,9 @@ class SessionController extends ChangeNotifier {
       _guard(epoch);
       if (!_workspaces.any(
         (w) => w.id == result.id && w.active && w.kind == result.kind,
-      ))
+      )) {
         throw Problem.denied;
+      }
     });
   }
 
@@ -394,8 +398,9 @@ class SessionController extends ChangeNotifier {
     await _run((epoch) async {
       final scoped = await _api.selectOrganisation(proof, id);
       _guard(epoch);
-      if (scoped.origin != Origin.business || scoped.organisationId != id)
+      if (scoped.origin != Origin.business || scoped.organisationId != id) {
         throw Problem.contract;
+      }
       _businessProof = null;
       _organisations = const [];
       await _acceptProof(Origin.business, scoped, epoch);
@@ -601,8 +606,9 @@ class SessionController extends ChangeNotifier {
     if (active == null ||
         _area != Area.properties ||
         _session?.workspaceId != active.id ||
-        _scope?.workspaceId != active.id)
+        _scope?.workspaceId != active.id) {
       return null;
+    }
     final origin = active.kind == WorkspaceKind.individual
         ? Origin.owner
         : Origin.business;
@@ -612,8 +618,12 @@ class SessionController extends ChangeNotifier {
   Future<void> importProperty(String rawId, {required bool confirmed}) async {
     final source = propertyOrigin;
     final scope = _scope;
-    if (!confirmed || source == null || scope == null || scope.selected != null)
+    if (!confirmed ||
+        source == null ||
+        scope == null ||
+        scope.selected != null) {
       return;
+    }
     await _run((epoch) async {
       final id = rawId.trim();
       if (!uuidV7.hasMatch(id)) throw Problem.invalid;
@@ -625,8 +635,9 @@ class SessionController extends ChangeNotifier {
       _guard(epoch);
       await _show(Area.properties, epoch);
       _guard(epoch);
-      if (scope.properties?.any((p) => p.id == result.id) != true)
+      if (scope.properties?.any((p) => p.id == result.id) != true) {
         throw Problem.denied;
+      }
       final record = await _authorized(
         epoch,
         (s) => _api.property(s, result.id),

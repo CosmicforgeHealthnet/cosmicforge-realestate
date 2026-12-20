@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -217,7 +218,7 @@ func (s *svc) authorization(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out map[string]any
-	if err = s.rt.CallBusiness(r.Context(), m.OrganisationID, http.MethodGet, "/manager-authorizations/"+m.BusinessAssignmentID.String()+"?property_id="+m.PropertyID.String()+"&capability="+capability, "", nil, &out); err != nil {
+	if err = s.rt.CallBusiness(r.Context(), m.OrganisationID, http.MethodGet, "/manager-authorizations/"+m.BusinessAssignmentID.String()+"?property_id="+m.PropertyID.String()+"&capability="+url.QueryEscape(capability), "", nil, &out); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}

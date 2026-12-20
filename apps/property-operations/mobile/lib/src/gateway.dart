@@ -268,8 +268,9 @@ class Gateway implements PortalApi, EnrollmentApi {
 
   @override
   Future<OriginProof> selectOrganisation(OriginProof proof, String id) async {
-    if (proof.origin != Origin.business || !uuidV7.hasMatch(id))
+    if (proof.origin != Origin.business || !uuidV7.hasMatch(id)) {
       throw Problem.denied;
+    }
     final data = await _request(
       '/api/v1/business/auth/organisation',
       bearer: proof.accessToken,
@@ -459,8 +460,9 @@ class Gateway implements PortalApi, EnrollmentApi {
       bearer: session.accessToken,
     );
     final linked = data['origins'];
-    if (_id(data, 'id') != session.accountId || linked is! List)
+    if (_id(data, 'id') != session.accountId || linked is! List) {
       throw Problem.contract;
+    }
     if (data['state'] != 'ACTIVE') throw Problem.revoked;
     final origins = <Origin>{};
     for (final value in linked) {

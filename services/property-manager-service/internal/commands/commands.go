@@ -483,6 +483,10 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 	var result json.RawMessage
 	var ae *apperrors.Error
 	switch {
+	case callErr == nil && rc.CommandID != c.ID:
+		// A response for another source operation cannot settle this command,
+		// even when both operations concern the same assignment.
+		state, code, msg = "UNKNOWN_PENDING_READBACK", "SOURCE_RECEIPT_MISMATCH", "The source receipt does not identify this command."
 	case callErr == nil && rc.State == "COMMITTED":
 		result = rc.Result
 	case callErr == nil:
@@ -554,7 +558,7 @@ func (m *Module) readback(ctx context.Context, c Command) (Command, error) {
 	if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
 		return m.send(ctx, c)
 	}
-	if err == nil && (rc.State == "DENIED" || rc.State == "CONFLICT") {
+	if err == nil && rc.CommandID == c.ID && (rc.State == "DENIED" || rc.State == "CONFLICT") {
 		status := http.StatusForbidden
 		if rc.State == "CONFLICT" {
 			status = http.StatusConflict
@@ -1059,7 +1063,7 @@ func (m *Module) ownerAuthorization(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out map[string]any
-	if err = m.rt.CallOwner(ctx, md.ManagerAccountID, http.MethodGet, "/manager-authorizations/"+md.AssignmentID.String()+"?property_id="+md.PropertyID.String()+"&capability="+capability, "", nil, &out); err != nil {
+	if err = m.rt.CallOwner(ctx, md.ManagerAccountID, http.MethodGet, "/manager-authorizations/"+md.AssignmentID.String()+"?property_id="+md.PropertyID.String()+"&capability="+url.QueryEscape(capability), "", nil, &out); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}

@@ -1,0 +1,437 @@
+{
+  "acl": {
+    "additional_user": {
+      "password_ref": "NATS_PROPERTY_OPERATIONS_PASSWORD",
+      "publish": [
+        "realestate.property_operations.>",
+        "$JS.API.INFO",
+        "$JS.API.STREAM.CREATE.REALESTATE_PROPERTY_OPERATIONS",
+        "$JS.API.STREAM.UPDATE.REALESTATE_PROPERTY_OPERATIONS",
+        "$JS.API.STREAM.INFO.REALESTATE_PROPERTY_OPERATIONS"
+      ],
+      "subscribe": [
+        "_INBOX.property-operations-service-worker.>"
+      ],
+      "user": "property-operations-service"
+    },
+    "origin_logins": {
+      "PROPERTY_OPERATIONS_BUSINESS_NATS_URL": "business-operations-service",
+      "PROPERTY_OPERATIONS_OWNER_NATS_URL_FILE": "individual-owner-service"
+    },
+    "retain_broker_variables": {
+      "admin-service": "NATS_ADMIN_PASSWORD",
+      "artisan-service": "NATS_ARTISAN_PASSWORD",
+      "business-operations-service": "NATS_BUSINESS_OPERATIONS_PASSWORD",
+      "individual-owner-service": "NATS_INDIVIDUAL_OWNER_PASSWORD",
+      "marketplace-service": "NATS_MARKETPLACE_PASSWORD",
+      "media-document-service": "NATS_MEDIA_DOCUMENT_PASSWORD",
+      "notification-service": "NATS_NOTIFICATION_PASSWORD",
+      "payment-service": "NATS_PAYMENT_PASSWORD",
+      "professional-services-service": "NATS_PROFESSIONAL_SERVICES_PASSWORD",
+      "property-manager-service": "NATS_PROPERTY_MANAGER_PASSWORD",
+      "verification-service": "NATS_VERIFICATION_PASSWORD"
+    },
+    "retain_existing_acl_sha256": "4a4ac1209d0c77ca751565b7fd12dcb59bb292eb51f1cd6bea0e1ca5c426129c"
+  },
+  "activated": false,
+  "current_compose_sha256": "01bee9dc53825475b7b95b3bfaeb0f56e491f47c7d73eb3ea543ff2068c38834",
+  "current_env_template_sha256": "e04c34ee44ce62f536f78487a0e82c995e087f53b7a4f5f21f185452f4c6414d",
+  "evidence_plan": {
+    "mixed_images": [
+      "admin-service",
+      "api-gateway",
+      "business-operations-service",
+      "individual-owner-service",
+      "marketplace-service",
+      "media-document-service",
+      "notification-service",
+      "payment-service",
+      "professional-services-service",
+      "property-manager-service",
+      "property-operations-service",
+      "vendor-artisan-service",
+      "verification-service"
+    ],
+    "mixed_release_allowed": false,
+    "projected_artifacts": {
+      "backend-tests-0": "shared/go",
+      "backend-tests-1": "gateway/api-gateway",
+      "backend-tests-10": "services/professional-services-service",
+      "backend-tests-11": "services/admin-service",
+      "backend-tests-2": "services/verification-service",
+      "backend-tests-3": "services/media-document-service",
+      "backend-tests-4": "services/notification-service",
+      "backend-tests-5": "services/payment-service",
+      "backend-tests-6": "services/property-operations-service",
+      "backend-tests-7": "services/marketplace-service",
+      "backend-tests-8": "services/property-manager-service",
+      "backend-tests-9": "services/vendor-artisan-service",
+      "backend-tests-e2e-platform": "platform",
+      "backend-tests-e2e-provider": "provider"
+    },
+    "projected_image_sources": [
+      {
+        "component": "api-gateway",
+        "dockerfile": "gateway/api-gateway/Dockerfile"
+      },
+      {
+        "component": "verification-service",
+        "dockerfile": "services/verification-service/Dockerfile"
+      },
+      {
+        "component": "media-document-service",
+        "dockerfile": "services/media-document-service/Dockerfile"
+      },
+      {
+        "component": "notification-service",
+        "dockerfile": "services/notification-service/Dockerfile"
+      },
+      {
+        "component": "payment-service",
+        "dockerfile": "services/payment-service/Dockerfile"
+      },
+      {
+        "component": "property-operations-service",
+        "dockerfile": "services/property-operations-service/Dockerfile"
+      },
+      {
+        "component": "marketplace-service",
+        "dockerfile": "services/marketplace-service/Dockerfile"
+      },
+      {
+        "component": "property-manager-service",
+        "dockerfile": "services/property-manager-service/Dockerfile"
+      },
+      {
+        "component": "vendor-artisan-service",
+        "dockerfile": "services/vendor-artisan-service/Dockerfile"
+      },
+      {
+        "component": "professional-services-service",
+        "dockerfile": "services/professional-services-service/Dockerfile"
+      },
+      {
+        "component": "admin-service",
+        "dockerfile": "services/admin-service/Dockerfile"
+      }
+    ]
+  },
+  "executable": false,
+  "final_database_owners": {
+    "admin-service": "admin_db",
+    "marketplace-service": "marketplace_db",
+    "media-document-service": "media_document_db",
+    "notification-service": "notification_db",
+    "payment-service": "payment_db",
+    "professional-services-service": "professional_services_db",
+    "property-manager-service": "property_manager_db",
+    "property-operations-service": "property_operations_db",
+    "vendor-artisan-service": "artisan_db",
+    "verification-service": "verification_db"
+  },
+  "final_workers": {
+    "admin-service": "admin-worker",
+    "marketplace-service": "marketplace-worker",
+    "media-document-service": "media-worker",
+    "notification-service": "notification-worker",
+    "payment-service": "payment-worker",
+    "professional-services-service": "professional-services-worker",
+    "property-manager-service": "property-manager-worker",
+    "property-operations-service": "property-operations-worker",
+    "vendor-artisan-service": "artisan-worker",
+    "verification-service": "verification-worker"
+  },
+  "format": 1,
+  "overlay": {
+    "planned_gateway": {
+      "remove_inputs": [
+        "GATEWAY_UPSTREAM_BUSINESS_OPERATIONS_SERVICE_URL",
+        "GATEWAY_UPSTREAM_INDIVIDUAL_OWNER_SERVICE_URL"
+      ],
+      "requires": {
+        "admin-api": {
+          "condition": "service_healthy"
+        },
+        "artisan-api": {
+          "condition": "service_healthy"
+        },
+        "marketplace-api": {
+          "condition": "service_healthy"
+        },
+        "media-api": {
+          "condition": "service_healthy"
+        },
+        "notification-api": {
+          "condition": "service_healthy"
+        },
+        "payment-api": {
+          "condition": "service_healthy"
+        },
+        "professional-services-api": {
+          "condition": "service_healthy"
+        },
+        "property-manager-api": {
+          "condition": "service_healthy"
+        },
+        "property-operations-api": {
+          "condition": "service_healthy"
+        },
+        "redis": {
+          "condition": "service_healthy"
+        },
+        "verification-api": {
+          "condition": "service_healthy"
+        }
+      },
+      "set": {
+        "GATEWAY_PROPERTY_OPERATIONS_ROUTE_ORIGINS": "false",
+        "GATEWAY_UPSTREAM_PROPERTY_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080"
+      }
+    },
+    "planned_internal_aliases": {
+      "admin-api": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "admin-worker": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "artisan-api": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "artisan-worker": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "marketplace-api": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "marketplace-worker": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "professional-services-api": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "professional-services-worker": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "property-manager-api": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      },
+      "property-manager-worker": {
+        "BUSINESS_OPERATIONS_SERVICE_URL": "http://property-operations-api:8080",
+        "INDIVIDUAL_OWNER_SERVICE_URL": "http://property-operations-api:8080"
+      }
+    },
+    "planned_units": {
+      "property-operations-api": {
+        "command": [
+          "/app/api"
+        ],
+        "database": "property_operations_db",
+        "enabled": false,
+        "environment": {
+          "APP_ENV": "staging",
+          "HTTP_ADDR": ":8080",
+          "LOG_LEVEL": "${LOG_LEVEL:-info}",
+          "NATS_SUBJECT_PREFIX": "realestate",
+          "OTEL_TRACES_SAMPLER_RATIO": "${OTEL_TRACES_SAMPLER_RATIO:-0.2}",
+          "PROPERTY_OPERATIONS_BUSINESS_MARKETPLACE_SERVICE_URL": "http://marketplace-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_MEDIA_SERVICE_URL": "http://media-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_NOTIFICATION_SERVICE_URL": "http://notification-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_PAYMENT_SERVICE_URL": "http://payment-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_PROFESSIONAL_SERVICES_SERVICE_URL": "http://professional-services-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_PROPERTY_MANAGER_SERVICE_URL": "http://property-manager-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_VENDOR_ARTISAN_SERVICE_URL": "http://artisan-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_VERIFICATION_SERVICE_URL": "http://verification-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_MEDIA_SERVICE_URL": "http://media-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_NOTIFICATION_SERVICE_URL": "http://notification-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_PAYMENT_WALLET_SERVICE_URL": "http://payment-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_PROFESSIONAL_SERVICES_SERVICE_URL": "http://professional-services-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_PROPERTY_MANAGER_SERVICE_URL": "http://property-manager-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_VENDOR_ARTISAN_SERVICE_URL": "http://artisan-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_VERIFICATION_SERVICE_URL": "http://verification-api:8080",
+          "PROPERTY_OPERATIONS_RUN_ORIGINS": "false"
+        },
+        "healthcheck": {
+          "test": [
+            "CMD",
+            "/app/api",
+            "healthcheck"
+          ]
+        },
+        "historical_key_ring_inputs": [
+          "PROPERTY_OPERATIONS_OWNER_OWNER_ACCESS_TOKEN_RETIRED_KEYS_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_MFA_RETIRED_KEYS_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_MFA_RETIRED_KEYS_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_ACCESS_RETIRED_KEYS_FILE"
+        ],
+        "image": "${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/property-operations-service@${PROPERTY_OPERATIONS_SERVICE_DIGEST:?set PROPERTY_OPERATIONS_SERVICE_DIGEST}",
+        "inherits_hardening_from": "business-operations-api",
+        "private_input_names": [
+          "DATABASE_URL_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_ACCESS_KEY_ID",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_ACCESS_PRIVATE_KEY_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_CODE_PEPPER_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_MFA_KEY_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_MFA_KEY_ID",
+          "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_KEY_ID",
+          "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_PRIVATE_KEY_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_TRUSTED_KEYS_FILE",
+          "PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_ACCESS_TOKEN_KEY_ID",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_ACCESS_TOKEN_PRIVATE_KEY_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_CODE_PEPPER_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_MFA_ENCRYPTION_KEY_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_MFA_ENCRYPTION_KEY_ID",
+          "PROPERTY_OPERATIONS_OWNER_SERVICE_AUTH_KEY_ID",
+          "PROPERTY_OPERATIONS_OWNER_SERVICE_AUTH_PRIVATE_KEY_FILE",
+          "PROPERTY_OPERATIONS_OWNER_SERVICE_AUTH_TRUSTED_KEYS_FILE",
+          "SERVICE_AUTH_KEY_ID",
+          "SERVICE_AUTH_PRIVATE_KEY_FILE",
+          "SERVICE_AUTH_TRUSTED_KEYS_FILE",
+          "USER_TOKEN_KEY_ID",
+          "USER_TOKEN_PRIVATE_KEY_FILE"
+        ],
+        "requires": {
+          "property-operations-migrate": {
+            "condition": "service_completed_successfully"
+          }
+        }
+      },
+      "property-operations-migrate": {
+        "command": [
+          "/app/migrate",
+          "up"
+        ],
+        "database": "property_operations_db",
+        "enabled": false,
+        "environment": {
+          "APP_ENV": "staging"
+        },
+        "healthcheck": {
+          "disable": true
+        },
+        "historical_key_ring_inputs": [],
+        "image": "${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/property-operations-service@${PROPERTY_OPERATIONS_SERVICE_DIGEST:?set PROPERTY_OPERATIONS_SERVICE_DIGEST}",
+        "inherits_hardening_from": "business-operations-migrate",
+        "private_input_names": [
+          "DATABASE_URL_FILE"
+        ],
+        "requires": {}
+      },
+      "property-operations-worker": {
+        "command": [
+          "/app/worker"
+        ],
+        "database": "property_operations_db",
+        "enabled": false,
+        "environment": {
+          "APP_ENV": "staging",
+          "HTTP_ADDR": ":8081",
+          "LOG_LEVEL": "${LOG_LEVEL:-info}",
+          "NATS_SUBJECT_PREFIX": "realestate",
+          "OTEL_TRACES_SAMPLER_RATIO": "${OTEL_TRACES_SAMPLER_RATIO:-0.2}",
+          "PROPERTY_OPERATIONS_BUSINESS_MARKETPLACE_SERVICE_URL": "http://marketplace-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_MEDIA_SERVICE_URL": "http://media-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_NOTIFICATION_SERVICE_URL": "http://notification-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_PAYMENT_SERVICE_URL": "http://payment-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_PROFESSIONAL_SERVICES_SERVICE_URL": "http://professional-services-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_PROPERTY_MANAGER_SERVICE_URL": "http://property-manager-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_VENDOR_ARTISAN_SERVICE_URL": "http://artisan-api:8080",
+          "PROPERTY_OPERATIONS_BUSINESS_VERIFICATION_SERVICE_URL": "http://verification-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_MEDIA_SERVICE_URL": "http://media-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_NOTIFICATION_SERVICE_URL": "http://notification-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_PAYMENT_WALLET_SERVICE_URL": "http://payment-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_PROFESSIONAL_SERVICES_SERVICE_URL": "http://professional-services-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_PROPERTY_MANAGER_SERVICE_URL": "http://property-manager-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_VENDOR_ARTISAN_SERVICE_URL": "http://artisan-api:8080",
+          "PROPERTY_OPERATIONS_OWNER_VERIFICATION_SERVICE_URL": "http://verification-api:8080",
+          "PROPERTY_OPERATIONS_RUN_ORIGINS": "false"
+        },
+        "healthcheck": {
+          "test": [
+            "CMD",
+            "/app/worker",
+            "healthcheck"
+          ]
+        },
+        "historical_key_ring_inputs": [
+          "PROPERTY_OPERATIONS_OWNER_OWNER_ACCESS_TOKEN_RETIRED_KEYS_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_MFA_RETIRED_KEYS_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_MFA_RETIRED_KEYS_FILE"
+        ],
+        "image": "${IMAGE_REGISTRY:-ghcr.io/cosmicforgehealthnet/cosmicforge-realestate}/property-operations-service@${PROPERTY_OPERATIONS_SERVICE_DIGEST:?set PROPERTY_OPERATIONS_SERVICE_DIGEST}",
+        "inherits_hardening_from": "business-operations-worker",
+        "private_input_names": [
+          "DATABASE_URL_FILE",
+          "NATS_URL_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_MFA_KEY_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_MFA_KEY_ID",
+          "PROPERTY_OPERATIONS_BUSINESS_NATS_URL",
+          "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_KEY_ID",
+          "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_PRIVATE_KEY_FILE",
+          "PROPERTY_OPERATIONS_BUSINESS_SERVICE_AUTH_TRUSTED_KEYS_FILE",
+          "PROPERTY_OPERATIONS_OWNER_NATS_URL_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_ACCESS_TOKEN_KEY_ID",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_ACCESS_TOKEN_PRIVATE_KEY_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_CODE_PEPPER_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_MFA_ENCRYPTION_KEY_FILE",
+          "PROPERTY_OPERATIONS_OWNER_OWNER_MFA_ENCRYPTION_KEY_ID",
+          "PROPERTY_OPERATIONS_OWNER_SERVICE_AUTH_KEY_ID",
+          "PROPERTY_OPERATIONS_OWNER_SERVICE_AUTH_PRIVATE_KEY_FILE",
+          "PROPERTY_OPERATIONS_OWNER_SERVICE_AUTH_TRUSTED_KEYS_FILE",
+          "SERVICE_AUTH_KEY_ID",
+          "SERVICE_AUTH_PRIVATE_KEY_FILE",
+          "SERVICE_AUTH_TRUSTED_KEYS_FILE"
+        ],
+        "requires": {
+          "nats": {
+            "condition": "service_healthy"
+          },
+          "property-operations-migrate": {
+            "condition": "service_completed_successfully"
+          }
+        }
+      }
+    },
+    "remove_units_after_retirement": [
+      "business-operations-api",
+      "business-operations-migrate",
+      "business-operations-worker",
+      "individual-owner-api",
+      "individual-owner-migrate",
+      "individual-owner-worker"
+    ]
+  },
+  "preserved_webhook_alias": "business-channels=business-operations-service",
+  "required_final_digest_keys": {
+    "admin-service": "ADMIN_SERVICE_DIGEST",
+    "api-gateway": "API_GATEWAY_DIGEST",
+    "marketplace-service": "MARKETPLACE_SERVICE_DIGEST",
+    "media-document-service": "MEDIA_DOCUMENT_SERVICE_DIGEST",
+    "notification-service": "NOTIFICATION_SERVICE_DIGEST",
+    "payment-service": "PAYMENT_SERVICE_DIGEST",
+    "professional-services-service": "PROFESSIONAL_SERVICES_SERVICE_DIGEST",
+    "property-manager-service": "PROPERTY_MANAGER_SERVICE_DIGEST",
+    "property-operations-service": "PROPERTY_OPERATIONS_SERVICE_DIGEST",
+    "vendor-artisan-service": "VENDOR_ARTISAN_SERVICE_DIGEST",
+    "verification-service": "VERIFICATION_SERVICE_DIGEST"
+  },
+  "required_gateway_issuers": [
+    "property-operations-service",
+    "business-operations-service",
+    "individual-owner-service"
+  ],
+  "retire_digest_keys": [
+    "BUSINESS_OPERATIONS_SERVICE_DIGEST",
+    "INDIVIDUAL_OWNER_SERVICE_DIGEST"
+  ],
+  "state": "REVIEW_ONLY"
+}

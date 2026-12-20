@@ -191,7 +191,8 @@ enum Problem implements Exception {
   limited('Too many attempts. Wait before trying again.'),
   pending('This action is not connected in this build.'),
   linking(
-    'Account verification or linking is required before workspace access.',
+    'Verify your account and set up two-step sign-in with your original service. '
+    'If this sign-in is new here, create an account or link it from your existing account.',
   ),
   conflict('The request conflicts with an existing or updated record.'),
   stepUp('Additional authentication is required. Sign in again to continue.'),

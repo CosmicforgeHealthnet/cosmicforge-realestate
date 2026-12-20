@@ -4,7 +4,34 @@ For David and the design team · PO-12 · implementation review
 
 The [Flutter application](../../../apps/property-operations/mobile) provides one entry point for verified individual and business memberships. The working screens cover source sign-in and registration, secondary authentication, account linking, workspace selection, property search and details, verification information, the signed-in member’s role and appearance. Both origin apps keep their existing APIs. No real account data is bundled.
 
-**Review status.** The client and its local tests are available. Phone-widget tests use synthetic data. Wire tests use a loopback HTTP fixture with scripted replies. A separate [local Gateway target](../../../apps/property-operations/mobile/tool/local_gateway_test.dart) requires an ephemeral, seeded stack. Those first two checks do not prove the third. Release packaging, physical-device behavior, signed gateway interoperability and final visual approval remain separate acceptance steps.
+## Local client checks
+
+On 20 December 2026, the app passed static analysis and all 41 tests on Windows with Flutter 3.44.2. Run these commands from `apps/property-operations/mobile` after offline dependency resolution.
+
+```powershell
+flutter --no-version-check analyze --no-pub
+flutter --no-version-check test --no-pub --concurrency=1 --reporter=expanded
+```
+
+| Suite | Passing tests | Test boundary |
+|---|---:|---|
+| [App](../../../apps/property-operations/mobile/test/app_test.dart) | 6 | Phone-size widgets, simulated memberships, recovery, consent, cancellation and the original Owner review |
+| [Gateway](../../../apps/property-operations/mobile/test/gateway_test.dart) | 14 | Real HTTP client with scripted loopback replies, including both source credential formats and revoked or misbound responses |
+| [Session controller](../../../apps/property-operations/mobile/test/session_controller_test.dart) | 21 | In-memory API substitute, state transitions, conflicts, revocation, expired tokens and isolation |
+
+The signed process rehearsal below is a separate test target. Its result is excluded from the count of 41.
+
+## Signed gateway rehearsal
+
+The initial `disposable signed Gateway login, selection, rotation and revocation` rehearsal passed on Windows on 20 December 2026 using the runner captured in `565e820`, Flutter 3.44.2, PostgreSQL 18 and all six canonical migrations. Run it at the repository root after offline dependency resolution, with Flutter, Redis, NATS and Go on the path.
+
+```powershell
+python -B -X utf8 scripts/operations/property_operations/mobile_gateway_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
+```
+
+The [runner](../../../scripts/operations/property_operations/mobile_gateway_fixture.py) starts a disposable cluster, API, worker, broker, Redis and signed Gateway. It registers a temporary Business account in the local origin, enrolls a TOTP method and gives the [Flutter test](../../../apps/property-operations/mobile/tool/local_gateway_test.dart) one issued recovery code. The app client completed a fresh login challenge, selected an organisation, exchanged the origin proof, read the canonical account and workspace, switched scope, listed properties, rotated its refresh token, reselected the workspace and read the authorized property. Logout prevented the same bearer from reading workspaces again.
+
+The test seeds a synthetic account link, verified legal party, workspace, membership, property and grant directly in the disposable database. It creates no session, password, MFA method or token through SQL. This run proves the Business client contract for a previously authorized portfolio. Verification-provider adoption, Owner MFA delivery, actual customer grants, physical devices, release packaging and design signoff remain outside this check.
 
 ## What to open
 
@@ -17,7 +44,7 @@ The [Flutter application](../../../apps/property-operations/mobile) provides one
 ## Review sequence
 
 1. Start the regular build with no configured endpoint. Entering credentials should surface the configuration message. No sign-in method silently selects the other account source.
-2. With a disposable source fixture, choose Individual Owner or Business Operations. A challenge must be completed before exchange. The unchecked account-creation option allows first-time creation only after source verification. A pending email or draft organisation is displayed separately from workspace authorization.
+2. With a disposable source fixture, choose Individual Owner or Business Operations. A challenge must be completed before exchange. The unchecked account-creation option allows first-time creation only after source verification. Complete two-step enrollment with the original service first. The app handles login challenges and Owner email confirmation. It does not enroll authenticators. A pending email or draft organisation is displayed separately from workspace authorization.
 3. Choose a listed workspace. On an individual membership, open Properties and filter by ID or status. Open one record to request fresh canonical state. The separate detail action requests only the corresponding personal or business feature. Compare the canonical revision to the source revision without treating them as one counter.
 4. Switch to a business membership. The previous record list, text query, detail selection, drafts and upload references disappear. Organisation displays the current role and membership revision. It cannot change staffing permissions.
 5. On the picker, choose **Link my other sign-in**. Complete the other sign-in and review the unchecked consent. Cancel once, then use an authorized fixture to confirm. Only a confirmed response starts a new membership read. An empty list is a valid result.

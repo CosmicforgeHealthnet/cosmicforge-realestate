@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
-func identityFixture(t *testing.T) (*fixture, func(platform.Domain, ids.ID, ids.ID) string) {
+func identityFixture(t *testing.T) (*fixture, func(platform.Domain, ids.ID, ids.ID, ...ids.ID) string) {
 	t.Helper()
 	issuers := make(map[platform.Domain]*auth.Issuer)
 	var trust []auth.TrustedIssuerSpec
@@ -64,8 +64,12 @@ func identityFixture(t *testing.T) (*fixture, func(platform.Domain, ids.ID, ids.
 			t.Fatal(err)
 		}
 	}
-	return f, func(domain platform.Domain, actor, session ids.ID) string {
-		access, _, err := issuers[domain].Issue(auth.IssueRequest{Subject: actor, SessionID: session})
+	return f, func(domain platform.Domain, actor, session ids.ID, org ...ids.ID) string {
+		in := auth.IssueRequest{Subject: actor, SessionID: session}
+		if len(org) > 0 {
+			in.OrganizationID = org[0]
+		}
+		access, _, err := issuers[domain].Issue(in)
 		if err != nil {
 			t.Fatal(err)
 		}

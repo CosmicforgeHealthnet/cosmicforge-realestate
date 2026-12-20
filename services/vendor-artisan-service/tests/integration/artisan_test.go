@@ -59,7 +59,28 @@ func TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit(t *testing.T) {
 	if r := k.Actor(artisan, "POST", "/quote-requests/"+qid+"/submit", "q1", map[string]any{"amount_minor": 120000, "currency": "NGN"}); r.Status != 400 {
 		t.Fatalf("quote without evidence %d", r.Status)
 	}
-	if r := k.Actor(artisan, "POST", "/quote-requests/"+qid+"/submit", "q2", map[string]any{"amount_minor": 120000, "currency": "NGN", "evidence_refs": []ids.ID{ids.New()}}); r.Status != 200 || r.Data()["state"] != "SUBMITTED" {
+	evidence := ids.New()
+	k.Business.Reply = func(c domaintest.Call) (int, any) {
+		if c.Path != domainkit.BusinessPrefix+"/partner-records/vendor_quote/"+quote.String()+"/transitions" || c.Key != "artisan-quote:"+qid || c.Body["account_id"] != artisan.String() || c.Org != org {
+			t.Error("wrong quote source")
+		}
+		if c.Body["currency"] == "USD" {
+			return 200, map[string]any{"domain": "vendor_quote", "record": map[string]any{"id": quote, "state": "RECEIVED"}}
+		}
+		return 200, map[string]any{"domain": "vendor_quote", "record": map[string]any{"id": quote, "property_id": property, "parent_id": workOrder, "state": "RECEIVED", "version": 2,
+			"counterparty_reference": k.RT.PartnerReference(artisan), "external_reference": "artisan-quote:" + qid, "last_action": "RECORD_QUOTE", "amount_minor": 120000, "currency": "NGN", "evidence_refs": []ids.ID{evidence},
+			"attributes": map[string]any{"reported_by_service": platform.ArtisanService, "reported_by_account": artisan}}}
+	}
+	for _, bad := range []map[string]any{
+		{"amount_minor": 120000, "currency": "USD", "evidence_refs": []ids.ID{evidence}},
+		{"amount_minor": 120001, "currency": "NGN", "evidence_refs": []ids.ID{evidence}},
+		{"amount_minor": 120000, "currency": "NGN", "evidence_refs": []ids.ID{ids.New()}},
+	} {
+		if r := k.Actor(artisan, "POST", "/quote-requests/"+qid+"/submit", ids.New().String(), bad); r.Status != 503 {
+			t.Fatalf("unrelated quote receipt: %d %s", r.Status, r.Raw)
+		}
+	}
+	if r := k.Actor(artisan, "POST", "/quote-requests/"+qid+"/submit", "q2", map[string]any{"amount_minor": 120000, "currency": "NGN", "evidence_refs": []ids.ID{evidence}}); r.Status != 200 || r.Data()["state"] != "SUBMITTED" {
 		t.Fatalf("quote %d %s", r.Status, r.Raw)
 	}
 	// Business rejection leaves local state untouched.
@@ -92,8 +113,19 @@ func TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit(t *testing.T) {
 		t.Fatalf("complete %d %s / replay %s", done.Status, done.Raw, replay.Raw)
 	}
 	// Every Business call was signed, organisation-scoped and evidence-backed.
+	// Three mismatched quote receipts, the confirmed quote, the rejected
+	// and accepted assignment, arrival and completion. Replay adds no call.
+	want := []string{"RECORD_QUOTE", "RECORD_QUOTE", "RECORD_QUOTE", "RECORD_QUOTE",
+		"RECORD_ACCEPTANCE", "RECORD_ACCEPTANCE", "RECORD_ARRIVAL", "RECORD_COMPLETION"}
+	calls := k.Business.Calls()
+	if len(calls) != len(want) {
+		t.Fatalf("got %d Business calls, want %d", len(calls), len(want))
+	}
 	var completion domaintest.Call
-	for _, c := range k.Business.Calls() {
+	for i, c := range calls {
+		if c.Body["action"] != want[i] {
+			t.Fatalf("Business call %d got %v, want %s", i, c.Body["action"], want[i])
+		}
 		if c.Org != org || c.Caller != platform.ArtisanService || !strings.HasPrefix(c.Path, "/internal/v1/business-supply/partner-records/") {
 			t.Fatalf("unexpected business call %+v", c)
 		}
@@ -103,9 +135,6 @@ func TestArtisanWorkLifecycleReportsToBusinessBeforeLocalCommit(t *testing.T) {
 	}
 	if completion.Body == nil || len(completion.Body["evidence_refs"].([]any)) != 1 || completion.Body["attributes"].(map[string]any)["warranty_reference"] != "artisan-warranty:"+wid {
 		t.Fatalf("completion call %+v", completion)
-	}
-	if n := len(k.Business.Calls()); n != 5 { // quote, rejected accept, accept, arrive, complete (replay not re-sent)
-		t.Fatalf("business calls %d", n)
 	}
 	warranties := k.Actor(artisan, "GET", "/warranties", "", nil).Items()
 	if len(warranties) != 1 || warranties[0].(map[string]any)["state"] != "ACTIVE" {

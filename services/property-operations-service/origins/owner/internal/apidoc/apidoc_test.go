@@ -10,7 +10,7 @@ import (
 // TestGeneratedFilesAreCurrent fails when the committed contracts or Postman
 // collection differ from what the route registry generates (CI parity).
 func TestGeneratedFilesAreCurrent(t *testing.T) {
-	root := filepath.Join("..", "..", "..", "..")
+	root := filepath.Join("..", "..", "..", "..", "..", "..")
 	col, err := os.ReadFile(filepath.Join(root, Collection))
 	if err != nil {
 		t.Fatal(err)

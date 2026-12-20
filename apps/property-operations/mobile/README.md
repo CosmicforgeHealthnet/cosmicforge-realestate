@@ -42,6 +42,16 @@ From the repository root, an optional process test builds and launches the local
 python -B -X utf8 scripts/operations/property_operations/mobile_gateway_fixture.py --pg-bin "<PostgreSQL 18 bin directory>"
 ```
 
-The script generates private test credentials, registers a Business account on the loopback gateway, enrolls TOTP and supplies a recovery code to the Flutter test. It prepares synthetic canonical account, workspace and property grants separately. The test target `tool/local_gateway_test.dart` consumes only disposable inputs and refuses non-loopback hosts. The script does not use external Verification, notifications, customer data or registered devices. UI review and independent proof of verification-provider integration are separate.
+The script generates private test credentials, registers a Business account on the loopback gateway, enrolls TOTP and supplies a recovery code to the Flutter test. It prepares synthetic canonical account, workspace and property grants and a distinct Business inventory node in the disposable database. To check authorization, the fixture suspends and restores one generated staff membership while the same Flutter session requests the mapped property. The test target `tool/local_gateway_test.dart` consumes only disposable inputs and refuses non-loopback hosts. The script does not use external Verification, notifications, customer data or registered devices. UI review and independent proof of verification-provider integration are separate.
+
+## Optional Owner rehearsal
+
+Run separately from the Business fixture. This target adds the repository Notification migrations, API and worker, a second private broker and an in-memory SMTP recipient bound to loopback. It accepts a single reserved test address and cannot relay email. No live credentials are needed. It follows the Windows capture strategy used in `tests/e2e/smtp_capture_test.go`.
+
+```sh
+python -B -X utf8 scripts/operations/property_operations/owner_mobile_fixture.py --pg-bin "<PostgreSQL 18 bin directory>"
+```
+
+The runner verifies an email challenge through the local recipient, steps up with the temporary password and enrolls TOTP through the original Owner routes. The Flutter client must complete a fresh MFA challenge with an issued recovery code, explicitly create a canonical account, receive zero workspace memberships, rotate the token and lose access on logout. The Owner fixture makes no direct inserts of accounts or grants. This target exercises local delivery only. It cannot certify external email, phone delivery, identity verification or ownership.
 
 See the [handoff](../../../docs/implementation/property-operations-consolidation/frontend-handoff.md) and [request map](../../../docs/implementation/property-operations-consolidation/screen-api-permission-matrix.md) for role, origin, verification and error handling details.

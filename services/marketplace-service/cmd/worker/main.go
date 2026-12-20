@@ -8,4 +8,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func main() { domainkit.Main(platform.MarketplaceService, domainkit.ModeWorker, customer.New) }
+func main() {
+	domainkit.MainWith(platform.MarketplaceService, domainkit.ModeWorker, customer.Configure)
+}

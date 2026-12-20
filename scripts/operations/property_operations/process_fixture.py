@@ -194,7 +194,7 @@ def streams(monitor):
 
 
 @contextlib.contextmanager
-def exercise(db, paths):
+def exercise(db, paths, *, owner_notification=None):
     api, worker, broker, monitor, unused = ports(5)
     config, bootstrap, urls = configuration(db.base, broker, monitor)
     values, signing, tokens = settings(urls, f"http://127.0.0.1:{unused}")
@@ -205,6 +205,13 @@ def exercise(db, paths):
         children["nats"] = stack.enter_context(process(db.base, paths["nats-server"], "-c", config, env=os_defaults()))
         wait_for(lambda: get(monitor, "/healthz")[0] == 200, children, "NATS JetStream")
         seed_upstreams(broker, bootstrap)
+        if owner_notification is not None:
+            # Optional real Notification capture for a disposable Owner login.
+            # The caller supplies only a port and cannot select a remote host.
+            notify_port = stack.enter_context(owner_notification(db, paths, signing[OWNER][1]))
+            if type(notify_port) is not int or not 1 <= notify_port <= 65535:
+                raise RuntimeError("expected a local Notification port")
+            env["PROPERTY_OPERATIONS_OWNER_NOTIFICATION_SERVICE_URL"] = f"http://127.0.0.1:{notify_port}"
         for name, port in (("api", api), ("worker", worker)):
             children[name] = stack.enter_context(process(db.base, paths[name],
                 env=env | {"HTTP_ADDR": f"127.0.0.1:{port}"}))
@@ -233,10 +240,10 @@ def exercise(db, paths):
 
 
 @contextlib.contextmanager
-def running(pg_bin=None, port=0, nats_bin=None):
+def running(pg_bin=None, port=0, nats_bin=None, *, owner_notification=None):
     """Provide private in-memory runtime keys only to trusted, same-process loopback tests."""
     with isolated(pg_bin, port) as db:
-        with exercise(db, binaries(db, nats_bin)) as runtime:
+        with exercise(db, binaries(db, nats_bin), owner_notification=owner_notification) as runtime:
             yield runtime
 
 

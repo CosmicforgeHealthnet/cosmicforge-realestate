@@ -56,6 +56,8 @@ jobs:
           python scripts/contracts/discover_property_operations.py --check
           python scripts/contracts/property_operations_business_scope.py --check
           python scripts/contracts/render_property_operations_api.py --check
+          python services/property-operations-service/origins/owner/verify_port.py
+          python services/property-operations-service/origins/business/verify_port.py
           python services/property-operations-service/internal/legacyview/generate.py --check
       - name: OpenAPI documents are valid
         run: |

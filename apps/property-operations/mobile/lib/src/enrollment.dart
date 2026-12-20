@@ -60,7 +60,9 @@ class _EnrollmentPanelState extends State<EnrollmentPanel> {
         const SizedBox(height: 12),
         Text(switch (kind) {
           Enrollment.register =>
-            'A personal sign-in can be associated with more than one workspace after verification.',
+            'Registration creates a sign-in with the selected service. '
+                'Complete verification and set up two-step sign-in there before returning. '
+                'Workspace access requires separate approval.',
           Enrollment.personal =>
             'Personal verification and property authority are checked separately.',
           Enrollment.organisation =>

@@ -227,12 +227,19 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 	t.Helper()
 	testkit.PostgresAdminURL(t)
+	consolidated := consolidatePropertyOperations()
+	if consolidated {
+		withOwner = true
+	}
 	p := &crossEnv{platformEnv: &platformEnv{t: t, internal: map[platform.Service]string{}, signers: map[platform.Service]*serviceauth.Signer{}},
 		keys: map[platform.Service]key{}, userKeys: map[platform.Domain]key{}, dbs: map[platform.Service]string{}, env: map[platform.Service]map[string]string{}, apiEnv: map[platform.Service]map[string]string{}}
 	services := []platform.Service{platform.APIGateway, platform.VerificationService, platform.MediaDocumentService, platform.NotificationService, platform.PaymentService,
 		platform.BusinessOperationsService, platform.MarketplaceService, platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.AdminService}
 	if withOwner {
 		services = append(services, platform.IndividualOwnerService)
+	}
+	if consolidated {
+		services = append(services, platform.PropertyOperationsService)
 	}
 	var registry []map[string]any
 	for _, s := range services {
@@ -246,6 +253,9 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 	issuerServices := []platform.Service{platform.BusinessOperationsService, platform.MarketplaceService, platform.PropertyManagerService, platform.ArtisanService, platform.ProfessionalServicesService, platform.AdminService}
 	if withOwner {
 		issuerServices = append(issuerServices, platform.IndividualOwnerService)
+	}
+	if consolidated {
+		issuerServices = append(issuerServices, platform.PropertyOperationsService)
 	}
 	for _, s := range issuerServices {
 		d, _ := platform.DomainForService(s)
@@ -268,7 +278,18 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 	p.providerAccount = ids.New()
 	p.captureFile = filepath.Join(t.TempDir(), "notifications.jsonl")
 
+	if consolidated {
+		dsn := propertyOperationsTestDatabase(t)
+		p.dbs[platform.PropertyOperationsService] = dsn
+		for _, origin := range []platform.Service{platform.IndividualOwnerService, platform.BusinessOperationsService} {
+			p.dbs[origin] = originTestDatabase(t, dsn, propertyOrigin(origin))
+		}
+		p.businessDB = p.dbs[platform.BusinessOperationsService]
+	}
 	for _, s := range services[1:] {
+		if _, present := p.dbs[s]; present {
+			continue
+		}
 		if s == platform.BusinessOperationsService {
 			p.businessDB = createNamedDatabase(t, "business_operations_db")
 			p.dbs[s] = p.businessDB
@@ -288,6 +309,12 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 	for _, s := range services[1:] {
 		addrs[s] = [2]string{reserve(), reserve()}
 		p.internal[s] = "http://" + addrs[s][0]
+	}
+	if consolidated {
+		for _, origin := range []platform.Service{platform.IndividualOwnerService, platform.BusinessOperationsService} {
+			addrs[origin] = addrs[platform.PropertyOperationsService]
+			p.internal[origin] = p.internal[platform.PropertyOperationsService]
+		}
 	}
 	gwAddr := reserve()
 	userTokens := func(s platform.Service) []string {
@@ -347,19 +374,57 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 		}
 		return m
 	}
+	if consolidated {
+		keys := p.userKeys[platform.DomainPropertyOperations]
+		var sourceIssuers []map[string]any
+		for _, issuer := range issuers {
+			switch issuer["issuer"] {
+			case platform.IndividualOwnerService, platform.BusinessOperationsService:
+				sourceIssuers = append(sourceIssuers, issuer)
+			}
+		}
+		sourceTrust, err := json.Marshal(sourceIssuers)
+		if err != nil {
+			t.Fatal(err)
+		}
+		extra[platform.PropertyOperationsService] = []string{
+			"PROPERTY_OPERATIONS_RUN_ORIGINS", "true",
+			"PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS", string(sourceTrust),
+			"USER_TOKEN_KEY_ID", keys.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(keys.priv),
+		}
+		for _, caller := range []platform.Service{platform.PropertyManagerService, platform.MarketplaceService, platform.ArtisanService} {
+			extra[caller] = append(extra[caller], "PROPERTY_OPERATIONS_SERVICE_URL", p.internal[platform.PropertyOperationsService])
+		}
+	}
 	// Migrate everything first, then start every API and worker, then wait.
 	for _, s := range services[1:] {
+		if processService(s) != s {
+			continue
+		}
 		p.run(string(s)+"-migrate", map[string]string{"DATABASE_URL": p.dbs[s]}, "up")
 	}
 	for _, s := range services[1:] {
+		if processService(s) != s {
+			continue
+		}
 		apiEnv := with(base(s), append(extra[s], "HTTP_ADDR", addrs[s][0])...)
 		workerEnv := with(base(s), append(extra[s], "HTTP_ADDR", addrs[s][1])...)
+		if s == platform.PropertyOperationsService {
+			for _, origin := range []platform.Service{platform.IndividualOwnerService, platform.BusinessOperationsService} {
+				originEnv := with(base(origin), extra[origin]...)
+				scopePropertyOrigin(apiEnv, propertyOrigin(origin), originEnv)
+				scopePropertyOrigin(workerEnv, propertyOrigin(origin), originEnv)
+			}
+		}
 		p.env[s] = workerEnv
 		p.apiEnv[s] = apiEnv
 		p.start(string(s)+" api", string(s)+"-api", apiEnv)
 		p.start(string(s)+" worker", string(s)+"-worker", workerEnv)
 	}
 	for _, s := range services[1:] {
+		if processService(s) != s {
+			continue
+		}
 		waitReady(t, "http://"+addrs[s][0])
 		waitReady(t, "http://"+addrs[s][1])
 	}
@@ -371,6 +436,9 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 	for _, s := range services[1:] {
 		gw["GATEWAY_UPSTREAM_"+strings.ToUpper(strings.ReplaceAll(string(s), "-", "_"))+"_URL"] = p.internal[s]
 	}
+	if consolidated {
+		gw["GATEWAY_PROPERTY_OPERATIONS_ROUTE_ORIGINS"] = "true"
+	}
 	p.start("api-gateway", "api-gateway-api", gw)
 	waitReady(t, p.gateway)
 	return p
@@ -378,6 +446,7 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 
 // killWorker crashes a service worker (no graceful shutdown).
 func (p *crossEnv) killWorker(s platform.Service) {
+	s = processService(s)
 	p.t.Helper()
 	name := string(s) + " worker"
 	for i, pr := range p.procs {
@@ -393,6 +462,7 @@ func (p *crossEnv) killWorker(s platform.Service) {
 
 // restartWorker starts a (crashed or stopped) service worker again.
 func (p *crossEnv) restartWorker(s platform.Service) {
+	s = processService(s)
 	p.t.Helper()
 	p.killWorker(s)
 	name := string(s) + " worker"
@@ -402,6 +472,7 @@ func (p *crossEnv) restartWorker(s platform.Service) {
 
 // stopAPI crashes a service API process (simulates an outage).
 func (p *crossEnv) stopAPI(s platform.Service) {
+	s = processService(s)
 	p.t.Helper()
 	name := string(s) + " api"
 	for i, pr := range p.procs {
@@ -417,6 +488,7 @@ func (p *crossEnv) stopAPI(s platform.Service) {
 
 // startAPI starts a stopped service API process on its original address.
 func (p *crossEnv) startAPI(s platform.Service) {
+	s = processService(s)
 	p.t.Helper()
 	p.stopAPI(s)
 	p.start(string(s)+" api", string(s)+"-api", p.apiEnv[s])
@@ -440,6 +512,9 @@ func eventually(t *testing.T, timeout time.Duration, msg string, cond func() boo
 
 func TestCrossPlatformBootsEveryOwningService(t *testing.T) {
 	p := startCrossPlatform(t)
+	if consolidatePropertyOperations() {
+		checkConsolidatedTopology(t, p)
+	}
 	for s, base := range p.internal {
 		r := send(t, "GET", base+"/ready", "", "", nil, "")
 		if r.status != 200 {

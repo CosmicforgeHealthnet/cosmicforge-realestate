@@ -37,3 +37,27 @@ This drill uses independent source writers and a candidate writer. An explicit D
 The worker publishes a pending synthetic event to each original namespace. A read-only broker observer checks the envelope, subject, producer, payload and `Nats-Msg-Id`. Both origins deliberately reuse event UUID `01900000-0000-7000-8000-000000000024`. The test stops the broker, checks that the worker loses readiness, and records a second synthetic command and outbox event ending in `0025` during the outage. After restarting the same broker store, it checks acknowledgements and exact stream counts. A successful drill must reject rollback, fence both writers and restore the latest target with the original pending and completed receipts and the post-handover command intact.
 
 These controls exercise a database privilege boundary and recorded delivery behavior. A live window additionally requires an externally coordinated intake and publisher fence and verified recovery of every external effect. No live cutover or reverse migration is authorized here.
+
+## Recorded synthetic recovery result
+
+The local Windows run started at 2026-12-20T05:01:59.1170559+01:00. The report was captured after exit at 2026-12-20T04:03:51.6675437Z. It used the fixture's `run` and `binaries` entry points with `isolated(port=55492)`, PostgreSQL 18.4, the real Go worker and a private NATS Server v2.15.0. Exit code 0 confirmed the following checks.
+
+| Check | Result |
+|---|---|
+| Before import | Both independently authenticated source writers received SQLSTATE 42501 when attempting to update an existing receipt. |
+| Preserved input | Owner 41 had 56 rows, Business 58 had 351. The extra unpublished probe in each source accounts for the two-row difference from the 405-row baseline. Both schema digests matched the reviewed inventory. |
+| Target import | Canonical 00006 applied. The journal reconciled 407 rows, 16 committed batches and two resolved injected failures. No batch was recopied on replay. The restored target retained two aggregate receipts, four quarantined account candidates and two property reviews. |
+| Before the first commit | A rolled-back target transaction left the marker clean. Both candidate origin writes were rejected after fencing. Frozen source digests matched before reopening old writers and again after re-freezing them. |
+| Restart | Each origin stream contained exactly one event before the stop and two after restart. The exact UUIDs `01900000-0000-7000-8000-000000000024` and `01900000-0000-7000-8000-000000000025` matched both the envelope and JetStream message header in each producer's stream. The worker returned 503 during the outage, then regained readiness. |
+| After a committed write | The rollback compare-and-set was refused during the outage and after recovery. Old and candidate writers were denied. A fresh restore retained the dirty, stopped fence, original command replies and pending receipts, prior processed-event records, untouched published and leased rows, and both acknowledged deliveries per origin. Each new synthetic `cutover-command` retained its own response bytes and 201 status. |
+
+The decisive output lines were
+
+```text
+Both source writers blocked by SQLSTATE 42501 before capture
+Clean rollback, source re-freeze and handover verified
+JetStream restart verified original and outage IDs in each stream
+Blocked rollback after a target write. Both writers fenced. Latest target restore matched.
+```
+
+The two local inputs had LF-normalized SHA-256 values `99a4b0d1e50514f5f438c52966737e49a5f582c570025da949b2827e55b71627` for `recovery_fixture.py` and `75dceeb8541c0edec1950859be0bf28b60b4bcc0b52652412f3b85162a7dbd69` for `fence.sql`. This was a local integration result recorded during candidate development. A final release needs evidence bound to its exact revision.

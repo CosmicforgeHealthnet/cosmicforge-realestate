@@ -100,7 +100,11 @@ func TestMain(m *testing.M) {
 		}
 		defer os.RemoveAll(dir)
 		binDir = dir
-		for _, c := range components {
+		buildComponents := append([]component{}, components...)
+		if consolidatePropertyOperations() {
+			buildComponents = append(buildComponents, propertyOperationsComponent)
+		}
+		for _, c := range buildComponents {
 			for _, cmd := range c.cmds {
 				out := binaryPath(dir, c.name+"-"+cmd)
 				// Race-instrumented binaries need cgo and a C compiler; CI always

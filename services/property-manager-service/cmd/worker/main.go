@@ -7,4 +7,4 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
-func main() { domainkit.Main(platform.PropertyManagerService, domainkit.ModeWorker, app.New) }
+func main() { domainkit.MainWith(platform.PropertyManagerService, domainkit.ModeWorker, app.Configure) }

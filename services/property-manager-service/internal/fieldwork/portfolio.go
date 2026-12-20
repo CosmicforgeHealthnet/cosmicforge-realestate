@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -137,7 +138,7 @@ func (m *Module) refresh(w http.ResponseWriter, r *http.Request) {
 		if len(md.Capabilities) > 0 {
 			capability = md.Capabilities[0]
 		}
-		err = m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-authorizations/"+md.AssignmentID.String()+"?property_id="+md.PropertyID.String()+"&capability="+capability, "", nil, &live)
+		err = m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-authorizations/"+md.AssignmentID.String()+"?property_id="+md.PropertyID.String()+"&capability="+url.QueryEscape(capability), "", nil, &live)
 	}
 	if err != nil {
 		domainkit.Fail(w, r, err)

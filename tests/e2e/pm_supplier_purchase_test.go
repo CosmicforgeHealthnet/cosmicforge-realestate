@@ -14,9 +14,14 @@ import (
 // its lots. Only public APIs are used to establish and fulfil this order.
 func supplyBusinessProperty(t *testing.T, p *crossEnv) *bizEnv {
 	t.Helper()
-	for _, env := range []map[string]string{p.apiEnv[platform.BusinessOperationsService], p.env[platform.BusinessOperationsService]} {
-		env["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
-		env["PROFESSIONAL_SERVICES_SERVICE_URL"] = p.internal[platform.ProfessionalServicesService]
+	source := processService(platform.BusinessOperationsService)
+	prefix := ""
+	if source == platform.PropertyOperationsService {
+		prefix = "PROPERTY_OPERATIONS_BUSINESS_"
+	}
+	for _, env := range []map[string]string{p.apiEnv[source], p.env[source]} {
+		env[prefix+"VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
+		env[prefix+"PROFESSIONAL_SERVICES_SERVICE_URL"] = p.internal[platform.ProfessionalServicesService]
 	}
 	p.startAPI(platform.BusinessOperationsService)
 	p.restartWorker(platform.BusinessOperationsService)
