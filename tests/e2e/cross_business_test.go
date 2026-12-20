@@ -287,6 +287,18 @@ func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string, ext
 	token := p.captured(b.approver.email, regexp.MustCompile(`(cfbi_[A-Za-z0-9_-]+)`))
 	if r := b.call(nil, "POST", "/staff/invitations/accept", map[string]any{"invitation_token": token, "password": b.approver.password, "display_name": "Ben Approver"}); r.status != 200 {
 		t.Fatalf("accept invitation %d %s", r.status, r.body)
+	} else if consolidatePropertyOperations() {
+		var accepted struct {
+			Account       ids.ID `json:"account_id"`
+			Organisation  ids.ID `json:"organisation_id"`
+			Status        string `json:"status"`
+			LoginRequired bool   `json:"login_required"`
+		}
+		r.data(t, &accepted)
+		if accepted.Account.ValidateV7() != nil || accepted.Account == b.owner.account || accepted.Organisation != b.owner.org || accepted.Status != "ACTIVE" || !accepted.LoginRequired {
+			t.Fatal("invitation did not bind an independent staff account in the requested organisation")
+		}
+		b.approver.account = accepted.Account
 	}
 	b.login(b.approver)
 	b.secure(b.approver)
@@ -324,8 +336,41 @@ func (b *bizEnv) approval(action, capability, channel string, amount *int64, cur
 		} `json:"approval"`
 	}
 	b.must(b.owner, "POST", "/approvals", body, 201).data(b.t, &created)
+	checkRecipients := consolidatePropertyOperations() && action == "COMMERCIAL_FISCAL_POLICY_CHANGE"
+	if checkRecipients {
+		b.verifyApprovalEmails(created.Approval.ID, false)
+	}
 	b.must(b.approver, "POST", "/approvals/"+created.Approval.ID.String()+"/decision", map[string]any{"version": 1, "level": 0, "outcome": "APPROVED", "reason": "Independent source and scope checked"}, 200)
+	if checkRecipients {
+		b.verifyApprovalEmails(created.Approval.ID, true)
+	}
 	return created.Approval.ID
+}
+
+// Inspect the real local delivery before deciding, then after the decision.
+// A requester receives status changes. Only the independent approver should
+// receive the decision prompt, even when both hold the same role template.
+func (b *bizEnv) verifyApprovalEmails(id ids.ID, decided bool) {
+	b.t.Helper()
+	if id.ValidateV7() != nil || b.owner.account == b.approver.account || b.owner.email == b.approver.email {
+		b.t.Fatal("approval requires distinct identities and a valid request")
+	}
+	request := id.String()
+	prefix := "Approval " + request + " is "
+	prompt := "A scoped approval request awaits your decision: " + request + "."
+	want := 2
+	if decided {
+		want++
+	}
+	eventually(b.t, 30*time.Second, "local notification deliveries for the exact approval request", func() bool {
+		return b.p.localEmailCount(b.t, "", request) >= want
+	})
+	if b.p.localEmailCount(b.t, b.owner.email, prefix+"PENDING.") != 1 ||
+		b.p.localEmailCount(b.t, b.approver.email, prompt) != 1 ||
+		(decided && b.p.localEmailCount(b.t, b.owner.email, prefix+"APPROVED.") != 1) ||
+		b.p.localEmailCount(b.t, "", request) != want {
+		b.t.Fatal("approval notices crossed recipients, duplicated a delivery or lost the requested state")
+	}
 }
 
 func (b *bizEnv) propertyApproval(action, capability, channel string, amount *int64, currency string, operation any) ids.ID {

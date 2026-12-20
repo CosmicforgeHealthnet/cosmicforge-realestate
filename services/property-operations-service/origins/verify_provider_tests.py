@@ -43,6 +43,13 @@ JOURNEY_TESTS = {
         "TestBusinessHousekeepingRoomReadyGateInspectionSeparationAndMaintenanceBlock",
         "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework",  # POJ-20
     ),
+    # POJ-34. Keep original real-database contention and row invariants.
+    ("business", "security_concurrency_test.go"): (
+        "TestBusinessConcurrentRoleVersionsAndInvitationCreation",
+        "TestBusinessConcurrentApprovalDecisionsCommitOnce",
+    ),
+    ("business", "pms_test.go"): ("TestBusinessPMSConcurrentPhysicalAssignmentAndHazardHold",),
+    ("business", "reservations_test.go"): ("TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",),
     # POJ-16. Keep source policy snapshots, independent levels and live scope.
     ("business", "approvals_http_test.go"): ("TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",),
     ("business", "temporary_access_test.go"): (

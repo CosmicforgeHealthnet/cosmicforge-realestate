@@ -24,10 +24,10 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Verification | Real source case readback, typed isolation, expiry and authentication checks passed. Canonical import uses signed source account and organisation context. |
 | Admin | The real Business dispute proceeded through independent maker and checker to source enforcement. Focused financial authority checks passed. |
 | Media & Document | The real Professional evidence path, public listing access, private case grants and independent legal holds passed. Verification owns the legal decision. |
-| Notification | Original Owner OTP, the Business employee invitation and one booking email on replay reached the isolated SMTP capture through the real local Notification worker. |
+| Notification | Owner OTP, Business invitation, booking and approval notices reached the isolated SMTP capture. Duplicate delivery retained one acceptance, and pending approvals for stale staff were suppressed before handoff. |
 | Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and the disabled topology review passed. |
 
-The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, twenty-six meet their local completion checks and 20 have partial evidence. The Provider mapping still requires exact final-SHA certification.
+The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, twenty-nine meet their local completion checks and 17 have partial evidence. The Provider mapping still requires exact final-SHA certification.
 
 ## Completion gates
 

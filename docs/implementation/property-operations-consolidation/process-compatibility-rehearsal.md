@@ -135,3 +135,13 @@ The consolidated topology completed four real-process tests in 268.035 seconds. 
 | `TestOwnerShortletPaymentRefundRealProcess` | The same synthetic identifier yielded separate personal and corporate legal wallets. Signed account and company checks denied cross-party balance and payout reads. The host retained the original beneficiary reference, Payment balanced each journal by pool, entity and currency through collection, protected hold and original-instrument refund, and replay preserved one host notification receipt and one captured email. |
 
 The earlier local Manager resilience run retained one denied expired command while the Manager's projection still read active. The earlier real Provider rental exercised the separately protected deposit, inspection and original-instrument partial refund.
+
+## Owner sale, rental history and Business approval delivery
+
+The consolidated topology completed two process tests and three selected subtests in 141.086 seconds. Raw log SHA-256 `9adedc8188ab37586b741a8e44eea5c4f07ac14cfd6cbfc4c2c8fca513989e9f`.
+
+- The signed Business employee invitation bound the intended organisation and produced an independent staff account. In Business approval, the requester received the pending and approved updates, and the authorized reviewer alone received the exact decision prompt. The loopback capture found one delivery for each message.
+- The Owner rental reached the same signed application and lease from the Customer inquiry and viewing. The Owner recorded and corrected a meter reading with genuine private Media evidence, then resolved and reallocated the disputed bill. Readback after the Owner process restarted preserved the history, subject and shares.
+- The completed Owner land sale retained its original transfer and property IDs. A verified recipient accepted the seller's exact nomination, the Marketplace caller was denied decision authority, and the signed local Admin fixture completed the transfer. The prior owner lost access, and the recipient saw the prior transferred title and the new draft ownership record. Settlement used the existing off-platform sale option. The live Professional report was exercised in the separate Owner report process.
+
+The focused Owner and Business integrations also verified wrong inquiry actor and listing denial, current approval authority and unchanged historical decision policy. Raw log SHA-256 `a4f3bd1d304f22b2ee0795c478e6f7a9d8885505bc6b541e9ded5fd778fcd8ba`.

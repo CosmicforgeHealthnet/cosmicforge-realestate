@@ -23,3 +23,7 @@ The timings are elapsed wall time for individual loopback runs on the developmen
 | Role pause, `TestMultiSellerCommitments` | All 100 attempts blocked, including eight confirmed in flight. No reservation or stock movement. |
 
 These integration tests passed against real disposable PostgreSQL in 33.397 seconds for the package. Log SHA-256 `8d41b18c77e15a8c340dce139ad7362ed4b4ef49cfb9188446b7d46c4887fad4`.
+
+## Consolidated Business contention
+
+Five retained Business integration tests completed in 27.534 seconds against disposable PostgreSQL. There was one legal reservation and price snapshot after two competing holds, one physical room assignment, one approval decision, one invitation and one role revision. The isolated JetStream duplicate test delivered the same encrypted approval notification event on two stream sequences and retained one worker acceptance and one inbox record. The test transport was a recorder. A subsequent sender attempt after staff suspension was suppressed and audited once. Raw log SHA-256 `066d366d2feabe3f6c166e79923bfb02c1b18ac40729c9c761009ab745bfcb8d`.

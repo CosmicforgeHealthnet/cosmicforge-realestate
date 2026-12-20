@@ -688,7 +688,7 @@
         "line": 249
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Owner and Media",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -701,11 +701,15 @@
         "TestInquiriesAndViewings",
         "TestPropertyLifecycleOwnershipVerificationAndEvents",
         "TestResidentialLeaseLifecycle",
-        "TestUtilitiesAndServiceCharges"
+        "TestUtilitiesAndServiceCharges",
+        "TestApplicationInquiryScope",
+        "TestOwnerFunctionalJourneyWithRealServices/14_2_rental_application_signing_occupancy_inspection_and_reopening"
       ],
       "negative_tests": [
         "TestInquiriesAndViewings",
-        "TestResidentialLeaseLifecycle"
+        "TestResidentialLeaseLifecycle",
+        "TestApplicationInquiryScope",
+        "TestOwnerFunctionalJourneyWithRealServices/14_2_rental_application_signing_occupancy_inspection_and_reopening"
       ],
       "evidence": [
         {
@@ -719,6 +723,10 @@
         {
           "artifact": "core-test-rehearsal.md",
           "result": "Four pinned signed PostgreSQL integrations restored original lead and viewing, lease and deposit, utility and history coverage on the consolidated module. These isolated integrations used Payment, Media and Verification test doubles. The end-to-end deposit and utility route rehearsal remains open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real local Owner and Media preserved signed inquiry, viewing, tenancy and utility evidence through source restart. A separate exact-scope integration denied cross-customer and cross-listing inquiry linkage. The real Payment deposit proof remains pending. Raw log SHA-256 9adedc8188ab37586b741a8e44eea5c4f07ac14cfd6cbfc4c2c8fca513989e9f."
         }
       ]
     },
@@ -730,7 +738,7 @@
         "line": 250
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Owner, Admin and Professional Services",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -739,13 +747,20 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestOwnerFunctionalJourneyWithRealServices",
-        "TestPMJ11LandFitOutProfessionalRealProcess"
+        "TestPMJ11LandFitOutProfessionalRealProcess",
+        "TestOwnerFunctionalJourneyWithRealServices/14_3_land_sale_diligence_milestones_closing_and_listing_withdrawal"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices/14_3_land_sale_diligence_milestones_closing_and_listing_withdrawal"
+      ],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The Owner land sale diligence, milestones, closing and withdrawal passed. The separate Manager and Professional test verified signed fit-out approvals, verified credential discovery, appointment and a refused out-of-scope data room."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The local sale, listing withdrawal, verified recipient, exact transfer approval and prior-owner access loss passed. A live Professional finding still needs to be tied to the exact sale diligence case. Raw log SHA-256 9adedc8188ab37586b741a8e44eea5c4f07ac14cfd6cbfc4c2c8fca513989e9f."
         }
       ]
     },
@@ -1450,7 +1465,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 268
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": "Notification, Owner and Business",
       "legacy_operations": [],
       "target_operations": [],
@@ -1461,10 +1476,14 @@
       "positive_tests": [
         "TestPropertyOriginRecipientIsolation",
         "TestRecipientIsolationAndCallerPolicy",
-        "TestOwnerShortletPaymentRefundRealProcess"
+        "TestOwnerShortletPaymentRefundRealProcess",
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph",
+        "TestApprovalNoticeRechecksCurrentAuthority"
       ],
       "negative_tests": [
-        "TestOwnerShortletPaymentRefundRealProcess"
+        "TestOwnerShortletPaymentRefundRealProcess",
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph",
+        "TestApprovalNoticeRechecksCurrentAuthority"
       ],
       "evidence": [
         {
@@ -1478,6 +1497,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "Owner guest-command replay kept one dispatch. Replaying the same signed worker handoff returned the same Notification receipt, the wrong Business caller could not read it, and the host received one local email. Approval delivery proof is pending. Raw log SHA-256 2396acbcdd929ec96dc137e3572c4f9d9a41b9b194f8bbde8a2090484568991f."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The local Notification process delivered exact requester and checker approval messages, in addition to the earlier Owner OTP, MFA, invite and booking proofs. JetStream replay retained one acceptance, and the worker suppressed a stale employee and validated the original encrypted job shape before delivery. Raw log SHA-256 9adedc8188ab37586b741a8e44eea5c4f07ac14cfd6cbfc4c2c8fca513989e9f."
         }
       ]
     },
@@ -1612,8 +1635,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 273
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations, Property Manager, Payment and Notification",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1621,13 +1644,26 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestPMJ22EventResilienceAndWorkerRestartRealProcess",
+        "TestOwnerShortletPaymentRefundRealProcess",
+        "TestApprovalNoticeRechecksCurrentAuthority",
+        "TestBusinessConcurrentApprovalDecisionsCommitOnce"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPMJ22EventResilienceAndWorkerRestartRealProcess",
+        "TestOwnerShortletPaymentRefundRealProcess",
+        "TestApprovalNoticeRechecksCurrentAuthority",
+        "TestBusinessConcurrentApprovalDecisionsCommitOnce"
+      ],
       "evidence": [
         {
           "result": "Real JetStream and worker recovery replayed a command once under the original idempotency key and confirmed origin permission restriction. The complete event and queue suite is outstanding.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "security-and-load-results.md",
+          "result": "The real processes exercised stale and duplicate events, broker and worker restart, pending outbox work and unknown source recovery. Exact local approval decisions, Payment replays and JetStream approval notification deliveries each retained a single effect. Raw log SHA-256 066d366d2feabe3f6c166e79923bfb02c1b18ac40729c9c761009ab745bfcb8d."
         }
       ]
     },
@@ -1638,8 +1674,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 274
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations and Vendor & Artisan",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1647,9 +1683,26 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceTenantIsolationAndConcurrentInventory"
+        "TestCrossServiceTenantIsolationAndConcurrentInventory",
+        "TestScopedPropertyReadsUnderConcurrentRequests",
+        "TestBusinessConcurrentRoleVersionsAndInvitationCreation",
+        "TestBusinessConcurrentApprovalDecisionsCommitOnce",
+        "TestBusinessPMSConcurrentPhysicalAssignmentAndHazardHold",
+        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
+        "TestMultiSellerCommitments",
+        "TestCompanyFieldTeams",
+        "TestRentalReservationContention"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestScopedPropertyReadsUnderConcurrentRequests",
+        "TestBusinessConcurrentRoleVersionsAndInvitationCreation",
+        "TestBusinessConcurrentApprovalDecisionsCommitOnce",
+        "TestBusinessPMSConcurrentPhysicalAssignmentAndHazardHold",
+        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
+        "TestMultiSellerCommitments",
+        "TestCompanyFieldTeams",
+        "TestRentalReservationContention"
+      ],
       "evidence": [
         {
           "result": "100 concurrent signed reads preserved property grant isolation, and 100 competing property adoptions produced one canonical reference and one audit event.",
@@ -1662,6 +1715,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real Gateway and consolidated services separated tenants and actor domains. Concurrent holds converged on one last-unit reservation, which remained invisible to the other tenant."
+        },
+        {
+          "artifact": "security-and-load-results.md",
+          "result": "The measured 100-entrant property and Provider runs preserved capacity, stock, workspace and role-pause invariants. The additional Business races verified one physical assignment, booking, approval, role update and invitation. Earlier signed process and broker checks denied revoked access. Raw log SHA-256 066d366d2feabe3f6c166e79923bfb02c1b18ac40729c9c761009ab745bfcb8d."
         }
       ]
     },

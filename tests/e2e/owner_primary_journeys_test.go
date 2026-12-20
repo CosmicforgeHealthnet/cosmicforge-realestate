@@ -101,7 +101,14 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 	run("14_2_rental_application_signing_occupancy_inspection_and_reopening", func() {
 		// Discover via the authoritative public contract, never private evidence.
 		p.checked(p.asService(platform.MarketplaceService, platform.IndividualOwnerService, "GET", "/internal/v1/owner/listings/"+listingID.String(), nil, ""), 200)
-		a := p.checked(p.actor(platform.MarketplaceService, customer, "POST", "/applications", map[string]any{"listing_id": listingID, "term_months": 12, "consent": true, "participants": []map[string]any{{"role": "PRIMARY", "display_name": "Test Tenant"}}}), 201)
+		application := map[string]any{"listing_id": listingID, "term_months": 12, "consent": true, "participants": []map[string]any{{"role": "PRIMARY", "display_name": "Test Tenant"}}}
+		if consolidatePropertyOperations() {
+			application["inquiry_id"] = p.rentalViewing(tok, propertyID, listingID, customer)
+		}
+		a := p.checked(p.actor(platform.MarketplaceService, customer, "POST", "/applications", application), 201)
+		if a["inquiry_id"] != application["inquiry_id"] {
+			p.t.Fatal("application lost its inquiry")
+		}
 		p.ownerCommand(tok, "/applications/"+idOf(a)+"/decision", map[string]any{"decision": "APPROVED"})
 		offer := p.checked(p.asUser(tok, "POST", "/api/v1/owner/applications/"+idOf(a)+"/offer", map[string]any{"start_date": time.Now().UTC().Format(time.DateOnly), "term_months": 12}, ids.New().String()), 201)
 		p.ownerCommand(tok, "/offers/"+idOf(offer)+"/send", nil)
@@ -130,6 +137,10 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 		tenancyID = agreement["tenancy_id"].(string)
 		tp := "/tenancies/" + tenancyID
 		p.ownerCommand(tok, tp+"/move-in", nil)
+		var checkUtilityHistory func()
+		if consolidatePropertyOperations() {
+			checkUtilityHistory = p.rentalUtilityHistory(tok, propertyID, tenancyID, customer)
+		}
 		p.ownerCommand(tok, tp+"/move-in-checklist/items", map[string]any{"items": []map[string]any{{"room": "Entry", "item": "Door", "condition": "GOOD", "media_ids": []ids.ID{photo}}}})
 		p.ownerCommand(tok, tp+"/move-in-checklist/submit", nil)
 		p.checked(p.actor(platform.MarketplaceService, customer, "POST", tp+"/move-in-checklist/customer-response", map[string]any{"decision": "ACKNOWLEDGE"}), 200)
@@ -149,6 +160,9 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 		p.restartOwner()
 		if p.checked(p.asUser(tok, "GET", "/api/v1/owner"+tp, nil, ""), 200)["status"] != "ENDED" {
 			p.t.Fatal("tenancy final state not durable")
+		}
+		if checkUtilityHistory != nil {
+			checkUtilityHistory()
 		}
 	})
 	run("14_5_manager_mandate_permission_change_revocation_and_retention", func() {
@@ -172,7 +186,6 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 	})
 	run("14_3_land_sale_diligence_milestones_closing_and_listing_withdrawal", func() {
 		pid, lid := p.primaryListing(tok, "LAND", "LAND_PARCEL", "SALE", map[string]any{"title_document_type": "CERTIFICATE_OF_OCCUPANCY"}, map[string]any{"currency": "NGN", "base_amount_minor": 9000000000, "base_period": "TOTAL", "payment_cycle": "ONE_TIME"}, 3, deed)
-		_ = pid
 		buyer := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
 		offer := p.checked(p.actor(platform.MarketplaceService, buyer, "POST", "/sale-offers", map[string]any{"listing_id": lid, "buyer_display_name": "TEST buyer", "amount_minor": 9000000000, "currency": "NGN", "financing": "CASH", "proof_of_funds_ref": "TEST source proof only"}), 201)
 		var sales []map[string]any
@@ -183,6 +196,10 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 		r.data(p.t, &sales)
 		sp := "/transactions/sales/" + idOf(sales[0])
 		p.ownerCommand(tok, sp+"/offers/"+idOf(offer)+"/decision", map[string]any{"decision": "ACCEPT", "settlement": "OFF_PLATFORM"})
+		var completeTransfer func()
+		if consolidatePropertyOperations() {
+			completeTransfer = p.landSaleTransfer(tok, pid, idOf(sales[0]), buyer, admin)
+		}
 		p.ownerCommand(tok, sp+"/advance", map[string]any{"to": "DUE_DILIGENCE"})
 		p.ownerCommand(tok, sp+"/data-room", nil)
 		p.ownerCommand(tok, sp+"/data-room/documents", map[string]any{"media_id": deed, "category": "TITLE", "title": "TEST title reference"})
@@ -219,6 +236,9 @@ func (p *platformEnv) certifyPrimaryOwnerJourneys(tok string, ownerID, propertyI
 		}
 		if p.checked(p.asUser(tok, "GET", "/api/v1/owner/listings/"+lid.String(), nil, ""), 200)["status"] != "WITHDRAWN" {
 			p.t.Fatal("completed sale still listed")
+		}
+		if completeTransfer != nil {
+			completeTransfer()
 		}
 	})
 	run("14_4_shortlet_hold_stay_access_turnover_completion", func() {
