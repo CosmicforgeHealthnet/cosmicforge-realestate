@@ -3,7 +3,9 @@ package integration
 import (
 	"context"
 	"errors"
+	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/integrations/payment"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/reservations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"sync"
 	"time"
@@ -101,4 +103,12 @@ func reservationPaymentProvider(c *commercialHarness) *reservationPaymentFake {
 	f := &reservationPaymentFake{policy: payment.Policy{ID: ids.New(), Key: "HOTEL", Version: "fixture-v1", Currency: "NGN", Jurisdiction: "NG", ContractType: "HOTEL_STAY", Product: "ROOM", Active: true, EffectiveFrom: time.Now().Add(-time.Hour), Schedules: []string{"ONE_TIME"}}}
 	c.domain.Payment = f
 	return f
+}
+
+func reservationPaymentCommand(c *commercialHarness, v reservations.Detail) businesshttp.ReservationCollectionCommand {
+	f := reservationPaymentProvider(c)
+	c.domain.Payment = f
+	group := v.FinancialGroups[0]
+
+	return businesshttp.ReservationCollectionCommand{Version: v.Reservation.Version, FinancialGroupID: group.ID, PaymentPolicyID: f.policy.ID, PaymentPolicyVersion: f.policy.Version, PaymentPolicyFamily: "HOTEL", PayerWalletID: ids.New(), PayerType: "GUEST", ConsentReference: "explicit-test-payer-consent", LegalPartyReference: "canonical-test-guest-party", Email: "disposable-guest@example.invalid", Schedule: "ONE_TIME", Reason: "Collect the frozen accepted hotel obligation"}
 }

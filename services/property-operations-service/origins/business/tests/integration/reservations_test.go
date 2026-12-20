@@ -15,3 +15,14 @@ func reservationPolicyFixture(c *commercialHarness, risk bool) businesshttp.Rese
 	in.ApprovalID = c.approval("COMMERCIAL_RESERVATION_POLICY_CHANGE", "reservations:approve", "", nil, "", map[string]any{"command": op})
 	return commercialData[businesshttp.ReservationPolicyView](c.t, c.must(c.owner, "POST", "/reservation-policies", in, 201))
 }
+
+func reservationCommandFixture(c *commercialHarness, guarantee bool) reservations.Create {
+	q := c.quote()
+	in := reservations.Create{PropertyID: c.property.ID, Source: "DIRECT", SourceReference: "direct-booker:fixture", State: "HOLD", PaymentResponsibility: "PLATFORM_COLLECT", Reason: "Accept quoted physical inventory atomically", Rooms: []reservations.RoomCommand{{ProductID: c.product.ID, ProductVersion: c.product.Version, PoolVersion: c.pool.Version, QuoteID: q.QuoteID, DateFrom: q.DateFrom, DateTo: q.DateTo, Quantity: 1}}, Guests: []reservations.GuestCommand{{SourceKind: "DIRECT", SourceReference: "business-guest:fixture", IsPrimary: true}}}
+	if guarantee {
+		in.PaymentResponsibility = "PAY_AT_PROPERTY"
+		op := in
+		in.GuaranteeApprovalID = c.approval("COMMERCIAL_RESERVATION_GUARANTEE", "reservations:approve", "", &q.AmountMinor, q.Currency, map[string]any{"command": op})
+	}
+	return in
+}

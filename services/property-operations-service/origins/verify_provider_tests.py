@@ -30,6 +30,25 @@ JOURNEY_TESTS = {
         "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
     ),
     ("business", "journey_rms_test.go"): ("TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",),
+    # POJ-14. Keep the legacy hospitality guards and offline commands.
+    ("business", "pms_access_test.go"): ("TestBusinessPMSManualAccessHandoverReturnAndImmutableEvidence",),
+    ("business", "pms_completion_test.go"): ("TestBusinessPMSReviewedDeferredCompletionAndBackingRecovery",),
+    ("business", "pms_days_test.go"): (
+        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport",
+    ),
+    ("business", "pms_offline_test.go"): (
+        "TestBusinessPMSOfflineStaleAssignmentDurableTaskAndRealReplay",
+    ),
+    ("business", "s16_operations_test.go"): (
+        "TestBusinessHousekeepingRoomReadyGateInspectionSeparationAndMaintenanceBlock",
+        "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework",  # POJ-20
+    ),
+    # POJ-16. Keep source policy snapshots, independent levels and live scope.
+    ("business", "approvals_http_test.go"): ("TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",),
+    ("business", "temporary_access_test.go"): (
+        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining",
+        "TestBusinessEmergencyScopeMFAImmutableReviewAndExpiry",
+    ),
     ("owner", "property_test.go"): (
         "TestCoOwnersConsentAndGuardedTransfer",  # POJ-07
         "TestPropertyLifecycleOwnershipVerificationAndEvents",  # POJ-09
@@ -83,7 +102,7 @@ def adapt(origin, filename, text, helpers):
             text = text.replace("testkit.NewDatabase(t, migrations.FS)", 'originfixture.New(t, "po_owner", migrations.FS)')
             text = text.replace("app.Build(context.Background(), cfg, logger, ov)", "app.BuildOnPool(cfg, logger, ov, h.db.Pool)")
     else:
-        if filename == "contracts_test.go":
+        if filename in {"contracts_test.go", "pms_automation_test.go"}:
             text = text.replace('"../../../.."', '"../../../../../.."')
         if filename == "auth_test.go":
             text = text.replace("testkit.NewDatabase(t, schema)", 'originfixture.New(t, "po_business", schema)')

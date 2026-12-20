@@ -899,13 +899,23 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestBusinessPMSManualAccessHandoverReturnAndImmutableEvidence",
+        "TestBusinessPMSReviewedDeferredCompletionAndBackingRecovery",
+        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport",
+        "TestBusinessPMSOfflineStaleAssignmentDurableTaskAndRealReplay",
+        "TestBusinessHousekeepingRoomReadyGateInspectionSeparationAndMaintenanceBlock",
+        "TestPMJ14BusinessHotelOperationsRealProcess"
       ],
       "negative_tests": [],
       "evidence": [
         {
           "result": "Real front-desk registration, room readiness, assignment, check-in and departure supported a verified stay review. Folio, business-day, offline and other hospitality cases are tracked separately.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "test-and-certification-report.md",
+          "result": "The retained Business HTTP and PostgreSQL fixtures verified audit close, folio completion, physical credential return, housekeeping and durable offline reconciliation. The local Marketplace and Business Manager process runs separately checked the real guest lifecycle. Raw log SHA-256 bdd6d49aea9a182a7b99a312cc34fdc28276dc1e800d43ba3804b582af3e6361."
         }
       ]
     },
@@ -961,13 +971,20 @@
       "positive_tests": [
         "TestMultiLevelSeparationAndImmutablePolicy",
         "TestConcurrentDecisionAndExpiry",
-        "TestBusinessRentalApproval"
+        "TestBusinessRentalApproval",
+        "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",
+        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining",
+        "TestBusinessEmergencyScopeMFAImmutableReviewAndExpiry"
       ],
       "negative_tests": [],
       "evidence": [
         {
           "artifact": "core-test-rehearsal.md",
           "result": "The retained Business suite passed multi-level separation, denied self approval, preserved the policy version, and checked concurrent decisions, expiry and a real fixture rental approval. Complete employee emergency scope still has a separate review."
+        },
+        {
+          "artifact": "test-and-certification-report.md",
+          "result": "The retained Business HTTP and PostgreSQL fixtures verified two independent approval levels, frozen policy version, scope revocation, forbidden delegation chaining and independent emergency review. Raw log SHA-256 bdd6d49aea9a182a7b99a312cc34fdc28276dc1e800d43ba3804b582af3e6361."
         }
       ]
     },
@@ -1109,13 +1126,18 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestVendorArtisanPublicRouteCompatibility",
-        "TestPMJ10BusinessMaintenanceArtisanRealProcess"
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess",
+        "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework"
       ],
       "negative_tests": [],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real consolidated Provider journey exercised both prefixes, signed personal and company authority, accepted service assignments, correction and warranty. Independent final Provider certification remains required."
+        },
+        {
+          "artifact": "test-and-certification-report.md",
+          "result": "The retained Business source fixture verified independent quote approval, assignment, evidence, completion, distinct verification and warranty rework. Raw log SHA-256 bdd6d49aea9a182a7b99a312cc34fdc28276dc1e800d43ba3804b582af3e6361."
         }
       ]
     },

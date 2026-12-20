@@ -167,3 +167,8 @@ func newCommercialHTTPWithVerificationTTL(t *testing.T, arrivalOffset int, verif
 	c.must(c.owner, "PUT", "/inventory", businesshttp.CommercialCalendarCommand{PoolID: c.pool.ID, DateFrom: c.dates.DateFrom, DateTo: c.dates.DateTo, Capacity: &capacity, ExpectedVersions: versions, Reason: "Open existing physical stock"}, 200)
 	return c
 }
+
+func (c *commercialHarness) quote() revenue.QuoteSnapshot {
+	c.t.Helper()
+	return commercialData[revenue.QuoteSnapshot](c.t, c.must(c.owner, "POST", "/rate-quotes", businesshttp.CommercialQuoteCommand{ProductID: c.product.ID, DateFrom: c.dates.DateFrom, DateTo: c.dates.DateTo, Adults: 2, Quantity: 1}, 201))
+}

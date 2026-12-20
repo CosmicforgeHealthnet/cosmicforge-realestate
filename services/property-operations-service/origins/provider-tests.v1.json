@@ -185,6 +185,7 @@
         "evidence",
         "newAnnexD"
       ],
+      "approvals_http_test.go": [],
       "auth_test.go": [
         "newBusinessAuth"
       ],
@@ -214,6 +215,7 @@
         "commercialHarness.approval",
         "commercialHarness.approvalAt",
         "commercialHarness.must",
+        "commercialHarness.quote",
         "newCommercialHTTP",
         "newCommercialHTTPForArrival",
         "newCommercialHTTPWithVerificationTTL"
@@ -225,6 +227,10 @@
       "commercial_products_test.go": [
         "commercialHarness.activateNode",
         "commercialHarness.commercialNode"
+      ],
+      "crm_identity_test.go": [
+        "crmGuestFixture",
+        "crmRegisteredGuest"
       ],
       "delegated_commands_test.go": [
         "commandDigest"
@@ -261,6 +267,27 @@
         "businessVerificationFake.Submit",
         "businessVerificationFake.set"
       ],
+      "pms_access_test.go": [
+        "pmsAccessAck",
+        "pmsAccessConfigure",
+        "pmsAccessFor"
+      ],
+      "pms_automation_test.go": [
+        "pmsAutomationContract"
+      ],
+      "pms_completion_test.go": [
+        "pmsCollectedStay",
+        "pmsDeferredDeparture",
+        "pmsReadSettled",
+        "pmsRunMaintenance"
+      ],
+      "pms_days_test.go": [],
+      "pms_offline_test.go": [],
+      "pms_test.go": [
+        "pmsAssign",
+        "pmsConfirmed",
+        "pmsReady"
+      ],
       "project_aftercare_test.go": [
         "assertBusinessAftercare"
       ],
@@ -271,9 +298,11 @@
         "reservationPaymentFake.Lock",
         "reservationPaymentFake.Policy",
         "reservationPaymentFake.Receipt",
-        "reservationPaymentProvider"
+        "reservationPaymentProvider",
+        "reservationPaymentCommand"
       ],
       "reservations_test.go": [
+        "reservationCommandFixture",
         "reservationPolicyFixture"
       ],
       "rms_automation_test.go": [
