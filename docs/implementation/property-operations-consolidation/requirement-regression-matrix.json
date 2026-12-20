@@ -538,8 +538,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 245
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Owner, Business, Property Operations and Flutter",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -547,10 +547,12 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
+        "linked_mobile_fixture.py --conflict"
       ],
       "negative_tests": [
-        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
+        "linked_mobile_fixture.py --conflict"
       ],
       "evidence": [
         {
@@ -560,6 +562,10 @@
         {
           "artifact": "frontend-handoff.md",
           "result": "The signed dual-workspace fixture denied a replayed origin proof, rotated the scoped bearer and denied both prior workspace bearers after logout. Operator conflict resolution stays open."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "Three signed recovery logins exercised independently registered aliases. The existing migration classifier quarantined the same-email pair and the signed exchange and consented link left those aliases unresolved without grants. One independent session rotated successfully and replaying the old refresh revoked both access tokens. Raw log SHA-256 1416ab3f65b3cd59d7324dffdad4fb2002bd2104a71ec4e6f4ab9269da79cc72."
         }
       ]
     },

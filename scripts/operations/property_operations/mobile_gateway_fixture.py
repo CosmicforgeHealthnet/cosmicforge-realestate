@@ -30,7 +30,7 @@ def binary(name):
     return Path(exe).resolve(strict=True)
 
 
-def post(port, endpoint, payload, bearer=None):
+def post(port, endpoint, payload, bearer=None, *, retry_limited=False):
     """Issue a synthetic Business setup request. Never log inputs or raw responses."""
     conn = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
     try:
@@ -45,21 +45,35 @@ def post(port, endpoint, payload, bearer=None):
             code = problem.get('code', '')
             if not isinstance(code, str) or not code.replace('_', '').isalpha() or not code.isupper() or len(code) > 48:
                 code = 'unclassified'
+            if retry_limited and response.status == 429 and code == 'RATE_LIMITED':
+                retry = response.getheader('Retry-After', '')
+                if not retry.isdigit() or not 1 <= int(retry) <= 6:
+                    raise RuntimeError('Expected a bounded Gateway Retry-After')
+                conn.close()
+                time.sleep(int(retry) + 0.1)
+                return post(port, endpoint, payload, bearer)
             raise RuntimeError(f'Origin fixture {endpoint} returned {response.status} ({code})')
         return json.loads(data)['data']
     finally:
         conn.close()
 
 
-def setup_source(port, *, organisation_name='Local mobile fixture', separate_login=False):
+def setup_source(port, *, organisation_name='Local mobile fixture', separate_login=False,
+                 account_email=None, pace=False):
     """Enroll a real synthetic TOTP method. Flutter then consumes one issued recovery code."""
-    creds = {'email': f'mobile-{secrets.token_hex(8)}@fixture.invalid',
+    if account_email is not None and not re.fullmatch(r'linked-[a-f0-9]{24}@fixture\.invalid', account_email):
+        raise RuntimeError('Only a generated linked fixture address is allowed')
+
+    def issue(endpoint, payload, bearer=None):
+        return post(port, endpoint, payload, bearer, retry_limited=pace)
+
+    creds = {'email': account_email or f'mobile-{secrets.token_hex(8)}@fixture.invalid',
              'password': secrets.token_urlsafe(27) + 'a7!D'}
-    reg = post(port, 'register', creds | {'display_name': 'Fixture staff', 'organisation_name': organisation_name})
-    session = post(port, 'login', creds)['tokens']['access_token']
-    seed = post(port, 'mfa/enrol', {'password': creds['password'], 'kind': 'TOTP'}, session)['secret']
+    reg = issue('register', creds | {'display_name': 'Fixture staff', 'organisation_name': organisation_name})
+    session = issue('login', creds)['tokens']['access_token']
+    seed = issue('mfa/enrol', {'password': creds['password'], 'kind': 'TOTP'}, session)['secret']
     totp = TOTP(base64.b32decode(seed), 6, hashes.SHA1(), 30)
-    confirm = post(port, 'mfa/confirm', {'code': totp.generate(int(time.time())).decode('ascii')}, session)
+    confirm = issue('mfa/confirm', {'code': totp.generate(int(time.time())).decode('ascii')}, session)
     data = {'EMAIL': creds['email'], 'PASSWORD': creds['password'], 'METHOD': 'RECOVERY_CODE',
             'CODE': confirm['recovery_codes'][0], 'ORIGIN': 'BUSINESS'}
     if separate_login:

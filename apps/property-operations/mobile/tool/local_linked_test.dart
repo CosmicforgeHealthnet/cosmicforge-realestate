@@ -73,6 +73,14 @@ Future<OriginProof> _login(Gateway api, Origin origin, String prefix) async {
 }
 
 void main() {
+  if (Platform.environment['PO_MOBILE_FIXTURE_MODE'] == 'CONFLICT') {
+    test(
+      'same-email origins stay quarantined and refresh reuse revokes the family',
+      _checkConflict,
+      timeout: const Timeout(Duration(seconds: 155)),
+    );
+    return;
+  }
   test(
     'verified Owner and Business link one account without implied grants',
     () async {
@@ -192,4 +200,87 @@ void main() {
     },
     timeout: const Timeout(Duration(seconds: 140)),
   );
+}
+
+// POJ-05 runs separately. The disposable runner classifies only its own source
+// registrations using the exact review.sql account query before this test.
+Future<void> _checkConflict() async {
+  final url = Uri.tryParse(fixture('URL'));
+  final collisionOrg = fixture('ORGANISATION');
+  final primaryOrg = fixture('PRIMARY_ORGANISATION');
+  if (url == null ||
+      url.scheme != 'http' ||
+      url.host != '127.0.0.1' ||
+      !url.hasPort ||
+      url.userInfo.isNotEmpty ||
+      url.path.isNotEmpty ||
+      url.hasQuery ||
+      url.hasFragment ||
+      !uuidV7.hasMatch(collisionOrg) ||
+      !uuidV7.hasMatch(primaryOrg) ||
+      primaryOrg == collisionOrg ||
+      !fixture('EMAIL').endsWith('@fixture.invalid') ||
+      fixture('EMAIL') != fixture('BUSINESS_EMAIL') ||
+      !fixture('PRIMARY_EMAIL').endsWith('@fixture.invalid') ||
+      fixture('PRIMARY_EMAIL') == fixture('EMAIL')) {
+    throw StateError('Expected only the three disposable fixture accounts.');
+  }
+  final api = Gateway(url.origin);
+  addTearDown(api.close);
+
+  Future<OriginProof> businessProof(String prefix, String organisation) async {
+    final proof = await _login(api, Origin.business, prefix);
+    final choices = await api.organisations(proof);
+    expect(choices.single.id == organisation, isTrue);
+    return _paced(() => api.selectOrganisation(proof, organisation));
+  }
+
+  debugPrint('PO_CONFLICT login');
+  final owner = await _login(api, Origin.owner, '');
+  debugPrint('PO_CONFLICT owner');
+  await expectLater(
+    _paced(() => api.exchange(owner, createAccount: true)),
+    throwsA(Problem.linking),
+  );
+  final duplicate = await businessProof('BUSINESS_', collisionOrg);
+  debugPrint('PO_CONFLICT business');
+  await expectLater(
+    _paced(() => api.exchange(duplicate, createAccount: true)),
+    throwsA(Problem.linking),
+  );
+  await transition('conflict');
+
+  debugPrint('PO_CONFLICT primary');
+  final primary = await businessProof('PRIMARY_', primaryOrg);
+  final session = await _paced(
+    () => api.exchange(primary, createAccount: true),
+  );
+  expect((await api.account(session)).origins, {Origin.business});
+  expect(await api.workspaces(session), isEmpty);
+  debugPrint('PO_CONFLICT exchange');
+  await expectLater(
+    _paced(() => api.exchange(primary, createAccount: true)),
+    throwsA(Problem.linking),
+  );
+  debugPrint('PO_CONFLICT link');
+  await expectLater(
+    _paced(() => api.link(session, owner, consent: true)),
+    throwsA(Problem.denied),
+  );
+  expect((await api.account(session)).origins, {Origin.business});
+  expect(await api.workspaces(session), isEmpty);
+
+  debugPrint('PO_CONFLICT rotation');
+  final rotated = await _paced(() => api.refresh(session));
+  expect(rotated.accountId == session.accountId, isTrue);
+  expect((await api.account(rotated)).origins, {Origin.business});
+  final rejected = throwsA(anyOf(Problem.expired, Problem.revoked));
+  debugPrint('PO_CONFLICT reuse');
+  await expectLater(_paced(() => api.refresh(session)), rejected);
+  await expectLater(_paced(() => api.refresh(rotated)), rejected);
+  debugPrint('PO_CONFLICT revoked');
+  await expectLater(api.account(session), rejected);
+  await expectLater(api.account(rotated), rejected);
+  await transition('revoked');
+  debugPrint('PO_CONFLICT done');
 }

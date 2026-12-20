@@ -83,6 +83,16 @@ The Business workspace remained inaccessible before linking. Linking without con
 
 The fixture supplies a previously submitted identity case and matching pending Owner record in place of document submission. The original Business API creates its own KYB case. Both temporary decisions are synthetic. Owner, Business and Property Operations read the decisions through signed APIs. No account, password, MFA, workspace, role or grant was created by direct database writes. The check covers adoption after verification. Real document review, external delivery and provider approval remain outside this run.
 
+**Conflicting legacy accounts and refresh reuse passed on 20 December 2026.** The same runner has a separate mode for POJ-05.
+
+```powershell
+python -B -X utf8 scripts/operations/property_operations/linked_mobile_fixture.py --conflict --pg-bin "C:\Program Files\PostgreSQL\18\bin"
+```
+
+The local Notification capture confirmed the Owner account. The test registered a Business account with the same email address and a second Business account with a different address. The runner used the account query from [review.sql](../../../scripts/operations/property_operations/review.sql) as fixture input for these three sign-ins. This step models the alias classification only. It does not import a customer database, resolve quarantined identities or grant authority.
+
+Each source account used one recovery code. Both matching aliases stayed quarantined after separate account creation attempts. Only the independent Business login enrolled a canonical account. Reusing its proof and attempting to link the quarantined Owner with explicit consent both failed. No workspace, legal party, membership or property grant appeared. The first token rotation worked. Replaying the original refresh token revoked the session with `TOKEN_REUSE`. The replacement refresh token and both access tokens were then refused.
+
 ## What to open
 
 - [Screen, API and permission matrix](screen-api-permission-matrix.md) covers the request sequence, response fields and access conditions. Its [operation index](screen-api-permission-index.csv) includes all 430 Owner and 1,082 Business public operations in the pinned source inventory.
