@@ -395,12 +395,24 @@
       "individual-owner-worker"
     ]
   },
-  "pending_template_sha256": {
-    "infrastructure/docker/service-env/property-operations-api.env.example": "4d2c01371bdb40ed06b7146af8ee302031cd86742260743d1ede41888ced8429",
-    "infrastructure/docker/service-env/property-operations-migrate.env.example": "bc382d8cd9bc0d5a83a73a3524575fd5da4dddccce162e87a7f38b65cfb93859",
-    "infrastructure/docker/service-env/property-operations-worker.env.example": "fc79bb9f338532c139754e4db8fe7d9232db1f390980647d48d9dc8e1f9dda63",
-    "infrastructure/docker/staging/property-operations.pending.yml": "a2222d246a6ed295a04ab7e95ae32f4653c6f734d031482c70f471f56a978b59"
-  },
+  "pending_template_files": [
+    {
+      "path": "infrastructure/docker/service-env/property-operations-api.env.example",
+      "sha256": "4d2c01371bdb40ed06b7146af8ee302031cd86742260743d1ede41888ced8429"
+    },
+    {
+      "path": "infrastructure/docker/service-env/property-operations-migrate.env.example",
+      "sha256": "bc382d8cd9bc0d5a83a73a3524575fd5da4dddccce162e87a7f38b65cfb93859"
+    },
+    {
+      "path": "infrastructure/docker/service-env/property-operations-worker.env.example",
+      "sha256": "fc79bb9f338532c139754e4db8fe7d9232db1f390980647d48d9dc8e1f9dda63"
+    },
+    {
+      "path": "infrastructure/docker/staging/property-operations.pending.yml",
+      "sha256": "a2222d246a6ed295a04ab7e95ae32f4653c6f734d031482c70f471f56a978b59"
+    }
+  ],
   "preserved_webhook_alias": "business-channels=business-operations-service",
   "required_final_digest_keys": {
     "admin-service": "ADMIN_SERVICE_DIGEST",

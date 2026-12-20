@@ -290,7 +290,7 @@ def pending_inputs(source):
         urls.append(env["DATABASE_URL_FILE"])
         inputs.append(path)
     require(len(set(urls)) == len(modes), "runtime and migration database credentials must be distinct")
-    return {path.relative_to(ROOT).as_posix(): file_hash(path) for path in inputs}
+    return [{"path": path.relative_to(ROOT).as_posix(), "sha256": file_hash(path)} for path in sorted(inputs)]
 
 
 def proposal():
@@ -301,7 +301,7 @@ def proposal():
         "format": 1, "state": "REVIEW_ONLY", "activated": False, "executable": False,
         "current_compose_sha256": file_hash(STAGE / "docker-compose.yml"),
         "current_env_template_sha256": file_hash(STAGE / ".env.example"),
-        "pending_template_sha256": pending_inputs(source),
+        "pending_template_files": pending_inputs(source),
         "required_final_digest_keys": images, "final_database_owners": identities(), "final_workers": workers,
         "acl": acl_plan(), "overlay": patch, "evidence_plan": workflow_plan(),
         "retire_digest_keys": sorted(image_key(x) for x in RETIRED),

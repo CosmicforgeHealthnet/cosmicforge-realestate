@@ -97,3 +97,7 @@ services/vendor-artisan-service/catalogue/provider-taxonomy-1.1.0.json:generic-a
 services/vendor-artisan-service/catalogue/provider-taxonomy-1.1.0.json:generic-api-key:69540
 services/vendor-artisan-service/catalogue/provider-taxonomy-1.1.0.json:generic-api-key:69750
 services/vendor-artisan-service/catalogue/provider-taxonomy-1.1.0.json:generic-api-key:69952
+# Reviewed staging audit metadata. Each value matches the SHA-256 of the
+# checked-in Property Operations API environment example at that commit.
+2cc51d166941460aa1a8ed38f6f4338aa624eeb7:docs/implementation/property-operations-consolidation/staging-candidate.v1.json:generic-api-key:399
+89fc842bdbd6f19bac43d5e7c27207a2dd22cf2d:docs/implementation/property-operations-consolidation/staging-candidate.v1.json:generic-api-key:414
