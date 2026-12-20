@@ -1004,8 +1004,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 256
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Business and Gateway",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1018,9 +1018,12 @@
         "TestBusinessRentalApproval",
         "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",
         "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining",
-        "TestBusinessEmergencyScopeMFAImmutableReviewAndExpiry"
+        "TestBusinessEmergencyScopeMFAImmutableReviewAndExpiry",
+        "TestCrossServiceCertificationFlows/POJ16_scoped_approval_and_delegation"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestCrossServiceCertificationFlows/POJ16_scoped_approval_and_delegation"
+      ],
       "evidence": [
         {
           "artifact": "core-test-rehearsal.md",
@@ -1029,6 +1032,10 @@
         {
           "artifact": "test-and-certification-report.md",
           "result": "The retained Business HTTP and PostgreSQL fixtures verified two independent approval levels, frozen policy version, scope revocation, forbidden delegation chaining and independent emergency review. Raw log SHA-256 bdd6d49aea9a182a7b99a312cc34fdc28276dc1e800d43ba3804b582af3e6361."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The local process verified two invited employee checkers, no maker self-decision, decision replay, branch-only delegation, no delegation chaining, an independently approved emergency and independent termination. The parent test passed in 30.31 seconds."
         }
       ]
     },

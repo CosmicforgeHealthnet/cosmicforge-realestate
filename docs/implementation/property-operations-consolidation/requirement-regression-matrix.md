@@ -40,7 +40,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [POJ-13](../../../docs/implementation/property-operations-consolidation/master-plan.md#L253) | Business commercial supply, reservations, pricing/RMS and distribution rules. | DONE |
 | [POJ-14](../../../docs/implementation/property-operations-consolidation/master-plan.md#L254) | Business hospitality/PMS, folio, business day, housekeeping, access, guest/CRM and offline flow. | DONE |
 | [POJ-15](../../../docs/implementation/property-operations-consolidation/master-plan.md#L255) | Business development/project milestones, approved PO/approval, no principal contractor authority drift. | DONE |
-| [POJ-16](../../../docs/implementation/property-operations-consolidation/master-plan.md#L256) | Existing employee multi-level approval, maker/checker, delegation and emergency scope; cannot self-approve. | IN_PROGRESS |
+| [POJ-16](../../../docs/implementation/property-operations-consolidation/master-plan.md#L256) | Existing employee multi-level approval, maker/checker, delegation and emergency scope; cannot self-approve. | DONE |
 | [POJ-17](../../../docs/implementation/property-operations-consolidation/master-plan.md#L257) | PM personal owner mandate, approvals, appointments, rent/tenancy, revocation, expiry and handover. | DONE |
 | [POJ-18](../../../docs/implementation/property-operations-consolidation/master-plan.md#L258) | PM corporate mandate, fee, letting/tenancy, hotel and maintenance; live source cap/readback. | DONE |
 | [POJ-19](../../../docs/implementation/property-operations-consolidation/master-plan.md#L259) | PM transaction after revocation or expired mandate blocked despite stale projection; duplicate event/command safe. | DONE |
