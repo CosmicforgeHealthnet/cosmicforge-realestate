@@ -27,7 +27,7 @@ func companyDelegation(ctx context.Context) (serviceauth.Delegation, bool) {
 
 func companyReference(ref string) bool {
 	id, ok := strings.CutPrefix(ref, "company-workspace:")
-	return ok && matchIdentifier(id)
+	return ok && companyID(id)
 }
 
 // The digest pins a review to an ordered snapshot. It proves neither title
@@ -44,7 +44,7 @@ func companyEvidence(ref string, org ids.ID, attrs map[string]any) bool {
 	seen := map[string]bool{strings.TrimPrefix(ref, "company-workspace:"): true}
 	for _, key := range fields {
 		value, ok := attrs[key].(string)
-		if !ok || !matchIdentifier(value) || seen[value] {
+		if !ok || !companyID(value) || seen[value] {
 			return false
 		}
 		values = append(values, value)
@@ -90,10 +90,27 @@ func (c Case) matchesRepresentative(ctx context.Context) bool {
 
 func (c Case) checkReviewBasis(in versionInput) error {
 	if c.Kind != companyWorkspace {
-		return c.checkMatchBasis(in)
+		return nil
 	}
 	if in.Version != c.Version || in.EvidenceDigest == "" || in.EvidenceDigest != c.Attributes["digest"] || !c.validCompanyEvidence() {
 		return apperrors.Conflict("COMPANY_WORKSPACE_CHANGED", "Confirm the exact company case version and evidence digest.")
 	}
 	return nil
+}
+
+func companyID(raw string) bool {
+	id, err := ids.ParseV7(raw)
+	return err == nil && id.String() == raw
+}
+
+// The signed source receipt preserves its binding and decisions. Staff
+// rationales remain accessible through the existing Admin case detail.
+func (c Case) sourceReceipt() Case {
+	if c.Kind != companyWorkspace {
+		return c
+	}
+	receipt := c.staffReceipt()
+	receipt.Attributes = c.Attributes
+	receipt.OrganisationID = c.OrganisationID
+	return receipt
 }

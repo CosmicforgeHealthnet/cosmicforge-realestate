@@ -80,7 +80,6 @@ CREATE TABLE property_operations.property_origins (
     origin text NOT NULL CHECK (origin IN ('OWNER','BUSINESS')),
     source_property_id uuid NOT NULL,
     property_id uuid NOT NULL REFERENCES property_operations.properties(id),
-    review_ref uuid,
     PRIMARY KEY (origin,source_property_id)
 );
 CREATE INDEX po_property_origins ON property_operations.property_origins(property_id);
@@ -95,20 +94,6 @@ CREATE TABLE property_operations.property_workspace_grants (
 );
 CREATE INDEX po_workspace_properties ON property_operations.property_workspace_grants(workspace_id,property_id) WHERE state='ACTIVE';
 
--- Make collision candidates reviewable without granting access or rewriting
--- the original qualified references.
-CREATE TABLE property_operations.property_match_reviews (
-    left_property_id uuid NOT NULL REFERENCES property_operations.properties(id),
-    right_property_id uuid NOT NULL REFERENCES property_operations.properties(id),
-    state text NOT NULL CHECK (state IN ('OPEN','REJECTED','VERIFIED')),
-    evidence_ref uuid,
-    decided_at timestamptz,
-    PRIMARY KEY (left_property_id,right_property_id),
-    CHECK (left_property_id<right_property_id),
-    CHECK ((state='OPEN') = (decided_at IS NULL)),
-    CHECK (state<>'VERIFIED' OR evidence_ref IS NOT NULL)
-);
-
 -- +goose Down
 -- +goose StatementBegin
 DO $guard$
@@ -122,8 +107,7 @@ BEGIN
 END
 $guard$;
 -- +goose StatementEnd
-DROP TABLE property_operations.property_match_reviews,
-    property_operations.property_workspace_grants,
+DROP TABLE property_operations.property_workspace_grants,
     property_operations.property_origins,
     property_operations.properties,
     property_operations.sessions,

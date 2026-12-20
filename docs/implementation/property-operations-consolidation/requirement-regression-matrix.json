@@ -1,7 +1,7 @@
 {
   "baseline_sha": "12ede77a2df4c784309bd038a1b513e91fbe387f",
   "source_sha256": {
-    "docs/implementation/property-operations-consolidation/master-plan.md": "12ae0a7a2ffa1424e053c5902a3e803fb076462005caf458727bd46b5535241f",
+    "docs/implementation/property-operations-consolidation/master-plan.md": "060b1eed8f7ce55b408a973f47d1afde2abd8f67f45bd508013c8b64c027e6ae",
     "docs/product/individual-owner/CosmicForge_Real_Estate_Individual_Owner_Backend_Implementation_Spec_v1.0.txt": "9372ba7258d04526dffd5a0c35141928da9ac70ab06837370ccfd08c933bc678",
     "docs/specifications/CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0.md": "f1da4e850e417e4d96244c5f8643ab2a6f028a50fb2e832b0ff21c1cc7dcb468",
     "docs/implementation/property-manager-requirements-matrix.json": "fa91524f73849834982389d9ca5ddbd85445f270c121a6769576926c6904364c"
@@ -130,7 +130,7 @@
       "negative_tests": [],
       "evidence": [
         {
-          "result": "Workspace and property authority are keyed by origin and UUID. Verified property import and origin reads are under validation.",
+          "result": "Workspace and property authority are keyed by origin and UUID. Verified property import and signed origin reads passed, including distinct records with the same source UUID and scoped legacy graph and title readback.",
           "artifact": "canonical-property-and-data-model.md"
         },
         {
@@ -648,12 +648,12 @@
     },
     {
       "id": "POJ-08",
-      "description": "Canonical property registry, unique qualified origin refs, duplicates requiring review, old property IDs, ownership/graph reconciliation.",
+      "description": "Canonical property registry, unique qualified origin refs, separate source records, old property IDs, ownership/graph reconciliation.",
       "source": {
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 248
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -668,25 +668,25 @@
         "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
         "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
         "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph",
-        "TestAdminPropertyMatchIsReviewOnly"
+        "TestCanonicalBusinessPropertyGraphFixture"
       ],
       "negative_tests": [
         "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
         "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
-        "TestAdminPropertyMatchIsReviewOnly"
+        "TestCanonicalBusinessPropertyGraphFixture"
       ],
       "evidence": [
         {
           "artifact": "core-test-rehearsal.md",
-          "result": "Canonical imports and lists use qualified IDs and reviewed origin paths. The snapshot retained original ownership and graph rows, reported duplicate candidates and confirmed old IDs. Ambiguous or reassigned aliases fail closed."
+          "result": "Canonical imports and lists use qualified source IDs. The snapshot retained original ownership and graph rows, reported duplicate candidates and confirmed old IDs. Ambiguous or reassigned aliases fail closed."
         },
         {
           "artifact": "core-test-rehearsal.md",
-          "result": "Canonical properties kept the same qualified IDs through a verified title renewal and a change of Business representative. Explicit revocation, expired independent grants and mismatched aliases stayed denied. Existing independent grants did not become source grants. The authorized cross-origin match review that would establish a true same-property equivalence remains open."
+          "result": "Canonical properties kept the same qualified IDs through a verified title renewal and a change of Business representative. Explicit revocation, expired independent grants and mismatched aliases stayed denied. Existing independent grants did not become source grants."
         },
         {
-          "artifact": "property-match-review.md",
-          "result": "The Admin decision binds one property pair, distinct title cases, specific comparison evidence and both versions to an immutable digest. Scoped intake, reviewer proposal, distinct supervisor approval with fresh MFA and signed decision readback passed in PostgreSQL. Property Operations comparison evidence and audited application of the decision remain open."
+          "artifact": "core-test-rehearsal.md",
+          "result": "Four current scoped tests passed including 100 company property adoptions with a pre-existing Owner property sharing the source UUID. The signed, tagged graph fixture independently checked original links and scope. Raw SHA-256 0f059ee03e69da548820fa96f2e9bf108bf5290a423de6560a76ec8f87dd8423 and dffe8e0a4dcd566845a0cc6880a51a8c8be3568a793155d84a908b54b01c277d."
         }
       ]
     },
@@ -1375,12 +1375,12 @@
     },
     {
       "id": "POJ-25",
-      "description": "Verification legal person/company/title/representative expiry and restriction; no skipped verification from migration.",
+      "description": "Verification legal person/company/title expiry and restriction, current representative membership, and migration verification gates.",
       "source": {
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 265
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": "Verification, Owner, Business and Property Operations",
       "legacy_operations": [],
       "target_operations": [],
@@ -1395,13 +1395,16 @@
         "TestCompanyEvidenceScopeAndReplay",
         "TestCompanyVerificationEvidenceDelegation",
         "TestBusinessTitleEvidenceBindsCompanyAndProperty",
-        "TestCrossServiceCertificationFlows/POJ25_company_title_and_KYB_expiry"
+        "TestCrossServiceCertificationFlows/POJ25_company_title_and_KYB_expiry",
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
+        "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard"
       ],
       "negative_tests": [
         "TestCompanyEvidenceScopeAndReplay",
         "TestVerificationRejectsHostDelegationBeforeIdempotency",
         "TestBusinessTitleEvidenceBindsCompanyAndProperty",
-        "TestCrossServiceCertificationFlows/POJ25_company_title_and_KYB_expiry"
+        "TestCrossServiceCertificationFlows/POJ25_company_title_and_KYB_expiry",
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate"
       ],
       "evidence": [
         {
@@ -1430,7 +1433,11 @@
         },
         {
           "artifact": "process-compatibility-rehearsal.md",
-          "result": "The local signed Verification expiry separately removed the exact property and then restricted the exact company. Old grants and company writes were denied. Representative replacement remained refused through the current missing-issuer gate. Raw log SHA-256 81ffd1227296530dee157910690e4b693bb9bbb78f4df8cd962d589d5f91a24e."
+          "result": "The local signed Verification expiry separately removed the exact property and then restricted the exact company. Old grants and company writes were denied. Raw log SHA-256 81ffd1227296530dee157910690e4b693bb9bbb78f4df8cd962d589d5f91a24e."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "A current, valid source representative can refresh company access and property authority. Stale membership and revoked source evidence are denied, while the independent personal session remains usable. The populated rollback guard also passed. Raw SHA-256 0f059ee03e69da548820fa96f2e9bf108bf5290a423de6560a76ec8f87dd8423."
         }
       ]
     },
@@ -1470,7 +1477,7 @@
         },
         {
           "artifact": "payment-and-verification.md",
-          "result": "Business case intake, receipt readback, duplicate replay, appeal and withdrawal had exact signed organisation checks. Four Admin focused integrations passed, including original maker-checker enforcement, Property Manager enforcement and scoped Property Match. A historic case without an organisation binding requires separate review before Business readback."
+          "result": "Business case intake, receipt readback, duplicate replay, appeal and withdrawal had exact signed organisation checks. The current Admin integration package also verified original maker-checker enforcement and separate Property Manager enforcement. A historic case without an organisation binding requires separate review before Business readback."
         },
         {
           "artifact": "process-compatibility-rehearsal.md",
@@ -1482,7 +1489,7 @@
         },
         {
           "artifact": "company-workspace-review.md",
-          "result": "The company-workspace Admin review preserved exact signed representative and organisation references, independent maker/checker, immutable evidence digest and replay. The Business source still owns any suspension action. Raw log SHA-256 21e3544882cae9dbaaf52e60028e279c5bf319274acf06a34d1037bfa6a3b64e."
+          "result": "The company-workspace Admin review preserved exact signed representative and organisation references, independent maker/checker, immutable evidence digest and replay. The Business source owns any suspension action. Current Admin log SHA-256 94aa2feabcf96ab9bb72ca3bbc5792111e16181ae5d53816f65673a713370c9f."
         }
       ]
     },

@@ -49,3 +49,9 @@ Ten focused Owner contract, generated schema and PostgreSQL shortlet checks pass
 ## Original Business revenue management checks
 
 Three exact pinned Business RMS tests passed on disposable PostgreSQL 18 in 19.321 seconds. `TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay` verified replay and restricted rate overrides. `TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback` applied an approved recommendation once under concurrent attempts and preserved a separate compensating rate revision. `TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds` preserved the queued unknown channel result and its reconciliation finding. The package tests used an isolated clock and signed channel simulator. The original source verifier retained its 15 Business and 19 Owner Provider mappings. Raw log SHA-256 `abc075896073824b326647bbfe36bacbc1da79a34a11d451102d903345f0eb93`.
+
+## Qualified property identities and current representative checks
+
+Four focused PostgreSQL integrations ran in 15.713 seconds without skips. The company adoption fixture started with an existing Owner property with the same original UUID. One hundred concurrent company requests created one distinct Business property and one audit event in 295.7429 ms. The same run exercised title renewal, current representative membership, stale title and revoked membership denial, separation of linked Owner and Business sessions, and a rollback guard for populated authority. Raw log SHA-256 `0f059ee03e69da548820fa96f2e9bf108bf5290a423de6560a76ec8f87dd8423`.
+
+The tagged Business graph fixture passed on a new fully migrated sandbox. Signed reads preserved the legacy inventory hierarchy and portfolio IDs and returned only the allowed origin graph. Invalid identifiers, unrelated authority and denied scope returned errors. Raw log SHA-256 `dffe8e0a4dcd566845a0cc6880a51a8c8be3568a793155d84a908b54b01c277d`.

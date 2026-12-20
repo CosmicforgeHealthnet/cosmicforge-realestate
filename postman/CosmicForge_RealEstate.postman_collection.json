@@ -783373,7 +783373,7 @@
                 "propose"
               ]
             },
-            "description": "Assigned reviewer proposes an outcome. PROPERTY_MATCH and COMPANY_WORKSPACE require the exact version and evidence_digest from the claimed case.",
+            "description": "Assigned reviewer proposes an outcome. COMPANY_WORKSPACE requires the exact version and evidence_digest from the claimed case.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1,\n  \"outcome\": \"\",\n  \"rationale\": \"\",\n  \"evidence_digest\": \"\"\n}",
@@ -784556,7 +784556,7 @@
                 "decide"
               ]
             },
-            "description": "Distinct supervisor decides (X-MFA-Code). PROPERTY_MATCH and COMPANY_WORKSPACE require the exact version and evidence_digest from the submitted case. A company review records SUPPORTED or DECLINED without enforcement.",
+            "description": "Distinct supervisor decides (X-MFA-Code). COMPANY_WORKSPACE requires the exact version and evidence_digest from the submitted case. A company review records SUPPORTED or DECLINED without enforcement.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1,\n  \"rationale\": \"\",\n  \"evidence_digest\": \"\"\n}",

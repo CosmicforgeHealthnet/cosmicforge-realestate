@@ -10,7 +10,7 @@ import (
 )
 
 func (c Case) privateCase() bool {
-	if c.Kind == propertyMatch || c.Kind == companyWorkspace {
+	if c.Kind == companyWorkspace {
 		return true
 	}
 	if c.SourceService != string(platform.ArtisanService) {

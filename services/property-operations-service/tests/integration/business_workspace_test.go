@@ -96,7 +96,18 @@ func checkBusinessAdoption(f *fixture, rep, staff authority.Session, org, node, 
 	if err != nil || p.Verification != title {
 		f.t.Fatalf("title did not match: %+v %v", p, err)
 	}
+	// A persisted Owner alias may have the same legacy UUID. Business
+	// adoption must use its own qualified reference and company grant.
+	personalProperty := ids.New()
+	f.exec("INSERT INTO property_operations.properties(id,state) VALUES($1,'VERIFIED')", personalProperty)
+	f.exec("INSERT INTO property_operations.property_origins(origin,source_property_id,property_id) VALUES('OWNER',$1,$2)", node, personalProperty)
 	property := concurrentAdoption(f, store, rep, workspace.ID, p, expires)
+	if property.ID == personalProperty {
+		f.t.Fatal("Business adoption merged another origin's property")
+	}
+	if _, err := store.Property(ctx, rep, workspace.ID, personalProperty); err != authority.ErrUnavailable {
+		f.t.Fatalf("Business adoption granted access to the colliding Owner alias: %v", err)
+	}
 	scope, err := store.FeatureScope(ctx, rep, workspace.ID, property.ID, authority.Business)
 	if err != nil || scope.OrganizationID != org || scope.PropertyID != node {
 		f.t.Fatalf("wrong scope returned: %+v %v", scope, err)
