@@ -2,7 +2,9 @@ package integration
 
 import (
 	"net/http"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/app"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/migrations"
@@ -72,4 +74,25 @@ func TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard(t *testing.T)
 	if err = migrate.DownTo(t.Context(), h, migrations.FS, 0); err == nil {
 		t.Fatal("populated canonical authority was allowed to downgrade")
 	}
+}
+
+func TestScopedPropertyReadsUnderConcurrentRequests(t *testing.T) {
+	f := newFixture(t)
+	d := f.seedWorkspaces()
+	session := serviceauth.Delegation{ActorDomain: platform.DomainPropertyOperations, ActorID: d.person,
+		ActorSessionID: d.session, OrganizationID: d.personal}
+	const requests = 100
+	start := time.Now()
+	var done sync.WaitGroup
+	for i := 0; i < requests; i++ {
+		property, status := d.property, http.StatusOK
+		if i%2 != 0 {
+			property, status = d.businessProperty, http.StatusNotFound
+		}
+		done.Go(func() {
+			f.request(http.MethodGet, app.Prefix+"/properties/"+property.String(), f.gateway, session, status)
+		})
+	}
+	done.Wait()
+	t.Logf("%d simultaneous scoped HTTP reads completed in %s, split between granted and denied properties", requests, time.Since(start))
 }

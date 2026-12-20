@@ -19,7 +19,7 @@ import (
 )
 
 func TestEveryDomainHandoffExampleMatchesWireSchema(t *testing.T) {
-	page, err := os.ReadFile("../../../../contracts/schemas/pagination.schema.json")
+	page, err := os.ReadFile("../../../../../../contracts/schemas/pagination.schema.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestEveryDomainHandoffExampleMatchesWireSchema(t *testing.T) {
 }
 
 func TestAccountHandoffResponsesMatchOpenAPI(t *testing.T) {
-	colBytes, err := os.ReadFile("../../../../" + Collection)
+	colBytes, err := os.ReadFile("../../../../../../" + Collection)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestAccountHandoffResponsesMatchOpenAPI(t *testing.T) {
 		}
 	}
 	for _, path := range []string{"public/openapi/individual-owner.yaml", "internal/openapi/individual-owner-service.yaml"} {
-		b, err := os.ReadFile("../../../../contracts/" + path)
+		b, err := os.ReadFile("../../../../../../contracts/" + path)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -200,7 +200,7 @@ func TestAccountHandoffResponsesMatchOpenAPI(t *testing.T) {
 				if err = compiler.AddResource(uri, doc); err != nil {
 					t.Fatal(err)
 				}
-				files, err := filepath.Glob("../../../../contracts/schemas/*.schema.json")
+				files, err := filepath.Glob("../../../../../../contracts/schemas/*.schema.json")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -235,7 +235,7 @@ func TestAccountHandoffResponsesMatchOpenAPI(t *testing.T) {
 }
 
 func TestHandoffPreservesNonOwnerCollectionAndStableOperations(t *testing.T) {
-	raw, err := os.ReadFile("../../../../" + Collection)
+	raw, err := os.ReadFile("../../../../../../" + Collection)
 	if err != nil {
 		t.Fatal(err)
 	}

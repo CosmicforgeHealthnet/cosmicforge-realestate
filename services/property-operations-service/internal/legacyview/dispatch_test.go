@@ -139,3 +139,20 @@ func TestDispatchRejectsAmbiguousAndCredentialRoutes(t *testing.T) {
 		}
 	}
 }
+
+func TestScopedInventoryRewritesOnlyPropertySegment(t *testing.T) {
+	canonical, origin := ids.New(), ids.New()
+	for _, pair := range [][2]string{{"personal", "owner"}, {"business", "business"}} {
+		u, err := url.Parse("/api/v1/property-operations/" + pair[0] + "/properties/" + canonical.String() + "/units?limit=10")
+		if err != nil {
+			t.Fatal(err)
+		}
+		route, ok := Resolve("GET", u.EscapedPath(), platform.APIGateway)
+		if !ok || route.PropertyID != canonical || !route.RewritePropertyURL(u, origin) {
+			t.Fatalf("property graph route not resolved in %s", pair[0])
+		}
+		if u.Path != "/api/v1/"+pair[1]+"/properties/"+origin.String()+"/units" || u.RawQuery != "limit=10" {
+			t.Fatalf("property graph changed non-property routing data: %s", u)
+		}
+	}
+}

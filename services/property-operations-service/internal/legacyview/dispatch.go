@@ -36,7 +36,8 @@ type Route struct {
 	Internal                                  bool
 	// PropertyID is zero when property scope must be obtained from the resource
 	// or body. A nonzero value is the origin identifier and still needs proof.
-	PropertyID ids.ID
+	PropertyID      ids.ID
+	propertySegment int
 }
 
 // RewriteURL replaces only the path on a cloned inbound request. Clear the
@@ -46,6 +47,22 @@ type Route struct {
 func (r Route) RewriteURL(u *url.URL) {
 	u.Path = r.LegacyPath
 	u.RawPath = ""
+}
+
+// RewritePropertyURL changes only the validated property segment and retains
+// the query. A subordinate identifier can never replace the property scope.
+func (r Route) RewritePropertyURL(u *url.URL, source ids.ID) bool {
+	if r.PropertyID.IsZero() || source.ValidateV7() != nil {
+		return false
+	}
+	parts := strings.Split(r.LegacyPath, "/")
+	if r.propertySegment < 0 || r.propertySegment >= len(parts) ||
+		parts[r.propertySegment] != r.PropertyID.String() {
+		return false
+	}
+	parts[r.propertySegment] = source.String()
+	u.Path, u.RawPath = strings.Join(parts, "/"), ""
+	return true
 }
 
 type zone struct {
@@ -143,6 +160,7 @@ func Resolve(method, escapedPath string, caller platform.Service) (Route, bool) 
 			return Route{}, false
 		}
 		target.PropertyID = id
+		target.propertySegment = r.propertySegment + strings.Count(r.target, "/") - strings.Count(r.prefix, "/")
 	}
 	return target, true
 }

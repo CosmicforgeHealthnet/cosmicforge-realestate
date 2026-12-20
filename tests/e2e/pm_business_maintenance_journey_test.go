@@ -336,8 +336,17 @@ func loseAssignmentReply(t *testing.T, p *crossEnv, actor, path string, assignme
 	}
 	server := httptest.NewServer(proxy)
 	defer server.Close()
+	// The fault applies to the Business method only. In consolidated mode
+	// all source clients still share the same loopback upstream.
+	redirect := func(env map[string]string, endpoint string) {
+		env["BUSINESS_OPERATIONS_SERVICE_URL"] = endpoint
+		if consolidatePropertyOperations() {
+			env["INDIVIDUAL_OWNER_SERVICE_URL"] = endpoint
+			env["PROPERTY_OPERATIONS_SERVICE_URL"] = endpoint
+		}
+	}
 	p.killWorker(platform.ArtisanService)
-	p.apiEnv[platform.ArtisanService]["BUSINESS_OPERATIONS_SERVICE_URL"] = server.URL
+	redirect(p.apiEnv[platform.ArtisanService], server.URL)
 	p.startAPI(platform.ArtisanService)
 	mustStatus(t, p.as(actor, "POST", path+"/complete", map[string]any{"warranty_days": 90}), 503)
 	if lost.Load() == 0 {
@@ -358,12 +367,12 @@ func loseAssignmentReply(t *testing.T, p *crossEnv, actor, path string, assignme
 	if strings.Contains(string(p.as(actor, "GET", "/api/v1/artisan/warranties", nil).body), "ACTIVE") {
 		t.Fatal("warranty began without Business confirmation")
 	}
-	p.apiEnv[platform.ArtisanService]["BUSINESS_OPERATIONS_SERVICE_URL"] = business
+	redirect(p.apiEnv[platform.ArtisanService], business)
 	p.startAPI(platform.ArtisanService)
-	p.env[platform.ArtisanService]["BUSINESS_OPERATIONS_SERVICE_URL"] = server.URL
+	redirect(p.env[platform.ArtisanService], server.URL)
 	p.restartWorker(platform.ArtisanService)
 	eventually(t, 75*time.Second, "signed Business readback after Provider restart", func() bool { return local() == "COMPLETED" && readBack.Load() > 0 })
-	p.env[platform.ArtisanService]["BUSINESS_OPERATIONS_SERVICE_URL"] = business
+	redirect(p.env[platform.ArtisanService], business)
 	p.restartWorker(platform.ArtisanService)
 	mustStatus(t, p.as(actor, "POST", path+"/complete", map[string]any{"warranty_days": 90}), 409)
 	t.Log("J27 Business completion recovered by signed readback across restart")

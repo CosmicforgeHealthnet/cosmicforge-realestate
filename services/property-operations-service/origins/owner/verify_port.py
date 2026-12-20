@@ -39,6 +39,8 @@ def main():
             path = record.name.removeprefix(SOURCE)
             original = normalize(files.extractfile(record).read())
             expected = original.replace((MODULE + SOURCE).encode(), (MODULE + TARGET).encode()) if path.endswith(".go") else original
+            if path == "internal/apidoc/handoff_test.go":
+                expected = expected.replace(b"../../../../", b"../../../../../../")
             current = normalize((HERE / path).read_bytes())
             if path not in COMPOSITION and current != expected:
                 raise SystemExit(f"Unreviewed source change at {path}")

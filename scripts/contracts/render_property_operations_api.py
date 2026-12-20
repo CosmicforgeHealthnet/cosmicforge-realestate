@@ -107,8 +107,30 @@ def build():
               "properties": {"id": UUID, "kind": {"const": "PROPERTY"}, "name": text,
                              "state": text, "version": version}}),
     }
+    for subpath, name in {
+        "assets": "listPersonalPropertyAssets", "history": "getPersonalPropertyHistory",
+        "ownership": "getPersonalPropertyOwnership", "parcels": "listPersonalPropertyParcels",
+        "units": "listPersonalPropertyUnits",
+    }.items():
+        views[f"/personal/properties/{{id}}/{subpath}"] = (name, {"type": "object"})
+    for subpath, name in {
+        "facilities": "listBusinessPropertyFacilities", "room-types": "listBusinessPropertyRoomTypes",
+        "rooms": "listBusinessPropertyRooms", "units": "listBusinessPropertyUnits",
+    }.items():
+        views[f"/business/properties/{{id}}/{subpath}"] = (name, {
+            "type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {"type": "object"}}},
+        })
     for path, (name, body) in views.items():
-        paths[path] = {"get": operation(name, body, parameters=[path_id()],
+        filters = {
+            "listPersonalPropertyAssets": {"include_retired": boolean},
+            "listPersonalPropertyUnits": {"include_archived": boolean},
+            "getPersonalPropertyHistory": {"cursor": text, "limit": version},
+        }.get(name, {})
+        if name.startswith("listBusinessProperty"):
+            filters = {"limit": version, "offset": {"type": "integer", "minimum": 0},
+                       "state": text, "q": text, "branch_id": UUID}
+        parameters = [path_id(), *({"name": k, "in": "query", "schema": v} for k, v in filters.items())]
+        paths[path] = {"get": operation(name, body, parameters=parameters,
             headers={"X-Canonical-Property-ID": {"description": "Verified canonical property ID", "schema": UUID}})}
     return {
         "openapi": "3.1.0",

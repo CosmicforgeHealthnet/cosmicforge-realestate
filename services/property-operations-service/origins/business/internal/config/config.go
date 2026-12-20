@@ -22,7 +22,7 @@ func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
 	}
 	c := &Config{Environment: l.Environment(), SubjectPrefix: l.String("NATS_SUBJECT_PREFIX", events.DefaultSubjectPrefix)}
 	if worker {
-		c.NATSURL = l.Required("NATS_URL")
+		c.NATSURL = l.Secret("NATS_URL", true).Reveal()
 		c.NATSCredsFile = l.String("NATS_CREDS_FILE", "")
 		c.NATSToken = l.Secret("NATS_TOKEN", false).Reveal()
 		c.OutboxPollInterval = l.Duration("OUTBOX_POLL_INTERVAL", 500*time.Millisecond)

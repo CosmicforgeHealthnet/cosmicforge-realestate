@@ -19,7 +19,7 @@ flutter --no-version-check test --no-pub --concurrency=1 --reporter=expanded
 | [Gateway](../../../apps/property-operations/mobile/test/gateway_test.dart) | 14 | Real HTTP client with scripted loopback replies, including both source credential formats and revoked or misbound responses |
 | [Session controller](../../../apps/property-operations/mobile/test/session_controller_test.dart) | 21 | In-memory API substitute, state transitions, conflicts, revocation, expired tokens and isolation |
 
-The signed process rehearsal below is a separate test target. Its result is excluded from the count of 41.
+The signed Business and Owner rehearsals below run separately. The count of 41 excludes these process checks.
 
 ## Signed gateway rehearsal
 
@@ -32,6 +32,16 @@ python -B -X utf8 scripts/operations/property_operations/mobile_gateway_fixture.
 The [runner](../../../scripts/operations/property_operations/mobile_gateway_fixture.py) starts a disposable cluster, API, worker, broker, Redis and signed Gateway. It registers a temporary Business account in the local origin, enrolls a TOTP method and gives the [Flutter test](../../../apps/property-operations/mobile/tool/local_gateway_test.dart) one issued recovery code. The app client completed a fresh login challenge, selected an organisation, exchanged the origin proof, read the canonical account and workspace, switched scope, listed properties, rotated its refresh token, reselected the workspace and read the authorized property. Logout prevented the same bearer from reading workspaces again.
 
 The test seeds a synthetic account link, verified legal party, workspace, membership, property and grant directly in the disposable database. It creates no session, password, MFA method or token through SQL. This run proves the Business client contract for a previously authorized portfolio. Verification-provider adoption, Owner MFA delivery, actual customer grants, physical devices, release packaging and design signoff remain outside this check.
+
+## Scope of the additional process checks
+
+**Extended Business check passed on 20 December 2026.** The same command now checks two distinct UUIDs for one synthetic property. A disposable Business inventory node has status `DRAFT` and verification `UNVERIFIED`. The signed canonical feature read returned the original ID in the legacy body, a matching `X-Canonical-Property-ID` for the selected canonical record and `Cache-Control: no-store`. Suspending the generated staff membership denied the same account access to the Business feature, with no mapped ID or property name in the denial. Restoring the membership allowed the same session to read the feature again. The fixture held the seeded canonical grant unchanged. This check covers the translated feature alias only. A source-backed loss of canonical membership has a separate [PostgreSQL authority test](../../../services/property-operations-service/tests/integration/business_workspace_test.go).
+
+**Owner check passed on 20 December 2026.** Run the separate [Owner rehearsal](../../../scripts/operations/property_operations/owner_mobile_fixture.py) with the same tools. The Notification API and worker use an independent temporary database and private broker. The SMTP recipient accepts only the generated test address on loopback. Setup confirmed the actual email challenge, completed password step-up and enrolled TOTP. The [Flutter Owner test](../../../apps/property-operations/mobile/tool/local_owner_test.dart) used an issued recovery code in a fresh sign-in and explicitly requested first-time canonical enrollment. The test read only the Owner origin, saw no workspace memberships before or after rotation and confirmed denied account access after logout. The fixture seeded no Owner accounts, permissions, tokens or MFA records through SQL. This rehearsal covers local SMTP capture only.
+
+```powershell
+python -B -X utf8 scripts/operations/property_operations/owner_mobile_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
+```
 
 ## What to open
 

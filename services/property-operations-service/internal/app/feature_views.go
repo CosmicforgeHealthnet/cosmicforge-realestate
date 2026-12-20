@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strings"
+	"net/url"
+	"slices"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/authority"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/legacyview"
@@ -43,8 +44,12 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 		}
 		// Start with exact resource reads. A URL mapping alone does not determine
 		// all resource IDs involved in an origin operation.
-		if !reviewedFeature(route) || r.URL.RawQuery != "" {
+		if !reviewedFeature(route) {
 			domainkit.Fail(w, r, apperrors.PermissionDenied("Canonical access is unavailable for this operation."))
+			return
+		}
+		if !validPropertyQuery(route, r.URL.RawQuery) {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Use the documented property view filters."))
 			return
 		}
 		target, origin := selectOrigin(route)
@@ -58,7 +63,10 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 			return
 		}
 		req := featureRequest(r, route)
-		req.URL.Path = strings.TrimSuffix(req.URL.Path, route.PropertyID.String()) + scope.PropertyID.String()
+		if !route.RewritePropertyURL(req.URL, scope.PropertyID) {
+			httpx.NotFoundHandler().ServeHTTP(w, r)
+			return
+		}
 		req.RequestURI = req.URL.RequestURI()
 		target.ServeCanonical(&propertyResponse{ResponseWriter: w, id: route.PropertyID}, req, scope.AccountID, scope.SessionID, scope.OrganizationID)
 	})
@@ -82,10 +90,38 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 	r.Handle("/internal/v1/property-operations/business/*", internalAuth)
 }
 
+var businessInventoryFilters = []string{"limit", "offset", "state", "q", "branch_id"}
+
+var propertyReads = map[string][]string{
+	Prefix + "/personal/properties/{property_id}":           nil,
+	Prefix + "/personal/properties/{property_id}/assets":    {"include_retired"},
+	Prefix + "/personal/properties/{property_id}/history":   {"cursor", "limit"},
+	Prefix + "/personal/properties/{property_id}/ownership": nil,
+	Prefix + "/personal/properties/{property_id}/parcels":   nil,
+	Prefix + "/personal/properties/{property_id}/units":     {"include_archived"},
+	Prefix + "/business/properties/{id}":                    nil,
+	Prefix + "/business/properties/{id}/facilities":         businessInventoryFilters,
+	Prefix + "/business/properties/{id}/room-types":         businessInventoryFilters,
+	Prefix + "/business/properties/{id}/rooms":              businessInventoryFilters,
+	Prefix + "/business/properties/{id}/units":              businessInventoryFilters,
+}
+
 func reviewedFeature(route legacyview.Route) bool {
-	return route.Method == http.MethodGet && !route.PropertyID.IsZero() &&
-		(route.Template == Prefix+"/personal/properties/{property_id}" ||
-			route.Template == Prefix+"/business/properties/{id}")
+	_, reviewed := propertyReads[route.Template]
+	return route.Method == http.MethodGet && !route.PropertyID.IsZero() && reviewed
+}
+
+func validPropertyQuery(route legacyview.Route, raw string) bool {
+	query, err := url.ParseQuery(raw)
+	if err != nil {
+		return false
+	}
+	for key, values := range query {
+		if !slices.Contains(propertyReads[route.Template], key) || len(values) != 1 {
+			return false
+		}
+	}
+	return true
 }
 
 func featureRequest(r *http.Request, route legacyview.Route) *http.Request {

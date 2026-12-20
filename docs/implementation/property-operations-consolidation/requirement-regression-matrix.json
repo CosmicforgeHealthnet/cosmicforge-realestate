@@ -62,7 +62,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 138
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -75,6 +75,10 @@
       "evidence": [
         {
           "result": "Executable API and worker became ready in the PostgreSQL 18.4 and JetStream rehearsal. Final candidate rerun pending.",
+          "artifact": "readiness-rehearsal.md"
+        },
+        {
+          "result": "The real cross-platform fixture booted the consolidated API and worker and verified the expected 11 runtime components and 10 databases.",
           "artifact": "readiness-rehearsal.md"
         }
       ]
@@ -254,7 +258,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 170
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -268,6 +272,10 @@
         {
           "result": "Restored 595 origin tables. Imported 405 fixture rows with two deliberate interruptions and zero repeated effects on replay.",
           "artifact": "source-to-target-database-map.md"
+        },
+        {
+          "result": "Empty, populated, pinned snapshot, and disposable writer-fencing and broker recovery checks passed, including refusal of rollback after a target write.",
+          "artifact": "cutover-and-rollback.md"
         }
       ]
     },
@@ -316,6 +324,10 @@
         {
           "result": "Exact source CI and local targeted tests retained. Candidate full suites, controlled load and clean final SHA are pending.",
           "artifact": "baseline-and-dependency-audit.md"
+        },
+        {
+          "result": "The full Property Operations Go module passed 134 top-level tests with zero skips. Local contention checks verified canonical property grants and idempotent adoption under 100 simultaneous calls.",
+          "artifact": "core-test-rehearsal.md"
         }
       ]
     },
@@ -999,7 +1011,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 274
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1009,7 +1021,12 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "100 concurrent signed reads preserved property grant isolation, and 100 competing property adoptions produced one canonical reference and one audit event.",
+          "artifact": "core-test-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-35",
@@ -1031,6 +1048,10 @@
       "evidence": [
         {
           "result": "41 Flutter tests and signed Business MFA and live workspace session journey passed with synthetic grants. Cross-origin, device and broader feature coverage remain open.",
+          "artifact": "frontend-handoff.md"
+        },
+        {
+          "result": "Both signed Owner and Business mobile authentication rehearsals passed. The Business property alias checked the original inventory record and denied access on staff suspension.",
           "artifact": "frontend-handoff.md"
         }
       ]
@@ -1156,7 +1177,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 282
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1166,7 +1187,12 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "Both Provider aliases and independent Provider authority passed the consolidated process test. Exact final upgrade and deployment evidence remain open.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-43",
@@ -1213,7 +1239,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 285
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1223,7 +1249,12 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "The gateway stock case ran 100 concurrent requests with one acceptance and 99 conflicts. Remaining contention evidence is pending.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-46",
@@ -1232,7 +1263,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 286
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1242,7 +1273,12 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "The Provider public compatibility process test passed on the local candidate topology. Mapped complete suites and exact final staging workflows are pending.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     }
   ],
   "owner": [

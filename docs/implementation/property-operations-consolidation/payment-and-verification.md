@@ -1,0 +1,60 @@
+# PO-09 · Financial, verification and private record boundaries
+
+## Origin map
+
+Property Operations can host both sets of handlers in one process. Its transport identity alone grants no financial or verification authority. The caller on the wire remains the original service. Each audience verifies that source's own key and applies its own policy.
+
+| Source | Signed caller | Actor domain | Stable reference and scope |
+| --- | --- | --- | --- |
+| `OWNER` in `po_owner` | `individual-owner-service` | `individual-owner` | Original account UUID, personal legal party, ownership or co-ownership role and property authority |
+| `BUSINESS` in `po_business` | `business-operations-service` | `business-operations` | Original organisation UUID for the company party, independently delegated staff account UUID and organisation, current approval and capacity |
+| Canonical workspace in `property_operations` | `property-operations-service` | `property-operations` | Session, source selection and workspace validation only for these counterparts. No implicit grant, wallet, attestation, financial policy or recipient |
+
+The [origin loader](../../../services/property-operations-service/internal/app/origins.go) takes independent `PROPERTY_OPERATIONS_OWNER_` and `PROPERTY_OPERATIONS_BUSINESS_` settings. Database selection comes from the host. Delegation comes from the verified request context. No caller-supplied actor or organisation header can serve as migration evidence. Service-only background reads retain their original principal. Do not promote a service read to a user command.
+
+## Payment reconciliation
+
+Payment owns the financial identities and ledger. [Core](../../../services/payment-service/internal/core/core.go) looks up an account binding by the pair of domain and source UUID. New personal and corporate legal party references use `individual-owner:<account UUID>` and `business-operations:<organisation UUID>`. Retain existing reference values exactly, including earlier evidence-backed links. Only Verification can request an account link. A registered company member has no general right to read an owner's wallet.
+
+1. For each originating record retain its domain, actor and legal party, business reference, original operation and idempotency key, wallet and identity IDs, and currency. Resolve the original IDs through signed Payment readback. A workspace alias never replaces the payer or beneficiary.
+2. Compare the accepted quote, original policy and version, payer and beneficiary authority, consent and approval digests, component amounts, allocation and hold IDs and remaining obligations. Preserve the existing rate, schedule, release conditions, remedy and deposit terms. Admin and Payment independently reject the host as an evidence authority. Payment also rejects the host as a transfer source.
+3. Reconcile postings, outstanding reserves, released, deposited, collected and refunded totals by currency, legal entity and party. Compare provider references and settlement status through Payment. Read existing pending or ambiguous results before any retry. Keep completed captures, payouts and refunds final. Neither the host nor the importer posts money or resubmits an operation.
+4. Stop on any missing or conflicting binding, policy, balance or provider result. Resolve with the original issuer and retain that evidence. An absent readback cannot authorize a replacement wallet, charge or settlement.
+
+## Verification and private records
+
+The [Verification policy](../../../services/verification-service/internal/http/router.go) retains separate caller capabilities. Internal requests carrying a canonical delegated actor are denied before claiming or replaying a command. Both sources can request identity checks on their own users and property authority checks on their own properties. Business KYB and operating capacity concern the business subject. An identity check cannot establish title, representative authority or capacity. Preserve requester, typed subject, case ID, decision, evidence references, provider outcome, timestamps, expiry and renewal chain. Case readback checks requester or subject domain, with separate Admin review. [Financial attestation](../../../services/verification-service/internal/usecases/attestations.go) additionally requires the requesting origin and a current verified identity or business case. Source systems must still bind the requested financial identity and payout reference to the legal party.
+
+The [Owner projection](../../../services/property-operations-service/origins/owner/internal/usecases/verification.go) looks up the original case ID and checks verification type, subject domain, type and UUID against its link before applying an event or readback. The [Business KYB projection](../../../services/property-operations-service/origins/business/internal/organisation/verification.go) requires a Business subject for the exact organisation, rejects a different linked case, and compares provider time and expiry. The [capacity client](../../../services/property-operations-service/origins/business/internal/integrations/verification/client.go) also compares the capacity-specific caller reference. Neither projection issues a replacement decision during import.
+
+Media and Notification retain the existing seven owner and recipient domains. Canonical actors cannot create private uploads, receive explicit private actor grants or use canonical push endpoints. The host cannot receive a service grant. Failed replacement of an existing media policy must preserve the prior grants. A future canonical grant or recipient requires a checked mapping, expiry and revocation semantics, storage support and counterpart tests. Changing the runtime manifest cannot enable it.
+
+### Evidence that remains necessary
+
+[Verification evidence checks](../../../services/verification-service/internal/usecases/commands.go) compare the Media owner domain and recheck file readiness on submit. This establishes cross-domain rejection. It does **not** independently establish which company owns a reference inside `business-operations`. The [KYB handler](../../../services/property-operations-service/origins/business/internal/http/organisation.go) authorizes the company and selects its linked case, and the [capacity handler](../../../services/property-operations-service/origins/business/internal/http/capacities.go) derives its business subject. Both forward a media reference. Before treating same-domain reuse as covered, verify the media owner or an authorized representative against that exact company on every attach path, including previously accepted documents, re-verification and applicant changes. Include two distinct organisations in a negative test. Existing case isolation alone cannot satisfy that gate.
+
+## Source comparison
+
+On 20 December 2026 a local comparison of the files below matched each retained origin to its pre-consolidation counterpart after normalizing line endings and the Go package import prefix. This is a source comparison only. Re-run the counterpart tests on the final candidate revision.
+
+| Origin compared against | Files under `internal/` |
+| --- | --- |
+| `services/individual-owner-service` | `usecases/verification.go`, `integrations/verification/client.go`, `integrations/payment/wallet.go` |
+| `services/business-operations-service` | `integrations/verification/client.go`, `integrations/payment/client.go`, `organisation/verification.go`, `http/organisation.go`, `http/capacities.go`, `http/inventory_references.go` |
+
+## Evidence scope
+
+The local process snapshot uses synthetic records and test-only keys. Signed HTTP requests check service identity within the fixture. The local run record is unsigned, has no deployment provenance and does not attest the final commit. The process binaries were compiled before the additional internal Verification delegation guard. The coordinated Windows rehearsal used PostgreSQL 18, JetStream, Redis and provider doubles. `TestCrossPlatformBootsEveryOwningService` passed in 23.01 seconds and `TestVendorArtisanPublicRouteCompatibility` passed in 765.67 seconds. The manager fault-injection fixture required a corresponding change to both guarded endpoints. It needs separate rerun evidence. Final CI must run against the exact release revision and bind its process results and candidate artifacts to that revision.
+
+## Fixture coverage
+
+The following tests exercise the boundaries using temporary databases, signed loopback HTTP or controlled provider doubles. Service-level checks cannot establish migrated ledger balance equality or certify a cutover.
+
+| Boundary | Focused tests |
+| --- | --- |
+| Origin adapters | `TestWalletRegistrationSignedHTTPAdapter`, `TestExistingPaymentHTTPContractRequiresIdentityAndPropagatesContext`, `TestAuthenticatedBusinessContract`, `TestCapacityAssertionBinding` |
+| Payment caller, account and policy | `TestPropertyOriginWalletAuthority`, `TestPropertyOriginWalletCollision`, `TestOwnerSourceAuthorityReadContract`, `TestPropertyHostHasNoFinancialPolicyEntitlement`, Admin `TestPropertyOriginEvidenceServices` |
+| Personal and company purchases | `TestIndividualSupplyInvoice`, `TestBusinessSupplyInvoice`, `TestBusinessRentalInvoice`, `TestBusinessWholesaleInvoice` |
+| Unknown outcomes and recovery | `TestRoutingAndUnknownOutcomeNeverRecharges`, `TestLifecyclePayoutUnknownReservationReadbackAndRace`, `TestRefundUnknownPartialCapsAndSingleSubmission` |
+| Verification | `TestPropertyOriginCaseIsolation`, `TestVerificationRejectsHostDelegationBeforeIdempotency`, `TestCallerAllowList`, `TestEvidenceValidationCrossServiceCall`, `TestFinancialAttestationFollowsTheVerification`, `TestExpiryAndReverify` |
+| Private records | `TestPropertyOriginMediaIsolation`, `TestAccessPolicyChange`, `TestPropertyOriginRecipientIsolation`, `TestRecipientIsolationAndCallerPolicy` |
