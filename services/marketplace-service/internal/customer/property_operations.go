@@ -37,16 +37,16 @@ func bindPropertyOperations(rt *domainkit.Runtime) error {
 	parsed, err := url.Parse(endpoint)
 	if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") ||
 		parsed.User != nil || parsed.Path != "" || parsed.RawQuery != "" || parsed.ForceQuery || strings.Contains(endpoint, "#") {
-		return errors.New("Marketplace requires an HTTP(S) Property Operations origin")
+		return errors.New("configure an HTTP(S) Property Operations origin for Marketplace")
 	}
 	for _, old := range []string{cfg.OwnerURL, cfg.BusinessURL} {
 		if old != "" && strings.TrimSuffix(old, "/") != endpoint {
-			return errors.New("Marketplace Property Operations and legacy endpoints must match")
+			return errors.New("use matching Property Operations and legacy endpoints in Marketplace")
 		}
 	}
 	if cfg.Service != platform.MarketplaceService || cfg.Domain != platform.DomainMarketplace ||
 		cfg.Identity == nil || cfg.Identity.Signer == nil || cfg.Identity.Signer.Service() != platform.MarketplaceService {
-		return errors.New("Marketplace source binding requires Marketplace service credentials")
+		return errors.New("provide Marketplace service credentials for source binding")
 	}
 	transport := &http.Transport{DialContext: (&net.Dialer{Timeout: 2 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
 		TLSHandshakeTimeout: 3 * time.Second, ResponseHeaderTimeout: 8 * time.Second, MaxIdleConnsPerHost: 32,

@@ -52,12 +52,12 @@ func BindPropertyOperations(rt *domainkit.Runtime) error {
 	}
 	for _, old := range []string{cfg.OwnerURL, cfg.BusinessURL} {
 		if old != "" && strings.TrimSuffix(old, "/") != strings.TrimSuffix(raw, "/") {
-			return errors.New("Vendor & Artisan must use one Property Operations endpoint for both origins")
+			return errors.New("use one Property Operations endpoint for both origins in Vendor & Artisan")
 		}
 	}
 	if cfg.Service != platform.ArtisanService || cfg.Domain != platform.DomainArtisan ||
 		cfg.Identity == nil || cfg.Identity.Signer == nil || cfg.Identity.Signer.Service() != platform.ArtisanService {
-		return errors.New("Property Operations requires Vendor & Artisan service credentials")
+		return errors.New("provide Vendor & Artisan service credentials for Property Operations")
 	}
 	transport := &http.Transport{
 		DialContext:         (&net.Dialer{Timeout: 2 * time.Second, KeepAlive: 30 * time.Second}).DialContext,

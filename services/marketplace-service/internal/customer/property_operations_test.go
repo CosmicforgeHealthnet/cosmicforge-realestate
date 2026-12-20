@@ -38,7 +38,7 @@ func TestMarketplacePropertyOperationScopes(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, err := verifier.Verify(r.Context(), strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
 		if err != nil {
-			http.Error(w, "service identity", 401)
+			http.Error(w, "service identity", http.StatusUnauthorized)
 			return
 		}
 		calls <- received{r.URL.Path, r.URL.RawQuery, r.Header.Get("Idempotency-Key"), p.Delegation}

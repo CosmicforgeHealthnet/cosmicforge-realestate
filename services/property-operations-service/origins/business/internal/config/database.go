@@ -10,7 +10,7 @@ import (
 const DatabaseName = "property_operations_db"
 const Schema = "po_business"
 
-var ErrDatabaseBoundary = errors.New("Business origin requires the Property Operations database and a dedicated po_business pool")
+var ErrDatabaseBoundary = errors.New("business origin requires the Property Operations database and a dedicated po_business pool")
 
 func pinned(database, path string) bool { return database == DatabaseName && path == Schema }
 

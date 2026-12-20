@@ -14,18 +14,18 @@ func propertyOperations(upstreams map[platform.Service]*url.URL, issuers []auth.
 	target := upstreams[platform.PropertyOperationsService]
 	if target == nil {
 		if routeOrigins {
-			return errors.New("Property Operations origin routing requires the Property Operations upstream")
+			return errors.New("configure the Property Operations upstream before enabling origin routing")
 		}
 		for _, issuer := range issuers {
 			if issuer.Domain == platform.DomainPropertyOperations || issuer.Issuer == string(platform.PropertyOperationsService) {
-				return errors.New("Property Operations issuer requires its upstream")
+				return errors.New("configure the upstream for the Property Operations issuer")
 			}
 		}
 		return nil
 	}
 	if (target.Scheme != "http" && target.Scheme != "https") || target.Hostname() == "" || target.User != nil ||
 		(target.EscapedPath() != "" && target.EscapedPath() != "/") || target.RawQuery != "" || target.ForceQuery || target.Fragment != "" {
-		return errors.New("Property Operations upstream must be an HTTP(S) origin without credentials, path, query or fragment")
+		return errors.New("use an HTTP(S) origin without credentials, path, query or fragment for the Property Operations upstream")
 	}
 	trusted := make(map[platform.Service]bool)
 	for _, issuer := range issuers {
@@ -35,13 +35,13 @@ func propertyOperations(upstreams map[platform.Service]*url.URL, issuers []auth.
 		}
 		if propertyAuthority(service) || propertyAuthority(platform.Service(issuer.Issuer)) {
 			if string(service) != issuer.Issuer {
-				return errors.New("Property Operations and legacy issuers must match their own domains")
+				return errors.New("match the Property Operations and legacy issuers to their own domains")
 			}
 			trusted[service] = true
 		}
 	}
 	if !trusted[platform.PropertyOperationsService] {
-		return errors.New("Property Operations upstream requires its own trusted issuer")
+		return errors.New("configure a trusted Property Operations issuer for its upstream")
 	}
 	for _, service := range []platform.Service{platform.IndividualOwnerService, platform.BusinessOperationsService} {
 		if current := upstreams[service]; current != nil && (!routeOrigins || current.String() != target.String()) {

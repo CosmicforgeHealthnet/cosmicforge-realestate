@@ -53,12 +53,12 @@ func BindPropertyOperations(rt *domainkit.Runtime) error {
 	}
 	for _, old := range []string{cfg.OwnerURL, cfg.BusinessURL} {
 		if old != "" && strings.TrimSuffix(old, "/") != strings.TrimSuffix(raw, "/") {
-			return errors.New("Property Manager must use one Property Operations endpoint for both origins")
+			return errors.New("use one Property Operations endpoint for both origins in Property Manager")
 		}
 	}
 	if cfg.Service != platform.PropertyManagerService || cfg.Domain != platform.DomainPropertyManager ||
 		cfg.Identity == nil || cfg.Identity.Signer == nil || cfg.Identity.Signer.Service() != platform.PropertyManagerService {
-		return errors.New("Property Operations requires Property Manager service credentials")
+		return errors.New("provide Property Manager service credentials for Property Operations")
 	}
 	transport := &http.Transport{
 		DialContext:         (&net.Dialer{Timeout: 2 * time.Second, KeepAlive: 30 * time.Second}).DialContext,

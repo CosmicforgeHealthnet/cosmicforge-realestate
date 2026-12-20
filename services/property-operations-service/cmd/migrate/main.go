@@ -47,7 +47,7 @@ func run() error {
 	}
 	var locked bool
 	if err = guard.QueryRow(ctx, "SELECT pg_try_advisory_lock(hashtextextended('property_operations_migrations',0))").Scan(&locked); err != nil || !locked {
-		return fmt.Errorf("Property Operations migration lock unavailable")
+		return fmt.Errorf("property Operations migration lock unavailable")
 	}
 	args := os.Args[1:]
 	db := stdlib.OpenDB(*cfg)
@@ -75,14 +75,14 @@ func run() error {
 		personal := stdlib.OpenDB(*ownerDB)
 		defer personal.Close()
 		if err = migrate.Up(ctx, personal, owner.FS); err != nil {
-			return fmt.Errorf("Owner migration: %w", err)
+			return fmt.Errorf("owner migration: %w", err)
 		}
 		businessDB := cfg.Copy()
 		businessDB.RuntimeParams["search_path"] = "po_business"
 		enterprise := stdlib.OpenDB(*businessDB)
 		defer enterprise.Close()
 		if err = migrate.Up(ctx, enterprise, business.FS); err != nil {
-			return fmt.Errorf("Business migration: %w", err)
+			return fmt.Errorf("business migration: %w", err)
 		}
 		return migrate.Up(ctx, db, migrations.FS)
 	case "status":

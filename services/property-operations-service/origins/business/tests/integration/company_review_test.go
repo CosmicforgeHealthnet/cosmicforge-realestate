@@ -135,7 +135,7 @@ func TestBusinessVoluntaryCompanyReview(t *testing.T) {
 		p, err := verifier.Verify(r.Context(), strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
 		if err != nil || p.Service != platform.BusinessOperationsService || p.Delegation.ActorDomain != platform.DomainBusinessOperations || p.Delegation.ActorID != rep || p.Delegation.OrganizationID != org {
 			t.Error("missing original Business representative delegation")
-			http.Error(w, "denied", 403)
+			http.Error(w, "denied", http.StatusForbidden)
 			return
 		}
 		if r.Method == "POST" && r.URL.Path == "/internal/v1/cases" {
@@ -153,7 +153,7 @@ func TestBusinessVoluntaryCompanyReview(t *testing.T) {
 		}
 		if r.Method != "GET" || r.URL.Path != "/internal/v1/cases/by-source" || r.URL.RawQuery != "kind=COMPANY_WORKSPACE&reference="+url.QueryEscape(ref) {
 			t.Error("unexpected Admin request")
-			http.Error(w, "denied", 403)
+			http.Error(w, "denied", http.StatusForbidden)
 			return
 		}
 		row := map[string]any{"id": caseID, "source_service": platform.BusinessOperationsService, "source_reference": ref, "organisation_id": org,

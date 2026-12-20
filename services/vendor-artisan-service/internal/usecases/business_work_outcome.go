@@ -67,13 +67,13 @@ func validateBusinessWork(e events.Envelope, b domainkit.BusinessEvent) error {
 // back its inbox claim. JetStream retries the same event with bounded backoff.
 func businessProjection(err error, scoped bool) error {
 	if errors.Is(err, pgx.ErrNoRows) {
-		return errors.New("Business work creation has not arrived")
+		return errors.New("missing Business work creation event")
 	}
 	if err != nil {
 		return err
 	}
 	if !scoped {
-		return events.Permanent(errors.New("Business work scope mismatch"))
+		return events.Permanent(errors.New("inconsistent Business work scope"))
 	}
 	return nil
 }
@@ -119,7 +119,7 @@ func (s *svc) updateBusinessQuote(ctx context.Context, tx pgx.Tx, b domainkit.Bu
 		return errors.New("signed quote submission has not committed")
 	}
 	if state == "SUBMITTED" && (!terms || b.Version < 3) {
-		return events.Permanent(errors.New("Business outcome disagrees with submitted quote"))
+		return events.Permanent(errors.New("received a Business outcome that disagrees with the submitted quote"))
 	}
 	if state != "REQUESTED" && state != "SUBMITTED" {
 		return events.Permanent(errors.New("conflicting terminal Business quote outcome"))

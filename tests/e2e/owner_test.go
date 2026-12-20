@@ -53,15 +53,6 @@ func startOwnerPlatformWith(t *testing.T, overrides map[string]string, withProdu
 	return startOwnerPlatformOpts(t, overrides, withProducers, withDomains, false)
 }
 
-// startOwnerPlatformWithPayment is the owner platform with domains plus the
-// real payment-service (provider double for checkout and settlement): owners
-// pay through payment-service, verification-service attests financial
-// identities to it and property-manager-service reads allocations back.
-func startOwnerPlatformWithPayment(t *testing.T) *platformEnv {
-	t.Helper()
-	return startOwnerPlatformOpts(t, nil, true, true, true)
-}
-
 func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment bool) *platformEnv {
 	t.Helper()
 	return startOwnerPlatformWithRefunds(t, overrides, withProducers, withDomains, withPayment, false)

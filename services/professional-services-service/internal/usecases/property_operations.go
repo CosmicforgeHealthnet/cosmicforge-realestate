@@ -49,12 +49,12 @@ func bindPropertyOperations(rt *domainkit.Runtime, raw string) error {
 	}
 	for _, old := range []string{cfg.OwnerURL, cfg.BusinessURL} {
 		if old != "" && strings.TrimSuffix(old, "/") != strings.TrimSuffix(raw, "/") {
-			return errors.New("Professional Services must use one Property Operations endpoint for both origins")
+			return errors.New("use one Property Operations endpoint for both origins in Professional Services")
 		}
 	}
 	if cfg.Service != platform.ProfessionalServicesService || cfg.Domain != platform.DomainProfessionalServices ||
 		cfg.Identity == nil || cfg.Identity.Signer == nil || cfg.Identity.Signer.Service() != platform.ProfessionalServicesService {
-		return errors.New("Property Operations requires Professional Services service credentials")
+		return errors.New("provide Professional Services service credentials for Property Operations")
 	}
 	transport := &http.Transport{
 		DialContext:         (&net.Dialer{Timeout: 2 * time.Second, KeepAlive: 30 * time.Second}).DialContext,

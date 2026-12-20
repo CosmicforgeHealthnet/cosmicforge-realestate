@@ -20,7 +20,8 @@
         "fakeRecipientDomain.Notify"
       ],
       "consumers_test.go": [
-        "envelope"
+        "envelope",
+        "fakePayment.refOf"
       ],
       "events_test.go": [
         "contracts"

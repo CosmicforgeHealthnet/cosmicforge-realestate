@@ -36,14 +36,14 @@ func NewWorker(ctx context.Context, pool *pgxpool.Pool, loader *config.Loader, l
 
 func bind(ctx context.Context, pool *pgxpool.Pool, loader *config.Loader, log *slog.Logger, mode origin.Mode) (*Origin, error) {
 	if pool == nil || loader == nil || log == nil {
-		return nil, fmt.Errorf("Owner pool, loader and logger are required")
+		return nil, fmt.Errorf("owner pool, loader and logger are required")
 	}
 	var databaseName, schema, searchPath string
 	if err := pool.QueryRow(ctx, "SELECT current_database(), current_schema(), current_setting('search_path')").Scan(&databaseName, &schema, &searchPath); err != nil {
 		return nil, fmt.Errorf("validate Owner pool: %w", err)
 	}
 	if databaseName != string(platform.PropertyOperationsDatabase) || schema != Schema || searchPath != Schema {
-		return nil, fmt.Errorf("Owner requires the Property Operations database with search_path %s", Schema)
+		return nil, fmt.Errorf("owner requires the Property Operations database with search_path %s", Schema)
 	}
 	cfg, err := origin.Load(loader, mode)
 	if err != nil {
@@ -89,7 +89,7 @@ func (o *Origin) ServeInternal(w http.ResponseWriter, r *http.Request) {
 func (o *Origin) WorkerReady(ctx context.Context) error {
 	conn := o.broker.Load()
 	if conn == nil {
-		return fmt.Errorf("Owner worker has not established its broker connection")
+		return fmt.Errorf("owner worker has not established its broker connection")
 	}
 	if err := conn.Ready(ctx); err != nil {
 		return err

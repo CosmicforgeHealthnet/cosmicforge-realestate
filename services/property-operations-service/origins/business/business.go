@@ -67,7 +67,7 @@ func NewWorker(ctx context.Context, pool *pgxpool.Pool, loader *config.Loader, l
 		return nil, err
 	}
 	if log == nil {
-		return nil, errors.New("Business worker logger required")
+		return nil, errors.New("business worker logger required")
 	}
 	return &Worker{pool: pool, loader: loader, cfg: cfg, log: log}, nil
 }
@@ -76,7 +76,7 @@ func NewWorker(ctx context.Context, pool *pgxpool.Pool, loader *config.Loader, l
 // Failure of one loop cancels the other two before consumers and transport close.
 func (w *Worker) Run(ctx context.Context) error {
 	if !w.started.CompareAndSwap(false, true) {
-		return errors.New("Business origin worker already started")
+		return errors.New("business origin worker already started")
 	}
 	if err := origin.ValidatePool(ctx, w.pool); err != nil {
 		return err
@@ -84,11 +84,11 @@ func (w *Worker) Run(ctx context.Context) error {
 	cfg := w.cfg
 	conn, err := jetstream.Connect(jetstream.Config{URL: cfg.NATSURL, Name: string(platform.BusinessOperationsService) + "-worker", Logger: w.log, CredsFile: cfg.NATSCredsFile, Token: cfg.NATSToken})
 	if err != nil {
-		return fmt.Errorf("Business broker: %w", err)
+		return fmt.Errorf("business broker: %w", err)
 	}
 	defer conn.Close()
 	if err = conn.EnsureStream(ctx, businessEvents.StreamConfig(cfg.SubjectPrefix)); err != nil {
-		return fmt.Errorf("Business stream: %w", err)
+		return fmt.Errorf("business stream: %w", err)
 	}
 	relay, err := outbox.NewWorker(outbox.NewStore(w.pool, cfg.SubjectPrefix), conn, outbox.WorkerConfig{Owner: "po-business-" + ids.New().String(), PollInterval: cfg.OutboxPollInterval, Logger: w.log})
 	if err != nil {
@@ -98,7 +98,7 @@ func (w *Worker) Run(ctx context.Context) error {
 	defer cancel()
 	jobs, err := workers.Start(child, w.pool, conn, cfg.SubjectPrefix, w.loader, w.log)
 	if err != nil {
-		return fmt.Errorf("Business consumers: %w", err)
+		return fmt.Errorf("business consumers: %w", err)
 	}
 	defer jobs.Stop()
 	w.broker.Store(conn)
@@ -115,7 +115,7 @@ func supervise(ctx context.Context, cancel context.CancelFunc, loops ...func(con
 	stopping := ctx.Err() != nil
 	cancel()
 	if !stopping && (first == nil || errors.Is(first, context.Canceled)) {
-		first = errors.New("Business worker stopped unexpectedly")
+		first = errors.New("business worker stopped unexpectedly")
 	} else if stopping && errors.Is(first, context.Canceled) {
 		first = nil
 	}
@@ -130,7 +130,7 @@ func supervise(ctx context.Context, cancel context.CancelFunc, loops ...func(con
 func (w *Worker) Ready(ctx context.Context) error {
 	conn := w.broker.Load()
 	if conn == nil {
-		return errors.New("Business worker has not established its broker connection")
+		return errors.New("business worker has not established its broker connection")
 	}
 	if err := conn.Ready(ctx); err != nil {
 		return err
